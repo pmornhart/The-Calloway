@@ -1,0 +1,79 @@
+<div align="center">
+
+# 🎩 THE CALLOWAY
+
+**Ein Gangsterboss-Story-Game in Unreal Engine 5. Du kommst zurück nach Port Halden und holst dir die Stadt.**
+
+![Engine](https://img.shields.io/badge/Unreal%20Engine-5.8%20%7C%205.9-0E1128?logo=unrealengine)
+![Plattform](https://img.shields.io/badge/Plattform-Windows-0078D6)
+![Version](https://img.shields.io/badge/Version-0.1.0-C9A24B)
+![Spielzeit](https://img.shields.io/badge/Spielzeit-40%2B%20Stunden-8B1E2D)
+![Lizenz](https://img.shields.io/badge/Rechte-alle%20vorbehalten-555555)
+
+![Port Halden bei Nacht](Doku/Bilder/strasse.jpg)
+
+</div>
+
+## Worum es geht
+
+Lucian Calloway war zwölf Jahre weg. Jetzt steht er wieder am Bahnhof von Port Halden, im Regen, mit Hut.
+Die Stadt gehört anderen. Noch. Ruhig, höflich, immer einen Schritt voraus: So baust du dir dein Imperium zurück.
+
+![Lucian Calloway am Bahnhof von Port Halden](Doku/Bilder/lucian.jpg)
+
+Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder sind in 3D gerendert. Es sind keine Aufnahmen aus dem Spiel. Im Spiel kommen die Figuren als MetaHumans von Epic (`Menschen.bat`).
+
+## Was drin ist
+
+- **Offene Stadt:** Port Halden mit 12 Bezirken, 60 Orten, Verkehr, Fußgängern, Regen, Nacht und Neon. Zu Fuß oder im Wagen, mit Navi.
+- **Hauptgeschichte:** 29 Missionen in 8 Kapiteln, drei Enden, 1572 gesprochene Zeilen von 87 Figuren.
+- **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen, Einkommen läuft weiter, während du spielst.
+- **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
+- **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.
+- **Telefon:** Aufträge, Imperium, Karte, Schnellreise zu eigenen Geschäften, Hilfe.
+- **Immer gleich leicht:** Kein Schwierigkeitsanstieg. Stirbst du, geht es am selben Punkt weiter.
+- **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 41,9 Stunden (Geschichte mit Pflicht-Bezirken: 7,3).
+
+## Installation
+
+Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.9**, **Visual Studio 2022** mit „Spieleentwicklung mit C++“ und **Git**. Details stehen in [ANLEITUNG.txt](ANLEITUNG.txt).
+
+| Doppelklick | macht |
+|---|---|
+| `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Materialien und Sounds an |
+| `Starten.bat` | startet das Spiel |
+| `Menschen.bat` | legt die 12 Hauptfiguren als MetaHumans an (Unreal 5.8+) |
+| `Stimmen.bat` | lässt alle Zeilen von ElevenLabs sprechen |
+| `Paket.bat` | baut ein fertiges Spiel zum Weitergeben |
+| `Update.bat` | holt die neueste Version, Spielstände bleiben erhalten |
+
+## Bedienung
+
+| Taste | Aktion | Taste | Aktion |
+|---|---|---|---|
+| W A S D | laufen, fahren | Maus | umsehen |
+| Umschalt | rennen | Leertaste | im Gespräch weiter, im Wagen bremsen |
+| Linke Maus | schießen | Rechte Maus | zielen |
+| E | reden, einsammeln | F | ein- und aussteigen |
+| C | Wagen rufen | Tab / Esc | Telefon |
+| 1 2 3 | Antwort wählen | F5 | speichern |
+
+## Update
+
+`Update.bat` doppelklicken. Der Spielstand wird vorher nach `Sicherung` kopiert.
+
+## Für Entwickler
+
+```
+Story/            Geschichte, Welt, Aufträge als Textdateien
+Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py
+Source/.../Core   Spielkern ohne Unreal (Story, Wirtschaft, Kampfwerte, Speichern)
+Source/...        Unreal-Teil (Stadt, Figuren, Wagen, Telefon, Anzeige)
+Tests/            pruefen.sh (Spielkern), ue_pruefen.sh (Unreal-Code gegen Attrappe)
+```
+
+Stand der Prüfung: Der Spielkern ist getestet (5,4 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, in Unreal selbst aber noch nicht gebaut. Die Spielzeit ist simuliert, nicht gemessen.
+
+---
+
+<div align="center">Verfasst mit Claude 🤖</div>

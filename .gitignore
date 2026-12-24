@@ -1,0 +1,28 @@
+# Unreal
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+*.sln
+*.suo
+*.VC.db
+# Eigene Ausgaben
+Paket/
+Sicherung/
+# Aus der Engine kopiert bzw. von Epic erzeugt (kommt mit Einrichten.bat / Menschen.bat)
+Content/Characters/
+Content/Personen/
+Content/MetaHumans/
+Content/Calloway/
+Content/Sounds/
+Content/Stimmen/
+# Gesprochene Stimmen (gross, kommen mit Stimmen.bat)
+Rohdaten/Stimmen/*.wav
+# Nie ins Repo
+.env
+*.key
+__pycache__/
+*.pyc
+# Claude
+.claude/fortschritt/

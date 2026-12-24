@@ -1,0 +1,38 @@
+# Stand: The Calloway (Übergabe 2026-12-24, spät abends)
+
+**Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
+
+## Aktueller Stand
+- **Spielkern fertig und getestet** (`Source/TheCalloway/Core`, ohne Unreal): 29 Story-Missionen in 8 Kapiteln, 3 Enden, 530 weitere Missionen (Bezirkskriege, Aufträge, Treue, 60 Geschäfte, Kopfgelder, Kurier, 12 Coups, Rennen, Kampfabende), 12 Bezirke, 60 Orte, 120 Buchseiten, Speichern, Routenplanung.
+- `Tests/pruefen.sh`: alles grün (5,4 Mio. Prüfungen). Simulierte Spielzeit **41,9 h** (nur Story mit Pflicht-Bezirken 7,3 h). Mehr als die Hälfte davon ist Fahren, Nebenmissionen sind aus Bausteinen gebaut.
+- **Unreal-Teil geschrieben, in Unreal noch nie gebaut:** Stadt (32×24 Felder, prozedural), Figuren, Kampf, Wagen, Verkehr, Telefon, Karte, Navi, Anzeige. `Tests/ue_pruefen.sh` prüft Schreibweise und Typen gegen eine Attrappe (`Tests/ue_attrappe/ue.h`), das ersetzt keinen echten Build.
+- **Windows-Skripte:** `Einrichten`, `Starten`, `Update`, `Paket`, `Menschen`, `Stimmen` (je `.bat` + `Skripte/*.ps1`). Auf Schreibweise geprüft, auf Windows noch nicht gelaufen.
+- **Stimmen:** 1572 Zeilen, 76.130 Zeichen, 87 Sprecher. ElevenLabs ist als Anbindung in Claude verbunden. Entschieden ist „gleiche Stimme mit Regie“: Jede Zeile bekommt Anweisungen in eckigen Klammern (`Story/regie.json`, geprüft von `Tools/regie_pruefen.py`), gesprochen mit dem Modell `eleven_v4`. Die erste Szene `heimkehr` (14 Zeilen) ist so aufgenommen und per Spracherkennung geprüft. Aufnahmen liegen als `Rohdaten/Stimmen/VO_*.wav` lokal, nicht im Repo. Kosten rund 0,5 Guthaben je Zeichen, Anweisungen zählen mit. Alle 87 Figuren haben eine feste eigene Stimme in `Story/besetzung.json` (Feld `stimme`). Neun davon kosten rund das 2,4-Fache.
+- `Tools/stimmen_bauen.py` (Weg mit eigenem Schlüssel) spricht dieselbe Regie-Fassung. Getestet mit `Tests/stimmen_test.py` gegen einen nachgebauten Server, noch nie gegen den echten.
+- **Echte Menschen:** `Content/Python/calloway_menschen.py` legt 12 Hauptfiguren als MetaHumans an (Unreal 5.8+). Nach Epics Anleitung geschrieben, in Unreal noch nicht gelaufen. Das Spiel sucht `/Game/Personen/<Name>/BP_<Name>` und nimmt sonst die Standardfigur.
+- Bilder in `Doku/Bilder`: Straße, Penthouse und Schuldbuch sind in Blender gerendert, das Porträt von Lucian kommt aus einem KI-Bildgenerator (die alten 3D-Porträts sind raus, Augen und Haut wirkten künstlich). Handbuch `Doku/The-Calloway-Handbuch.docx` ist gebaut, seine Spielzeit-Grafik holt sich die Zahlen aus der Simulation. Fortschrittsseite: Artifact „The Calloway Fortschritt“.
+- **GitHub:** Repo `pmornhart/The-Calloway` ist angelegt und als `origin` verbunden. Öffentlich. Der VibeWorks-Repo-Check (`.github/workflows/vibeworks-check.yml`) läuft bei jedem Hochladen mit.
+
+## Offen / Nächste Schritte
+1. **Erster echter Build auf dem Windows-PC** (`Einrichten.bat`). Fehler aus `Saved\Logs\Einrichten-Build.log` beheben. Erst danach gibt es echte Bilder aus dem Spiel.
+2. `Menschen.bat` in Unreal 5.8/5.9 ausprobieren: Namen der Körperwerte (Height, Muscularity, Fat), Pfad des gebauten Blueprints und Kleidung prüfen. Gesichter werden von Hand gewählt in MetaHuman Creator.
+3. Stimmen: Regie für alle Zeilen fertigstellen (`Story/regie.json`), dann alles über die Anbindung sprechen lassen (eine Zeile je Aufruf, nie doppelt senden, das kostet doppelt). Danach klären, wie die Dateien ins Repo kommen (als WAV zu groß, etwa 250 MB; Vorschlag OGG).
+4. City Sample (kostenlos auf Fab) für Häuser in Kinoqualität einbauen. Bisher eigene prozedurale Stadt.
+5. Lippenbewegung zu den Stimmen (MetaHuman Audio Driven Animation), Zwischensequenzen, mehr Abwechslung in den Nebenmissionen.
+6. **Offene Welt ausbauen**: Waffen, Polizei und Fahndung, Garage mit Wagen, Zufallsereignisse, Outfits, Verstecke, Läden (Schuhladen, Imbiss, Café).
+7. **Launcher**: eigenes Startprogramm mit großem Spielen-Knopf, das das Spiel lädt, aktuell hält und startet. Quelle für Updates: GitHub Releases.
+
+## Wichtige Infos
+- Story ändern: Textdateien in `Story/`, dann `python3 Tools/story_bauen.py` (`--check` prüft nur).
+- Sprach-IDs sind `VO_<sha1 der Zeile, 10 Zeichen>`, Dateien `Rohdaten/Stimmen/VO_*.wav`, im Spiel `/Game/Stimmen`.
+- Speicherformat „CALLOWAY 2“, Datei `Saved/SaveGames/Calloway.sav`.
+- Unreal 5.9 braucht Visual Studio 2022 17.14+ und Windows SDK 10.0.22621+.
+- In der Cloud lässt sich Unreal nicht bauen. Dort nur Spielkern, Tests, Skripte, Doku.
+
+## Vorgaben
+- Repo öffentlich (Entscheidung vom 24.12.2026), Update-Funktion ja, „Verfasst mit Claude 🤖“ ja, kein Proxmox.
+- Grafik: echte Menschen, keine Billig-Optik. Augen nicht zu groß und nicht starrend.
+- Mindestens 40 Stunden reine Spielzeit, offene Welt, immer gleich leicht.
+- Doku bei jeder Änderung mitziehen (Word mit Bildern, ANLEITUNG.txt), Lieferung als ZIP, Bedienung per `.bat`, `Update.bat` behält Spielstände.
+
+Diese Datei wird beim Arbeiten aktuell gehalten.

@@ -1,0 +1,63 @@
+# Zwoelf grosse Coups, je Bezirk einer: Ausspaehen, Vorbereiten, Durchziehen. Offen, sobald der Bezirk Lucian gehoert.
+# coup Bezirk | Titel | Partner | Beute | Ziel | Nebenort A | Nebenort B
+# 1..3 Gespraech vor dem Teil: Sprecher: Text // Sprecher: Text // ...      sms Sprecher: Text
+coup altstadt | Die Uhr des Bürgermeisters | Mara Voss | Uhrwerke | uhrmacher | kapelle | kiosk
+1 Mara Voss: Der alte Bürgermeister hat eine Taschenuhr hinterlassen. Darin steckt eine Liste. Wer damals alles bezahlt wurde. // Lucian: Eine Uhr, die nicht die Zeit verrät, sondern alle anderen. // Mara Voss: Drei Leute suchen sie. Wir sollten wissen, wer.
+2 Mara Voss: Wir brauchen eine zweite Uhr. Gleiches Gehäuse, gleiche Kratzer. // Lucian: Zeisig soll sich Zeit lassen. Aber bitte nur bis heute Abend. // Mara Voss: Er hat gelacht. Dann hat er geweint. Dann hat er angefangen.
+3 Lucian: Wir tauschen die Uhr, trinken einen Kaffee und gehen. // Mara Voss: Und wenn sie es merken? // Lucian: Dann trinken wir den Kaffee im Stehen. // Mara Voss: Lucian, ich sehe vier Wagen. Der Kaffee wird kalt.
+sms Mara Voss: Die Liste hat 31 Namen. Vier leben noch. Alle vier haben plötzlich Fernweh.
+coup theater | Der letzte Vorhang | Balthasar Quast | Requisiten | theater | kino | schneiderei
+1 Balthasar Quast: Unter meiner Bühne liegt ein Raum, den es auf keinem Plan gibt. Und heute Nacht hat jemand darin gehustet! // Lucian: Ein Souffleur mit Bronchitis? // Balthasar Quast: Schmuggler, Lucian! In meinem Haus! Ohne Eintritt!
+2 Balthasar Quast: Wir geben ein Stück. Nur für sie. Falsche Polizei, falsches Gold, echte Panik. // Lucian: Und welche Rolle spiele ich? // Balthasar Quast: Dich selbst. Bitte übertreib nicht wieder. // Lucian: Das hat noch kein Regisseur geschafft.
+3 Balthasar Quast: Vorhang in zehn Minuten! Das Publikum ist bewaffnet! // Lucian: Das erhöht die Aufmerksamkeit. // Balthasar Quast: Falls ich sterbe, dann bitte im dritten Akt. // Lucian: Niemand stirbt vor der Pause, Balthasar.
+sms Balthasar Quast: Sie haben mein falsches Gold gestohlen und mir dafür echtes dagelassen. Applaus! Applaus!
+coup hafen | Das Schiff ohne Namen | Käthe Onken | Frachtpapiere | hafen | zollamt | leuchtturm
+1 Käthe Onken: Draußen liegt ein Schiff ohne Namen. Seit drei Tagen. Keiner geht an Land. // Lucian: Vielleicht sind sie schüchtern. // Käthe Onken: Ich habe durchs Fernrohr geschaut. Da sind Käfige an Deck.
+2 Käthe Onken: In den Käfigen sind Leute, Lucian. // Lucian: Dann ist das ab jetzt kein Geschäft mehr. // Käthe Onken: Was brauchst du? // Lucian: Deine Schlepper, dein Funkgerät und deine schlechte Laune. // Käthe Onken: Die ist gratis.
+3 Käthe Onken: Der Schlepper liegt längsseits. Alle Lichter aus. // Lucian: Wir holen jeden einzelnen. Niemand bleibt an Bord. // Käthe Onken: Und die Mannschaft? // Lucian: Die darf schwimmen. Es ist ein kühler Abend.
+sms Käthe Onken: 46 Leute. Alle an Land, alle warm, alle satt. Das Schiff heißt jetzt übrigens Hoffnung.
+coup bahnhof | Der Silberzug | Egon Trautmann | Zugbauteile | bahnhof | depot | postamt
+1 Egon Trautmann: Heute Nacht fährt ein Sonderzug. Er steht in keinem Fahrplan! In keinem! // Lucian: Egon, du zitterst. // Egon Trautmann: Er ist gepanzert. Und er fährt pünktlich. Das sind keine guten Menschen, aber sie haben Disziplin.
+2 Egon Trautmann: Man kann einen Zug nicht stehlen. // Lucian: Man kann ihm aber den Weg zeigen. // Egon Trautmann: Sie wollen eine Weiche umstellen? Unangemeldet? // Lucian: Du darfst das Formular ausfüllen. // Egon Trautmann: Dreifach?
+3 Egon Trautmann: Er kommt! Vier Minuten. Drei Minuten neunundfünfzig. // Lucian: Danke, Egon. Ein Ja hätte gereicht. // Egon Trautmann: Die Weiche ist gestellt. Ich habe zum ersten Mal in meinem Leben etwas Verbotenes getan. // Lucian: Und? // Egon Trautmann: Es war pünktlich.
+sms Egon Trautmann: Der Zug steht auf Gleis neun. Offiziell hat er Verspätung. Unbefristet.
+coup galerie | Das zweite Gemälde | Cordula Weiss | Leinwände | museum | auktion | atelier
+1 Cordula Weiss: Das berühmteste Bild im Museum ist eine Fälschung. Ich weiß es, weil ich das Original einmal geküsst habe. // Lucian: Cordula, du überraschst mich immer noch. // Cordula Weiss: Es schmeckte nach Terpentin und Reue. Finde heraus, wer es hat.
+2 Cordula Weiss: Es hängt in einem Tresor, in dem niemand es ansieht. Das ist Folter. // Lucian: Dann tauschen wir Folter gegen Fälschung. // Cordula Weiss: Undine malt schon. Sie flucht dabei, das ist ein gutes Zeichen.
+3 Cordula Weiss: Du hast genau so lange, wie ein Wächter für eine Zigarette braucht. // Lucian: Und wenn er aufhört zu rauchen? // Cordula Weiss: Dann bist du schuld an seiner Gesundheit und an einem Alarm. // Lucian: Beides trage ich mit Würde.
+sms Cordula Weiss: Das Original hängt wieder. Keiner hat es bemerkt. Nur eine alte Dame hat gelächelt.
+coup casino | Alles auf Rot | Vivienne Morel | Jetons | casino | club | pfandhaus
+1 Vivienne Morel: Ein Mann gewinnt seit neun Nächten. Immer denselben Betrag. Auf den Pfennig. // Lucian: Dann spielt er nicht. Er hebt ab. // Vivienne Morel: Er wäscht Geld an meinem Tisch, mon cher. In meinem Kleid. Fast.
+2 Vivienne Morel: Er kommt morgen mit allem, was sie haben. Zwei Koffer. // Lucian: Dann lassen wir ihn gewinnen. // Vivienne Morel: Wie bitte? // Lucian: Und zahlen in Jetons, die es nur bei uns gibt. // Vivienne Morel: Ich hatte vergessen, warum ich dich mag.
+3 Vivienne Morel: Er sitzt. Er lächelt. Er hat achtzehn Freunde dabei. // Lucian: Wie steht das Rad? // Vivienne Morel: Auf unserer Seite, zum ersten Mal in meinem Leben. // Lucian: Dann dreh, Vivienne. Ich fange die Kugeln.
+sms Vivienne Morel: Er hat 40 Kilo Jetons mitgenommen. Sie sind sehr hübsch. Und vollkommen wertlos.
+coup kanal | Die trockene Nacht | Fiete Brodersen | Ventile | schleuse | badehaus | fischmarkt
+1 Fiete Brodersen: Am Grund vom Kanal liegt ein Tresor. Ich hab ihn vor Jahren reingeworfen. Frag bitte nicht. // Lucian: Fiete, ich frage. // Fiete Brodersen: Er war mir auf den Fuß gefallen. Ich war wütend. Und jetzt suchen ihn andere.
+2 Fiete Brodersen: Man könnte den Kanal ablassen. Eine Nacht lang. // Lucian: Eine ganze Wasserstraße. Weil du einen schlechten Tag hattest. // Fiete Brodersen: Tammo sagt, er braucht dafür neue Ventile. Und einen Schnaps. // Lucian: Beides ist lösbar.
+3 Fiete Brodersen: Das Wasser fällt! Da liegen drei Fahrräder, ein Klavier und mein Tresor! // Lucian: Und vierzig Leute mit Taschenlampen. // Fiete Brodersen: Die gehören nicht zu mir. // Lucian: Das hatte ich befürchtet. Gummistiefel an.
+sms Fiete Brodersen: Im Tresor war ein Brief von meiner Frau. Sie hat Ja gesagt. Vor elf Jahren. Ich muss los.
+coup speicher | Neun Türen | Selma Karg | Schlüsselteile | lagerhaus | gewuerz | brueckenhaus
+1 Selma Karg: Halle neun hat neun Türen. Hinter jeder steht eine Kiste. In einer ist mein Vater drin. // Lucian: Bitte? // Selma Karg: Sein Rezeptbuch. Setz dich hin, du bist ganz blass. // Lucian: Selma, du musst anders anfangen.
+2 Selma Karg: Neun Schlösser, neun Schlüssel, und die hat jeder ein anderer. // Lucian: Neun höfliche Besuche. // Selma Karg: Nimm die Pfanne mit. Für den Fall, dass einer nicht höflich ist.
+3 Selma Karg: Wir öffnen eine nach der anderen. In acht davon warten Leute. // Lucian: Und in der neunten? // Selma Karg: Zimt, Kardamom und meine ganze Kindheit. // Lucian: Dann fangen wir hinten an.
+sms Selma Karg: Seite 14, Hühnersuppe. Er hat reingeschrieben: Für Selma, wenn sie traurig ist. Komm essen.
+coup oper | Die stille Arie | Baronin Tessen | Notenblätter | oper | juwelier | grandhotel
+1 Baronin Tessen: In der dritten Pause wechseln heute Diamanten den Besitzer. In meiner Loge. Ohne mich! // Lucian: Das Letzte trifft Sie am meisten. // Baronin Tessen: Selbstverständlich. Finden Sie heraus, wer die Unverschämtheit besitzt.
+2 Baronin Tessen: Die Steine stecken in einem Geigenkasten. Es gibt heute Abend sechzehn Geigen. // Lucian: Dann brauchen wir sechzehn Kästen. // Baronin Tessen: Und jemanden, der spielen kann. // Lucian: Isaak hat früher Triangel gespielt. // Baronin Tessen: Der Himmel steh uns bei.
+3 Baronin Tessen: Die Sängerin hält den letzten Ton elf Sekunden. In dieser Zeit hört niemand etwas. // Lucian: Elf Sekunden. Das ist viel Zeit für wenig Lärm. // Baronin Tessen: Und danach? // Lucian: Danach wird es sehr viel Lärm für wenig Zeit.
+sms Baronin Tessen: Die Diamanten schmücken nun das Dach des Waisenhauses. In Form von Ziegeln. Bravo.
+coup kessel | Der kalte Ofen | Hanno Kessel | Sprengkapseln | stahlwerk | kraftwerk | schrottplatz
+1 Hanno Kessel: Ofen drei ist seit zwanzig Jahren aus. Trotzdem ist er warm. // Lucian: Jemand heizt heimlich. // Hanno Kessel: Jemand schmilzt da Waffen um. Nachts. Mit meinem Koks.
+2 Hanno Kessel: Wenn wir den Strom kappen, wird alles hart. Dann sitzen sie auf vierzig Tonnen Beweis. // Lucian: Das nenne ich eine belastende Lage. // Hanno Kessel: Volta hilft. Aber vorher müssen die Kapseln weg, sonst fliegt uns der Schornstein um die Ohren.
+3 Hanno Kessel: Schicht steht bereit. Achtzig Leute mit Schaufeln. // Lucian: Sie bleiben hinter uns. Kein Risiko für niemanden mit Familie. // Hanno Kessel: Die haben alle Familie. // Lucian: Eben.
+sms Hanno Kessel: Ofen drei läuft wieder. Ganz offiziell. Aus den Waffen sind Schienen geworden. Egon ist verliebt.
+coup villen | Mitternacht auf dem Hügel | Adalbert von Rhoden | Schlüssel | villa | sternwarte | weinkeller
+1 Adalbert von Rhoden: Jemand kauft leise alle Häuser auf dem Hügel. Man bietet den Nachbarn Geld, und dann bietet man ihnen Angst. // Lucian: Und was hat man dir geboten? // Adalbert von Rhoden: Beides. Ich habe um eine Tasse Tee gebeten. Das hat sie verwirrt.
+2 Adalbert von Rhoden: Die Verträge liegen in der Sternwarte. Hinter dem großen Fernrohr. // Lucian: Ein Versteck mit Aussicht. // Adalbert von Rhoden: Ich könnte sie ablenken. Mit einem Vortrag über meine Schuld. Der dauert mindestens zwei Stunden. // Lucian: Das ist grausam. Mach das.
+3 Adalbert von Rhoden: Es ist gleich Mitternacht, Lucian. Dann treten die Verträge in Kraft. // Lucian: Dann sollte es heute einfach nicht Mitternacht werden. // Adalbert von Rhoden: Zeisig hat die Kirchturmuhr angehalten. // Lucian: Ich habe die besten Freunde der Welt.
+sms Adalbert von Rhoden: Alle Häuser gehören wieder den Leuten, die darin schlafen. Die Uhr geht seitdem elf Minuten nach. Wir lassen es so.
+coup turm | Achtundvierzig Stockwerke | Helene Falk | Zugangskarten | bank | boerse | verlag
+1 Helene Falk: Unter der Bank liegt ein Archiv. Das letzte vom Archivar. Ich komme mit keinem Beschluss der Welt hinein. // Lucian: Kommissarin, bitten Sie mich gerade um einen Einbruch? // Helene Falk: Ich denke laut nach. In Ihrer Nähe.
+2 Helene Falk: Drei Karten, drei Vorstände, ein Zeitfenster. // Lucian: Sie haben wirklich sehr laut nachgedacht. // Helene Falk: Ich hatte eine schlaflose Nacht und viel Pfefferminztee. // Lucian: Das ist Ihre gefährlichste Kombination.
+3 Helene Falk: Ab jetzt habe ich dreißig Minuten lang ein schlechtes Netz. // Lucian: Und danach? // Helene Falk: Danach finde ich zufällig ein paar Kisten auf meiner Treppe. // Lucian: Helene. Danke. // Helene Falk: Ich höre Sie nicht. Es rauscht so.
+sms Helene Falk: Einundzwanzig Kisten. Zweihundert Familien bekommen ihr Geld zurück. Die Treppe ist sehr schmutzig, Calloway.

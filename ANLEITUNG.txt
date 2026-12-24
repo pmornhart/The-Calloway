@@ -1,0 +1,87 @@
+THE CALLOWAY - Anleitung
+========================
+
+Was du brauchst (einmalig, alles kostenlos)
+-------------------------------------------
+1. Epic Games Launcher: https://www.unrealengine.com/de/download
+   Darin unter "Unreal Engine" > "Bibliothek" die Version 5.8 oder 5.9 installieren.
+   Bei den Optionen "Vorlagen und Feature-Pakete" angehakt lassen.
+   Für echte Menschen zusätzlich "MetaHuman Creator Core Data" anhaken.
+2. Visual Studio 2022 Community: https://visualstudio.microsoft.com/de/downloads/
+   Beim Installieren "Spieleentwicklung mit C++" ankreuzen.
+3. Git (für Updates): https://git-scm.com
+Platz: Unreal braucht rund 60 GB, das Projekt selbst wenig.
+
+Einrichten (einmal)
+-------------------
+ZIP entpacken, z. B. nach C:\Projekte\the-calloway, dann
+
+    Einrichten.bat     doppelklicken
+
+Das sucht Unreal, kopiert die Standardfigur ins Projekt, baut das Spiel (5 bis 15 Minuten)
+und legt Materialien und Sounds an. Geht etwas schief, steht am Ende, welche Datei du Claude schickst.
+
+Spielen
+-------
+    Starten.bat        doppelklicken
+
+Steuerung
+---------
+W A S D            laufen / fahren          Maus             umsehen
+Umschalt           rennen                   Leertaste        im Gespräch weiter, im Wagen bremsen
+Linke Maustaste    schießen                 Rechte Maustaste zielen
+E                  reden, einsammeln        F                in den Wagen ein- und aussteigen
+C                  Wagen rufen              Tab oder Esc     Telefon (Aufträge, Imperium, Karte, Hilfe)
+1 2 3              Antwort im Gespräch      F5               speichern
+Ein Gamepad geht auch. Im Telefon unter "Hilfe" steht alles noch einmal.
+
+Worum es geht
+-------------
+Du bist Lucian Calloway und kommst nach zwölf Jahren zurück nach Port Halden.
+Du holst dir die Stadt zurück: 12 Bezirke, 60 Geschäfte, 10 Leibwächter mit eigener Geschichte.
+Die Hauptgeschichte hat 29 Missionen in 8 Kapiteln und drei Enden.
+Daneben: Aufträge, Kopfgelder, Kurierfahrten, 12 große Coups, Straßenrennen, Kampfabende.
+Die Schwierigkeit bleibt immer gleich leicht. Stirbst du, geht es am selben Punkt weiter.
+
+Echte Menschen (MetaHuman)
+--------------------------
+    Menschen.bat       doppelklicken (braucht Unreal 5.8 oder neuer)
+
+Unreal öffnet sich, oben rechts bei Epic anmelden. Das Skript legt die 12 Hauptfiguren an,
+etwa 2 Minuten pro Figur. Was geklappt hat, steht in Saved\Logs\Menschen.txt.
+Gesicht aussuchen: im Inhaltsbrowser /Game/Personen/_Vorlagen öffnen, Figur doppelklicken,
+links ein Gesicht wählen, speichern, Menschen.bat nochmal starten.
+Ohne diesen Schritt läuft das Spiel mit der Standardfigur.
+
+Stimmen (ElevenLabs)
+--------------------
+    Stimmen.bat        doppelklicken
+
+Fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
+12 Zeilen an. Alle 1572 Zeilen sind rund 76.000 Zeichen. Danach Einrichten.bat starten.
+Ohne Stimmen zeigt das Spiel die Texte als Untertitel.
+
+Stadt in Kinoqualität (optional)
+--------------------------------
+Im Epic Launcher bzw. auf fab.com das kostenlose "City Sample" holen. Das Spiel läuft auch ohne,
+dann mit der eingebauten Stadt. Der Einbau der City-Sample-Häuser ist als nächster Schritt geplant.
+
+Update
+------
+    Update.bat         doppelklicken
+
+Holt die neueste Version von GitHub, baut neu. Spielstände werden vorher nach "Sicherung" kopiert
+und bleiben erhalten, deine Einstellungen auch.
+
+Fertiges Spiel zum Weitergeben
+------------------------------
+    Paket.bat          doppelklicken (dauert 30 Minuten oder länger)
+
+Wenn etwas nicht geht
+---------------------
+"Keine Unreal Engine gefunden"   -> im Epic Launcher 5.8 oder 5.9 installieren.
+"Visual Studio mit C++ fehlt"    -> Visual Studio Installer öffnen, "Spieleentwicklung mit C++" nachinstallieren.
+"Der Build ist fehlgeschlagen"   -> die Datei Saved\Logs\Einrichten-Build.log an Claude schicken.
+Figuren sind graue Puppen        -> Menschen.bat ist noch nicht gelaufen (siehe oben).
+
+Verfasst mit Claude 🤖

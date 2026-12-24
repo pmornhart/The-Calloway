@@ -1,0 +1,38 @@
+# rennen Bezirk | Name | Gegnerin oder Gegner: Spruch // Lucian: Antwort
+# ring Nummer | Name des Abends | Emil // Lucian
+rennen altstadt | Brunnenrunde | Taxifahrerin Paula: Zweimal um den Brunnen und zurück. Wer verliert, wäscht mein Taxi. // Lucian: Ich hoffe, Sie haben warmes Wasser.
+rennen altstadt | Glockenlauf | Pfarrer Lorenz: Beim letzten Glockenschlag müssen Sie da sein. Ich läute persönlich. // Lucian: Läuten Sie langsam, Herr Pfarrer.
+rennen theater | Rampenlicht | Direktor Pallas: Meine Kunstreiterin sagt, Autos sind etwas für Ängstliche. // Lucian: Dann fahre ich heute mit offenem Fenster.
+rennen theater | Premierenfieber | Balthasar Quast: Ich fahre selbst! Aus dem Weg, ich sehe nichts mit der Perücke! // Lucian: Isaak, wir halten sehr viel Abstand.
+rennen hafen | Kaikante | Matrose Jens: Links Wasser, rechts Wasser. Wer bremst, hat Angst. // Lucian: Wer nicht bremst, hat nasse Schuhe.
+rennen hafen | Möwenjagd | Käthe Onken: Mein alter Laster gegen deinen feinen Wagen. // Lucian: Käthe, der Laster hat drei Räder. // Käthe Onken: Eben. Fairer Vorsprung.
+rennen bahnhof | Anschlusszug | Lokführerin Hanne: Ich fahre auf Schienen, du auf der Straße. Wer ist schneller am Depot? // Lucian: Du musst wenigstens nicht lenken.
+rennen bahnhof | Elf Minuten | Egon Trautmann: Ich habe eine Strecke berechnet. Sie dauert exakt elf Minuten. Unterbieten ist unmöglich! // Lucian: Egon, du hättest das nicht sagen sollen.
+rennen galerie | Freie Linie | Malerin Undine: Ich male die Strecke mit Kreide. Fahr sie schön, nicht nur schnell. // Lucian: Endlich eine Frau mit Anspruch.
+rennen galerie | Schwarzweiß | Clara Blei: Die Zebrastreifen sind frisch gedruckt. Bitte nicht verwischen! // Lucian: Ich fahre wie auf Seide.
+rennen casino | Alles auf Sieg | Jockey Lina: Ich habe auf dich gesetzt. Alles. Das ist kein Druck. // Lucian: Doch, Lina. Genau das ist Druck.
+rennen casino | Karmesin bei Nacht | Vivienne Morel: Der Gewinner bekommt einen Tanz. Der Verlierer auch, aber mit Isaak. // Lucian: Dann hat jeder etwas zu fürchten.
+rennen kanal | Uferlos | Bootsverleiher Kühn: Boot gegen Auto. Ich kürze unter der Brücke ab! // Lucian: Und ich oben drüber. Winken Sie.
+rennen kanal | Nasse Kurve | Marktfrau Hedwig: Da liegt noch Fisch auf der Straße. Nur so als Hinweis. // Lucian: Der glatteste Rat, den ich je bekam.
+rennen speicher | Heiße Tasse | Röster Matteo: Eine volle Tasse auf dem Beifahrersitz. Wer kleckert, verliert! // Lucian: Isaak, halt die Tasse. Halt sie, als wäre es ein Kind.
+rennen speicher | Zimtschnecke | Selma Karg: Der Letzte bekommt keine Zimtschnecke. // Lucian: Damit ist das hier kein Spiel mehr.
+rennen oper | Grande Vitesse | Baronin Tessen: Mein Chauffeur ist seit vierzig Jahren ungeschlagen. Er ist zweiundachtzig. // Lucian: Ich werde ihm mit Respekt davonfahren.
+rennen oper | Sahnetorte | Konditorin Amsel: Die Hochzeit beginnt, und die Braut sitzt noch in meinem Lieferwagen! // Lucian: Dann fahren wir voraus und machen Platz.
+rennen kessel | Glühende Reifen | Mechanikerin Jo: Mein Eigenbau gegen dein Leder und Holz. // Lucian: Jo, da fehlt eine Tür. // Mechanikerin Jo: Spart Gewicht.
+rennen kessel | Schichtwechsel | Hanno Kessel: Die Nachtschicht wettet gegen dich. Alle. // Lucian: Wie schön. Dann zahlen sie heute das Bier.
+rennen villen | Hügelkönig | Pferdepflegerin Mia: Das Pferd Calloway gegen den Mann Calloway. // Lucian: Ich kann hier nur gewinnen. Oder verlieren. Gegen mich.
+rennen villen | Teestunde | Adalbert von Rhoden: Um fünf ist der Tee fertig. Um eine Minute nach fünf ist er eine Beleidigung. // Lucian: Ich habe Diktaturen pünktlich verlassen. Ich schaffe auch das.
+rennen turm | Börsenschluss | Händler Winkler: Wer zuerst um den Turm ist, bestimmt morgen den Kurs! // Lucian: Und ich dachte, das würfelt ihr.
+rennen turm | Der lange Schatten | Helene Falk: Ich stehe heute zufällig nicht an der Strecke. Mit einer Stoppuhr. // Lucian: Kommissarin, Sie sind unwiderstehlich pflichtvergessen.
+ring 1 | Aufwärmen | Heute ist offener Kampfabend. Jeder darf. Leider kamen auch welche, die keinen Boxkampf wollen. // Dann erklären wir ihnen die Regeln.
+ring 2 | Die Linke | Isaak soll zeigen, warum er früher ausverkauft war. // Er wird rot, Emil. Hör auf, er wird rot.
+ring 3 | Ohne Handschuhe | Die Gäste aus dem Kanalviertel haben ihre eigenen Regeln mitgebracht. // Wie viele? // Keine.
+ring 4 | Die Glocke | Jemand hat meine Glocke geklaut. Heute hören wir auf, wenn keiner mehr steht. // Eine sehr klare Regel. Ich mag sie.
+ring 5 | Familienabend | Heute sind Kinder da. Also bitte keine schlimmen Wörter. // Emil, ich habe noch nie eins gebraucht.
+ring 6 | Zehn Runden | Zehn Runden hatte ich zuletzt neunzehnhundert, ach, frag nicht. // Dann machen wir heute die elfte.
+ring 7 | Wettbüro | Irgendwer hat eine Menge Geld gegen dich gesetzt. // Sag ihm, ich bedanke mich für die Spende.
+ring 8 | Der Herausforderer | Da ist einer, der sagt, er wäre du. Mit Hut. // Zwei von uns? Diese Stadt hält kaum einen aus.
+ring 9 | Schwergewicht | Die sind heute wirklich groß. Einer kam nicht durch die Tür. // Dann haben wir schon gewonnen. Einen zumindest.
+ring 10 | Volles Haus | Sechshundert Leute. Die stehen bis auf die Straße. // Dann bieten wir ihnen etwas für die kalten Füße.
+ring 11 | Halbfinale | Die Halle bebt schon jetzt. Und noch keiner hat zugeschlagen. // Das ist Isaak. Er dehnt sich.
+ring 12 | Der goldene Gürtel | Der Gürtel hängt seit dreißig Jahren leer an der Wand, Lucian. // Dann holen wir ihn heute herunter. Für Isaak. // Für Isaak.

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Prueft den Unreal-Code gegen eine Attrappe (Schreibweise, Typen, verdeckte Namen). Ersetzt keinen echten Build.
+set -euo pipefail
+cd "$(dirname "$0")/.."; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; Q=Source/TheCalloway
+grep -rhoE '#include "[^"]+"' $Q/*.h $Q/*.cpp | sed 's/#include "//;s/"//' | sort -u | while read -r h; do
+	[[ -e "$Q/$h" ]] || { mkdir -p "$T/$(dirname "$h")"; echo '#include "ue.h"' >"$T/$h"; }
+done
+# Wie das Unreal Header Tool: je Klasse Super und StaticClass bereitstellen
+for h in "$Q"/*.h; do n=$(basename "$h" .h); awk -v n="$n" 'BEGIN{print "#include \"ue.h\"\n#undef CURRENT_FILE_ID\n#define CURRENT_FILE_ID " n} /^class [A-Za-z]+ : public /{split($0,a," ");k=a[2];b=a[5]} /GENERATED_BODY/{print "#define " n "_" FNR " public: using Super = " b "; static UClass* StaticClass(); private:"}' "$h" >"$T/$n.generated.h"; done
+P=(); for f in Car City Fighter Instance Mode Ui; do
+	clang++ -std=c++20 -fsyntax-only -ferror-limit=40 -Wall -Wextra -Wshadow-all -Wno-undefined-inline -Wno-undefined-internal -Wno-undefined-var-template -Wno-overloaded-virtual -Wno-unused-parameter -Wno-invalid-utf8 -Wno-mismatched-tags -Werror -I"$T" -ITests/ue_attrappe -I$Q -I$Q/Core "$Q/Calloway$f.cpp" >"$T/$f.log" 2>&1 & P+=($!)
+done
+R=0; for p in "${P[@]}"; do wait "$p" || R=1; done; cat "$T"/*.log; [[ $R == 0 ]] && echo "OK: 6 Unreal-Dateien geprueft (gegen Attrappe, nicht gegen Unreal)"; exit $R

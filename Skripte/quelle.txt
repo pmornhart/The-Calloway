@@ -1,0 +1,2 @@
+# Adresse des GitHub-Repos, aus dem Update.bat die neue Version holt
+https://github.com/pmornhart/The-Calloway.git

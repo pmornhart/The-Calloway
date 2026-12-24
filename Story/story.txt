@@ -1,0 +1,628 @@
+# THE CALLOWAY - Hauptstory. Die offene Welt steht in welt.txt. Nach Aenderungen: python Tools/story_bauen.py
+# @chapter Nr | Titel | noetige Bezirke      @mission id | Titel | Geld | Respekt | Kurztext
+#   goto ORT | Ziel      race ORT | Ziel (gegen die Uhr)      talk PERSON | Ziel      call PERSON
+#   fight ANZAHL BANDE | Ziel      collect ANZAHL | Ziel      defend SEKUNDEN BANDE | Ziel
+#   watch SEKUNDEN | Ziel (beschatten)      chase BANDE | Ziel (Fluchtwagen stoppen)
+#   Sprecher: Text       [merker] / [!merker] davor = nur wenn Merker gesetzt / nicht gesetzt
+#   ? Antwort | money=.. respect=.. loyal=.. falk=.. flag=..      > Sprecher: Reaktion
+#   own ORT = Revier gehoert dir      guard NAME | klasse = Bodyguard kommt dazu      sms PERSON: Text
+
+@chapter 1 | Das Hinterzimmer | 0
+@mission heimkehr | Heimkehr | 500 | 20 | Zwölf Jahre warst du tot. Heute Nacht kommst du nach Port Halden zurück.
+call Mara Voss
+Mara Voss: Sag mir, dass du nicht wirklich am Bahnhof stehst. Im Regen. Mit Hut.
+Lucian: Mara. Ich habe zwölf Jahre lang deine Stimme vermisst. Und ordentlichen Espresso. In dieser Reihenfolge.
+Mara Voss: Du bist offiziell tot, Lucian. Ich habe die Grabrede gehalten.
+Lucian: Ich habe sie gelesen. Der Teil mit meiner Bescheidenheit war gewagt.
+Mara Voss: Der Blaue Reiher steht noch. Komm ins Hinterzimmer. Und zieh keine Aufmerksamkeit auf dich.
+goto reiher | Geh zur Bar „Zum Blauen Reiher“
+talk Mara Voss | Sprich mit Mara
+Mara Voss: Sieh dich um. Ein Tresen, ein Hinterzimmer, vierhundert Mark Schulden. Das ist dein Imperium.
+Lucian: In Lissabon kannte ich einen Mann, der mit einem einzigen Löffel angefangen hat. Heute gehört ihm die Bucht.
+Mara Voss: Und was macht man mit einem Löffel?
+Lucian: Man rührt um.
+Mara Voss: Die Krähen kassieren hier Schutzgeld. Sie kommen heute Abend.
+? Dann empfangen wir sie höflich. | respect=5
+> Mara Voss: Höflich. Du hast dich wirklich nicht verändert.
+? Nein. Ich empfange sie draußen. | loyal=5
+> Mara Voss: Das hatte ich befürchtet. Unter dem Tresen liegt noch deine alte Pistole.
+fight 3 kraehen | Wirf die Krähen vor der Bar raus
+own reiher
+sms Mara Voss: Der Reiher gehört wieder uns. Ich habe den Espresso aufgesetzt.
+
+@mission schatten | Ein Mann namens Isaak | 800 | 30 | Ein Boss ohne Leibwächter ist nur ein Mann im teuren Mantel.
+call Mara Voss
+Mara Voss: Du brauchst jemanden, der hinter dir steht. Wortwörtlich.
+Lucian: Isaak Brandt. Lebt er noch?
+Mara Voss: Er schleppt Kisten am Hafen. Das Saal-Syndikat lässt ihn Schulden abarbeiten, die er nie gemacht hat.
+Lucian: Dann holen wir ihn dort ab. Schulden sind mein Fachgebiet.
+goto hafen | Fahr zum Hafen
+fight 4 saal | Befreie Isaak von Saals Leuten
+talk Isaak Brandt | Sprich mit Isaak
+Isaak Brandt: Zwölf Jahre.
+Lucian: Du bist gesprächiger geworden.
+Isaak Brandt: Du bist dünner geworden.
+Lucian: Ich brauche einen Mann, dem ich mein Leben anvertrauen kann. Du hattest es schon dreimal in der Hand.
+Isaak Brandt: Viermal. Einmal hast du geschlafen.
+? Komm als mein Freund zurück. | loyal=15
+> Isaak Brandt: Dann gehe ich vor. Du gehst hinter mir. Wie immer.
+? Komm zurück. Ich zahle das Doppelte. | money=-200 loyal=5
+> Isaak Brandt: Behalt dein Geld. Na gut. Die Hälfte.
+guard Isaak Brandt | leibwaechter
+sms Isaak Brandt: Bin da.
+
+@mission kraehennest | Das Krähennest | 1500 | 50 | Rocco Krahl führt die Krähen. Zeit für ein Gespräch unter Geschäftsleuten.
+call Isaak Brandt
+Isaak Brandt: Krahl sitzt im alten Theater. Neun Mann. Schlechte Schützen.
+Lucian: Ein Theater. Der Junge hat Geschmack. Schade um die Akustik.
+goto theater | Fahr zum alten Theater
+fight 5 kraehen | Kämpf dich zu Rocco durch
+collect 3 | Nimm dir die Schutzgeldkassen zurück
+talk Rocco Krahl | Stell Rocco zur Rede
+Rocco Krahl: Bitte! Ich wusste nicht, dass der Reiher dir gehört! Du bist doch tot!
+Lucian: Das höre ich öfter. Setz dich, Rocco. Dein Großvater hat mir das Kartenspielen beigebracht. Er hat betrogen. Sehr elegant.
+Rocco Krahl: Was hast du jetzt mit mir vor?
+? Du arbeitest ab heute für mich. | respect=10 loyal=10 flag=rocco_lebt
+> Rocco Krahl: Für dich? Ich... ja. Ja, Boss!
+> Lucian: Boss reicht nicht. Pünktlich reicht.
+? Du verlässt die Stadt. Heute. | respect=20 money=500
+> Rocco Krahl: Ich bin schon weg. Du siehst mich nie wieder.
+> Lucian: Das sagen sie alle. Bei dir hoffe ich es für dich.
+own theater
+[rocco_lebt] sms Rocco Krahl: Boss, die Jungs hören jetzt auf mich. Also auf dich. Über mich.
+[!rocco_lebt] sms Mara Voss: Rocco saß im ersten Zug. Ohne Koffer.
+
+@mission suppe | Der Mann am Kiosk | 1200 | 35 | Anselm verkauft Zeitungen. Und er liest sie, bevor sie gedruckt werden.
+call Mara Voss
+Mara Voss: Am Brunnen steht ein Kiosk. Der alte Anselm sieht dort seit vierzig Jahren alles.
+Lucian: Anselm. Er hat mir meine erste Zeitung geschenkt. Mein Nachruf stand auf Seite drei. Ich war beleidigt.
+goto kiosk | Geh zum Kiosk am Brunnen
+talk Anselm | Sprich mit Anselm
+Anselm: Zwei Männer stehen jede Nacht drüben im Schatten. Die kaufen nie etwas. Wer nichts kauft, der sucht.
+Lucian: Haben Sie heute schon gegessen, Anselm?
+Anselm: Was hat das damit zu tun?
+Lucian: Alles. Man redet nicht hungrig über Geschäfte.
+? Ab heute bekommst du jeden Abend Suppe. | loyal=15
+> Anselm: Mit Einlage?
+> Lucian: Wir sind doch keine Unmenschen.
+? Schreib mir auf, was du siehst. Ich zahle. | money=-150 respect=5
+> Anselm: Für Geld schreibe ich sogar die Wahrheit.
+goto uhrmacher | Fahr zur Uhrmacherei, dort treffen sich die Männer
+watch 35 | Beobachte die Männer aus der Entfernung
+fight 5 kraehen | Sie haben dich gesehen: Schalte sie aus
+collect 2 | Nimm ihre Notizbücher mit
+goto kiosk | Bring Anselm die gute Nachricht
+talk Anselm | Sprich mit Anselm
+Anselm: In den Notizbüchern steht immer dasselbe Zeichen. Eine Schreibfeder. Kennst du das?
+Lucian: Nein. Aber ich mag es jetzt schon nicht.
+own kiosk
+sms Anselm: Die Suppe war gut. Morgen bitte mehr Pfeffer.
+
+@mission anzug | Maß nehmen | 1500 | 40 | Ein Boss im zerknitterten Mantel bekommt zerknitterte Angebote.
+call Mara Voss
+Mara Voss: Du siehst aus, als hättest du in diesem Mantel geschlafen.
+Lucian: Zwei Wochen. Auf einem Frachter. Der Kapitän hat geschnarcht.
+Mara Voss: Meister Falter hat noch deine Maße.
+goto schneiderei | Fahr zur Maßschneiderei Falter
+talk Meister Falter | Sprich mit Meister Falter
+Meister Falter: Herr Calloway. Ich habe Ihren Totenanzug genäht. Er wurde nie abgeholt.
+Lucian: Ich war verhindert. Passt er noch?
+Meister Falter: Er ist fertig. Aber man hat ihn mir heute Morgen gestohlen. Mitsamt der ganzen Lieferung.
+? Niemand stiehlt einem Toten den Anzug. | respect=10
+> Meister Falter: Der Wagen ist grau. Und er fährt miserabel.
+? Wie viel schulde ich dir noch von damals? | money=-100 loyal=10
+> Meister Falter: Seit zwölf Jahren warte ich auf diese Frage. Vergessen wir es.
+chase kraehen | Stopp den grauen Lieferwagen
+fight 4 kraehen | Die Diebe steigen aus
+collect 3 | Hol die Anzüge zurück
+goto schneiderei | Bring die Anzüge zurück
+defend 40 kraehen | Halte die Schneiderei, bis der Anzug sitzt
+own schneiderei
+sms Meister Falter: Der dunkelblaue steht Ihnen. Bitte bluten Sie nicht hinein.
+
+@chapter 2 | Das Schuldbuch | 1
+@mission falk | Die Kommissarin | 1200 | 40 | Eine Polizistin weiß, dass du lebst. Sie hat nicht vor, dich zu verhaften.
+call Helene Falk
+Helene Falk: Herr Calloway. Für einen Toten telefonieren Sie erstaunlich viel.
+Lucian: Kommissarin Falk. Ich habe mich schon gefragt, wann Sie anrufen. Sie haben elf Tage gebraucht.
+Helene Falk: Sie kennen meinen Namen?
+Lucian: Und Ihren Lieblingskuchen. Galerie Nordlicht, in einer Stunde. Ich bringe welchen mit.
+goto galerie | Triff die Kommissarin an der Galerie Nordlicht
+talk Helene Falk | Sprich mit Helene Falk
+Helene Falk: Viktor Saal schmuggelt über den Hafen. Ich komme nicht an ihn heran. Sie schon.
+Lucian: Sie wollen ein Bündnis. Das Wort liegt Ihnen im Mund wie eine heiße Kartoffel.
+Helene Falk: Ich will Saal. Danach reden wir über Sie.
+Lucian: Ich gebe Ihnen Namen. Einen nach dem anderen. Und Sie vergessen, dass ich atme.
+? Sie bekommen Saal, mein Wort darauf. | falk=20
+> Helene Falk: Das Wort eines Toten. Mein Vorgesetzter wird begeistert sein.
+? Sie bekommen, was übrig bleibt. | respect=10 falk=5
+> Helene Falk: Ich hasse es jetzt schon.
+fight 4 saal | Saals Männer haben euch gefunden: Beschütze Falk
+sms Helene Falk: Danke für vorhin. Das bleibt unter uns. Der Kuchen war trocken.
+
+@mission lieferung | Die Lieferung | 2500 | 60 | Saals wertvollste Ware kommt heute Nacht an. Sie wechselt nur kurz den Besitzer.
+call Mara Voss
+Mara Voss: Heute Nacht landet Saals Ware am Hafen. Drei Kisten, keine Papiere.
+Lucian: Ware ohne Papiere ist wie ein Waisenkind. Man muss sich ihrer annehmen.
+goto hafen | Fahr zum Hafen
+collect 3 | Sichere die drei Kisten
+defend 45 saal | Halte die Stellung, bis der Wagen kommt
+talk Mara Voss | Sprich mit Mara
+Mara Voss: Lucian. In der dritten Kiste lag keine Ware. Da lag eine Seite. Deine Handschrift.
+Lucian: Das Schuldbuch.
+Mara Voss: Du hast gesagt, es sei verbrannt.
+Lucian: Jeder Gefallen, den mir diese Stadt je schuldete. Richter, Reeder, zwei Bürgermeister. Wer das Buch hat, dem gehört Port Halden.
+? Ich hätte es dir sagen müssen. | loyal=10
+> Mara Voss: Ja. Hättest du. Aber jetzt hast du es gesagt.
+? Manche Dinge sagt man erst, wenn man muss. | respect=10
+> Mara Voss: Dann merk dir: Ab heute musst du.
+own hafen
+sms Mara Voss: Der Hafen arbeitet jetzt für uns. Ich brauche mehr Aktenordner.
+
+@mission zollamt | Nichts zu verzollen | 2800 | 60 | Saals Papiere liegen im alten Zollamt. Offiziell steht es leer. Offiziell bist du tot.
+call Helene Falk
+Helene Falk: Saal lässt seine Frachtbriefe im alten Zollamt fälschen. Ich bekomme keinen Durchsuchungsbeschluss.
+Lucian: Ich habe noch nie einen gebraucht. Tee oder Kaffee, während Sie warten?
+goto zollamt | Fahr zum alten Zollamt
+watch 40 | Zähle die Wachen, ohne aufzufallen
+fight 6 saal | Räum das Zollamt
+collect 4 | Sammle die Frachtbriefe ein
+race leuchtturm | Bring die Papiere zum Leuchtturm, bevor Saal es merkt
+talk Helene Falk | Übergib die Frachtbriefe
+Helene Falk: Zweihundert Lieferungen. Alle für einen Kunden ohne Namen. Nur eine Schreibfeder als Stempel.
+Lucian: Schon wieder diese Feder.
+? Hier sind alle Papiere. Alle. | falk=20
+> Helene Falk: Alle? Sie haben beim letzten Wort gezwinkert.
+> Lucian: Das ist der Wind.
+? Eine Seite behalte ich als Andenken. | respect=15 money=800
+> Helene Falk: Ich habe das nicht gehört. Ich höre in Ihrer Nähe erschreckend wenig.
+own zollamt
+sms Mara Voss: Eine Kommissarin am Leuchtturm. Früher hast du da andere Leute getroffen.
+
+@mission koffer | Der falsche Koffer | 3000 | 65 | Zwei gleiche Koffer, ein Bahnsteig und jemand, der es sehr eilig hat.
+call Isaak Brandt
+Isaak Brandt: Saals Buchhalter. Hotel Terminus. Gepackt.
+Lucian: Buchhalter packen nie leicht. Sie tragen die Wahrheit mit sich herum.
+goto hotel | Fahr zum Hotel Terminus
+fight 5 saal | Komm am Personal des Buchhalters vorbei
+chase saal | Der Buchhalter flieht: Halte seinen Wagen auf
+talk Herr Pfennig | Sprich mit dem Buchhalter
+Herr Pfennig: Bitte nicht schlagen! Ich habe nur gerechnet!
+Lucian: Dann rechnen Sie mir etwas vor, Herr Pfennig. Was kostet Saal ein schlechtes Gewissen?
+Herr Pfennig: Er hat keines. Aber er hat einen Zug. Mittwochs, Gleis neun. Immer, wenn es brenzlig wird.
+? Sie rechnen ab heute für mich. | loyal=10 money=1000
+> Herr Pfennig: Gibt es bei Ihnen Urlaub?
+> Lucian: Es gibt bei mir vor allem Mittwoche.
+? Nehmen Sie den Bus. Weit weg. | respect=10
+> Herr Pfennig: Ich nehme zwei Busse. Danke. Danke!
+goto postamt | Bring den Koffer ins Schließfach
+defend 45 saal | Verteidige das Schließfach
+sms Isaak Brandt: Im Koffer waren Hemden. Und vierzigtausend Mark. Schöne Hemden.
+
+@mission saal | Viktor Saal | 4000 | 80 | Saal weiß, woher die Seite kam. Er weiß nur nicht, dass du fragst.
+call Isaak Brandt
+Isaak Brandt: Saal flieht. Bahnhof. Letzter Zug.
+Lucian: Niemand sollte Port Halden ohne Abschied verlassen. Das ist unhöflich.
+goto bahnhof | Fang Saal am Bahnhof ab
+fight 6 saal | Schalte Saals Leibgarde aus
+talk Viktor Saal | Stell Viktor Saal
+Viktor Saal: Du verstehst nicht, mit wem du dich anlegst. Ich bin nur der Bote!
+Lucian: Boten trinken selten so guten Cognac. Wer hat dir die Seite gegeben?
+Viktor Saal: Er nennt sich der Archivar. Niemand sieht ihn. Er verkauft dein Buch, Seite für Seite.
+? Kommissarin, er gehört Ihnen. | falk=25 flag=saal_verhaftet
+> Viktor Saal: Du arbeitest mit der Polizei?!
+> Lucian: Ich arbeite mit jedem, der pünktlich ist.
+? Du schuldest mir jetzt einen Gefallen. | money=2000 respect=15 falk=-10
+> Viktor Saal: Einen Gefallen. Du fängst ein neues Buch an.
+> Lucian: Das alte war ohnehin unvollständig.
+own bahnhof
+[saal_verhaftet] sms Helene Falk: Saal redet wie ein Wasserfall. Ich hatte seit Jahren keinen so schönen Dienstag.
+[!saal_verhaftet] sms Helene Falk: Saal ist verschwunden. Sagen Sie mir, dass Sie nichts damit zu tun haben. Oder besser nicht.
+
+@chapter 3 | Haus Morel | 2
+@mission einladung | Rot oder Schwarz | 3500 | 80 | Vivienne Morel führt das Casino Meridian. Sie lädt dich ein. Sie lädt nie jemanden ein.
+call Vivienne Morel
+Vivienne Morel: Lucian Calloway. Bei deiner Beerdigung habe ich Weiß getragen.
+Lucian: Vivienne. Man hat mir davon erzählt. Ich war gerührt, dass du überhaupt gekommen bist.
+Vivienne Morel: Komm ins Meridian. Ich habe eine Seite, die dich interessieren wird.
+goto casino | Fahr zum Casino Meridian
+talk Vivienne Morel | Sprich mit Vivienne
+Vivienne Morel: Die Seite mit meinem Namen darauf. Der Archivar will, dass ich dich dafür ausliefere.
+Lucian: Und was willst du?
+Vivienne Morel: Meinen Namen aus deinem Buch. Endgültig.
+? Erledigt. Partner schulden einander nichts. | loyal=5 flag=morel_partner
+> Vivienne Morel: Partner. Du hast dieses Wort vor zwölf Jahren schon einmal benutzt.
+> Lucian: Diesmal lese ich vorher das Kleingedruckte.
+? Dein Gefallen bleibt stehen, Vivienne. | respect=20 money=1500
+> Vivienne Morel: Dann spielen wir eben. Und das Haus gewinnt immer.
+> Lucian: Deshalb kaufe ich das Haus.
+fight 6 maskierte | Die Maskierten des Archivars stürmen das Casino
+own casino
+[morel_partner] sms Vivienne Morel: Das Meridian steht dir offen, Partner. Die Kleiderordnung gilt auch für dich.
+[!morel_partner] sms Vivienne Morel: Genieß mein Casino. Solange es noch steht.
+
+@mission scharfschuetzin | Die Frau auf dem Dach | 3000 | 70 | Jemand beobachtet dich seit drei Nächten. Sie hätte längst schießen können.
+call Isaak Brandt
+Isaak Brandt: Dach gegenüber der Oper. Seit drei Nächten. Dieselbe Frau.
+Lucian: Und sie hat nicht geschossen. Entweder ist sie höflich, oder sie sucht Arbeit.
+goto oper | Fahr zur Oper
+fight 5 maskierte | Die Maskierten wollen sie zum Schweigen bringen
+talk Noor Adler | Sprich mit der Scharfschützin
+Noor Adler: Der Archivar hat mich bezahlt, damit ich dich erschieße.
+Lucian: Und nach drei Nächten hast du gemerkt, dass ich ein schwieriges Ziel bin?
+Noor Adler: Du hast jeden Abend dem alten Mann am Kiosk eine Suppe gebracht. Das stand nicht in deiner Akte.
+? Was er zahlt, zahle ich auch. Plus Suppe. | money=-1000 loyal=15
+> Noor Adler: Abgemacht. Mit Brot.
+? Du kannst gehen. Niemand folgt dir. | loyal=20 respect=5
+> Noor Adler: Genau deshalb bleibe ich.
+guard Noor Adler | scharfschuetze
+own oper
+sms Noor Adler: Ich sehe euch. Das ist beruhigend gemeint.
+
+@mission auktion | Zum Ersten, zum Zweiten | 4500 | 85 | Der Archivar versteigert Seiten aus deinem Buch. Du hast keine Einladung. Du hast Manieren.
+call Vivienne Morel
+[!morel_partner] Vivienne Morel: Ich mag dich nicht, Lucian. Aber den Archivar mag ich noch weniger.
+Vivienne Morel: Im Auktionshaus wird heute ein altes Manuskript versteigert. Los siebenundvierzig. Sechs Zeilen, ein Vermögen.
+Lucian: Meine Handschrift war schon immer schwer zu lesen. Offenbar steigert das den Preis.
+goto auktion | Fahr zum Auktionshaus
+talk Cordula Weiss | Sprich mit der Auktionatorin
+Cordula Weiss: Das Mindestgebot liegt bei zwanzigtausend. Bieten Sie mit, mein Herr?
+Lucian: Ich biete Ihnen etwas Besseres. Die Wahrheit über den Verkäufer.
+Cordula Weiss: Diskretion ist unser Geschäft. Aber seine Männer stehen leider direkt hinter Ihnen.
+? Dann erhöhe ich hiermit das Gebot. | respect=15
+> Cordula Weiss: Bitte nicht im Saal mit den Vasen!
+? Bringen Sie erst Ihre Gäste hinaus. | loyal=10 falk=5
+> Cordula Weiss: Meine Damen und Herren, wir haben eine kleine Pause. Sofort, bitte.
+fight 7 maskierte | Schalte die Männer des Archivars aus
+chase maskierte | Los 47 wird weggefahren: Hol es dir
+goto druckerei | Lass die Seite in der Druckerei prüfen
+defend 45 maskierte | Halte die Druckerei
+sms Mara Voss: Die Seite ist echt. Der Preis war unverschämt. Du wärst geschmeichelt.
+
+@mission boxen | In der blauen Ecke | 4000 | 80 | Ein ehrlicher Boxer soll verlieren. Der Archivar hat auf ihn gewettet.
+call Isaak Brandt
+Isaak Brandt: Ein Freund boxt heute. Er soll umfallen. Er will nicht.
+Lucian: Du hast einen Freund?
+Isaak Brandt: Zwei. Du zählst.
+goto boxhalle | Fahr zur Boxhalle Kranich
+talk Emil Kranich | Sprich mit Emil
+Emil Kranich: Wenn ich gewinne, brennt die Halle. Wenn ich verliere, kann ich nie wieder in den Spiegel sehen.
+Lucian: In Marseille hat mir ein Boxer gesagt: Man verliert nur im Ring. Danach ist es eine Entscheidung.
+? Gewinn. Um den Rest kümmere ich mich. | loyal=20
+> Emil Kranich: Dann hau ich ihn in der dritten Runde um.
+? Gewinn. Ich habe auf dich gesetzt. | money=2500 respect=10
+> Emil Kranich: Wie viel?
+> Lucian: Genug, dass ich sehr freundlich zuschaue.
+defend 60 maskierte | Halte die Halle drei Runden lang
+race rennbahn | Der Wettpate setzt sich zur Rennbahn ab
+fight 6 maskierte | Stell seine Begleiter
+collect 3 | Nimm das Wettgeld an dich
+own boxhalle
+sms Isaak Brandt: Dritte Runde. Er hat es gesagt.
+
+@chapter 4 | Drei Unterschriften | 4
+@mission richter | Im Namen des Volkes | 5000 | 90 | Drei Namen auf drei Seiten. Der erste gehört einem Richter mit weicher Stimme.
+call Helene Falk
+Helene Falk: Richter Benning hat heute vier Männer des Archivars laufen lassen. Vier. Vor dem Mittagessen.
+Lucian: Dann hat der Archivar seine Seite. Und Benning hat Angst.
+goto konditorei | Triff den Richter in der Konditorei Amsel
+talk Richter Benning | Sprich mit dem Richter
+Richter Benning: Vor zwanzig Jahren habe ich ein Urteil verkauft. Meine Tochter war krank. Sie haben bezahlt, Calloway.
+Lucian: Ich habe nie etwas dafür verlangt.
+Richter Benning: Sie haben es aufgeschrieben. Das war schlimmer.
+? Sie haben recht. Es war schlimmer. | loyal=20
+> Richter Benning: Mit diesem Satz habe ich heute nicht gerechnet.
+? Dann verdienen Sie sich die Seite zurück. | respect=20 falk=10
+> Richter Benning: Ein Urteil gegen ein Urteil. Einverstanden.
+race bank | Hol die Seite aus dem Schließfach der Halden-Bank
+fight 7 maskierte | Schlag die Bankräuber des Archivars zurück
+collect 1 | Nimm die Seite des Richters
+goto juwelier | Triff Bennings Tochter beim Juwelier
+defend 50 maskierte | Beschütze die Tochter des Richters
+sms Richter Benning: Sie ist in Sicherheit. Morgen verhandle ich gegen vier Männer. Diesmal lange.
+
+@mission reederin | Käthe Onken legt ab | 5500 | 90 | Der zweite Name gehört einer Reederin, die noch nie jemandem etwas verziehen hat.
+call Mara Voss
+Mara Voss: Käthe Onken hat dir ein Schiff geschuldet. Sie hat dir stattdessen einen Anker geschickt.
+Lucian: Ich habe ihn noch. Sehr stabil. Sehr persönlich.
+goto werft | Fahr zur Onken-Werft
+talk Käthe Onken | Sprich mit Käthe Onken
+Käthe Onken: Der Archivar will drei meiner Schiffe. Für eine Seite Papier. Papier! Damit wickle ich Fisch ein.
+Lucian: Und was willst du für die Schiffe, Käthe?
+Käthe Onken: Dass sie bei mir bleiben, du Landratte.
+? Dann versenken wir sein Angebot. | respect=20
+> Käthe Onken: Das ist der erste vernünftige Satz seit zwölf Jahren.
+? Ich entschuldige mich für damals. | loyal=20
+> Käthe Onken: Den Anker behältst du trotzdem.
+defend 60 maskierte | Verteidige die Werft
+goto kuehlhaus | Fahr zum Kühlhaus Nord
+fight 8 maskierte | Räum das Kühlhaus
+collect 3 | Sichere Käthes Schiffspapiere
+chase maskierte | Der Bote hat die Seite: Halt ihn auf
+own werft
+sms Käthe Onken: Seite verbrannt. Fisch gegessen. Du darfst wieder grüßen.
+
+@mission buergermeister | Bürgernähe | 6000 | 95 | Der dritte Name hängt auf Plakaten in der ganzen Stadt.
+call Vivienne Morel
+Vivienne Morel: Bürgermeister Wendt verliert jeden Abend an meinem Tisch. Seit gestern gewinnt er. Mit fremdem Geld.
+Lucian: Ein Politiker, der plötzlich Glück hat. Das macht mich immer traurig.
+goto grandhotel | Fahr zum Grandhotel Halden
+watch 45 | Beobachte, wen der Bürgermeister trifft
+fight 7 maskierte | Seine neuen Freunde werden unhöflich
+talk Bürgermeister Wendt | Sprich mit dem Bürgermeister
+Bürgermeister Wendt: Ich bin ein Mann des Volkes, Herr Calloway!
+Lucian: Natürlich. Das Volk hat nur vergessen, Sie einzupacken.
+Bürgermeister Wendt: Er will die Pläne vom Halden-Turm. Jeden Aufzug, jede Leitung. Ich habe schon unterschrieben.
+? Dann unterschreiben Sie jetzt bei mir. | money=3000 respect=10
+> Bürgermeister Wendt: Haben Sie einen Stift?
+> Lucian: Immer.
+? Treten Sie zurück. Mit Würde. | respect=25 falk=10
+> Bürgermeister Wendt: Kann man das üben? Das mit der Würde?
+race verlag | Stopp die Pläne im Verlagshaus, bevor sie gedruckt werden
+fight 6 maskierte | Räum die Redaktion
+collect 4 | Sichere alle vier Teile des Turmplans
+sms Vivienne Morel: Der Bürgermeister hat wieder verloren. Die Welt ist in Ordnung.
+
+@mission drucker | Schwarze Kunst | 6000 | 95 | Jemand druckt falsche Seiten. Sehr gute falsche Seiten.
+call Noor Adler
+Noor Adler: Ich habe die Seite des Richters gegen das Licht gehalten. Sie ist falsch. Alle drei sind falsch.
+Lucian: Dann verkauft der Archivar Angst auf Büttenpapier. Fast bewundernswert.
+goto atelier | Fahr zum Atelier im Hinterhof
+fight 7 maskierte | Schalte die Wachen aus
+talk Clara Blei | Sprich mit der Fälscherin
+Clara Blei: Er hat mir ein echtes Blatt gegeben und gesagt: Mach daraus hundert.
+Lucian: Ihre Unterschleifen sind besser als meine. Das kränkt mich ein wenig.
+Clara Blei: Er hat immer über einen Schüler geredet. Voller Stolz. Und dann hat er geweint.
+? Arbeiten Sie für mich. Mit Fenster. | loyal=15 money=-500
+> Clara Blei: Mit Fenster? Wo muss ich unterschreiben? In welcher Handschrift?
+? Zerstören Sie die Platten. Alle. | respect=20
+> Clara Blei: Mit Vergnügen. Treten Sie bitte einen Schritt zurück.
+goto lagerhaus | Fahr zum Lagerhaus Neun
+fight 8 maskierte | Vernichte das Lager der falschen Seiten
+collect 5 | Sammle die Druckplatten ein
+defend 45 maskierte | Halte durch, bis alles brennt
+own druckerei
+sms Noor Adler: Hundert falsche Seiten. Er hatte also nie mehr als eine Handvoll echte.
+
+@chapter 5 | Der Winterball | 6
+@mission einkaufen | Abendgarderobe | 6500 | 100 | Der Archivar lädt zum Winterball. Alle kommen maskiert. Er also auch.
+call Vivienne Morel
+Vivienne Morel: Winterball in der Oper. Masken sind Pflicht. Er wird da sein, Lucian. Er liebt Publikum.
+Lucian: Dann brauchen wir Einladungen, Masken und jemanden, der Walzer kann.
+Vivienne Morel: Isaak?
+Lucian: Du wirst dich wundern.
+goto botschaft | Hol die Einladungen aus der alten Botschaft
+fight 7 maskierte | Räum die Eingangshalle
+collect 3 | Nimm drei Einladungen
+race schneiderei | Falter schließt gleich: Hol die Abendgarderobe
+talk Meister Falter | Sprich mit Meister Falter
+Meister Falter: Drei Masken. Der Fuchs, der Reiher und für den großen Herrn ein Bär.
+Lucian: Isaak wird begeistert sein. Man wird es ihm nicht ansehen.
+? Ich nehme den Reiher. | loyal=10
+> Meister Falter: Selbstverständlich. Er war immer für Sie gedacht.
+? Ich nehme den Fuchs. | respect=10
+> Meister Falter: Dann bekommt Frau Morel den Reiher. Sie wird Sie auslachen.
+goto juwelier | Hol Viviennes Halskette ab
+chase maskierte | Ein Dieb war schneller: Hol die Kette zurück
+sms Isaak Brandt: Ein Bär.
+
+@mission ball | Ein Walzer mit dem Feind | 8000 | 120 | Musik, Masken, Champagner. Und irgendwo im Saal ein Mann, der dich besser kennt als du dich.
+goto oper | Fahr zur Staatsoper
+watch 50 | Beobachte die Gäste
+talk Vivienne Morel | Sprich mit Vivienne
+Vivienne Morel: Der Mann mit der Eulenmaske. Er hat dich den ganzen Abend angesehen. Nicht böse. Traurig.
+Lucian: Traurige Männer sind gefährlicher.
+Vivienne Morel: Tanz mit mir. Dann sieht es weniger nach Mord aus.
+? Einen Walzer sind wir uns schuldig. | loyal=15
+> Vivienne Morel: Du führst immer noch zu früh.
+> Lucian: Und du lässt dich immer noch nicht führen.
+? Erst die Eule. Dann der Walzer. | respect=15
+> Vivienne Morel: Zwölf Jahre tot und immer noch keine Prioritäten.
+fight 9 maskierte | Die Masken fallen: Räum das Foyer
+chase maskierte | Die Eule flieht: Folge ihrem Wagen
+goto sternwarte | Folge der Spur zur Sternwarte
+fight 7 maskierte | Durchsuch die Sternwarte
+collect 2 | Nimm die Eulenmaske und den Brief
+talk Isaak Brandt | Lies Isaak den Brief vor
+Lucian: Mein lieber Junge. Du tanzt besser als früher. Bald reden wir. E.
+Isaak Brandt: E?
+Lucian: Es gibt nur einen Menschen, der mich so genannt hat. Und der liegt unter einem Stein.
+own oper
+sms Vivienne Morel: Den Walzer bist du mir noch schuldig. Ich schreibe es auf. Kleiner Scherz.
+
+@mission katerfruehstueck | Der Morgen danach | 7000 | 110 | Nach jedem Ball wird aufgeräumt. Diesmal bei dir.
+call Mara Voss
+Mara Voss: Während ihr getanzt habt, haben sie das Teekontor und die Rösterei überfallen. Beides unsere Leute.
+Lucian: Tee und Kaffee am selben Morgen. Jetzt wird es persönlich.
+goto teekontor | Fahr zum Teekontor
+fight 7 maskierte | Vertreibe die Plünderer
+race kaffee | Rette die Kaffeerösterei
+defend 60 maskierte | Halte die Rösterei
+talk Mara Voss | Sprich mit Mara
+Mara Voss: Sie wussten, dass wir auf dem Ball sind. Sie wussten sogar, wann wir losfahren.
+Lucian: Dann hört jemand mit. Oder jemand redet.
+Mara Voss: Lucian, ich... Ach, nichts. Trink deinen Kaffee.
+? Was wolltest du sagen, Mara? | loyal=10
+> Mara Voss: Dass du müde aussiehst. Mehr nicht.
+? Wir finden den Verräter. Verlass dich drauf. | respect=10
+> Mara Voss: Ja. Das habe ich befürchtet.
+own kaffee
+sms Noor Adler: Mara hat heute nicht gegessen. Ich sage nur, was ich sehe.
+
+@chapter 6 | Der Archivar | 8
+@mission verrat | Eine Seite fehlt | 5000 | 100 | Der Archivar weiß zu viel. Jemand aus deinem engsten Kreis hat geredet.
+call Helene Falk
+Helene Falk: Jemand hat mir Ihre Akte geschickt. Vollständig. Fotos aus dem Reiher, von innen.
+Lucian: Von innen. Dann sitzt derjenige an meinem Tisch.
+Helene Falk: Es tut mir leid, Lucian.
+goto reiher | Fahr zurück zum Blauen Reiher
+defend 60 maskierte | Verteidige den Reiher
+talk Mara Voss | Stell Mara zur Rede
+Mara Voss: Sie hatten meinen Bruder. Ich habe ihnen Fotos gegeben. Nur Fotos.
+Isaak Brandt: Nur.
+Mara Voss: Ich wollte es dir jeden Morgen sagen. Jeden einzelnen Morgen.
+? Wo ist dein Bruder? Wir holen ihn. | loyal=25 flag=mara_vergeben
+> Mara Voss: Du bist nicht wütend?
+> Lucian: Ich bin außer mir, Mara. Aber Familie zuerst.
+? Du gehst. Und ich hole ihn trotzdem. | respect=20
+> Mara Voss: Das habe ich verdient. Danke, dass du ihn holst.
+> Lucian: Das tue ich nicht für dich. Der Junge spielt sehr gut Klavier.
+sms Isaak Brandt: Der Bruder ist im Theater. Ich fahre.
+
+@mission bruder | Der Pianist | 6000 | 110 | Maras Bruder sitzt im alten Theater. Genau da, wo alles angefangen hat.
+goto theater | Fahr zum alten Theater
+fight 7 maskierte | Befreie Maras Bruder
+[rocco_lebt] talk Rocco Krahl | Sprich mit Rocco
+[rocco_lebt] Rocco Krahl: Boss! Ich habe den Hintereingang gehalten. Drei Stunden! Ohne Pause!
+[rocco_lebt] Lucian: Rocco, dein Großvater wäre stolz auf dich. Er würde es nur nie zugeben.
+talk Jonas Voss | Sprich mit Jonas
+Jonas Voss: Der Archivar hat mir von früher erzählt. Von Ihnen. Er hat Sie seinen besten Schüler genannt.
+Lucian: Elias.
+Jonas Voss: Sie kennen ihn?
+Lucian: Elias Thorn hat mir alles beigebracht. Wie man eine Krawatte bindet. Wie man ein Buch führt. Ich habe an seinem Grab geweint.
+? Dann war wohl keiner von uns besonders tot. | respect=15
+> Jonas Voss: Er wartet auf Sie. Im Turm. Er sagt, das Penthouse hat die schönste Aussicht.
+? Bring dich in Sicherheit. Das hier ist alt. | loyal=15
+> Jonas Voss: Er ist im Turm. Bitte passen Sie auf sich auf.
+[mara_vergeben] sms Mara Voss: Jonas ist hier. Er spielt gerade. Ich höre einfach zu. Danke.
+[!mara_vergeben] sms Mara Voss: Er ist zu Hause. Danke. M.
+
+@mission grab | Ein leeres Grab | 8000 | 130 | Auf dem Nordfriedhof liegt Elias Thorn. Steht jedenfalls auf dem Stein.
+call Isaak Brandt
+Isaak Brandt: Ich habe eine Schaufel.
+Lucian: Du hast immer eine Schaufel dabei?
+Isaak Brandt: Seit ich dich kenne.
+goto friedhof | Fahr zum Nordfriedhof
+fight 7 maskierte | Jemand bewacht einen Toten
+collect 1 | Öffne das Grab
+talk Noor Adler | Sprich mit Noor
+Noor Adler: Steine. Und eine Schreibfeder. Er wollte, dass du es findest.
+Lucian: Er hat mir beigebracht, wie man verschwindet. Ich hätte merken müssen, dass es eine Generalprobe war.
+? Ich habe an diesem Grab geweint. | loyal=20
+> Noor Adler: Dann hast du wenigstens nichts falsch gemacht. Er schon.
+? Ab jetzt keine Trauer mehr. Nur Arbeit. | respect=20
+> Noor Adler: Beides geht auch. Ich habe das ausprobiert.
+goto villa | Folge der Feder zur Villa Rhoden
+fight 9 maskierte | Räum die Villa
+collect 3 | Sichere Thorns Tagebücher
+defend 50 maskierte | Halte die Villa, bis der Wagen beladen ist
+sms Isaak Brandt: Ich habe das Grab wieder zugemacht. Gehört sich so.
+
+@chapter 7 | Belagerung | 10
+@mission stromausfall | Lichter aus | 9000 | 140 | Ganz Port Halden liegt im Dunkeln. Nur ein Turm leuchtet noch.
+call Helene Falk
+Helene Falk: Er hat den Strom abgestellt. In der ganzen Stadt. Die Krankenhäuser haben noch zwei Stunden.
+Lucian: Dann hat er vergessen, was er mir als Erstes beigebracht hat. Die Stadt fasst man nicht an.
+race kraftwerk | Fahr zum Kraftwerk, die Zeit läuft
+fight 9 maskierte | Erobere das Kraftwerk zurück
+collect 4 | Finde die vier Sicherungen
+defend 60 maskierte | Halte das Kraftwerk, bis die Turbinen laufen
+goto apotheke | Bring Medikamente aus der Löwenapotheke auf den Weg
+fight 6 maskierte | Räum die Plünderer weg
+talk Helene Falk | Sprich mit Helene Falk
+Helene Falk: Die Krankenhäuser haben wieder Licht. Die Zeitung wird schreiben, es war die Polizei.
+Lucian: Dann hat die Zeitung ausnahmsweise eine gute Nachricht.
+? Nehmen Sie das Lob. Sie brauchen es mehr. | falk=25
+> Helene Falk: Ich fange an, Sie zu mögen. Das ist ein Problem.
+? Sie schulden mir ein Stück Kuchen. | falk=10 respect=15
+> Helene Falk: Einen trockenen. Aus Prinzip.
+own kraftwerk
+sms Anselm: Hier war es zwei Stunden dunkel. Die Suppe kam trotzdem. Danke, Junge.
+
+@mission bruecken | Alle Wege führen zum Turm | 9500 | 150 | Thorn riegelt die Innenstadt ab. Du sammelst alle ein, die dir geblieben sind.
+call Mara Voss
+[mara_vergeben] Mara Voss: Ich habe alle angerufen. Alle, Lucian. Käthe, Emil, sogar Meister Falter. Sie kommen.
+[!mara_vergeben] Mara Voss: Ich weiß, ich sollte nicht anrufen. Aber ich habe alle zusammengetrommelt. Sie kommen für dich.
+Lucian: Weil sie mir etwas schulden?
+Mara Voss: Nein. Eben nicht.
+goto brueckenhaus | Fahr zum Brückenhaus
+fight 9 maskierte | Nimm die erste Brücke ein
+talk Käthe Onken | Sprich mit Käthe Onken
+Käthe Onken: Drei Schiffe liegen quer im Kanal. Da kommt keiner von denen mehr raus.
+Lucian: Käthe, du hast mir gerade eine Flotte geschenkt.
+Käthe Onken: Geliehen, Landratte. Geliehen.
+race schleuse | Öffne die Schleuse, bevor Verstärkung kommt
+fight 8 maskierte | Nimm die Schleuse ein
+goto stahlwerk | Hol Emil und seine Leute am Stahlwerk ab
+talk Emil Kranich | Sprich mit Emil
+Emil Kranich: Zwölf Boxer. Keiner von uns fällt heute um.
+? Bleib hinter Isaak, Emil. | loyal=15
+> Emil Kranich: Hinter Isaak sieht man nichts.
+? Du gehst mit mir vorne. | respect=15
+> Emil Kranich: Das ist der beste Ring der Stadt.
+defend 60 maskierte | Halte das Stahlwerk, bis alle da sind
+sms Käthe Onken: Kanal zu. Kaffee an. Sag Bescheid, wenn jemand schwimmen will.
+
+@mission letzte_nacht | Die letzte Nacht | 9500 | 150 | Morgen wird alles anders. Heute sitzen noch alle am selben Tisch.
+goto reiher | Fahr zum Blauen Reiher
+talk Isaak Brandt | Setz dich zu Isaak
+Isaak Brandt: Wenn das morgen schiefgeht.
+Lucian: Dann?
+Isaak Brandt: Dann war es trotzdem gut.
+Lucian: Das ist die längste Rede, die ich je von dir gehört habe.
+? Du bist mein Bruder, Isaak. | loyal=30
+> Isaak Brandt: Weiß ich.
+? Morgen Abend zahlst du die Runde. | respect=10 loyal=10
+> Isaak Brandt: Du hast noch nie gewartet, bis ich zahle.
+defend 60 maskierte | Sie gönnen euch keine Pause: Verteidige den Reiher
+goto garage | Sichere die Tiefgarage unter dem Turm
+fight 10 maskierte | Räum die Tiefgarage
+collect 3 | Entschärfe die drei Sprengladungen
+goto boerse | Fahr zur Börse gegenüber dem Turm
+talk Noor Adler | Sprich mit Noor
+Noor Adler: Von hier sehe ich jedes Fenster. Er steht oben. Er hat für neun Personen gedeckt.
+Lucian: Neun?
+Noor Adler: Er hat uns alle gezählt.
+sms Mara Voss: Was auch morgen passiert: Danke, dass du zurückgekommen bist.
+
+@chapter 8 | Der König von Port Halden | 12
+@mission turm | Der Turm | 10000 | 150 | Elias Thorn wartet. Es gibt nur noch einen Weg, und der führt nach oben.
+call Elias Thorn
+Elias Thorn: Lucian. Du trägst den Hut immer noch zu tief.
+Lucian: Und du redest immer noch, als hättest du die Zeit erfunden.
+Elias Thorn: Komm hoch. Bring deine Freunde mit. Ich habe für alle gedeckt.
+goto penthouse | Fahr zum Halden-Turm
+fight 9 maskierte | Durchbrich die erste Reihe
+[morel_partner] talk Vivienne Morel | Sprich mit Vivienne
+[morel_partner] Vivienne Morel: Meine Leute haben den Seiteneingang. Partner lassen einander nicht allein nach oben gehen.
+defend 75 maskierte | Halte den Vorplatz
+fight 10 maskierte | Schalte Thorns letzte Garde aus
+talk Elias Thorn | Stell Elias Thorn
+Elias Thorn: Da liegt es. Jede Seite. Ich habe es für dich aufbewahrt, Junge.
+Lucian: Du hast mich verkauft, Elias. Zwölf Jahre.
+Elias Thorn: Ich habe dich fertig gemacht. Ein Boss muss einmal alles verlieren. Jetzt sieh dich an.
+Lucian: Weißt du, was ich in zwölf Jahren gelernt habe? Dass Menschen bleiben, wenn sie einem nichts schulden.
+Elias Thorn: Und was machst du nun mit dem Buch?
+? Ich behalte es. Die Stadt gehört mir. | respect=100 money=20000 flag=ende_koenig
+> Elias Thorn: Da ist er. Mein bester Schüler.
+> Lucian: Nein, Elias. Dein letzter.
+? Ich verbrenne es. Keiner schuldet mir etwas. | loyal=50 respect=50 flag=ende_frei
+> Elias Thorn: Du wirfst ein Königreich ins Feuer!
+> Lucian: Nur das Papier. Das Königreich steht hinter mir.
+? Kommissarin, dieses Buch ist für Sie. | falk=50 respect=30 flag=ende_handel
+> Helene Falk: Sie wissen, dass Ihr eigener Name darin steht?
+> Lucian: Auf Seite eins. In sehr schöner Schrift. Ich hoffe, Sie sind eine langsame Leserin.
+own penthouse
+own galerie
+[ende_koenig] sms Mara Voss: Der Bürgermeister hat angerufen. Er fragt, ob du Zeit hast. ER fragt DICH.
+[ende_frei] sms Isaak Brandt: Kein Buch. Alle noch da. Gut.
+[ende_handel] sms Helene Falk: Seite eins scheint im Regen unlesbar geworden zu sein. So ein Pech.
+
+@mission espresso | Espresso | 20000 | 200 | Der Regen hat aufgehört. Zum ersten Mal seit zwölf Jahren.
+goto kiosk | Bring Anselm seine Suppe
+talk Anselm | Sprich mit Anselm
+Anselm: Steht alles schon in der Zeitung von morgen. Willst du wissen, wie es ausgeht?
+Lucian: Nein. Diesmal lasse ich mich überraschen.
+goto reiher | Geh nach Hause
+talk Mara Voss | Setz dich an den Tresen
+[ende_koenig] Mara Voss: Der König von Port Halden. Und er sitzt immer noch auf dem wackeligen Hocker.
+[ende_koenig] Lucian: Ein König braucht einen Thron, der ihn daran erinnert, dass er fallen kann.
+[ende_frei] Mara Voss: Kein Buch mehr. Niemand schuldet dir etwas. Und trotzdem ist der Laden voll.
+[ende_frei] Lucian: Elias hätte das nie verstanden. Ich verstehe es seit gestern.
+[ende_handel] Mara Voss: Falk sitzt hinten am Tisch. Sie hat Kuchen mitgebracht. Trockenen.
+[ende_handel] Lucian: Dann ist es ernst. Das ist ihre Art, Frieden zu schließen.
+Mara Voss: In Lissabon kanntest du doch diesen Mann mit dem Löffel. Was ist aus ihm geworden?
+Lucian: Er hat eine Bar aufgemacht. Kleiner Laden. Guter Espresso.
+Mara Voss: Lucian. Das warst du.
+Lucian: Trink aus, Mara. Die Stadt wacht gleich auf.
+sms Isaak Brandt: Ich zahle die Runde.

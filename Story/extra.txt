@@ -1,0 +1,74 @@
+# kopfgeld Bezirk | Name | Warum
+# kurier Bezirk | Auftraggeber | Was dringend weg muss // Lucian
+kopfgeld altstadt | Der Glatte Gustav | Er verkauft Witwen das eigene Haus. Zweimal.
+kopfgeld altstadt | Kerzen-Karl | Er hat drei Dachstühle angezündet und dabei gesungen.
+kopfgeld altstadt | Die Nadel | Sie hat dem Uhrmacher zwei Finger gebrochen. Den Zeiger und den Ring.
+kopfgeld altstadt | Bruder Unschuld | Er sammelt für Waisenkinder. Es gibt keine Waisenkinder.
+kopfgeld theater | Der Souffleur | Er flüstert Leuten ins Ohr, was er über sie weiß. Dann kassiert er.
+kopfgeld theater | Mimi Messer | Sie hat dem Zirkus den Messerwerfer weggenommen. Und die Messer.
+kopfgeld theater | Harlekin | Er lacht, bevor er schießt. Es ist ein scheußliches Lachen.
+kopfgeld theater | Doppel-Dieter | Er gibt sich als sein eigener Zwilling aus. Beide schulden Geld.
+kopfgeld hafen | Enterhaken-Ernst | Er versenkt Boote, wenn der Fang nicht stimmt.
+kopfgeld hafen | Die Möwe | Sie nimmt jedem etwas weg. Immer im Flug.
+kopfgeld hafen | Salz-Willem | Er hat eine Mannschaft auf See zurückgelassen. Alle leben. Alle sind wütend.
+kopfgeld hafen | Kapitän Ohneschiff | Er verkauft Überfahrten. Es gibt kein Schiff.
+kopfgeld bahnhof | Der Blinde Passagier | Er sieht hervorragend. Vor allem fremde Brieftaschen.
+kopfgeld bahnhof | Weichen-Walter | Er hat einen Zug umgeleitet, um eine Wette zu gewinnen.
+kopfgeld bahnhof | Fräulein Fahrplan | Sie weiß, wann du nicht zu Hause bist.
+kopfgeld bahnhof | Koffer-Kalle | Er stiehlt nur Koffer mit Kinderzeichnungen darauf. Warum auch immer.
+kopfgeld galerie | Der Rahmenbauer | In seinen Rahmen steckt Schmuggelgut. In seinem Keller stecken Leute.
+kopfgeld galerie | Tinten-Tilo | Er fälscht Testamente. Die Toten sind sehr großzügig zu ihm.
+kopfgeld galerie | Die Muse | Sie inspiriert Männer zu Überfällen.
+kopfgeld galerie | Terpentin-Toni | Er hat im Museum Feuer gelegt, um ein Bild zu verstecken.
+kopfgeld casino | Fünf-Finger-Fred | Er hat acht. In fremden Taschen.
+kopfgeld casino | Die Herzdame | Sie heiratet Gewinner. Bis morgens.
+kopfgeld casino | Null-Nummer Norbert | Er bricht Leuten für zehn Mark den Arm. Er gibt Mengenrabatt.
+kopfgeld casino | Der Kiebitz | Er schaut in jedes Blatt und verkauft, was er sieht.
+kopfgeld kanal | Schlick | Niemand kennt seinen Namen. Alle kennen seinen Geruch.
+kopfgeld kanal | Die Reuse | Wer ihr Geld schuldet, kommt nicht mehr heraus.
+kopfgeld kanal | Netz-Nils | Er zerschneidet Netze und verkauft neue.
+kopfgeld kanal | Wasserwaage | Er hält sich für gerecht. Er ist es wirklich nicht.
+kopfgeld speicher | Pfeffer-Paul | Er bläst Leuten Pfeffer ins Gesicht und nimmt die Tageskasse.
+kopfgeld speicher | Die Mottenkönigin | Sie lässt Motten in Lagerhäuser frei, bis jemand zahlt.
+kopfgeld speicher | Kisten-Knut | Er hat einen Nachtwächter in eine Kiste gesteckt. Ziel: Übersee.
+kopfgeld speicher | Zimt-Zita | Sie streckt Kindertee. Mit Dingen, die kein Tee sind.
+kopfgeld oper | Der Handkuss | Beim Handkuss verschwindet der Ring.
+kopfgeld oper | Graf Garnichts | Er hat keinen Titel, keine Burg und vierzig Gläubiger.
+kopfgeld oper | Opernglas-Otto | Er sucht im ersten Akt aus, wen er im dritten beraubt.
+kopfgeld oper | Die Primadonna | Sie hat ihre Konkurrentin die Treppe hinuntergeschubst. Dreimal.
+kopfgeld kessel | Funken-Frieda | Sie schweißt Türen zu. Von außen. Mit Leuten drin.
+kopfgeld kessel | Öl-Olaf | Er kippt Öl in den Kanal und schickt der Stadt die Rechnung.
+kopfgeld kessel | Hammer-Heinz | Der Name ist leider keine Übertreibung.
+kopfgeld kessel | Der Vorarbeiter | Er hat zwölf Leute ohne Helm in den Ofenraum geschickt.
+kopfgeld villen | Der Gärtner | Er war es tatsächlich.
+kopfgeld villen | Tante Hildegard | Sie vererbt sich selbst. An sich selbst.
+kopfgeld villen | Silberlöffel-Sigi | Er wurde mit dem Löffel geboren. Der Rest ist gestohlen.
+kopfgeld villen | Der Hausfreund | Er kennt jeden Hintereingang auf dem Hügel.
+kopfgeld turm | Fahrstuhl-Ferdi | Er hält den Aufzug zwischen zwei Etagen an und hält dann die Hand auf.
+kopfgeld turm | Die Kleingedruckte | Ihre Verträge haben schon sechs Familien das Dach genommen.
+kopfgeld turm | Paragraf | Er war Anwalt. Jetzt ist er schlimmer.
+kopfgeld turm | Der Letzte Bote | Er hat für den Archivar gearbeitet. Er arbeitet noch immer.
+kurier altstadt | Apothekerin Löwe | Zwölf Fläschchen, vier Adressen, und alle ungeduldig. // Ich fahre, sie sollen atmen.
+kurier altstadt | Anselm | Die Extraausgabe muss raus, bevor sie alt ist. // Nachrichten sind wie Fisch, Anselm.
+kurier theater | Meister Falter | Vier Bräute, vier Kleider, ein Vormittag. // Isaak, bitte nicht auf die Schleppe setzen.
+kurier theater | Vorführerin Iris | Ein Film läuft heute in vier Kinos. Es gibt nur eine Rolle. // Dann bin ich heute der Vorspann.
+kurier hafen | Käthe Onken | Frischer Fisch. Bei dem Wetter hast du vier Minuten. // Käthe, ich rieche die Uhr ticken.
+kurier hafen | Leuchtturmwärter Ole | Sturmwarnung! Alle Hafenmeister müssen sie auf Papier haben! // Der Wind und ich, wir machen ein Rennen.
+kurier bahnhof | Postbeamter Emmerich | Eilbriefe. Es steht Eil drauf, und ich nehme das ernst. // Emmerich, Sie sind mein Lieblingsbeamter.
+kurier bahnhof | Taxifahrerin Paula | Vier Fahrgäste, ein Auto, und alle wollen als Erste raus. // Dann lernen sie heute teilen.
+kurier galerie | Restauratorin Weber | Das Bild darf keine Erschütterung spüren. Und es muss schnell gehen. // Ein Widerspruch auf Rädern. Gern.
+kurier galerie | Clara Blei | Kinderbücher für vier Schulen, vor der ersten Pause! // Der Fuchs fährt vorne mit.
+kurier casino | Vivienne Morel | Vier Gäste haben ihre Zähne im Casino vergessen. Frag nicht. // Ich frage nicht. Ich fahre.
+kurier casino | Jockey Lina | Wettscheine! Die Rennen starten gleich, überall! // Dann bin ich heute das schnellste Pferd.
+kurier kanal | Marktfrau Hedwig | Eis schmilzt, Krabben leben, alles eilt! // Wenn eine Krabbe fährt, sage ich Bescheid.
+kurier kanal | Fiete Brodersen | Ich habe vier Uhren zurückzugeben. Sie ticken. Ich auch. // Reue mit Zeitplan. Ich bin gerührt.
+kurier speicher | Teehändlerin Ming | Vier Kannen. Sie müssen heiß ankommen. // Ich fahre wie ein Mann, der Tee respektiert.
+kurier speicher | Röster Matteo | Die Stadt hat keinen Kaffee mehr. Die ganze Stadt! // Aus dem Weg. Alle. Sofort.
+kurier oper | Konditorin Amsel | Vier Hochzeiten, eine Uhrzeit. // Vier Torten und kein einziger Unfall. Versprochen, fast.
+kurier oper | Portier Augustin | Vier Koffer, vier Abreisen, vier Tränen. // Ich bringe Taschentücher mit.
+kurier kessel | Mechanikerin Jo | Vier Pannen in vier Vierteln. Ich habe nur zwei Hände. // Du hast jetzt auch einen Fahrer.
+kurier kessel | Ingenieurin Volta | Sicherungen. Vier Häuser sitzen im Dunkeln. // Ich bringe das Licht persönlich.
+kurier villen | Pferdepflegerin Mia | Der Tierarzt muss zu vier Ställen. Er fährt selbst wie eine Schnecke. // Er soll sich anschnallen.
+kurier villen | Winzer Albrecht | Vier Restaurants, eine Kiste, und bitte nicht schütteln. // Ich schüttle nur den Kopf.
+kurier turm | Bankangestellte Ruth | Vier Unterschriften bis Börsenschluss, sonst verlieren die Leute ihr Haus. // Halten Sie mir einen Stift bereit.
+kurier turm | Journalist Jakob Reuter | Beweise an vier Orte. Falls mir etwas passiert. // Ihnen passiert nichts. Aber ich fahre trotzdem.

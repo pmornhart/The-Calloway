@@ -1,0 +1,303 @@
+# Die offene Welt: 12 Bezirke. Nach Aenderungen: python Tools/story_bauen.py
+# @bezirk id | Name | Bande | Anfuehrer | Ware | offen nach Story-Mission
+#   ort id | Name | Geschaeft | Preis | Einnahmen pro Minute      (fuenf Stueck)
+#   plan ORT ORT ORT = Schauplatz der dritten, der vierten und der letzten Mission
+#   vor Sprecher: Text // Lucian: Text      (sieben Stueck, je Bezirkskrieg-Mission ein Anruf)
+#   ende Sprecher: Text      ? Antwort | Wirkung      > Sprecher: Reaktion      sms Person: Text
+#   seite Text = Fund, wenn alle zehn Buchseiten des Bezirks gefunden sind
+
+@bezirk altstadt | Altstadt | Kellerkinder | Gesine Pohl | gepanschter Kognak | heimkehr
+plan apotheke kapelle kapelle
+ort reiher | Zum Blauen Reiher | Bar | 400 | 20
+ort apotheke | Löwenapotheke | Apotheke | 900 | 26
+ort uhrmacher | Uhrmacherei Zeisig | Uhrmacher | 1200 | 32
+ort kiosk | Kiosk am Brunnen | Kiosk | 500 | 18
+ort kapelle | Alte Kapelle | Stiftung | 1500 | 36
+vor Mara Voss: Die Kellerkinder verkaufen gepanschten Kognak. In unseren Flaschen. // Lucian: Man kann mir vieles antun. Aber nicht meinem Kognak.
+vor Isaak Brandt: Ihr Kurier fährt jeden Abend dieselbe Strecke. // Lucian: Gewohnheit ist etwas Schönes. Vor allem bei anderen.
+vor Mara Voss: Der Apotheker zahlt ihnen Schutzgeld. Er hat drei Kinder und keinen Kognak. // Lucian: Dann bekommt er ab heute drei ruhige Nächte.
+vor Isaak Brandt: Die Kapelle. Sie lagern unter dem Altar. // Lucian: Das ist nicht fromm. Aber es ist trocken.
+vor Mara Voss: Gesine Pohl hat uns einen Kranz geschickt. Mit deinem Namen. // Lucian: Schon wieder? Ich sollte einen Blumenladen eröffnen.
+vor Isaak Brandt: Einer von ihnen will reden. // Lucian: Dann hören wir zu. Zuhören ist die billigste Waffe der Welt.
+vor Mara Voss: Gesine sammelt alle Leute in der Altstadt. Sie macht ernst. // Lucian: Endlich. Ich hatte schon Angst, sie nimmt uns nicht wahr.
+ende Gesine Pohl: Ich habe als Kind vor deiner Bar gestanden, Calloway. Du hast mir einen Kakao gegeben.
+ende Lucian: Mit Sahne. Du hast das Glas geklaut.
+ende Gesine Pohl: Ich habe es heute noch.
+? Dann trink wieder bei mir. Und führ den Keller. | loyal=15
+> Gesine Pohl: Mit echtem Kognak? Abgemacht, Boss.
+? Bring mir das Glas zurück. Und dann geh. | respect=15
+> Gesine Pohl: Es hat einen Sprung. Wie wir alle.
+sms Gesine Pohl: Der Keller ist geputzt. Das Glas steht auf dem Tresen.
+seite Auf der Rückseite der zehn Seiten steht ein Rezept für Kakao. In Lucians Schrift.
+
+@bezirk theater | Theaterviertel | Das Ensemble | Balthasar Quast | gefälschte Eintrittskarten | kraehennest
+plan zirkus kino theater
+ort theater | Altes Theater | Varieté | 1800 | 40
+ort kino | Lichtspielhaus Astoria | Kino | 2200 | 46
+ort schneiderei | Maßschneiderei Falter | Schneiderei | 1600 | 38
+ort tonstudio | Tonstudio Echo | Tonstudio | 2000 | 43
+ort zirkus | Winterzirkus | Zirkus | 2600 | 52
+vor Mara Voss: Im Theaterviertel verkauft das Ensemble Karten für Stücke, die es gar nicht gibt. // Lucian: Das klingt nach moderner Kunst.
+vor Isaak Brandt: Ihr Fahrer trägt ein Clownskostüm. // Lucian: Sag mir bitte, dass du ein Foto hast.
+vor Mara Voss: Der Direktor vom Winterzirkus schläft neben den Ponys, aus Angst vor dem Ensemble. // Lucian: Niemand sollte Angst haben. Und Ponys sollten schlafen dürfen.
+vor Isaak Brandt: Kartenlager. Hinter der Leinwand vom Astoria. // Lucian: Dann gehen wir ins Kino. Ich nehme den Gangplatz.
+vor Mara Voss: Balthasar Quast hat eine Kritik über dich geschrieben. Zwei von fünf Sternen. // Lucian: Zwei? Wofür war der zweite?
+vor Isaak Brandt: Ihr Souffleur hat genug. Will aussteigen. // Lucian: Ein Souffleur, der endlich selbst etwas sagt. Das muss ich hören.
+vor Mara Voss: Quast probt seinen großen Auftritt. Mit dreißig Statisten und sehr echten Pistolen. // Lucian: Premieren sind immer nervös. Bringen wir Blumen mit.
+ende Balthasar Quast: Calloway! Der Tote kehrt zurück! Erster Akt, dritter Auftritt! Ich habe es kommen sehen!
+ende Lucian: Balthasar. Du hast dreißig Männer und keinen einzigen guten Satz.
+ende Balthasar Quast: Das Publikum ist grausam. Früher haben sie geweint, wenn ich starb.
+? Spiel wieder. Ich zahle die erste Reihe. | loyal=15 money=-300
+> Balthasar Quast: Ein Mäzen! Ich sterbe für Sie! Auf der Bühne, meine ich.
+? Letzter Vorhang, Balthasar. | respect=15
+> Balthasar Quast: Ein guter Abgang ist alles. Darf ich mich noch verbeugen?
+sms Balthasar Quast: Heute Abend: Der tote König. In der Hauptrolle: ich. Seien Sie gnädig.
+seite Zwischen den Seiten klebt eine Theaterkarte von vor zwölf Jahren. Reihe eins, zwei Plätze. Nie benutzt.
+
+@bezirk hafen | Hafen | Ankerbrüder | Piet Onken | unverzollter Kaffee | falk
+plan leuchtturm kuehlhaus werft
+ort hafen | Hafen | Reederei | 3000 | 58
+ort werft | Onken-Werft | Werft | 3800 | 68
+ort leuchtturm | Leuchtturm | Funkstation | 2400 | 48
+ort kuehlhaus | Kühlhaus Nord | Kühlhaus | 3200 | 60
+ort zollamt | Altes Zollamt | Zollagentur | 2800 | 54
+vor Mara Voss: Die Ankerbrüder löschen nachts Kaffee ohne Zoll. Und ohne uns zu fragen. // Lucian: Das Zweite kränkt mich mehr.
+vor Isaak Brandt: Ein Kahn, ein Lieferwagen, zwei Männer. Der Fahrer ist betrunken. // Lucian: Dann retten wir ihn vor sich selbst.
+vor Helene Falk: Offiziell rufe ich nicht an. Im Leuchtturm sitzt ein Funker, der die Polizei abhört. // Lucian: Offiziell habe ich nicht abgenommen.
+vor Isaak Brandt: Kühlhaus. Hinter dem Fisch liegt Kaffee. // Lucian: Das erklärt den Geschmack im Hotel.
+vor Mara Voss: Piet Onken ist Käthes kleiner Bruder. Sie sagt, wir sollen ihm nichts brechen. // Lucian: Hat sie auch gesagt, was bei seinem Stolz gilt?
+vor Isaak Brandt: Ein Matrose hat mit mir geredet. Er sagt, viele wollen weg von Piet. // Lucian: Menschen verlassen keine Schiffe. Sie verlassen Kapitäne.
+vor Mara Voss: Piet hat die Werft besetzt. Er sagt, er sprengt lieber alles, als es dir zu geben. // Lucian: Dann reden wir laut. Er hört schlecht, wenn er Angst hat.
+ende Piet Onken: Keinen Schritt weiter! Die ganze Werft geht hoch!
+ende Lucian: Die Lunte ist nass, Piet. Es regnet seit drei Wochen.
+ende Piet Onken: Meine Schwester hat immer gesagt, ich kann nichts zu Ende bringen.
+? Fang mit etwas Kleinem an. Fahr für mich. | loyal=15
+> Piet Onken: Ein eigenes Schiff?
+> Lucian: Ein eigenes Ruderboot. Dann sehen wir weiter.
+? Geh nach Hause. Käthe hat gekocht. | respect=10 loyal=5
+> Piet Onken: Fisch?
+> Lucian: Immer Fisch.
+sms Piet Onken: Das Ruderboot heißt jetzt Lucian. Es leckt ein bisschen.
+seite Die zehn Seiten ergeben eine Seekarte. Ein Kreuz markiert die Stelle, an der Lucian vor zwölf Jahren an Bord ging.
+
+@bezirk bahnhof | Bahnhofsviertel | Die Schaffner | Egon Trautmann | verschwundene Koffer | saal
+plan taxi depot bahnhof
+ort bahnhof | Hauptbahnhof | Spedition | 4200 | 72
+ort hotel | Hotel Terminus | Hotel | 4600 | 78
+ort taxi | Taxizentrale | Taxis | 3400 | 62
+ort postamt | Hauptpostamt | Kurierdienst | 3600 | 65
+ort depot | Lokdepot | Lagerei | 3000 | 57
+vor Mara Voss: Am Bahnhof verschwinden Koffer. Seit gestern auch einer von uns. // Lucian: Der mit den Socken oder der mit dem Geld?
+vor Isaak Brandt: Zwanzig nach acht fährt ihr Wagen ab. Pünktlich. // Lucian: Endlich jemand am Bahnhof, der pünktlich ist. Schade um ihn.
+vor Mara Voss: Die Taxifahrer müssen jede dritte Fahrt an die Schaffner abgeben. // Lucian: Dann fahren wir heute Taxi. Und geben kein Trinkgeld.
+vor Isaak Brandt: Koffer. Hunderte. Im Lokdepot. // Lucian: Hundert Leben, zusammengefaltet. Die Leute sollen ihre Hemden wiederhaben.
+vor Mara Voss: Egon Trautmann hat deine Fahrkarte gelocht. Mit einer Kugel. Er hat sie uns geschickt. // Lucian: Die rahmen wir ein. Er hat sauber getroffen.
+vor Helene Falk: Einer der Schaffner war bei mir. Er redet nur mit Ihnen. Das ärgert mich sehr. // Lucian: Grämen Sie sich nicht. Ich habe das ehrlichere Gesicht.
+vor Isaak Brandt: Trautmann. Gleis neun. Alle seine Leute. // Lucian: Dann nehmen wir den nächsten Zug. Und zwar ihm weg.
+ende Egon Trautmann: Fahrausweis, bitte!
+ende Lucian: Egon, dein halber Bahnsteig liegt am Boden.
+ende Egon Trautmann: Dreißig Jahre Dienst. Und dann nehmen sie mir die Uniform weg. Da habe ich mir eben meinen eigenen Bahnhof gebaut.
+? Du bekommst eine neue Uniform. Von mir. | loyal=15 money=-300
+> Egon Trautmann: Mit Mütze?
+> Lucian: Ohne Mütze wäre es doch nur eine Jacke.
+? Endstation, Egon. Alle Koffer gehen zurück. | respect=15
+> Egon Trautmann: Ordnungsgemäß. Mit Gepäckschein. Ich bestehe darauf.
+sms Egon Trautmann: 214 Koffer zurückgegeben. Ein Papagei ist noch übrig. Er beschimpft mich.
+seite Auf den zehn Seiten stehen Abfahrtszeiten. Alle für denselben Zug, den Lucian nie genommen hat.
+
+@bezirk galerie | Galerieviertel | Die Kuratoren | Cordula Weiss | gefälschte Gemälde | auktion
+plan museum atelier museum
+ort galerie | Galerie Nordlicht | Kunsthandel | 6000 | 92
+ort auktion | Auktionshaus Weiss | Auktionen | 7000 | 104
+ort atelier | Atelier im Hinterhof | Atelier | 4800 | 80
+ort druckerei | Druckerei Blei | Druckerei | 5400 | 86
+ort museum | Stadtmuseum | Sammlung | 7600 | 110
+vor Vivienne Morel: In meinem Casino hängt ein berühmtes Gemälde. Seit heute hängt es auch im Museum. // Lucian: Wie peinlich. Tragen die beiden wenigstens verschiedene Rahmen?
+vor Isaak Brandt: Bild im Lieferwagen. Noch feucht. // Lucian: Ein alter Meister, der noch trocknet. Beeilen wir uns.
+vor Mara Voss: Der Nachtwächter vom Museum wird erpresst. Er hat vor Angst ein Stillleben fallen lassen. // Lucian: Dann war es zum ersten Mal lebendig.
+vor Isaak Brandt: Fälscherwerkstatt. Riecht man drei Straßen weit. // Lucian: Terpentin und schlechtes Gewissen. Ich kenne den Duft.
+vor Vivienne Morel: Cordula bietet auf deinen Kopf. Aktueller Stand: vierzigtausend. // Lucian: Biete einundvierzig. Ich will sehen, wie weit sie geht.
+vor Noor Adler: Eine ihrer Expertinnen will aussteigen. Sie hat gezittert. // Lucian: Dann reden wir leise und bringen Tee mit.
+vor Mara Voss: Die Kuratoren räumen alles aus. Heute Nacht verschwindet das halbe Museum. // Lucian: Dann eröffnen wir eine Ausstellung. Titel: Bis hierhin.
+ende Cordula Weiss: Vorsicht mit der Vase. Die ist echt.
+ende Lucian: Das ist sie nicht. Das Original steht bei mir in der Küche. Mit Kochlöffeln darin.
+ende Cordula Weiss: Ich habe zwanzig Jahre lang gelogen. Niemand hat es je bemerkt. Wissen Sie, wie einsam das macht?
+? Zeigen Sie mir die echten. Alle. | loyal=10 respect=10
+> Cordula Weiss: Es sind nur vier. Aber sie sind wunderschön.
+? Ab heute verkaufen Sie Kopien als Kopien. | respect=15
+> Cordula Weiss: Ehrlichkeit. Was für eine gewagte Geschäftsidee.
+sms Cordula Weiss: Die Ausstellung „Alles falsch“ ist ausverkauft. Ich verstehe die Welt nicht mehr.
+seite Zehn Seiten, zehn Skizzen. Es ist immer dieselbe Frau am Fenster, von hinten. Vivienne würde sie erkennen.
+
+@bezirk casino | Casinoviertel | Die Croupiers | Fabian Lux | gezinkte Karten | boxen
+plan boxhalle pfandhaus casino
+ort casino | Casino Meridian | Casino | 9000 | 130
+ort club | Club Karmesin | Nachtclub | 7200 | 106
+ort pfandhaus | Pfandhaus Lux | Pfandhaus | 5600 | 88
+ort rennbahn | Trabrennbahn | Rennbahn | 8000 | 116
+ort boxhalle | Boxhalle Kranich | Boxhalle | 6200 | 94
+vor Vivienne Morel: Fabian Lux druckt Spielkarten mit sechs Assen. Er war mal mein bester Schüler. // Lucian: Schüler sind gefährlich. Frag mich nicht, woher ich das weiß.
+vor Isaak Brandt: Der Wagen mit den Karten hat ein As auf der Tür. // Lucian: Subtil. Wir folgen dem As.
+vor Emil Kranich: Lux will meine Halle. Ich habe Nein gesagt. Er hat meine Handschuhe verbrannt. // Lucian: Dann leihen wir ihm heute deine Fäuste.
+vor Vivienne Morel: Im Pfandhaus liegen Eheringe. Verpfändet für sechs falsche Asse. // Lucian: Die gehen heute noch nach Hause.
+vor Isaak Brandt: Lux hat eine Karte geschickt. Pik-König. Durchgestrichen. // Lucian: Pik steht mir nicht. Ich war immer eher Herz.
+vor Vivienne Morel: Ein Croupier hat die Nase voll. Er verteilt nur noch gute Blätter. // Lucian: Bevor er pleitegeht, hören wir ihn an.
+vor Isaak Brandt: Lux setzt alles. Alle Leute. Heute. // Lucian: Dann sehen wir uns sein Blatt an.
+ende Fabian Lux: Eine Partie, Calloway. Eine Karte. Die höhere gewinnt das Viertel.
+ende Lucian: Fabian, du hast sechs Asse im Ärmel.
+ende Fabian Lux: Sieben.
+? Gut. Dann ziehe ich eine aus deinem Ärmel. | respect=15
+> Fabian Lux: Das... hat noch nie jemand gemacht.
+? Bring den Leuten bei, wie man Betrüger erkennt. | loyal=15
+> Fabian Lux: Als Lehrer? Ich? Darf ich dabei zaubern?
+sms Fabian Lux: Erste Unterrichtsstunde. Alle haben mich erwischt. Ich war noch nie so stolz.
+seite Die Seiten sind Schuldscheine von Vivienne. Auf jedem steht quer darüber: erlassen.
+
+@bezirk kanal | Kanalviertel | Die Aale | Fiete Brodersen | geschmuggelte Uhren | reederin
+plan schleuse badehaus schleuse
+ort fischmarkt | Fischmarkt | Markthalle | 6400 | 98
+ort bootsverleih | Bootsverleih Kühn | Boote | 5800 | 90
+ort badehaus | Altes Badehaus | Badehaus | 8400 | 120
+ort schleuse | Kanalschleuse | Schleusenamt | 7000 | 104
+ort spielhalle | Spielhalle Komet | Spielhalle | 7800 | 112
+vor Mara Voss: Die Aale schmuggeln Uhren in Fischen. Ich habe eine gefunden. Sie ging noch. // Lucian: Und der Fisch?
+vor Isaak Brandt: Ihr Wagen tropft. Einfach der Spur nach. // Lucian: Verbrechen mit eingebautem Wegweiser. Rührend.
+vor Käthe Onken: Diese Aale haben mein Schleusentor verbogen! Mein Schleusentor! // Lucian: Käthe, leg das Telefon weg und die Harpune auch.
+vor Noor Adler: Uhren im Badehaus. Sie liegen im warmen Wasser. // Lucian: Dann ist wenigstens etwas in dieser Stadt aufgetaut.
+vor Mara Voss: Fiete Brodersen hat uns einen Fisch geschickt. In Zeitungspapier. // Lucian: Eine Drohung oder ein Abendessen?
+vor Isaak Brandt: Bootsjunge. Will raus. Hat Angst vor Fiete. // Lucian: Er soll erst mal etwas Trockenes anziehen.
+vor Noor Adler: Fiete bringt alle Boote zur Schleuse. Sie wollen das Viertel absperren. // Lucian: Dann werden wir heute nass. Isaak, Regenschirm.
+ende Fiete Brodersen: Du kriegst mich nicht. Einen Aal kriegt keiner zu fassen.
+ende Lucian: Fiete, du stehst in einer Sackgasse. Hinter dir ist Wasser.
+ende Fiete Brodersen: Ich kann nicht schwimmen.
+? Dann bringt dir Käthe das Schwimmen bei. | loyal=15
+> Fiete Brodersen: Lieber gehe ich ins Gefängnis.
+> Lucian: Das sagen alle. Dienstags um sechs.
+? Dann arbeitest du ab heute an Land. | respect=15
+> Fiete Brodersen: An Land riecht es komisch. Aber gut.
+sms Fiete Brodersen: Erste Schwimmstunde. Sie hat mich reingeworfen. Ich lebe.
+seite Zehn Seiten voller Bootsnamen. Neben einem steht: Falls du je zurückkommst. E.
+
+@bezirk speicher | Speicherstadt | Die Gewürzhändler | Selma Karg | geschmuggelter Safran | drucker
+plan teekontor lagerhaus brueckenhaus
+ort gewuerz | Gewürzspeicher Karg | Gewürzhandel | 9000 | 128
+ort teekontor | Teekontor | Teehandel | 7400 | 108
+ort kaffee | Kaffeerösterei | Rösterei | 8200 | 118
+ort lagerhaus | Lagerhaus Neun | Lagerhaus | 6600 | 98
+ort brueckenhaus | Brückenhaus | Brückenzoll | 8800 | 124
+vor Mara Voss: Selma Karg bezahlt halb Port Halden mit Safran. Er ist mehr wert als Gold. // Lucian: Und passt besser zu Reis.
+vor Isaak Brandt: Safran im Wagen. Man riecht ihn. // Lucian: Isaak, ich wusste gar nicht, dass du kochst.
+vor Noor Adler: Die alte Teehändlerin zahlt an Karg. Sie hat mir trotzdem Tee geschenkt. // Lucian: Solche Leute halten eine Stadt zusammen.
+vor Isaak Brandt: Lagerhaus. Safran bis unter die Decke. // Lucian: Dann bitte niemand niesen.
+vor Mara Voss: Selma Karg hat dir eine Einladung zum Essen geschickt. Der Kellner war bewaffnet. // Lucian: Wer beim Essen schießt, hat schlecht gewürzt.
+vor Noor Adler: Ein Lastträger will reden. Sein Rücken ist kaputt, sein Herz nicht. // Lucian: Bring ihm einen Stuhl mit. Einen guten.
+vor Isaak Brandt: Karg macht das Brückenhaus dicht. Keiner kommt rein. // Lucian: Eine geschlossene Tür ist nur ein sehr zurückhaltendes Ja.
+ende Selma Karg: Setz dich, Calloway. Du isst doch. Alle guten Leute essen.
+ende Lucian: Riecht das nach Safran oder nach einer Falle?
+ende Selma Karg: Beides. Aber den Reis habe ich ernst gemeint.
+? Dann essen wir. Und danach arbeiten wir zusammen. | loyal=20
+> Selma Karg: Ein Mann, der probiert, bevor er urteilt. Nimm dir nach.
+? Das Essen nehme ich mit. Das Viertel auch. | respect=15
+> Selma Karg: Bring wenigstens die Schüssel zurück.
+sms Selma Karg: Die Schüssel ist da. Leer. Das ist das schönste Kompliment.
+seite Zehn Seiten Gewürzlisten. Die Anfangsbuchstaben ergeben: DER LEHRER LEBT.
+
+@bezirk oper | Opernviertel | Die Loge | Baronin Tessen | gestohlener Schmuck | ball
+plan konditorei oper oper
+ort oper | Staatsoper | Loge | 11000 | 150
+ort juwelier | Juwelier Tessen | Juwelier | 12500 | 166
+ort grandhotel | Grandhotel Halden | Hotel | 13500 | 176
+ort konditorei | Konditorei Amsel | Konditorei | 7600 | 110
+ort botschaft | Alte Botschaft | Residenz | 10500 | 144
+vor Vivienne Morel: Die Loge stiehlt Schmuck und verkauft ihn denselben Leuten zurück. // Lucian: Das ist so dreist, dass ich fast klatschen möchte.
+vor Isaak Brandt: Schmuck wird im Tortenwagen gefahren. // Lucian: Isaak, wir stoppen ihn vorsichtig. Es geht um Torte.
+vor Helene Falk: Die Konditorin Amsel wird bedroht. Sie backt den einzigen Kuchen, der nicht trocken ist. // Lucian: Kommissarin, wir haben endlich einen gemeinsamen Feind.
+vor Noor Adler: Schmucklager. Unter der Bühne, während oben gesungen wird. // Lucian: Dann gehen wir im dritten Akt. Da ist es laut.
+vor Vivienne Morel: Die Baronin sagt überall, du hättest keine Manieren. // Lucian: Sie hat mich mit vollem Mund erlebt. Es gab Hummer.
+vor Isaak Brandt: Ihr Butler. Will kündigen. Traut sich nicht. // Lucian: Kündigungen sind heikel. Wir begleiten ihn.
+vor Vivienne Morel: Die Baronin hat alle ihre Leute in die Oper bestellt. In Abendgarderobe. // Lucian: Dann ziehe ich die gute Krawatte an.
+ende Baronin Tessen: Sie tropfen auf meinen Teppich, Calloway.
+ende Lucian: Es regnet, Baronin. Und der Teppich gehört dem Hotel.
+ende Baronin Tessen: Alles gehört dem Hotel. Der Schmuck ist gestohlen, der Titel ist geerbt, und die Zähne sind gemietet.
+? Behalten Sie den Titel. Den Rest geben Sie zurück. | respect=15
+> Baronin Tessen: Und die Zähne?
+> Lucian: Die auch behalten. Um Himmels willen.
+? Leiten Sie das Opernhaus. Diesmal ehrlich. | loyal=20
+> Baronin Tessen: Ehrlich. Ein exotischer Gedanke. Ich nehme an.
+sms Baronin Tessen: Erste ehrliche Abrechnung meines Lebens. Ich musste mich hinlegen.
+seite Es sind Notenblätter. Ein Walzer, zur Hälfte komponiert. Darüber steht: für V.
+
+@bezirk kessel | Kesselwerk | Die Schichtarbeiter | Hanno Kessel | umgeschweißte Autos | katerfruehstueck
+plan tankstelle schrottplatz stahlwerk
+ort stahlwerk | Stahlwerk | Stahlwerk | 13000 | 170
+ort schrottplatz | Schrottplatz Rost | Schrotthandel | 8600 | 122
+ort werkstatt | Werkstatt Kolben | Werkstatt | 9400 | 132
+ort tankstelle | Tankstelle Ost | Tankstelle | 8000 | 114
+ort kraftwerk | Kraftwerk | Stromwerk | 14500 | 186
+vor Isaak Brandt: Kesselwerk. Sie schweißen aus drei gestohlenen Autos ein neues. // Lucian: Und zu welchem Drittel gehört dann der Strafzettel?
+vor Isaak Brandt: Ein Wagen fährt vorne rot und hinten blau. // Lucian: Den finde sogar ich.
+vor Mara Voss: Der Tankwart hat seit Wochen nicht geschlafen. Sie holen jede Nacht sein Benzin. // Lucian: Heute Nacht holen sie sich etwas anderes.
+vor Noor Adler: Autos auf dem Schrottplatz. Sie fahren noch. // Lucian: Auferstehung ist ein weites Feld. Ich bin da nicht kleinlich.
+vor Isaak Brandt: Hanno Kessel hat unsere Limousine gestohlen. // Lucian: Isaak. Atme. Wir holen sie zurück.
+vor Mara Voss: Eine Schweißerin will nicht mehr für Hanno arbeiten. Sie hat Brandlöcher in jedem Hemd. // Lucian: Falter soll ihr neue nähen. Und dann reden wir.
+vor Noor Adler: Hanno verschanzt sich im Stahlwerk. Es ist heiß da drin. // Lucian: Endlich. Seit ich zurück bin, friere ich.
+ende Hanno Kessel: Ich habe das Werk am Laufen gehalten, als alle Herren in Anzügen weg waren! Ich!
+ende Lucian: Das stimmt. Und deshalb bin ich nicht hier, um es dir wegzunehmen.
+ende Hanno Kessel: Sondern?
+? Um dir einen anständigen Lohn zu zahlen. | loyal=20 money=-500
+> Hanno Kessel: Allen? Auch der Nachtschicht?
+> Lucian: Vor allem der Nachtschicht.
+? Um meine Limousine abzuholen. | respect=15
+> Hanno Kessel: Ja, also. Der vordere Teil ist noch da.
+sms Hanno Kessel: Limousine fertig. Sie ist jetzt zwei Meter länger. Fragen Sie nicht.
+seite Zehn Lohnabrechnungen aus dem Stahlwerk. Ein gewisser L. Calloway hat dort mit siebzehn gearbeitet.
+
+@bezirk villen | Villenhügel | Die Nachbarschaft | Adalbert von Rhoden | Erpresserbriefe | bruder
+plan weinkeller sternwarte villa
+ort villa | Villa Rhoden | Anwesen | 18000 | 220
+ort sternwarte | Sternwarte | Institut | 12000 | 158
+ort gestuet | Gestüt Morgenrot | Gestüt | 15000 | 190
+ort weinkeller | Weinkeller am Hang | Weinhandel | 13800 | 178
+ort friedhof | Nordfriedhof | Gärtnerei | 9000 | 126
+vor Vivienne Morel: Auf dem Villenhügel erpresst jeder jeden. Sie nennen es Nachbarschaftshilfe. // Lucian: In meiner Kindheit hat man sich noch Eier geliehen.
+vor Isaak Brandt: Erpresserbriefe werden mit der Milch geliefert. // Lucian: Dann halten wir den Milchmann an. Freundlich.
+vor Mara Voss: Der alte Winzer soll seinen Weinberg abgeben. Wegen eines Fotos von 1950. // Lucian: Wenn man in dem Alter noch erpressbar ist, hat man gelebt.
+vor Noor Adler: Das Archiv mit den Fotos liegt in der Sternwarte. // Lucian: Sie schauen in die Sterne und fotografieren die Nachbarn. Typisch.
+vor Vivienne Morel: Adalbert von Rhoden hat jetzt auch ein Foto von dir. Du bist darauf am Leben. // Lucian: Skandalös. Bitte gleich zwei Abzüge.
+vor Isaak Brandt: Stallmeister vom Gestüt. Packt aus. // Lucian: Pferdeleute lügen selten. Die Pferde merken es.
+vor Noor Adler: Von Rhoden hat Hunde, Mauern und zwanzig Männer. // Lucian: Und kein einziges Mal gefragt, ob wir klingeln wollen.
+ende Adalbert von Rhoden: Ich weiß alles über jeden in dieser Stadt, Calloway.
+ende Lucian: Dann weißt du auch, wer dich besucht, wenn du krank bist.
+ende Adalbert von Rhoden: Niemand.
+? Verbrenn die Fotos. Dann komme ich zum Tee. | loyal=20
+> Adalbert von Rhoden: Mittwochs? Mittwochs wäre schön.
+? Alle Briefe gehen zurück an die Absender. | respect=20
+> Adalbert von Rhoden: Das wird ein sehr unruhiger Donnerstag.
+sms Adalbert von Rhoden: Der Tee zieht. Ich habe zum ersten Mal zwei Tassen hingestellt.
+seite Zehn Briefe, nie abgeschickt. Alle beginnen mit: Liebe Mara, ich bin nicht tot.
+
+@bezirk turm | Turmviertel | Die Bilanz | Doktor Stahl | gefälschte Wertpapiere | stromausfall
+plan verlag garage bank
+ort penthouse | Halden-Turm | Holding | 40000 | 420
+ort bank | Halden-Bank | Bank | 28000 | 310
+ort boerse | Börse | Handelshaus | 24000 | 275
+ort verlag | Verlagshaus Abendblatt | Zeitung | 16000 | 200
+ort garage | Tiefgarage Mitte | Parkhaus | 11000 | 150
+vor Mara Voss: Doktor Stahl verkauft Anteile an Firmen, die es nicht gibt. Der halbe Turm lebt davon. // Lucian: Balthasar hat das mit Theaterkarten gemacht. Der war wenigstens unterhaltsam.
+vor Isaak Brandt: Geldtransporter. Papier drin. Nur Papier. // Lucian: So nennt man das auch an der Börse.
+vor Helene Falk: Ein Journalist hat Beweise gegen Stahl. Er sitzt im Verlagshaus fest. // Lucian: Ein Journalist mit Beweisen. Die stehen unter Naturschutz.
+vor Noor Adler: Wertpapiere in der Tiefgarage. Drei Etagen voll. // Lucian: So tief war der Kurs also wirklich.
+vor Mara Voss: Doktor Stahl hat dich wertlos geschrieben. Wörtlich. Es steht in der Zeitung. // Lucian: Kaufen, wenn alle verkaufen. Alte Regel.
+vor Helene Falk: Stahls Buchhalterin kann nicht mehr schlafen. Sie will zu Ihnen. Warum immer zu Ihnen? // Lucian: Ich habe Kekse.
+vor Isaak Brandt: Stahl. Penthouse der Bank. Alle Wachen. // Lucian: Dann ist heute Hauptversammlung.
+ende Doktor Stahl: Sie sind ein Relikt, Calloway. Heute raubt man mit dem Taschenrechner.
+ende Lucian: Und trotzdem stehen Sie hier und schwitzen, und ich nicht.
+ende Doktor Stahl: Achttausend Familien haben mir ihr Geld gegeben. Es ist weg. Ich habe es selbst nicht verstanden.
+? Dann zahlen wir es zurück. Jede einzelne Mark. | loyal=25 money=-3000
+> Doktor Stahl: Aus Ihrer Tasche? Warum?
+> Lucian: Weil ich morgens in den Spiegel schaue. Probieren Sie es mal.
+? Kommissarin Falk wartet unten auf Sie. | falk=20 respect=15
+> Doktor Stahl: Hat sie Kuchen dabei?
+> Lucian: Trockenen.
+sms Mara Voss: Achttausend Familien, Lucian. Eine hat uns einen Topf Marmelade geschickt.
+seite Zehn Bauzeichnungen vom Halden-Turm. Auf jeder steht klein in der Ecke: Architekt E. Thorn.
