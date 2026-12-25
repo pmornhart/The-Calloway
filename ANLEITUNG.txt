@@ -69,7 +69,7 @@ Jeder Bezirk klingt anders: Am Hafen hörst du Schiffshörner, am Bahnhof Reisen
 Gehört dir der Bezirk, sind dort alle Waren 20 % billiger. Die Pistole hat immer Munition.
 
 Fremde Wagen       An einen haltenden, langsamen oder geparkten Wagen gehen und F drücken. Mit C kommt dein eigener zurück
-Zuschlagen         V drücken. Gegner gehen nach vier Schlägen zu Boden, Passanten stehen wieder auf und rennen weg
+Zuschlagen         V drücken. Getroffene zucken zusammen. Gegner gehen nach vier Schlägen zu Boden, Passanten stehen wieder auf und rennen weg
 Telefon            Klingelt es, schaut Lucian aufs Telefon. Im Gespräch hält er es ans Ohr
 Story-Szenen       Laufen von selbst im Spiel, mit Kinobalken und ohne Anzeige. Danach geht es sofort weiter
 

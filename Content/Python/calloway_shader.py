@@ -56,6 +56,14 @@ return faden*zug*step(.30,s)*(L==0?.26:(L==1?.34:.38))*smoothstep(2.0,1.0,abs(d.
 
 # --- Figuren: Stoff umfaerben, ohne Hemd, Krawatte und Knoepfe zu treffen. Stark 0 = Bild unveraendert.
 TUCH = "float l=dot(Bild,float3(.30,.59,.11)), hoch=max(Bild.r,max(Bild.g,Bild.b)), tief=min(Bild.r,min(Bild.g,Bild.b)); float tuch=smoothstep(.17,.10,l)*smoothstep(.78,.55,(hoch-tief)/max(hoch,.001)); return lerp(Bild,Farbe*clamp(l/.035,.35,2.2),Stark*tuch);"
+# Wolle: feiner Flaum am Rand der Figur, damit der Anzug nicht wie Plastik glaenzt
+TUCH_WOLLE = TUCH.replace("return ", "float3 c=") + " float3 V=normalize(Cam-Pos); float rand=pow(1.0-saturate(dot(normalize(Nrm),V)),3.0); return c+(c*.8+.010)*rand;"
+# Koepergewebe: schraege Rippen, nur aus der Naehe
+TUCH_NORMALE = ZUFALL + "float nah=saturate(1.0-(length(Cam-Pos)-70.0)/170.0); if(nah<=0.0) return float3(0.0,0.0,1.0); float2 p=Uv*420.0; float w=(p.x+p.y)*6.2831853+z.n(p*.7)*1.6; float2 g=float2(1.0,1.0)*cos(w)*.16+(float2(z.n(p*3.1),z.n(p*3.1+17.3))-.5)*.22; return normalize(float3(g*nah,1.0));"
+# Haut: Poren und feine Unebenheit aus der Naehe, Lippen glaenzen etwas mehr
+HAUT_HOEHE = ZUFALL.replace("} z;", "float pore(float2 p){ return n(p)*.55+n(p*2.3+5.1)*.30+n(p*.23+9.7)*.9; } } z;")
+HAUT_NORMALE = HAUT_HOEHE + "float nah=saturate(1.0-(length(Cam-Pos)-45.0)/230.0); if(nah<=0.0) return float3(0.0,0.0,1.0); float2 p=Uv*620.0; float a=z.pore(p); float2 g=float2(z.pore(p+float2(.35,0.0))-a,z.pore(p+float2(0.0,.35))-a); return normalize(float3(g*-.38*nah,1.0));"
+HAUT_RAU = ZUFALL + "float lippe=saturate((Bild.r-Bild.g*1.9)*5.0); return lerp(.50,.38,lippe)+(z.f(Uv*46.0)-.47)*.20+(z.n(Uv*620.0)-.5)*.06;"
 SCHUH = "float l=dot(Bild,float3(.30,.59,.11)); return lerp(Bild,Farbe*clamp(l/.03,.4,2.0),Stark);"
 
 # --- Dampf ueber dem Gully: Mantel eines Zylinders, weich an den Raendern, zieht nach oben

@@ -94,6 +94,7 @@ def baue(name):
         xy = np.indices((i.size[1], i.size[0])).reshape(2, -1) // 24; feld = xy[0] * 4096 + xy[1]; satt = (c.max(1) - c.min(1) > .18).astype(np.float32); _, nr = np.unique(feld, return_inverse=True); krawatte = (np.bincount(nr, satt) / np.bincount(nr) > .30)[nr]
         h = c @ np.array((.3, .59, .11), np.float32); c[krawatte] = np.clip(np.array((.42, .055, .09), np.float32) * (.55 + .7 * h[krawatte])[:, None], 0, 1); i.pixels.foreach_set(p.ravel()); i.update()
     if ton: faerbe(teile["Stoff"], ton, .85, mal=True)
+    if (q := aermel(teile["Stoff"], rig, b)): teile["Manschetten"] = q
     return b, rig, teile
 
 
@@ -160,6 +161,51 @@ def fest_im_kopf(teile):
         ganz = sum(v.co.z - k[0] - k[1] * v.co.y for v in insel) / len(insel)
         for v in insel: wohin[v.index] = "head" if (ganz if len(insel) < 400 else v.co.z - k[0] - k[1] * v.co.y) > 0 else "jaw"
     print("ZAEHNE", len(zahn), "Zaehne", sum(1 for i in zahn if wohin[i[0].index] == "jaw"), "unten", list(wohin.values()).count("jaw")); bm.free(); setze(o, wohin)
+    # Die Vorlage setzt beide Reihen hinter die Oberlippe, beim Sprechen waeren nur untere Zaehne zu sehen. Beim Menschen schauen vor allem die oberen hervor.
+    M = o.matrix_world; tief = max(abs((M @ v.co).x) for v in o.data.vertices) / .0325; inv = M.inverted().to_3x3()
+    oben, unten = inv @ Vector((0, -.0006, -.0058 * tief)), inv @ Vector((0, .0006, -.0062 * tief))
+    for ding in (o, teile["Zunge"]):
+        for v in ding.data.vertices: v.co += oben if ding is o and wohin[v.index] == "head" else unten
+
+
+def aermel(o, rig, haut):
+    """Macht die Aermel schmaler und setzt weisse Hemdmanschetten darunter. Ihre Farbe holt sie sich vom Hemd im Bild des Stoffs."""
+    if o.data.shape_keys:
+        with bpy.context.temp_override(object=o, active_object=o): bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
+    M = o.matrix_world; inv = M.inverted(); B = rig.matrix_world; namen = {g.index: g.name for g in o.vertex_groups}; ort = [M @ v.co for v in o.data.vertices]
+    i = farbbild(o.data.materials[0]); p = np.empty(len(i.pixels), np.float32); i.pixels.foreach_get(p); p = p.reshape(i.size[1], i.size[0], -1)[..., :3]; weiss = (p.min(2) > .62) & (p.max(2) - p.min(2) < .12); uvs = o.data.uv_layers.active.data; hemd = None
+    for f in o.data.polygons:  # nur Bildstellen nehmen, die wirklich zum Hemd gehoeren
+        u = sum((Vector(uvs[l].uv) for l in f.loop_indices), Vector((0, 0))) / f.loop_total; x, y = int(u.x * i.size[0]) % i.size[0], int(u.y * i.size[1]) % i.size[1]
+        if weiss[max(0, y - 6):y + 7, max(0, x - 6):x + 7].all(): hemd = u; break
+    arm = [haut.matrix_world @ v.co for v in haut.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices]; neu = []
+    for s in "lr":
+        a, b, c = (B @ rig.pose.bones[k + s].head for k in ("upperarm_", "lowerarm_", "hand_")); enden = []
+        for v in o.data.vertices:
+            g = {namen[x.group]: x.weight for x in v.groups}; w1, w2 = sum(x for k, x in g.items() if k.startswith("upperarm_") and k.endswith(s)), sum(x for k, x in g.items() if k.startswith("lowerarm_") and k.endswith(s))
+            if w1 + w2 < .5: continue
+            q = ort[v.index]; e, f = (a, b) if (q - b).dot((b - a).normalized() + (c - b).normalized()) < 0 else (b, c); d = (f - e).normalized(); t = (q - e).dot(d); quer = q - e - d * t; r = quer.length; t /= (f - e).length
+            stark = .17 * min(1, max(0, (t - .36) / .3)) if e is a else .17 - .07 * min(1, max(0, t))
+            q = q - quer * (stark * min(1, w1 + w2)); ort[v.index] = q; v.co = inv @ q
+            if e is b: enden.append((t * (c - b).length, q))
+        if hemd is None or not enden: continue
+        d = (c - b).normalized(); ende = max(x for x, _ in enden)
+        if ende < (c - b).length * .8: continue
+        # Je Richtung: wo der Aermel aufhoert, wie weit er dort ist und wie dick der Arm darunter
+        ring = [(x, q - b - d * x) for x, q in enden if x > ende - .035]; haut = [(x, q - b - d * x) for q in arm if ende - .02 < (x := (q - b).dot(d)) < ende - .002]; mitte = sum((q for _, q in haut), Vector()) / len(haut); u = d.orthogonal().normalized(); w = d.cross(u); saum = []
+        for k in range(28):
+            z = u * math.cos(k * math.tau / 28) + w * math.sin(k * math.tau / 28); nah = lambda l, eng: [(x, (q - mitte).length) for x, q in l if (q - mitte).normalized().dot(z) > eng]
+            r = nah(ring, .93) or nah(ring, .75) or nah(ring, .3) or [(x, (q - mitte).length) for x, q in ring]; x1 = max(x for x, _ in r); saum.append((z, x1, min(y for x, y in r if x > x1 - .006), max([y for _, y in nah(haut, .93)] or [.022])))
+        rund = lambda n, k: sum(saum[(k + j) % 28][n] for j in (-3, -2, -1, 0, 1, 2, 3)) / 7
+        reihen = ((-.016, -.0095), (-.002, -.0022), (.0125, -.0012), (.0138, -.0024), (.0125, -.004), (-.015, -.005)); e = [b + d * (rund(1, k) + h) + mitte + saum[k][0] * (min(saum[k][2], rund(2, k)) + r) for h, r in reihen for k in range(28)]; neu.append((s, e))
+    if neu:
+        m = bpy.data.meshes.new("Manschetten"); e = [inv @ q for _, l in neu for q in l]; f = [(z + r * 28 + k, z + r * 28 + (k + 1) % 28, z + (r + 1) * 28 + (k + 1) % 28, z + (r + 1) * 28 + k) for n in range(len(neu)) for z in (n * 168,) for r in range(5) for k in range(28)]
+        m.from_pydata(e, [], f); m.materials.append(o.data.materials[0]); l = m.uv_layers.new(name=o.data.uv_layers.active.name)
+        for x in l.data: x.uv = hemd
+        bm = bmesh.new(); bm.from_mesh(m); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(m); bm.free()
+        q = bpy.data.objects.new("Manschetten", m); bpy.context.scene.collection.objects.link(q); q.matrix_world = M.copy(); q.parent = o.parent; q.matrix_parent_inverse = o.matrix_parent_inverse.copy(); q.matrix_basis = o.matrix_basis.copy()
+        for n, (s, _) in enumerate(neu): q.vertex_groups.new(name="lowerarm_" + s).add(list(range(n * 168, n * 168 + 168)), 1, "REPLACE")
+        q.modifiers.new("Armature", "ARMATURE").object = rig; print("MANSCHETTEN", len(neu), [round(x, 2) for x in hemd]); return q
+    print("MANSCHETTEN keine")
 
 
 def unterm_hut(o, rig, m):
@@ -200,7 +246,7 @@ def bildkopie(i):
 
 def ausgeben(rig, teile, ordner, name):
     """Ein Netz mit benannten Fachern, dazu die Farbtexturen mit hoechstens 1024 Punkten"""
-    fach = {"Brauen": "Haarkarte", "Wimpern": "Haarkarte2", "Haar": "Haar", "Straehnen": "Straehnen"}; neu = {}; mass = hutmass(teile["Haut"], rig)
+    fach = {"Brauen": "Haarkarte", "Wimpern": "Haarkarte2", "Haar": "Haar", "Straehnen": "Straehnen", "Manschetten": "Stoff"}; neu = {}; mass = hutmass(teile["Haut"], rig)
     for t, o in teile.items():
         bpy.context.view_layer.objects.active = o
         zahl = sum(len(p.vertices) - 2 for p in o.data.polygons)
@@ -267,7 +313,7 @@ def sitze(rig):
 
 def als_fahrer(rig, teile, ordner, name):
     """Sitzende Figur als festes Modell fuer die Wagen, Ursprung an der Huefte, Blick nach +X, Meter wie bei den Wagen"""
-    sitze(rig); h = rig.matrix_world @ rig.pose.bones["pelvis"].head; dg = bpy.context.evaluated_depsgraph_get(); b = bmesh.new(); neu = bpy.data.meshes.new("SM_Fahrer_" + name); fach = {"Brauen": "Haarkarte", "Wimpern": "Haarkarte2", "Straehnen": "Haar"}; namen = []
+    sitze(rig); h = rig.matrix_world @ rig.pose.bones["pelvis"].head; dg = bpy.context.evaluated_depsgraph_get(); b = bmesh.new(); neu = bpy.data.meshes.new("SM_Fahrer_" + name); fach = {"Brauen": "Haarkarte", "Wimpern": "Haarkarte2", "Straehnen": "Haar", "Manschetten": "Stoff"}; namen = []
     for t, o in teile.items():
         if t in ("Wimpern", "Straehnen"): continue
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.transform(o.matrix_world); f = fach.get(t, t)

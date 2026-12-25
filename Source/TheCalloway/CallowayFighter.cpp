@@ -218,7 +218,7 @@ void ACallowayFighter::Stage(bool bOn)
 void ACallowayFighter::Act(const std::string& Word)
 {
 	const bool bProp = Word.rfind("hut", 0) == 0 || Word.rfind("waffe", 0) == 0; if (bProp && (!bFigure || !Headgear->IsVisible())) return;
-	if (Word == "hut_waffe" && GunForm >= 2 && GunForm <= 4) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
+	if (Word == "hut_waffe" && GunForm > 0) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
 	Play.Tue(Word);
 }
 void ACallowayFighter::Talk(const std::string& VoiceId, const std::string& Text, float Seconds) { TalkLips = calloway::szene::Lippen(VoiceId); TalkText = Text; TalkFrom = GetWorld()->GetTimeSeconds(); TalkUntil = TalkFrom + Seconds; }
@@ -250,6 +250,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const TArray<FTransform>& P = GetMesh()->GetComponentSpaceTransforms(); if (P.Num() != SourceBones) return;
 	Rig.Rechne([&P](int I) { return In(P[I].GetLocation()); }, [&P](int I) { return In(P[I].GetRotation()); }, !bLies && !GetMesh()->IsSimulatingPhysics());
 	const FTransform Space = GetMesh()->GetComponentTransform();
+	if (!bLies && !bDown) calloway::griff::Ruhestand(Rig, Planted);
 	if (Raise > .001f)
 	{
 		const FPoint3 Way = calloway::griff::Eins(In(Space.InverseTransformVectorNoScale(AimPoint - Body->GetComponentLocation() - FVector(0, 0, 140))));
@@ -260,13 +261,14 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		const calloway::griff::Telefon T = calloway::griff::Greife(Rig, Hold, Ear); Handset->SetRelativeTransform(Placed(T.Mitte, T.Schirm, T.Oben)); ScreenGlow->SetRelativeLocation(Out(T.Mitte + T.Schirm * 7.));
 	}
 	else if (Wave > .001f) calloway::griff::Winke(Rig, Wave, Now);
-	if (Guard > .001f && Raise <= .001f) calloway::griff::Schlage(Rig, Guard, FMath::Min(1.f, (Now - PunchAt) / PunchTime), bPunchRight, Planted, Now);
+	if (Guard > .001f && Raise <= .001f) calloway::griff::Schlage(Rig, Guard, FMath::Min(1.f, (Now - PunchAt) / PunchTime), bPunchRight, Planted, Now, PunchReach);
 	calloway::szene::FAuftritt Scene;
 	if (bActing)
 	{
 		calloway::szene::FHutsitz Sits; Sits.Ort = {0, Figures[FigureIndex].Front, Figures[FigureIndex].Up}; Scene = calloway::szene::Spiele(Rig, Play, Sits, Now, Seed);
 		if (Play.Waffe > 0.) { Gun->SetVisibility(Scene.bWaffeDa); if (Scene.bWaffeDa) Gun->SetRelativeTransform(Placed(Scene.Pistole.Ort, Scene.Pistole.Vorn, Scene.Pistole.Oben)); }
 	}
+	if (!bLies && !bDown && Now - FlinchAt < .9f) calloway::griff::Getroffen(Rig, Now - FlinchAt, FlinchForce, FlinchSide, Planted);
 	// Gesicht: nur in der Naehe, von weitem sieht es niemand
 	if (!bFar && !bLies && Mimic.Da() && Cam && FVector::Dist(Cam->GetCameraLocation(), GetActorLocation()) < 1600.0)
 	{
@@ -295,10 +297,11 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	}
 }
 
-bool ACallowayFighter::Punch()
+void ACallowayFighter::Flinch(float Force, float Side) { FlinchAt = GetWorld()->GetTimeSeconds(); FlinchForce = Force; FlinchSide = Side; }
+bool ACallowayFighter::Punch(float Reach)
 {
 	const float Now = GetWorld()->GetTimeSeconds(); if (bDown || bLies || bRiding || Now - PunchAt < PunchTime * .82f) return false;
-	PunchAt = Now; bPunchRight = !bPunchRight; bPunchOpen = true; CombatUntil = FMath::Min(CombatUntil, Now); return true;
+	PunchAt = Now; PunchReach = Reach; bPunchRight = !bPunchRight; bPunchOpen = true; CombatUntil = FMath::Min(CombatUntil, Now); return true;
 }
 bool ACallowayFighter::FistLands()
 {
@@ -410,7 +413,7 @@ bool ACallowayFighter::Shoot(const FVector& Aim, ACallowayFighter* Victim)
 void ACallowayFighter::Hurt(float Damage)
 {
 	if (bDown || bRiding || Kind == ECallowayRole::Civilian) return;
-	LastHurt = GetWorld()->GetTimeSeconds(); CombatUntil = LastHurt + 4.f; Health = FMath::Max(0.f, Health - Damage);
+	LastHurt = GetWorld()->GetTimeSeconds(); if (LastHurt - FlinchAt > .25f) Flinch(Damage > 0.f ? .55f : 0.f, FMath::RandBool() ? 1.f : -1.f); CombatUntil = LastHurt + 4.f; Health = FMath::Max(0.f, Health - Damage);
 	if (Health > 0.f) return;
 	bDown = true; GetCharacterMovement()->StopMovementImmediately();
 	if (Kind == ECallowayRole::Enemy)

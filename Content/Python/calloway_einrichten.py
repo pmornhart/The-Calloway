@@ -277,12 +277,22 @@ def modellmaterialien():
         else:
             unreal.log_error(f"Calloway: Bild T_Lucian_{fach} fehlt")
         if fach in ("Stoff", "Schuhe"):
-            m.an(P.MP_BASE_COLOR, m.hlsl(S.TUCH if fach == "Stoff" else S.SCHUH, F3, Bild=bild, Farbe=m.farbe(.03, .03, .035, "Farbe"), Stark=m.node("ScalarParameter", parameter_name="Stark", default_value=0.0)))
+            dazu = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS")) if fach == "Stoff" else {}
+            m.an(P.MP_BASE_COLOR, m.hlsl(S.TUCH_WOLLE if fach == "Stoff" else S.SCHUH, F3, Bild=bild, Farbe=m.farbe(.03, .03, .035, "Farbe"), Stark=m.node("ScalarParameter", parameter_name="Stark", default_value=0.0), **dazu))
         else:
             m.an(P.MP_BASE_COLOR, bild, "RGB")
         if fach.startswith(("Haar", "Augen")):
             m.an(P.MP_OPACITY_MASK, bild, "A")
-        m.an(P.MP_ROUGHNESS, m.zahl(rau))
+        if fach == "Haut":  # Licht dringt ein wenig ein, Poren und wechselnder Glanz statt glatter Puppe
+            setze(m.m, "shading_model", getattr(unreal.MaterialShadingModel, "MSM_SUBSURFACE_PROFILE", unreal.MaterialShadingModel.MSM_DEFAULT_LIT))
+            m.an(P.MP_OPACITY, m.zahl(1.0))
+            m.an(P.MP_ROUGHNESS, m.hlsl(S.HAUT_RAU, F1, Bild=bild, Uv=m.uv(0)))
+        else:
+            m.an(P.MP_ROUGHNESS, m.zahl(rau))
+        if fach in ("Haut", "Stoff"):
+            m.an(P.MP_NORMAL, m.hlsl(S.HAUT_NORMALE if fach == "Haut" else S.TUCH_NORMALE, F3, Pos=m.weltposition(), Cam=m.kamera(), Uv=m.uv(0)))
+        if fach == "Zaehne":  # ein Hauch Eigenlicht, sonst verschwinden sie nachts im Mundschatten
+            m.an(P.MP_EMISSIVE_COLOR, m.hlsl("return Bild*.035;", F3, Bild=bild))
         m.an(P.MP_SPECULAR, m.zahl(.5 if fach in ("Augen", "Zaehne", "Zunge") else .3))
         m.fertig()
 

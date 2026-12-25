@@ -47,6 +47,8 @@ int main(int Zahl, char** Arg)
 		const auto F = Lies(Arg[2]); FUmzug U; U.Baue(F, F); Stehe(U, F); const std::string H = Arg[3]; const double A = Zahl > 4 ? std::atof(Arg[4]) : 1, B = Zahl > 5 ? std::atof(Arg[5]) : 0;
 		// Arme wie im Stand haengen lassen
 		for (const bool bR : {true, false}) { const Arm X{bR}; const V S = U.Ort(X.Knochen(Oberarm)); ArmZu(U, X, S + X.Aussen() * 9. + V{0, 6, -49}, {0, -1, 0}, {0, .1, -1}, {0, 1, 0}, 1.); Finger(U, X, .3, .22, 1.); }
+		if (H == "ruhe" || H == "treffer" || H == "schlag") Ruhestand(U, H == "schlag" ? 0. : 1.);
+		if (H == "treffer") Getroffen(U, A, 1., B, 1.);
 		if (H == "telefon") { const Telefon T = Greife(U, A, B); for (const V& W : {T.Mitte, T.Schirm, T.Oben}) std::cout << "ding " << W.X << ' ' << W.Y << ' ' << W.Z << '\n'; }
 		if (H == "ziele") { const Waffe W = Ziele(U, 1., Eins({B, 1, 0}), static_cast<int>(A), 1.); for (const V& P : {W.Ort, W.Vorn, W.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
 		if (H == "schlag") Schlage(U, 1., A, B > 0, 1.);
@@ -99,7 +101,7 @@ int main(int Zahl, char** Arg)
 		{
 			Stehe(U, P); const V Hin = Eins({Seite, 1, .2}); const Waffe W = Ziele(U, 1., Hin, Form, Stand); PRUEFE(Laengen(U) && Lang(W.Ort - U.Ort(Hand)) < 13 && Punkt(W.Vorn, Hin) > .9 && W.Oben.Z > .8);
 			// Die linke Hand muss wirklich am vorderen Griff sein, der Kolben an der Schulter
-			const V Faust = (U.Ort(MittelL2) + U.Ort(HandL)) * .5; if (Form == 4) PRUEFE(Lang(Faust - (W.Ort + W.Vorn * 27. - W.Oben * 4.4)) < 9); else if (Form == 2 || Form == 3) PRUEFE(Lang(Faust - (W.Ort + W.Vorn * (Form == 2 ? 36. : 31.))) < 9);
+			const V Faust = (U.Ort(MittelL2) + U.Ort(HandL)) * .5; if (Form == 4) PRUEFE(Lang(Faust - (W.Ort + W.Vorn * 27. - W.Oben * 4.4)) < 9); else if (Form == 2 || Form == 3) PRUEFE(Lang(Faust - (W.Ort + W.Vorn * (Form == 2 ? 32. : 28.))) < 9);
 		}
 		for (const bool bR : {true, false}) for (const double Stand : {0., 1.})
 		{	// Schlag: trifft weit vorn, Arm fast gestreckt, die schlagende Schulter ist vorn, die Fuesse bleiben am Boden, nichts springt
@@ -137,6 +139,39 @@ int main(int Zahl, char** Arg)
 		Stehe(U, *F); const V Lippe = U.Orte[Nr("lip_low")], HandRuhe = U.Ort(Hand); const Q Lid = U.Drehs[Nr("lid_l")];
 		Sz::FGesicht S; S.Mund.Offen = 1; Mimik.Lege(U, S); PRUEFE(U.Orte[Nr("lip_low")].Z < Lippe.Z - .5 && Lang(U.Orte[Nr("lip_low")] - Lippe) < 5 && Lang(U.Ort(Hand) - HandRuhe) < .01);
 		Stehe(U, *F); Sz::FGesicht Zu; Zu.Lidschlag = 1; Mimik.Lege(U, Zu); const Q Jetzt = U.Drehs[Nr("lid_l")]; PRUEFE(std::abs(Lid.X * Jetzt.X + Lid.Y * Jetzt.Y + Lid.Z * Jetzt.Z + Lid.W * Jetzt.W) < .99);
+	}
+	// Ein Mensch aus Knochen: Bei jeder Bewegung und zu jeder Zeit bleiben die Arme vor dem Koerper, kein Gelenk knickt weiter als bei einem echten Menschen, keine Waffe geht durch einen Arm.
+	const auto Mensch = [](const FUmzug& U, const Waffe* G) -> int
+	{
+		const Leib L = Miss(U); const auto Grad = [](V A, V B) { return 57.2958 * std::acos(std::clamp(Punkt(Eins(A), Eins(B)), -1., 1.)); };
+		const auto Naehe = [](V A, V B, V C, V D1) { double M = 1e9; for (int I = 0; I <= 8; ++I) for (int J = 0; J <= 8; ++J) M = std::min(M, Lang(Misch(A, B, I / 8.) - Misch(C, D1, J / 8.))); return M; };
+		for (const bool bR : {true, false})
+		{
+			const Arm A{bR}; const V S = U.Ort(A.Knochen(Oberarm)), E = U.Ort(A.Knochen(Unterarm)), H = U.Ort(A.Knochen(Hand)), K = U.Ort(A.Knochen(Mittel1));
+			PRUEFE(Steckt(L, E, H, 3. * L.Mass) < 2.4 && Steckt(L, H, K, 1.5) < 2.4); PRUEFE(Grad(H - E, K - H) < 72); PRUEFE(Grad(E - S, H - E) < 151);
+			const V Un = Eins(H - E), Zurueck1 = S - E; if (Lang(Zurueck1 - Un * Punkt(Zurueck1, Un)) > .45 * Lang(Zurueck1)) PRUEFE(Grad(Quer(U.Ort(A.Knochen(Zeige1)) - U.Ort(A.Knochen(Klein1)), Un), Quer(Zurueck1, Un)) < 118);
+			if (G && !bR) PRUEFE(Naehe(G->Ort, G->Ort + G->Vorn * 15., E, H) > 4.4 && Naehe(G->Ort, G->Ort + G->Vorn * 15., S, E) > 4.4);
+		}
+		PRUEFE(Naehe(U.Ort(Unterarm), U.Ort(Hand), U.Ort(UnterarmL), U.Ort(HandL)) > 2.4);
+		return 0;
+	};
+	for (const auto* F : {&Lucian, &Mann})
+	{
+		FUmzug U; PRUEFE(U.Baue(*F, *F)); const double Takt = 1. / 60;
+		for (int G = 0; G < Sz::GesteAnzahl; ++G) { Sz::FSpiel A; A.Tue(Sz::GestenNamen[G]); for (int I = 0; I < 300; ++I) { if (I == 200) A.Ende(); A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); Mensch(U, nullptr); } }
+		// Entspannter Stand und Treffer: Fuesse bleiben am Boden, nichts springt, die Beine stehen enger als vorher
+		V Alt; for (int I = 0; I <= 60; ++I)
+		{
+			Stehe(U, *F); const double Breit = std::abs(U.Ort(Fuss).X - U.Ort(FussL).X), Hoch = U.Ort(FussL).Z; Ruhestand(U, 1.); PRUEFE(Laengen(U) && std::abs(U.Ort(FussL).Z - Hoch) < .6 && std::abs(U.Ort(Fuss).X - U.Ort(FussL).X) < std::max(16., Breit * .7)); Mensch(U, nullptr);
+			Getroffen(U, I * Takt, 1., 1., 1.); PRUEFE(Laengen(U) && std::abs(U.Ort(FussL).Z - Hoch) < 1.5); if (I) PRUEFE(Lang(U.Ort(Kopf) - Alt) < 5); Alt = U.Ort(Kopf); Mensch(U, nullptr);
+		}
+		{ Stehe(U, *F); Schlage(U, 1, .4, true, 1, 0, 78.); PRUEFE(U.Ort(Mittel1).Y < 80 && U.Ort(Mittel1).Y > 60); }
+		Sz::FSpiel A; for (int I = 0; I < 60 * 16; ++I) { if (I == 30) A.Tue("hut_waffe"); if (I == 480) A.Tue("hut_zeigt"); if (I == 720) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); const auto E = Sz::Spiele(U, A, {}, I * Takt, .3); Mensch(U, E.bWaffeDa ? &E.Pistole : nullptr); }
+		for (int I = 0; I <= 40; ++I)
+		{
+			const double M = I / 40.; Stehe(U, *F); Greife(U, M, 0); Mensch(U, nullptr); Stehe(U, *F); Greife(U, 1, M); Mensch(U, nullptr); Stehe(U, *F); Winke(U, M, M * 3); Mensch(U, nullptr);
+			for (const bool bR : {true, false}) { Stehe(U, *F); Schlage(U, 1, M, bR, 1); Mensch(U, nullptr); } for (int Form = 0; Form < 6; ++Form) { Stehe(U, *F); Ziele(U, M, {0, 1, 0}, Form, 1); Mensch(U, nullptr); }
+		}
 	}
 	{	// Lippen und Regie
 		int Offen1 = 0, Zu1 = 0; for (double Zeit = 0; Zeit < 30; Zeit += .01) { const double L = Sz::Blinzeln(Zeit, .4); PRUEFE(L >= 0 && L <= 1); if (L > .9) ++Zu1; if (L < .1) ++Offen1; } PRUEFE(Zu1 > 5 && Offen1 > 2500);

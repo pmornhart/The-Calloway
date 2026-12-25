@@ -877,8 +877,12 @@ ACallowayFighter* ACallowayMode::InReach(float Reach, float Cone) const
 }
 void ACallowayMode::Strike()
 {
-	if (const ACallowayFighter* X = InReach(260.f, -.2f)) Boss->SetActorRotation((X->GetActorLocation() - Boss->GetActorLocation()).GetSafeNormal2D().Rotation());
-	if (Boss->Punch()) UCallowayInstance::SoundAt(this, TEXT("Schritt3"), Boss->GetActorLocation(), .25f, 1500.f, 1.7f);
+	float Reach = 999.f;
+	if (const ACallowayFighter* X = InReach(260.f, -.2f))
+	{
+		Reach = static_cast<float>(FVector::Dist2D(X->GetActorLocation(), Boss->GetActorLocation())) - 19.f; Boss->SetActorRotation((X->GetActorLocation() - Boss->GetActorLocation()).GetSafeNormal2D().Rotation());
+	}
+	if (Boss->Punch(Reach)) UCallowayInstance::SoundAt(this, TEXT("Schritt3"), Boss->GetActorLocation(), .25f, 1500.f, 1.7f);
 }
 void ACallowayMode::UpdateFists()
 {
@@ -886,6 +890,7 @@ void ACallowayMode::UpdateFists()
 	ACallowayFighter* X = InReach(165.f, .45f); if (!X) return;
 	UCallowayInstance::SoundAt(this, TEXT("Schlag"), X->GetActorLocation(), .8f, 3000.f, FMath::FRandRange(.92f, 1.08f)); const FVector Way = (X->GetActorLocation() - Boss->GetActorLocation()).GetSafeNormal2D();
 	// Vier Schlaege je Gegner, damit ist die Faust nie besser als eine Waffe
+	X->Flinch(1.f, Boss->PunchedRight() ? 1.f : -1.f);
 	if (Enemies.Contains(X)) { X->Hurt(X->Stats.Health * .26f); return; }
 	X->KnockDown(Way); PanicUntil = FMath::Max(PanicUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + 4.f); Game().OnCrime(calloway::ECrime::Schlag);
 }

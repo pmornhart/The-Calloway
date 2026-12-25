@@ -38,7 +38,10 @@ public:
 	void SetOutfit(const FLinearColor& Suit, const FLinearColor& Hat, int32 Shape, bool bShoes, const FLinearColor& Shoes);
 	void Hurt(float Damage);
 	/** Faustschlag, abwechselnd rechts und links. false: gerade nicht moeglich. */
-	bool Punch();
+	bool Punch(float Reach = 999.f);
+	bool PunchedRight() const { return bPunchRight; }
+	/** Zuckt bei einem Treffer sichtbar zusammen. */
+	void Flinch(float Force, float Side);
 	/** Einmal true, wenn die Faust gerade ankommt. */
 	bool FistLands();
 	/** Ein Passant geht zu Boden, steht nach ein paar Sekunden wieder auf und laeuft weg. Ihm passiert nichts Schlimmes. */
@@ -129,7 +132,7 @@ private:
 	TArray<FTransform> GetUpFrom;
 	int32 FigureIndex = -1, SourceBones = 0, BoneHead = -1, SkipPose = 0;
 	bool bFigure = false, bPunchRight = true, bPunchOpen = false, bLies = false, bGunReady = false;
-	float PhoneHold = 0.f, PhoneEar = 0.f, GunHold = 0.f, GuardHold = 0.f, StandHold = 0.f, WaveHold = 0.f, PunchAt = -9.f, HoldUntil = 0.f, WaveUntil = 0.f, UpAt = 0.f, UpSince = -9.f;
+	float PhoneHold = 0.f, PhoneEar = 0.f, GunHold = 0.f, GuardHold = 0.f, StandHold = 0.f, WaveHold = 0.f, PunchAt = -9.f, PunchReach = 999.f, FlinchAt = -9.f, FlinchForce = 0.f, FlinchSide = 1.f, HoldUntil = 0.f, WaveUntil = 0.f, UpAt = 0.f, UpSince = -9.f;
 	FVector GreetPoint = FVector::ZeroVector;
 	bool WearFigure(int32 Index);
 	void WearHat(int32 Shape, const FLinearColor& Color);

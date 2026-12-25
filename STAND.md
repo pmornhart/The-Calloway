@@ -35,6 +35,12 @@
   - Alle 16 Figuren haben jetzt Gesichtsknochen, Zähne und Zunge (`Tools/menschen_bauen.py`). Neue Fächer `Zaehne` und `Zunge` in `calloway_einrichten.py`. Lucians gemalte Haut (`T_Lucian_Haut.jpg`) beim Neubau nicht überschreiben.
   - Kamera in `CallowayMode.cpp` (`Frame`, `Shot`, `Focus`): sieben Einstellungen (totale, paar, schulter, nah, gross, tief, haende), Tiefenunschärfe, leichte Handkamera, Kinobalken, Anzeige in Szenen aus. Telefonate wie bisher (`FrameCall`).
   - Ansehen ohne Unreal: `Tests/figur.cpp` mit „zeige <knochen> szene <sekunden> <regie>“.
+- **Echte Körper (25.12.2026 nachts), noch nicht in Unreal gebaut:**
+  - Körperregeln in `Core/CallowayGriff.h` (`Leib`, `Miss`, `ArmStelle`, `Gelenkig`, `Drehbar`): Knochen behalten ihre Länge, kein Arm geht durch Bauch oder Kopf, der Ellbogen weicht nach außen aus und beugt höchstens rund 150 Grad, Handgelenk höchstens rund 70 Grad, Unterarm verdreht sich nicht. Gilt für Gesten, Waffen, Telefon, Schlag, Winken und Szenen. `Tests/figur.cpp` (`Mensch`) prüft das für jede Bewegung und jeden Zeitpunkt an zwei Skeletten.
+  - Waffe ziehen neu: Hand geht vor dem Bauch unter das Revers, zieht nach rechts vorn, der Hut macht Platz und kommt über die Waffe zurück. Beim Zeigen geht der Hut erst nach vorn weg, dann zur Seite. Dort streift die Krempe den Lauf noch für einen Moment.
+  - Neu: `Ruhestand` (Füße unter der Hüfte statt breitbeinig) und `Getroffen` (Kopf und Schultern zucken beim Treffer, im Spiel `Flinch`). Die Faust hält am Gesicht des anderen an (`Punch(Reach)`), statt vorbeizugehen.
+  - Alle 16 Figuren neu gebaut: obere Zähne sitzen richtig und sind beim Sprechen zu sehen, Ärmel schlanker, Hemdmanschetten schauen heraus (`aermel` und `fest_im_kopf` in `Tools/menschen_bauen.py`).
+  - Materialien: Haut mit Poren, wechselndem Glanz und eindringendem Licht (Subsurface Profile), Anzug mit Köpergewebe und Flaum (`HAUT_*`, `TUCH_*` in `calloway_shader.py`). Nur als WebGL-Vorschau gesehen. **Beim ersten Bau auf Shaderfehler von `M_Fig_Haut` und `M_Fig_Stoff` achten.**
 - **App-Icons fürs Telefon (25.12.2026), noch nicht in Unreal gebaut:** 12 eigene 3D-Icons in `Rohdaten/Bilder/App_*.png`, gerendert mit `Tools/icons_bauen.py`. Fehlt ein Bild, zeigt das Telefon wieder Farbe und Buchstaben. Ungelesene Nachrichten als rote Zahl am Icon.
 - **Klang:** Regen, Stadt, Hafen, Bahnhof, Menschen, Fabrik, Clubs, Schritte, Schüsse, Motor, Reifen, Türen, Sirene und Donner sind echte Aufnahmen (alle CC0, `Rohdaten/Sounds/QUELLEN.txt`). `UpdateAmbience` in `CallowayMode.cpp` blendet je Bezirk über, dämpft im Wagen und unter Gesprächen und streut Autos, Hupen, Schiffshörner und Donner ein. Künstlich sind noch Musik, Radiosender und kleine Bedientöne. Geprüft nur per Messung, nicht im laufenden Spiel.
 - Schon gesprochene Zeilen schützt `Story/stimmen_fest.json`: `story_bauen.py` bricht ab, wenn eine davon verändert wird.
@@ -54,11 +60,12 @@
      - Verfeinert (25.12.2026): Hand steht aufrechter, Finger sind rund statt gestreckt und fassen um die linke Kante, Daumen liegt frei auf dem Rand (vorher rund 15 Hautpunkte bis 3,6 mm im Gehäuse, jetzt 3 Punkte bis 1,6 mm), am Ohr gekrümmte Finger. **Die Hand flacher (waagerechter) zu kippen, fand Philip schlechter. Nicht wieder versuchen.**
      - Neue Vorschau, von Philip noch nicht bestätigt: `Doku/Bilder/telefon_haltung_vorschau.jpg` (in Blender nachgestellt, **keine Spielaufnahme**).
      - **Noch nicht in Unreal gebaut:** diese Haltung, die neue Kamera in `PhoneLook` und Foto 07. Nach `Update.bat` und `Fotos.bat` die Bilder 07 und 08 ansehen.
-     - Noch zu verfeinern: Am Ohr ist der Arm eng angewinkelt, Falten am Ärmel, Hemdmanschette fehlt.
+     - Noch zu verfeinern: Am Ohr ist der Arm eng angewinkelt, Falten am Ärmel.
    - **Als Nächstes:** `Fotos.bat` mit den Korrekturen, danach Bilder in `Doku/Bilder/Spiel` und auf der Fortschrittsseite erneuern, dann lange Testrunde von Hand.
    - **Fotolauf von 22:05: Bau ohne Fehler, 16 Bilder, 89 bis 90 Bilder pro Sekunde, kein Absturz** (Bilder in `Doku/Bilder/Spiel`). Bestätigt: Telefon sichtbar, Gesichtslicht passt, Lucian mit grauem Bart, dunkle Schuhe, verschiedene Gegner, Fensterrahmen neben Eingängen. Bart und Falten macht `Tools/bart_malen.py`, nach jedem neuen Bau der Figur erneut auf die frische Haut anwenden.
    - Auf den Bildern von 22:05 noch schlecht: Scheinwerferfleck auf Foto 15 zu hell mit harter Kante (fremde Wagen seither von 750 auf 450 gesenkt, ungesehen), Mülltonne vorn im Bild auf Foto 13, Faust geht auf Foto 14 seitlich vorbei, Gesichter aus der Nähe noch wie Computerfiguren.
-   - Bekannt schwach: Beine stehen in Ruhe zu breit, Jackenstoff reißt bei gestrecktem Arm unter der Achsel leicht auf, Haarsträhnen bei einer Passantin über dem Gesicht, dieselbe Auslage wiederholt sich im selben Laden, Schrift oben im kleinen Telefon winzig, Stadt von oben sehr dunkel.
+   - Behoben, aber noch ungesehen: Mülltonne auf Foto 13, Faust auf Foto 14, breite Beine in Ruhe.
+   - Bekannt schwach: Jackenstoff reißt bei gestrecktem Arm unter der Achsel leicht auf, Haarsträhnen bei einer Passantin über dem Gesicht, dieselbe Auslage wiederholt sich im selben Laden, Schrift oben im kleinen Telefon winzig, Stadt von oben sehr dunkel.
    - Danach die erste Mission komplett prüfen: Ton, Stimmen, Ladentüren, Polizei, Menüs.
 2. `Menschen.bat` ist nur noch ein freiwilliger Weg (MetaHumans ohne Anzug). Lohnt sich erst, wenn es passende Kleidung gibt.
 3. Stimmen: Regie ist fertig (`Story/regie.json`). Restliche Zeilen über die Anbindung sprechen lassen (eine Zeile je Aufruf, nie doppelt senden, das kostet doppelt). Neue Aufnahmen als OGG (Vorbis, Mono, `-q:a 5`) ins Repo legen, Zahl in `ANLEITUNG.txt` nachziehen. Die 911 vorhandenen Aufnahmen sind per Spracherkennung abgehört, keine ist abgeschnitten. Bei 25 Sätzen klingt „Sie“ am Anfang für die Erkennung wie „Die“ oder ähnlich. Zweifelhaft und von Hand anzuhören: VO_6defd063f2, VO_63471d9c3c, VO_d56ee2a2a1, VO_b992e2d94a, VO_b47fdfb85d, VO_86dcbfe6db, VO_342c8c0b6a, VO_efddb9d11e. Neue Aufnahmen genauso prüfen.
@@ -77,6 +84,8 @@
 
 ## Vorgaben
 - Repo öffentlich (Entscheidung vom 24.12.2026), Update-Funktion ja, „Verfasst mit Claude 🤖“ ja, kein Proxmox.
+- **Figuren wie echte Menschen behandeln** (Vorgabe vom 25.12.2026): Da sind Knochen drin. Arme werden nicht länger, verbiegen sich nicht, greifen nicht durch den Bauch und lassen sich nicht verdrehen. Gegenstände sind fest.
+- Beim Sprechen sind die Zähne zu sehen.
 - Grafik: echte Menschen, keine Billig-Optik. Augen nicht zu groß und nicht starrend.
 - **Story-Szenen sind eine Mischung** (Entscheidung vom 25.12.2026): Grundlage sind Echtzeit-Szenen im Spiel mit den Spielfiguren und eigener Kameraführung. Ein wenig KI ist erlaubt, muss aber in der Grafik des Spiels aussehen, nie wie ein eigener Film. Der KI-Clip vom Telefonat ist nur Stilvorlage.
 - Mindestens 40 Stunden reine Spielzeit, offene Welt, immer gleich leicht.

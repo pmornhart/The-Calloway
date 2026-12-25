@@ -54,7 +54,7 @@ void ACallowayMode::PreparePhoto()
 		const FIntVector Goal(FMath::FloorToInt32(Shop.X / ACallowayCity::CellSize + ACallowayCity::CellsX * .5f), FMath::FloorToInt32(Shop.Y / ACallowayCity::CellSize + ACallowayCity::CellsY * .5f), 0);
 		for (int32 I = 0; I < (PhotoStep == 12 ? 6 : 1); ++I)
 		{
-			ACallowayFighter* W = SpawnFighter(PhotoStep == 12 ? Shop + FVector(-1150.f + I * 190.f, I % 2 ? 70.f : -40.f, 0) : Shop + FVector(-818, -2, 0)); const bool bWoman = I % 2 == 1;
+			ACallowayFighter* W = SpawnFighter(PhotoStep == 12 ? Shop + FVector(-1150.f + I * 190.f, I % 2 ? 70.f : -40.f, 0) : Shop + FVector(-804, -2, 0)); const bool bWoman = I % 2 == 1;
 			W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.04f, .04f, .045f), I % 3 == 0, bWoman, TEXT("Passant 1")); W->bWalks = true; W->FollowTarget = W->GetActorLocation() + FVector(PhotoStep == 12 ? 900 : -900, 0, 0); W->SetActorRotation(FRotator(0, PhotoStep == 12 ? 0 : 180, 0)); W->bGreeted = PhotoStep == 13;
 			if (PhotoStep == 13) W->Greet(Boss->GetActorLocation(), 8.f, false);
 			Walkers.Add(W); WalkerGoals.Add(Goal);
@@ -96,7 +96,7 @@ void ACallowayMode::AimPhoto()
 	case 8: Shot(B + FVector(-520, -420, 120), ACallowayCity::ShopPoint(0) + FVector(150, 40, 130), 60.f, Boss); break;
 	case 10: Shot(ACallowayCity::ShopPoint(2) + FVector(-190, -560, 150), ACallowayCity::ShopPoint(2) + FVector(20, 200, 165), 62.f, nullptr, true); break;
 	case 11: Shot(ACallowayCity::ShopPoint(0) + FVector(-900, -420, 48), ACallowayCity::ShopPoint(0) + FVector(900, -260, 70), 58.f, nullptr); break;
-	case 12: Shot(ACallowayCity::ShopPoint(0) + FVector(900, -60, 160), ACallowayCity::ShopPoint(0) + FVector(-700, 10, 85), 52.f, nullptr); break;
+	case 12: Shot(ACallowayCity::ShopPoint(0) + FVector(900, -190, 165), ACallowayCity::ShopPoint(0) + FVector(-700, -30, 90), 50.f, nullptr); break;
 	case 13: if (PhotoClock > 2.72f) Strike(); Shot(B + F * 45.f - R * 270.f + FVector(0, 0, 45), B + F * 45.f + FVector(0, 0, 30), 52.f, Boss); break;
 	case 14: Shot(ACallowayCity::ShopPoint(0) + FVector(-420, -1960, 165), ACallowayCity::ShopPoint(0) + FVector(0, -1050, 60), 84.f, nullptr, true); break;
 	case 15: Shot(ACallowayCity::ShopPoint(0) + FVector(-1900, -1500, 190), ACallowayCity::ShopPoint(0) + FVector(900, 300, 900), 78.f, nullptr, true); break;
