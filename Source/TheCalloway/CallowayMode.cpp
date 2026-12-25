@@ -175,6 +175,7 @@ ACallowayFighter* ACallowayMode::SpeakerHere() const
 /** Stellt beide auf Armlaenge gegenueber und schaltet das Schauspiel ein. Danach setzt Lucian den Hut von selbst wieder auf. */
 void ACallowayMode::StageScene(bool bOn)
 {
+	if (!bOn) LeaveRoom();
 	if (bOn && !bDriving) Boss->Stage(true);
 	if (!bOn) Boss->Stage(false);
 	if (Partner && !bCall && !bLoose)
@@ -182,8 +183,51 @@ void ACallowayMode::StageScene(bool bOn)
 		Partner->Stage(bOn); if (!bOn) return;
 		const FVector P = Partner->GetActorLocation(); FVector Way = (Boss->GetActorLocation() - P).GetSafeNormal2D(); if (Way.IsNearlyZero()) Way = Partner->GetActorForwardVector();
 		FVector At = P + Way * 168.f; At.Z = Boss->GetActorLocation().Z; Boss->SetActorLocation(At); Boss->SetActorRotation((-Way).Rotation()); Partner->SetActorRotation(Way.Rotation());
+		if (const calloway::szene::FRaum* R = Room ? Room : calloway::szene::Raum(Game().Mission().Id, Game().Step().Who)) EnterRoom(*R);
 	}
 	else if (Partner && !bOn) Partner->Stage(false);
+}
+/** Schnitt ins Zimmer: Beide sitzen am runden Tisch oder stehen daran. Fehlen die Modelle, bleibt die Szene auf der Strasse. */
+bool ACallowayMode::EnterRoom(const calloway::szene::FRaum& In)
+{
+	namespace Sz = calloway::szene;
+	const FString Name = FString(TEXT("SM_Raum_")) + UStr(In.Name); UStaticMesh* Walls = UCallowayInstance::Model(*Name); if (!Walls || !Boss->HasFigure() || !Partner->HasFigure()) return false;
+	Room = &In; bInRoom = true; BossBack = Boss->GetActorTransform(); PartnerBack = Partner->GetActorTransform();
+	RoomAt = FVector(BossBack.GetLocation().X, BossBack.GetLocation().Y, 40000.f); City->Indoors(true);
+	const bool bTable = In.Art < 2, bCold = std::string(In.Name) == "Turm" || std::string(In.Name) == "Halle";
+	const auto Prop = [this](UStaticMesh* What, float Up)
+	{
+		AStaticMeshActor* A = What ? GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), RoomAt + FVector(0, 0, Up), FRotator::ZeroRotator) : nullptr; if (!A) return;
+		UStaticMeshComponent* C = A->GetStaticMeshComponent(); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(What); C->SetCollisionProfileName(TEXT("NoCollision")); RoomProps.Add(A);
+	};
+	Prop(Walls, 0.f); if (bTable) { Prop(UCallowayInstance::Model(TEXT("SM_Tisch")), 0.f); Prop(UCallowayInstance::Model(TEXT("SM_Glaeser")), static_cast<float>(Sz::tisch::Hoch) + .1f); }
+	const auto Lamp = [this](const FVector& Where, const FLinearColor& Color, float Candela, bool bShadow)
+	{
+		UPointLightComponent* L = NewObject<UPointLightComponent>(Film); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Film->GetCameraComponent()); L->SetUsingAbsoluteLocation(true);
+		L->IntensityUnits = ELightUnits::Candelas; L->Intensity = Candela; L->LightColor = Color.ToFColor(true); L->AttenuationRadius = 700.f; L->SourceRadius = 5.f; L->CastShadows = bShadow; L->VolumetricScatteringIntensity = 0.f; L->RegisterComponent(); L->SetWorldLocation(RoomAt + Where); RoomLights.Add(L);
+	};
+	// Haengelampe ueber dem Tisch, Wandlampen, Schein von der schoenen Wand oder vom Fenster
+	const FLinearColor Warm(1.f, .66f, .36f), Cold(.34f, .52f, 1.f);
+	Lamp(FVector(0, 0, 191), FLinearColor(1.f, .72f, .42f), 9.f, true); Lamp(FVector(0, 0, 272), Warm, 2.6f, false); Lamp(FVector(-240, 215, 215), bCold ? Cold : Warm, 5.f, false); Lamp(FVector(240, 215, 215), bCold ? Cold : Warm, 5.f, false); Lamp(FVector(330, -20, 205), Warm, 2.2f, false); Lamp(FVector(-330, 60, 205), Warm, 2.2f, false);
+	if (std::string(In.Name) == "Salon") Lamp(FVector(0, 245, 45), FLinearColor(1.f, .30f, .07f), 7.f, false);
+	const float Half = bTable ? static_cast<float>(Sz::tisch::Mitte) : 84.f; ACallowayFighter* Both[2] = {Boss, Partner};
+	for (int32 I = 0; I < 2; ++I)
+	{
+		ACallowayFighter* F = Both[I]; const float Side1 = I == 0 ? 1.f : -1.f; F->GetCharacterMovement()->StopMovementImmediately(); F->GetCharacterMovement()->DisableMovement();
+		F->SetActorLocationAndRotation(RoomAt + FVector(Half * Side1, 0, 92), FRotator(0, I == 0 ? 180.f : 0.f, 0)); if (bTable) F->TakeSeat(In.Art == 0);
+	}
+	FadeAlpha = 1.f; bFadeOut = false; return true;
+}
+void ACallowayMode::LeaveRoom()
+{
+	Room = nullptr; if (!bInRoom) return;
+	bInRoom = false; City->Indoors(false);
+	for (AStaticMeshActor* A : RoomProps) if (A) A->Destroy();
+	for (UPointLightComponent* L : RoomLights) if (L) L->DestroyComponent();
+	RoomProps.Reset(); RoomLights.Reset(); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(26.f); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
+	Boss->CutScene(); Boss->SetActorTransform(BossBack); Boss->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	if (Partner) { Partner->CutScene(); Partner->SetActorTransform(PartnerBack); Partner->GetCharacterMovement()->SetMovementMode(MOVE_Walking); }
+	FadeAlpha = 1.f; bFadeOut = false;
 }
 void ACallowayMode::StartCues(const calloway::FLine& Line)
 {
@@ -192,7 +236,7 @@ void ACallowayMode::StartCues(const calloway::FLine& Line)
 	// Wer zuhoert, nimmt die Haende herunter, wenn die Regie nichts anderes sagt
 	if (R) { for (const bool bWho : {true, false}) { bool bSaid = false; for (const Sz::FWort& W : Cues) bSaid = bSaid || W.bLucian == bWho; if (!bSaid && bWho != bLucian) Cues.push_back({bWho, "arme_runter", 0.}); } }
 	// Ein Griff zum Hut braucht seine Zeit, auch wenn der Satz kurz ist
-	for (const Sz::FWort& W : Cues) if (W.Was.rfind("hut", 0) == 0 || W.Was.rfind("waffe", 0) == 0) LineLength = FMath::Max(LineLength, static_cast<float>(W.Wann) + (W.Was == "hut_waffe" ? 2.6f : 2.f));
+	for (const Sz::FWort& W : Cues) if (W.Was.rfind("hut", 0) == 0 || W.Was.rfind("waffe", 0) == 0) LineLength = FMath::Max(LineLength, static_cast<float>(W.Wann) + (W.Was == "hut_waffe" ? 3.4f : 2.f));
 	Cut = R && R->Kamera > 0 ? R->Kamera : LineIndex == 0 && Chosen < 0 ? Sz::Totale : LineIndex % 4 == 1 ? Sz::Schulter1 : LineIndex % 4 == 3 ? Sz::Gross : Sz::Nah;
 	PlayCues(false);
 }
@@ -221,8 +265,9 @@ void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, c
 	if (!bFree && GetWorld()->LineTraceSingleByObjectType(Hit, Target, Eye, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) At = Hit.ImpactPoint + (Target - Eye).GetSafeNormal() * 25.f;
 	Focus(At, Target, 0.f); Film->SetActorLocationAndRotation(At, (Target - At).Rotation()); Film->GetCameraComponent()->SetFieldOfView(Fov); PC->SetViewTarget(Film);
 	const ACallowayFighter* Who = Cast<const ACallowayFighter>(About); FilmLight(Who && !bFree); if (!Who || !KeyLight || !RimLight) return;
-	const FVector On = Who->GetActorLocation() + FVector(0, 0, 60), To = (At - On).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To);
+	const FVector On = Who->HeadPoint() - FVector(0, 0, 14), To = (At - On).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To);
 	KeyLight->SetWorldLocation(On + To * 150.f + Across * 120.f + FVector(0, 0, 60)); RimLight->SetWorldLocation(On - To * 135.f - Across * 95.f + FVector(0, 0, 70));
+	if (bInRoom) { KeyLight->SetIntensity(4.5f); RimLight->SetIntensity(9.f); RimLight->SetLightColor(FLinearColor(1.f, .62f, .34f)); }
 }
 void ACallowayMode::Frame()
 {
@@ -234,11 +279,20 @@ void ACallowayMode::Frame()
 	const FVector A = Boss->GetActorLocation(), B = Partner->GetActorLocation(); const FVector Way = (B - A).GetSafeNormal2D();
 	Boss->SetActorRotation(Way.Rotation()); Partner->SetActorRotation((-Way).Rotation());
 	const float T = FMath::Clamp(LineTime / FMath::Max(1.f, LineLength), 0.f, 1.f);
-	const FVector Across = FVector::CrossProduct(FVector::UpVector, Way), Mid = (A + B) * .5f + FVector(0, 0, 45);
+	const FVector Across = FVector::CrossProduct(FVector::UpVector, Way), Low(0, 0, -30.f * FMath::Min(Boss->Seated(), Partner->Seated())), Mid = (A + B) * .5f + FVector(0, 0, 45) + Low;
 	// Dir: wohin die gezeigte Figur schaut. Side: immer dieselbe Seite der Achse, sonst springen die Blicke. Kopf rund 76 ueber der Mitte.
-	const FVector Me = bLucian ? A : B, Dir = bLucian ? Way : -Way, Side = Across, Head = Me + FVector(0, 0, 74); const ACallowayFighter* Who = bLucian ? Boss : Partner; const float Ease = T * T * (3.f - 2.f * T);
+	const FVector Me = bLucian ? A : B, Dir = bLucian ? Way : -Way, Side = Across, Head = (bLucian ? Boss : Partner)->HeadPoint(); const ACallowayFighter* Who = bLucian ? Boss : Partner; const float Ease = T * T * (3.f - 2.f * T);
 	FVector Eye, On; float Fov = 34.f, Blende = 2.4f;
-	switch (bChoosing ? static_cast<int32>(Sz::Nah) : Cut)
+	// Im Zimmer steht die Kamera naeher, sonst waere sie hinter der Wand, und ueber dem Tisch statt darunter
+	const bool bTable = bInRoom && Room && Room->Art < 2; const int32 Take = bChoosing ? static_cast<int32>(Sz::Nah) : Cut;
+	if (bInRoom && Take == Sz::Totale) { On = Mid + FVector(0, 0, 4); Eye = Mid + Across * (292.f - 50.f * Ease) + Way * (52.f - 60.f * Ease) + FVector(0, 0, 34.f - 22.f * Ease); Fov = 62.f; Blende = 5.6f; }
+	else if (bTable && Take == Sz::Tief) { On = Head - FVector(0, 0, 12); Eye = Me + Dir * (142.f - 12.f * Ease) + Side * 66.f + FVector(0, 0, 2.f + 6.f * Ease); Fov = 38.f; Blende = 2.6f; }
+	else if (bTable && Take == Sz::Haende)
+	{	// Erst Hut und Waffe auf dem Tisch, dann hinauf zum Gesicht
+		const float Up = FMath::Clamp((T - .62f) / .3f, 0.f, 1.f), Rise = Up * Up * (3.f - 2.f * Up); Who = Boss;
+		On = FMath::Lerp(A + Way * 36.f + FVector(0, 0, -8), Boss->HeadPoint() - FVector(0, 0, 6), Rise); Eye = A + Way * (128.f - 8.f * T) + Side * 74.f + FVector(0, 0, 50.f - 4.f * Rise); Fov = 42.f; Blende = 2.8f;
+	}
+	else switch (Take)
 	{
 	case Sz::Totale: On = Mid + FVector(0, 0, 8); Eye = Mid + Across * (400.f - 70.f * Ease) + Way * (90.f - 60.f * Ease) + FVector(0, 0, 30.f - 25.f * Ease); Fov = 44.f; Blende = 5.6f; break;
 	case Sz::Paar1: On = Mid + FVector(0, 0, 18); Eye = Mid + Across * (270.f - 25.f * Ease) + Way * (12.f - 24.f * Ease) + FVector(0, 0, 22); Fov = 42.f; Blende = 4.f; break;
@@ -254,7 +308,7 @@ void ACallowayMode::Frame()
 	}
 	// Die Kamera atmet ein wenig, wie von Hand gefuehrt
 	const float Now = GetWorld()->GetTimeSeconds(); Eye += FVector(FMath::Sin(Now * .71f) + .4f * FMath::Sin(Now * 1.9f), FMath::Sin(Now * .53f + 2.f), .7f * FMath::Sin(Now * .97f + 1.f) + .3f * FMath::Sin(Now * 2.3f)) * (Fov < 30.f ? .45f : .9f);
-	Shot(Eye, On, Fov, Who); Focus(Film->GetActorLocation(), !bChoosing && (Cut == Sz::Totale || Cut == Sz::Paar1) ? Mid : On, Blende);
+	Shot(Eye, On, Fov, Who); Focus(Film->GetActorLocation(), (Take == Sz::Totale || Take == Sz::Paar1) ? Mid : On, Blende);
 }
 /** Telefonat: Die Kamera kreist langsam um Lucian. Weit, halbnah, nah, je nach Zeile. */
 void ACallowayMode::FrameCall()
@@ -766,7 +820,7 @@ void ACallowayMode::UpdateAmbience(float DeltaSeconds)
 	const bool bWater = D == "hafen" || D == "kanal" || D == "speicher", bQuiet = D == "villen";
 	float Want[Anzahl] = {bQuiet ? .25f : .6f, D == "hafen" ? .8f : bWater ? .4f : 0.f, D == "bahnhof" ? .5f : 0.f, D == "theater" || D == "galerie" || D == "casino" || D == "oper" || D == "altstadt" ? .3f : 0.f, 0.f, bQuiet ? .5f : .28f, D == "kessel" ? .7f : D == "speicher" ? .35f : 0.f};
 	for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) if (calloway::Estates()[static_cast<size_t>(I)].Club) Want[Club] = FMath::Max(Want[Club], 1.f - static_cast<float>(FVector::Dist2D(ACallowayCity::EstatePoint(I), B)) / 4500.f);
-	const bool bTalk = Ui == ECallowayUi::Talk; const float Duck = (bDriving ? .3f : 1.f) * (bTalk ? .45f : 1.f);   // im Wagen gedaempft, unter Gespraechen leiser
+	const bool bTalk = Ui == ECallowayUi::Talk; const float Duck = (bDriving ? .3f : 1.f) * (bInRoom ? .16f : bTalk ? .45f : 1.f);   // im Wagen gedaempft, unter Gespraechen leiser
 	for (int32 I = 0; I < Anzahl; ++I)
 	{
 		BedLevel[I] = FMath::FInterpTo(BedLevel[I], Want[I] * Duck, DeltaSeconds, .9f);
@@ -774,7 +828,7 @@ void ACallowayMode::UpdateAmbience(float DeltaSeconds)
 		if (!Beds[I]) Loop(Beds[I], Names[I], 1.f);
 		if (Beds[I]) Beds[I]->SetVolumeMultiplier(BedLevel[I]);
 	}
-	if (RainPlayer) RainPlayer->SetVolumeMultiplier(bDriving ? .5f : bTalk ? .6f : 1.f);
+	if (RainPlayer) RainPlayer->SetVolumeMultiplier(bDriving ? .5f : bInRoom ? .14f : bTalk ? .6f : 1.f);
 	const float Now = GetWorld()->GetTimeSeconds(); const auto Around = [&B](float Far) { const float A = FMath::FRandRange(0.f, 6.283f); return B + FVector(FMath::Cos(A) * Far, FMath::Sin(A) * Far, 150.f); };
 	if (Now > NextPassing) { NextPassing = Now + FMath::FRandRange(9.f, 24.f); if (!bQuiet) UCallowayInstance::SoundAt(City, FMath::RandBool() ? TEXT("Vorbei1") : TEXT("Vorbei2"), Around(1900.f), .5f * Duck, 7000.f, FMath::FRandRange(.9f, 1.08f)); }
 	if (Now > NextFar) { NextFar = Now + FMath::FRandRange(25.f, 70.f); UCallowayInstance::SoundAt(City, bWater ? (FMath::RandBool() ? TEXT("Schiffshorn") : TEXT("Moewen")) : TEXT("Hupe"), Around(6000.f), .7f * Duck, 14000.f, FMath::FRandRange(.9f, 1.05f)); }

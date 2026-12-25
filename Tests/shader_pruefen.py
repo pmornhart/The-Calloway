@@ -15,7 +15,7 @@ import calloway_shader as s  # noqa: E402
 TYP = {"Pos": "float3", "Cam": "float3", "Nrm": "float3", "T": "float", "Uv": "float2", "UvA": "float2", "UvB": "float2", "UvC": "float2", "Farbe": "float3", "Stark": "float", "Ton": "float3", "Ring": "float3"}
 FLOAT1 = {"BODEN_RAU", "FENSTER_RAU", "HAUT_RAU", "REGEN", "DAMPF"}
 BLATT = {"SCHILD_LICHT", "SCHILD_BLECH", "AUSLAGE"}  # hier ist Bild ein ganzes Bild, sonst eine schon gelesene Farbe
-KEIN = {"ZUFALL", "BELAG", "TROPFEN", "FENSTER", "HAUT_HOEHE"}  # nur Vorspann fuer andere
+KEIN = {"ZUFALL", "BELAG", "TROPFEN", "FENSTER", "HAUT_HOEHE", "FLAECHE", "MASER"}  # nur Vorspann fuer andere
 
 
 def heraus(code):

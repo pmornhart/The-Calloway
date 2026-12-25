@@ -60,6 +60,7 @@ int main(int Zahl, char** Arg)
 			for (int I = 0; I < static_cast<int>(A * 50); ++I) { for (auto& X : Plan) if (!X.second.empty() && I >= X.first * 50) { if (!Spiel.Tue(X.second)) { std::cerr << "unbekannt: " << X.second << '\n'; return 1; } X.second.clear(); } Spiel.Weiter(.02, Laut ? Sz::MundAus(Laut, I * .02).Offen : 0); }
 			const Sz::FAuftritt E = Sz::Spiele(U, Spiel, {}, A, .3); Sz::FMimik M; M.Baue(U); Sz::FGesicht G; if (Laut) G.Mund = Sz::MundAus(Laut, A); G.Laune = Spiel.Laune; G.Lidschlag = Sz::Blinzeln(A, .3); const V Bl = Sz::Augenspiel(A, .3); G.BlickX = Bl.X; G.BlickY = Bl.Y; M.Lege(U, G);
 			std::cout << "hut " << E.Hut.Ort.X << ' ' << E.Hut.Ort.Y << ' ' << E.Hut.Ort.Z << ' ' << E.Hut.Lage.X << ' ' << E.Hut.Lage.Y << ' ' << E.Hut.Lage.Z << ' ' << E.Hut.Lage.W << '\n';
+			std::cout << "stuhl " << E.Stuhl << "\nbarhaupt " << Spiel.Barhaupt() << '\n';
 			if (E.bWaffeDa) for (const V& P : {E.Pistole.Ort, E.Pistole.Vorn, E.Pistole.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n';
 		}
 		for (size_t I = 0; I < F.size(); ++I) { const Q D = U.Drehs[I] * Zurueck(F[I].Dreh); std::cout << "knochen " << F[I].Name << ' ' << U.Orte[I].X << ' ' << U.Orte[I].Y << ' ' << U.Orte[I].Z << ' ' << D.X << ' ' << D.Y << ' ' << D.Z << ' ' << D.W << '\n'; }
@@ -118,20 +119,47 @@ int main(int Zahl, char** Arg)
 	}
 	namespace Sz = calloway::szene;
 	for (const auto* F : {&Lucian, &Mann})
-	{	// Szene: Hut ab, Waffe dahinter ziehen, zeigen, alles zurueck. Nichts springt, die Linke bleibt am Hut, der Hut verdeckt die Waffe.
-		FUmzug U; PRUEFE(U.Baue(*F, *F)); Sz::FMimik Mimik; Mimik.Baue(U); PRUEFE(Mimik.Da()); Sz::FSpiel A; V HutAlt, HandAlt, LinksAlt; bool bAb = false, bDa = false; const double Takt = 1. / 60;
-		for (int I = 0; I < 60 * 24; ++I)
+	{	// Szene im Stehen: Hut ab und wieder auf. Die Waffe bleibt weg, auch wenn die Regie sie verlangt: Auf der Strasse bedroht er niemanden.
+		FUmzug U; PRUEFE(U.Baue(*F, *F)); Sz::FMimik Mimik; Mimik.Baue(U); PRUEFE(Mimik.Da()); const double Takt = 1. / 60; V HutAlt, HandAlt, LinksAlt;
 		{
-			const double Zeit = I * Takt; if (I == 60) PRUEFE(A.Tue("hut_waffe")); if (I == 60 * 8) PRUEFE(A.Tue("hut_zeigt")); if (I == 60 * 12) { PRUEFE(!A.Ruhig()); A.Ende(); }
-			A.Weiter(Takt, .4 + .4 * std::sin(Zeit * 9)); Stehe(U, *F); const Sz::FAuftritt E = Sz::Spiele(U, A, Sz::FHutsitz(), Zeit, .3); PRUEFE(Laengen(U));
-			if (I) PRUEFE(Lang(E.Hut.Ort - HutAlt) < 3.2 && Lang(U.Ort(Hand) - HandAlt) < 3.6 && Lang(U.Ort(HandL) - LinksAlt) < 3.6);
-			HutAlt = E.Hut.Ort; HandAlt = U.Ort(Hand); LinksAlt = U.Ort(HandL);
-			if (I == 30) PRUEFE(Lang(E.Hut.Ort - U.Ort(Kopf)) < 14);
-			if (A.Hut > .4) PRUEFE(Lang(E.Hut.Ort - (U.Ort(MittelL1) + U.Ort(HandL)) * .5) < 24);
-			if (I == 60 * 7) { bAb = true; bDa = E.bWaffeDa; const V Zum = E.Hut.Ort - E.Pistole.Ort; PRUEFE(E.Hut.Ort.Z < U.Ort(Kopf).Z - 30 && Zum.Y > 4 && std::abs(Zum.X) < 14 && std::abs(Zum.Z) < 14 && E.Pistole.Vorn.Y > .85); }
-			if (I == 60 * 11) PRUEFE(std::abs(E.Hut.Ort.X - E.Pistole.Ort.X) > 12); // jetzt sieht man sie
+			Sz::FSpiel A; for (int I = 0; I < 60 * 14; ++I)
+			{
+				if (I == 60) PRUEFE(A.Tue("hut_waffe"));
+				if (I == 60 * 6) PRUEFE(A.Tue("hut_zeigt"));
+				if (I == 60 * 9) { PRUEFE(!A.Ruhig() && A.Barhaupt()); A.Ende(); }
+				A.Weiter(Takt, .4 + .4 * std::sin(I * Takt * 9)); Stehe(U, *F); const Sz::FAuftritt E = Sz::Spiele(U, A, Sz::FHutsitz(), I * Takt, .3); PRUEFE(Laengen(U) && !E.bWaffeDa && A.Sitz <= 0);
+				if (I) PRUEFE(Lang(E.Hut.Ort - HutAlt) < 3.2 && Lang(U.Ort(Hand) - HandAlt) < 3.6 && Lang(U.Ort(HandL) - LinksAlt) < 3.6);
+				HutAlt = E.Hut.Ort; HandAlt = U.Ort(Hand); LinksAlt = U.Ort(HandL); if (I == 30) PRUEFE(Lang(E.Hut.Ort - U.Ort(Kopf)) < 14); if (A.Hut > .4) PRUEFE(Lang(E.Hut.Ort - (U.Ort(MittelL1) + U.Ort(HandL)) * .5) < 24);
+			}
+			PRUEFE(A.Ruhig() && !A.Barhaupt() && !A.Tue("gibtesnicht"));
 		}
-		PRUEFE(bAb && bDa && A.Ruhig()); PRUEFE(!A.Tue("gibtesnicht"));
+		{	// Am Tisch: hinsetzen, Hut ab, Waffe hinlegen, Hut darueber, zeigen, wieder zudecken, alles zurueck, aufstehen
+			Sz::FSpiel A; Sz::FAuftritt Alt; bool bLag = false, bGezeigt = false; Stehe(U, *F); const V FussVor = U.Ort(Fuss), FussVorL = U.Ort(FussL);
+			for (int I = 0; I < 60 * 42; ++I)
+			{
+				if (I == 30) PRUEFE(A.Tue("setzen"));
+				if (I == 60 * 3) PRUEFE(A.Tue("hut_waffe"));
+				if (I == 60 * 15) PRUEFE(A.Tue("hut_zeigt"));
+				if (I == 60 * 20) PRUEFE(A.Tue("hut_waffe"));
+				if (I == 60 * 25) PRUEFE(A.Tue("waffe_weg"));
+				if (I == 60 * 32) A.Ende();
+				const Sz::FSpiel Vor1 = A; A.Weiter(Takt, .4); Stehe(U, *F); const Sz::FAuftritt E = Sz::Spiele(U, A, Sz::FHutsitz(), I * Takt, .3); PRUEFE(Laengen(U));
+				if (I) PRUEFE(Lang(E.Hut.Ort - Alt.Hut.Ort) < 3.4 && Lang(U.Ort(Hand) - HandAlt) < 3.8 && Lang(U.Ort(HandL) - LinksAlt) < 3.8 && std::abs(E.Stuhl - Alt.Stuhl) < .5);
+				if (E.bWaffeDa && Alt.bWaffeDa) PRUEFE(Lang(E.Pistole.Ort - Alt.Pistole.Ort) < 3.8);
+				// Ohne Hand bewegt sich nichts, und nichts liegt im Tisch
+				if (A.GriffL <= 0 && A.Ab >= 1) PRUEFE(Lang(E.Hut.Ort - Alt.Hut.Ort) < .02 || Vor1.GriffL > 0);
+				if (A.Griff < 1 && A.Zug >= 1 && Vor1.Griff < 1) PRUEFE(Lang(E.Pistole.Ort - Alt.Pistole.Ort) < .02);
+				if (A.Ab >= 1) PRUEFE(E.Hut.Ort.Z > Sz::tisch::Hoch + 1.5);
+				if (E.bWaffeDa && A.Zug >= 1) PRUEFE(E.Pistole.Ort.Z > Sz::tisch::Hoch + 1);
+				for (const EKnochen K : {Hand, HandL, Mittel1, MittelL1}) if (const V P = U.Ort(K); A.Sitz >= 1 && std::hypot(P.X, P.Y - Sz::tisch::Mitte) < Sz::tisch::Radius - 1 && P.Z > 66) PRUEFE(P.Z > Sz::tisch::Hoch);
+				PRUEFE(std::abs(U.Ort(Fuss).Z - FussVor.Z) < 2. && std::abs(U.Ort(FussL).Z - FussVorL.Z) < 2.);
+				if (I == 60 * 14) { bLag = E.bWaffeDa; PRUEFE(A.Barhaupt() && std::hypot(E.Hut.Ort.X - E.Pistole.Ort.X, E.Hut.Ort.Y - E.Pistole.Ort.Y) < 10 && E.Hut.Ort.Z > E.Pistole.Ort.Z + 1.5 && std::abs(U.Ort(Schenkel).Z - Sz::tisch::Sitzflaeche) < 14); }
+				if (I == 60 * 19) { bGezeigt = E.bWaffeDa; PRUEFE(std::hypot(E.Hut.Ort.X - E.Pistole.Ort.X, E.Hut.Ort.Y - E.Pistole.Ort.Y) > 20); }
+				if (I == 60 * 31) PRUEFE(!E.bWaffeDa && A.Sitz >= 1);
+				Alt = E; HandAlt = U.Ort(Hand); LinksAlt = U.Ort(HandL);
+			}
+			PRUEFE(bLag && bGezeigt && A.Ruhig()); Sz::FSpiel B; B.Platz(); B.Weiter(Takt, 0); PRUEFE(B.Sitz >= 1 && !B.Ruhig());
+		}
 		// Jede Geste fuer sich und im Uebergang zur naechsten
 		Sz::FSpiel B; V Vorher, VorherL; for (int G = 1; G <= Sz::GesteAnzahl; ++G) { PRUEFE(B.Tue(Sz::GestenNamen[G % Sz::GesteAnzahl])); for (int I = 0; I < 60; ++I) { B.Weiter(Takt, .5); Stehe(U, *F); Sz::Spiele(U, B, Sz::FHutsitz(), G + I * Takt, .7); PRUEFE(Laengen(U)); if (G > 1 || I) PRUEFE(Lang(U.Ort(Hand) - Vorher) < 6 && Lang(U.Ort(HandL) - VorherL) < 6); Vorher = U.Ort(Hand); VorherL = U.Ort(HandL); } }
 		// Gesicht: der Kiefer geht beim Sprechen nach unten, die Lider beim Blinzeln auch, der Rest des Koerpers bleibt
@@ -141,14 +169,14 @@ int main(int Zahl, char** Arg)
 		Stehe(U, *F); Sz::FGesicht Zu; Zu.Lidschlag = 1; Mimik.Lege(U, Zu); const Q Jetzt = U.Drehs[Nr("lid_l")]; PRUEFE(std::abs(Lid.X * Jetzt.X + Lid.Y * Jetzt.Y + Lid.Z * Jetzt.Z + Lid.W * Jetzt.W) < .99);
 	}
 	// Ein Mensch aus Knochen: Bei jeder Bewegung und zu jeder Zeit bleiben die Arme vor dem Koerper, kein Gelenk knickt weiter als bei einem echten Menschen, keine Waffe geht durch einen Arm.
-	const auto Mensch = [](const FUmzug& U, const Waffe* G) -> int
+	const auto Mensch = [](const FUmzug& U, const Waffe* G, double Hutluft = 0) -> int
 	{
 		const Leib L = Miss(U); const auto Grad = [](V A, V B) { return 57.2958 * std::acos(std::clamp(Punkt(Eins(A), Eins(B)), -1., 1.)); };
 		const auto Naehe = [](V A, V B, V C, V D1) { double M = 1e9; for (int I = 0; I <= 8; ++I) for (int J = 0; J <= 8; ++J) M = std::min(M, Lang(Misch(A, B, I / 8.) - Misch(C, D1, J / 8.))); return M; };
 		for (const bool bR : {true, false})
 		{
 			const Arm A{bR}; const V S = U.Ort(A.Knochen(Oberarm)), E = U.Ort(A.Knochen(Unterarm)), H = U.Ort(A.Knochen(Hand)), K = U.Ort(A.Knochen(Mittel1));
-			PRUEFE(Steckt(L, E, H, 3. * L.Mass) < 2.4 && Steckt(L, H, K, 1.5) < 2.4); PRUEFE(Grad(H - E, K - H) < 72); PRUEFE(Grad(E - S, H - E) < 151);
+			PRUEFE(Steckt(L, E, H, 3. * L.Mass) < 2.4 && Steckt(L, H, K, 1.5) < 2.4 + (bR ? 0 : Hutluft)); PRUEFE(Grad(H - E, K - H) < 72); PRUEFE(Grad(E - S, H - E) < 151);
 			const V Un = Eins(H - E), Zurueck1 = S - E; if (Lang(Zurueck1 - Un * Punkt(Zurueck1, Un)) > .45 * Lang(Zurueck1)) PRUEFE(Grad(Quer(U.Ort(A.Knochen(Zeige1)) - U.Ort(A.Knochen(Klein1)), Un), Quer(Zurueck1, Un)) < 118);
 			if (G && !bR) PRUEFE(Naehe(G->Ort, G->Ort + G->Vorn * 15., E, H) > 4.4 && Naehe(G->Ort, G->Ort + G->Vorn * 15., S, E) > 4.4);
 		}
@@ -158,19 +186,21 @@ int main(int Zahl, char** Arg)
 	for (const auto* F : {&Lucian, &Mann})
 	{
 		FUmzug U; PRUEFE(U.Baue(*F, *F)); const double Takt = 1. / 60;
-		for (int G = 0; G < Sz::GesteAnzahl; ++G) { Sz::FSpiel A; A.Tue(Sz::GestenNamen[G]); for (int I = 0; I < 300; ++I) { if (I == 200) A.Ende(); A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); Mensch(U, nullptr); } }
+		for (int G = 0; G < Sz::GesteAnzahl; ++G) { Sz::FSpiel A; A.Tue(Sz::GestenNamen[G]); for (int I = 0; I < 300; ++I) { if (I == 200) A.Ende(); A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }
 		// Entspannter Stand und Treffer: Fuesse bleiben am Boden, nichts springt, die Beine stehen enger als vorher
 		V Alt; for (int I = 0; I <= 60; ++I)
 		{
-			Stehe(U, *F); const double Breit = std::abs(U.Ort(Fuss).X - U.Ort(FussL).X), Hoch = U.Ort(FussL).Z; Ruhestand(U, 1.); PRUEFE(Laengen(U) && std::abs(U.Ort(FussL).Z - Hoch) < .6 && std::abs(U.Ort(Fuss).X - U.Ort(FussL).X) < std::max(16., Breit * .7)); Mensch(U, nullptr);
-			Getroffen(U, I * Takt, 1., 1., 1.); PRUEFE(Laengen(U) && std::abs(U.Ort(FussL).Z - Hoch) < 1.5); if (I) PRUEFE(Lang(U.Ort(Kopf) - Alt) < 5); Alt = U.Ort(Kopf); Mensch(U, nullptr);
+			Stehe(U, *F); const double Breit = std::abs(U.Ort(Fuss).X - U.Ort(FussL).X), Hoch = U.Ort(FussL).Z; Ruhestand(U, 1.); PRUEFE(Laengen(U) && std::abs(U.Ort(FussL).Z - Hoch) < .6 && std::abs(U.Ort(Fuss).X - U.Ort(FussL).X) < std::max(16., Breit * .7)); if (Mensch(U, nullptr)) return 1;
+			Getroffen(U, I * Takt, 1., 1., 1.); PRUEFE(Laengen(U) && std::abs(U.Ort(FussL).Z - Hoch) < 1.5); if (I) PRUEFE(Lang(U.Ort(Kopf) - Alt) < 5); Alt = U.Ort(Kopf); if (Mensch(U, nullptr)) return 1;
 		}
 		{ Stehe(U, *F); Schlage(U, 1, .4, true, 1, 0, 78.); PRUEFE(U.Ort(Mittel1).Y < 80 && U.Ort(Mittel1).Y > 60); }
-		Sz::FSpiel A; for (int I = 0; I < 60 * 16; ++I) { if (I == 30) A.Tue("hut_waffe"); if (I == 480) A.Tue("hut_zeigt"); if (I == 720) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); const auto E = Sz::Spiele(U, A, {}, I * Takt, .3); Mensch(U, E.bWaffeDa ? &E.Pistole : nullptr); }
+		{ Sz::FSpiel A; for (int I = 0; I < 60 * 10; ++I) { if (I == 30) A.Tue("hut_ab"); if (I == 400) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }
+		{ Sz::FSpiel A; for (int I = 0; I < 60 * 30; ++I) { if (I == 5) A.Tue("setzen"); if (I == 120) A.Tue("hut_waffe"); if (I == 780) A.Tue("hut_zeigt"); if (I == 1080) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); const auto E = Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, E.bWaffeDa && A.Griff >= 1 ? &E.Pistole : nullptr, A.GriffL > .5 && A.Ab < .3 ? 1.6 : 0)) return 1; } } // Hutluft: Die Hand liegt oben auf dem Hut, der gerechnete Kopf ist dort hoeher als der echte
+		for (int G = 0; G < Sz::GesteAnzahl; ++G) { Sz::FSpiel A; A.Platz(); A.Tue(Sz::GestenNamen[G]); for (int I = 0; I < 160; ++I) { A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }
 		for (int I = 0; I <= 40; ++I)
 		{
-			const double M = I / 40.; Stehe(U, *F); Greife(U, M, 0); Mensch(U, nullptr); Stehe(U, *F); Greife(U, 1, M); Mensch(U, nullptr); Stehe(U, *F); Winke(U, M, M * 3); Mensch(U, nullptr);
-			for (const bool bR : {true, false}) { Stehe(U, *F); Schlage(U, 1, M, bR, 1); Mensch(U, nullptr); } for (int Form = 0; Form < 6; ++Form) { Stehe(U, *F); Ziele(U, M, {0, 1, 0}, Form, 1); Mensch(U, nullptr); }
+			const double M = I / 40.; Stehe(U, *F); Greife(U, M, 0); if (Mensch(U, nullptr)) return 1; Stehe(U, *F); Greife(U, 1, M); if (Mensch(U, nullptr)) return 1; Stehe(U, *F); Winke(U, M, M * 3); if (Mensch(U, nullptr)) return 1;
+			for (const bool bR : {true, false}) { Stehe(U, *F); Schlage(U, 1, M, bR, 1); if (Mensch(U, nullptr)) return 1; } for (int Form = 0; Form < 6; ++Form) { Stehe(U, *F); Ziele(U, M, {0, 1, 0}, Form, 1); if (Mensch(U, nullptr)) return 1; }
 		}
 	}
 	{	// Lippen und Regie
@@ -187,6 +217,7 @@ int main(int Zahl, char** Arg)
 		double Max = 0; for (double Zeit = 0; Zeit < 3; Zeit += .02) Max = std::max(Max, Sz::MundAusText("Das ist mein Hafen.", Zeit, 3).Offen); PRUEFE(Max > .3 && Sz::MundAusText("Aha.", 9, 3).Offen < .01);
 		for (const char* Satz : {"Wer sind Sie?", "Raus hier!", "Ja.", "Port Halden gehört niemandem, und genau deshalb werde ich es mir jetzt nehmen."}) for (const std::string& W : Sz::VonSelbst(Satz)) { Sz::FSpiel T; PRUEFE(T.Tue(W)); }
 	}
+	PRUEFE(Sz::Raum("kraehennest", "Rocco Krahl") && Sz::Raum("kraehennest", "Rocco Krahl")->Art == 1 && !Sz::Raum("schatten", "Isaak Brandt"));
 	FUmzug Leer; PRUEFE(!Leer.Baue({}, Lucian));
-	std::cout << "OK (figur): Laufen, Telefon, Waffen, Schlag, Winken, Szenen mit Hut und Waffe, Mund und Regie an zwei Skeletten geprueft\n"; return 0;
+	std::cout << "OK (figur): Laufen, Telefon, Waffen, Schlag, Winken, Szenen am Tisch mit Hut und Waffe, Mund und Regie an zwei Skeletten geprueft\n"; return 0;
 }

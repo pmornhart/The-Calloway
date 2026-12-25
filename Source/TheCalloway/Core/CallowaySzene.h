@@ -96,25 +96,42 @@ inline V Augenspiel(double Zeit, double Samen)
 enum EGeste { Keine, OffeneHand, BeideHaende, Zeigen, Kinn, Manschette, HaendeHoch, Hutgruss, Gefaltet, Achseln, GesteAnzahl };
 inline const char* const GestenNamen[GesteAnzahl] = {"arme_runter", "hand", "beide", "zeig", "kinn", "manschette", "haende_hoch", "hutgruss", "gefaltet", "achseln"};
 
-/** Alles, was eine Figur gerade spielt. Ziel* gibt die Regie vor, der Rest laeuft weich hinterher. */
+/**
+ * Alles, was eine Figur gerade spielt. Ziel* gibt die Regie vor, der Rest laeuft weich hinterher.
+ * Hut und Waffe gehoeren an den Tisch: hinsetzen, Hut auf den Tisch, Waffe daneben, Hut darueber. Im Stehen gibt es nur den Hut in der Hand, nie die Waffe.
+ */
 struct FSpiel
 {
-	bool bHut = false, bWaffe = false, bZeigt = false; EGeste Geste = Keine; FLaune ZielLaune; double ZielNeig = 0, ZielVor = 0, Betont = 0;
-	double Hut = 0, Waffe = 0, Zeigt = 0, Neig = 0, Vor = 0; double Mengen[GesteAnzahl]{}; FLaune Laune;
+	bool bHut = false, bWaffe = false, bZeigt = false, bSitz = false; EGeste Geste = Keine; FLaune ZielLaune; double ZielNeig = 0, ZielVor = 0, Betont = 0;
+	double Hut = 0, Sitz = 0, Neig = 0, Vor = 0; double Mengen[GesteAnzahl]{}; FLaune Laune;
+	// Am Tisch. Ab: Hut vom Kopf auf den Tisch. Deck: von daneben ueber die Waffe. Zug: Waffe aus dem Holster auf den Tisch. Griff und GriffL: Hand am Gegenstand.
+	double Ab = 0, Deck = 0, Zug = 0, Griff = 0, GriffL = 0;
 	void Weiter(double Sekunden, double Laut)
 	{
-		// Die Waffe kommt erst, wenn der Hut davor ist, und der Hut geht erst zurueck, wenn sie weg ist
-		Hut = Lauf(Hut, bHut || bWaffe || Waffe > 0 ? 1 : 0, Sekunden / 1.9); Waffe = Lauf(Waffe, bWaffe && Hut > .85 ? 1 : 0, Sekunden / 2.2); Zeigt = Lauf(Zeigt, bZeigt && Waffe > .95 ? 1 : 0, Sekunden / 1.1);
+		Hut = Lauf(Hut, bHut && !bSitz && Sitz <= 0 ? 1 : 0, Sekunden / 1.9);
+		const bool bLeer = Ab <= 0 && Zug <= 0 && GriffL <= 0; Sitz = Lauf(Sitz, (bSitz && Hut <= 0) || !bLeer ? 1 : 0, Sekunden / 1.5);
+		// Eins nach dem anderen, wie bei einem Menschen: hingreifen, bewegen, loslassen
+		const bool bDa = bSitz && Sitz >= 1; const double AbSoll = (bDa && bHut) || Zug > 0 || Deck > 0 ? 1 : 0, ZugSoll = bDa && bWaffe && Ab >= 1 ? 1 : 0, DeckSoll = ZugSoll > 0 && Zug >= 1 && Griff <= 0 && !bZeigt ? 1 : 0;
+		const bool bHutLos = (Ab != AbSoll && Deck <= 0) || Deck != DeckSoll, bZugLos = Zug != ZugSoll && Deck <= 0;
+		GriffL = Lauf(GriffL, bHutLos || (Ab > 0 && Ab < 1) || (Deck > 0 && Deck < 1) ? 1 : 0, Sekunden / (Ab <= 0 ? .95 : .6));
+		if (GriffL >= 1) { if (Deck != DeckSoll) Deck = Lauf(Deck, DeckSoll, Sekunden / 1.); else if (Deck <= 0) Ab = Lauf(Ab, AbSoll, Sekunden / 1.7); }
+		if (Zug <= 0) Griff = 1; else Griff = Lauf(Griff, Zug < 1 || bZugLos ? 1 : 0, Sekunden / .45);
+		if (Griff >= 1 && Deck <= 0) Zug = Lauf(Zug, ZugSoll, Sekunden / 2.5);
 		for (int I = 1; I < GesteAnzahl; ++I) Mengen[I] = Lauf(Mengen[I], I == Geste ? 1 : 0, Sekunden / (I == HaendeHoch ? .35 : .55));
 		Neig = Lauf(Neig, ZielNeig, Sekunden / .8); Vor = Lauf(Vor, ZielVor, Sekunden / 1.1); Betont += (std::clamp(Laut, 0., 1.) - Betont) * std::min(1., Sekunden * 7);
 		const auto Zu = [Sekunden](double& Ist, double Soll) { Ist = Lauf(Ist, Soll, Sekunden * 2.6); }; Zu(Laune.Laecheln, ZielLaune.Laecheln); Zu(Laune.Braue, ZielLaune.Braue); Zu(Laune.Zorn, ZielLaune.Zorn); Zu(Laune.Lid, ZielLaune.Lid);
 	}
-	void Ende() { bHut = bWaffe = bZeigt = false; Geste = Keine; ZielLaune = {}; ZielNeig = ZielVor = 0; }
-	bool Ruhig() const { if (Hut > 0 || Waffe > 0 || Neig != 0 || Vor != 0) return false; for (const double M : Mengen) if (M > 0) return false; return true; }
+	/** Sitzt sofort, ohne den Weg dorthin. Fuer Szenen, die am Tisch beginnen. */
+	void Platz() { bSitz = true; Sitz = 1; }
+	void Ende() { bHut = bWaffe = bZeigt = bSitz = false; Geste = Keine; ZielLaune = {}; ZielNeig = ZielVor = 0; }
+	bool Ruhig() const { if (Hut > 0 || Sitz > 0 || Neig != 0 || Vor != 0) return false; for (const double M : Mengen) if (M > 0) return false; return true; }
+	/** Ist der Hut vom Kopf? Dann sieht man das Haar. */
+	bool Barhaupt() const { return Hut > .50 || Ab > .11; }
 	/** Ein Wort der Regie. false: unbekannt. */
 	bool Tue(const std::string& Was)
 	{
-		if (Was == "hut_ab") { bHut = true; bWaffe = bZeigt = false; } else if (Was == "hut_waffe") { bHut = bWaffe = true; bZeigt = false; } else if (Was == "hut_zeigt") bHut = bWaffe = bZeigt = true;
+		if (Was == "setzen") bSitz = true; else if (Was == "aufstehen") bSitz = bHut = bWaffe = bZeigt = false;
+		else if (Was == "hut_ab") { bHut = true; bWaffe = bZeigt = false; } else if (Was == "hut_waffe") { bHut = true; bWaffe = bSitz; bZeigt = false; } else if (Was == "hut_zeigt") { bHut = true; bWaffe = bZeigt = bSitz; }
 		else if (Was == "waffe_weg") bWaffe = bZeigt = false; else if (Was == "hut_auf") bHut = bWaffe = bZeigt = false;
 		else if (Was == "ruhig") { ZielLaune = {0, 0, 0, .3}; ZielNeig = 0; ZielVor = 0; } else if (Was == "laecheln") ZielLaune = {.7, .15, 0, .35}; else if (Was == "schmunzeln") ZielLaune = {.4, .3, 0, .5};
 		else if (Was == "ernst") ZielLaune = {-.25, -.2, .45, .5}; else if (Was == "zorn") ZielLaune = {-.5, -.3, 1, .3}; else if (Was == "angst") ZielLaune = {-.45, 1, 0, -.9}; else if (Was == "traurig") ZielLaune = {-.6, .45, 0, .9}; else if (Was == "staunen") ZielLaune = {0, 1, 0, -.7};
@@ -133,6 +150,16 @@ inline const FRegie* Regie(const std::string& Kennung)
 	};
 	const FRegie* Ende = std::end(Alle); const FRegie* I = std::lower_bound(std::begin(Alle), Ende, Kennung, [](const FRegie& A, const std::string& K) { return K.compare(A.Kennung) > 0; });
 	return I != Ende && Kennung == I->Kennung ? I : nullptr;
+}
+/** Zimmer eines Gespraechs (Story/szenen.txt, Zeilen mit "raum"). Art: 0 beide sitzen von Anfang an, 1 der Tisch steht da und sie setzen sich erst, 2 kein Tisch. */
+struct FRaum { const char* Mission; const char* Wer; const char* Name; int Art; };
+inline const FRaum* Raum(const std::string& Mission, const std::string& Wer)
+{
+	static const FRaum Alle[] = {
+#include "RaeumeData.inl"
+	};
+	for (const FRaum& R : Alle) if (Mission == R.Mission && Wer == R.Wer) return &R;
+	return nullptr;
 }
 struct FWort { bool bLucian = false; std::string Was; double Wann = 0; };
 inline std::vector<FWort> Worte(const std::string& Text)
@@ -156,21 +183,89 @@ inline std::vector<std::string> VonSelbst(const std::string& Text)
 /** Wie der Hut auf dem Kopf sitzt: Abstand vom Kopfknochen in der Grundhaltung. */
 struct FHutsitz { V Ort{0, 1.1, 7.6}; };
 struct FHutlage { V Ort; Q Lage; }; // Mitte der Krempe; Lage gegen "vorn = +Y, oben = +Z"
-struct FAuftritt { FHutlage Hut; Waffe Pistole; bool bWaffeDa = false; };
+struct FAuftritt { FHutlage Hut; Waffe Pistole; bool bWaffeDa = false; double Stuhl = -31; }; // Stuhl: wie weit der Stuhl hinter der Figur steht
+/** Masse der Tischszene in cm, gesehen von einer Figur aus. Die beiden stehen 2 * Mitte auseinander, der runde Tisch genau dazwischen (SM_Tisch und SM_Stuhl in Tools/requisiten_bauen.py). */
+namespace tisch { constexpr double Mitte = 60, Radius = 42, Hoch = 74, Sitzflaeche = 46; }
 
-/** Spielt die Haltung auf das stehende Skelett. Die linke Hand nimmt den Hut, die rechte zieht darunter die Waffe. */
+/** Setzt die Figur auf den Stuhl. Die Fuesse bleiben am Boden, der Rumpf geht beim Hinsetzen nach vorn, wie bei jedem Menschen. Gibt den Platz des Stuhls zurueck. */
+template <class TSkelett> double Setze(TSkelett& S, double Sitz)
+{
+	const double M = Weich(Sitz), Bogen = std::sin(3.14159265358979 * std::clamp(Sitz, 0., 1.)); const V L0 = S.Ort(FussL), R0 = S.Ort(Fuss); const double Huefte = (S.Ort(Schenkel).Z + S.Ort(SchenkelL).Z) * .5;
+	S.Schiebe(V{0, -14. * M - 7. * Bogen, (tisch::Sitzflaeche + 9. - Huefte) * M}); const Q B = Um({-1, 0, 0}, .10 * Bogen - .04 * M); S.Drehe(Becken, B); S.Drehe(Bauch, Um({-1, 0, 0}, .30 * Bogen)); S.Drehe(Kopf, Um({-1, 0, 0}, -.22 * Bogen));
+	BeinZu(S, false, L0 + (V{12.5, 9., L0.Z} - L0) * M, B, .16 * M, 0.); BeinZu(S, true, R0 + (V{-13.5, 5., R0.Z} - R0) * M, B, -.20 * M, 0.); return -31. + 9. * M;
+}
+/** Haelt eine Hand ueber der Tischplatte: Was darin oder darunter laege, kommt nach oben. */
+inline V UeberTisch(V P, double Sitz, double Frei = 4.5)
+{
+	const double D = std::hypot(P.X, P.Y - tisch::Mitte), Rand = Weich((tisch::Radius + 12. - D) / 10.), Soll = tisch::Hoch + Frei; if (P.Z < Soll) P.Z += (Soll - P.Z) * Rand * Weich(Sitz); return P;
+}
+
+/** Hut und Waffe am Tisch. Beides liegt still, solange keine Hand daran ist. */
+template <class TSkelett> void AmTisch(TSkelett& S, const FSpiel& A, const FHutlage& Auf, double Zeit, FAuftritt& E)
+{
+	const V Vorn{0, 1, 0}, Oben{0, 0, 1}, R{-1, 0, 0}; const Arm Re{true}, Li{false}; const double Gross = Lang(S.Ort(Unterarm) - S.Ort(Oberarm)) / 28.;
+	const V Rumpf = (S.Ort(Oberarm) + S.Ort(OberarmL)) * .5; const auto Am = [&](double Rechts1, double Vor1, double Hoch1) { return Rumpf + (R * Rechts1 + Vorn * Vor1 + Oben * Hoch1) * Gross; };
+	const auto Bogen = [](V P0, V P1, V P2, V P3, double T) { const double U = 1 - T; return P0 * (U * U * U) + P1 * (3 * U * U * T) + P2 * (3 * U * T * T) + P3 * (T * T * T); };
+	// Die Waffe liegt flach auf der linken Seite, der Lauf zeigt schraeg nach vorn. Der Hut ruht darauf.
+	const V Liegt{-6.5, 33.5, tisch::Hoch + 1.7}, LVorn = Eins(Vorn * .93 + R * -.36), LOben = Eins(Oben * .02 + Kreuz(Oben, LVorn));
+	const V Neben{17.5, 41., tisch::Hoch + 2.9}, Drauf = Liegt + LVorn * 7.2 + LOben * -2.4 + Oben * 3.4;
+	E.Hut = Auf;
+	if (A.Ab > 0)
+	{	// Vom Kopf nach vorn unten auf den Tisch, danach mit einem kleinen Bogen ueber die Waffe
+		const double T = Weich(A.Ab), D = Weich(A.Deck); const V Ziel = Misch(Neben, Drauf, D) + Oben * (13. * std::sin(3.14159265358979 * D));
+		E.Hut.Ort = Bogen(Auf.Ort, Auf.Ort + Oben * 24. + Vorn * 7., Ziel + Oben * 38. + Vorn * 4., Ziel, T); E.Hut.Lage = Anteil(Um(Oben, -.62 + .10 * D) * Zurueck(Auf.Lage), Weich((T - .10) / .80)) * Auf.Lage;
+	}
+	const double L1 = std::max(Weich(A.GriffL), 0.);
+	if (L1 > 0)
+	{	// Die Linke fasst die Krone von oben, der Daumen vorn, die Finger ueber dem Kniff. Kommt das Handgelenk nicht mit, geht der Hut mit der Hand.
+		const auto H = [&E](V P) { return Dreh(E.Hut.Lage, P); }; const V F = Eins(H(R * .86 + Vorn * -.12 + Oben * .30)), N = Quer(H(R * .42 + Vorn * -.10 - Oben * .88), F), T = Kreuz(F, N); // links: T x F zeigt aus der Handflaeche
+		const double Ballen = Lang(S.Ort(MittelL1) - S.Ort(HandL)), HochVor = 24. * (1 - Weich(A.Ab)); const V Griff1 = E.Hut.Ort + H(R * -4.4 + Vorn * .6 + Oben * 11.2) - F * Ballen - N * 1.6 + Oben * ((7. + 20. * Weich(A.Ab)) * (1 - L1)) + Vorn * (HochVor * 4. * L1 * (1 - L1));
+		ArmZu(S, Li, Griff1, Misch(R * -.95 - Oben * .5 + Vorn * .35, R * -.85 - Oben * .75 - Vorn * .2, Weich(A.Ab)), F, T, L1); Finger(S, Li, .26 + .18 * L1, .40, L1);
+		if (A.GriffL >= 1 || (A.Ab > 0 && A.Ab < 1))
+		{
+			const V F1 = Eins(S.Ort(MittelL1) - S.Ort(HandL)); const Q Mit = Paar(F, Quer(T, F), F1, Quer(S.Ort(ZeigeL1) - S.Ort(KleinL1), F1)); const double Fest = Weich(A.Ab / .10) * (1 - Weich((A.Ab - .90) / .10) * (1 - Weich(A.Deck / .1) * (1 - Weich((A.Deck - .9) / .1)))); const Q M1 = Anteil(Mit, Fest);
+			E.Hut.Ort = E.Hut.Ort + (S.Ort(HandL) + Dreh(M1, E.Hut.Ort - Griff1) - E.Hut.Ort) * Fest; E.Hut.Lage = M1 * E.Hut.Lage;
+		}
+	}
+	if (A.Zug > 0)
+	{	// Unter das linke Revers ins Schulterholster, nach rechts vorn heraus, flach auf den Tisch
+		const double W = A.Zug, Rein = Weich(W / .2), Raus = Weich((W - .26) / .30), Leg = Weich((W - .50) / .50), Los = 1 - Weich(A.Griff), Atem = .01 * std::sin(Zeit * 1.4);
+		const V FL = LVorn, NL = Eins(Oben * -1.), TL = Kreuz(NL, FL); // Handflaeche nach unten
+		const double Ballen = Lang(S.Ort(Mittel1) - S.Ort(Hand)) + .5; const V AmTisch1 = Liegt - (FL * Ballen + NL * 2.6 + TL * 4.5);
+		const V Tasche = Am(3.5, 19.5, -19.), Vorm = Am(17., 27., -17.); V Hin = Misch(Misch(Tasche, Vorm, Raus), AmTisch1 + Oben * (9. * std::sin(3.14159265358979 * Leg)), Leg);
+		const V Quer0 = Eins(R * -.93 - Vorn * .22 + Oben * .06), F0 = Eins(Quer0 * ((1 - Raus) * (1 - Raus)) + Eins(Vorn * .75 - R * .55) * (2 * Raus * (1 - Raus)) + Eins(Vorn - R * .10 + Oben * Atem) * (Raus * Raus)); V F = Eins(Misch(F0, FL, Leg)), T = Quer(Misch(Oben + R * .12, TL, Leg), F);
+		// Losgelassen ruht die Hand rechts neben der Waffe auf dem Tisch
+		const V Ruhe{-23.5, 27., tisch::Hoch + 4.2}; Hin = Misch(Hin, Ruhe, Los) + Oben * (6. * std::sin(3.14159265358979 * Los)); F = Eins(Misch(F, Eins(Vorn * .88 + R * -.42 - Oben * .10), Los)); T = Quer(Misch(T, R * -.86 - Vorn * .4 + Oben * .22, Los), F);
+		ArmZu(S, Re, UeberTisch(Hin, 1., 2.6), Misch(R * .95 - Oben * .55 + Vorn * .25, R * .85 - Oben * .6 - Vorn * .4, Raus), F, T, Rein);
+		Finger(S, Re, .20 + .52 * Weich((W - .20) / .08) * (1 - Los) + .06 * Los, .16 + .14 * (1 - Raus), Rein);
+		if (W > .36)
+		{
+			const V F1 = Eins(S.Ort(Mittel1) - S.Ort(Hand)), T1 = Quer(S.Ort(Zeige1) - S.Ort(Klein1), F1), N1 = Kreuz(F1, T1), Lauf1 = Eins(F1 + T1 * (.12 * (1 - Leg))), Hoch = Quer(T1, Lauf1); const double Fest = Weich((W - .92) / .08);
+			const Waffe G{S.Ort(Hand) + Lauf1 * Ballen + N1 * 2.6 + Hoch * 4.5, Lauf1, Hoch}; E.Pistole.Vorn = Eins(Misch(G.Vorn, LVorn, Fest)); E.Pistole.Oben = Quer(Misch(G.Oben, LOben, Fest), E.Pistole.Vorn); E.Pistole.Ort = Misch(G.Ort, Liegt, Fest); E.bWaffeDa = true;
+		}
+	}
+}
+
+/** Spielt die Haltung auf das stehende Skelett. Im Stehen nimmt die linke Hand den Hut vor den Bauch. Am Tisch legt sie ihn ab, die rechte legt die Waffe daneben, und der Hut kommt darueber. */
 template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const FHutsitz& Sitz, double Zeit, double Samen)
 {
 	const V Vorn{0, 1, 0}, Oben{0, 0, 1}, R{-1, 0, 0}; const Arm Re{true}, Li{false};
-	const double H = Weich(A.Hut), W = A.Waffe, Greif = Weich(A.Hut / .34), Trag = Weich((A.Hut - .32) / .68), Atem = std::sin(Zeit * 1.45 + Samen * 5);
+	FAuftritt E; if (A.Sitz > 0) E.Stuhl = Setze(S, A.Sitz); const double H = Weich(A.Hut), Tisch1 = Weich(A.Sitz), Greif = Weich(A.Hut / .34), Trag = Weich((A.Hut - .32) / .68), Atem = std::sin(Zeit * 1.45 + Samen * 5);
 	// Atmen, leichtes Pendeln, beim Sprechen geht der Kopf mit
 	const double Nick = .055 * A.Betont + .012 * std::sin(Zeit * .83 + Samen * 9), Wend = .035 * std::sin(Zeit * .47 + Samen * 4) + .03 * A.Betont * std::sin(Zeit * 2.1 + Samen);
-	S.Drehe(Bauch, Um(R, .075 * A.Vor + .008 * Atem)); S.Drehe(Brust, Um(R, .06 * A.Vor - .012 * Atem) * Um(Oben, .025 * std::sin(Zeit * .39 + Samen)));
+	// Zum Hut oder zur Waffe beugt man sich vor
+	const double Beug = .20 * std::max(Weich(A.GriffL) * Weich(A.Ab / .6), A.Zug > 0 ? Weich(A.Griff) * Weich((A.Zug - .35) / .4) : 0.); S.Drehe(Bauch, Um(R, .075 * A.Vor + .008 * Atem + Beug)); S.Drehe(Brust, Um(R, .06 * A.Vor - .012 * Atem) * Um(Oben, .025 * std::sin(Zeit * .39 + Samen)));
 	const Q KopfHin = Um(Oben, Wend) * Um(Vorn, -A.Neig) * Um(R, Nick - .10 * A.Vor + .16 * Greif * (1 - Trag) + .035 * A.Laune.Zorn); S.Drehe(Hals, Anteil(KopfHin, .4)); S.Drehe(Kopf, Anteil(KopfHin, .6));
 	const double Zuck = Weich(A.Mengen[Achseln]); if (Zuck > 0) { S.Drehe(Schluessel, Um(Vorn, .20 * Zuck)); S.Drehe(SchluesselL, Um(Vorn, -.20 * Zuck)); }
 	const auto Kopfraum = [&S](V P) { return S.Ort(Kopf) + Dreh(S.Seit(Kopf), P); }; const V Rumpf = (S.Ort(Oberarm) + S.Ort(OberarmL)) * .5; const double Gross = Lang(S.Ort(Unterarm) - S.Ort(Oberarm)) / 28.;
 	const auto Am = [&](double Rechts1, double Vor1, double Hoch1) { return Rumpf + (R * Rechts1 + Vorn * Vor1 + Oben * Hoch1) * Gross; };
-	const double Takt = std::sin(Zeit * 2.6 + Samen * 3), Frei = 1 - std::max(Greif, 0.), FreiR = 1 - Weich(W / .15);
+	const auto Arm1 = [&](const Arm& B, V Ziel, V Pol, V F, V T, double M) { ArmZu(S, B, A.Sitz > 0 ? UeberTisch(Ziel, A.Sitz) : Ziel, Pol, F, T, M); };
+	const double LinksAm = std::max(Weich(A.GriffL), Weich(A.Ab / .1) * (1 - Weich((A.Ab - .9) / .1))), RechtsAm = Weich(A.Zug / .2);
+	const double Takt = std::sin(Zeit * 2.6 + Samen * 3), Frei = (1 - Greif) * (1 - LinksAm), FreiR = 1 - RechtsAm;
+	if (Tisch1 > 0) for (const Arm& B : {Re, Li})
+	{	// Ruhe im Sitzen: Haende auf den Oberschenkeln
+		const EKnochen Bein = B.bRechts ? Schenkel : SchenkelL, Knie = B.bRechts ? Wade : WadeL; const V Auf = Misch(S.Ort(Bein), S.Ort(Knie), .46) + Oben * 11.; ArmZu(S, B, Auf + B.Aussen() * 1.5, B.Aussen() * .8 - Vorn * .6 - Oben * .4, Vorn * .92 - B.Aussen() * .38 - Oben * .12, B.Aussen() * -.9 - Vorn * .3 + Oben * .25, Tisch1); Finger(S, B, .26, .20, Tisch1);
+	}
 	// Freie Gesten. Mengen sind weich, mehrere duerfen sich ueberlappen.
 	const auto G = [&A](EGeste X) { return Weich(A.Mengen[X]); };
 	for (const Arm& B : {Re, Li})
@@ -178,30 +273,28 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 		const double F = B.bRechts ? FreiR : Frei, S1 = B.bRechts ? 1. : -1.; const V Aus = B.Aussen();
 		if (const double M = (B.bRechts ? std::max(G(OffeneHand), G(BeideHaende)) : G(BeideHaende)) * F; M > 0)
 		{	// Die offene Hand begleitet die Worte: hebt sich mit der Betonung
-			const double Heb = 4. * A.Betont + 1.2 * Takt; ArmZu(S, B, Am(S1 * (19. + 2. * A.Betont), 27., -27. + Heb), Aus * .55 - Oben - Vorn * .2, Vorn * .86 + Aus * .30 + Oben * (.18 + .25 * A.Betont), Aus * .80 + Oben * .58, M); Finger(S, B, .20 - .10 * A.Betont, .10, M);
+			const double Heb = 4. * A.Betont + 1.2 * Takt; Arm1(B, Am(S1 * (19. + 2. * A.Betont), 27., -27. + Heb), Aus * .55 - Oben - Vorn * .2, Vorn * .86 + Aus * .30 + Oben * (.18 + .25 * A.Betont), Aus * .80 + Oben * .58, M); Finger(S, B, .20 - .10 * A.Betont, .10, M);
 		}
-		if (const double M = G(HaendeHoch) * F; M > 0) { const double Zit = .5 * std::sin(Zeit * 23 + S1); ArmZu(S, B, Am(S1 * 30., 19., 11. + Zit), Aus * .9 - Oben, Oben * .95 + Vorn * .18 + Aus * .16, Aus * -1. + Vorn * .15, M); Finger(S, B, .10, .06, M); }
-		if (const double M = Zuck * F; M > 0) { ArmZu(S, B, Am(S1 * 27., 23., -23.), Aus * .4 - Oben, Aus * .72 + Vorn * .62 + Oben * .15, Vorn * -.4 + Aus * .5 + Oben * .25, M); Finger(S, B, .14, .08, M); }
+		if (const double M = G(HaendeHoch) * F; M > 0) { const double Zit = .5 * std::sin(Zeit * 23 + S1); Arm1(B, Am(S1 * 30., 19., 11. + Zit), Aus * .9 - Oben, Oben * .95 + Vorn * .18 + Aus * .16, Aus * -1. + Vorn * .15, M); Finger(S, B, .10, .06, M); }
+		if (const double M = Zuck * F; M > 0) { Arm1(B, Am(S1 * 27., 23., -23.), Aus * .4 - Oben, Aus * .72 + Vorn * .62 + Oben * .15, Vorn * -.4 + Aus * .5 + Oben * .25, M); Finger(S, B, .14, .08, M); }
 	}
-	if (const double M = G(Zeigen) * FreiR; M > 0) { ArmZu(S, Re, Am(12., 41. + 2. * A.Betont, -13. + 3. * A.Betont), R * .6 - Oben, Vorn + Oben * .10 - R * .10, Oben * .9 - R * .3, M); Finger(S, Re, .85, .02, M); }
-	if (const double M = G(Kinn) * std::min(FreiR, 1.); M > 0) { ArmZu(S, Re, Kopfraum({-5.5, 14.5, -9.}), R * .35 - Oben + Vorn * .3, Oben * .72 - R * .60 - Vorn * .25, Oben * .5 + R * .5 + Vorn * -.5, M); Finger(S, Re, .60, .28, M); }
-	if (const double M = G(Hutgruss) * FreiR * Frei; M > 0) { ArmZu(S, Re, Kopfraum({-13.5, 19.5, 7.5}), R * .9 - Oben * .7, R * -.75 - Vorn * .42 + Oben * .30, Oben * -.6 - Vorn * .7 - R * .1, M); Finger(S, Re, .36, .20, M); }
+	if (const double M = G(Zeigen) * FreiR; M > 0) { Arm1(Re, Am(12., 41. + 2. * A.Betont, -13. + 3. * A.Betont), R * .6 - Oben, Vorn + Oben * .10 - R * .10, Oben * .9 - R * .3, M); Finger(S, Re, .85, .02, M); }
+	if (const double M = G(Kinn) * std::min(FreiR, 1.); M > 0) { Arm1(Re, Kopfraum({-5.5, 14.5, -9.}), R * .35 - Oben + Vorn * .3, Oben * .72 - R * .60 - Vorn * .25, Oben * .5 + R * .5 + Vorn * -.5, M); Finger(S, Re, .60, .28, M); }
+	if (const double M = G(Hutgruss) * FreiR * Frei; M > 0) { Arm1(Re, Kopfraum({-13.5, 19.5, 7.5}), R * .9 - Oben * .7, R * -.75 - Vorn * .42 + Oben * .30, Oben * -.6 - Vorn * .7 - R * .1, M); Finger(S, Re, .36, .20, M); }
 	if (const double M = G(Manschette) * FreiR * Frei; M > 0)
 	{
-		ArmZu(S, Li, Am(-6., 29., -23.), R * -.8 - Oben, R * .90 + Vorn * .35 + Oben * .10, Oben * .9 + Vorn * .3, M); Finger(S, Li, .42, .34, M);
-		const V L = S.Ort(HandL); ArmZu(S, Re, L + R * 12. + Vorn * 9.5 + Oben * (2. + .6 * Takt), R * .8 - Oben, R * -.88 - Vorn * .30 - Oben * .1, Oben * .8 - Vorn * .5, M); Finger(S, Re, .55, .45, M);
+		Arm1(Li, Am(-6., 29., -23.), R * -.8 - Oben, R * .90 + Vorn * .35 + Oben * .10, Oben * .9 + Vorn * .3, M); Finger(S, Li, .42, .34, M);
+		const V L = S.Ort(HandL); Arm1(Re, L + R * 12. + Vorn * 9.5 + Oben * (2. + .6 * Takt), R * .8 - Oben, R * -.88 - Vorn * .30 - Oben * .1, Oben * .8 - Vorn * .5, M); Finger(S, Re, .55, .45, M);
 	}
 	if (const double M = G(Gefaltet) * FreiR * Frei; M > 0)
 	{
-		ArmZu(S, Li, Am(-7., 18., -43.), R * -.9 - Vorn * .4, R * .70 - Oben * .68 + Vorn * .12, Oben * .62 + R * .7 + Vorn * .1, M); Finger(S, Li, .42, .40, M);
-		const V L = S.Ort(HandL); ArmZu(S, Re, L + R * 13.5 + Vorn * 3.2 + Oben * 1.5, R * .9 - Vorn * .4, R * -.72 - Oben * .66 + Vorn * .10, Oben * .62 - R * .7 + Vorn * .1, M); Finger(S, Re, .50, .46, M);
+		Arm1(Li, Am(-7., 18., -43.), R * -.9 - Vorn * .4, R * .70 - Oben * .68 + Vorn * .12, Oben * .62 + R * .7 + Vorn * .1, M); Finger(S, Li, .42, .40, M);
+		const V L = S.Ort(HandL); Arm1(Re, L + R * 13.5 + Vorn * 3.2 + Oben * 1.5, R * .9 - Vorn * .4, R * -.72 - Oben * .66 + Vorn * .10, Oben * .62 - R * .7 + Vorn * .1, M); Finger(S, Re, .50, .46, M);
 	}
 
 	// Hut: von seinem Platz auf dem Kopf im Bogen vor den Bauch, die Krone zeigt nach vorn
-	FAuftritt E; const Q Kopf1 = S.Seit(Kopf), Setz = Um(Vorn, -.05) * Um(R, -.13); const FHutlage Oben1{Kopfraum(Sitz.Ort), Kopf1 * Setz};
-	// Beim Ziehen macht der Hut nach vorn Platz, danach kommt er ueber die Waffe zurueck. Beim Zeigen geht er erst nach vorn weg, dann zur Seite.
-	const double Platz = Weich((W - .12) / .24) * (1 - Weich((W - .84) / .16)), Weg = Weich(A.Zeigt / .55), Seite = Weich((A.Zeigt - .35) / .65);
-	const V Halte = Misch(Am(3.5, 43.5, -32.5) + (Vorn * 7.5 - Oben * 3.) * std::max(Platz, Weg * 1.5), Am(-17., 30., -45.), Seite), Krone = Eins(Vorn * .93 + Oben * .34 + R * (-.28 * Seite)), Naht = Quer(R * -.91 - Oben * .41, Krone);
+	const Q Kopf1 = S.Seit(Kopf), Setz = Um(Vorn, -.05) * Um(R, -.13); const FHutlage Oben1{Kopfraum(Sitz.Ort), Kopf1 * Setz};
+	const V Halte = Am(3.5, 43.5, -32.5), Krone = Eins(Vorn * .93 + Oben * .34), Naht = Quer(R * -.91 - Oben * .41, Krone);
 	const Q Unten = Paar(Oben, Vorn, Krone, Naht); // Krone nach vorn, die linke Hand haelt ihn an der Krempe
 	E.Hut = Oben1;
 	if (Trag > 0)
@@ -218,16 +311,7 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 		const double Fest = Weich(Trag / .12); const V F1 = Eins(S.Ort(MittelL1) - S.Ort(HandL)); const Q Mit = Anteil(Paar(F, Quer(T, F), F1, Quer(S.Ort(ZeigeL1) - S.Ort(KleinL1), F1)), Fest);
 		E.Hut.Ort = Griff + (S.Ort(HandL) - Griff) * Fest + Dreh(Mit, E.Hut.Ort - Griff); E.Hut.Lage = Mit * E.Hut.Lage;
 	}
-	// Waffe: Die Rechte greift unter das linke Revers ins Schulterholster, zieht nach rechts vorn heraus und legt sich zwischen Bauch und Hut
-	if (W > 0)
-	{
-		const double Rein = Weich(W / .30), Raus = Weich((W - .36) / .38), Vor1 = Weich((W - .72) / .28), Wende = Weich((W - .40) / .32); // erst zurueck an die Huefte, dann von hinten in den Hut
-		const V Tasche = Am(3.5, 19.5, -19.), Frei1 = Am(20., 21., -19.), Flanke = Am(22., 11., -35.), Huefte1 = Am(8., 19.8, -39.5), Hin = Misch(Misch(Misch(Tasche, Frei1, Raus), Misch(Frei1, Flanke, Raus), Raus), Huefte1, Vor1);
-		const V Ziel = Eins(Vorn + Oben * (.05 + .02 * Atem) - R * .04), Quer0 = Eins(R * -.93 - Vorn * .22 + Oben * .06), F = Eins(Quer0 * ((1 - Wende) * (1 - Wende)) + Eins(Vorn * .75 - R * .55 - Oben * .20) * (2 * Wende * (1 - Wende)) + Ziel * (Wende * Wende));
-		ArmZu(S, Re, Hin, Misch(R * .95 - Oben * .55 + Vorn * .25, R * .8 - Oben * .7 - Vorn * .5, Raus), F, Quer(Oben + R * .12, F), Rein); Finger(S, Re, .20 + .52 * Weich((W - .27) / .10), .16 + .14 * (1 - Raus), Rein);
-		const V F1 = Eins(S.Ort(Mittel1) - S.Ort(Hand)), T1 = Quer(S.Ort(Zeige1) - S.Ort(Klein1), F1), N1 = Kreuz(F1, T1), Lauf1 = Eins(F1 + T1 * .12), Hoch = Quer(T1, Lauf1);
-		E.Pistole = {S.Ort(Hand) + Lauf1 * (Lang(S.Ort(Mittel1) - S.Ort(Hand)) + .5) + N1 * 2.6 + Hoch * 4.5, Lauf1, Hoch}; E.bWaffeDa = W > .47;
-	}
+	if (A.Sitz > 0) AmTisch(S, A, Oben1, Zeit, E);
 	return E;
 }
 }

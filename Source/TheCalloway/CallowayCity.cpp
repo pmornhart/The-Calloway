@@ -396,6 +396,10 @@ void ACallowayCity::BeginPlay()
 	Sky->RecaptureSky();
 }
 
+void ACallowayCity::Indoors(bool bOn)
+{
+	for (USceneComponent* C : {static_cast<USceneComponent*>(Moon.Get()), static_cast<USceneComponent*>(Skyglow.Get()), static_cast<USceneComponent*>(Sky.Get()), static_cast<USceneComponent*>(Rain.Get())}) if (C) C->SetVisibility(!bOn);
+}
 void ACallowayCity::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);

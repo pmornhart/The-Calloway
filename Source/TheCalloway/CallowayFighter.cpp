@@ -74,9 +74,9 @@ ACallowayFighter::ACallowayFighter()
 	Flash->LightColor = FColor(255, 190, 110); Flash->Intensity = 9000.f; Flash->AttenuationRadius = 900.f; Flash->CastShadows = false;
 	Body = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Figur"));
 	Body->SetupAttachment(GetMesh()); Body->SetCollisionProfileName(TEXT("NoCollision")); Body->SetVisibility(false); Body->SetCanEverAffectNavigation(false);
-	for (TObjectPtr<UStaticMeshComponent>* C : {&Headgear, &Handset})
+	for (TObjectPtr<UStaticMeshComponent>* C : {&Headgear, &Handset, &Chair})
 	{
-		*C = CreateDefaultSubobject<UStaticMeshComponent>(C == &Headgear ? TEXT("Kopfbedeckung") : TEXT("Telefon")); (*C)->SetupAttachment(Body); (*C)->SetCollisionProfileName(TEXT("NoCollision")); (*C)->SetVisibility(false);
+		*C = CreateDefaultSubobject<UStaticMeshComponent>(C == &Headgear ? TEXT("Kopfbedeckung") : C == &Handset ? TEXT("Telefon") : TEXT("Stuhl")); (*C)->SetupAttachment(Body); (*C)->SetCollisionProfileName(TEXT("NoCollision")); (*C)->SetVisibility(false);
 	}
 	// Schwacher Schein des Bildschirms auf Gesicht und Hand
 	ScreenGlow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Bildschirmlicht"));
@@ -215,10 +215,21 @@ void ACallowayFighter::Stage(bool bOn)
 	bStage = bOn; if (bOn) return;
 	Play.Ende(); Hush();
 }
+void ACallowayFighter::TakeSeat(bool bSitNow)
+{
+	UStaticMesh* M = bFigure ? UCallowayInstance::Model(TEXT("SM_Stuhl")) : nullptr; if (!M) return;
+	Chair->SetStaticMesh(M); Chair->SetVisibility(true); if (bSitNow) Play.Platz();
+}
+void ACallowayFighter::CutScene()
+{
+	Play = calloway::szene::FSpiel(); Chair->SetVisibility(false); Gun->SetVisibility(false); Hush();
+}
+float ACallowayFighter::Seated() const { return static_cast<float>(calloway::szene::Weich(Play.Sitz)); }
+FVector ACallowayFighter::HeadPoint() const { const float S = Seated(); return GetActorLocation() + FVector(0, 0, 74.f - 37.f * S) - GetActorForwardVector() * (12.f * S); }
 void ACallowayFighter::Act(const std::string& Word)
 {
 	const bool bProp = Word.rfind("hut", 0) == 0 || Word.rfind("waffe", 0) == 0; if (bProp && (!bFigure || !Headgear->IsVisible())) return;
-	if (Word == "hut_waffe" && GunForm > 0) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
+	if ((Word == "hut_waffe" || Word == "hut_zeigt") && Play.bSitz && GunForm > 0) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
 	Play.Tue(Word);
 }
 void ACallowayFighter::Talk(const std::string& VoiceId, const std::string& Text, float Seconds) { TalkLips = calloway::szene::Lippen(VoiceId); TalkText = Text; TalkFrom = GetWorld()->GetTimeSeconds(); TalkUntil = TalkFrom + Seconds; }
@@ -240,10 +251,10 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const float Planted = Ease(StandHold, Pace < 60.f && !GetCharacterMovement()->IsFalling() ? 1.f : 0.f, .20f); // nur im Stehen stellen sich die Beine mit auf
 	const bool bTalking = Now < TalkUntil; const calloway::szene::FMund Mouth = !bTalking ? calloway::szene::FMund() : TalkLips ? calloway::szene::MundAus(TalkLips, Now - TalkFrom) : calloway::szene::MundAusText(TalkText, Now - TalkFrom, FMath::Max(.3f, TalkUntil - TalkFrom - .35f));
 	if (Raise > .001f || bDown || bLies) { Play = calloway::szene::FSpiel(); } else Play.Weiter(DeltaSeconds, Mouth.Offen);
-	if (GunBefore >= 0 && Play.Waffe <= 0. && !Play.bWaffe) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
+	if (GunBefore >= 0 && Play.Zug <= 0. && !Play.bWaffe) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
 	const bool bActing = Raise <= .001f && !bDown && !bLies && (bStage || !Play.Ruhig());
-	Handset->SetVisibility(PhoneHold > .12f); ScreenGlow->SetVisibility(PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Waffe <= 0.) Gun->SetVisibility(GunHold > .25f);
-	if (Headgear->IsVisible()) ShowHair(Play.Hut > .50);
+	Handset->SetVisibility(PhoneHold > .12f); ScreenGlow->SetVisibility(PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Zug <= 0.) Gun->SetVisibility(GunHold > .25f);
+	if (Headgear->IsVisible()) ShowHair(Play.Barhaupt());
 	// In der Ferne reicht jede dritte Pose
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const bool bFar = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) > 6000.0;
 	if (bFar && ++SkipPose % 3) return;
@@ -266,7 +277,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	if (bActing)
 	{
 		calloway::szene::FHutsitz Sits; Sits.Ort = {0, Figures[FigureIndex].Front, Figures[FigureIndex].Up}; Scene = calloway::szene::Spiele(Rig, Play, Sits, Now, Seed);
-		if (Play.Waffe > 0.) { Gun->SetVisibility(Scene.bWaffeDa); if (Scene.bWaffeDa) Gun->SetRelativeTransform(Placed(Scene.Pistole.Ort, Scene.Pistole.Vorn, Scene.Pistole.Oben)); }
+		if (Play.Zug > 0.) { Gun->SetVisibility(Scene.bWaffeDa); if (Scene.bWaffeDa) Gun->SetRelativeTransform(Placed(Scene.Pistole.Ort, Scene.Pistole.Vorn, Scene.Pistole.Oben)); }
+		if (Chair->IsVisible()) Chair->SetRelativeTransform(Placed({0, Scene.Stuhl, 0}, {0, 1, 0}, {0, 0, 1}));
 	}
 	if (!bLies && !bDown && Now - FlinchAt < .9f) calloway::griff::Getroffen(Rig, Now - FlinchAt, FlinchForce, FlinchSide, Planted);
 	// Gesicht: nur in der Naehe, von weitem sieht es niemand
@@ -284,7 +296,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		if (bBlend) To[I].Blend(GetUpFrom[I], Local, Mix); else To[I] = Local;
 	}
 	Body->SetBoneTransformByName(Body->GetBoneName(0), FTransform(To[0]), EBoneSpaces::ComponentSpace); // meldet die neue Pose an
-	if (Headgear->IsVisible() && bActing && Play.Hut > 0.)
+	if (Headgear->IsVisible() && bActing && (Play.Hut > 0. || Play.Sitz > 0.))
 	{
 		const FFigure& F = Figures[FigureIndex]; Headgear->SetRelativeTransform(FTransform(Out(Scene.Hut.Lage * Um({0, 0, 1}, UE_PI * .5f)), Out(Scene.Hut.Ort), FVector(F.Long, F.Wide, (F.Long + F.Wide) * .5f)));
 	}

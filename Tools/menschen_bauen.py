@@ -94,6 +94,7 @@ def baue(name):
         xy = np.indices((i.size[1], i.size[0])).reshape(2, -1) // 24; feld = xy[0] * 4096 + xy[1]; satt = (c.max(1) - c.min(1) > .18).astype(np.float32); _, nr = np.unique(feld, return_inverse=True); krawatte = (np.bincount(nr, satt) / np.bincount(nr) > .30)[nr]
         h = c @ np.array((.3, .59, .11), np.float32); c[krawatte] = np.clip(np.array((.42, .055, .09), np.float32) * (.55 + .7 * h[krawatte])[:, None], 0, 1); i.pixels.foreach_set(p.ravel()); i.update()
     if ton: faerbe(teile["Stoff"], ton, .85, mal=True)
+    achseln([teile["Stoff"]], rig)
     if (q := aermel(teile["Stoff"], rig, b)): teile["Manschetten"] = q
     return b, rig, teile
 
@@ -166,6 +167,38 @@ def fest_im_kopf(teile):
     oben, unten = inv @ Vector((0, -.0006, -.0058 * tief)), inv @ Vector((0, .0006, -.0062 * tief))
     for ding in (o, teile["Zunge"]):
         for v in ding.data.vertices: v.co += oben if ding is o and wohin[v.index] == "head" else unten
+
+
+def achseln(stoffe, rig, nur=None):
+    """Weicher Uebergang vom Aermel zur Jacke. In der Vorlage springen die Gewichte unter der Achsel von Punkt zu Punkt, bei gehobenem Arm reisst der Stoff dort in Zacken auf."""
+    B = rig.matrix_world
+    for o in stoffe:
+        M = o.matrix_world; me = o.data; nr = {i for i, m in enumerate(me.materials) if nur and m.name.split(".")[0] == nur}; frei = {v for p in me.polygons if p.material_index in nr for v in p.vertices} if nur else set(range(len(me.vertices)))
+        # Doppelte Punkte an Naehten zusammen behandeln, sonst klafft dort ein Spalt
+        ort = {i: M @ me.vertices[i].co for i in frei}; platz = {}; haupt = {i: platz.setdefault(tuple(round(x, 4) for x in p), i) for i, p in ort.items()}; nah = {i: set() for i in set(haupt.values())}
+        for e in me.edges:
+            a, b = e.vertices
+            if a in frei and b in frei and haupt[a] != haupt[b]: nah[haupt[a]].add(haupt[b]); nah[haupt[b]].add(haupt[a])
+        for s in "lr":
+            a, c = (B @ rig.pose.bones[k + s].head for k in ("upperarm_", "lowerarm_")); mitte = a + (c - a) * .22 + Vector((0, 0, -.075)); stark = {}
+            for i in nah:
+                t = 1 - max(0, (ort[i] - mitte).length - .075) / .085
+                if t > 0: stark[i] = min(1, t) ** 2 * (3 - 2 * min(1, t)) * .85
+            g = {i: {x.group: x.weight for x in me.vertices[i].groups} for i in set(stark) | {n for i in stark for n in nah[i]}}
+            for _ in range(40):
+                neu = {}
+                for i, f in stark.items():
+                    if not nah[i]: continue
+                    m = {}
+                    for n in nah[i]:
+                        for k, x in g[n].items(): m[k] = m.get(k, 0) + x / len(nah[i])
+                    neu[i] = {k: y for k in set(m) | set(g[i]) if (y := g[i].get(k, 0) * (1 - f) + m.get(k, 0) * f) > .002}
+                g.update(neu)
+            for i, h in haupt.items():
+                if h not in stark: continue
+                viele = sorted(g[h].items(), key=lambda x: -x[1])[:8]; summe = sum(x for _, x in viele)
+                for x in [x.group for x in me.vertices[i].groups]: o.vertex_groups[x].remove([i])
+                for k, x in viele: o.vertex_groups[k].add([i], x / summe, "REPLACE")
 
 
 def aermel(o, rig, haut):

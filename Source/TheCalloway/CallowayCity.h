@@ -35,6 +35,8 @@ public:
 	static FVector EstatePoint(int32 Estate);
 	/** Parkposition am rechten Rand der naechsten Strasse, dazu die Fahrtrichtung. */
 	static FTransform Parking(const FVector& Near);
+	/** Drinnen gibt es weder Regen noch Mond. */
+	void Indoors(bool bOn);
 	/** Leuchtende Pfeile auf der Strasse bis zum Ziel. Leere Liste blendet sie aus. */
 	void ShowRoute(const TArray<FVector>& Points);
 	/** Steht hier ein geparkter Wagen? */

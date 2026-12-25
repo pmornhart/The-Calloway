@@ -11,7 +11,9 @@ import autos_bauen as A
 from autos_bauen import netz, kasten, drehteil, rohr, zusammen, ausgeben, STOFFE
 
 STOFFE.update({"Filz": ((.022, .020, .020), 0, .95), "Band": ((.008, .008, .01), 0, .55), "Stahl": ((.09, .09, .1), 1, .3), "Schirm": ((.2, .4, .9), 0, .2), "Stein": ((.12, .11, .1), 0, .75), "Messing": ((.62, .4, .14), 1, .25),
-               "Rot": ((.32, .012, .012), .1, .4), "Gruen": ((.012, .05, .03), .1, .4), "Stroh": ((.5, .36, .17), 0, .8), "Papier": ((.55, .5, .42), 0, .9), "Markise": ((.25, .02, .025), 0, .85), "Geruest": ((.02, .02, .022), .6, .6)})
+               "Rot": ((.32, .012, .012), .1, .4), "Gruen": ((.012, .05, .03), .1, .4), "Stroh": ((.5, .36, .17), 0, .8), "Papier": ((.55, .5, .42), 0, .9), "Markise": ((.25, .02, .025), 0, .85), "Geruest": ((.02, .02, .022), .6, .6),
+               "Leder": ((.085, .028, .014), 0, .45), "Glas": ((.5, .55, .55), 0, .05), "Bernstein": ((.42, .13, .015), 0, .12), "Flaschengruen": ((.01, .07, .025), 0, .12), "Marmor": ((.10, .095, .09), 0, .18), "Dielen": ((.075, .036, .016), 0, .38), "Teppich": ((.13, .012, .014), 0, .95), "Samt": ((.20, .008, .012), 0, .9), "Spiegel": ((.5, .5, .5), 1, .05),
+               "Tapete": ((.025, .055, .035), 0, .85), "Wandblau": ((.018, .032, .055), 0, .8), "Wandrot": ((.10, .018, .016), 0, .85), "Kachel": ((.42, .40, .34), 0, .25), "Kachelgruen": ((.02, .085, .055), 0, .22), "Decke": ((.16, .145, .12), 0, .9), "Gemaelde": ((.10, .07, .04), 0, .6), "Lampenschirm": ((1, .62, .26), 0, .7), "Gluehbirne": ((1, .74, .40), 0, .4), "Glut": ((1, .22, .03), 0, .8), "Stadtnacht": ((.012, .02, .045), 0, .9), "Fensterlicht": ((1, .66, .30), 0, .5), "Taefelholz": ((.095, .042, .018), 0, .40), "Kachelwand": ((.40, .38, .32), 0, .25), "Buchrot": ((.10, .014, .014), 0, .6), "Buchgruen": ((.014, .045, .028), 0, .6), "Buchhell": ((.26, .20, .12), 0, .7)})
 
 
 def hut(form):
@@ -187,6 +189,147 @@ def markise():
         y0, y1 = -.5 + i / n, -.5 + (i + 1) / n; netz("Bahn", [(0, y0, 0), (0, y1, 0), (1.25, y1, -.62), (1.25, y0, -.62), (1.25, y1, -.82), (1.25, y0, -.82)], [(0, 1, 2, 3), (3, 2, 4, 5)], ["Markise" if i % 2 else "Weisswand"], glatt=False, mods=[("SOLIDIFY", dict(thickness=.015))])
 
 
+# --- Innenraeume fuer die Story-Szenen
+def tisch():
+    """Runder Tisch, 84 cm breit, 74 cm hoch. Masse muessen zu tisch:: in CallowaySzene.h passen"""
+    drehteil("Platte", [(0, .74), (.402, .74), (.415, .737), (.42, .728), (.418, .715), (.405, .705), (.385, .702), (0, .702)], (0, 0, 0), (0, 0, 1), "Holz", 56); drehteil("Einlage", [(0, .7412), (.335, .7412), (.337, .7405)], (0, 0, 0), (0, 0, 1), "Leder", 56); drehteil("Reif", [(.338, .7405), (.340, .7416), (.346, .7416), (.348, .7405)], (0, 0, 0), (0, 0, 1), "Messing", 56)
+    drehteil("Saeule", [(.10, .702), (.075, .66), (.045, .63), (.05, .56), (.072, .48), (.066, .40), (.042, .33), (.05, .24), (.075, .19), (.06, .14), (0, .14)], (0, 0, 0), (0, 0, 1), "Holz", 28)
+    for i in range(3): w = i * 2 * math.pi / 3 + math.pi / 2; c, s = math.cos(w), math.sin(w); rohr("Fuss", [(.03 * c, .03 * s, .20), (.14 * c, .14 * s, .17), (.23 * c, .23 * s, .07), (.30 * c, .30 * s, .025)], .024, "Holz"); drehteil("Knauf", [(0, .055), (.028, .045), (.032, .025), (.02, 0), (0, 0)], (.30 * c, .30 * s, 0), (0, 0, 1), "Messing", 14)
+
+
+def stuhl():
+    """Sitz 46 cm hoch, die Lehne steht bei -X, man schaut nach +X"""
+    kasten("Polster", (0, 0, .445), (.42, .43, .05), "Leder", .022); kasten("Zarge", (0, 0, .405), (.40, .41, .05), "Holz", .008)
+    for y in (-.18, .18):
+        rohr("Vorderbein", [(.18, y, .41), (.185, y, .25), (.175, y, 0)], .016, "Holz"); rohr("Hinterbein", [(-.25, y, 0), (-.20, y, .22), (-.19, y, .45), (-.215, y, .70), (-.265, y, .97)], .017, "Holz")
+    kasten("Lehne", (-.238, 0, .76), (.045, .33, .28), "Leder", .018, (0, -.16, 0)); kasten("Rahmen", (-.262, 0, .945), (.03, .40, .07), "Holz", .012, (0, -.18, 0)); kasten("Rahmen", (-.212, 0, .585), (.025, .36, .035), "Holz", .008, (0, -.12, 0))
+    for y in (-.17, .17):
+        for i in range(5): drehteil("Nagel", [(0, .004), (.004, .003), (.006, 0)], (.212, y * (i - 2) / 2, .425), (1, 0, 0), "Messing", 8)
+
+
+def glaeser():
+    """Karaffe und zwei Glaeser, stehen auf der Tischplatte (Ursprung = Tischmitte auf der Platte)"""
+    drehteil("Karaffe", [(0, .003), (.048, .003), (.052, .02), (.050, .085), (.030, .115), (.016, .135), (.015, .175), (.021, .185), (.019, .186), (.013, .176)], (-.13, -.25, .001), (0, 0, 1), "Glas", 24); drehteil("Cognac", [(0, .006), (.045, .006), (.047, .02), (.046, .07), (0, .07)], (-.13, -.25, .001), (0, 0, 1), "Bernstein", 24); drehteil("Stopfen", [(.012, .175), (.014, .19), (.024, .205), (.02, .228), (0, .235)], (-.13, -.25, .001), (0, 0, 1), "Glas", 14)
+    for x, y in ((-.25, .12), (.0, .27)): drehteil("Glas", [(0, .008), (.030, .008), (.034, .082), (.0365, .082), (.0335, .001), (0, .001)], (x, y, .001), (0, 0, 1), "Glas", 24); drehteil("Schluck", [(0, .010), (.030, .010), (.031, .030), (0, .030)], (x, y, .001), (0, 0, 1), "Bernstein", 24)
+
+
+RAUM = (7.6, 6.6, 3.3)  # Laenge (Blickachse der beiden), Breite, Hoehe
+
+
+def raum(art):
+    """Zimmer von innen: Boden bei Z = 0, Mitte im Ursprung. Die beiden sitzen auf der X-Achse, die Kamera steht meist bei +Y, deshalb ist die Wand bei -Y die schoenste."""
+    l, b, h = RAUM; a, c = l / 2, b / 2; wand, sockel, decke = {"Bar": ("Wandblau", "Taefelholz", "Decke"), "Salon": ("Tapete", "Taefelholz", "Decke"), "Theater": ("Wandrot", "Taefelholz", "Decke"), "Halle": ("Kachelwand", "Kachelgruen", "Decke"), "Turm": ("Wandblau", "Marmor", "Decke")}[art]
+    kasten("Boden", (0, 0, -.05), (l + .4, b + .4, .1), {"Halle": "Kachel", "Turm": "Marmor"}.get(art, "Dielen"), 0); kasten("Decke", (0, 0, h + .05), (l + .4, b + .4, .1), decke, 0)
+    fenster = art in ("Turm", "Halle")  # Fensterfront statt Rueckwand
+    for s in (-1, 1): kasten("Wand", (s * (a + .06), 0, h / 2), (.12, b + .24, h), wand, 0)
+    kasten("Wand", (0, c + .06, h / 2), (l, .12, h), wand, 0)
+    if not fenster: kasten("Wand", (0, -c - .06, h / 2), (l, .12, h), wand, 0)
+    def taefel(x0, y0, x1, y1, n):
+        """Taefelung mit Feldern, Fussleiste und Abschluss zwischen zwei Ecken"""
+        d = Vector((x1 - x0, y1 - y0, 0)); lang = d.length; w = math.atan2(d.y, d.x); innen = Vector((-d.y, d.x, 0)) / lang; m = Vector((x0 + x1, y0 + y1, 0)) / 2
+        for z, dick, hoch in ((.55, .03, 1.1), (.08, .055, .16), (1.12, .06, .05)): kasten("Taefel", m + innen * dick / 2 + Vector((0, 0, z)), (lang, dick, hoch), sockel, .004 if hoch < .5 else 0, (0, 0, w))
+        for i in range(n): kasten("Feld", Vector((x0, y0, .62)) + d * ((i + .5) / n) + innen * .035, (lang / n - .16, .02, .74), sockel, .012, (0, 0, w))
+    taefel(a, c, -a, c, 9); taefel(-a, c, -a, -c, 8); taefel(a, -c, a, c, 8)
+    if not fenster: taefel(-a, -c, a, -c, 9)
+    for s in (-1, 1): kasten("Stuck", (s * (a - .05), 0, h - .07), (.10, b, .14), decke, .03); kasten("Stuck", (0, s * (c - .05), h - .07), (l, .10, .14), decke, .03)
+    def bild(x, y, w, wx, hz):  # gerahmtes Bild an der Wand
+        q = Matrix.Rotation(w, 3, "Z"); kasten("Rahmen", (x, y, 1.85), (wx + .12, .05, hz + .12), "Messing", .012, (0, 0, w)); kasten("Leinwand", Vector((x, y, 1.85)) + q @ Vector((0, .03, 0)), (wx, .01, hz), "Gemaelde", 0, (0, 0, w))
+    def wandlampe(x, y, w):
+        q = Matrix.Rotation(w, 3, "Z"); p = Vector((x, y, 1.95)); rohr("Arm", [p, p + q @ Vector((0, .10, -.02)), p + q @ Vector((0, .14, .06))], .010, "Messing"); drehteil("Teller", [(0, .01), (.05, .008), (.055, 0)], p, q @ Vector((0, 1, 0)), "Messing", 18); drehteil("Schirm", [(.045, .16), (.085, .04), (.083, .04), (.043, .16)], p + q @ Vector((0, .14, .03)), (0, 0, 1), "Lampenschirm", 20)
+    def tuer(x, y, w):
+        q = Matrix.Rotation(w, 3, "Z"); o = Vector((x, y, 0)); kasten("Tuer", o + q @ Vector((0, .04, 1.05)), (.92, .06, 2.1), "Taefelholz", .01, (0, 0, w))
+        for z, g in ((.55, .72), (1.52, .88)):
+            for t in (-.21, .21): kasten("Fuellung", o + q @ Vector((t, .075, z)), (.32, .02, g), "Taefelholz", .012, (0, 0, w))
+        for t in (-.53, .53): kasten("Zarge", o + q @ Vector((t, .05, 1.08)), (.12, .11, 2.16), "Taefelholz", .012, (0, 0, w))
+        kasten("Sturz", o + q @ Vector((0, .05, 2.20)), (1.26, .13, .14), "Taefelholz", .016, (0, 0, w)); drehteil("Knauf", [(0, .05), (.026, .042), (.03, .028), (.012, .012), (.02, 0)], o + q @ Vector((.38, .07, 1.02)), q @ Vector((0, 1, 0)), "Messing", 16)
+    # Lampe ueber der Tischmitte
+    rohr("Kabel", [(0, 0, h), (0, 0, 2.18)], .006, "Dunkel", weich=False); drehteil("Haengelampe", [(.03, 2.20), (.05, 2.16), (.06, 2.12), (.24, 1.98), (.25, 1.965), (.236, 1.968), (.055, 2.105), (.03, 2.12)], (0, 0, 0), (0, 0, 1), "Messing" if art != "Halle" else "Gruen", 36); drehteil("Birne", [(0, 2.10), (.03, 2.08), (.042, 2.04), (.03, 2.005), (0, 1.995)], (0, 0, 0), (0, 0, 1), "Gluehbirne", 18)
+    if art not in ("Halle", "Turm"): kasten("Teppich", (0, 0, .008), (3.4, 2.5, .014), "Teppich", .004)
+    tuer(a, 1.75, math.pi / 2); wandlampe(a - .02, .75, math.pi / 2); wandlampe(-a + .02, -1.6, -math.pi / 2); wandlampe(-a + .02, 1.6, -math.pi / 2); bild(-a + .03, 0, -math.pi / 2, 1.2, .8); bild(-1.6, c - .03, math.pi, .8, 1.0); bild(1.7, c - .03, math.pi, .8, 1.0); wandlampe(0, c - .02, math.pi)
+    y = -c
+    if art == "Bar":
+        # Tresen mit Messinglauf, dahinter Regal mit Spiegel und Flaschen
+        kasten("Tresen", (0, y + 1.15, .54), (4.6, .55, 1.08), "Taefelholz", .012); kasten("Platte", (0, y + 1.17, 1.10), (4.8, .68, .05), "Marmor", .014); rohr("Lauf", [(-2.2, y + 1.52, .22), (2.2, y + 1.52, .22)], .022, "Messing", weich=False)
+        for i in range(7): kasten("Feld", (-1.95 + i * .65, y + 1.435, .56), (.50, .02, .72), "Taefelholz", .012)
+        for i in range(5): x = -1.8 + i * .9; drehteil("Hocker", [(0, .80), (.15, .80), (.17, .77), (.165, .73), (.03, .71), (.025, .10), (.16, .04), (.17, 0), (0, 0)], (x, y + 1.85, 0), (0, 0, 1), "Messing", 20); drehteil("Sitz", [(0, .845), (.14, .84), (.175, .81), (.17, .785), (0, .785)], (x, y + 1.85, 0), (0, 0, 1), "Leder", 20)
+        kasten("Spiegel", (0, y + .035, 1.95), (4.4, .02, 1.3), "Spiegel", 0); flaschenregal(0, y + .16, 4.6, (1.32, 1.76, 2.20), 30)
+        for x in (-2.35, 2.35): kasten("Pfeiler", (x, y + .16, 1.5), (.16, .32, 2.9), "Taefelholz", .012)
+    elif art == "Salon":
+        # Kamin mit Glut, links und rechts Buecherwaende
+        kasten("Kaminbrust", (0, y + .20, 1.6), (1.9, .40, 3.2), "Taefelholz", .012); kasten("Kamin", (0, y + .43, .62), (1.7, .16, 1.24), "Marmor", .012); kasten("Oeffnung", (0, y + .52, .46), (.96, .02, .80), "Dunkel", 0); kasten("Sims", (0, y + .47, 1.28), (2.0, .34, .07), "Marmor", .016)
+        for i in range(5): rohr("Scheit", [(-.30 + i * .13, y + .60, .10 + .03 * (i % 2)), (-.16 + i * .13, y + .56, .20 + .05 * (i % 3))], .035, "Glut")
+        kasten("Rost", (0, y + .60, .05), (.80, .16, .05), "Geruest", .01); bild(0, y + .42, 0, 1.0, .9); drehteil("Uhr", [(0, .05), (.09, .045), (.11, .02), (.11, 0)], (0, y + .52, 1.46), (0, 1, 0), "Messing", 24)
+        for x in (-2.35, 2.35): buecherwand(x, y + .17, 2.5, 2.7)
+    elif art == "Theater":
+        # Garderobe: Schminkspiegel mit Lampen, schwerer Vorhang
+        for x in (-1.5, 1.5):
+            kasten("Schminktisch", (x, y + .30, .74), (1.7, .55, .05), "Taefelholz", .012); kasten("Spiegel", (x, y + .06, 1.52), (1.2, .02, 1.0), "Spiegel", 0)
+            for s in (-1, 1): kasten("Bein", (x + s * .75, y + .30, .36), (.07, .45, .72), "Taefelholz", .01)
+            for i in range(6): drehteil("Birne", [(0, .06), (.026, .045), (.03, .02), (.015, 0)], (x - .68, y + .08, 1.08 + i * .18), (0, 1, 0), "Gluehbirne", 12); drehteil("Birne", [(0, .06), (.026, .045), (.03, .02), (.015, 0)], (x + .68, y + .08, 1.08 + i * .18), (0, 1, 0), "Gluehbirne", 12)
+            for i in range(7): drehteil("Tiegel", [(0, .07), (.025, .07), (.03, .0), (0, 0)], (x - .5 + i * .16, y + .22 + .05 * (i % 2), .765), (0, 0, 1), ("Messing", "Rot", "Papier")[i % 3], 12)
+        vorhang(-3.75, -2.55, y + .12, 3.1); vorhang(2.55, 3.75, y + .12, 3.1); vorhang(-.55, .55, y + .12, 3.1)
+    else:
+        # Fensterfront: Turm bodentief mit Stadtlichtern, Halle mit Sprossen und Bogenlicht
+        skyline(y, 6.5 if art == "Turm" else 1.5); n = 6
+        for i in range(n + 1): kasten("Pfosten", (-a + l * i / n, y, h / 2), (.07 if art == "Turm" else .10, .12, h), "Messing" if art == "Turm" else "Geruest", .006)
+        for z in ((.04, h - .05) if art == "Turm" else (.45, 1.25, 2.05, 2.75)): kasten("Riegel", (0, y, z), (l, .10, .07), "Messing" if art == "Turm" else "Geruest", .006)
+        kasten("Scheibe", (0, y - .02, h / 2), (l, .012, h), "Glas", 0)
+        if art == "Halle":
+            kasten("Bruestung", (0, y + .05, .22), (l, .2, .44), "Kachelgruen", .01)
+            for x in (-2.2, 2.2):
+                for i in range(5): kasten("Bank", (x, y + .42 + i * .085, .46), (1.9, .07, .03), "Taefelholz", .008)
+                for s in (-.8, .8): kasten("Wange", (x + s, y + .58, .23), (.05, .42, .46), "Geruest", .01)
+        else:
+            kasten("Schreibtisch", (-2.55, y + 1.0, .74), (1.5, .75, .06), "Marmor", .014)
+            for s in (-.62, .62): kasten("Wange", (-2.55 + s, y + 1.0, .36), (.09, .68, .72), "Taefelholz", .01)
+            for x, g in ((2.7, 1.0), (3.2, .7)): drehteil("Vase", [(0, 0), (.10, 0), (.17, .22 * g), (.13, .5 * g), (.06, .66 * g), (.09, .74 * g), (.08, .74 * g)], (x, y + .7, 0), (0, 0, 1), "Messing", 24)
+
+
+def skyline(y, hoch):
+    """Port Halden bei Nacht vor dem Fenster: Haeuser in drei Reihen, einzelne Fenster brennen"""
+    import random; z1 = random.Random(31); e, f = [], []
+    kasten("Nacht", (0, y - 26, 2), (90, .1, 50), "Stadtnacht", 0); kasten("Dunst", (0, y - 14, -hoch - 5), (90, 24, .1), "Stadtnacht", 0)
+    for weit, breite, oben in ((5, 2.2, 1.2), (10, 3.2, 4.2), (18, 4.6, 8.5)):
+        x = -weit * 1.5 - 5
+        while x < weit * 1.5 + 5:
+            b1, h1 = breite * z1.uniform(.7, 1.3), oben * z1.uniform(.35, 1.2) - hoch * .35; v = y - weit; kasten("Haus", (x, v - 1, h1 / 2 - 12), (b1, 2, h1 + 24), "Geruest", 0)
+            s = .24 + weit * .010
+            for i in range(int(b1 / s) - 1):
+                for j in range(int(9 / (s * 1.35))):
+                    if z1.random() < .20:
+                        a, c = x - b1 / 2 + s * (i + .75), h1 - s * 1.35 * (j + .8); k = len(e); w, g = s * .26, s * .40; e += [(a - w, v + .02, c - g), (a + w, v + .02, c - g), (a + w, v + .02, c + g), (a - w, v + .02, c + g)]; f.append((k + 3, k + 2, k + 1, k))
+            x += b1 + z1.uniform(.05, .5)
+    netz("Fensterlicht", e, f, ["Fensterlicht"])
+
+
+def flaschenregal(x, y, breit, hoehen, n):
+    import random; z1 = random.Random(5)
+    for z in hoehen: kasten("Brett", (x, y, z - .02), (breit, .26, .03), "Holz", .006)
+    for z in hoehen:
+        for i in range(n):
+            r = z1.uniform(.026, .038); g = z1.uniform(.20, .31); s = z1.choice(("Bernstein", "Flaschengruen", "Glas", "Bernstein", "Rot")); p = (x - breit / 2 + .12 + (breit - .24) * i / (n - 1), y + z1.uniform(-.05, .06), z - .003)
+            drehteil("Flasche", [(0, 0), (r, 0), (r, g * .58), (r * .4, g * .74), (r * .36, g), (0, g)], p, (0, 0, 1), s, 12)
+            if i % 2: drehteil("Etikett", [(r * 1.02, g * .16), (r * 1.02, g * .44)], p, (0, 0, 1), "Papier", 12)
+
+
+def buecherwand(x, y, breit, hoch):
+    import random; z1 = random.Random(int(x * 10) + 90); kasten("Rueck", (x, y - .15, hoch / 2), (breit, .03, hoch), "Holz", 0)
+    for s in (-1, 1): kasten("Seite", (x + s * breit / 2, y, hoch / 2), (.05, .34, hoch), "Holz", .008)
+    for i in range(7):
+        z = .10 + i * (hoch - .14) / 6; kasten("Brett", (x, y, z), (breit, .33, .035), "Holz", .006)
+        if i == 6: break
+        p = x - breit / 2 + .05
+        while p < x + breit / 2 - .08:
+            d, g = z1.uniform(.022, .055), z1.uniform(.22, .33); kasten("Buch", (p + d / 2, y - .02 + z1.uniform(-.02, .02), z + .018 + g / 2), (d * .94, .21, g), z1.choice(("Leder", "Buchrot", "Buchgruen", "Leder", "Taefelholz", "Dunkel", "Buchhell")), 0); p += d + (.10 if z1.random() < .04 else 0)
+
+
+def vorhang(x0, x1, y, hoch):
+    n, m = 60, 2; e = []
+    for j in range(m):
+        for i in range(n + 1): t = i / n; e.append((x0 + (x1 - x0) * t, y + (.05 + .02 * math.sin(t * 9)) * math.sin(t * (x1 - x0) * 34 + .6 * j), hoch * j + .02))
+    netz("Vorhang", e, [(i, i + 1, i + n + 2, i + n + 1) for i in range(n)], ["Samt"], mods=[("SOLIDIFY", dict(thickness=.006, offset=0))])
+
+
 def wasserturm():
     for x in (-1.1, 1.1):
         for y in (-1.1, 1.1): kasten("Bein", (x, y, 1.5), (.16, .16, 3.0), "Geruest", 0)
@@ -203,7 +346,8 @@ def schornstein():
 TEILE = {"Hut_Fedora": lambda: hut("Fedora"), "Hut_Melone": lambda: hut("Melone"), "Hut_Zylinder": lambda: hut("Zylinder"), "Hut_Stroh": lambda: hut("Stroh"), "Telefon": telefon,
          **{"Waffe_" + n: (lambda n=n: waffe(n)) for n in ("Pistole", "Revolver", "Flinte", "Karabiner", "Trommel", "Fluester")},
          "Bank": bank, "Hydrant": hydrant, "Tonne": tonne, "Briefkasten": briefkasten, "Zelle": zelle, "Laterne": laterne, "Gully": gully, "Kisten": kisten, "Zeitung": zeitung,
-         "Fenster": fenster, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein}
+         "Fenster": fenster, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
+         "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm")}}
 
 
 def schnappschuss(o, pfad):

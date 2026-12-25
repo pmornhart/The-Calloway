@@ -6,6 +6,8 @@ import sys
 
 WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIEL = os.path.join(WURZEL, "Source/TheCalloway/Core/SzenenData.inl")
+RAEUME = os.path.join(WURZEL, "Source/TheCalloway/Core/RaeumeData.inl")
+ART = ["sitzt", "steht", "leer"]
 KAMERA = ["", "totale", "paar", "schulter", "nah", "gross", "tief", "haende"]
 
 
@@ -13,11 +15,19 @@ def main():
     zeilen = json.load(open(os.path.join(WURZEL, "Story/stimmen.json"), encoding="utf-8"))
     kern = open(os.path.join(WURZEL, "Source/TheCalloway/Core/CallowaySzene.h"), encoding="utf-8").read()
     worte = set(re.findall(r'Was == "(\w+)"', kern)) | set(re.search(r"GestenNamen\[\w+\] = \{(.*?)\}", kern).group(1).replace('"', "").split(", "))
-    fehler, aus = [], {}
+    fehler, aus, raeume = [], {}, []
+    sprecher = {(x["mission"], x["sprecher"]) for x in zeilen}
     for nr, z in enumerate(open(os.path.join(WURZEL, "Story/szenen.txt"), encoding="utf-8"), 1):
         z = z.strip()
         if not z or z.startswith("#"): continue
         teile = [x.strip() for x in z.split("|")]
+        if teile[0] == "raum":
+            if len(teile) != 5: fehler.append(f"Zeile {nr}: raum | Mission | Person | Zimmer | {'/'.join(ART)}"); continue
+            _, mission, wer, zimmer, art = teile
+            if (mission, wer) not in sprecher: fehler.append(f"Zeile {nr}: {wer} spricht nicht in {mission}")
+            if not os.path.exists(os.path.join(WURZEL, "Rohdaten/Modelle", f"SM_Raum_{zimmer}.fbx")): fehler.append(f"Zeile {nr}: Zimmer {zimmer} gibt es nicht")
+            if art not in ART: fehler.append(f"Zeile {nr}: „{art}“ kenne ich nicht"); continue
+            raeume.append((mission, wer, zimmer, ART.index(art))); continue
         if len(teile) != 4: fehler.append(f"Zeile {nr}: vier Felder erwartet"); continue
         mission, anfang, regie, kamera = teile
         treffer = {x["id"] for x in zeilen if x["mission"] == mission and x["text"].startswith(anfang)}
@@ -31,10 +41,13 @@ def main():
         aus[k] = (regie, max(0, KAMERA.index(kamera) if kamera in KAMERA else 0))
     if fehler: sys.exit("\n".join(fehler))
     text = "// Erzeugt von Tools/szenen_bauen.py aus Story/szenen.txt. Nicht von Hand aendern. Sortiert nach Kennung.\n" + "".join(f'{{"{k}", "{r}", {c}}},\n' for k, (r, c) in sorted(aus.items()))
-    if "--check" in sys.argv:
-        if open(ZIEL, encoding="utf-8").read() != text: sys.exit("SzenenData.inl ist veraltet. Bitte Tools/szenen_bauen.py laufen lassen.")
-    else: open(ZIEL, "w", encoding="utf-8", newline="\n").write(text)
-    print(f"OK (szenen): Regie für {len(aus)} Sätze")
+    oktal = lambda s: "".join(chr(b) if b < 128 else f"\\{b:03o}" for b in s.encode("utf-8"))
+    zimmer = "// Erzeugt von Tools/szenen_bauen.py aus Story/szenen.txt. Nicht von Hand aendern.\n" + "".join(f'{{"{m}", "{oktal(w)}", "{z}", {a}}},\n' for m, w, z, a in raeume)
+    for ziel, inhalt in ((ZIEL, text), (RAEUME, zimmer)):
+        if "--check" in sys.argv:
+            if open(ziel, encoding="utf-8").read() != inhalt: sys.exit(f"{os.path.basename(ziel)} ist veraltet. Bitte Tools/szenen_bauen.py laufen lassen.")
+        else: open(ziel, "w", encoding="utf-8", newline="\n").write(inhalt)
+    print(f"OK (szenen): Regie für {len(aus)} Sätze, {len(raeume)} Gespräche in Zimmern")
 
 
 if __name__ == "__main__":

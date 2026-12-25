@@ -57,6 +57,14 @@ public:
 	/** Bewegt den Mund zur Aufnahme. Gibt es noch keine, liest der Mund den Text mit. */
 	void Talk(const std::string& VoiceId, const std::string& Text, float Seconds);
 	void Hush() { TalkUntil = 0.f; }
+	/** Stellt einen Stuhl hinter die Figur. bSitNow: Sie sitzt schon darauf. */
+	void TakeSeat(bool bSitNow);
+	/** Harter Schnitt: steht wieder normal da, Hut auf, Stuhl weg. */
+	void CutScene();
+	/** 0 steht, 1 sitzt. */
+	float Seated() const;
+	/** Wo der Kopf in der Szene ist, auch im Sitzen. */
+	FVector HeadPoint() const;
 	/** Mitte des Hutes, fuer die Kamera. */
 	FVector HatPoint() const;
 	/** Kleidung in dieser Farbe. Stark 0 laesst den Stoff, wie er ist. */
@@ -119,6 +127,7 @@ private:
 	UPROPERTY() TObjectPtr<UPoseableMeshComponent> Body;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Headgear;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Handset;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Chair;
 	UPROPERTY() TObjectPtr<UPointLightComponent> ScreenGlow;
 	calloway::figur::FUmzug Rig;
 	calloway::szene::FSpiel Play;

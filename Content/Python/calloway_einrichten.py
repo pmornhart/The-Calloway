@@ -245,6 +245,34 @@ def modellmaterialien():
     einfach("M_Taxischild", (.9, .6, .2), .4, 0, (4.5, 2.7, .8))
     einfach("M_Schirm", (.02, .03, .06), .15, 0, (.55, 1.0, 1.9))
 
+    # Innenraeume der Story-Szenen: Muster gerechnet, Farbe je Material
+    for name, code, farbe, rau in (("M_Dielen", S.INNEN_DIELEN, (.075, .036, .016), .36), ("M_Taefelholz", S.INNEN_HOLZ, (.095, .042, .018), .38), ("M_Tapete", S.INNEN_TAPETE, (.025, .055, .035), .85), ("M_Wandblau", S.INNEN_TAPETE, (.018, .032, .055), .8),
+                                   ("M_Wandrot", S.INNEN_TAPETE, (.10, .018, .016), .85), ("M_Kachel", S.INNEN_KACHEL, (.42, .40, .34), .2), ("M_Kachelwand", S.INNEN_KACHEL, (.40, .38, .32), .2), ("M_Kachelgruen", S.INNEN_KACHEL, (.02, .085, .055), .18),
+                                   ("M_Marmor", S.INNEN_MARMOR, (.055, .052, .05), .14), ("M_Teppich", S.INNEN_STOFF, (.13, .012, .014), .95), ("M_Samt", S.INNEN_STOFF, (.20, .008, .012), .9), ("M_Gemaelde", S.INNEN_BILD, (1, 1, 1), .5)):
+        m = Mat(name)
+        m.an(P.MP_BASE_COLOR, m.hlsl(code, F3, Pos=m.weltposition(), Nrm=m.node("VertexNormalWS"), Farbe=m.farbe(*farbe, param="Color")))
+        m.an(P.MP_ROUGHNESS, m.zahl(rau))
+        m.fertig()
+    einfach("M_Decke", (.16, .145, .12), .9)
+    einfach("M_Spiegel", (.62, .62, .64), .04, 1.0)
+    einfach("M_Bernstein", (.30, .085, .010), .08, 0, (.10, .030, .003))
+    einfach("M_Flaschengruen", (.010, .06, .022), .08)
+    einfach("M_Buchrot", (.10, .014, .014), .6)
+    einfach("M_Buchgruen", (.014, .045, .028), .6)
+    einfach("M_Buchhell", (.26, .20, .12), .7)
+    einfach("M_Lampenschirm", (1, .62, .26), .7, 0, (2.6, 1.35, .48))
+    einfach("M_Gluehbirne", (1, .74, .40), .4, 0, (11, 7.2, 3.4))
+    einfach("M_Glut", (1, .22, .03), .8, 0, (8, 1.5, .16))
+    einfach("M_Stadtnacht", (.004, .006, .012), .9, 0, (.010, .018, .042))
+    einfach("M_Fensterlicht", (1, .66, .30), .5, 0, (2.4, 1.45, .62))
+    kristall = Mat("M_Glas")
+    setze(kristall.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    setze(kristall.m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+    kristall.an(P.MP_BASE_COLOR, kristall.farbe(.55, .60, .60))
+    kristall.an(P.MP_ROUGHNESS, kristall.zahl(.03))
+    kristall.an(P.MP_OPACITY, kristall.zahl(.12))
+    kristall.fertig()
+
     glas = Mat("M_Scheibe")
     setze(glas.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     setze(glas.m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)

@@ -137,6 +137,15 @@ private:
 	void StartCues(const calloway::FLine& Line);
 	void PlayCues(bool bAll);
 	void StageScene(bool bOn);
+	/** Zimmer der laufenden Szene, sonst nullptr. Es steht hoch ueber der Stadt, damit niemand hineinlaeuft. */
+	const calloway::szene::FRaum* Room = nullptr;
+	bool bInRoom = false;
+	FVector RoomAt = FVector::ZeroVector;
+	FTransform BossBack, PartnerBack;
+	UPROPERTY() TArray<TObjectPtr<AStaticMeshActor>> RoomProps;
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> RoomLights;
+	bool EnterRoom(const calloway::szene::FRaum& In);
+	void LeaveRoom();
 	UPROPERTY() TObjectPtr<ACallowayCity> City;
 	UPROPERTY() TObjectPtr<ACallowayCar> Car;
 	UPROPERTY() TObjectPtr<ACallowayCar> Runner;
