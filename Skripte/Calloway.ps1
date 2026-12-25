@@ -108,6 +108,8 @@ function Starte-Python($engine, $skript, $name) {
     $ErrorActionPreference = 'Continue' # sonst bricht PowerShell 5.1 bei jeder Warnung des Programms ab
     $log = Join-Path $LogOrdner "$name.log"
     $cmd = Join-Path $engine.Pfad 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+    Write-Host 'Unreal legt jetzt Materialien, Modelle und Klänge an. Das kann 5 bis 20 Minuten dauern, hier bewegt sich dabei nichts.'
+    Write-Host 'Dieses Fenster bitte offen lassen, sonst bricht es ab.' -ForegroundColor Yellow
     & $cmd $UProject -run=pythonscript "-script=$skript" -unattended -nosplash -nopause -stdout *> $log
     if ($LASTEXITCODE -ne 0) { Write-Host "$name hat Fehler gemeldet. Protokoll: $log" -ForegroundColor Yellow; return $false }
     return $true
