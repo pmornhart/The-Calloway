@@ -72,6 +72,8 @@ def main():
                 pruefe((w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()) == (1, 2, 24000, 6000), "WAV hat das falsche Format")
         # 2. Zweiter Lauf: nichts wird doppelt gesprochen (das wuerde doppelt kosten)
         rc, text = lauf(hier, "--probe", str(n)); pruefe(rc == 0 and len(gesehen) == n, "fertige Zeilen wurden erneut gesendet")
+        zweite = zeilen[1]; os.rename(wav(zweite), wav(zweite)[:-4] + ".ogg")
+        rc, text = lauf(hier, "--probe", str(n)); pruefe(rc == 0 and len(gesehen) == n, "eine Aufnahme als .ogg wurde erneut gesendet")
         # 3. Aelteres Modell: der reine Text geht raus
         os.remove(wav(erste))
         rc, text = lauf(hier, "--probe", "1", "--modell", "eleven_multilingual_v2"); pruefe(rc == 0, text)

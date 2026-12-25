@@ -17,7 +17,7 @@ Content/MetaHumans/
 Content/Calloway/
 Content/Sounds/
 Content/Stimmen/
-# Gesprochene Stimmen (gross, kommen mit Stimmen.bat)
+# Gesprochene Stimmen als WAV (gross). Im Repo liegen sie als .ogg
 Rohdaten/Stimmen/*.wav
 # Nie ins Repo
 .env

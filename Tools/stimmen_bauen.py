@@ -107,7 +107,8 @@ def main():
     if a.probe:
         zeilen = zeilen[: a.probe]
     os.makedirs(ZIEL, exist_ok=True)
-    offen = [z for z in zeilen if not os.path.exists(os.path.join(ZIEL, z["id"] + ".wav"))]
+    # Aufnahmen aus dem Repo liegen als .ogg da. Beides zaehlt als fertig, sonst wuerde doppelt bezahlt.
+    offen = [z for z in zeilen if not any(os.path.exists(os.path.join(ZIEL, z["id"] + e)) for e in (".wav", ".ogg"))]
     regie = {}
     if a.modell.startswith(("eleven_v3", "eleven_v4")) and os.path.exists(os.path.join(WURZEL, "Story", "regie.json")):
         regie = json.load(open(os.path.join(WURZEL, "Story", "regie.json"), encoding="utf-8"))
