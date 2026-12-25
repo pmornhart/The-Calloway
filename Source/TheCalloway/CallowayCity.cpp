@@ -209,7 +209,7 @@ void ACallowayCity::Storefront(const FVector& Foot, float Side, float Width, int
 	for (const float S : {-1.f, 1.f})
 	{
 		Part(Frame, S * (DoorWide + Half) * .5f, 10, 41, FVector(Half, 40, 50)); Part(Frame, S * (DoorWide + Half) * .5f, 16, 68, FVector(Half, 52, 5));
-		for (int32 I = 0; I < N; ++I) Panel(Windows, Foot + FVector(S * (DoorWide * .5f + (I + .5f) * Bay), Side * 12, (Low + High) * .5f), Side, FVector2D(Bay - 12, High - Low), FBox2D(FVector2D(0, 0), FVector2D(1, 1)), FVector2D(Kind, 2.0), FColor::White);
+		for (int32 I = 0; I < N; ++I) Panel(Windows, Foot + FVector(S * (DoorWide * .5f + (I + .5f) * Bay), Side * 12, (Low + High) * .5f), Side, FVector2D(Bay - 12, High - Low), FBox2D(FVector2D(0, 0), FVector2D(1, 1)), FVector2D(Kind, (I + (S > 0.f ? 1 : 0)) % 2 ? -1.9 : 2.0), FColor::White); // nebeneinander nie zweimal dasselbe Fenster
 		for (int32 I = 0; I <= N; ++I) Part(Frame, S * (DoorWide * .5f + I * Bay), 14, 153, FVector(12, 32, 282));
 	}
 	// Tuer mit Glas, Messinggriff und Oberlicht

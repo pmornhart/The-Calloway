@@ -52,14 +52,15 @@ FENSTER_WAND = "float s=.7+z.f(float2(u,p.z)*.7)*.8-smoothstep(.93,1.0,f.y)*.3; 
 FENSTER_RAU = "return lerp(.62+z.n(float2(u,p.z)*9.0)*.2,.06,w);"
 
 # --- Schaufenster: Blick in einen Raum. Vorn steht die Ware (mit Durchsicht), hinten der Laden, dazwischen echte Tiefe.
+# UvB.y ist die Helligkeit. Negativ: dasselbe Geschaeft, anderer Ausschnitt (nur Regale, Ware gespiegelt), fuer das Fenster daneben.
 AUSLAGE = """
 float3 N=normalize(Nrm); if(dot(N,Cam-Pos)<0.0) N=-N; float3 V=normalize(Pos-Cam), R=normalize(cross(float3(0,0,1),-N)); float vor=max(dot(V,-N),.12); float2 m=float2(dot(V,R),-V.z)/vor;
 float2 g=UvC, o=UvA*g; float2 zelle=float2(fmod(UvB.x+.5,4.0)-.5,floor((UvB.x+.5)/4.0)), rand=float2(.004,.008);
 float tv=.30, th=1.55; float2 grenze=float2(m.x>0.0?(g.x-o.x)/max(m.x,.0001):o.x/max(-m.x,.0001), m.y>0.0?(g.y-o.y)/max(m.y,.0001):o.y/max(-m.y,.0001)); float t=min(th,min(grenze.x,grenze.y));
-float2 a=(o+m*t)/g; float3 hinten=Texture2DSample(Hinten,HintenSampler,(floor(zelle+.5)+clamp(a,rand,1.0-rand))/4.0).rgb; hinten*=t<th-.001?lerp(.12,.62,t/th):1.0;
-float2 b=(o+m*tv)/g; float drin=step(0.0,b.x)*step(b.x,1.0)*step(0.0,b.y)*step(b.y,1.0); float4 ware=Texture2DSample(Vorn,VornSampler,(floor(zelle+.5)+clamp(b,rand,1.0-rand))/4.0); ware.a*=drin;
-float2 e=(o+m*tv*1.6)/g+float2(.012,-.012); float schatten=Texture2DSample(Vorn,VornSampler,(floor(zelle+.5)+clamp(e,rand,1.0-rand))/4.0).a;
-float3 bild=lerp(hinten*(1.0-.45*schatten),ware.rgb,ware.a); float2 k=smoothstep(float2(0.0,0.0),float2(.03,.05),UvA)*smoothstep(float2(0.0,0.0),float2(.03,.05),1.0-UvA); return bild*lerp(.35,1.0,k.x*k.y)*UvB.y;
+float wechsel=step(UvB.y,0.0); float2 a=(o+m*t)/g; a.x=lerp(a.x,abs(a.x-.5)*.74+.004,wechsel); float3 hinten=Texture2DSample(Hinten,HintenSampler,(floor(zelle+.5)+clamp(a,rand,1.0-rand))/4.0).rgb; hinten*=t<th-.001?lerp(.12,.62,t/th):1.0;
+float2 b=(o+m*tv)/g; float drin=step(0.0,b.x)*step(b.x,1.0)*step(0.0,b.y)*step(b.y,1.0); b.x=lerp(b.x,1.0-b.x,wechsel); float4 ware=Texture2DSample(Vorn,VornSampler,(floor(zelle+.5)+clamp(b,rand,1.0-rand))/4.0); ware.a*=drin;
+float2 e=(o+m*tv*1.6)/g+float2(.012,-.012); e.x=lerp(e.x,1.0-e.x,wechsel); float schatten=Texture2DSample(Vorn,VornSampler,(floor(zelle+.5)+clamp(e,rand,1.0-rand))/4.0).a;
+float3 bild=lerp(hinten*(1.0-.45*schatten),ware.rgb,ware.a); float2 k=smoothstep(float2(0.0,0.0),float2(.03,.05),UvA)*smoothstep(float2(0.0,0.0),float2(.03,.05),1.0-UvA); return bild*lerp(.35,1.0,k.x*k.y)*abs(UvB.y);
 """
 
 # --- Leuchtschild: R = Roehre, G = Schein auf dem Blech, B = Blech
