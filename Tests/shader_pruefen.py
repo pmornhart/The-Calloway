@@ -13,9 +13,9 @@ sys.path.insert(0, os.path.join(W, "Content", "Python")); sys.dont_write_bytecod
 import calloway_shader as s  # noqa: E402
 
 TYP = {"Pos": "float3", "Cam": "float3", "Nrm": "float3", "T": "float", "Uv": "float2", "UvA": "float2", "UvB": "float2", "UvC": "float2", "Farbe": "float3", "Stark": "float", "Ton": "float3", "Ring": "float3"}
-FLOAT1 = {"BODEN_RAU", "FENSTER_RAU", "HAUT_RAU", "REGEN", "DAMPF"}
+FLOAT1 = {"DACH_RAU", "BODEN_RAU", "FENSTER_RAU", "HAUT_RAU", "REGEN", "DAMPF"}
 BLATT = {"SCHILD_LICHT", "SCHILD_BLECH", "AUSLAGE"}  # hier ist Bild ein ganzes Bild, sonst eine schon gelesene Farbe
-KEIN = {"ZUFALL", "BELAG", "TROPFEN", "FENSTER", "HAUT_HOEHE", "FLAECHE", "MASER"}  # nur Vorspann fuer andere
+KEIN = {"DACH", "ZUFALL", "BELAG", "TROPFEN", "FENSTER", "HAUT_HOEHE", "FLAECHE", "MASER"}  # nur Vorspann fuer andere
 
 
 def heraus(code):
@@ -35,7 +35,7 @@ def main():
         for name, code in vars(s).items():
             if not name.isupper() or not isinstance(code, str) or name in KEIN:
                 continue
-            for a, b in (("GROESSE", ".11"), ("FARBE", ".018,.019,.023"), ("NASS", ".04"), ("TROCKEN", ".46"), ("BREITE", "2.6"), ("RAHMEN", ".56"), ("ANTEIL", ".34"), ("WAND", ".07,.04,.03"), ("LEER", ".6" if name in FLOAT1 else "float3(0,0,0)")):
+            for a, b in (("GROESSE", ".11"), ("FARBE", ".018,.019,.023"), ("NASS", ".04"), ("STARK", ".16"), ("TROCKEN", ".46"), ("BREITE", "2.6"), ("RAHMEN", ".56"), ("ANTEIL", ".34"), ("WAND", ".07,.04,.03"), ("LEER", ".6" if name in FLOAT1 else "float3(0,0,0)")):
                 code = code.replace(a, b)
             for weg in ("0.0", "1.0") if "WEG" in code else ("0",):
                 typ = "float" if name in FLOAT1 else "float3"

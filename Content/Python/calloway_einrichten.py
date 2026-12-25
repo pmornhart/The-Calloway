@@ -87,6 +87,12 @@ class Mat:
             unreal.log_error(f"Calloway: {self.name}: Bild {name} fehlt")
         return n
 
+    def plus(self, a, b):
+        n = self.node("Add")
+        MEL.connect_material_expressions(a, "", n, "A")
+        MEL.connect_material_expressions(b, "", n, "B")
+        return n
+
     def uv(self, nr):
         return self.node("TextureCoordinate", coordinate_index=nr)
 
@@ -117,7 +123,7 @@ def einfach(name, farbe, rau, metall=0.0, leucht=None, regler=False):
     m.fertig()
 
 
-def boden(name, farbe, trocken, nass, groesse, weg):
+def boden(name, farbe, trocken, nass, groesse, weg, stark):
     m = Mat(name)
     setze(m.m, "tangent_space_normal", False)
     pos, cam, zeit = m.weltposition(), m.kamera(), m.node("Time")
@@ -128,7 +134,7 @@ def boden(name, farbe, trocken, nass, groesse, weg):
     m.an(P.MP_ROUGHNESS, m.hlsl(fuell(S.BODEN_RAU), F1, Pos=pos, Cam=cam))
     ring = m.hlsl(S.BODEN_NORMALE, F3, Pos=pos, Cam=cam, T=zeit)
     m.an(P.MP_NORMAL, m.hlsl(fuell(S.BODEN_RELIEF), F3, Pos=pos, Cam=cam, Nrm=m.node("VertexNormalWS"), Ring=ring))
-    m.an(P.MP_EMISSIVE_COLOR, m.hlsl(S.BODEN_FUNKE, F3, Pos=pos, Cam=cam, T=zeit))
+    m.an(P.MP_EMISSIVE_COLOR, m.plus(m.hlsl(S.BODEN_FUNKE, F3, Pos=pos, Cam=cam, T=zeit), m.hlsl(fuell(S.LATERNEN).replace("STARK", str(stark)), F3, Pos=pos, Cam=cam, Nrm=m.node("VertexNormalWS"))))
     m.an(P.MP_SPECULAR, m.zahl(.5))
     m.fertig()
 
@@ -140,22 +146,27 @@ def fassade(name, wand, breite, rahmen, anteil):
     def code(ende, leer):
         t = S.FENSTER + ende
         return t.replace("BREITE", str(breite)).replace("RAHMEN", str(rahmen)).replace("ANTEIL", str(anteil)).replace("WAND", "%s,%s,%s" % wand).replace("LEER", leer)
-    m.an(P.MP_EMISSIVE_COLOR, m.hlsl(code(S.FENSTER_LICHT, "float3(0,0,0)"), F3, Pos=pos, Nrm=nrm))
+    m.an(P.MP_EMISSIVE_COLOR, m.hlsl(code(S.FENSTER_LICHT, "float3(0,0,0)"), F3, Pos=pos, Nrm=nrm, Cam=m.kamera()))
     m.an(P.MP_BASE_COLOR, m.hlsl(code(S.FENSTER_WAND, "float3(.03,.03,.03)"), F3, Pos=pos, Nrm=nrm))
     m.an(P.MP_ROUGHNESS, m.hlsl(code(S.FENSTER_RAU, ".8"), F1, Pos=pos, Nrm=nrm))
     m.fertig()
 
 
 def materialien():
-    boden("M_NasserAsphalt", (.018, .019, .023), .46, .04, .11, 0)
-    boden("M_Gehweg", (.07, .068, .066), .55, .09, .19, 1)
+    boden("M_NasserAsphalt", (.018, .019, .023), .46, .04, .11, 0, .34)
+    boden("M_Gehweg", (.07, .068, .066), .55, .09, .19, 1, .55)
     fassade("M_FassadeA", (.075, .045, .034), 2.6, .56, .34)
     fassade("M_FassadeB", (.055, .058, .066), 1.9, .72, .42)
     fassade("M_FassadeC", (.10, .092, .08), 3.2, .5, .28)
     einfach("M_Markierung", (.20, .19, .165), .4)
     einfach("M_Rahmen", (.012, .022, .018), .28)
     einfach("M_Messing", (.62, .40, .14), .24, 1.0)
-    einfach("M_Stein", (.06, .056, .052), .7)
+    stein = Mat("M_Stein")
+    lage = dict(Pos=stein.weltposition(), Nrm=stein.node("VertexNormalWS"))
+    stein.an(P.MP_BASE_COLOR, stein.hlsl(S.DACH_FARBE, F3, **lage))
+    stein.an(P.MP_ROUGHNESS, stein.hlsl(S.DACH_RAU, F1, **lage))
+    stein.an(P.MP_EMISSIVE_COLOR, stein.hlsl(S.DACH_LICHT, F3, **lage))
+    stein.fertig()
     einfach("M_Metall", (.05, .05, .055), .32, .9)
     einfach("M_Autolack", (.004, .004, .006), .09, .2)
     einfach("M_DunklesGlas", (.004, .005, .007), .04)

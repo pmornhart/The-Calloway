@@ -293,9 +293,9 @@ TSharedRef<SWidget> SCallowayUi::Phone()
 				+ SVerticalBox::Slot().AutoHeight().Padding(8, 0, 8, 12)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Font(11, true)).ColorAndOpacity(Bone).Text_Lambda([]() { return FText::FromString(FDateTime::Now().ToString(TEXT("%H:%M"))); })]
+					+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Font(16, true)).ColorAndOpacity(Bone).Text_Lambda([]() { return FText::FromString(FDateTime::Now().ToString(TEXT("%H:%M"))); })]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(15).HeightOverride(15)[SNew(SBorder).BorderImage(Round(FLinearColor(.03f, .03f, .04f), 7.5f))[SNew(SBox)]]]
-					+ SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Right)[Label(TEXT("Halden Mobil"), 11, Dim, false, false)]
+					+ SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Right)[Label(TEXT("Halden Mobil"), 14, FLinearColor(.62f, .56f, .5f), false, false)]
 				]
 				// Klingelt es, waehrend das Telefon offen ist, bleiben die Apps sichtbar und der Anruf steht als Leiste darueber
 				+ SVerticalBox::Slot().AutoHeight()

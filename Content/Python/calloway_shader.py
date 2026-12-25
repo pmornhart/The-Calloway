@@ -39,6 +39,19 @@ BODEN_NORMALE = TROPFEN + "return normalize(float3(neig*.30*nah,1.0));"
 BODEN_RELIEF = BELAG + """if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(0.0,0.0); if(nah>0.0){ float e=.007; g=float2(z.belag(p+float2(e,0.0)).x-b.x,z.belag(p+float2(0.0,e)).x-b.x)/e*(b.z>.5&&b.z<1.5?.022:(b.z<.5?.0045:.010)); g=clamp(g,-.9,.9)*nah*nah*(1.0-nass); }
 return normalize(float3(Ring.xy*nass-g,1.0));"""
 BODEN_FUNKE = TROPFEN + "return float3(.55,.65,.8)*funke*nah*.10;"
+# Laternen in der Ferne: Echtes Licht haben nur die 72 naechsten (UpdateLights in CallowayCity.cpp). Weiter weg malt der Boden den Schein
+# selbst, sonst sind die Strassen von oben schwarz. ORT der Laternen in Metern ab der Kreuzung: 23 entlang, 9.25 quer (wie in Build).
+LATERNEN = ZUFALL + """
+float weit=smoothstep(6500.0,11500.0,length(Cam-Pos)); if(weit<=0.0||abs(Nrm.z)<.5) return float3(0.0,0.0,0.0); float2 p=Pos.xy/100.0, d=p-floor(p/FELD+.5)*FELD;
+float2 a=float2(abs(d.x)-23.0,d.y-9.25), b=float2(d.x-9.25,abs(d.y)-23.0); float ga=34.0/(dot(a,a)+34.0), gb=34.0/(dot(b,b)+34.0); float hell=ga*sqrt(ga)+gb*sqrt(gb);
+float w=smoothstep(.36,.58,z.f(p*GROESSE)); float3 V=normalize(Pos-Cam); float2 q=p+V.xy/max(-V.z,.06)*5.3, r=normalize(V.xy+.0001); q-=floor(q/FELD+.5)*FELD; a=float2(abs(q.x)-23.0,q.y-9.25); b=float2(q.x-9.25,abs(q.y)-23.0);
+float2 la=float2(dot(a,r),dot(a,float2(-r.y,r.x))), lb=float2(dot(b,r),dot(b,float2(-r.y,r.x))); la*=la; lb*=lb; float glanz=(exp(-la.x*.012-la.y*.5)+exp(-lb.x*.012-lb.y*.5))*lerp(.12,.9,w);
+return float3(1.0,.60,.28)*weit*(hell*(.55+z.f(p*.8)*.7)*STARK+glanz*STARK*1.5+.004);""".replace("FELD", str(FELD))
+# --- Stein: Simse, Pfosten und Daecher. Auf Daechern liegt Teerpappe mit Naehten, Pfuetzen und hier und da ein Oberlicht.
+DACH = ZUFALL + "float3 p=Pos/100.0; bool dach=Nrm.z>.5&&p.z>7.5&&p.z<300.0; float2 q=p.xy; float2 k=floor(q/float2(13.0,11.0)), l=q-k*float2(13.0,11.0)-float2(6.5,5.5); float los=z.h(int2(k)+int2(int(p.z*3.0),41)); float2 e=abs(l)-float2(1.9,1.2); float licht=dach&&los<.16?step(max(e.x,e.y),0.0):0.0; float rand=dach&&los<.16?step(max(e.x,e.y),.16)-licht:0.0; float nass=dach?smoothstep(.56,.70,z.f(q*.27+p.z))*.9:0.0; "
+DACH_FARBE = DACH + "if(!dach) return float3(.06,.056,.052)*(.75+z.f(float2(p.x+p.y,p.z)*1.7)*.55); float naht=smoothstep(.0,.05,abs(frac(q.x/1.05)-.5)-.44); float ton=.7+z.f(q*.5)*.7+(z.h(int2(int(floor(q.x/1.05+.5)),int(floor(q.y/8.0))))-.5)*.22; return lerp(lerp(float3(.050,.052,.058)*ton,float3(.020,.021,.024),naht*.6)*lerp(1.0,.5,nass),float3(.10,.10,.10),rand);"
+DACH_RAU = DACH + "return !dach?.7:(licht>.5?.12:lerp(.62,.06,nass));"
+DACH_LICHT = DACH + "if(licht<.5) return float3(0.0,0.0,0.0); float2 s=abs(frac(l/float2(.95,1.2))-.5); float steg=step(max(s.x,s.y),.46); return lerp(float3(1.0,.62,.30),float3(.55,.75,1.0),step(.13,los))*steg*(.35+z.n(q*1.3)*.5);"
 
 # --- Fassaden
 FENSTER = ZUFALL + """
@@ -47,7 +60,7 @@ float u=a.x>a.y?p.y:p.x, tiefe=a.x>a.y?p.x:p.y; float2 g=float2(u/BREITE,p.z/3.5
 float2 r=float2(.5-RAHMEN*.5,.5-.34); float w=smoothstep(r.x,r.x+.02,f.x)*smoothstep(r.x,r.x+.02,1.0-f.x)*smoothstep(r.y,r.y+.02,f.y)*smoothstep(r.y,r.y+.02,1.0-f.y);
 w*=step(.03,abs(f.x-.5)); float q=z.h(ci+int2(int(floor(tiefe/9.0))*17,0)), e=step(1.0-ANTEIL,q), k=z.h(ci+int2(531,977));
 """
-FENSTER_LICHT = "float vorhang=lerp(.30,1.0,smoothstep(.2,.8,f.y))*lerp(.55,1.2,z.n(float2(u,p.z)*3.0)); float3 warm=lerp(float3(1.0,.46,.15),float3(1.0,.68,.36),k); float3 fa=k>.93?float3(.42,.62,1.0):warm; return fa*w*e*vorhang*lerp(.35,2.6,k*k);"
+FENSTER_LICHT = "float vorhang=lerp(.30,1.0,smoothstep(.2,.8,f.y))*lerp(.55,1.2,z.n(float2(u,p.z)*3.0)); float3 warm=lerp(float3(1.0,.46,.15),float3(1.0,.68,.36),k); float3 fa=k>.93?float3(.42,.62,1.0):warm; float weit=smoothstep(6500.0,11500.0,length(Cam-Pos)); float3 wand=float3(WAND)*(.6+z.f(float2(u,p.z)*.7)*.8)*weit; return fa*w*e*vorhang*lerp(.35,2.6,k*k)+wand*(1.0-w)*(float3(1.0,.60,.28)*exp(-p.z/7.0)*1.6+float3(.10,.14,.26)*.35);"
 FENSTER_WAND = "float s=.7+z.f(float2(u,p.z)*.7)*.8-smoothstep(.93,1.0,f.y)*.3; float lauf=z.f(float2(u*2.3,p.z*.16)); return lerp(float3(WAND)*s*lerp(.55,1.15,lauf), float3(.006,.008,.012), w);"
 FENSTER_RAU = "return lerp(.62+z.n(float2(u,p.z)*9.0)*.2,.06,w);"
 
