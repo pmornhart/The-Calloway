@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Core/CallowayCore.h"
+#include "Core/CallowaySzene.h"
 #include "CallowayMode.generated.h"
 
 class ACallowayCar;
@@ -106,6 +107,8 @@ public:
 	FString Subtitle() const;
 	FString Toast() const { return ToastText; }
 	float Fade() const { return FadeAlpha; }
+	/** 0 bis 1: schwarze Balken wie im Kino, nur in Szenen. Dann verschwindet auch die Anzeige. */
+	float Bars() const { return FilmBars; }
 	float TargetMeters() const;
 	int32 BossCell() const;
 	void Blip(const TCHAR* Name) const;
@@ -123,6 +126,17 @@ private:
 	UPROPERTY() TObjectPtr<UPointLightComponent> KeyLight;
 	UPROPERTY() TObjectPtr<UPointLightComponent> RimLight;
 	void FilmLight(bool bOn);
+	/** Unschaerfe vor und hinter dem Gesicht. Blende 0: alles scharf. */
+	void Focus(const FVector& Eye, const FVector& On, float Blende);
+	/** Regieworte des laufenden Satzes, die noch kommen. */
+	std::vector<calloway::szene::FWort> Cues;
+	float FilmBars = 0.f;
+	int32 Cut = 0;
+	/** Wer den laufenden Satz spricht, sofern er hier steht. */
+	ACallowayFighter* SpeakerHere() const;
+	void StartCues(const calloway::FLine& Line);
+	void PlayCues(bool bAll);
+	void StageScene(bool bOn);
 	UPROPERTY() TObjectPtr<ACallowayCity> City;
 	UPROPERTY() TObjectPtr<ACallowayCar> Car;
 	UPROPERTY() TObjectPtr<ACallowayCar> Runner;

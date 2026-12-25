@@ -214,7 +214,8 @@ def materialien():
     schild.fertig()
 
 
-FACH = {"Haut": "Haut", "Scheitel": "Haut", "Augen": "Augen", "Haarkarte": "Haarkarte", "Haarkarte2": "Haarkarte2", "Haar": "Haar", "Straehnen": "Haar", "Stoff": "Stoff", "Schuhe": "Schuhe"}
+FACH = {"Haut": "Haut", "Scheitel": "Haut", "Augen": "Augen", "Haarkarte": "Haarkarte", "Haarkarte2": "Haarkarte2", "Haar": "Haar", "Straehnen": "Haar", "Stoff": "Stoff", "Schuhe": "Schuhe",
+        "Zaehne": "Zaehne", "Zunge": "Zunge"}
 
 
 def modellmaterialien():
@@ -263,7 +264,7 @@ def modellmaterialien():
     dampf.fertig()
 
     # Figuren: ein Material je Fach, das Bild kommt je Figur dazu
-    for fach, rau in (("Haut", .52), ("Stoff", .80), ("Schuhe", .46), ("Augen", .10), ("Haar", .48), ("Haarkarte", .7), ("Haarkarte2", .7)):
+    for fach, rau in (("Haut", .52), ("Stoff", .80), ("Schuhe", .46), ("Augen", .10), ("Zaehne", .22), ("Zunge", .30), ("Haar", .48), ("Haarkarte", .7), ("Haarkarte2", .7)):
         m = Mat("M_Fig_" + fach)
         if fach.startswith(("Haar", "Augen")):
             setze(m.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -282,7 +283,7 @@ def modellmaterialien():
         if fach.startswith(("Haar", "Augen")):
             m.an(P.MP_OPACITY_MASK, bild, "A")
         m.an(P.MP_ROUGHNESS, m.zahl(rau))
-        m.an(P.MP_SPECULAR, m.zahl(.5 if fach == "Augen" else .3))
+        m.an(P.MP_SPECULAR, m.zahl(.5 if fach in ("Augen", "Zaehne", "Zunge") else .3))
         m.fertig()
 
 

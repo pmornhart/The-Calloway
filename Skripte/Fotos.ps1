@@ -1,4 +1,4 @@
-﻿# Fotos.ps1 - baut das Spiel neu, legt Materialien und Bilder an, startet es im Fenster und fotografiert sechzehn feste Szenen nach Saved\Fotos. Der Spielstand bleibt unberührt.
+﻿# Fotos.ps1 - baut das Spiel neu, legt Materialien und Bilder an, startet es im Fenster und fotografiert neunzehn feste Szenen nach Saved\Fotos. Der Spielstand bleibt unberührt.
 . (Join-Path $PSScriptRoot 'Calloway.ps1')
 Titel 'Fotos aus dem Spiel'
 $engine = Brauche-Engine
@@ -16,8 +16,8 @@ $log = Join-Path $LogOrdner 'Fotos.log'
 $p = Start-Process -FilePath (Join-Path $engine.Pfad 'Engine\Binaries\Win64\UnrealEditor.exe') -ArgumentList ('"' + $UProject + '"'), '-game', '-windowed', '-ResX=1920', '-ResY=1080', '-nosplash', '-nosound', '-CallowayFotos', ('-abslog="' + $log + '"') -PassThru
 if (-not $p.WaitForExit(45 * 60 * 1000)) { $p.Kill(); Fehler "Das Spiel hat nach 45 Minuten nicht von selbst aufgehört. Protokoll: $log" }
 $bilder = @(Get-ChildItem -LiteralPath $ordner -Filter '*.png' -ErrorAction SilentlyContinue)
-if ($bilder.Count -lt 16) { Fehler "Nur $($bilder.Count) von 16 Bildern sind da. Protokoll: $log" }
-Write-Host "Fertig: 16 Bilder in $ordner" -ForegroundColor Green
+if ($bilder.Count -lt 19) { Fehler "Nur $($bilder.Count) von 19 Bildern sind da. Protokoll: $log" }
+Write-Host "Fertig: 19 Bilder in $ordner" -ForegroundColor Green
 # Alles in eine kleine Datei packen, die man in den Chat mit Claude ziehen kann: Bilder als JPG, Bericht und nur die Fehlerzeilen der Protokolle
 $packen = Join-Path $env:TEMP ('Calloway-Fotos-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $packen | Out-Null

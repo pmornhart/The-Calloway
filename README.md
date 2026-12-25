@@ -29,6 +29,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut, sieben Wagen im Stil der Dreißiger mit Fahrer und drehenden Rädern. Passanten grüßen, reden und telefonieren.
 - **Faust und fremde Wagen:** Zuschlagen mit V, mit F in haltende oder geparkte Wagen steigen. Die Polizei merkt sich das.
 - **Hauptgeschichte:** 29 Missionen in 8 Kapiteln, drei Enden, 1665 Zeilen Dialog von 94 Figuren.
+- **Story-Szenen im Spiel:** Die Figuren sprechen mit Mundbewegung und Mimik, Lucian nimmt den Hut ab oder zieht die Waffe dahinter hervor. Mit Filmkamera, Tiefenunschärfe und Kinobalken, alles live im Spiel.
 - **Freies Spiel:** 20 Läden (Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen), 6 gleich starke Waffen, 8 Wagen, 12 Verstecke, Polizei mit drei Fahndungsstufen und überraschende Anrufe unterwegs. Während der Geschichte und danach.
 - **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen, Einkommen läuft weiter, während du spielst.
 - **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
@@ -40,6 +41,8 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 41,9 Stunden (Geschichte mit Pflicht-Bezirken: 7,3).
 
 ![Das Telefon mit Chats, Hafenblick, Radio und Immobilien (nachgebaute Vorschau, keine Spielaufnahme)](Doku/Bilder/handy.jpg)
+
+![Die App-Icons des Telefons (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/icons.jpg)
 
 ![Stadtplan von Port Halden](Doku/Bilder/stadtplan.png)
 
@@ -53,7 +56,7 @@ Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.
 |---|---|
 | `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Modelle, Materialien und Sounds an |
 | `Starten.bat` | startet das Spiel |
-| `Fotos.bat` | baut neu, fotografiert sechzehn Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
+| `Fotos.bat` | baut neu, fotografiert neunzehn Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
 | `Launcher.bat` | holt und öffnet den Launcher |
 | `Menschen.bat` | (freiwillig) legt die 12 Hauptfiguren als MetaHumans an, mit fertigen Gesichtern von Epic (Unreal 5.8+, Epic-Anmeldung) |
 | `Stimmen.bat` | lässt alle Zeilen von ElevenLabs sprechen |
@@ -91,14 +94,14 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 
 ```
 Story/            Geschichte, Welt, Aufträge als Textdateien
-Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py, autos_bauen.py, menschen_bauen.py, requisiten_bauen.py (Blender)
+Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py, autos_bauen.py, menschen_bauen.py, requisiten_bauen.py, icons_bauen.py (Blender), szenen_bauen.py, lippen_bauen.py
 Source/.../Core   Spielkern ohne Unreal (Story, Wirtschaft, Kampfwerte, Speichern)
 Source/...        Unreal-Teil (Stadt, Figuren, Wagen, Telefon, Anzeige)
 Launcher/         Startprogramm (Go, Wails); cmd/setup ist das Setup, cmd/browser zeigt die Oberfläche ohne Windows
 Tests/            pruefen.sh (Spielkern), ue_pruefen.sh (Unreal-Code gegen Attrappe)
 ```
 
-Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, der Stand vom 25.12.2026 mittags ist in Unreal 5.8.4 gebaut und gelaufen. Die neuen Modelle, Fäuste und fremden Wagen sind in Unreal noch nicht gebaut. Die Spielzeit ist simuliert, nicht gemessen.
+Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, der Stand vom 25.12.2026 mittags ist in Unreal 5.8.4 gebaut und gelaufen. Die Modelle, Fäuste und fremden Wagen liefen dort am Abend des 25.12.2026 im Fotolauf. Story-Szenen, App-Icons und die neue Telefonhaltung sind in Unreal noch nicht gebaut. Die Spielzeit ist simuliert, nicht gemessen.
 
 ---
 

@@ -6,6 +6,7 @@
 
 namespace calloway::griff
 {
+inline double Zwischen(double A, double B, double T) { return A + (B - A) * T; }
 struct V { double X = 0, Y = 0, Z = 0; };
 inline V operator+(V A, V B) { return {A.X + B.X, A.Y + B.Y, A.Z + B.Z}; }
 inline V operator-(V A, V B) { return {A.X - B.X, A.Y - B.Y, A.Z - B.Z}; }
@@ -74,13 +75,13 @@ template <class TSkelett> Telefon Greife(TSkelett& S, double Menge, double Ohr)
 	const V Mitte = Misch(VorMitte, OhrMitte, Ohr) + Rechts * (7 * std::sin(Pi * Ohr));
 
 	// Hand dahinter: Knoechel knapp unter der Mitte, Handballen an der Daumenkante
-	const V F = Eins(E * (.68 - .35 * Ohr) + U * (.73 + .25 * Ohr) + N * (.05 + .10 * Ohr)), T = Quer(U * .7 - E * .7, F);
-	const V Knoechel = Mitte - E * (2.7 - .7 * Ohr) - U * (3.8 + 1.2 * Ohr) - N * (3.3 - .3 * Ohr); const V Gelenk = Knoechel - F * Lang(S.Ort(Mittel1) - S.Ort(Hand));
+	const V F = Eins(E * Zwischen(.53, .40, Ohr) + U * Zwischen(.85, .93, Ohr) + N * Zwischen(.05, .12, Ohr)), T = Quer(U * .7 - E * .7, F);
+	const V Knoechel = Mitte - E * Zwischen(1.0, 1.2, Ohr) - U * Zwischen(4.7, 5, Ohr) - N * Zwischen(3.6, 4.2, Ohr); const V Gelenk = Knoechel - F * Lang(S.Ort(Mittel1) - S.Ort(Hand));
 
 	// Arm: zwei Knochen, Ellbogen unten und etwas aussen
 	const V Schulter = S.Ort(Oberarm), Ell0 = S.Ort(Unterarm), Hand0 = S.Ort(Hand); const double A = Lang(Ell0 - Schulter), B = Lang(Hand0 - Ell0);
 	const V Ziel = Misch(Hand0, Gelenk, Menge); const V D = Eins(Ziel - Schulter); const double L = std::clamp(Lang(Ziel - Schulter), std::abs(A - B) + 1., (A + B) * .998);
-	const V Weg = Eins(Hand0 - Schulter), Pol0 = Ell0 - Schulter - Weg * Punkt(Ell0 - Schulter, Weg), Pol1 = Rechts * (.75 - .40 * Ohr) - Vorn * (.35 - .60 * Ohr) - Oben * (1 + Ohr);
+	const V Weg = Eins(Hand0 - Schulter), Pol0 = Ell0 - Schulter - Weg * Punkt(Ell0 - Schulter, Weg), Pol1 = Rechts * Zwischen(.6, .35, Ohr) - Vorn * Zwischen(.35, -.25, Ohr) - Oben * Zwischen(1, 2, Ohr);
 	const V Pol = Quer(Misch(Lang(Pol0) > .5 ? Eins(Pol0) : Eins(Pol1), Eins(Pol1), Menge), D); const double C = std::clamp((A * A + L * L - B * B) / (2 * A * L), -1., 1.);
 	const V Ell = Schulter + D * (A * C) + Pol * (A * std::sqrt(1 - C * C));
 	S.Drehe(Oberarm, Von(S.Ort(Unterarm) - Schulter, Ell - Schulter)); S.Drehe(Unterarm, Von(S.Ort(Hand) - S.Ort(Unterarm), Ziel - Ell));
@@ -99,7 +100,7 @@ template <class TSkelett> Telefon Greife(TSkelett& S, double Menge, double Ohr)
 	// Finger geschlossen am Ruecken. Jedes Glied beugt sich nur, bis es das Geraet beruehrt: nichts steckt darin, und die Spitzen fassen von selbst um die Kante.
 	for (int I = 0; I < 4; ++I)
 	{
-		static const double Dick[4] = {.90, .94, .88, .78}, Weit[3] = {30, 62, 66};
+		static const double Dick[4] = {.90, .94, .88, .78}, Weit[3] = {30, 90, 95};
 		const auto B1 = static_cast<EKnochen>(Zeige1 + I * 3), B2 = static_cast<EKnochen>(B1 + 1), B3 = static_cast<EKnochen>(B1 + 2);
 		const V Flach = Quer(Misch(Quer(S.Ort(B2) - S.Ort(B1), N1), F1, .9), N1); const auto Krumm = [&](double W) { return Flach * std::cos(W * Grad) + N1 * std::sin(W * Grad); };
 		const double Glied[3] = {Lang(S.Ort(B2) - S.Ort(B1)), Lang(S.Ort(B3) - S.Ort(B2)), Lang(S.Ort(B3) - S.Ort(B2)) * .85}; double Winkel = -26; V Von1 = S.Ort(B1);
@@ -110,6 +111,8 @@ template <class TSkelett> Telefon Greife(TSkelett& S, double Menge, double Ohr)
 			double Rest = 0; for (int M = J; M < 3; ++M) Rest += Glied[M];
 			const double Ende = (J ? Winkel : 0.) + Weit[J]; double W = Winkel;
 			while (W + 2 <= Ende && Frei(Tel, Von1, Von1 + Krumm(W + 2) * Rest, Dick[I], J ? 0. : .2)) W += 2;
+			// Kein Brett: Die vorderen Gelenke bleiben etwas offen, dafuer kruemmt sich der Finger zur Spitze hin
+			if (J < 2) W -= (J ? 7 : 20) * (1. + .12 * (I - 1));
 			Beuge[J] = Winkel = W; Von1 = Von1 + Krumm(W) * Glied[J];
 		}
 		S.Drehe(B1, Von(S.Ort(B2) - S.Ort(B1), Krumm(Beuge[0]), Menge)); const V Letzt = S.Ort(B3) - S.Ort(B2);
@@ -117,7 +120,7 @@ template <class TSkelett> Telefon Greife(TSkelett& S, double Menge, double Ohr)
 	}
 	// Daumen: aussen um die Kante herum und mit der Spitze auf den Bildschirm, am Ohr an der Kante entlang
 	const auto Am = [&](double Quer1, double Hoch, double Vor) { return Tel.Mitte + EM * Quer1 + Tel.Oben * Hoch + Tel.Schirm * Vor; };
-	const V Z1 = Misch(Am(-6.3, -3.4, 1.0), Am(-5.4, -2.6, .3), Ohr), Z2 = Misch(Am(-3.7, -1.0, 2.0), Am(-4.9, .6, .3), Ohr), Tipp = Misch(Am(-.9, 1.2, 1.5), Am(-4.6, 3.2, .3), Ohr);
+	const V Z1 = Misch(Am(-5.8, -4.6, 2.4), Am(-5.3, -2.6, .5), Ohr), Z2 = Misch(Am(-4.7, -2.4, 2.9), Am(-4.6, .6, .7), Ohr), Tipp = Misch(Am(-1.2, .4, 1.2), Am(-4.1, 3.2, .6), Ohr);
 	S.Drehe(Daumen1, Von(S.Ort(Daumen2) - S.Ort(Daumen1), Z1 - S.Ort(Daumen1), Menge)); S.Drehe(Daumen2, Von(S.Ort(Daumen3) - S.Ort(Daumen2), Z2 - S.Ort(Daumen2), Menge));
 	S.Drehe(Daumen3, Von(S.Spitze(Daumen2, Daumen3), Tipp - S.Ort(Daumen3), Menge));
 	return Tel;

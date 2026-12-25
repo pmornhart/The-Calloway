@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 python3 Tools/story_bauen.py --check
 python3 Tools/regie_pruefen.py
 python3 Tests/stimmen_test.py
+python3 Tools/szenen_bauen.py --check
+python3 Tools/lippen_bauen.py pruefe
 F=(-std=c++20 -O1 -Wall -Wextra -Wshadow -Wconversion -Werror -ISource/TheCalloway/Core); [[ "${1:-}" == --streng ]] && F+=(-g "-fsanitize=address,undefined" -fno-sanitize-recover=all)
 g++ "${F[@]}" -c Source/TheCalloway/Core/CallowayCore.cpp -o "$T/kern.o" & A=$!
 g++ "${F[@]}" -c Source/TheCalloway/Core/CallowayStadt.cpp -o "$T/stadt.o" & B=$!

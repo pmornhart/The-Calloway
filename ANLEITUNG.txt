@@ -29,7 +29,7 @@ Bilder aus dem Spiel
 --------------------
     Fotos.bat          doppelklicken
 
-Das baut neu, öffnet das Spiel im Fenster, fotografiert sechzehn Szenen und schließt sich von selbst. Bitte so lange
+Das baut neu, öffnet das Spiel im Fenster, fotografiert neunzehn Szenen und schließt sich von selbst. Bitte so lange
 nicht ins Fenster klicken. Die Bilder liegen danach in Saved\Fotos, der Spielstand bleibt unberührt.
 Dort liegt auch Fotos-fuer-Claude.zip: alle Bilder und das Protokoll in einer kleinen Datei zum Verschicken.
 
@@ -71,6 +71,7 @@ Gehört dir der Bezirk, sind dort alle Waren 20 % billiger. Die Pistole hat imme
 Fremde Wagen       An einen haltenden, langsamen oder geparkten Wagen gehen und F drücken. Mit C kommt dein eigener zurück
 Zuschlagen         V drücken. Gegner gehen nach vier Schlägen zu Boden, Passanten stehen wieder auf und rennen weg
 Telefon            Klingelt es, schaut Lucian aufs Telefon. Im Gespräch hält er es ans Ohr
+Story-Szenen       Laufen von selbst im Spiel, mit Kinobalken und ohne Anzeige. Danach geht es sofort weiter
 
 Fremde Wagen fahren genau wie deiner. Streifenwagen kannst du nicht nehmen. Beides fällt der Polizei auf.
 

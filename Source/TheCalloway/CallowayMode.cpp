@@ -150,7 +150,8 @@ void ACallowayMode::BeginTalk(bool bOnPhone)
 	if (RingPlayer) { RingPlayer->Stop(); RingPlayer = nullptr; }
 	Boss->GetCharacterMovement()->StopMovementImmediately(); if (bDriving) Car->Drive(0, 0, true);
 	SetUi(ECallowayUi::Talk);
-	if (Lines.empty()) EndTalk(); else BeginLine();
+	if (Lines.empty()) { EndTalk(); return; }
+	StageScene(true); BeginLine();
 }
 void ACallowayMode::BeginLine()
 {
@@ -158,7 +159,54 @@ void ACallowayMode::BeginLine()
 	LineTime = 0.f; LineLength = 1.4f + .055f * UStr(L.Text).Len();
 	if (VoicePlayer) VoicePlayer->Stop();
 	if (USoundBase* V = UCallowayInstance::Voice(L.Voice)) { VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, 1.f); LineLength = V->GetDuration() + .35f; }
+	StartCues(L); if (ACallowayFighter* Who = SpeakerHere()) Who->Talk(L.Voice, L.Text, LineLength);
 	Frame();
+}
+ACallowayFighter* ACallowayMode::SpeakerHere() const
+{
+	if (Lines.empty()) return nullptr;
+	const FString Name = UStr(Lines[static_cast<size_t>(LineIndex)].Who); if (Name == TEXT("Lucian")) return bDriving ? nullptr : Boss.Get();
+	if (bCall) return nullptr;
+	if (Partner && Partner->DisplayName == Name) return Partner;
+	if (Keeper && Keeper->DisplayName == Name) return Keeper;
+	for (ACallowayFighter* G : Guards) if (G && G->DisplayName == Name && !G->IsRiding()) return G;
+	return nullptr;
+}
+/** Stellt beide auf Armlaenge gegenueber und schaltet das Schauspiel ein. Danach setzt Lucian den Hut von selbst wieder auf. */
+void ACallowayMode::StageScene(bool bOn)
+{
+	if (bOn && !bDriving) Boss->Stage(true);
+	if (!bOn) Boss->Stage(false);
+	if (Partner && !bCall && !bLoose)
+	{
+		Partner->Stage(bOn); if (!bOn) return;
+		const FVector P = Partner->GetActorLocation(); FVector Way = (Boss->GetActorLocation() - P).GetSafeNormal2D(); if (Way.IsNearlyZero()) Way = Partner->GetActorForwardVector();
+		FVector At = P + Way * 168.f; At.Z = Boss->GetActorLocation().Z; Boss->SetActorLocation(At); Boss->SetActorRotation((-Way).Rotation()); Partner->SetActorRotation(Way.Rotation());
+	}
+	else if (Partner && !bOn) Partner->Stage(false);
+}
+void ACallowayMode::StartCues(const calloway::FLine& Line)
+{
+	namespace Sz = calloway::szene; const Sz::FRegie* R = Sz::Regie(Line.Voice); const bool bLucian = Line.Who == "Lucian"; Cues.clear();
+	if (R) Cues = Sz::Worte(R->Worte); else if (!bCall) for (const std::string& W : Sz::VonSelbst(Line.Text)) Cues.push_back({bLucian, W, 0.});
+	// Wer zuhoert, nimmt die Haende herunter, wenn die Regie nichts anderes sagt
+	if (R) { for (const bool bWho : {true, false}) { bool bSaid = false; for (const Sz::FWort& W : Cues) bSaid = bSaid || W.bLucian == bWho; if (!bSaid && bWho != bLucian) Cues.push_back({bWho, "arme_runter", 0.}); } }
+	// Ein Griff zum Hut braucht seine Zeit, auch wenn der Satz kurz ist
+	for (const Sz::FWort& W : Cues) if (W.Was.rfind("hut", 0) == 0 || W.Was.rfind("waffe", 0) == 0) LineLength = FMath::Max(LineLength, static_cast<float>(W.Wann) + (W.Was == "hut_waffe" ? 2.6f : 2.f));
+	Cut = R && R->Kamera > 0 ? R->Kamera : LineIndex == 0 && Chosen < 0 ? Sz::Totale : LineIndex % 4 == 1 ? Sz::Schulter1 : LineIndex % 4 == 3 ? Sz::Gross : Sz::Nah;
+	PlayCues(false);
+}
+void ACallowayMode::PlayCues(bool bAll)
+{
+	std::vector<calloway::szene::FWort> Later;
+	for (const calloway::szene::FWort& W : Cues) { if (!bAll && W.Wann > LineTime) { Later.push_back(W); continue; } ACallowayFighter* Who = W.bLucian ? Boss.Get() : bCall ? nullptr : Partner.Get(); if (Who) Who->Act(W.Was); }
+	Cues.swap(Later);
+}
+void ACallowayMode::Focus(const FVector& Eye, const FVector& On, float Blende)
+{
+	FPostProcessSettings& P = Film->GetCameraComponent()->PostProcessSettings; const bool bSoft = Blende > 0.f;
+	P.bOverride_DepthOfFieldFstop = P.bOverride_DepthOfFieldFocalDistance = P.bOverride_VignetteIntensity = bSoft; if (!bSoft) return;
+	P.DepthOfFieldFstop = Blende; P.DepthOfFieldFocalDistance = static_cast<float>(FVector::Dist(Eye, On)); P.VignetteIntensity = .55f;
 }
 void ACallowayMode::FilmLight(bool bOn) { for (UPointLightComponent* L : {KeyLight.Get(), RimLight.Get()}) if (L) L->SetVisibility(bOn); }
 void ACallowayMode::FrameMenu()
@@ -171,7 +219,7 @@ void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, c
 	APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC || !Film) return;
 	FCollisionQueryParams Q; Q.AddIgnoredActor(About); if (Car) Q.AddIgnoredActor(Car); FHitResult Hit; FVector At = Eye;
 	if (!bFree && GetWorld()->LineTraceSingleByObjectType(Hit, Target, Eye, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) At = Hit.ImpactPoint + (Target - Eye).GetSafeNormal() * 25.f;
-	Film->SetActorLocationAndRotation(At, (Target - At).Rotation()); Film->GetCameraComponent()->SetFieldOfView(Fov); PC->SetViewTarget(Film);
+	Focus(At, Target, 0.f); Film->SetActorLocationAndRotation(At, (Target - At).Rotation()); Film->GetCameraComponent()->SetFieldOfView(Fov); PC->SetViewTarget(Film);
 	const ACallowayFighter* Who = Cast<const ACallowayFighter>(About); FilmLight(Who && !bFree); if (!Who || !KeyLight || !RimLight) return;
 	const FVector On = Who->GetActorLocation() + FVector(0, 0, 60), To = (At - On).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To);
 	KeyLight->SetWorldLocation(On + To * 150.f + Across * 120.f + FVector(0, 0, 60)); RimLight->SetWorldLocation(On - To * 135.f - Across * 95.f + FVector(0, 0, 70));
@@ -182,16 +230,31 @@ void ACallowayMode::Frame()
 	if (bCall) { FrameCall(); return; }
 	if (bLoose || !Partner) return;
 	// Schuss und Gegenschuss wie im Film: Die Kamera zeigt immer, wer gerade spricht, und faehrt dabei langsam heran.
-	const bool bLucian = bChoosing || Lines[static_cast<size_t>(LineIndex)].Who == "Lucian";
+	namespace Sz = calloway::szene; const bool bLucian = bChoosing || SpeakerHere() != Partner; // auch wenn jemand spricht, der gerade nicht im Bild steht
 	const FVector A = Boss->GetActorLocation(), B = Partner->GetActorLocation(); const FVector Way = (B - A).GetSafeNormal2D();
 	Boss->SetActorRotation(Way.Rotation()); Partner->SetActorRotation((-Way).Rotation());
 	const float T = FMath::Clamp(LineTime / FMath::Max(1.f, LineLength), 0.f, 1.f);
 	const FVector Across = FVector::CrossProduct(FVector::UpVector, Way), Mid = (A + B) * .5f + FVector(0, 0, 45);
-	if (LineIndex == 0 && Chosen < 0 && !bChoosing) { Shot(Mid + Across * (430.f - 50.f * T) + Way * (70.f - 60.f * T) + FVector(0, 0, 40.f - 25.f * T), Mid, 46.f, Boss); return; }   // Totale: beide und die Stadt
-	const FVector On = (bLucian ? A : B) + FVector(0, 0, 66), Dir = bLucian ? Way : -Way, Side = FVector::CrossProduct(FVector::UpVector, Dir) * (bLucian ? 1.f : -1.f);
-	const bool bClose = LineIndex % 3 != 1;   // jede dritte Einstellung ueber die Schulter
-	const FVector Eye = bClose ? On + Dir * (172.f - 16.f * T) - Side * 62.f + FVector(0, 0, 6) : On + Dir * (285.f - 14.f * T) - Side * 78.f + FVector(0, 0, 14);
-	Shot(Eye, On + Side * (bClose ? 14.f : -8.f), bClose ? 38.f : 34.f, bLucian ? Boss : Partner);
+	// Dir: wohin die gezeigte Figur schaut. Side: immer dieselbe Seite der Achse, sonst springen die Blicke. Kopf rund 76 ueber der Mitte.
+	const FVector Me = bLucian ? A : B, Dir = bLucian ? Way : -Way, Side = Across, Head = Me + FVector(0, 0, 74); const ACallowayFighter* Who = bLucian ? Boss : Partner; const float Ease = T * T * (3.f - 2.f * T);
+	FVector Eye, On; float Fov = 34.f, Blende = 2.4f;
+	switch (bChoosing ? static_cast<int32>(Sz::Nah) : Cut)
+	{
+	case Sz::Totale: On = Mid + FVector(0, 0, 8); Eye = Mid + Across * (400.f - 70.f * Ease) + Way * (90.f - 60.f * Ease) + FVector(0, 0, 30.f - 25.f * Ease); Fov = 44.f; Blende = 5.6f; break;
+	case Sz::Paar1: On = Mid + FVector(0, 0, 18); Eye = Mid + Across * (270.f - 25.f * Ease) + Way * (12.f - 24.f * Ease) + FVector(0, 0, 22); Fov = 42.f; Blende = 4.f; break;
+	case Sz::Schulter1: On = Head - FVector(0, 0, 8); Eye = Head + Dir * (268.f - 14.f * Ease) + Side * 62.f + FVector(0, 0, 9); Fov = 28.f; Blende = 2.f; break;
+	case Sz::Gross: On = Head + FVector(0, 0, 1); Eye = Head + Dir * (118.f - 14.f * Ease) + Side * 34.f + FVector(0, 0, 1); Fov = 25.f; Blende = 1.8f; break;
+	case Sz::Tief: On = Head - FVector(0, 0, 22.f - 8.f * Ease); Eye = Me + Dir * (152.f - 14.f * Ease) + Side * 58.f + FVector(0, 0, -42.f + 8.f * Ease); Fov = 44.f; Blende = 2.8f; break;
+	case Sz::Haende:
+	{	// Erst die Haende mit Hut und Waffe, dann hinauf zum Gesicht
+		const float Up = FMath::Clamp((T - .45f) / .4f, 0.f, 1.f), Rise = Up * Up * (3.f - 2.f * Up); const FVector HeadB = A + FVector(0, 0, 72);
+		On = FMath::Lerp(A + Way * 22.f + FVector(0, 0, 22), HeadB, Rise); Eye = A + Way * 140.f + Side * (72.f - 12.f * T) + FVector(0, 0, 26.f + 34.f * Rise); Fov = 36.f; Blende = 2.f; Who = Boss; break;
+	}
+	default: On = Head - FVector(0, 0, 9); Eye = Head + Dir * (158.f - 16.f * Ease) + Side * 52.f + FVector(0, 0, 2); Fov = 33.f; Blende = 2.2f; break;
+	}
+	// Die Kamera atmet ein wenig, wie von Hand gefuehrt
+	const float Now = GetWorld()->GetTimeSeconds(); Eye += FVector(FMath::Sin(Now * .71f) + .4f * FMath::Sin(Now * 1.9f), FMath::Sin(Now * .53f + 2.f), .7f * FMath::Sin(Now * .97f + 1.f) + .3f * FMath::Sin(Now * 2.3f)) * (Fov < 30.f ? .45f : .9f);
+	Shot(Eye, On, Fov, Who); Focus(Film->GetActorLocation(), !bChoosing && (Cut == Sz::Totale || Cut == Sz::Paar1) ? Mid : On, Blende);
 }
 /** Telefonat: Die Kamera kreist langsam um Lucian. Weit, halbnah, nah, je nach Zeile. */
 void ACallowayMode::FrameCall()
@@ -212,6 +275,7 @@ void ACallowayMode::FrameCall()
 void ACallowayMode::NextLine()
 {
 	if (Ui != ECallowayUi::Talk || bChoosing) return;
+	PlayCues(true); if (ACallowayFighter* Who = SpeakerHere()) Who->Hush();
 	if (LineIndex + 1 < static_cast<int32>(Lines.size())) { ++LineIndex; BeginLine(); return; }
 	if (!bLoose && Chosen < 0 && !Game().Step().Choices.empty()) { bChoosing = true; Frame(); SetUi(ECallowayUi::Talk); if (Widget.IsValid()) Widget->Refresh(); return; }
 	EndTalk();
@@ -228,6 +292,7 @@ void ACallowayMode::Choose(int32 Index)
 void ACallowayMode::EndTalk()
 {
 	if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; }
+	PlayCues(true); StageScene(false); Cues.clear();
 	const bool bWasLoose = bLoose, bPlace = bThenPlace; bLoose = bThenPlace = bChoosing = false; Lines.clear();
 	SetUi(bPlace ? ECallowayUi::Place : ECallowayUi::Play); if (!bWasLoose) Game().OnTalkDone(Chosen);
 	if (bPlace && Widget.IsValid()) Widget->Refresh();
@@ -238,7 +303,7 @@ void ACallowayMode::Speak(const std::vector<calloway::FLine>& In, bool bOnPhone)
 	if (RingPlayer) { RingPlayer->Stop(); RingPlayer = nullptr; }
 	bLoose = true; bCall = bOnPhone; bChoosing = false; Chosen = -1; LineIndex = 0; Lines = In;
 	Boss->GetCharacterMovement()->StopMovementImmediately(); if (bDriving) Car->Drive(0, 0, true);
-	SetUi(ECallowayUi::Talk); BeginLine();
+	SetUi(ECallowayUi::Talk); StageScene(true); BeginLine();
 }
 void ACallowayMode::Mutter(const calloway::FLine& L)
 {
@@ -831,10 +896,11 @@ void ACallowayMode::Tick(float DeltaSeconds)
 	if (Ui == ECallowayUi::Menu && Boss) FrameMenu();
 	if (Ui == ECallowayUi::Menu || !Boss) return;
 	const float Now = GetWorld()->GetTimeSeconds(); calloway::FGame& G = Game();
+	FilmBars = FMath::FInterpConstantTo(FilmBars, Ui == ECallowayUi::Talk && !bCall && !bLoose && Partner ? 1.f : 0.f, DeltaSeconds, 2.2f);
 	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds); UpdatePhone(); UpdateFists();
 	if (Ui == ECallowayUi::Talk)
 	{
-		LineTime += DeltaSeconds; Frame();
+		LineTime += DeltaSeconds; PlayCues(false); Frame();
 		if (!bChoosing && LineTime > LineLength) NextLine();
 	}
 	else

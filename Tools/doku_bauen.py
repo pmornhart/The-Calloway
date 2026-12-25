@@ -153,6 +153,8 @@ def main():
                 bild("stadtplan.png", 17, "Port Halden mit allen Läden und Verstecken, gezeichnet aus den Spieldaten")
             if zeile.startswith("Handy, Wohnungen"):
                 bild("handy.jpg", 17, "Chats, Hafenblick, Radio und Immobilien. Nachgebaute Vorschau mit den echten Texten, keine Spielaufnahme")
+                bild("icons.jpg", 13, "Die App-Icons des Telefons. In Blender gerendert, keine Aufnahme aus dem Spiel")
+                bild("telefon_haltung_vorschau.jpg", 16, "So hält Lucian das Telefon, vor dem Gesicht und am Ohr. Vorschau aus Blender, keine Aufnahme aus dem Spiel")
             if zeile.startswith("Launcher"):
                 bild("setup.jpg", 13, "Das Setup lädt den Launcher und zeigt Tempo und Restzeit")
                 bild("launcher.jpg", 16, "Der Launcher mit großem Startknopf und Neuigkeiten")

@@ -1,6 +1,6 @@
 // Prueft Haltungen und Bewegungsuebertragung an echten Skeletten (Tests/figur/*.knochen).
 // Ohne Angabe: alle Pruefungen. Mit "zeige <figur> <haltung> <a> <b>" kommt die Haltung als Text heraus, um sie anzusehen.
-#include "CallowayFigur.h"
+#include "CallowaySzene.h"
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -51,6 +51,15 @@ int main(int Zahl, char** Arg)
 		if (H == "ziele") { const Waffe W = Ziele(U, 1., Eins({B, 1, 0}), static_cast<int>(A), 1.); for (const V& P : {W.Ort, W.Vorn, W.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
 		if (H == "schlag") Schlage(U, 1., A, B > 0, 1.);
 		if (H == "winke") Winke(U, 1., A);
+		if (H == "szene")
+		{	// zeige <knochen> szene <sekunden> <regie,regie,...> [kennung einer aufnahme]
+			namespace Sz = calloway::szene; Sz::FSpiel Spiel; std::string Wort; const char* Laut = Zahl > 6 ? Sz::Lippen(Arg[6]) : nullptr; std::vector<std::pair<double, std::string>> Plan;
+			for (const char* C = Arg[5];; ++C) { if (*C && *C != ',') { Wort += *C; continue; } const size_t At = Wort.find('@'); Plan.push_back({At == std::string::npos ? 0. : std::atof(Wort.c_str() + At + 1), Wort.substr(0, At)}); Wort.clear(); if (!*C) break; }
+			for (int I = 0; I < static_cast<int>(A * 50); ++I) { for (auto& X : Plan) if (!X.second.empty() && I >= X.first * 50) { if (!Spiel.Tue(X.second)) { std::cerr << "unbekannt: " << X.second << '\n'; return 1; } X.second.clear(); } Spiel.Weiter(.02, Laut ? Sz::MundAus(Laut, I * .02).Offen : 0); }
+			const Sz::FAuftritt E = Sz::Spiele(U, Spiel, {}, A, .3); Sz::FMimik M; M.Baue(U); Sz::FGesicht G; if (Laut) G.Mund = Sz::MundAus(Laut, A); G.Laune = Spiel.Laune; G.Lidschlag = Sz::Blinzeln(A, .3); const V Bl = Sz::Augenspiel(A, .3); G.BlickX = Bl.X; G.BlickY = Bl.Y; M.Lege(U, G);
+			std::cout << "hut " << E.Hut.Ort.X << ' ' << E.Hut.Ort.Y << ' ' << E.Hut.Ort.Z << ' ' << E.Hut.Lage.X << ' ' << E.Hut.Lage.Y << ' ' << E.Hut.Lage.Z << ' ' << E.Hut.Lage.W << '\n';
+			if (E.bWaffeDa) for (const V& P : {E.Pistole.Ort, E.Pistole.Vorn, E.Pistole.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n';
+		}
 		for (size_t I = 0; I < F.size(); ++I) { const Q D = U.Drehs[I] * Zurueck(F[I].Dreh); std::cout << "knochen " << F[I].Name << ' ' << U.Orte[I].X << ' ' << U.Orte[I].Y << ' ' << U.Orte[I].Z << ' ' << D.X << ' ' << D.Y << ' ' << D.Z << ' ' << D.W << '\n'; }
 		return 0;
 	}
@@ -105,6 +114,44 @@ int main(int Zahl, char** Arg)
 		{ Stehe(U, P); const V Ruhe = U.Ort(Hand); Schlage(U, 0., .4, true, 1.); PRUEFE(Lang(U.Ort(Hand) - Ruhe) < .1); V Alt = Ruhe; for (int I = 1; I <= 40; ++I) { Stehe(U, P); Schlage(U, I / 40., 1., true, 1.); PRUEFE(Laengen(U)); if (I > 1) PRUEFE(Lang(U.Ort(Hand) - Alt) < 6); Alt = U.Ort(Hand); } }
 		for (int I = 0; I < 30; ++I) { Stehe(U, P); Winke(U, 1., I * .1); PRUEFE(Laengen(U) && U.Ort(Mittel3).Z > U.Ort(Oberarm).Z + 20); }
 	}
+	namespace Sz = calloway::szene;
+	for (const auto* F : {&Lucian, &Mann})
+	{	// Szene: Hut ab, Waffe dahinter ziehen, zeigen, alles zurueck. Nichts springt, die Linke bleibt am Hut, der Hut verdeckt die Waffe.
+		FUmzug U; PRUEFE(U.Baue(*F, *F)); Sz::FMimik Mimik; Mimik.Baue(U); PRUEFE(Mimik.Da()); Sz::FSpiel A; V HutAlt, HandAlt, LinksAlt; bool bAb = false, bDa = false; const double Takt = 1. / 60;
+		for (int I = 0; I < 60 * 24; ++I)
+		{
+			const double Zeit = I * Takt; if (I == 60) PRUEFE(A.Tue("hut_waffe")); if (I == 60 * 8) PRUEFE(A.Tue("hut_zeigt")); if (I == 60 * 12) { PRUEFE(!A.Ruhig()); A.Ende(); }
+			A.Weiter(Takt, .4 + .4 * std::sin(Zeit * 9)); Stehe(U, *F); const Sz::FAuftritt E = Sz::Spiele(U, A, Sz::FHutsitz(), Zeit, .3); PRUEFE(Laengen(U));
+			if (I) PRUEFE(Lang(E.Hut.Ort - HutAlt) < 3.2 && Lang(U.Ort(Hand) - HandAlt) < 3.6 && Lang(U.Ort(HandL) - LinksAlt) < 3.6);
+			HutAlt = E.Hut.Ort; HandAlt = U.Ort(Hand); LinksAlt = U.Ort(HandL);
+			if (I == 30) PRUEFE(Lang(E.Hut.Ort - U.Ort(Kopf)) < 14);
+			if (A.Hut > .4) PRUEFE(Lang(E.Hut.Ort - (U.Ort(MittelL1) + U.Ort(HandL)) * .5) < 24);
+			if (I == 60 * 7) { bAb = true; bDa = E.bWaffeDa; const V Zum = E.Hut.Ort - E.Pistole.Ort; PRUEFE(E.Hut.Ort.Z < U.Ort(Kopf).Z - 30 && Zum.Y > 4 && std::abs(Zum.X) < 14 && std::abs(Zum.Z) < 14 && E.Pistole.Vorn.Y > .85); }
+			if (I == 60 * 11) PRUEFE(std::abs(E.Hut.Ort.X - E.Pistole.Ort.X) > 12); // jetzt sieht man sie
+		}
+		PRUEFE(bAb && bDa && A.Ruhig()); PRUEFE(!A.Tue("gibtesnicht"));
+		// Jede Geste fuer sich und im Uebergang zur naechsten
+		Sz::FSpiel B; V Vorher, VorherL; for (int G = 1; G <= Sz::GesteAnzahl; ++G) { PRUEFE(B.Tue(Sz::GestenNamen[G % Sz::GesteAnzahl])); for (int I = 0; I < 60; ++I) { B.Weiter(Takt, .5); Stehe(U, *F); Sz::Spiele(U, B, Sz::FHutsitz(), G + I * Takt, .7); PRUEFE(Laengen(U)); if (G > 1 || I) PRUEFE(Lang(U.Ort(Hand) - Vorher) < 6 && Lang(U.Ort(HandL) - VorherL) < 6); Vorher = U.Ort(Hand); VorherL = U.Ort(HandL); } }
+		// Gesicht: der Kiefer geht beim Sprechen nach unten, die Lider beim Blinzeln auch, der Rest des Koerpers bleibt
+		const auto Nr = [&U](const char* N) { const int I = U.Suche(N); return static_cast<size_t>(std::max(0, I)); }; PRUEFE(U.Suche("lip_low") > 0 && U.Suche("lid_l") > 0);
+		Stehe(U, *F); const V Lippe = U.Orte[Nr("lip_low")], HandRuhe = U.Ort(Hand); const Q Lid = U.Drehs[Nr("lid_l")];
+		Sz::FGesicht S; S.Mund.Offen = 1; Mimik.Lege(U, S); PRUEFE(U.Orte[Nr("lip_low")].Z < Lippe.Z - .5 && Lang(U.Orte[Nr("lip_low")] - Lippe) < 5 && Lang(U.Ort(Hand) - HandRuhe) < .01);
+		Stehe(U, *F); Sz::FGesicht Zu; Zu.Lidschlag = 1; Mimik.Lege(U, Zu); const Q Jetzt = U.Drehs[Nr("lid_l")]; PRUEFE(std::abs(Lid.X * Jetzt.X + Lid.Y * Jetzt.Y + Lid.Z * Jetzt.Z + Lid.W * Jetzt.W) < .99);
+	}
+	{	// Lippen und Regie
+		int Offen1 = 0, Zu1 = 0; for (double Zeit = 0; Zeit < 30; Zeit += .01) { const double L = Sz::Blinzeln(Zeit, .4); PRUEFE(L >= 0 && L <= 1); if (L > .9) ++Zu1; if (L < .1) ++Offen1; } PRUEFE(Zu1 > 5 && Offen1 > 2500);
+		static const Sz::FRegie Alle[] = {
+#include "SzenenData.inl"
+		};
+		const Sz::FSpiel Leer1; int Mit = 0; for (const Sz::FRegie& R : Alle)
+		{
+			PRUEFE(Sz::Regie(R.Kennung) == nullptr || std::string(Sz::Regie(R.Kennung)->Worte) == R.Worte); PRUEFE(Sz::Regie(R.Kennung)); const auto W = Sz::Worte(R.Worte); PRUEFE(!W.empty() || !*R.Worte); for (const auto& X : W) { Sz::FSpiel T = Leer1; PRUEFE(T.Tue(X.Was) && X.Wann >= 0 && X.Wann < 20); }
+			if (const char* L = Sz::Lippen(R.Kennung)) { ++Mit; double Max = 0; for (double Zeit = 0; Zeit < 25; Zeit += .04) { const Sz::FMund M = Sz::MundAus(L, Zeit); PRUEFE(M.Offen >= 0 && M.Offen <= 1.01); Max = std::max(Max, M.Offen); } PRUEFE(Max > .3 && Sz::MundAus(L, 1e4).Offen < .01); }
+		}
+		PRUEFE(Mit > 100 && !Sz::Regie("VO_gibtesnicht") && !Sz::Lippen("VO_gibtesnicht"));
+		double Max = 0; for (double Zeit = 0; Zeit < 3; Zeit += .02) Max = std::max(Max, Sz::MundAusText("Das ist mein Hafen.", Zeit, 3).Offen); PRUEFE(Max > .3 && Sz::MundAusText("Aha.", 9, 3).Offen < .01);
+		for (const char* Satz : {"Wer sind Sie?", "Raus hier!", "Ja.", "Port Halden gehört niemandem, und genau deshalb werde ich es mir jetzt nehmen."}) for (const std::string& W : Sz::VonSelbst(Satz)) { Sz::FSpiel T; PRUEFE(T.Tue(W)); }
+	}
 	FUmzug Leer; PRUEFE(!Leer.Baue({}, Lucian));
-	std::cout << "OK (figur): Laufen, Telefon, Waffen, Schlag und Winken an zwei Skeletten geprueft\n"; return 0;
+	std::cout << "OK (figur): Laufen, Telefon, Waffen, Schlag, Winken, Szenen mit Hut und Waffe, Mund und Regie an zwei Skeletten geprueft\n"; return 0;
 }

@@ -16,8 +16,9 @@ struct FCallowayPhoto { const TCHAR* Name; float Seconds; bool bUi; };
 static const FCallowayPhoto GPhotos[] = {
 	{TEXT("01_menue"), 6.f, true}, {TEXT("02_strasse"), 9.f, true}, {TEXT("03_stadt_von_oben"), 5.f, false}, {TEXT("04_lucian"), 5.f, false}, {TEXT("05_wagen"), 5.f, false},
 	{TEXT("06_im_wagen"), 6.f, true}, {TEXT("07_handy"), 4.f, true}, {TEXT("08_telefonat"), 3.f, true}, {TEXT("09_laden"), 6.f, false}, {TEXT("10_kampf"), 1.6f, true}, {TEXT("11_schaufenster"), 5.f, false}, {TEXT("12_regen"), 5.f, false},
-	{TEXT("13_strassenleben"), 4.f, false}, {TEXT("14_faustschlag"), 3.f, false}, {TEXT("15_autos"), 5.f, false}, {TEXT("16_haeuser"), 5.f, false}};
-static constexpr int32 GPhotoCount = 16;
+	{TEXT("13_strassenleben"), 4.f, false}, {TEXT("14_faustschlag"), 3.f, false}, {TEXT("15_autos"), 5.f, false}, {TEXT("16_haeuser"), 5.f, false},
+	{TEXT("17_szene_hut"), 3.6f, true}, {TEXT("18_szene_waffe"), 4.6f, true}, {TEXT("19_szene_gesicht"), 2.4f, true}};
+static constexpr int32 GPhotoCount = 19;
 
 static bool CallowayStillCompiling()
 {
@@ -68,6 +69,17 @@ void ACallowayMode::PreparePhoto()
 			C->SetActorLocationAndRotation(ACallowayCity::ShopPoint(0) + FVector(-760.f + I * 380.f, -1050, 75), FRotator(0, -68, 0)); Parked.Add(C);
 		}
 		break;
+	case 16:
+		// Roccos Szene aus dem Theater: Hut ab, Waffe dahinter, dann das Gesicht beim Sprechen
+		for (ACallowayCar* C : Parked) if (C) C->SetActorHiddenInGame(true);
+		for (const calloway::FMission& M : calloway::Missions()) for (const calloway::FStep& S : M.Steps) if (S.Kind == calloway::EStep::Talk && S.Who == "Rocco Krahl" && Lines.empty()) Lines = S.Lines;
+		if (Lines.size() < 3) break;
+		if (Partner && !bPartnerIsGuard) Partner->Destroy();
+		bPartnerIsGuard = false; Partner = SpawnFighter(ACallowayCity::ShopPoint(0) + FVector(-420, -150, 0)); Partner->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.05f, .045f, .04f), false, false, TEXT("Rocco Krahl"));
+		Boss->SetActorHiddenInGame(false); Boss->TeleportTo(ACallowayCity::ShopPoint(0) + FVector(-600, -150, 110), FRotator::ZeroRotator);
+		bLoose = bCall = bChoosing = false; Chosen = -1; LineIndex = 1; SetUi(ECallowayUi::Talk); StageScene(true); BeginLine(); break;
+	case 17: if (Ui == ECallowayUi::Talk) { LineIndex = 2; BeginLine(); } break;
+	case 18: if (Ui == ECallowayUi::Talk) { LineIndex = 1; BeginLine(); } break;
 	default: break;
 	}
 }
@@ -88,6 +100,14 @@ void ACallowayMode::AimPhoto()
 	case 13: if (PhotoClock > 2.72f) Strike(); Shot(B + F * 45.f - R * 270.f + FVector(0, 0, 45), B + F * 45.f + FVector(0, 0, 30), 52.f, Boss); break;
 	case 14: Shot(ACallowayCity::ShopPoint(0) + FVector(-420, -1960, 165), ACallowayCity::ShopPoint(0) + FVector(0, -1050, 60), 84.f, nullptr, true); break;
 	case 15: Shot(ACallowayCity::ShopPoint(0) + FVector(-1900, -1500, 190), ACallowayCity::ShopPoint(0) + FVector(900, 300, 900), 78.f, nullptr, true); break;
+	case 16:
+	case 17:
+	case 18:
+		// Der Satz soll waehrend des Bildes laufen. Hat Unreal zwischendurch auf Shader gewartet, beginnt er neu.
+		if (Ui != ECallowayUi::Talk) break;
+		if (LineTime > PhotoClock + 1.f) { BeginLine(); LineTime = PhotoClock; }
+		LineLength = FMath::Max(LineLength, 12.f); if (PhotoStep == 18) Cut = calloway::szene::Gross;
+		break;
 	default: break;
 	}
 }

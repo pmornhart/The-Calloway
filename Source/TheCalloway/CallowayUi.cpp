@@ -65,6 +65,9 @@ void SCallowayUi::Construct(const FArguments& InArgs)
 	ChildSlot
 	[
 		SNew(SOverlay)
+		// Kinobalken oben und unten, sie fahren in Szenen weich herein
+		+ SOverlay::Slot().VAlign(VAlign_Top)[SNew(SBox).HeightOverride_Lambda([this]() { return FOptionalSize(Mode.IsValid() ? 118.f * Mode->Bars() : 0.f); })[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(FLinearColor::Black))]]
+		+ SOverlay::Slot().VAlign(VAlign_Bottom)[SNew(SBox).HeightOverride_Lambda([this]() { return FOptionalSize(Mode.IsValid() ? 118.f * Mode->Bars() : 0.f); })[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(FLinearColor::Black))]]
 		+ SOverlay::Slot()[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui != ECallowayUi::Menu; }, false))[Hud()]]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 54, 36)[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui == ECallowayUi::Phone || M.Ringing() || M.OnPhoneCall(); }, true))
 			// Klingeln und Telefonate klein in der Ecke, gross nur, wenn der Spieler das Telefon selbst oeffnet
@@ -129,6 +132,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 			+ SOverlay::Slot().HAlign(HAlign_Left)[SNew(SBox).WidthOverride_Lambda([this, Get, Width]() { return FOptionalSize(Mode.IsValid() ? FMath::Clamp(Get(*Mode), 0.f, 1.f) * Width : 0.f); })[SNew(SImage).Image(Round(C, 3.f))]]
 		];
 	};
+	const auto NoScene = [this]() { return Mode.IsValid() && Mode->Bars() > .05f ? EVisibility::Collapsed : EVisibility::HitTestInvisible; };
 	TSharedRef<SVerticalBox> Team = SNew(SVerticalBox);
 	for (int32 I = 0; I < 4; ++I)
 	{
@@ -161,7 +165,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	]
 	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(48, 40)
 	[
-		SNew(SBox).WidthOverride(480)
+		SNew(SBox).WidthOverride(480).Visibility_Lambda(NoScene)
 		[SNew(SBorder).BorderImage(Round(FLinearColor(.003f, .004f, .007f, .58f), 8.f)).Padding(FMargin(18, 13))[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode& M) { return UStr(M.Game().Mission().Title); }, 13, Gold, true, true)]
@@ -170,7 +174,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 		]]
 	]
 	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(48, 40)
-	[SNew(SBorder).BorderImage(Round(FLinearColor(.003f, .004f, .007f, .58f), 8.f)).Padding(FMargin(18, 13))[
+	[SNew(SBorder).Visibility_Lambda(NoScene).BorderImage(Round(FLinearColor(.003f, .004f, .007f, .58f), 8.f)).Padding(FMargin(18, 13))[
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { return Mark(M.Game().Money); }, 24, Bone, true)]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { return UStr(M.Game().RankTitle()); }, 14, Gold, false)]
@@ -179,7 +183,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	]]
 	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(48, 44)
 	[
-		SNew(SVerticalBox)
+		SNew(SVerticalBox).Visibility_Lambda(NoScene)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Team]
 		+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode&) { return FString(TEXT("Lucian Calloway")); }, 13, Bone, true)]
 		+ SVerticalBox::Slot().AutoHeight()[Bar([](ACallowayMode& M) { return M.GetBoss() ? M.GetBoss()->Health / M.GetBoss()->Stats.Health : 0.f; }, 270, 10, FLinearColor(.6f, .02f, .04f))]
@@ -188,7 +192,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	[SNew(SBox).WidthOverride(5).HeightOverride(5).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Ui == ECallowayUi::Play && !Mode->Driving() ? EVisibility::HitTestInvisible : EVisibility::Hidden; })[SNew(SImage).Image(Round(FLinearColor(1, 1, 1, .85f), 2.5f))]]
 	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0, 120)
 	[SNew(STextBlock).Font(Font(24, true)).Justification(ETextJustify::Center).ColorAndOpacity(Bone).ShadowOffset(FVector2D(2, 2)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .9f)).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Toast()) : FText::GetEmpty(); })]
-	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 84)
+	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 24)
 	[
 		// Breite Zeile mit weichem Hintergrund, nur solange jemand spricht
 		SNew(SBox).WidthOverride(1080).Visibility_Lambda([this]() { return Mode.IsValid() && (Mode->CanTalk() || !Mode->Speaker().IsEmpty()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
@@ -270,20 +274,35 @@ TSharedRef<SWidget> SCallowayUi::Phone()
 	];
 }
 
+/** App-Icon oder Bild zu einem Beitrag im Hafenblick, aus Rohdaten/Bilder importiert. nullptr, wenn es keins gibt. */
+static const FSlateBrush* CallowayPhoto(const FString& Id)
+{
+	static TMap<FString, TSharedPtr<FSlateBrush>> Pool;
+	if (const TSharedPtr<FSlateBrush>* Old = Pool.Find(Id)) return Old->Get();
+	TSharedPtr<FSlateBrush> B;
+	if (UTexture2D* T = UCallowayInstance::Photo(Id)) { T->AddToRoot(); B = MakeShared<FSlateBrush>(); B->SetResourceObject(T); B->ImageSize = FVector2D(320, 190); }
+	return Pool.Add(Id, B).Get();
+}
 TSharedRef<SWidget> SCallowayUi::HomeScreen()
 {
-	struct FEntry { EApp Id; const TCHAR* Name; const TCHAR* Sign; FLinearColor Color; };
-	const FEntry Apps[] = {{EApp::Jobs, TEXT("Aufträge"), TEXT("A"), Red}, {EApp::Messages, TEXT("Nachrichten"), TEXT("N"), Green}, {EApp::Social, TEXT("Hafenblick"), TEXT("H"), FLinearColor(.55f, .06f, .2f)}, {EApp::Radio, TEXT("Radio"), TEXT("R"), FLinearColor(.45f, .12f, .02f)}, {EApp::Estate, TEXT("Immobilien"), TEXT("Z"), FLinearColor(.03f, .1f, .24f)}, {EApp::Map, TEXT("Karte"), TEXT("K"), FLinearColor(.02f, .12f, .4f)}, {EApp::Guards, TEXT("Bodyguards"), TEXT("B"), FLinearColor(.05f, .05f, .06f)}, {EApp::Empire, TEXT("Imperium"), TEXT("I"), FLinearColor(.5f, .24f, .03f)}, {EApp::Gear, TEXT("Schneider"), TEXT("S"), FLinearColor(.2f, .03f, .28f)}, {EApp::Garage, TEXT("Garage"), TEXT("G"), FLinearColor(.02f, .2f, .2f)}, {EApp::City, TEXT("Stadt"), TEXT("P"), FLinearColor(.3f, .08f, .02f)}, {EApp::Settings, TEXT("System"), TEXT("O"), Dim}};
+	struct FEntry { EApp Id; const TCHAR* Name; const TCHAR* Picture; FLinearColor Color; };
+	const FEntry Apps[] = {{EApp::Jobs, TEXT("Aufträge"), TEXT("App_Auftraege"), Red}, {EApp::Messages, TEXT("Nachrichten"), TEXT("App_Nachrichten"), Green}, {EApp::Social, TEXT("Hafenblick"), TEXT("App_Hafenblick"), FLinearColor(.55f, .06f, .2f)}, {EApp::Radio, TEXT("Radio"), TEXT("App_Radio"), FLinearColor(.45f, .12f, .02f)}, {EApp::Estate, TEXT("Immobilien"), TEXT("App_Immobilien"), FLinearColor(.03f, .1f, .24f)}, {EApp::Map, TEXT("Karte"), TEXT("App_Karte"), FLinearColor(.02f, .12f, .4f)}, {EApp::Guards, TEXT("Bodyguards"), TEXT("App_Bodyguards"), FLinearColor(.05f, .05f, .06f)}, {EApp::Empire, TEXT("Imperium"), TEXT("App_Imperium"), FLinearColor(.5f, .24f, .03f)}, {EApp::Gear, TEXT("Schneider"), TEXT("App_Schneider"), FLinearColor(.2f, .03f, .28f)}, {EApp::Garage, TEXT("Garage"), TEXT("App_Garage"), FLinearColor(.02f, .2f, .2f)}, {EApp::City, TEXT("Stadt"), TEXT("App_Stadt"), FLinearColor(.3f, .08f, .02f)}, {EApp::Settings, TEXT("System"), TEXT("App_System"), Dim}};
 	int32 Unread = Mode->Game().ChatsWaiting(); for (const calloway::FSms& S : Mode->Game().Inbox) Unread += S.Read ? 0 : 1;
 	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(6, 10));
 	int32 I = 0;
 	for (const FEntry& E : Apps)
 	{
-		const EApp Id = E.Id; const FString Name = Id == EApp::Messages && Unread > 0 ? FString::Printf(TEXT("%s (%d)"), E.Name, Unread) : FString(E.Name);
+		const EApp Id = E.Id; const FString Name(E.Name); const FSlateBrush* Icon = CallowayPhoto(E.Picture);
+		// Echtes Bild als Kachel. Fehlt es, bleibt die Farbflaeche mit dem Anfangsbuchstaben.
+		TSharedRef<SOverlay> Tile = SNew(SOverlay);
+		if (Icon) Tile->AddSlot()[SNew(SImage).Image(Icon)]; else Tile->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Label(Name.Left(1), 28, FLinearColor::White, true, false)];
+		TSharedRef<SOverlay> Whole = SNew(SOverlay)
+		+ SOverlay::Slot().Padding(FMargin(3, 3, 3, 3))[SNew(SButton).IsFocusable(false).ButtonStyle(Style(Icon ? FLinearColor(0.f, 0.f, 0.f, 0.f) : E.Color, 20.f)).ContentPadding(FMargin(0)).HAlign(HAlign_Fill).VAlign(VAlign_Fill).OnClicked_Lambda([this, Id]() { Open(Id); return FReply::Handled(); })[Tile]];
+		if (Id == EApp::Messages && Unread > 0) Whole->AddSlot().HAlign(HAlign_Right).VAlign(VAlign_Top)[SNew(SBorder).BorderImage(Round(FLinearColor(.85f, .02f, .03f), 11.f)).Padding(FMargin(7, 2))[Label(FString::FromInt(Unread), 11, FLinearColor::White, true, false)]];
 		Grid->AddSlot(I % 3, I / 3)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(76).HeightOverride(76)[SNew(SButton).IsFocusable(false).ButtonStyle(Style(E.Color, 20.f)).HAlign(HAlign_Center).VAlign(VAlign_Center).OnClicked_Lambda([this, Id]() { Open(Id); return FReply::Handled(); })[Label(E.Sign, 28, FLinearColor::White, true, false)]]]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(82).HeightOverride(82)[Whole]]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)[Label(Name, 10, Bone, false, false)]
 		];
 		++I;
@@ -391,15 +410,6 @@ void SCallowayUi::EmpireScreen(SScrollBox& List)
 
 // ---------------------------------------------------------------- Offene Stadt
 static const TCHAR* CallowayShopKinds[] = {TEXT("Schuhladen"), TEXT("Herrenschneider"), TEXT("Hutsalon"), TEXT("Barbier"), TEXT("Waffen"), TEXT("Wagen"), TEXT("Essen"), TEXT("Kiosk"), TEXT("Apotheke"), TEXT("Blumen")};
-/** Bild zu einem Beitrag im Hafenblick, aus Rohdaten/Bilder importiert. nullptr, wenn es keins gibt. */
-static const FSlateBrush* CallowayPhoto(const FString& Id)
-{
-	static TMap<FString, TSharedPtr<FSlateBrush>> Pool;
-	if (const TSharedPtr<FSlateBrush>* Old = Pool.Find(Id)) return Old->Get();
-	TSharedPtr<FSlateBrush> B;
-	if (UTexture2D* T = UCallowayInstance::Photo(Id)) { T->AddToRoot(); B = MakeShared<FSlateBrush>(); B->SetResourceObject(T); B->ImageSize = FVector2D(320, 190); }
-	return Pool.Add(Id, B).Get();
-}
 static int32 CallowaySlot(calloway::EGood K) { return K == calloway::EGood::Anzug ? 0 : K == calloway::EGood::Hut ? 1 : K == calloway::EGood::Schuhe ? 2 : -1; }
 static FString CallowayDistrict(int32 X, int32 Y) { return UStr(calloway::Districts()[static_cast<size_t>(calloway::DistrictAt(X, Y))].Name); }
 

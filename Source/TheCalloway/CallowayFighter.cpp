@@ -180,6 +180,7 @@ bool ACallowayFighter::WearFigure(int32 Index)
 	if (!Dressed->GetSkeleton()) { UE_LOG(LogTemp, Error, TEXT("Calloway: %s hat kein Skelett, bitte Einrichten.bat starten"), Figures[Index].Name); return false; }
 	BoneScale.Reset(); const std::vector<calloway::figur::FKnochen> Own = BonesOf(Dressed->GetRefSkeleton(), &BoneScale), Source = BonesOf(Doll->GetRefSkeleton(), nullptr);
 	if (!Rig.Baue(Source, Own) || !Rig.Haltbar()) return false;
+	Mimic.Baue(Rig); Seed = FMath::FRand(); HairBefore.Reset(); bHairHidden = false;
 	SourceBones = static_cast<int32>(Source.size()); BoneHead = Rig.Knochen(calloway::griff::Kopf); FigureIndex = Index;
 	Body->SetSkinnedAssetAndUpdate(Dressed); if (Body->BoneSpaceTransforms.Num() != static_cast<int32>(Own.size())) Body->BoneSpaceTransforms = Dressed->GetRefSkeleton().GetRefBonePose();
 	if (UStaticMesh* M = UCallowayInstance::Model(TEXT("SM_Telefon"))) Handset->SetStaticMesh(M);
@@ -195,8 +196,33 @@ void ACallowayFighter::WearHat(int32 Shape, const FLinearColor& Color)
 	Headgear->SetStaticMesh(M); Headgear->SetVisibility(true); HatShape = Shape;
 	if (Shape != 3) if (const int32 Slot = Headgear->GetMaterialIndex(TEXT("Filz")); Slot >= 0) if (UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Filz")), this)) { D->SetVectorParameterValue(TEXT("Color"), Color); Headgear->SetMaterial(Slot, D); }
 	// Was unter dem Hut liegt, verschwindet, damit nichts durchsticht
-	for (const TCHAR* Name : {TEXT("Scheitel"), TEXT("Straehnen")}) if (const int32 Slot = Body->GetMaterialIndex(Name); Slot >= 0) Body->SetMaterial(Slot, UCallowayInstance::Material(TEXT("M_Unsichtbar")));
+	ShowHair(false);
 }
+/** Unter dem Hut ist der Schopf unsichtbar. Nimmt die Figur den Hut ab, kommt er zurueck. */
+void ACallowayFighter::ShowHair(bool bShow)
+{
+	if (!bFigure || bHairHidden == !bShow) return;
+	bHairHidden = !bShow; int32 N = 0;
+	for (const TCHAR* Name : {TEXT("Scheitel"), TEXT("Straehnen")})
+	{
+		const int32 Slot = Body->GetMaterialIndex(Name); if (HairBefore.Num() <= N) HairBefore.Add(Slot < 0 ? nullptr : Body->GetMaterial(Slot));
+		if (Slot >= 0) { if (bShow) Body->SetMaterial(Slot, HairBefore[N]); else Body->SetMaterial(Slot, UCallowayInstance::Material(TEXT("M_Unsichtbar"))); }
+		++N;
+	}
+}
+void ACallowayFighter::Stage(bool bOn)
+{
+	bStage = bOn; if (bOn) return;
+	Play.Ende(); Hush();
+}
+void ACallowayFighter::Act(const std::string& Word)
+{
+	const bool bProp = Word.rfind("hut", 0) == 0 || Word.rfind("waffe", 0) == 0; if (bProp && (!bFigure || !Headgear->IsVisible())) return;
+	if (Word == "hut_waffe" && GunForm >= 2 && GunForm <= 4) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
+	Play.Tue(Word);
+}
+void ACallowayFighter::Talk(const std::string& VoiceId, const std::string& Text, float Seconds) { TalkLips = calloway::szene::Lippen(VoiceId); TalkText = Text; TalkFrom = GetWorld()->GetTimeSeconds(); TalkUntil = TalkFrom + Seconds; }
+FVector ACallowayFighter::HatPoint() const { return Headgear->IsVisible() ? Headgear->GetComponentLocation() : GetActorLocation() + FVector(0, 0, 80); }
 void ACallowayFighter::Dye(const FLinearColor& Color, float Strength)
 {
 	const int32 Slot = bFigure ? Body->GetMaterialIndex(TEXT("Stoff")) : -1; if (Slot < 0) return;
@@ -212,7 +238,12 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const float Hold = Ease(PhoneHold, bFree && Pace < 480.f && Phone != ECallowayPhone::Away ? 1.f : 0.f, .42f), Ear = Ease(PhoneEar, Phone == ECallowayPhone::Ear ? 1.f : 0.f, .55f);
 	const float Raise = Ease(GunHold, !bDown && !bLies && Now < CombatUntil && Kind != ECallowayRole::Civilian ? 1.f : 0.f, .22f), Guard = Ease(GuardHold, !bDown && !bLies && Now >= CombatUntil && Now - PunchAt < PunchTime + .9f ? 1.f : 0.f, Now - PunchAt < PunchTime ? .13f : .35f), Wave = Ease(WaveHold, bFree && Now < WaveUntil ? 1.f : 0.f, .35f);
 	const float Planted = Ease(StandHold, Pace < 60.f && !GetCharacterMovement()->IsFalling() ? 1.f : 0.f, .20f); // nur im Stehen stellen sich die Beine mit auf
-	Handset->SetVisibility(PhoneHold > .12f); ScreenGlow->SetVisibility(PhoneHold > .5f && PhoneEar < .6f); Gun->SetVisibility(GunHold > .25f);
+	const bool bTalking = Now < TalkUntil; const calloway::szene::FMund Mouth = !bTalking ? calloway::szene::FMund() : TalkLips ? calloway::szene::MundAus(TalkLips, Now - TalkFrom) : calloway::szene::MundAusText(TalkText, Now - TalkFrom, FMath::Max(.3f, TalkUntil - TalkFrom - .35f));
+	if (Raise > .001f || bDown || bLies) { Play = calloway::szene::FSpiel(); } else Play.Weiter(DeltaSeconds, Mouth.Offen);
+	if (GunBefore >= 0 && Play.Waffe <= 0. && !Play.bWaffe) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
+	const bool bActing = Raise <= .001f && !bDown && !bLies && (bStage || !Play.Ruhig());
+	Handset->SetVisibility(PhoneHold > .12f); ScreenGlow->SetVisibility(PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Waffe <= 0.) Gun->SetVisibility(GunHold > .25f);
+	if (Headgear->IsVisible()) ShowHair(Play.Hut > .34);
 	// In der Ferne reicht jede dritte Pose
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const bool bFar = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) > 6000.0;
 	if (bFar && ++SkipPose % 3) return;
@@ -230,6 +261,18 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	}
 	else if (Wave > .001f) calloway::griff::Winke(Rig, Wave, Now);
 	if (Guard > .001f && Raise <= .001f) calloway::griff::Schlage(Rig, Guard, FMath::Min(1.f, (Now - PunchAt) / PunchTime), bPunchRight, Planted, Now);
+	calloway::szene::FAuftritt Scene;
+	if (bActing)
+	{
+		calloway::szene::FHutsitz Sits; Sits.Ort = {0, Figures[FigureIndex].Front, Figures[FigureIndex].Up}; Scene = calloway::szene::Spiele(Rig, Play, Sits, Now, Seed);
+		if (Play.Waffe > 0.) { Gun->SetVisibility(Scene.bWaffeDa); if (Scene.bWaffeDa) Gun->SetRelativeTransform(Placed(Scene.Pistole.Ort, Scene.Pistole.Vorn, Scene.Pistole.Oben)); }
+	}
+	// Gesicht: nur in der Naehe, von weitem sieht es niemand
+	if (!bFar && !bLies && Mimic.Da() && Cam && FVector::Dist(Cam->GetCameraLocation(), GetActorLocation()) < 1600.0)
+	{
+		calloway::szene::FGesicht Face; Face.Mund = Mouth; Face.Laune = Play.Laune; Face.Lidschlag = bDown ? 1. : calloway::szene::Blinzeln(Now, Seed); const FPoint3 Eyes = calloway::szene::Augenspiel(Now, Seed); Face.BlickX = Eyes.X; Face.BlickY = Eyes.Y - .22 * Hold * (1.f - Ear);
+		Mimic.Lege(Rig, Face);
+	}
 	const std::vector<calloway::figur::FKnochen>& Rest = Rig.Grund(); TArray<FTransform>& To = Body->BoneSpaceTransforms; TArray<FTransform> All; All.Reserve(To.Num());
 	const float Up01 = Now - UpSince; const bool bBlend = Up01 < 1.1f && GetUpFrom.Num() == To.Num(); const float Mix01 = FMath::Clamp(Up01 / 1.1f, 0.f, 1.f), Mix = Mix01 * Mix01 * (3.f - 2.f * Mix01);
 	for (int32 I = 0; I < To.Num(); ++I)
@@ -239,7 +282,11 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		if (bBlend) To[I].Blend(GetUpFrom[I], Local, Mix); else To[I] = Local;
 	}
 	Body->SetBoneTransformByName(Body->GetBoneName(0), FTransform(To[0]), EBoneSpaces::ComponentSpace); // meldet die neue Pose an
-	if (Headgear->IsVisible())
+	if (Headgear->IsVisible() && bActing && Play.Hut > 0.)
+	{
+		const FFigure& F = Figures[FigureIndex]; Headgear->SetRelativeTransform(FTransform(Out(Scene.Hut.Lage * Um({0, 0, 1}, UE_PI * .5f)), Out(Scene.Hut.Ort), FVector(F.Long, F.Wide, (F.Long + F.Wide) * .5f)));
+	}
+	else if (Headgear->IsVisible())
 	{
 		const FFigure& F = Figures[FigureIndex]; const size_t N = static_cast<size_t>(BoneHead); FTransform Head = All[BoneHead];
 		if (bBlend) { Head = To[BoneHead]; for (int32 E = Rest[N].Eltern; E >= 0; E = Rest[static_cast<size_t>(E)].Eltern) Head = Head * To[E]; }
@@ -323,7 +370,8 @@ void ACallowayFighter::SetGun(int32 Form)
 {
 	if (bFigure)
 	{
-		const int32 Want = FMath::Clamp(Form, 0, 5); if (bGunReady && Want == GunForm) return;
+		const int32 Want = FMath::Clamp(Form, 0, 5); if (GunBefore >= 0) { GunBefore = Want; return; }
+		if (bGunReady && Want == GunForm) return;
 		if (UStaticMesh* M = UCallowayInstance::Model(GunNames[Want])) { Gun->SetStaticMesh(M); Gun->SetRelativeScale3D(FVector(1.)); }
 		GunForm = Want; bGunReady = true; return;
 	}

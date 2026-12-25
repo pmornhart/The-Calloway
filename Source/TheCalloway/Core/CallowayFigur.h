@@ -79,11 +79,18 @@ public:
 	V Spitze(EKnochen Davor, EKnochen K) const { const size_t A = static_cast<size_t>(Nr[Davor]), B = static_cast<size_t>(Nr[K]); return Eins(Dreh(Drehs[B] * Zurueck(Z[B].Dreh), Z[B].Ort - Z[A].Ort)); }
 	V Ort(EKnochen K) const { return Orte[static_cast<size_t>(Nr[K])]; }
 	/** Dreht den Knochen samt allem, was daran haengt. */
-	void Drehe(EKnochen K, Q R)
+	void Drehe(EKnochen K, Q R) { DreheNr(Nr[K], R); }
+	void DreheNr(int Nummer, Q R)
 	{
-		const size_t N = static_cast<size_t>(Nr[K]); const V M = Orte[N]; Drin.assign(Z.size(), false); Drin[N] = true;
+		const size_t N = static_cast<size_t>(Nummer); const V M = Orte[N]; Drin.assign(Z.size(), false); Drin[N] = true;
 		for (size_t I = N; I < Z.size(); ++I) { if (Z[I].Eltern >= 0 && Drin[static_cast<size_t>(Z[I].Eltern)]) Drin[I] = true; if (Drin[I]) { Orte[I] = M + Dreh(R, Orte[I] - M); Drehs[I] = Eben(R * Drehs[I]); } }
 	}
+	/** Verschiebt einen Knochen ohne Kinder, fuer Lippen und Brauen. */
+	void SchiebeNr(int Nummer, V Weg) { Orte[static_cast<size_t>(Nummer)] = Orte[static_cast<size_t>(Nummer)] + Weg; }
+	/** Nummer eines Knochens nach Namen, -1: gibt es nicht. */
+	int Suche(const char* Name) const { for (size_t I = 0; I < Z.size(); ++I) if (Z[I].Name == Name) return static_cast<int>(I); return -1; }
+	/** Drehung eines Knochens gegenueber der Grundhaltung. */
+	Q Seit(EKnochen K) const { const size_t N = static_cast<size_t>(Nr[K]); return Drehs[N] * Zurueck(Z[N].Dreh); }
 	/** Verschiebt die ganze Figur ohne die Wurzel. */
 	void Schiebe(V Weg) { for (size_t I = 0; I < Z.size(); ++I) if (Z[I].Eltern >= 0) Orte[I] = Orte[I] + Weg; }
 	const std::vector<FKnochen>& Grund() const { return Z; }

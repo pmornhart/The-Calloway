@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Core/CallowayCore.h"
-#include "Core/CallowayFigur.h"
+#include "Core/CallowaySzene.h"
 #include "CallowayFighter.generated.h"
 
 class UCameraComponent;
@@ -11,6 +11,7 @@ class USpringArmComponent;
 class UPointLightComponent;
 class UPoseableMeshComponent;
 class UStaticMeshComponent;
+class UMaterialInterface;
 
 UENUM()
 enum class ECallowayRole : uint8 { Boss, Guard, Enemy, Civilian };
@@ -46,6 +47,15 @@ public:
 	void Greet(const FVector& To, float Seconds, bool bWave);
 	/** Hebt die Waffe, ohne zu schiessen. */
 	void AimAt(const FVector& Point);
+	/** Szene an oder aus. In der Szene atmet, blinzelt und spielt die Figur, danach setzt sie den Hut von selbst wieder auf. */
+	void Stage(bool bOn);
+	/** Ein Wort der Regie, siehe Story/szenen.txt. Wer keinen Hut traegt, laesst Hut und Waffe aus. */
+	void Act(const std::string& Word);
+	/** Bewegt den Mund zur Aufnahme. Gibt es noch keine, liest der Mund den Text mit. */
+	void Talk(const std::string& VoiceId, const std::string& Text, float Seconds);
+	void Hush() { TalkUntil = 0.f; }
+	/** Mitte des Hutes, fuer die Kamera. */
+	FVector HatPoint() const;
 	/** Kleidung in dieser Farbe. Stark 0 laesst den Stoff, wie er ist. */
 	void Dye(const FLinearColor& Color, float Strength);
 	void Revive();
@@ -108,6 +118,13 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Handset;
 	UPROPERTY() TObjectPtr<UPointLightComponent> ScreenGlow;
 	calloway::figur::FUmzug Rig;
+	calloway::szene::FSpiel Play;
+	calloway::szene::FMimik Mimic;
+	const char* TalkLips = nullptr; std::string TalkText; float TalkFrom = 0.f, TalkUntil = 0.f; double Seed = 0.;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> HairBefore;
+	int32 GunBefore = -1;
+	bool bStage = false, bHairHidden = false;
+	void ShowHair(bool bShow);
 	TArray<FVector> BoneScale;
 	TArray<FTransform> GetUpFrom;
 	int32 FigureIndex = -1, SourceBones = 0, BoneHead = -1, SkipPose = 0;

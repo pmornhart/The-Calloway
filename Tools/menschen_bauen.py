@@ -47,7 +47,7 @@ def datei(art, name, end):
     f = sorted(glob.glob(f"{D}/{art}/{name}/*.{end}"))
     assert f, (art, name)
     kopf = open(f[0], encoding="utf-8", errors="replace").read(3000).lower().replace("-", "").replace(" ", "")
-    assert "cc0" in kopf or art in ("eyes", "eyebrows", "eyelashes", "teeth"), f"Lizenz nicht CC0: {f[0]}"
+    assert "cc0" in kopf or art in ("eyes", "eyebrows", "eyelashes", "teeth", "tongue"), f"Lizenz nicht CC0: {f[0]}"
     return f[0]
 
 
@@ -74,10 +74,14 @@ def baue(name):
             assert f, n
             TS.load_target(b, f[0], weight=w)
     HS.set_character_skin(datei("skins", haut, "mhmat"), b, skin_type="MAKESKIN")
-    rig = HS.add_builtin_rig(b, "game_engine")
+    vorlage = b.copy(); vorlage.data = b.data.copy(); bpy.context.scene.collection.objects.link(vorlage)
+    rig = HS.add_builtin_rig(b, "game_engine"); gesichtsknochen(b, rig, vorlage)
     teile = {"Haut": b}
     for teil, art, was, typ in (("Augen", "eyes", "high-poly", "Eyes"), ("Brauen", "eyebrows", "eyebrow001" if koerper["gender"] else "eyebrow009", "Eyebrows"), ("Wimpern", "eyelashes", "eyelashes01", "Eyelashes")):
         teile[teil] = HS.add_mhclo_asset(datei(art, was, "mhclo"), b, asset_type=typ, subdiv_levels=0, material_type="MAKESKIN")
+    for teil, art, was, typ in (("Zaehne", "teeth", "teeth_shape01", "Teeth"), ("Zunge", "tongue", "tongue01", "Tongue")):
+        teile[teil] = HS.add_mhclo_asset(datei(art, was, "mhclo"), b, asset_type=typ, subdiv_levels=0, material_type="MAKESKIN")
+    fest_im_kopf(teile)
     teile["Haar"] = HS.add_mhclo_asset(datei("hair", haar, "mhclo"), b, asset_type="Hair", subdiv_levels=0)
     for i, kl in enumerate(kleider):
         teile["Schuhe" if i else "Stoff"] = HS.add_mhclo_asset(datei("clothes", kl, "mhclo"), b, asset_type="Clothes", subdiv_levels=0)
@@ -91,6 +95,71 @@ def baue(name):
         h = c @ np.array((.3, .59, .11), np.float32); c[krawatte] = np.clip(np.array((.42, .055, .09), np.float32) * (.55 + .7 * h[krawatte])[:, None], 0, 1); i.pixels.foreach_set(p.ravel()); i.update()
     if ton: faerbe(teile["Stoff"], ton, .85, mal=True)
     return b, rig, teile
+
+
+GESICHT = {  # Knochen: (Eltern, Muskelgruppen aus dem ausfuehrlichen MakeHuman-Skelett, Drehpunkt = Kopf dieses Knochens oder None = Mitte der Gruppe)
+    "jaw": ("head", ["jaw", "special04", "tongue"], "jaw"), "lip_up": ("head", ["oris05", "oris03"], None), "lip_low": ("jaw", ["oris01", "oris07"], None),
+    "mouth_l": ("head", ["risorius03.L"], None), "mouth_r": ("head", ["risorius03.R"], None), "brow_l": ("head", ["oculi01.L"], None), "brow_r": ("head", ["oculi01.R"], None),
+    "lid_l": ("head", ["orbicularis03.L"], "eye.L"), "lid_r": ("head", ["orbicularis03.R"], "eye.R"), "lidlow_l": ("head", ["orbicularis04.L"], "eye.L"), "lidlow_r": ("head", ["orbicularis04.R"], "eye.R"),
+    "eye_l": ("head", ["eye.L"], "eye.L"), "eye_r": ("head", ["eye.R"], "eye.R")}
+
+
+def gesichtsknochen(b, rig, vorlage):
+    """Kiefer, Lippen, Lider, Brauen und Augen als Knochen. Die Gewichte kommen aus dem ausfuehrlichen MakeHuman-Skelett."""
+    fein = HS.add_builtin_rig(vorlage, "default"); bpy.context.view_layer.update(); namen = {g.index: g.name for g in vorlage.vertex_groups}; anteil = {}; punkt = {}
+    for k, (_, gruppen, dreh) in GESICHT.items():
+        nr = {i for i, n in namen.items() if any(n == g or n.startswith(g) and g in ("tongue", "oris05", "oris03", "oris01", "oris07") for g in gruppen)}; w = {}
+        for v in vorlage.data.vertices:
+            s = sum(g.weight for g in v.groups if g.group in nr)
+            if s > .001: w[v.index] = s
+        anteil[k] = w
+        if dreh: punkt[k] = fein.matrix_world @ fein.data.bones[dreh].head_local
+    keys = b.data.shape_keys; orte = [v.co.copy() for v in b.data.vertices]
+    if keys:
+        basis = keys.key_blocks[0]
+        for kb in keys.key_blocks[1:]:
+            if kb.value:
+                for i, d in enumerate(kb.data): orte[i] += (d.co - basis.data[i].co) * kb.value
+    for k, w in anteil.items():
+        if k not in punkt: s = sum(w.values()); punkt[k] = b.matrix_world @ (sum((orte[i] * g for i, g in w.items()), Vector((0, 0, 0))) / s)
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="EDIT"); inv = rig.matrix_world.inverted()
+    for k, (eltern, _, _) in GESICHT.items():
+        e = rig.data.edit_bones.new(k); e.head = inv @ punkt[k]; e.tail = e.head + (inv.to_3x3() @ Vector((0, -.02, 0))); e.parent = rig.data.edit_bones[eltern]; e.use_deform = True
+    bpy.ops.object.mode_set(mode="OBJECT"); summe = {}
+    for w in anteil.values():
+        for i, g in w.items(): summe[i] = summe.get(i, 0) + g
+    for v in b.data.vertices:
+        f = min(1, summe.get(v.index, 0))
+        if f <= 0: continue
+        for g in v.groups:
+            if b.vertex_groups[g.group].name in rig.data.bones: g.weight *= 1 - f
+    for k, w in anteil.items():
+        vg = b.vertex_groups.new(name=k)
+        for i, g in w.items(): vg.add([i], g / max(1, summe[i]), "REPLACE")
+    bpy.data.objects.remove(vorlage); bpy.data.objects.remove(fein)
+
+
+def fest_im_kopf(teile):
+    """Augaepfel, Zaehne und Zunge haengen starr an ihrem Knochen"""
+    def setze(o, wohin):
+        for g in list(o.vertex_groups): o.vertex_groups.remove(g)
+        for k in set(wohin.values()): o.vertex_groups.new(name=k).add([i for i, x in wohin.items() if x == k], 1, "REPLACE")
+    setze(teile["Augen"], {v.index: "eye_l" if v.co.x > 0 else "eye_r" for v in teile["Augen"].data.vertices})
+    setze(teile["Zunge"], {v.index: "jaw" for v in teile["Zunge"].data.vertices})
+    o = teile["Zaehne"]; bm = bmesh.new(); bm.from_mesh(o.data); offen = set(bm.verts); wohin = {}; inseln = []
+    while offen:
+        q = [offen.pop()]; insel = [q[0]]
+        while q:
+            for e in q.pop().link_edges:
+                for v in e.verts:
+                    if v in offen: offen.discard(v); q.append(v); insel.append(v)
+        inseln.append(insel)
+    # Beide Zahnreihen steigen nach hinten an: Die Linie dazwischen trennt oben und unten, auch beim Zahnfleisch
+    zahn = [i for i in inseln if len(i) < 400]; m = np.array([[1, sum(v.co.y for v in i) / len(i), sum(v.co.z for v in i) / len(i)] for i in zahn]); k = np.linalg.lstsq(m[:, :2], m[:, 2], rcond=None)[0]
+    for insel in inseln:
+        ganz = sum(v.co.z - k[0] - k[1] * v.co.y for v in insel) / len(insel)
+        for v in insel: wohin[v.index] = "head" if (ganz if len(insel) < 400 else v.co.z - k[0] - k[1] * v.co.y) > 0 else "jaw"
+    print("ZAEHNE", len(zahn), "Zaehne", sum(1 for i in zahn if wohin[i[0].index] == "jaw"), "unten", list(wohin.values()).count("jaw")); bm.free(); setze(o, wohin)
 
 
 def unterm_hut(o, rig, m):
