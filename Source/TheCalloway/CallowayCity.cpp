@@ -11,6 +11,31 @@
 #include "Engine/Font.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
+#include "ProceduralMeshComponent.h"
+
+namespace
+{
+	struct FSignCell { const char* Text; float U0, V0, U1, V1, Aspect; };
+	const FSignCell SignCells[] = {
+#include "SchilderData.inl"
+	};
+	// Reihenfolge wie NAMEN in Tools/auslagen_bauen.py
+	enum EDisplay { Essen, Kiosk, Apotheke, Herren, Schuhe, Hut, Barbier, Blumen, Pfand, Auto, Bar, Halle, Baeckerei, Radio, Buecher, Schmuck, Tor };
+	int32 DisplayOf(calloway::EShop Kind)
+	{
+		static const EDisplay Of[] = {Schuhe, Herren, Hut, Barbier, Pfand, Auto, Essen, Kiosk, Apotheke, Blumen};
+		return Of[static_cast<int32>(Kind)];
+	}
+	int32 DisplayOf(const std::string& Place)
+	{
+		struct FOf { const char* Id; EDisplay Show; };
+		static const FOf Of[] = {{"reiher", Bar}, {"apotheke", Apotheke}, {"uhrmacher", Schmuck}, {"kiosk", Kiosk}, {"schneiderei", Herren}, {"tonstudio", Radio}, {"club", Bar}, {"casino", Bar}, {"pfandhaus", Pfand}, {"spielhalle", Bar}, {"gewuerz", Essen}, {"teekontor", Essen},
+			{"kaffee", Baeckerei}, {"juwelier", Schmuck}, {"konditorei", Baeckerei}, {"weinkeller", Essen}, {"verlag", Buecher}, {"druckerei", Buecher}, {"werkstatt", Auto}, {"tankstelle", Auto}, {"garage", Auto}, {"fischmarkt", Essen}, {"hafen", Tor}, {"werft", Tor}, {"leuchtturm", Tor},
+			{"kuehlhaus", Tor}, {"depot", Tor}, {"bootsverleih", Tor}, {"schleuse", Tor}, {"lagerhaus", Tor}, {"brueckenhaus", Tor}, {"stahlwerk", Tor}, {"schrottplatz", Tor}, {"kraftwerk", Tor}, {"kapelle", Tor}, {"friedhof", Tor}, {"sternwarte", Tor}, {"gestuet", Tor}, {"zirkus", Tor}, {"zollamt", Tor}};
+		for (const FOf& O : Of) if (Place == O.Id) return O.Show;
+		return Halle;
+	}
+}
 
 ACallowayCity::ACallowayCity()
 {
@@ -19,7 +44,12 @@ ACallowayCity::ACallowayCity()
 	Moon = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Mond"));
 	Moon->SetupAttachment(RootComponent); Moon->SetMobility(EComponentMobility::Movable);
 	Moon->SetRelativeRotation(FRotator(-38.f, 55.f, 0.f));
-	Moon->Intensity = .35f; Moon->LightColor = FColor(140, 170, 255);
+	// Kaltes Mondlicht als Gegenspieler zu den warmen Laternen, dazu ein schwacher Schein von der anderen Seite, damit Schatten nicht zulaufen.
+	Moon->Intensity = 1.1f; Moon->LightColor = FColor(118, 156, 255);
+	Skyglow = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Himmelsschein"));
+	Skyglow->SetupAttachment(RootComponent); Skyglow->SetMobility(EComponentMobility::Movable);
+	Skyglow->SetRelativeRotation(FRotator(-55.f, -130.f, 0.f));
+	Skyglow->Intensity = .22f; Skyglow->LightColor = FColor(90, 130, 235); Skyglow->CastShadows = false;
 	Sky = CreateDefaultSubobject<USkyLightComponent>(TEXT("Himmel"));
 	Sky->SetupAttachment(RootComponent); Sky->SetMobility(EComponentMobility::Movable); Sky->Intensity = 1.2f;
 	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Nebel"));
@@ -30,13 +60,13 @@ ACallowayCity::ACallowayCity()
 	P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = -1.f;
 	P.bOverride_AutoExposureMaxBrightness = true; P.AutoExposureMaxBrightness = 2.f;
 	P.bOverride_AutoExposureBias = true; P.AutoExposureBias = -.6f;
-	P.bOverride_BloomIntensity = true; P.BloomIntensity = 1.1f;
-	P.bOverride_VignetteIntensity = true; P.VignetteIntensity = .55f;
-	P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = .18f;
+	P.bOverride_BloomIntensity = true; P.BloomIntensity = .7f;
+	P.bOverride_VignetteIntensity = true; P.VignetteIntensity = .45f;
+	P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = .12f;
 	P.bOverride_SceneFringeIntensity = true; P.SceneFringeIntensity = .25f;
 	P.bOverride_ColorContrast = true; P.ColorContrast = FVector4(1.08f, 1.08f, 1.08f, 1.f);
-	P.bOverride_ColorGainShadows = true; P.ColorGainShadows = FVector4(.92f, .98f, 1.12f, 1.f);
-	P.bOverride_ColorGainHighlights = true; P.ColorGainHighlights = FVector4(1.06f, 1.f, .93f, 1.f);
+	P.bOverride_ColorGainShadows = true; P.ColorGainShadows = FVector4(.82f, .95f, 1.25f, 1.f);
+	P.bOverride_ColorGainHighlights = true; P.ColorGainHighlights = FVector4(1.02f, 1.f, .98f, 1.f);
 }
 
 FVector ACallowayCity::CellCenter(int32 X, int32 Y) { return FVector((X + .5f - CellsX * .5f) * CellSize, (Y + .5f - CellsY * .5f) * CellSize, 0.f); }
@@ -105,16 +135,65 @@ void ACallowayCity::UpdateLights(const FVector& Eye)
 	}
 	for (const int32 I : Free) Pool[I]->SetVisibility(false);
 }
-void ACallowayCity::Neon(const FString& Text, const FVector& At, const FRotator& Rotation, float Size, const FColor& Color)
+void ACallowayCity::Panel(FPanels& To, const FVector& Center, float Side, const FVector2D& Size, const FBox2D& Uv, const FVector2D& Info, const FColor& Tint)
 {
+	// Von vorn gesehen links oben, rechts oben, rechts unten, links unten. Wer nach Sueden schaut (Side -1), hat Osten (+X) links.
+	const int32 First = To.Points.Num(); const FVector Right(Side * Size.X * .5, 0, 0), Up(0, 0, Size.Y * .5);
+	To.Points.Append({Center - Right + Up, Center + Right + Up, Center + Right - Up, Center - Right - Up});
+	To.Uv.Append({FVector2D(Uv.Min.X, Uv.Min.Y), FVector2D(Uv.Max.X, Uv.Min.Y), FVector2D(Uv.Max.X, Uv.Max.Y), FVector2D(Uv.Min.X, Uv.Max.Y)});
+	for (int32 I = 0; I < 4; ++I) { To.Normals.Add(FVector(0, Side, 0)); To.Info.Add(Info); To.Size.Add(Size / 100.f); To.Tint.Add(Tint); }
+	To.Corners.Append({First, First + 1, First + 2, First, First + 2, First + 3});
+}
+void ACallowayCity::Finish(FPanels& From, const TCHAR* Material)
+{
+	UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);
+	M->SetMobility(EComponentMobility::Movable); M->SetupAttachment(RootComponent); M->SetCollisionProfileName(TEXT("NoCollision")); M->SetCastShadow(false); M->RegisterComponent();
+	M->CreateMeshSection(0, From.Points, From.Corners, From.Normals, From.Uv, From.Info, From.Size, TArray<FVector2D>(), From.Tint, TArray<FProcMeshTangent>(), false);
+	M->SetMaterial(0, UCallowayInstance::Material(Material)); PanelMeshes.Add(M); From = FPanels();
+}
+void ACallowayCity::Neon(const std::string& Text, const FVector& At, float Side, float Height, float MaxWidth, const FColor& Color)
+{
+	Lamp(At + FVector(0, Side * 170.f, -40.f), FLinearColor(Color), 150.f, 2000.f);
+	for (const FSignCell& S : SignCells) if (Text == S.Text)
+	{
+		const float H = FMath::Min(Height, MaxWidth / S.Aspect);
+		Panel(Signs, At, Side, FVector2D(H * S.Aspect, H), FBox2D(FVector2D(S.U0, S.V0), FVector2D(S.U1, S.V1)), FVector2D(0, 1), Color);
+		return;
+	}
+	// Name ohne gezeichnetes Schild (Tools/schilder_bauen.py nicht gelaufen): einfache Schrift
 	UTextRenderComponent* T = NewObject<UTextRenderComponent>(this);
-	T->SetMobility(EComponentMobility::Movable); T->SetupAttachment(RootComponent); T->SetRelativeLocationAndRotation(At, Rotation);
+	T->SetMobility(EComponentMobility::Movable); T->SetupAttachment(RootComponent); T->SetRelativeLocationAndRotation(At, FRotator(0, 90.f * Side, 0));
 	if (UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/RobotoDistanceField.RobotoDistanceField"))) T->SetFont(Font);
 	T->SetTextMaterial(UCallowayInstance::Material(TEXT("M_NeonSchrift")));
 	T->SetHorizontalAlignment(EHTA_Center); T->SetVerticalAlignment(EVRTA_TextCenter);
-	T->SetWorldSize(Size); T->SetTextRenderColor(Color); T->SetText(FText::FromString(Text)); T->SetCullDistance(26000.f);
+	T->SetWorldSize(Height * .7f); T->SetTextRenderColor(Color); T->SetText(FText::FromString(UStr(Text).ToUpper())); T->SetCullDistance(26000.f);
 	T->RegisterComponent();
-	Lamp(At + Rotation.Vector() * 160.f, FLinearColor(Color), 260.f, 2600.f);
+}
+void ACallowayCity::Storefront(const FVector& Foot, float Side, float Width, int32 Kind, UInstancedStaticMeshComponent* Frame, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Brass)
+{
+	// Foot liegt auf der Wand am Boden. Gemessen wird vom Gehweg (16 cm), nach vorn zeigt Side.
+	const auto Part = [&](UInstancedStaticMeshComponent* To, float X, float Out, float Z, const FVector& Size) { Box(To, Foot + FVector(X, Side * Out, Z), Size); };
+	const float DoorWide = 130.f, Low = 66.f, High = 290.f;
+	Part(Frame, 0, 10, 312, FVector(Width + 24, 44, 44)); Part(Frame, 0, 14, 338, FVector(Width + 44, 60, 10)); Part(Brass, 0, 33, 294, FVector(Width, 3, 3));
+	if (Kind == Tor)
+	{
+		// Lagerhaus, Werk, Kapelle: grosse geschlossene Torfluegel statt Auslage
+		Part(Glass, 0, 3, 150, FVector(Width, 6, 280));
+		const int32 N = FMath::Max(2, FMath::RoundToInt(Width / 220.f));
+		for (int32 I = 0; I < N; ++I) { const float X = (I + .5f) * Width / N - Width * .5f; Part(Frame, X, 8, 150, FVector(Width / N - 10, 10, 268)); for (const float Z : {70.f, 230.f}) Part(Frame, X, 15, Z, FVector(Width / N - 40, 8, 18)); }
+		return;
+	}
+	const float Half = (Width - DoorWide) * .5f; const int32 N = FMath::Max(1, FMath::RoundToInt(Half / 430.f)); const float Bay = Half / N;
+	for (const float S : {-1.f, 1.f})
+	{
+		Part(Frame, S * (DoorWide + Half) * .5f, 10, 41, FVector(Half, 40, 50)); Part(Frame, S * (DoorWide + Half) * .5f, 16, 68, FVector(Half, 52, 5));
+		for (int32 I = 0; I < N; ++I) Panel(Windows, Foot + FVector(S * (DoorWide * .5f + (I + .5f) * Bay), Side * 12, (Low + High) * .5f), Side, FVector2D(Bay - 12, High - Low), FBox2D(FVector2D(0, 0), FVector2D(1, 1)), FVector2D(Kind, 2.0), FColor::White);
+		for (int32 I = 0; I <= N; ++I) Part(Frame, S * (DoorWide * .5f + I * Bay), 14, 153, FVector(12, 32, 282));
+	}
+	// Tuer mit Glas, Messinggriff und Oberlicht
+	Part(Glass, 0, 4, 150, FVector(DoorWide, 6, 268)); Part(Frame, 0, 9, 240, FVector(DoorWide, 14, 10)); Part(Frame, 0, 9, 38, FVector(DoorWide, 14, 44)); for (const float X : {-56.f, 56.f}) Part(Frame, X, 9, 150, FVector(14, 14, 268)); Part(Brass, 40, 20, 125, FVector(4, 5, 46));
+	// Warmes Licht faellt aus dem Laden auf den nassen Gehweg
+	Lamp(Foot + FVector(0, Side * 190.f, 215), FLinearColor(1.f, .70f, .40f), 70.f, 1100.f);
 }
 void ACallowayCity::Limousine(const FVector& At, UInstancedStaticMeshComponent* Paint, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Glow)
 {
@@ -128,22 +207,23 @@ void ACallowayCity::Limousine(const FVector& At, UInstancedStaticMeshComponent* 
 void ACallowayCity::BeginPlay()
 {
 	Super::BeginPlay();
-	Fog->SetFogDensity(.035f); Fog->SetFogHeightFalloff(.06f); Fog->SetFogMaxOpacity(.96f);
+	Fog->SetFogDensity(.028f); Fog->SetFogHeightFalloff(.06f); Fog->SetFogMaxOpacity(.96f);
 	Fog->SetVolumetricFog(true); Fog->SetVolumetricFogScatteringDistribution(.45f); Fog->SetVolumetricFogExtinctionScale(1.4f);
-	Fog->SetFogInscatteringColor(FLinearColor(.012f, .022f, .055f));
+	Fog->SetFogInscatteringColor(FLinearColor(.009f, .021f, .062f));
 
 	UInstancedStaticMeshComponent* Ground = Batch(TEXT("Cube"), TEXT("M_NasserAsphalt"), true, false);
 	UInstancedStaticMeshComponent* Walk = Batch(TEXT("Cube"), TEXT("M_Gehweg"), true, true);
 	UInstancedStaticMeshComponent* Lines = Batch(TEXT("Cube"), TEXT("M_Markierung"), false, false);
 	UInstancedStaticMeshComponent* House[3] = {Batch(TEXT("Cube"), TEXT("M_FassadeA"), true, true), Batch(TEXT("Cube"), TEXT("M_FassadeB"), true, true), Batch(TEXT("Cube"), TEXT("M_FassadeC"), true, true)};
 	UInstancedStaticMeshComponent* Trim = Batch(TEXT("Cube"), TEXT("M_Stein"), false, true);
-	UInstancedStaticMeshComponent* Shop = Batch(TEXT("Cube"), TEXT("M_Schaufenster"), false, false);
+	UInstancedStaticMeshComponent* Frame = Batch(TEXT("Cube"), TEXT("M_Rahmen"), false, true);
 	UInstancedStaticMeshComponent* Pole = Batch(TEXT("Cylinder"), TEXT("M_Metall"), true, true);
 	UInstancedStaticMeshComponent* Bulb = Batch(TEXT("Cube"), TEXT("M_LampeWarm"), false, false);
 	UInstancedStaticMeshComponent* Paint = Batch(TEXT("Cube"), TEXT("M_Autolack"), true, true);
 	UInstancedStaticMeshComponent* Glass = Batch(TEXT("Cube"), TEXT("M_DunklesGlas"), false, true);
 	UInstancedStaticMeshComponent* Stripe = Batch(TEXT("Cube"), TEXT("M_NeonRot"), false, false);
 
+	UInstancedStaticMeshComponent* Brass = Batch(TEXT("Cube"), TEXT("M_Messing"), false, false);
 	UInstancedStaticMeshComponent* Leaves = Batch(TEXT("Sphere"), TEXT("M_Laub"), false, true);
 	Navi = Batch(TEXT("Cube"), TEXT("M_Navi"), false, false);
 	for (int32 I = 0; I < NaviSize; ++I) Navi->AddInstance(FTransform(FRotator::ZeroRotator, FVector(0, 0, -5000), FVector(.01f)));
@@ -151,7 +231,7 @@ void ACallowayCity::BeginPlay()
 	{
 		UPointLightComponent* L = NewObject<UPointLightComponent>(this);
 		L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(RootComponent); L->IntensityUnits = ELightUnits::Candelas; L->Intensity = 0.f;
-		L->CastShadows = false; L->VolumetricScatteringIntensity = 2.f; L->SourceRadius = 12.f; L->SetVisibility(false); L->RegisterComponent();
+		L->CastShadows = false; L->VolumetricScatteringIntensity = .8f; L->SourceRadius = 12.f; L->SetVisibility(false); L->RegisterComponent();
 		Pool.Add(L); Lit.Add(-1);
 	}
 
@@ -176,11 +256,12 @@ void ACallowayCity::BeginPlay()
 		int32 Own = -1; // Laden auf einem eigenen Feld
 		for (size_t I = 0; I < calloway::Shops().size(); ++I) { const calloway::FShop& L = calloway::Shops()[I]; if (L.Location < 0 && L.CellX == X && L.CellY == Y) Own = static_cast<int32>(I); }
 		int32 Estate = -1; for (size_t I = 0; I < calloway::Estates().size(); ++I) if (calloway::Estates()[I].CellX == X && calloway::Estates()[I].CellY == Y) Estate = static_cast<int32>(I);
-		// Ladenfront: helles Schaufenster, Vordach und Leuchtschild. Wall ist die Hauswand dahinter.
+		// Laden: vorgesetzte Front mit Auslage, Markise und Leuchtschild. Wall ist die Hauswand dahinter.
 		const auto ShopFront = [&](int32 I, double Wall, float Wide)
 		{
-			const FVector D = ShopPoint(I); Box(Shop, FVector(D.X, Wall - 8, 170), FVector(Wide, 16, 260)); Box(Trim, FVector(D.X, Wall - 70, 320), FVector(Wide + 80, 150, 18));
-			Neon(UStr(calloway::Shops()[static_cast<size_t>(I)].Sign), FVector(D.X, Wall - 50, 400), FRotator(0, -90, 0), Wide > 900.f ? 120.f : 80.f, NeonColors[(I + 2) % NeonColors.Num()]);
+			const calloway::FShop& L = calloway::Shops()[static_cast<size_t>(I)]; const FVector D = ShopPoint(I);
+			Box(Frame, FVector(D.X, Wall - 18, 178), FVector(Wide + 60, 36, 324)); Storefront(FVector(D.X, Wall - 36, 0), -1.f, Wide, DisplayOf(L.Kind), Frame, Glass, Brass);
+			Box(Trim, FVector(D.X, Wall - 100, 352), FVector(Wide + 80, 130, 14)); Neon(L.Sign, FVector(D.X, Wall - 62, Wide > 900.f ? 445 : 420), -1.f, Wide > 900.f ? 150.f : 105.f, Wide, NeonColors[(I + 2) % NeonColors.Num()]);
 		};
 		if (Loc >= 0)
 		{
@@ -189,10 +270,10 @@ void ACallowayCity::BeginPlay()
 			const float H = Place.Id == "penthouse" ? 19000.f : Place.Id == "leuchtturm" ? 4200.f : 1300.f + Face.Low * 45.f + (Loc * 37 % 9) * 90.f, W = Block - 700.f, D = Block - 1500.f, Front = C.Y - D * .5f + 300.f;
 			Box(House[(Face.Front + Loc) % 3], C + FVector(0, 300, H * .5f + 16), FVector(W, D, H));
 			Box(Trim, C + FVector(0, 300, H + 40), FVector(W + 90, D + 90, 80));
-			Box(Shop, FVector(C.X, Front - 6, 190), FVector(W * .62f, 12, 300));
+			Storefront(FVector(C.X, Front, 0), -1.f, W * .62f, DisplayOf(Place.Id), Frame, Glass, Brass);
 			Box(Trim, FVector(C.X, Front - 90, 370), FVector(W * .7f, 200, 36));
-			for (int32 I = -3; I <= 3; ++I) Box(Trim, FVector(C.X + I * W * .1f, Front - 24, 190), FVector(40, 50, 340));
-			Neon(UStr(Place.Name).ToUpper(), FVector(C.X, Front - 40, 560), FRotator(0, -90, 0), 230.f, NeonColors[Loc % NeonColors.Num()]);
+			for (const float Post : {-.335f, .335f}) Box(Trim, FVector(C.X + Post * W, Front - 150, 184), FVector(46, 46, 336));
+			Neon(Place.Name, FVector(C.X, Front - 40, 560), -1.f, 270.f, W * .8f, NeonColors[Loc % NeonColors.Num()]);
 			Box(Stripe, FVector(C.X, Front - 14, 720), FVector(W * .8f, 10, 9));
 			for (size_t I = 0; I < calloway::Shops().size(); ++I) if (calloway::Shops()[I].Location == Loc) ShopFront(static_cast<int32>(I), Front, 640.f);
 			for (size_t I = 0; I < calloway::Hideouts().size(); ++I) if (calloway::Hideouts()[I].Location == Loc)
@@ -218,7 +299,7 @@ void ACallowayCity::BeginPlay()
 				const FVector Tree = At + FVector((K - 1) * 900.f, Side * (D * .5f + 330.f), 0); const float S = R.FRandRange(2.4f, 3.8f);
 				Pole->AddInstance(FTransform(FRotator::ZeroRotator, Tree + FVector(0, 0, 150), FVector(.25f, .25f, 3.f))); Leaves->AddInstance(FTransform(FRotator(0, R.FRandRange(0.f, 360.f), 0), Tree + FVector(0, 0, 420), FVector(S, S * .9f, S * 1.15f)));
 			}
-			if (R.FRand() < Face.Shops) Box(Shop, At + FVector(0, Side * (D * .5f + 5), 180), FVector(W * .7f, 10, 250));
+			const bool bShop = R.FRand() < Face.Shops; int32 Show = (X * 7 + Y * 13 + I * 5) % Tor; // Auslage passend zum Schild, sonst bunt gemischt
 			if (Own >= 0 && I == 0) ShopFront(Own, At.Y - D * .5f, 1300.f);
 			if (Estate >= 0 && I == 0)
 			{
@@ -226,14 +307,16 @@ void ACallowayCity::BeginPlay()
 				const calloway::FEstate& E = calloway::Estates()[static_cast<size_t>(Estate)]; const FVector E0 = EstatePoint(Estate); const double Face0 = At.Y - D * .5f;
 				Box(Trim, FVector(E0.X, Face0 - 6, 150), FVector(260, 14, 290)); Box(Glass, FVector(E0.X, Face0 - 14, 140), FVector(190, 8, 250)); Box(Trim, FVector(E0.X, Face0 - 90, 320), FVector(E.Club ? 900 : 380, 190, 20));
 				Lamp(FVector(E0.X, Face0 - 110, 290), E.Club ? FLinearColor(1.f, .18f, .3f) : FLinearColor(1.f, .62f, .3f), E.Club ? 520.f : 300.f, 1300.f);
-				if (E.Club) { Neon(UStr(E.Name).ToUpper(), FVector(E0.X, Face0 - 60, 430), FRotator(0, -90, 0), 150.f, NeonColors[(Estate + 1) % NeonColors.Num()]); Box(Stripe, FVector(E0.X, Face0 - 188, 332), FVector(900, 8, 8)); }
+				if (E.Club) { Neon(E.Name, FVector(E0.X, Face0 - 60, 430), -1.f, 180.f, 1500.f, NeonColors[(Estate + 1) % NeonColors.Num()]); Box(Stripe, FVector(E0.X, Face0 - 188, 332), FVector(900, 8, 8)); }
 			}
 			if (R.FRand() < Face.Signs)
 			{
-				static const TCHAR* Names[] = {TEXT("HOTEL"), TEXT("KINO"), TEXT("JAZZ"), TEXT("CAFÉ"), TEXT("PFANDHAUS"), TEXT("NACHTCLUB"), TEXT("BILLARD"), TEXT("APOTHEKE"), TEXT("BLUMEN"), TEXT("TANZ"), TEXT("BÄCKEREI"), TEXT("RADIO")};
-				const int32 Pick = R.RandRange(0, 11); const FColor Tone = NeonColors[R.RandRange(0, NeonColors.Num() - 1)];
-				if ((Own < 0 && Estate < 0) || I != 0) Neon(Names[Pick], At + FVector(0, Side * (D * .5f + 30), 470), FRotator(0, 90.f * Side, 0), 150.f, Tone);
+				struct FName0 { const char* Text; EDisplay Show; }; // Umlaute als UTF-8-Bytes, wie im Schilderblatt
+				static const FName0 Names[] = {{"HOTEL", Halle}, {"KINO", Halle}, {"JAZZ", Bar}, {"CAF\303\211", Baeckerei}, {"PFANDHAUS", Pfand}, {"NACHTCLUB", Bar}, {"BILLARD", Bar}, {"APOTHEKE", Apotheke}, {"BLUMEN", Blumen}, {"TANZ", Bar}, {"B\303\204CKEREI", Baeckerei}, {"RADIO", Radio}};
+				const int32 Pick = R.RandRange(0, 11); const FColor Tone = NeonColors[R.RandRange(0, NeonColors.Num() - 1)]; Show = Names[Pick].Show;
+				if ((Own < 0 && Estate < 0) || I != 0) Neon(Names[Pick].Text, At + FVector(0, Side * (D * .5f + 30), 470), Side, 175.f, W * .8f, Tone);
 			}
+			if (bShop && ((Own < 0 && Estate < 0) || I != 0)) Storefront(At + FVector(0, Side * D * .5f, 0), Side, W * .7f, Show, Frame, Glass, Brass);
 		}
 	}
 	// Strassen: Mittelstreifen und Laternen, erst alle in X-Richtung, dann alle in Y-Richtung
@@ -254,7 +337,7 @@ void ACallowayCity::BeginPlay()
 					const FVector Foot = Turn(Mid + Off, S + Street * .5f + 60.f, 0);
 					Pole->AddInstance(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 300), FVector(.12f, .12f, 6.f)));
 					Box(Bulb, Foot + Turn(0, -110, 596), Size(34, 120, 12)); Box(Trim, Foot + Turn(0, -80, 606), Size(12, 170, 8));
-					Lamp(Foot + Turn(0, -130, 560), FLinearColor(1.f, .62f, .3f), 420.f, 2300.f);
+					Lamp(Foot + Turn(0, -130, 560), FLinearColor(1.f, .66f, .36f), 300.f, 2200.f);
 				}
 			}
 		}
@@ -263,17 +346,10 @@ void ACallowayCity::BeginPlay()
 	UInstancedStaticMeshComponent* Wall = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Wall->SetVisibility(false);
 	const float EX = WX * .5f + Street * .5f + 100.f, EY = WY * .5f + Street * .5f + 100.f;
 	for (const float S : {-1.f, 1.f}) { Box(Wall, FVector(S * EX, 0, 1000), FVector(100, EY * 2, 2000)); Box(Wall, FVector(0, S * EY, 1000), FVector(EX * 2, 100, 2000)); }
-	// Regen: zwei Schichten, die der Kamera folgen und endlos fallen
-	for (int32 L = 0; L < 2; ++L)
-	{
-		UInstancedStaticMeshComponent* D = Batch(TEXT("Cube"), TEXT("M_Regen"), false, false);
-		for (int32 I = 0; I < 520; ++I)
-		{
-			const FVector At(R.FRandRange(-1400.f, 1400.f), R.FRandRange(-1400.f, 1400.f), R.FRandRange(-700.f, 700.f)); const FVector S(.006f, .006f, R.FRandRange(.25f, .6f));
-			for (const float Z : {0.f, 1400.f}) D->AddInstance(FTransform(FRotator(3.f, 0, 0), At + FVector(0, 0, Z), S));
-		}
-		Rain.Add(D);
-	}
+	// Regen: drei unsichtbare Zylinder um die Kamera, die Faeden zeichnet das Material M_Regen
+	Rain = Batch(TEXT("Cylinder"), TEXT("M_Regen"), false, false);
+	for (const float Radius : {2.2f, 6.f, 14.f}) Rain->AddInstance(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector(Radius * 2, Radius * 2, Radius * 4.2f)));
+	Finish(Windows, TEXT("M_Auslage")); Finish(Signs, TEXT("M_Schild"));
 	Sky->RecaptureSky();
 }
 
@@ -284,5 +360,5 @@ void ACallowayCity::Tick(float DeltaSeconds)
 	if (!Cam) return;
 	const float T = GetWorld()->GetTimeSeconds();
 	if (T > NextLights) { NextLights = T + .12f; UpdateLights(Cam->GetCameraLocation() + Cam->GetCameraRotation().Vector() * 2500.f); }
-	for (int32 I = 0; I < Rain.Num(); ++I) Rain[I]->SetWorldLocation(Cam->GetCameraLocation() - FVector(0, 0, FMath::Fmod(T * (1500.f + 350.f * I), 1400.f)));
+	if (Rain) Rain->SetWorldLocation(Cam->GetCameraLocation());
 }

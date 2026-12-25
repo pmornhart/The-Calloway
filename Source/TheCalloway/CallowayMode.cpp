@@ -7,6 +7,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMeshActor.h"
@@ -73,7 +74,15 @@ void ACallowayMode::BeginPlay()
 	SyncCar(); Car->SetActorTransform(ACallowayCity::Parking(Start + FVector(900, 0, 0))); Car->AddActorWorldOffset(FVector(0, 0, 75));
 	Film = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Start + FVector(-1500, -260, 170), FRotator(7, 8, 0));
 	Film->GetCameraComponent()->bConstrainAspectRatio = false; Film->GetCameraComponent()->SetFieldOfView(62.f);
+	const auto Light = [this](const FLinearColor& Color, float Candela)
+	{
+		UPointLightComponent* L = NewObject<UPointLightComponent>(Film); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Film->GetCameraComponent()); L->SetUsingAbsoluteLocation(true);
+		L->IntensityUnits = ELightUnits::Candelas; L->Intensity = Candela; L->LightColor = Color.ToFColor(true); L->AttenuationRadius = 480.f; L->SourceRadius = 18.f; L->CastShadows = false; L->VolumetricScatteringIntensity = 0.f; L->SetVisibility(false); L->RegisterComponent(); return L;
+	};
+	KeyLight = Light(FLinearColor(1.f, .72f, .46f), 26.f); RimLight = Light(FLinearColor(.36f, .56f, 1.f), 44.f);
 	Beam = SpawnProp(TEXT("Cylinder"), TEXT("M_Lichtstrahl"), Start, FVector(1.1f, 1.1f, 60.f));
+	if (Beam) Beam->SetActorHiddenInGame(true); // erst ein Auftrag zeigt den Strahl, nie das Menue
+	Boss->SetActorRotation(FRotator(0, 212, 0));
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->Possess(Boss); PC->SetViewTarget(Film); }
 	Widget = SNew(SCallowayUi).Mode(this);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Widget.ToSharedRef(), 10);
@@ -93,6 +102,7 @@ void ACallowayMode::SetUi(ECallowayUi In)
 	Ui = In;
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	if (!PC) return;
+	if (Ui == ECallowayUi::Play || Ui == ECallowayUi::Phone || Ui == ECallowayUi::Place) FilmLight(false);
 	const bool bMouse = Ui == ECallowayUi::Menu || Ui == ECallowayUi::Phone || Ui == ECallowayUi::Place || ShowsChoices();
 	PC->SetShowMouseCursor(bMouse);
 	if (bMouse) { FInputModeGameAndUI Mode; Mode.SetHideCursorDuringCapture(false); PC->SetInputMode(Mode); }
@@ -149,12 +159,21 @@ void ACallowayMode::BeginLine()
 	if (USoundBase* V = UCallowayInstance::Voice(L.Voice)) { VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, 1.f); LineLength = V->GetDuration() + .35f; }
 	Frame();
 }
-void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, const AActor* About)
+void ACallowayMode::FilmLight(bool bOn) { for (UPointLightComponent* L : {KeyLight.Get(), RimLight.Get()}) if (L) L->SetVisibility(bOn); }
+void ACallowayMode::FrameMenu()
+{
+	const FVector B = Boss->GetActorLocation(); const float T = GetWorld()->GetTimeSeconds();
+	Shot(B + FVector(-300.f + 10.f * FMath::Sin(T * .11f), -78.f + 16.f * FMath::Sin(T * .17f), 38), B + FVector(0, -62, 34), 44.f, Boss);
+}
+void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, const AActor* About, bool bFree)
 {
 	APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC || !Film) return;
 	FCollisionQueryParams Q; Q.AddIgnoredActor(About); if (Car) Q.AddIgnoredActor(Car); FHitResult Hit; FVector At = Eye;
-	if (GetWorld()->LineTraceSingleByObjectType(Hit, Target, Eye, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) At = Hit.ImpactPoint + (Target - Eye).GetSafeNormal() * 25.f;
+	if (!bFree && GetWorld()->LineTraceSingleByObjectType(Hit, Target, Eye, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) At = Hit.ImpactPoint + (Target - Eye).GetSafeNormal() * 25.f;
 	Film->SetActorLocationAndRotation(At, (Target - At).Rotation()); Film->GetCameraComponent()->SetFieldOfView(Fov); PC->SetViewTarget(Film);
+	const ACallowayFighter* Who = Cast<const ACallowayFighter>(About); FilmLight(Who && !bFree); if (!Who || !KeyLight || !RimLight) return;
+	const FVector On = Who->GetActorLocation() + FVector(0, 0, 60), To = (At - On).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To);
+	KeyLight->SetWorldLocation(On + To * 150.f + Across * 120.f + FVector(0, 0, 60)); RimLight->SetWorldLocation(On - To * 135.f - Across * 95.f + FVector(0, 0, 70));
 }
 void ACallowayMode::Frame()
 {
@@ -228,7 +247,7 @@ void ACallowayMode::Mutter(const calloway::FLine& L)
 	if (USoundBase* V = UCallowayInstance::Voice(L.Voice)) VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, 1.f);
 }
 FString ACallowayMode::Speaker() const { return Ui == ECallowayUi::Talk && !bChoosing && !Lines.empty() ? UStr(Lines[static_cast<size_t>(LineIndex)].Who) : FString(); }
-FString ACallowayMode::Subtitle() const { return Ui == ECallowayUi::Talk && !bChoosing && !Lines.empty() ? UStr(Lines[static_cast<size_t>(LineIndex)].Text).Left(FMath::FloorToInt32(LineTime * 55.f) + 1) : FString(); }
+FString ACallowayMode::Subtitle() const { return Ui == ECallowayUi::Talk && !bChoosing && !Lines.empty() ? UStr(Lines[static_cast<size_t>(LineIndex)].Text) : FString(); }
 
 // ---------------------------------------------------------------- Missionen
 float ACallowayMode::TargetMeters() const { const int32 L = Game().MissionLocation(); return L < 0 || !Boss ? -1.f : FVector::Dist2D(Boss->GetActorLocation(), ACallowayCity::LocationPoint(L)) / 100.f; }
@@ -702,6 +721,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (bPhotos) TakePhotos(DeltaSeconds);
+	if (Ui == ECallowayUi::Menu && Boss) FrameMenu();
 	if (Ui == ECallowayUi::Menu || !Boss) return;
 	const float Now = GetWorld()->GetTimeSeconds(); calloway::FGame& G = Game();
 	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds);

@@ -13,6 +13,7 @@ class ACameraActor;
 class AStaticMeshActor;
 class SCallowayUi;
 class UAudioComponent;
+class UPointLightComponent;
 class UCallowayInstance;
 class USoundBase;
 
@@ -108,6 +109,10 @@ private:
 	UPROPERTY() TArray<TObjectPtr<AStaticMeshActor>> Crates;
 	UPROPERTY() TObjectPtr<AStaticMeshActor> Beam;
 	UPROPERTY() TObjectPtr<ACameraActor> Film;
+	/** Filmlicht fuer Menue und Szenen: warm von vorn, kalt von hinten. Im freien Spiel aus. */
+	UPROPERTY() TObjectPtr<UPointLightComponent> KeyLight;
+	UPROPERTY() TObjectPtr<UPointLightComponent> RimLight;
+	void FilmLight(bool bOn);
 	UPROPERTY() TObjectPtr<ACallowayCity> City;
 	UPROPERTY() TObjectPtr<ACallowayCar> Car;
 	UPROPERTY() TObjectPtr<ACallowayCar> Runner;
@@ -179,8 +184,10 @@ private:
 	/** Kamera der Szenen. Laeuft jedes Bild, damit sie sich ruhig mitbewegt. */
 	void Frame();
 	void FrameCall();
-	/** Setzt die Filmkamera und zieht sie heran, wenn eine Wand dazwischen steht. */
-	void Shot(const FVector& Eye, const FVector& Target, float Fov, const AActor* About);
+	/** Hauptmenue: Lucian halbnah im rechten Bildteil, dahinter die Strasse. */
+	void FrameMenu();
+	/** Setzt die Filmkamera und zieht sie heran, wenn eine Wand dazwischen steht (bFree: ohne diese Pruefung). */
+	void Shot(const FVector& Eye, const FVector& Target, float Fov, const AActor* About, bool bFree = false);
 	void Loop(TObjectPtr<UAudioComponent>& Slot, const TCHAR* Name, float Volume);
 	/** Fotolauf (Fotos.bat, Startwort -CallowayFotos): stellt Szenen nach, fotografiert sie und beendet das Spiel. Speichert nie. */
 	bool bPhotos = false, bPhotoReady = false;

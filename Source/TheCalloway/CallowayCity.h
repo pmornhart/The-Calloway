@@ -11,6 +11,7 @@ class UDirectionalLightComponent;
 class USkyLightComponent;
 class UPointLightComponent;
 class UPostProcessComponent;
+class UProceduralMeshComponent;
 
 UCLASS()
 class ACallowayCity : public AActor
@@ -38,10 +39,11 @@ public:
 
 private:
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Moon;
+	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Skyglow;
 	UPROPERTY() TObjectPtr<USkyLightComponent> Sky;
 	UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog;
 	UPROPERTY() TObjectPtr<UPostProcessComponent> Look;
-	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Rain;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Rain;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Navi;
 	// Tausende Laternen und Schilder leuchten, aber nur die naechsten bekommen ein echtes Licht.
 	struct FSpot { FVector At; FLinearColor Color; float Candela, Radius; };
@@ -55,6 +57,15 @@ private:
 	UInstancedStaticMeshComponent* Batch(const TCHAR* Shape, const TCHAR* Material, bool bCollision, bool bShadow);
 	static void Box(UInstancedStaticMeshComponent* To, const FVector& Center, const FVector& Size);
 	void Lamp(const FVector& At, const FLinearColor& Color, float Candela, float Radius);
-	void Neon(const FString& Text, const FVector& At, const FRotator& Rotation, float Size, const FColor& Color);
+	/** Flaechen mit eigenem Bildausschnitt (Schaufenster, Leuchtschilder), am Ende je ein einziges Netz. */
+	struct FPanels { TArray<FVector> Points, Normals; TArray<int32> Corners; TArray<FVector2D> Uv, Info, Size; TArray<FColor> Tint; };
+	FPanels Windows, Signs;
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> PanelMeshes;
+	static void Panel(FPanels& To, const FVector& Center, float Side, const FVector2D& Size, const FBox2D& Uv, const FVector2D& Info, const FColor& Tint);
+	void Finish(FPanels& From, const TCHAR* Material);
+	/** Leuchtschild an einer Wand, die nach Sueden (Side -1) oder Norden (Side 1) zeigt. Text wie in der Story. */
+	void Neon(const std::string& Text, const FVector& At, float Side, float Height, float MaxWidth, const FColor& Color);
+	/** Schaufensterfront: Sockel, Rahmen, Sprossen, Tuer in der Mitte und Glas mit Auslage dahinter. Kind siehe Tools/auslagen_bauen.py. */
+	void Storefront(const FVector& Foot, float Side, float Width, int32 Kind, UInstancedStaticMeshComponent* Frame, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Brass);
 	void Limousine(const FVector& At, UInstancedStaticMeshComponent* Paint, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Glow);
 };

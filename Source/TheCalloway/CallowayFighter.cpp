@@ -31,7 +31,7 @@ ACallowayFighter::ACallowayFighter()
 	Arm->bUsePawnControlRotation = true; Arm->bEnableCameraLag = true; Arm->CameraLagSpeed = 14.f; Arm->ProbeSize = 14.f;
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Kamera"));
 	Camera->SetupAttachment(Arm); Camera->SetFieldOfView(78.f);
-	Head = Part(TEXT("Kopf")); Hair = Part(TEXT("Haare")); Brim = Part(TEXT("Krempe")); Crown = Part(TEXT("Hut")); Gun = Part(TEXT("Waffe")); Tracer = Part(TEXT("Spur")); ShoeL = Part(TEXT("SchuhLinks")); ShoeR = Part(TEXT("SchuhRechts"));
+	Brim = Part(TEXT("Krempe")); Crown = Part(TEXT("Hut")); Gun = Part(TEXT("Waffe")); Tracer = Part(TEXT("Spur")); ShoeL = Part(TEXT("SchuhLinks")); ShoeR = Part(TEXT("SchuhRechts"));
 	Tracer->SetUsingAbsoluteLocation(true); Tracer->SetUsingAbsoluteRotation(true); Tracer->SetUsingAbsoluteScale(true);
 	Flash = CreateDefaultSubobject<UPointLightComponent>(TEXT("Blitz"));
 	Flash->SetupAttachment(RootComponent); Flash->SetRelativeLocation(FVector(85, 20, 48)); Flash->SetVisibility(false);
@@ -77,8 +77,6 @@ void ACallowayFighter::Setup(ECallowayRole InRole, const calloway::FFighterStats
 		if (UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Stoff")), this)) { M->SetVectorParameterValue(TEXT("Color"), Suit); GetMesh()->SetMaterial(I, M); }
 	}
 	bMetaHuman = WearMetaHuman(Kind == ECallowayRole::Boss ? TEXT("Lucian Calloway") : InName);
-	if (!bMetaHuman) Tint(Head, TEXT("Sphere"), FLinearColor(.44f, .27f, .19f), TEXT("M_Haut"));
-	if (!bMetaHuman) Tint(Hair, TEXT("Sphere"), bWoman ? FLinearColor(.07f, .025f, .012f) : FLinearColor(.015f, .012f, .01f), TEXT("M_Stoff"));
 	if (bHat) { Tint(Brim, TEXT("Cylinder"), FLinearColor(.012f, .012f, .016f), TEXT("M_Stoff")); Tint(Crown, TEXT("Cylinder"), FLinearColor(.012f, .012f, .016f), TEXT("M_Stoff")); }
 	Tint(Gun, TEXT("Cube"), FLinearColor(.02f, .02f, .022f), TEXT("M_Metall")); Gun->SetWorldScale3D(FVector(.22f, .035f, .055f)); Gun->SetVisibility(false);
 	Tint(Tracer, TEXT("Cube"), FLinearColor(1.f, .7f, .3f), TEXT("M_LampeWarm")); Tracer->SetVisibility(false);
@@ -119,7 +117,7 @@ void ACallowayFighter::Destroyed() { if (MetaHuman) MetaHuman->Destroy(); Super:
 
 void ACallowayFighter::Dress()
 {
-	// Einmal nach der ersten Pose: Kopf und Hut aufrecht setzen und dann fest am Kopfknochen befestigen.
+	// Einmal nach der ersten Pose: den Hut aufrecht setzen und dann fest am Kopfknochen befestigen.
 	static const FName Bone(TEXT("head"));
 	const bool bBone = GetMesh()->DoesSocketExist(Bone);
 	const FVector At = bBone ? GetMesh()->GetSocketLocation(Bone) : GetActorLocation() + FVector(0, 0, 72);
@@ -129,9 +127,8 @@ void ACallowayFighter::Dress()
 		C->SetWorldLocationAndRotation(At + F * Offset.X + FVector(0, 0, Offset.Z), Rot + FRotator(Pitch, 0, 0)); C->SetWorldScale3D(Scale);
 		if (bBone) C->AttachToComponent(GetMesh(), FAttachmentTransformRules::KeepWorldTransform, Bone);
 	};
-	Put(Head, FVector(3, 0, 8), FVector(.215f, .185f, .27f), 0); Put(Hair, FVector(0, 0, 11), FVector(.225f, .2f, .25f), 0);
 	const float Tall = HatShape == 2 ? .26f : HatShape == 3 ? .08f : HatShape == 1 ? .15f : .12f, Wide = HatShape == 3 ? 1.15f : HatShape == 1 ? .82f : HatShape == 2 ? .85f : 1.f;
-	Put(Brim, FVector(2, 0, 16), FVector(.44f * Wide, .38f * Wide, .012f), -4); Put(Crown, FVector(1, 0, 15.5f + Tall * 50.f), FVector(.235f, .2f, Tall), -4);
+	Put(Brim, FVector(2.5f, 0, 11.5f), FVector(.37f * Wide, .33f * Wide, .008f), -5); Put(Crown, FVector(1.5f, 0, 11.f + Tall * 50.f), FVector(.225f, .19f, Tall), -5);
 	for (UStaticMeshComponent* C : {ShoeL.Get(), ShoeR.Get()})
 	{
 		const FName Foot(C == ShoeL.Get() ? TEXT("foot_l") : TEXT("foot_r")); if (!GetMesh()->DoesSocketExist(Foot)) { C->SetVisibility(false); continue; }

@@ -1,5 +1,7 @@
 """Erzeugt alle Materialien und importiert Sounds und Stimmen. Laeuft ueber Einrichten.bat, beliebig oft wiederholbar."""
+import importlib
 import os
+import sys
 import unreal
 
 MEL = unreal.MaterialEditingLibrary
@@ -8,6 +10,9 @@ TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 P = unreal.MaterialProperty
 ZIEL = "/Game/Calloway"
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+sys.path.insert(0, os.path.join(ROOT, "Content", "Python"))
+import calloway_shader as S  # noqa: E402
+importlib.reload(S)
 
 
 def setze(objekt, name, wert):
@@ -57,13 +62,31 @@ class Mat:
         return e
 
     def weltposition(self):
-        w = self.node("WorldPosition")
+        return self.kurz(self.node("WorldPosition"))
+
+    def kamera(self):
+        return self.kurz(self.node("CameraPositionWS"))
+
+    def kurz(self, w):
+        """Unreal rechnet Weltpunkte in doppelter Genauigkeit, eigener HLSL-Code braucht einfache."""
         kuerzen = getattr(unreal, "MaterialExpressionTruncateLWC", None)
         if not kuerzen:
             return w
         t = MEL.create_material_expression(self.m, kuerzen, -900, self.y)
         MEL.connect_material_expressions(w, "", t, "")
         return t
+
+    def bild(self, name):
+        n = self.node("TextureObjectParameter", parameter_name=name)
+        textur = unreal.load_asset(f"{ZIEL}/{name}")
+        if textur:
+            n.set_editor_property("texture", textur)
+        else:
+            unreal.log_error(f"Calloway: {self.name}: Bild {name} fehlt")
+        return n
+
+    def uv(self, nr):
+        return self.node("TextureCoordinate", coordinate_index=nr)
 
     def fertig(self):
         for schalter in ("used_with_instanced_static_meshes", "used_with_skeletal_mesh"):
@@ -74,11 +97,6 @@ class Mat:
 
 
 F1, F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
-RAUSCHEN = """
-struct Z { float h(float2 p){ return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
-float n(float2 p){ float2 i=floor(p), f=frac(p); f=f*f*(3-2*f); return lerp(lerp(h(i),h(i+float2(1,0)),f.x), lerp(h(i+float2(0,1)),h(i+float2(1,1)),f.x), f.y); }
-float f(float2 p){ return n(p)*.5+n(p*2.03)*.25+n(p*4.01)*.125+n(p*8.1)*.0625; } } z;
-"""
 
 
 def einfach(name, farbe, rau, metall=0.0, leucht=None):
@@ -93,74 +111,80 @@ def einfach(name, farbe, rau, metall=0.0, leucht=None):
 
 def boden(name, farbe, trocken, nass, groesse):
     m = Mat(name)
-    pos = m.weltposition()
-    m.an(P.MP_BASE_COLOR, m.hlsl(RAUSCHEN + f"float2 p=Pos.xy/100; float s=z.n(p*37)*.35+z.f(p*.8)*.9; return float3({farbe[0]},{farbe[1]},{farbe[2]})*(.55+s);", F3, Pos=pos))
-    m.an(P.MP_ROUGHNESS, m.hlsl(RAUSCHEN + f"float2 p=Pos.xy/100; float f=smoothstep(.40,.56,z.f(p*{groesse})); return lerp({nass},{trocken},f)+z.n(p*61)*.05*f;", F1, Pos=pos))
-    m.an(P.MP_SPECULAR, m.zahl(.55))
+    pos, cam, zeit = m.weltposition(), m.kamera(), m.node("Time")
+
+    def fuell(code):
+        return code.replace("GROESSE", str(groesse)).replace("FARBE", "%s,%s,%s" % farbe).replace("NASS", str(nass)).replace("TROCKEN", str(trocken))
+    m.an(P.MP_BASE_COLOR, m.hlsl(fuell(S.BODEN_FARBE), F3, Pos=pos))
+    m.an(P.MP_ROUGHNESS, m.hlsl(fuell(S.BODEN_RAU), F1, Pos=pos))
+    m.an(P.MP_NORMAL, m.hlsl(S.BODEN_NORMALE, F3, Pos=pos, Cam=cam, T=zeit))
+    m.an(P.MP_EMISSIVE_COLOR, m.hlsl(S.BODEN_FUNKE, F3, Pos=pos, Cam=cam, T=zeit))
+    m.an(P.MP_SPECULAR, m.zahl(.5))
     m.fertig()
 
 
-FENSTER = RAUSCHEN + """
-float3 p=Pos/100; float3 a=abs(Nrm); if(a.z>.5) return 0;
-float u=a.x>a.y?p.y:p.x, tiefe=a.x>a.y?p.x:p.y; float2 g=float2(u/BREITE,p.z/3.5), c=floor(g), f=frac(g);
-float2 r=float2(.5-RAHMEN*.5,.5-.34); float w=smoothstep(r.x,r.x+.02,f.x)*smoothstep(r.x,r.x+.02,1-f.x)*smoothstep(r.y,r.y+.02,f.y)*smoothstep(r.y,r.y+.02,1-f.y);
-w*=step(.03,abs(f.x-.5)); float q=z.h(c+floor(tiefe/9)*17.3), e=step(1-ANTEIL,q), k=z.h(c*3.7+5);
-"""
-
-
 def fassade(name, wand, breite, rahmen, anteil):
-    code = FENSTER.replace("BREITE", str(breite)).replace("RAHMEN", str(rahmen)).replace("ANTEIL", str(anteil))
     m = Mat(name)
     pos, nrm = m.weltposition(), m.node("VertexNormalWS")
-    licht = "float vorhang=lerp(.35,1,smoothstep(.2,.8,f.y))*lerp(.6,1.2,z.n(float2(u,p.z)*3)); float3 warm=lerp(float3(1,.52,.2),float3(1,.74,.45),k); float3 fa=k>.86?float3(.45,.68,1):warm; return fa*w*e*vorhang*lerp(1.5,7,k*k);"
-    m.an(P.MP_EMISSIVE_COLOR, m.hlsl(code + licht, F3, Pos=pos, Nrm=nrm))
-    m.an(P.MP_BASE_COLOR, m.hlsl(code.replace("return 0;", "return .03;") + f"float s=.7+z.f(float2(u,p.z)*.7)*.8-smoothstep(.93,1,f.y)*.3; return lerp(float3({wand[0]},{wand[1]},{wand[2]})*s, float3(.006,.008,.012), w);", F3, Pos=pos, Nrm=nrm))
-    m.an(P.MP_ROUGHNESS, m.hlsl(code.replace("return 0;", "return .8;") + "return lerp(.62+z.n(float2(u,p.z)*9)*.2,.06,w);", F1, Pos=pos, Nrm=nrm))
+
+    def code(ende, leer):
+        t = S.FENSTER + ende
+        return t.replace("BREITE", str(breite)).replace("RAHMEN", str(rahmen)).replace("ANTEIL", str(anteil)).replace("WAND", "%s,%s,%s" % wand).replace("LEER", leer)
+    m.an(P.MP_EMISSIVE_COLOR, m.hlsl(code(S.FENSTER_LICHT, "float3(0,0,0)"), F3, Pos=pos, Nrm=nrm))
+    m.an(P.MP_BASE_COLOR, m.hlsl(code(S.FENSTER_WAND, "float3(.03,.03,.03)"), F3, Pos=pos, Nrm=nrm))
+    m.an(P.MP_ROUGHNESS, m.hlsl(code(S.FENSTER_RAU, ".8"), F1, Pos=pos, Nrm=nrm))
     m.fertig()
 
 
 def materialien():
-    boden("M_NasserAsphalt", (.018, .019, .023), .62, .035, .11)
-    boden("M_Gehweg", (.07, .068, .066), .7, .10, .19)
+    boden("M_NasserAsphalt", (.018, .019, .023), .46, .04, .11)
+    boden("M_Gehweg", (.07, .068, .066), .55, .09, .19)
     fassade("M_FassadeA", (.075, .045, .034), 2.6, .56, .34)
     fassade("M_FassadeB", (.055, .058, .066), 1.9, .72, .42)
     fassade("M_FassadeC", (.10, .092, .08), 3.2, .5, .28)
-    einfach("M_Markierung", (.38, .36, .3), .45)
+    einfach("M_Markierung", (.20, .19, .165), .4)
+    einfach("M_Rahmen", (.012, .022, .018), .28)
+    einfach("M_Messing", (.62, .40, .14), .24, 1.0)
     einfach("M_Stein", (.06, .056, .052), .7)
     einfach("M_Metall", (.05, .05, .055), .32, .9)
     einfach("M_Autolack", (.004, .004, .006), .09, .2)
     einfach("M_DunklesGlas", (.004, .005, .007), .04)
-    einfach("M_Schaufenster", (.02, .012, .008), .2, 0, (3.2, 1.5, .55))
-    einfach("M_LampeWarm", (1, .7, .4), .5, 0, (40, 22, 9))
-    einfach("M_NeonRot", (.3, 0, .02), .4, 0, (30, .8, 2.4))
-    einfach("M_NeonBlau", (0, .05, .3), .4, 0, (1.2, 6, 34))
+    einfach("M_LampeWarm", (1, .7, .4), .5, 0, (15, 9.2, 4.4))
+    einfach("M_NeonRot", (.3, 0, .02), .4, 0, (13, .4, 1.1))
+    einfach("M_NeonBlau", (0, .05, .3), .4, 0, (.6, 3, 15))
     einfach("M_Wagenlack", (.05, .05, .06), .14, .35)
     einfach("M_Laub", (.02, .05, .02), .8)
     einfach("M_Buchseite", (.7, .6, .4), .5, 0, (6, 4.4, 1.6))
     einfach("M_Navi", (.1, .3, .9), .4, 0, (.6, 5, 16))
     einfach("M_Kiste", (.2, .1, .03), .55, 0, (.5, .22, .05))
 
-    haut = Mat("M_Haut")
-    setze(haut.m, "shading_model", unreal.MaterialShadingModel.MSM_SUBSURFACE)
-    haut.an(P.MP_BASE_COLOR, haut.farbe(.44, .27, .19, "Color"))
-    haut.an(P.MP_ROUGHNESS, haut.zahl(.48))
-    haut.an(P.MP_SUBSURFACE_COLOR, haut.farbe(.5, .12, .06))
-    haut.fertig()
-
     stoff = Mat("M_Stoff")
     stoff.an(P.MP_BASE_COLOR, stoff.farbe(.02, .02, .025, "Color"))
     stoff.an(P.MP_ROUGHNESS, stoff.zahl(.82))
     stoff.fertig()
 
-    for name, farbe, deckung in (("M_Regen", (.5, .6, .75), .22), ("M_Lichtstrahl", (3.0, .16, .22), .10)):
+    for name in ("M_Regen", "M_Lichtstrahl"):
         m = Mat(name)
         setze(m.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
         setze(m.m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
         setze(m.m, "two_sided", True)
-        m.an(P.MP_EMISSIVE_COLOR, m.farbe(*farbe))
-        m.an(P.MP_OPACITY, m.zahl(deckung))
+        if name == "M_Regen":
+            m.an(P.MP_EMISSIVE_COLOR, m.farbe(.58, .70, .90))
+            m.an(P.MP_OPACITY, m.hlsl(S.REGEN, F1, Pos=m.weltposition(), Cam=m.kamera(), T=m.node("Time")))
+        else:
+            m.an(P.MP_EMISSIVE_COLOR, m.farbe(3.0, .16, .22))
+            m.an(P.MP_OPACITY, m.zahl(.10))
         m.fertig()
 
+    laden = Mat("M_Auslage")
+    setze(laden.m, "two_sided", True)
+    laden.an(P.MP_EMISSIVE_COLOR, laden.hlsl(S.AUSLAGE, F3, Pos=laden.weltposition(), Cam=laden.kamera(), Nrm=laden.node("VertexNormalWS"), UvA=laden.uv(0), UvB=laden.uv(1), UvC=laden.uv(2),
+                                             Vorn=laden.bild("T_Auslage_Vorn"), Hinten=laden.bild("T_Auslage_Hinten")))
+    laden.an(P.MP_BASE_COLOR, laden.farbe(.004, .005, .006))
+    laden.an(P.MP_ROUGHNESS, laden.zahl(.06))
+    laden.fertig()
+
+    # Ersatzschrift fuer Namen ohne gezeichnetes Schild. Die Maske steht im Rotkanal, der Alphakanal der Schrift ist ueberall 1.
     neon = Mat("M_NeonSchrift")
     setze(neon.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
     setze(neon.m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
@@ -168,10 +192,18 @@ def materialien():
     schrift = neon.node("FontSampleParameter", parameter_name="Font", font=unreal.load_asset("/Engine/EngineFonts/RobotoDistanceField"))
     hell = neon.node("Multiply")
     MEL.connect_material_expressions(neon.node("VertexColor"), "", hell, "A")
-    MEL.connect_material_expressions(neon.zahl(26.0), "", hell, "B")
+    MEL.connect_material_expressions(neon.zahl(6.0), "", hell, "B")
     neon.an(P.MP_EMISSIVE_COLOR, hell)
-    neon.an(P.MP_OPACITY_MASK, schrift, "A")
+    neon.an(P.MP_OPACITY_MASK, schrift, "R")
     neon.fertig()
+
+    schild = Mat("M_Schild")
+    setze(schild.m, "two_sided", True)
+    blatt, uv0, uv1 = schild.bild("T_Schilder"), schild.uv(0), schild.uv(1)
+    schild.an(P.MP_EMISSIVE_COLOR, schild.hlsl(S.SCHILD_LICHT, F3, Bild=blatt, UvA=uv0, UvB=uv1, Ton=schild.node("VertexColor")))
+    schild.an(P.MP_BASE_COLOR, schild.hlsl(S.SCHILD_BLECH, F3, Bild=blatt, UvA=uv0))
+    schild.an(P.MP_ROUGHNESS, schild.zahl(.35))
+    schild.fertig()
 
 
 def importiere(ordner, ziel, schleifen=(), nur_neue=False):
@@ -202,6 +234,7 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False):
         unreal.log_warning(f"Calloway: {len(fehlt)} Dateien aus Rohdaten/{ordner} sind nicht angekommen, z. B. {fehlt[0]}")
 
 
+importiere("Texturen", ZIEL)  # zuerst, die Materialien brauchen die Bilder
 materialien()
 importiere("Bilder", "/Game/Bilder")
 importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))

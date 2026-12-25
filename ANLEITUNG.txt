@@ -29,8 +29,9 @@ Bilder aus dem Spiel
 --------------------
     Fotos.bat          doppelklicken
 
-Das baut neu, öffnet das Spiel im Fenster, fotografiert zehn Szenen und schließt sich von selbst. Bitte so lange
+Das baut neu, öffnet das Spiel im Fenster, fotografiert zwölf Szenen und schließt sich von selbst. Bitte so lange
 nicht ins Fenster klicken. Die Bilder liegen danach in Saved\Fotos, der Spielstand bleibt unberührt.
+Dort liegt auch Fotos-fuer-Claude.zip: alle Bilder und das Protokoll in einer kleinen Datei zum Verschicken.
 
 Steuerung
 ---------

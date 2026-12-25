@@ -53,8 +53,6 @@ public:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 
 private:
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Head;
-	UPROPERTY() TObjectPtr<UStaticMeshComponent> Hair;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Brim;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Crown;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Gun;

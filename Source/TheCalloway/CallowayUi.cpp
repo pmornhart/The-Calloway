@@ -6,12 +6,14 @@
 #include "CallowayInstance.h"
 #include "CallowayMode.h"
 #include "Engine/Texture2D.h"
+#include "Misc/Paths.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateTypes.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/SBoxPanel.h"
@@ -21,7 +23,15 @@
 namespace CallowayUi
 {
 	const FLinearColor Bone(.87f, .79f, .69f), Dim(.45f, .4f, .37f), Red(.45f, .012f, .025f), Ink(.006f, .005f, .007f, .97f), Card(.025f, .02f, .024f), Green(.02f, .32f, .1f), Gold(.75f, .42f, .09f);
-	FSlateFontInfo Font(int32 Size, bool bBold = false, int32 Spacing = 0) { FSlateFontInfo F = FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); F.LetterSpacing = Spacing; return F; }
+	/** Dieselben Schriften wie im Launcher (Content/Schriften, OFL). Fehlt eine Datei, nimmt das Spiel die Unreal-Schrift. */
+	FSlateFontInfo FontFile(const TCHAR* Name, int32 Size, bool bBold, int32 Spacing)
+	{
+		static TMap<FString, bool> Known; const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()) / TEXT("Schriften") / Name;
+		bool* Has = Known.Find(Path); if (!Has) Has = &Known.Add(Path, FPaths::FileExists(Path));
+		FSlateFontInfo F = *Has ? FSlateFontInfo(Path, static_cast<float>(Size)) : FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); F.LetterSpacing = Spacing; return F;
+	}
+	FSlateFontInfo Font(int32 Size, bool bBold = false, int32 Spacing = 0) { return FontFile(bBold ? TEXT("LibreFranklinFett.ttf") : TEXT("LibreFranklin.ttf"), Size, bBold, Spacing); }
+	FSlateFontInfo Fancy(int32 Size, int32 Spacing = 0) { return FontFile(TEXT("Limelight.ttf"), Size, true, Spacing); }
 	/** Brushes muessen laenger leben als die Widgets, deshalb ein dauerhafter Vorrat. */
 	const FSlateBrush* Round(const FLinearColor& C, float Radius)
 	{
@@ -56,7 +66,9 @@ void SCallowayUi::Construct(const FArguments& InArgs)
 	[
 		SNew(SOverlay)
 		+ SOverlay::Slot()[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui != ECallowayUi::Menu; }, false))[Hud()]]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 54, 36)[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui == ECallowayUi::Phone || M.Ringing() || M.OnPhoneCall(); }, true))[Phone()]]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 54, 36)[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui == ECallowayUi::Phone || M.Ringing() || M.OnPhoneCall(); }, true))
+			// Klingeln und Telefonate klein in der Ecke, gross nur, wenn der Spieler das Telefon selbst oeffnet
+			[SNew(SDPIScaler).DPIScale_Lambda([this]() { return Mode.IsValid() && Mode->Ui != ECallowayUi::Phone ? .56f : 1.f; })[Phone()]]]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 90)[SAssignNew(ChoiceBox, SBox).WidthOverride(820).Visibility(Vis([](const ACallowayMode& M) { return M.ShowsChoices(); }, true))]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(54, 0)
 		[
@@ -71,28 +83,42 @@ void SCallowayUi::Construct(const FArguments& InArgs)
 
 TSharedRef<SWidget> SCallowayUi::Menu()
 {
-	const auto Entry = [](const TCHAR* Text, const FLinearColor& C, bool bEnabled, TFunction<void()> Run)
+	const auto Entry = [](const TCHAR* Text, bool bMain, bool bEnabled, TFunction<void()> Run)
 	{
-		return SNew(SBox).WidthOverride(360).HeightOverride(60).Padding(FMargin(0, 5))
-			[SNew(SButton).IsFocusable(false).ButtonStyle(Style(C, 4.f)).IsEnabled(bEnabled).HAlign(HAlign_Left).VAlign(VAlign_Center).ContentPadding(FMargin(22, 0)).OnClicked_Lambda([Run]() { Run(); return FReply::Handled(); })[Label(Text, 17, Bone, true, false)]];
+		// Schmaler dunkler Knopf mit feiner Goldkante, der wichtigste in Dunkelrot
+		return SNew(SBox).WidthOverride(264).HeightOverride(56).Padding(FMargin(0, 5))
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(2)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(bEnabled ? Gold : FLinearColor(.1f, .09f, .08f)))]]
+			+ SHorizontalBox::Slot().FillWidth(1)
+			[SNew(SButton).IsFocusable(false).ButtonStyle(Style(bMain ? FLinearColor(.19f, .008f, .016f, .92f) : FLinearColor(.012f, .011f, .015f, .72f), 1.f)).IsEnabled(bEnabled).HAlign(HAlign_Left).VAlign(VAlign_Center).ContentPadding(FMargin(20, 0)).OnClicked_Lambda([Run]() { Run(); return FReply::Handled(); })
+				[SNew(STextBlock).Text(FText::FromString(Text)).Font(Font(14, bMain, 60)).ColorAndOpacity(bEnabled ? Bone : Dim)]]
+		];
 	};
+	// Von links weich abdunkeln, damit Titel und Knoepfe lesbar sind und Lucian rechts frei steht
+	TSharedRef<SHorizontalBox> Shade = SNew(SHorizontalBox);
+	for (int32 I = 0; I < 60; ++I) { const float Q = 1.f - I / 60.f; Shade->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(17)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(FLinearColor(.002f, .003f, .006f, .86f * Q * Q * (3.f - 2.f * Q))))]]; }
 	const bool bSave = Mode.IsValid() && Mode->Instance().HasSave();
-	return SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0, 0, 0, .38f)).Padding(FMargin(110, 0)).VAlign(VAlign_Center).HAlign(HAlign_Left)
+	return SNew(SOverlay)
+	+ SOverlay::Slot()[Shade]
+	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(110, 0)
 	[
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("THE CALLOWAY"))).Font(Font(76, true, 160)).ColorAndOpacity(Bone)]
-		+ SVerticalBox::Slot().AutoHeight().Padding(4, 0, 0, 46)[Label(TEXT("Zwölf Jahre warst du tot. Jetzt holst du dir Port Halden zurück."), 18, Gold, false, false)]
-		+ SVerticalBox::Slot().AutoHeight()[Entry(TEXT("Weiterspielen"), Red, bSave, [this]() { if (Mode.IsValid()) Mode->StartGame(false); })]
-		+ SVerticalBox::Slot().AutoHeight()[Entry(TEXT("Neues Spiel"), bSave ? Card : Red, true, [this]() { if (Mode.IsValid()) Mode->StartGame(true); })]
-		+ SVerticalBox::Slot().AutoHeight()[Entry(TEXT("Beenden"), Card, true, [this]() { if (Mode.IsValid()) Mode->Quit(); })]
+		+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("The Calloway"))).Font(Fancy(66, 20)).ColorAndOpacity(Bone).ShadowOffset(FVector2D(0, 3)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .7f))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(4, 14, 0, 16)[SNew(SBox).WidthOverride(264).HeightOverride(1).HAlign(HAlign_Left)[SNew(SBox).WidthOverride(264)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(Gold))]]]
+		+ SVerticalBox::Slot().AutoHeight().Padding(4, 0, 0, 44)[Label(TEXT("Zwölf Jahre warst du tot. Jetzt holst du dir Port Halden zurück."), 14, Bone, false, false)]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(4, 0, 0, 0)[Entry(TEXT("Weiterspielen"), bSave, bSave, [this]() { if (Mode.IsValid()) Mode->StartGame(false); })]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(4, 0, 0, 0)[Entry(TEXT("Neues Spiel"), !bSave, true, [this]() { if (Mode.IsValid()) Mode->StartGame(true); })]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(4, 0, 0, 0)[Entry(TEXT("Beenden"), false, true, [this]() { if (Mode.IsValid()) Mode->Quit(); })]
 	];
 }
 
 TSharedRef<SWidget> SCallowayUi::Hud()
 {
-	const auto Live = [this](TFunction<FString(ACallowayMode&)> Get, int32 Size, const FLinearColor& C, bool bBold)
+	const auto Live = [this](TFunction<FString(ACallowayMode&)> Get, int32 Size, const FLinearColor& C, bool bBold, bool bWrap = false, bool bCenter = false)
 	{
-		return SNew(STextBlock).Font(Font(Size, bBold)).ColorAndOpacity(C).ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .8f)).AutoWrapText(true).Text_Lambda([this, Get]() { return Mode.IsValid() ? FText::FromString(Get(*Mode)) : FText::GetEmpty(); });
+		// Umbrechen nur, wo der Kasten eine feste Breite hat. Sonst bricht Slate nach jedem zweiten Wort um.
+		return SNew(STextBlock).Justification(bCenter ? ETextJustify::Center : ETextJustify::Left).Font(Font(Size, bBold)).ColorAndOpacity(C).ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .8f)).AutoWrapText(bWrap).Text_Lambda([this, Get]() { return Mode.IsValid() ? FText::FromString(Get(*Mode)) : FText::GetEmpty(); });
 	};
 	const auto Bar = [this](TFunction<float(ACallowayMode&)> Get, float Width, float Height, const FLinearColor& C)
 	{
@@ -135,22 +161,22 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	]
 	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(48, 40)
 	[
-		SNew(SBox).WidthOverride(520)
-		[
+		SNew(SBox).WidthOverride(480)
+		[SNew(SBorder).BorderImage(Round(FLinearColor(.003f, .004f, .007f, .58f), 8.f)).Padding(FMargin(18, 13))[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode& M) { return UStr(M.Game().Mission().Title); }, 15, Gold, true)]
-			+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode& M) { return UStr(M.Game().Objective()); }, 20, Bone, true)]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)[Live([](ACallowayMode& M) { return M.Hint(); }, 13, Bone, false)]
-		]
+			+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode& M) { return UStr(M.Game().Mission().Title); }, 13, Gold, true, true)]
+			+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode& M) { return UStr(M.Game().Objective()); }, 17, Bone, true, true)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)[Live([](ACallowayMode& M) { return M.Hint(); }, 12, Bone, false, true)]
+		]]
 	]
 	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(48, 40)
-	[
+	[SNew(SBorder).BorderImage(Round(FLinearColor(.003f, .004f, .007f, .58f), 8.f)).Padding(FMargin(18, 13))[
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { return Mark(M.Game().Money); }, 24, Bone, true)]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { return UStr(M.Game().RankTitle()); }, 14, Gold, false)]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { const int32 C = M.BossCell(); return C < 0 ? FString() : UStr(calloway::Districts()[static_cast<size_t>(calloway::DistrictAt(C % ACallowayCity::CellsX, C / ACallowayCity::CellsX))].Name); }, 13, Bone, false)]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 8)[Live([](ACallowayMode& M) { return M.Driving() ? FString::Printf(TEXT("%d km/h"), FMath::RoundToInt32(FMath::Abs(M.GetCar()->Speed) * .036f)) : FString(); }, 22, Bone, true)]
-	]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 5, 0, 0)[SNew(SBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Driving() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[Live([](ACallowayMode& M) { return M.Driving() ? FString::Printf(TEXT("%d km/h"), FMath::RoundToInt32(FMath::Abs(M.GetCar()->Speed) * .036f)) : FString(); }, 20, Bone, true)]]
+	]]
 	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(48, 44)
 	[
 		SNew(SVerticalBox)
@@ -164,12 +190,13 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	[SNew(STextBlock).Font(Font(24, true)).Justification(ETextJustify::Center).ColorAndOpacity(Bone).ShadowOffset(FVector2D(2, 2)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .9f)).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Toast()) : FText::GetEmpty(); })]
 	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 84)
 	[
-		SNew(SBox).WidthOverride(880)
-		[
+		// Breite Zeile mit weichem Hintergrund, nur solange jemand spricht
+		SNew(SBox).WidthOverride(1080).Visibility_Lambda([this]() { return Mode.IsValid() && (Mode->CanTalk() || !Mode->Speaker().IsEmpty()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		[SNew(SBorder).BorderImage(Round(FLinearColor(.002f, .003f, .005f, .5f), 10.f)).Padding(FMargin(28, 12))[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Live([](ACallowayMode& M) { return M.CanTalk() ? FString(TEXT("[E] Sprechen")) : M.Speaker(); }, 15, Gold, true)]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Live([](ACallowayMode& M) { return M.Subtitle(); }, 22, Bone, false)]
-		]
+			+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode& M) { return M.CanTalk() ? FString(TEXT("[E] Sprechen")) : M.Speaker(); }, 13, Gold, true, true, true)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[Live([](ACallowayMode& M) { return M.Subtitle(); }, 20, Bone, false, true, true)]
+		]]
 	];
 }
 
@@ -199,7 +226,7 @@ TSharedRef<SWidget> SCallowayUi::Choices()
 // ---------------------------------------------------------------- Telefon
 TSharedRef<SWidget> SCallowayUi::Phone()
 {
-	const auto Calling = [this]() { return Mode.IsValid() && (Mode->Ringing() || Mode->OnPhoneCall()); };
+	const auto Calling = [this]() { return Mode.IsValid() && ((Mode->Ringing() && Mode->Ui != ECallowayUi::Phone) || Mode->OnPhoneCall()); };
 	return SNew(SBox).WidthOverride(384).HeightOverride(780)
 	[
 		SNew(SBorder).BorderImage(Round(FLinearColor(.21f, .195f, .18f), 48.f)).Padding(3)   // Titanrahmen
@@ -213,6 +240,13 @@ TSharedRef<SWidget> SCallowayUi::Phone()
 					+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Font(11, true)).ColorAndOpacity(Bone).Text_Lambda([]() { return FText::FromString(FDateTime::Now().ToString(TEXT("%H:%M"))); })]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(15).HeightOverride(15)[SNew(SBorder).BorderImage(Round(FLinearColor(.03f, .03f, .04f), 7.5f))[SNew(SBox)]]]
 					+ SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Right)[Label(TEXT("Halden Mobil"), 11, Dim, false, false)]
+				]
+				// Klingelt es, waehrend das Telefon offen ist, bleiben die Apps sichtbar und der Anruf steht als Leiste darueber
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(SBox).Padding(FMargin(4, 0, 4, 8)).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Ringing() && Mode->Ui == ECallowayUi::Phone ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+					[SNew(SButton).IsFocusable(false).ButtonStyle(Style(Green, 16.f)).ContentPadding(FMargin(16, 11)).OnClicked_Lambda([this]() { if (Mode.IsValid()) Mode->Interact(); return FReply::Handled(); })
+						[SNew(STextBlock).Font(Font(13, true)).ColorAndOpacity(FLinearColor::White).Text_Lambda([this]() { return FText::FromString(Mode.IsValid() ? Mode->Caller() + TEXT(" ruft an  [E]") : FString()); })]]
 				]
 				+ SVerticalBox::Slot().FillHeight(1)
 				[
