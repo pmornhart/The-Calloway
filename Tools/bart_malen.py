@@ -1,0 +1,66 @@
+"""Malt Lucian einen kurzen grauen Bart und Falten auf die Haut, damit er wie Ende fuenfzig aussieht.
+
+Aufruf: python3 Tools/bart_malen.py quelle.jpg ziel.jpg
+Quelle ist die Haut frisch aus Tools/menschen_bauen.py (nicht schon bemalt, sonst wird es doppelt). Nach jedem neuen Bau der Figur
+noch einmal laufen lassen. Masse gelten fuer das MakeHuman-Hautbild mit 1024 Punkten: Das Gesicht liegt quer, +x zeigt zum Kinn, y = 528 ist die Mitte.
+"""
+import random
+import sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+MITTE, G = 528, 2  # G: doppelte Aufloesung fuer feine Haare
+OBEN = [(0, 911), (20, 912), (30, 920), (48, 926), (75, 918), (98, 902), (110, 878), (118, 852), (135, 850)]   # Abstand zur Mitte, Beginn des Barts
+UNTEN = [(0, 992), (50, 988), (90, 972), (120, 948), (150, 915)]
+
+
+def main(quelle, ziel):
+    wahl = random.Random(1931)
+    bild = Image.open(quelle).convert("RGB").resize((1024 * G, 1024 * G), Image.LANCZOS)
+    xs, ys = np.meshgrid(np.arange(1024 * G) / G, np.arange(1024 * G) / G)
+    ab = np.abs(ys - MITTE)
+    weich = lambda a, b, w: np.clip((w - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((w - a) / (b - a), 0, 1))
+    oben, unten = np.interp(ab, *zip(*OBEN)), np.interp(ab, *zip(*UNTEN))
+    bart = weich(-3, 5, xs - oben) * (1 - weich(-14, 6, xs - unten)) * (1 - weich(124, 131, ab))
+    lippe = 1 - weich(.85, 1.15, np.sqrt(((xs - 933) / 16) ** 2 + (ab / 25) ** 2))
+    bart *= 1 - lippe
+    # Haut des ganzen Koerpers etwas gebraeunter, im Gesicht roetlicher und unruhiger
+    p = np.asarray(bild, np.float32) / 255 * np.array([.90, .83, .77], np.float32)
+    r = np.random.default_rng(7)
+    fleck = np.asarray(Image.fromarray((r.random((128, 128)) * 255).astype(np.uint8)).resize(bild.size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(6)), np.float32) / 255 - .5
+    gesicht = (xs > 780) & (ab < 190)
+    p *= (1 + fleck * .16 * gesicht)[..., None]
+    # Falten: Stirn, Augenwinkel, Traenensaecke, Nase zum Mund
+    falten = Image.new("L", bild.size, 0)
+    d = ImageDraw.Draw(falten)
+    strich = lambda punkte, st, b=3: [d.line([(x * G, (MITTE + s * v) * G) for x, v in punkte], fill=st, width=b) for s in (1, -1)]
+    for x, st in ((838, 120), (826, 150), (814, 120)):
+        strich([(x + 2, 0), (x, 18), (x - 1, 34), (x + 4, 50)], st)
+    for w in (-7, 0, 7):
+        strich([(857 + w * .4, 56), (856 + w, 70)], 130, 2)
+    strich([(870, 24), (875, 36), (871, 48)], 150)
+    strich([(898, 17), (908, 25), (921, 31), (934, 33)], 190, 4)
+    strich([(848, 5), (838, 6)], 150)
+    falten = np.asarray(falten.filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255
+    p *= 1 - falten[..., None] * np.array([.34, .42, .46], np.float32)
+    # Bartschatten, darauf einzelne Haare in Grautoenen
+    schatten = np.array([.30, .275, .26], np.float32)
+    p = p * (1 - bart[..., None] * .62) + schatten * bart[..., None] * .62
+    bild = Image.fromarray((np.clip(p, 0, 1) * 255).astype(np.uint8))
+    d = ImageDraw.Draw(bild, "RGBA")
+    haare = 0
+    while haare < 15000:
+        x, y = wahl.uniform(845, 1000), wahl.uniform(MITTE - 150, MITTE + 150)
+        if wahl.random() > bart[int(y * G), int(x * G)] ** 1.5:
+            continue
+        haare += 1
+        v = abs(y - MITTE)
+        ton = wahl.choice((95, 120, 150, 175, 195, 210)) if v < 60 else wahl.choice((70, 90, 115, 140, 165, 185))
+        lang = wahl.uniform(3, 6.5)
+        quer = (.35 if y > MITTE else -.35) * (1 if x < 925 and v < 32 else -.15) + wahl.gauss(0, .22)
+        d.line([(x * G, y * G), ((x + lang) * G, (y + lang * quer) * G)], fill=(ton, ton - 4, ton - 10, 170), width=1)
+    bild.save(ziel, quality=88)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:3])

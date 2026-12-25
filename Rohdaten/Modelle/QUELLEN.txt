@@ -8,3 +8,5 @@ Menschen (SK_..., T_..., SM_Fahrer_...)
     Verwendet sind nur Teile mit der Lizenz CC0: Körper, Haut, Augen, Haare und Grundkleidung von MakeHuman,
     dazu Anzüge und Schuhe von "toigo". Das Bauskript bricht ab, wenn bei Haut, Haar oder Kleidung kein CC0 vermerkt ist.
     Die Figuren sind frei erfunden und stellen keine echten Personen dar.
+
+T_Lucian_Haut.jpg: Hautbild von MakeHuman (CC0), Bart und Falten darauf selbst gemalt mit Tools/bart_malen.py.

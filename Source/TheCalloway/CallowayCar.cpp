@@ -1,4 +1,4 @@
-#include "CallowayCar.h"
+﻿#include "CallowayCar.h"
 #include "CallowayCity.h"
 #include "CallowayInstance.h"
 #include "Camera/CameraComponent.h"
@@ -29,7 +29,7 @@ ACallowayCar::ACallowayCar()
 	Camera->SetupAttachment(Arm); Camera->SetFieldOfView(80.f);
 	Beams = CreateDefaultSubobject<USpotLightComponent>(TEXT("Scheinwerfer"));
 	Beams->SetupAttachment(RootComponent); Beams->SetRelativeLocationAndRotation(FVector(290, 0, 0), FRotator(-6, 0, 0));
-	Beams->IntensityUnits = ELightUnits::Candelas; Beams->Intensity = 5200.f; Beams->AttenuationRadius = 5200.f; Beams->InnerConeAngle = 14.f; Beams->OuterConeAngle = 34.f;
+	Beams->IntensityUnits = ELightUnits::Candelas; Beams->Intensity = 2600.f; Beams->AttenuationRadius = 5200.f; Beams->InnerConeAngle = 3.f; Beams->OuterConeAngle = 38.f;
 	Beams->LightColor = FColor(255, 232, 196); Beams->VolumetricScatteringIntensity = 1.5f; Beams->SetVisibility(false);
 }
 
@@ -105,7 +105,7 @@ void ACallowayCar::Animate(float DT, bool bStopping)
 	NextBeams = T + .25f + FMath::FRand() * .1f; const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	const bool bClose = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) < 4500.0;
 	if (bClose == Beams->IsVisible()) return;
-	Beams->SetCastShadows(false); Beams->SetIntensity(1900.f); Beams->SetAttenuationRadius(2200.f); Beams->SetVolumetricScatteringIntensity(.15f); Beams->SetVisibility(bClose);
+	Beams->SetCastShadows(false); Beams->SetIntensity(750.f); Beams->SetAttenuationRadius(2200.f); Beams->SetVolumetricScatteringIntensity(.15f); Beams->SetVisibility(bClose);
 }
 
 void ACallowayCar::Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form, bool bInPolice)

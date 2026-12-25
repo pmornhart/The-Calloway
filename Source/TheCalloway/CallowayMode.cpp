@@ -80,7 +80,7 @@ void ACallowayMode::BeginPlay()
 		UPointLightComponent* L = NewObject<UPointLightComponent>(Film); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Film->GetCameraComponent()); L->SetUsingAbsoluteLocation(true);
 		L->IntensityUnits = ELightUnits::Candelas; L->Intensity = Candela; L->LightColor = Color.ToFColor(true); L->AttenuationRadius = 480.f; L->SourceRadius = 18.f; L->CastShadows = false; L->VolumetricScatteringIntensity = 0.f; L->SetVisibility(false); L->RegisterComponent(); return L;
 	};
-	KeyLight = Light(FLinearColor(1.f, .72f, .46f), 26.f); RimLight = Light(FLinearColor(.36f, .56f, 1.f), 44.f);
+	KeyLight = Light(FLinearColor(1.f, .76f, .54f), 9.f); RimLight = Light(FLinearColor(.36f, .56f, 1.f), 26.f);
 	Beam = SpawnProp(TEXT("Cylinder"), TEXT("M_Lichtstrahl"), Start, FVector(1.1f, 1.1f, 60.f));
 	if (Beam) Beam->SetActorHiddenInGame(true); // erst ein Auftrag zeigt den Strahl, nie das Menue
 	Boss->SetActorRotation(FRotator(0, 212, 0));

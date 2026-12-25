@@ -463,7 +463,7 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 				const double U = (K + .5) * G.Wide, Off = U - Mid; if (FMath::Abs(Off) + G.Wide * G.Open * .75 > Half) continue;
 				for (int32 F = 0; F < Floors; ++F)
 				{
-					if (F == 0 && ((bFront && H.bShop && FMath::Abs(Off) < H.W * .35 + 170.0) || (bEntry && FMath::Abs(Off) < 240.0))) continue;
+					if (F == 0 && ((bFront && H.bShop && FMath::Abs(Off) < H.W * .35 + 170.0) || (bEntry && FMath::Abs(Off) < 118.0 + G.Wide * G.Open * .5))) continue;
 					if ((F + 1) * Storey > H.H + 16.f) break;
 					To[KFenster].Add(FTransform(FRotator(0, Yaw, 0), Foot + Along * Off + FVector(0, 0, (F + .5) * Storey), FVector(1.f, G.Wide * G.Open / 100.f, 2.38f)));
 				}

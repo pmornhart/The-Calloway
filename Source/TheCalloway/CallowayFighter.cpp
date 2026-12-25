@@ -80,7 +80,7 @@ ACallowayFighter::ACallowayFighter()
 	}
 	// Schwacher Schein des Bildschirms auf Gesicht und Hand
 	ScreenGlow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Bildschirmlicht"));
-	ScreenGlow->SetupAttachment(Body); ScreenGlow->SetVisibility(false); ScreenGlow->IntensityUnits = ELightUnits::Candelas; ScreenGlow->Intensity = .55f; ScreenGlow->LightColor = FColor(165, 195, 255); ScreenGlow->AttenuationRadius = 110.f; ScreenGlow->CastShadows = false;
+	ScreenGlow->SetupAttachment(Body); ScreenGlow->SetVisibility(false); ScreenGlow->IntensityUnits = ELightUnits::Candelas; ScreenGlow->Intensity = .16f; ScreenGlow->LightColor = FColor(165, 195, 255); ScreenGlow->AttenuationRadius = 110.f; ScreenGlow->CastShadows = false;
 }
 
 UStaticMeshComponent* ACallowayFighter::Part(const TCHAR* PartName)
@@ -167,7 +167,7 @@ int32 ACallowayFighter::PickFigure(ECallowayRole InPart, const FString& InName, 
 	{
 	case ECallowayRole::Boss: return 0;
 	case ECallowayRole::Guard: return bWoman ? 3 : 1 + static_cast<int32>(Sum % 2u);
-	case ECallowayRole::Enemy: return FirstGang + FMath::RandRange(0, 2);
+	case ECallowayRole::Enemy: { static int32 Turn = 0; return FirstGang + Turn++ % (FirstMan - FirstGang); } // der Reihe nach, damit nicht dreimal derselbe dasteht
 	default: break;
 	}
 	const bool bAny = InName.StartsWith(TEXT("Passant")); const int32 First = bWoman ? FirstWoman : FirstMan, Many = bWoman ? FigureCount - FirstWoman : FirstWoman - FirstMan;
@@ -182,6 +182,7 @@ bool ACallowayFighter::WearFigure(int32 Index)
 	if (!Rig.Baue(Source, Own) || !Rig.Haltbar()) return false;
 	SourceBones = static_cast<int32>(Source.size()); BoneHead = Rig.Knochen(calloway::griff::Kopf); FigureIndex = Index;
 	Body->SetSkinnedAssetAndUpdate(Dressed); if (Body->BoneSpaceTransforms.Num() != static_cast<int32>(Own.size())) Body->BoneSpaceTransforms = Dressed->GetRefSkeleton().GetRefBonePose();
+	if (UStaticMesh* M = UCallowayInstance::Model(TEXT("SM_Telefon"))) Handset->SetStaticMesh(M);
 	// Die Figur setzt ihre Pose, nachdem dieser Akteur gerechnet hat, sonst hinkt sie ein Bild hinterher.
 	Body->AddTickPrerequisiteActor(this); Body->SetVisibility(true); GetMesh()->SetVisibility(false, false);
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones; GetMesh()->SetForcedLOD(1); // sonst fehlen in der Ferne die Finger
@@ -336,7 +337,7 @@ void ACallowayFighter::SetOutfit(const FLinearColor& Suit, const FLinearColor& H
 	{
 		// Etwas heller als im Laden, sonst verschwindet der Anzug nachts im Schwarz
 		Dye(Suit * 1.5f + FLinearColor(.008f, .008f, .009f, 0.f), 1.f); WearHat(Shape, Hat * 1.4f + FLinearColor(.004f, .004f, .004f, 0.f));
-		if (const int32 Slot = Body->GetMaterialIndex(TEXT("Schuhe")); Slot >= 0) if (UMaterialInstanceDynamic* M = Body->CreateDynamicMaterialInstance(Slot)) { M->SetVectorParameterValue(TEXT("Farbe"), Shoes); M->SetScalarParameterValue(TEXT("Stark"), bShoes ? 1.f : 0.f); }
+		if (const int32 Slot = Body->GetMaterialIndex(TEXT("Schuhe")); Slot >= 0) if (UMaterialInstanceDynamic* M = Body->CreateDynamicMaterialInstance(Slot)) { M->SetVectorParameterValue(TEXT("Farbe"), bShoes ? Shoes : FLinearColor(.014f, .011f, .010f)); M->SetScalarParameterValue(TEXT("Stark"), 1.f); }
 		return;
 	}
 	if (!bMetaHuman) for (int32 I = 0; I < GetMesh()->GetNumMaterials(); ++I) if (UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Stoff")), this)) { M->SetVectorParameterValue(TEXT("Color"), Suit); GetMesh()->SetMaterial(I, M); }
