@@ -50,13 +50,15 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BrakeLights;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BlueLights;
 	TWeakObjectPtr<const AActor> Prey;
-	bool bPolice = false;
+	bool bPolice = false, bEngineOn = false;
 	float Top = MaxSpeed, Accel = 1050.f, Steering = 92.f;
 	float Throttle = 0.f, Steer = 0.f, Lean = 0.f;
 	bool bBrake = false, bRoams = false;
 	int32 NX = 0, NY = 0, Dir = 0;
 	TArray<FVector> Way;
 
+	/** Motor oder Sirene an- und ausblenden, nur beim Wechsel. */
+	void SwitchEngine(bool bOn, float FadeSeconds);
 	void Roll(float DeltaSeconds);
 	void Roam(float DeltaSeconds);
 	UStaticMeshComponent* Part(const TCHAR* Shape, const TCHAR* Material, const FVector& At, const FVector& Size, const FRotator& Rotation, const FLinearColor& Color);

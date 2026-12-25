@@ -86,7 +86,10 @@ void ACallowayCar::Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form,
 	if (!bPlayerCar) { Arm->Deactivate(); Camera->Deactivate(); }
 	if (USoundBase* Loop = bPlayerCar || bPolice ? UCallowayInstance::Sound(bPolice ? TEXT("Sirene") : TEXT("Motor")) : nullptr)
 	{
-		Engine = NewObject<UAudioComponent>(this); Engine->SetupAttachment(RootComponent); Engine->SetSound(Loop); Engine->bAutoActivate = false; Engine->RegisterComponent();
+		Engine = NewObject<UAudioComponent>(this); Engine->SetupAttachment(RootComponent); Engine->SetSound(Loop); Engine->bAutoActivate = false;
+		// Die Sirene kommt aus ihrer Richtung und wird mit der Entfernung leiser
+		if (bPolice) { Engine->bOverrideAttenuation = true; Engine->AttenuationOverrides.bAttenuate = true; Engine->AttenuationOverrides.bSpatialize = true; Engine->AttenuationOverrides.FalloffDistance = 12000.f; }
+		Engine->RegisterComponent();
 	}
 }
 
@@ -101,13 +104,19 @@ void ACallowayCar::Tick(float DeltaSeconds)
 		// Blaulicht wechselt links und rechts, die Sirene laeuft nur bei der Jagd
 		const bool bHunts = Prey.IsValid(), bLeft = FMath::Fmod(GetWorld()->GetTimeSeconds(), .5) < .25;
 		for (int32 I = 0; I < BlueLights.Num(); ++I) BlueLights[I]->SetRelativeScale3D(bHunts && (I == 0) == bLeft ? FVector(.3f, .46f, .26f) : FVector(.16f, .26f, .1f));
-		if (Engine && bHunts != Engine->IsPlaying()) { if (bHunts) Engine->Play(); else Engine->FadeOut(.8f, 0.f); }
+		SwitchEngine(bHunts, .8f);
 		return;
 	}
 	if (!Engine) return;
 	const bool bOn = Beams->IsVisible() && (FMath::Abs(Speed) > 5.f || FMath::Abs(Throttle) > .01f);
-	if (bOn && !Engine->IsPlaying()) Engine->Play(); else if (!bOn && Engine->IsPlaying()) Engine->FadeOut(.6f, 0.f);
+	SwitchEngine(bOn, .6f);
 	Engine->SetPitchMultiplier(.75f + 1.1f * FMath::Abs(Speed) / Top); Engine->SetVolumeMultiplier(.3f + .3f * FMath::Abs(Throttle));
+}
+
+void ACallowayCar::SwitchEngine(bool bOn, float FadeSeconds)
+{
+	if (!Engine || bOn == bEngineOn) return;
+	bEngineOn = bOn; if (bOn) Engine->FadeIn(.15f); else Engine->FadeOut(FadeSeconds, 0.f);
 }
 
 void ACallowayCar::Roll(float DT)

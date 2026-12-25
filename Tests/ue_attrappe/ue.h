@@ -18,7 +18,7 @@
 #define GENERATED_BODY(...) GB1_(CURRENT_FILE_ID, __LINE__)
 #define TEXT(X) u##X
 #define check(X)
-#define PI 3.1415926f
+#define UE_PI 3.1415926f
 using int32 = int32_t; using int64 = int64_t; using uint8 = uint8_t; using TCHAR = char16_t;
 struct UClass; struct UWorld; struct AActor; struct UObject;
 template <class T> std::remove_reference_t<T>&& MoveTemp(T&& X) { return static_cast<std::remove_reference_t<T>&&>(X); }
@@ -103,7 +103,8 @@ enum EHorizTextAligment { EHTA_Center }; enum EVerticalTextAligment { EVRTA_Text
 enum class EVisibilityBasedAnimTickOption : uint8 { AlwaysTickPoseAndRefreshBones };
 struct USkinnedMeshComponent : UPrimitiveComponent { EVisibilityBasedAnimTickOption VisibilityBasedAnimTickOption; void SetLeaderPoseComponent(USkinnedMeshComponent*, bool = false); UPhysicsAsset* GetPhysicsAsset() const; }; struct USkeletalMeshComponent : USkinnedMeshComponent { void SetSkeletalMesh(USkeletalMesh*, bool = true); void SetAnimInstanceClass(UClass*); };
 struct USpringArmComponent : USceneComponent { float TargetArmLength, CameraLagSpeed, ProbeSize; FVector SocketOffset; bool bUsePawnControlRotation, bEnableCameraLag; }; struct UCameraComponent : USceneComponent { bool bConstrainAspectRatio; void SetFieldOfView(float); };
-struct UAudioComponent : USceneComponent { bool bAutoActivate; void Play(float = 0.f); void Stop(); bool IsPlaying() const; void FadeOut(float, float); void SetSound(USoundBase*); void SetPitchMultiplier(float); void SetVolumeMultiplier(float); };
+struct FSoundAttenuationSettings { bool bAttenuate, bSpatialize; float FalloffDistance; };
+struct UAudioComponent : USceneComponent { bool bAutoActivate, bOverrideAttenuation; FSoundAttenuationSettings AttenuationOverrides; void FadeIn(float, float = 1.f, float = 0.f); void Play(float = 0.f); void Stop(); bool IsPlaying() const; void FadeOut(float, float); void SetSound(USoundBase*); void SetPitchMultiplier(float); void SetVolumeMultiplier(float); };
 struct FNavAgentProperties { bool bCanCrouch; }; enum EMovementMode { MOVE_Walking };
 struct UCharacterMovementComponent : UActorComponent { bool bOrientRotationToMovement, bRunPhysicsWithNoController; FRotator RotationRate; float MaxWalkSpeed, BrakingDecelerationWalking; FNavAgentProperties& GetNavAgentPropertiesRef(); void StopMovementImmediately(); void DisableMovement(); void SetMovementMode(EMovementMode, uint8 = 0); };
 struct FActorTickFunction { bool bCanEverTick; };

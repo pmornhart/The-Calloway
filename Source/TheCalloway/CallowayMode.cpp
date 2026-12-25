@@ -426,7 +426,7 @@ void ACallowayMode::UpdateTraffic()
 	if (Traffic.Num() < (bPatrol ? 20 : 16) && Now > NextLife)
 	{
 		// Neue Autos nur ausser Sichtweite, 140 bis 260 m entfernt
-		NextLife = Now + .25f; const float A = FMath::FRandRange(0.f, 2.f * PI), D = FMath::FRandRange(14000.f, 26000.f);
+		NextLife = Now + .25f; const float A = FMath::FRandRange(0.f, 2.f * UE_PI), D = FMath::FRandRange(14000.f, 26000.f);
 		const int32 X = FMath::RoundToInt32((B.X + FMath::Cos(A) * D) / S + ACallowayCity::CellsX * .5f), Y = FMath::RoundToInt32((B.Y + FMath::Sin(A) * D) / S + ACallowayCity::CellsY * .5f), Way = FMath::RandRange(0, 3);
 		static const FIntPoint Dirs[4] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}}; const int32 TX = X + Dirs[Way].X, TY = Y + Dirs[Way].Y;
 		if (FMath::Min(FMath::Min(X, TX), FMath::Min(Y, TY)) >= 0 && FMath::Max(X, TX) <= ACallowayCity::CellsX && FMath::Max(Y, TY) <= ACallowayCity::CellsY)
@@ -465,7 +465,7 @@ void ACallowayMode::UpdateWalkers()
 		W->FollowTarget = W->bPanic ? W->GetActorLocation() + (W->GetActorLocation() - (bCarComes ? Car->GetActorLocation() : B)).GetSafeNormal2D() * 800.f : Corner(WalkerGoals[I]);
 	}
 	if (Walkers.Num() >= 12 || (bDriving && FMath::Abs(Car->Speed) > 1200.f) || Now < PanicUntil) return;
-	const float A = FMath::FRandRange(0.f, 2.f * PI), D = FMath::FRandRange(5000.f, 10000.f);
+	const float A = FMath::FRandRange(0.f, 2.f * UE_PI), D = FMath::FRandRange(5000.f, 10000.f);
 	const FIntVector Goal(FMath::FloorToInt32((B.X + FMath::Cos(A) * D) / S + ACallowayCity::CellsX * .5f), FMath::FloorToInt32((B.Y + FMath::Sin(A) * D) / S + ACallowayCity::CellsY * .5f), FMath::RandRange(0, 3));
 	if (Goal.X < 0 || Goal.Y < 0 || Goal.X >= ACallowayCity::CellsX || Goal.Y >= ACallowayCity::CellsY) return;
 	ACallowayFighter* W = SpawnFighter(Corner(FIntVector(Goal.X, Goal.Y, (Goal.Z + 3) & 3)));

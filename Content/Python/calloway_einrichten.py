@@ -203,6 +203,6 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False):
 
 
 materialien()
-importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor"))
+importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Sirene"))
 importiere("Stimmen", "/Game/Stimmen", nur_neue=True)
 unreal.log("Calloway: EINRICHTEN FERTIG")
