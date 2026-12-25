@@ -82,10 +82,12 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 | Umschalt | rennen | Leertaste | im Gespräch weiter, im Wagen bremsen |
 | Linke Maus | schießen | Rechte Maus | zielen |
 | E | reden, Laden, Wohnung oder Versteck betreten | F | ein- und aussteigen, auch in fremde Wagen |
-| C | eigenen Wagen rufen | Tab / Esc | Telefon |
+| C | eigenen Wagen rufen | Tab | Telefon |
 | R | nachladen | Q | nächste Waffe |
 | 1 2 3 | Antwort wählen | F5 | speichern |
-| V | zuschlagen | | |
+| V | zuschlagen | Esc | Pause mit Einstellungen |
+
+Einstellungen gibt es im Hauptmenü und im Telefon unter „System“: Lautstärke (gesamt, Stimmen, Musik, Stadt), Maustempo, Grafik, Fenster oder Vollbild. Ein neues Spiel fragt erst nach und legt den alten Stand zur Seite, von dort lässt er sich zurückholen.
 
 ## Update
 

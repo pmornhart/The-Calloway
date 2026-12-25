@@ -48,6 +48,7 @@
   - Zimmer, Tisch, Stuhl und Gläser kommen aus `Tools/requisiten_bauen.py`, Muster für Dielen, Tapete, Kacheln und Marmor aus `calloway_shader.py` (`INNEN_*`). Vor den Fenstern steht eine Skyline aus einfachen Häusern.
   - Sakko reißt unter der Achsel nicht mehr auf (`achseln` in `Tools/menschen_bauen.py`, alle 16 Figuren neu gebaut).
 - **Straßen neu (25.12.2026 nachts), noch nicht in Unreal gebaut:** `BELAG` in `calloway_shader.py` malt den Boden nach der Lage in der Stadt. Rund jede zweite Straße hat Kopfsteinpflaster, die anderen Asphalt mit Rissen, Flicken und Pflasterrinne. Gehwege haben Platten und Randsteine, Wasser steht zuerst in den Fugen. Alles gerechnet, keine Bilder. Maße `FELD` und `HALB` müssen zu `kCellMeters` und `Street` passen, die Auswahl der Straßen steht noch einmal als `Cobbled` in `CallowayCity.cpp` (dort ohne Mittelstreifen). **Bilder pro Sekunde beim nächsten Lauf prüfen.**
+- **Bedienung (25.12.2026 nachts), noch nicht in Unreal gebaut:** Hauptmenü mit Einstellungen und Steuerung, Rückfrage vor „Neues Spiel“, Escape hält das Spiel an (Telefon über Tab läuft weiter), Antworten auch mit dem Controller. Werte in `FCallowayOptions` (`CallowayInstance.h`), Zeilen in `OptionRows` (`CallowayUi.cpp`), Grafik und Fenster über `UGameUserSettings`. Lautstärken wirken an den Stellen, an denen Töne starten, eine Klangklasse gibt es nicht.
 - **Shader-Prüfung:** `python3 Tests/shader_pruefen.py` übersetzt alle Bausteine mit einem echten HLSL-Übersetzer (Paket `glslang-tools`). Findet Tippfehler und falsche Typen vor dem Bau in Unreal.
 - **App-Icons fürs Telefon (25.12.2026), noch nicht in Unreal gebaut:** 12 eigene 3D-Icons in `Rohdaten/Bilder/App_*.png`, gerendert mit `Tools/icons_bauen.py`. Fehlt ein Bild, zeigt das Telefon wieder Farbe und Buchstaben. Ungelesene Nachrichten als rote Zahl am Icon.
 - **Klang:** Regen, Stadt, Hafen, Bahnhof, Menschen, Fabrik, Clubs, Schritte, Schüsse, Motor, Reifen, Türen, Sirene und Donner sind echte Aufnahmen (alle CC0, `Rohdaten/Sounds/QUELLEN.txt`). `UpdateAmbience` in `CallowayMode.cpp` blendet je Bezirk über, dämpft im Wagen und unter Gesprächen und streut Autos, Hupen, Schiffshörner und Donner ein. Künstlich sind noch Musik, Radiosender und kleine Bedientöne. Geprüft nur per Messung, nicht im laufenden Spiel.
@@ -85,7 +86,7 @@
 ## Wichtige Infos
 - Story ändern: Textdateien in `Story/`, dann `python3 Tools/story_bauen.py` (`--check` prüft nur).
 - Sprach-IDs sind `VO_<sha1 der Zeile, 10 Zeichen>`, Dateien `Rohdaten/Stimmen/VO_*.ogg` (oder `.wav`), im Spiel `/Game/Stimmen`.
-- Speicherformat „CALLOWAY 4“ (lädt auch 2 und 3), Datei `Saved/SaveGames/Calloway.sav`.
+- Speicherformat „CALLOWAY 4“ (lädt auch 2 und 3), Datei `Saved/SaveGames/Calloway.sav`. Daneben: `Calloway_vorher` (Sicherung beim Laden, springt bei Schaden ein), `Calloway_defekt` (der beschädigte), `Calloway_alt` (Stand vor „Neues Spiel“, im Menü tauschbar), `Einstellungen.txt`.
 - Unreal 5.9 braucht Visual Studio 2022 17.14+ und Windows SDK 10.0.22621+.
 - Claude kann auf dem PC Dateien lesen und schreiben, aber keine `.bat` starten (Doppelklick macht Philip). Danach `Saved/Logs` und `Saved/Fotos` lesen.
 - In der Cloud lässt sich Unreal nicht bauen. Dort nur Spielkern, Tests, Skripte, Doku.

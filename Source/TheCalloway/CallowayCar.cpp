@@ -73,7 +73,7 @@ bool ACallowayCar::BuildModel(const FLinearColor& Color, int32 Form)
 	for (const float X : {M.Front, M.Rear}) for (const float Y : {-74.f, 74.f}) if (UStaticMeshComponent* W = Attach(TEXT("SM_Rad"), Shell, FVector(X, Y, WheelRadius))) { W->SetRelativeRotation(FRotator(0, Y < 0.f ? 0 : 180, 0)); Wheels.Add(W); }
 	const FVector Half = UCallowayInstance::Model(M.Name)->GetBoundingBox().GetExtent();
 	Hull->SetBoxExtent(FVector(Half.X, 95, 60)); Beams->SetRelativeLocation(FVector(Half.X + 12.f, 0, 8));
-	Driver = NewObject<UStaticMeshComponent>(this); Driver->SetupAttachment(Shell); Driver->SetCollisionProfileName(TEXT("NoCollision")); Driver->SetRelativeLocation(FVector(M.Roof - 55.f, -34, 80)); Driver->SetCullDistance(9000.f); Driver->RegisterComponent();
+	Driver = NewObject<UStaticMeshComponent>(this); Driver->SetupAttachment(Shell); Driver->SetCollisionProfileName(TEXT("NoCollision")); Driver->SetRelativeLocation(FVector(M.Roof - 55.f, -34, 71)); Driver->SetRelativeScale3D(FVector(.94f)); /* Augen auf Fensterhoehe */ Driver->SetCullDistance(9000.f); Driver->RegisterComponent();
 	return true;
 }
 void ACallowayCar::Seat(const FString& Figure)
@@ -184,7 +184,7 @@ void ACallowayCar::Tick(float DeltaSeconds)
 	if (!Engine) return;
 	const bool bOn = bMine && (FMath::Abs(Speed) > 5.f || FMath::Abs(Throttle) > .01f);
 	SwitchEngine(bOn, .6f);
-	Engine->SetPitchMultiplier(.75f + 1.1f * FMath::Abs(Speed) / Top); Engine->SetVolumeMultiplier(.3f + .3f * FMath::Abs(Throttle));
+	Engine->SetPitchMultiplier(.75f + 1.1f * FMath::Abs(Speed) / Top); Engine->SetVolumeMultiplier((.3f + .3f * FMath::Abs(Throttle)) * UCallowayInstance::Options().WorldLevel());
 }
 
 void ACallowayCar::SwitchEngine(bool bOn, float FadeSeconds)

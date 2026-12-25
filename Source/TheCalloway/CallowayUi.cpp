@@ -6,6 +6,7 @@
 #include "CallowayInstance.h"
 #include "CallowayMode.h"
 #include "Engine/Texture2D.h"
+#include "GameFramework/GameUserSettings.h"
 #include "Misc/Paths.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateTypes.h"
@@ -53,6 +54,7 @@ namespace CallowayUi
 		return S.Get();
 	}
 	TSharedRef<STextBlock> Label(const FString& T, int32 Size, const FLinearColor& C = Bone, bool bBold = false, bool bWrap = true) { return SNew(STextBlock).Text(FText::FromString(T)).Font(Font(Size, bBold)).ColorAndOpacity(C).AutoWrapText(bWrap); }
+	const TCHAR* const CallowayKeys = TEXT("Zu Fuß: WASD gehen, Umschalt rennen. Rechte Maustaste zielen, linke schießen, V zuschlagen, R nachladen, Q nächste Waffe.\n\nIm Wagen: WASD fahren, Leertaste bremsen.\n\nE sprechen, abheben, Laden oder Versteck betreten. F ein- und aussteigen, auch in fremde Wagen. C den eigenen Wagen rufen.\n\nTab Telefon, Escape Pause mit Einstellungen, F5 speichern. In Gesprächen Leertaste weiter, 1 bis 3 antworten.\n\nEin Controller geht auch, nur in den Menüs brauchst du die Maus.");
 	FString Mark(int64 M) { return FText::AsNumber(M).ToString() + TEXT(" Mark"); }
 }
 using namespace CallowayUi;
@@ -86,6 +88,21 @@ void SCallowayUi::Construct(const FArguments& InArgs)
 
 TSharedRef<SWidget> SCallowayUi::Menu()
 {
+	// Von links weich abdunkeln, damit Titel und Knoepfe lesbar sind und Lucian rechts frei steht
+	TSharedRef<SHorizontalBox> Shade = SNew(SHorizontalBox);
+	for (int32 I = 0; I < 60; ++I) { const float Q = 1.f - I / 60.f; Shade->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(17)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(FLinearColor(.002f, .003f, .006f, .86f * Q * Q * (3.f - 2.f * Q))))]]; }
+	return SNew(SOverlay)
+	+ SOverlay::Slot()[Shade]
+	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(110, 0)
+	[
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("The Calloway"))).Font(Fancy(66, 20)).ColorAndOpacity(Bone).ShadowOffset(FVector2D(0, 3)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .7f))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(4, 14, 0, 16)[SNew(SBox).WidthOverride(264).HeightOverride(1).HAlign(HAlign_Left)[SNew(SBox).WidthOverride(264)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(Gold))]]]
+		+ SVerticalBox::Slot().AutoHeight()[SAssignNew(MenuBox, SBox)]
+	];
+}
+TSharedRef<SWidget> SCallowayUi::MenuContent()
+{
 	const auto Entry = [](const TCHAR* Text, bool bMain, bool bEnabled, TFunction<void()> Run)
 	{
 		// Schmaler dunkler Knopf mit feiner Goldkante, der wichtigste in Dunkelrot
@@ -98,22 +115,56 @@ TSharedRef<SWidget> SCallowayUi::Menu()
 				[SNew(STextBlock).Text(FText::FromString(Text)).Font(Font(14, bMain, 60)).ColorAndOpacity(bEnabled ? Bone : Dim)]]
 		];
 	};
-	// Von links weich abdunkeln, damit Titel und Knoepfe lesbar sind und Lucian rechts frei steht
-	TSharedRef<SHorizontalBox> Shade = SNew(SHorizontalBox);
-	for (int32 I = 0; I < 60; ++I) { const float Q = 1.f - I / 60.f; Shade->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(17)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(FLinearColor(.002f, .003f, .006f, .86f * Q * Q * (3.f - 2.f * Q))))]]; }
-	const bool bSave = Mode.IsValid() && Mode->Instance().HasSave();
-	return SNew(SOverlay)
-	+ SOverlay::Slot()[Shade]
-	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(110, 0)
-	[
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("The Calloway"))).Font(Fancy(66, 20)).ColorAndOpacity(Bone).ShadowOffset(FVector2D(0, 3)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .7f))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(4, 14, 0, 16)[SNew(SBox).WidthOverride(264).HeightOverride(1).HAlign(HAlign_Left)[SNew(SBox).WidthOverride(264)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(Gold))]]]
-		+ SVerticalBox::Slot().AutoHeight().Padding(4, 0, 0, 44)[Label(TEXT("Zwölf Jahre warst du tot. Jetzt holst du dir Port Halden zurück."), 14, Bone, false, false)]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(4, 0, 0, 0)[Entry(TEXT("Weiterspielen"), bSave, bSave, [this]() { if (Mode.IsValid()) Mode->StartGame(false); })]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(4, 0, 0, 0)[Entry(TEXT("Neues Spiel"), !bSave, true, [this]() { if (Mode.IsValid()) Mode->StartGame(true); })]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(4, 0, 0, 0)[Entry(TEXT("Beenden"), false, true, [this]() { if (Mode.IsValid()) Mode->Quit(); })]
-	];
+	const auto Go = [this](EMenu To) { return [this, To]() { MenuPage = To; if (Mode.IsValid()) Mode->Blip(TEXT("Tippen")); Refresh(); }; };
+	TSharedRef<SVerticalBox> B = SNew(SVerticalBox);
+	const auto Put = [&B](TSharedRef<SWidget> W, float Below = 0.f) { B->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(4, 0, 0, Below)[W]; };
+	const auto Wide = [](TSharedRef<SWidget> W, float Width) { return SNew(SBox).WidthOverride(Width)[W]; };
+	const bool bSave = Mode.IsValid() && Mode->Instance().HasSave(), bOld = Mode.IsValid() && Mode->Instance().HasOldSave();
+	switch (MenuPage)
+	{
+	case EMenu::Fresh:
+		Put(Wide(Label(TEXT("Wirklich neu anfangen? Dein jetziger Spielstand wird zur Seite gelegt. Du kannst ihn unter Einstellungen zurückholen, bis du das nächste Mal neu anfängst."), 14, Bone), 560.f), 26.f);
+		Put(Entry(TEXT("Neu anfangen"), true, true, [this]() { MenuPage = EMenu::Start; if (Mode.IsValid()) Mode->StartGame(true); }));
+		Put(Entry(TEXT("Zurück"), false, true, Go(EMenu::Start))); break;
+	case EMenu::Options:
+	{
+		TSharedRef<SScrollBox> List = SNew(SScrollBox); OptionRows([&List](TSharedRef<SWidget> W) { List->AddSlot()[W]; });
+		if (bOld) List->AddSlot()[Row(TEXT("Alter Spielstand"), TEXT("Tauscht den jetzigen Stand mit dem, der beim letzten neuen Spiel zur Seite gelegt wurde. Keiner geht verloren."), TEXT("Tauschen"), true, [this]() { Mode->RestoreSave(); Mode->Blip(TEXT("Erfolg")); }, false)];
+		Put(SNew(SBox).WidthOverride(560).HeightOverride(430)[List], 14.f); Put(Entry(TEXT("Zurück"), false, true, Go(EMenu::Start))); break;
+	}
+	case EMenu::Keys:
+		Put(Wide(Label(CallowayKeys, 14, Bone), 620.f), 26.f); Put(Entry(TEXT("Zurück"), false, true, Go(EMenu::Start))); break;
+	default:
+		Put(Label(TEXT("Zwölf Jahre warst du tot. Jetzt holst du dir Port Halden zurück."), 14, Bone, false, false), 40.f);
+		Put(Entry(TEXT("Weiterspielen"), bSave, bSave, [this]() { if (Mode.IsValid()) Mode->StartGame(false); }));
+		Put(Entry(TEXT("Neues Spiel"), !bSave, true, [this, bSave, Go]() { if (bSave) Go(EMenu::Fresh)(); else if (Mode.IsValid()) Mode->StartGame(true); }));
+		Put(Entry(TEXT("Einstellungen"), false, true, Go(EMenu::Options))); Put(Entry(TEXT("Steuerung"), false, true, Go(EMenu::Keys)));
+		Put(Entry(TEXT("Beenden"), false, true, [this]() { if (Mode.IsValid()) Mode->Quit(); }));
+	}
+	return B;
+}
+TSharedRef<SWidget> SCallowayUi::Step(const FString& Title, const FString& Value, TFunction<void(int32)> Run)
+{
+	const auto Knob = [this, Run](const TCHAR* Sign, int32 Way) { return SNew(SBox).WidthOverride(40).HeightOverride(34)[SNew(SButton).IsFocusable(false).ButtonStyle(Style(Red, 10.f)).HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(0)).OnClicked_Lambda([this, Run, Way]() { Run(Way); if (Mode.IsValid()) { UCallowayInstance::SaveOptions(); Mode->SoundCheck(); Mode->Blip(TEXT("Tippen")); } Refresh(); return FReply::Handled(); })[Label(Sign, 16, Bone, true, false)]]; };
+	return SNew(SBox).Padding(FMargin(0, 0, 0, 8))[SNew(SBorder).BorderImage(Round(Card, 14.f)).Padding(FMargin(14, 8))[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Label(Title, 13, Bone, true, false)]
+		+ SHorizontalBox::Slot().AutoWidth()[Knob(TEXT("-"), -1)]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(92).HAlign(HAlign_Center)[Label(Value, 12, Gold, true, false)]]
+		+ SHorizontalBox::Slot().AutoWidth()[Knob(TEXT("+"), 1)]
+	]];
+}
+void SCallowayUi::OptionRows(TFunction<void(TSharedRef<SWidget>)> Add)
+{
+	const FCallowayOptions& O = UCallowayInstance::Options();
+	const auto Loud = [this, &Add](const TCHAR* Title, int32 FCallowayOptions::* Which) { Add(Step(Title, FString::Printf(TEXT("%d %%"), UCallowayInstance::Options().*Which), [Which](int32 Way) { int32& V = UCallowayInstance::Options().*Which; V = FMath::Clamp(V + Way * 10, 0, 100); })); };
+	Loud(TEXT("Lautstärke"), &FCallowayOptions::Master); Loud(TEXT("Stimmen"), &FCallowayOptions::Voices); Loud(TEXT("Musik"), &FCallowayOptions::Music); Loud(TEXT("Stadt und Regen"), &FCallowayOptions::World);
+	Add(Step(TEXT("Maustempo"), FString::Printf(TEXT("%d %%"), O.Mouse), [](int32 Way) { int32& V = UCallowayInstance::Options().Mouse; V = FMath::Clamp(V + Way * 10, 20, 300); }));
+	Add(Step(TEXT("Hoch und runter"), O.bInvert ? TEXT("Umgekehrt") : TEXT("Normal"), [](int32) { bool& V = UCallowayInstance::Options().bInvert; V = !V; }));
+	UGameUserSettings* S = UGameUserSettings::GetGameUserSettings(); if (!S) return;
+	static const TCHAR* Names[] = {TEXT("Niedrig"), TEXT("Mittel"), TEXT("Hoch"), TEXT("Sehr hoch"), TEXT("Kino")}; const int32 Level = S->GetOverallScalabilityLevel();
+	Add(Step(TEXT("Grafik"), Level < 0 || Level > 4 ? TEXT("Gemischt") : Names[Level], [Level](int32 Way) { if (UGameUserSettings* X = UGameUserSettings::GetGameUserSettings()) { X->SetOverallScalabilityLevel(FMath::Clamp((Level < 0 ? 3 : Level) + Way, 0, 4)); X->ApplySettings(false); } }));
+	Add(Step(TEXT("Bild"), S->GetFullscreenMode() == EWindowMode::Windowed ? TEXT("Fenster") : TEXT("Vollbild"), [](int32) { if (UGameUserSettings* X = UGameUserSettings::GetGameUserSettings()) { const bool bWindow = X->GetFullscreenMode() == EWindowMode::Windowed; X->SetFullscreenMode(bWindow ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed); X->SetScreenResolution(bWindow ? X->GetDesktopResolution() : FIntPoint(1600, 900)); X->ApplySettings(false); } }));
 }
 
 TSharedRef<SWidget> SCallowayUi::Hud()
@@ -207,6 +258,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 void SCallowayUi::Open(EApp In, int32 InPage) { App = In; Page = InPage; if (Mode.IsValid()) Mode->Blip(TEXT("Tippen")); Refresh(); }
 void SCallowayUi::Refresh()
 {
+	if (MenuBox.IsValid()) MenuBox->SetContent(MenuContent());
 	if (PhoneScreen.IsValid()) PhoneScreen->SetContent(Screen());
 	if (ChoiceBox.IsValid()) ChoiceBox->SetContent(Choices());
 	if (PlaceBox.IsValid()) PlaceBox->SetContent(Place());
@@ -666,7 +718,8 @@ TSharedRef<SWidget> SCallowayUi::Screen()
 		Head(TEXT("System"));
 		Add(Row(TEXT("Spielstand"), TEXT("Das Spiel speichert nach jedem Schritt von selbst."), TEXT("Jetzt speichern"), true, []() {}));
 		Add(Row(TEXT("Feierabend"), TEXT("Speichert und beendet das Spiel."), TEXT("Beenden"), true, [this]() { Mode->Quit(); }));
-		Add(Row(TEXT("Steuerung"), TEXT("Zu Fuß: WASD, Umschalt rennen, rechte Maus zielen, linke Maus schießen, V zuschlagen.\nR nachladen, Q nächste Waffe.\nIm Wagen: WASD, Leertaste bremsen.\nE sprechen, Laden oder Versteck betreten. F ein- und aussteigen, auch in fremde Wagen, C eigenen Wagen rufen, Tab Telefon."), TEXT(""), false, []() {}));
+		OptionRows(Add);
+		Add(Row(TEXT("Steuerung"), CallowayKeys, TEXT(""), false, []() {}));
 	}
 	return List;
 }

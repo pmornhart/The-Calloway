@@ -39,11 +39,16 @@ W A S D            laufen / fahren          Maus             umsehen
 Umschalt           rennen                   Leertaste        im Gespräch weiter, im Wagen bremsen
 Linke Maustaste    schießen                 Rechte Maustaste zielen
 E                  reden, Laden betreten    F                ein- und aussteigen, auch in fremde Wagen
-C                  eigenen Wagen rufen      Tab oder Esc     Telefon (Aufträge, Imperium, Karte, Hilfe)
+C                  eigenen Wagen rufen      Tab              Telefon (Aufträge, Imperium, Karte, Hilfe)
 R                  nachladen                Q                nächste Waffe
 V                  zuschlagen               Rechte Taste     am Gamepad oben (RB): zuschlagen
 1 2 3              Antwort im Gespräch      F5               speichern
-Ein Gamepad geht auch. Im Telefon unter "System" steht alles noch einmal.
+Esc                Pause mit Einstellungen
+Ein Gamepad geht auch, nur in den Menüs brauchst du die Maus. In Gesprächen antwortest du mit A, B und Y.
+
+Einstellungen         im Hauptmenü oder mit Esc: Lautstärke, Stimmen, Musik, Stadt, Maustempo, Grafik, Fenster
+Neues Spiel           fragt erst nach. Den alten Stand holst du im Hauptmenü unter Einstellungen zurück
+Beschädigter Stand    Das Spiel nimmt von selbst die letzte Sicherung und sagt dir Bescheid
 
 Worum es geht
 -------------

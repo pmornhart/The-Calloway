@@ -25,8 +25,10 @@ class ACallowayPlayer : public APlayerController
 {
 	GENERATED_BODY()
 public:
+	ACallowayPlayer() { bShouldPerformFullTickWhenPaused = true; } // sonst liesse sich die Pause nicht mehr beenden
 	virtual void PlayerTick(float DeltaTime) override;
 private:
+	void MouseMove(float& X, float& Y) const;
 	float Zoom = 0.f;
 	void Walk(ACallowayFighter& Boss, float DeltaTime);
 	void Drive(ACallowayCar& Car, float DeltaTime);
@@ -60,6 +62,11 @@ public:
 	void Quit();
 	void SetUi(ECallowayUi In);
 	void TogglePhone();
+	void PauseGame();
+	/** Nach dem Verstellen der Lautstaerke, auch waehrend das Spiel steht. */
+	void SoundCheck();
+	/** Holt den Stand zurueck, den ein neues Spiel zur Seite gelegt hat. */
+	void RestoreSave();
 	void Interact();
 	void NextLine();
 	void Choose(int32 Index);

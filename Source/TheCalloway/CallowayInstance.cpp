@@ -1,4 +1,4 @@
-#include "CallowayInstance.h"
+﻿#include "CallowayInstance.h"
 #include "Components/AudioComponent.h"
 #include "Engine/Texture2D.h"
 #include "Engine/SkeletalMesh.h"
@@ -9,15 +9,49 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Sound/SoundBase.h"
+#include <sstream>
 
-FString UCallowayInstance::SavePath() { return FPaths::ProjectSavedDir() / TEXT("SaveGames") / TEXT("Calloway.sav"); }
+FString UCallowayInstance::SavePath(const TCHAR* Name) { return FPaths::ProjectSavedDir() / TEXT("SaveGames") / (FString(Name) + TEXT(".sav")); }
 bool UCallowayInstance::HasSave() const { return IFileManager::Get().FileExists(*SavePath()); }
 
 bool UCallowayInstance::LoadGame()
 {
-	FString Data;
-	if (!FFileHelper::LoadFileToString(Data, *SavePath())) return false;
-	return Game.Load(std::string(TCHAR_TO_UTF8(*Data)));
+	const auto Read = [this](const FString& Path) { FString Data; return FFileHelper::LoadFileToString(Data, *Path) && Game.Load(std::string(TCHAR_TO_UTF8(*Data))); };
+	IFileManager& Files = IFileManager::Get(); const FString Last = SavePath(TEXT("Calloway_vorher"));
+	// Ein Stand, der sich laden laesst, wird gleich gesichert. Laesst er sich nicht laden, bleibt er liegen, und die letzte Sicherung springt ein.
+	if (Read(SavePath())) { Files.Copy(*Last, *SavePath(), true, true); return true; }
+	if (HasSave()) Files.Copy(*SavePath(TEXT("Calloway_defekt")), *SavePath(), true, true);
+	if (!Read(Last)) return false;
+	Game.Notices.push_back({"Spielstand war beschädigt", "Weiter geht es mit der letzten Sicherung."}); return true;
+}
+bool UCallowayInstance::HasOldSave() const { return IFileManager::Get().FileExists(*SavePath(TEXT("Calloway_alt"))); }
+void UCallowayInstance::KeepOldSave() const { if (HasSave()) IFileManager::Get().Copy(*SavePath(TEXT("Calloway_alt")), *SavePath(), true, true); }
+bool UCallowayInstance::SwapOldSave() const
+{
+	IFileManager& Files = IFileManager::Get(); const FString Now = SavePath(), Old = SavePath(TEXT("Calloway_alt")), Aside = SavePath(TEXT("Calloway_tausch"));
+	if (!HasOldSave()) return false;
+	if (!HasSave()) return Files.Move(*Now, *Old, true, true);
+	return Files.Move(*Aside, *Now, true, true) && Files.Move(*Now, *Old, true, true) && Files.Move(*Old, *Aside, true, true);
+}
+
+// ---------------------------------------------------------------- Einstellungen
+static FString CallowayOptionsPath() { return FPaths::ProjectSavedDir() / TEXT("SaveGames") / TEXT("Einstellungen.txt"); }
+FCallowayOptions& UCallowayInstance::Options()
+{
+	static FCallowayOptions O; static bool bRead = false; if (bRead) return O;
+	bRead = true; FString Data; if (!FFileHelper::LoadFileToString(Data, *CallowayOptionsPath())) return O;
+	std::istringstream In(std::string(TCHAR_TO_UTF8(*Data))); std::string Key; int32 Value = 0;
+	while (In >> Key >> Value)
+	{
+		if (Key == "gesamt") O.Master = FMath::Clamp(Value, 0, 100); else if (Key == "stimmen") O.Voices = FMath::Clamp(Value, 0, 100); else if (Key == "musik") O.Music = FMath::Clamp(Value, 0, 100);
+		else if (Key == "stadt") O.World = FMath::Clamp(Value, 0, 100); else if (Key == "maus") O.Mouse = FMath::Clamp(Value, 20, 300); else if (Key == "umkehren") O.bInvert = Value != 0;
+	}
+	return O;
+}
+void UCallowayInstance::SaveOptions()
+{
+	const FCallowayOptions& O = Options();
+	FFileHelper::SaveStringToFile(FString::Printf(TEXT("gesamt %d\nstimmen %d\nmusik %d\nstadt %d\nmaus %d\numkehren %d\n"), O.Master, O.Voices, O.Music, O.World, O.Mouse, O.bInvert ? 1 : 0), *CallowayOptionsPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }
 
 void UCallowayInstance::SaveGame() const
@@ -51,7 +85,7 @@ void UCallowayInstance::SoundAt(AActor* Owner, const FString& Name, const FVecto
 	USoundBase* S = Owner ? Sound(Name) : nullptr; if (!S) return;
 	UAudioComponent* C = NewObject<UAudioComponent>(Owner); C->bAutoActivate = false; C->bAutoDestroy = true; C->SetSound(S);
 	C->bOverrideAttenuation = true; C->AttenuationOverrides.bAttenuate = true; C->AttenuationOverrides.bSpatialize = true; C->AttenuationOverrides.FalloffDistance = Reach;
-	C->RegisterComponent(); C->SetWorldLocation(At); C->SetVolumeMultiplier(Volume); C->SetPitchMultiplier(Pitch); C->Play();
+	C->RegisterComponent(); C->SetWorldLocation(At); C->SetVolumeMultiplier(Volume * Options().WorldLevel()); C->SetPitchMultiplier(Pitch); C->Play();
 }
 UTexture2D* UCallowayInstance::Photo(const FString& Name) { return CallowayLoad<UTexture2D>(TEXT("/Game/Bilder/"), Name); }
 USoundBase* UCallowayInstance::Voice(const std::string& Id) { return Id.empty() ? nullptr : CallowayLoad<USoundBase>(TEXT("/Game/Stimmen/"), UStr(Id)); }

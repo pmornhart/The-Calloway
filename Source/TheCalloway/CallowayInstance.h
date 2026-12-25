@@ -13,6 +13,16 @@ class UStaticMesh;
 
 inline FString UStr(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
+/** Was der Spieler einstellt. Liegt neben dem Spielstand und bleibt bei Updates erhalten. Werte in Prozent. */
+struct FCallowayOptions
+{
+	int32 Master = 100, Voices = 100, Music = 100, World = 100, Mouse = 100;
+	bool bInvert = false;
+	float VoiceLevel() const { return Master * Voices * .0001f; }
+	float MusicLevel() const { return Master * Music * .0001f; }
+	float WorldLevel() const { return Master * World * .0001f; }
+};
+
 UCLASS()
 class UCallowayInstance : public UGameInstance
 {
@@ -20,6 +30,11 @@ class UCallowayInstance : public UGameInstance
 public:
 	calloway::FGame Game;
 	bool HasSave() const;
+	/** Der Stand, der beim letzten neuen Spiel zur Seite gelegt wurde. */
+	bool HasOldSave() const;
+	void KeepOldSave() const;
+	/** Tauscht den alten Stand mit dem jetzigen. Es geht nie einer verloren. */
+	bool SwapOldSave() const;
 	bool LoadGame();
 	void SaveGame() const;
 	void NewGame() { Game = calloway::FGame(); }
@@ -37,6 +52,8 @@ public:
 	/** Bild fuer den Hafenblick, nullptr wenn es keins gibt. */
 	static UTexture2D* Photo(const FString& Name);
 	static USoundBase* Voice(const std::string& Id);
+	static FCallowayOptions& Options();
+	static void SaveOptions();
 private:
-	static FString SavePath();
+	static FString SavePath(const TCHAR* Name = TEXT("Calloway"));
 };

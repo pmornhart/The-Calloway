@@ -54,11 +54,11 @@ int main(int Zahl, char** Arg)
 		if (H == "schlag") Schlage(U, 1., A, B > 0, 1.);
 		if (H == "winke") Winke(U, 1., A);
 		if (H == "szene")
-		{	// zeige <knochen> szene <sekunden> <regie,regie,...> [kennung einer aufnahme]
-			namespace Sz = calloway::szene; Sz::FSpiel Spiel; std::string Wort; const char* Laut = Zahl > 6 ? Sz::Lippen(Arg[6]) : nullptr; std::vector<std::pair<double, std::string>> Plan;
+		{	// zeige <knochen> szene <sekunden> <regie,regie,...> [kennung einer aufnahme] [ab welcher sekunde sie laeuft]
+			namespace Sz = calloway::szene; Sz::FSpiel Spiel; std::string Wort; const char* Laut = Zahl > 6 ? Sz::Lippen(Arg[6]) : nullptr; const double Ab1 = Zahl > 7 ? std::atof(Arg[7]) : 0; std::vector<std::pair<double, std::string>> Plan;
 			for (const char* C = Arg[5];; ++C) { if (*C && *C != ',') { Wort += *C; continue; } const size_t At = Wort.find('@'); Plan.push_back({At == std::string::npos ? 0. : std::atof(Wort.c_str() + At + 1), Wort.substr(0, At)}); Wort.clear(); if (!*C) break; }
-			for (int I = 0; I < static_cast<int>(A * 50); ++I) { for (auto& X : Plan) if (!X.second.empty() && I >= X.first * 50) { if (!Spiel.Tue(X.second)) { std::cerr << "unbekannt: " << X.second << '\n'; return 1; } X.second.clear(); } Spiel.Weiter(.02, Laut ? Sz::MundAus(Laut, I * .02).Offen : 0); }
-			const Sz::FAuftritt E = Sz::Spiele(U, Spiel, {}, A, .3); Sz::FMimik M; M.Baue(U); Sz::FGesicht G; if (Laut) G.Mund = Sz::MundAus(Laut, A); G.Laune = Spiel.Laune; G.Lidschlag = Sz::Blinzeln(A, .3); const V Bl = Sz::Augenspiel(A, .3); G.BlickX = Bl.X; G.BlickY = Bl.Y; M.Lege(U, G);
+			for (int I = 0; I < static_cast<int>(A * 50); ++I) { for (auto& X : Plan) if (!X.second.empty() && I >= X.first * 50) { if (!Spiel.Tue(X.second)) { std::cerr << "unbekannt: " << X.second << '\n'; return 1; } X.second.clear(); } Spiel.Weiter(.02, Laut && I * .02 >= Ab1 ? Sz::MundAus(Laut, I * .02 - Ab1).Offen : 0); }
+			const Sz::FAuftritt E = Sz::Spiele(U, Spiel, {}, A, .3); Sz::FMimik M; M.Baue(U); Sz::FGesicht G; if (Laut && A >= Ab1) G.Mund = Sz::MundAus(Laut, A - Ab1); G.Laune = Spiel.Laune; G.Lidschlag = Sz::Blinzeln(A, .3); const V Bl = Sz::Augenspiel(A, .3); G.BlickX = Bl.X; G.BlickY = Bl.Y; M.Lege(U, G);
 			std::cout << "hut " << E.Hut.Ort.X << ' ' << E.Hut.Ort.Y << ' ' << E.Hut.Ort.Z << ' ' << E.Hut.Lage.X << ' ' << E.Hut.Lage.Y << ' ' << E.Hut.Lage.Z << ' ' << E.Hut.Lage.W << '\n';
 			std::cout << "stuhl " << E.Stuhl << "\nbarhaupt " << Spiel.Barhaupt() << '\n';
 			if (E.bWaffeDa) for (const V& P : {E.Pistole.Ort, E.Pistole.Vorn, E.Pistole.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n';
