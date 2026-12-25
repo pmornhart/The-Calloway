@@ -21,7 +21,7 @@ Die Stadt gehört anderen. Noch. Ruhig, höflich, immer einen Schritt voraus: So
 
 ![Lucian Calloway am Bahnhof von Port Halden](Doku/Bilder/lucian.jpg)
 
-Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder sind in 3D gerendert. Es sind keine Aufnahmen aus dem Spiel. Im Spiel kommen die Figuren als MetaHumans von Epic (`Menschen.bat`).
+Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder sind in 3D gerendert. Es sind keine Aufnahmen aus dem Spiel. Wie das Spiel gerade wirklich aussieht, zeigen die Bilder in [Doku/Bilder/Spiel](Doku/Bilder/Spiel). Im Spiel kommen die Figuren als MetaHumans von Epic (`Menschen.bat`).
 
 ## Was drin ist
 
@@ -43,12 +43,13 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 
 ## Installation
 
-Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.9**, **Visual Studio 2022** mit „Spieleentwicklung mit C++“ und **Git**. Details stehen in [ANLEITUNG.txt](ANLEITUNG.txt).
+Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.9**, **Visual Studio 2022** mit „Spieleentwicklung mit C++“ (oder die Build Tools 2022 mit C++ und dem .NET Framework 4.8 SDK) und **Git**. Details stehen in [ANLEITUNG.txt](ANLEITUNG.txt).
 
 | Doppelklick | macht |
 |---|---|
 | `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Materialien und Sounds an |
 | `Starten.bat` | startet das Spiel |
+| `Fotos.bat` | baut neu und fotografiert zehn Szenen nach `Saved\Fotos` |
 | `Launcher.bat` | holt und öffnet den Launcher |
 | `Menschen.bat` | legt die 12 Hauptfiguren als MetaHumans an (Unreal 5.8+) |
 | `Stimmen.bat` | lässt alle Zeilen von ElevenLabs sprechen |

@@ -182,4 +182,12 @@ private:
 	/** Setzt die Filmkamera und zieht sie heran, wenn eine Wand dazwischen steht. */
 	void Shot(const FVector& Eye, const FVector& Target, float Fov, const AActor* About);
 	void Loop(TObjectPtr<UAudioComponent>& Slot, const TCHAR* Name, float Volume);
+	/** Fotolauf (Fotos.bat, Startwort -CallowayFotos): stellt Szenen nach, fotografiert sie und beendet das Spiel. Speichert nie. */
+	bool bPhotos = false, bPhotoReady = false;
+	int32 PhotoStep = 0, PhotoFrames = 0;
+	float PhotoClock = 0.f, PhotoWait = 0.f, PhotoSeconds = 0.f;
+	FString PhotoReport;
+	void TakePhotos(float DeltaSeconds);
+	void PreparePhoto();
+	void AimPhoto();
 };

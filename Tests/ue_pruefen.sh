@@ -11,7 +11,7 @@ for h in "$Q"/*.h; do n=$(basename "$h" .h); awk -v n="$n" 'BEGIN{print "#includ
 for d in $(grep -rhoE '"/(Engine|Game)/[A-Za-z0-9_]+' $Q/*.cpp | tr -d '"' | sort -u); do
 	grep -qF "+DirectoriesToAlwaysCook=(Path=\"$d\")" Config/DefaultGame.ini || { echo "FEHLER: $d fehlt in Config/DefaultGame.ini (DirectoriesToAlwaysCook)"; exit 1; }
 done
-P=(); for f in Car City Fighter Instance Mode Ui; do
+P=(); for f in Car City Fighter Fotos Instance Mode Ui; do
 	clang++ -std=c++20 -fsyntax-only -ferror-limit=40 -Wall -Wextra -Wshadow-all -Wno-undefined-inline -Wno-undefined-internal -Wno-undefined-var-template -Wno-overloaded-virtual -Wno-unused-parameter -Wno-invalid-utf8 -Wno-mismatched-tags -Werror -I"$T" -ITests/ue_attrappe -I$Q -I$Q/Core "$Q/Calloway$f.cpp" >"$T/$f.log" 2>&1 & P+=($!)
 done
-R=0; for p in "${P[@]}"; do wait "$p" || R=1; done; cat "$T"/*.log; [[ $R == 0 ]] && echo "OK: 6 Unreal-Dateien geprueft (gegen Attrappe, nicht gegen Unreal)"; exit $R
+R=0; for p in "${P[@]}"; do wait "$p" || R=1; done; cat "$T"/*.log; [[ $R == 0 ]] && echo "OK: 7 Unreal-Dateien geprueft (gegen Attrappe, nicht gegen Unreal)"; exit $R

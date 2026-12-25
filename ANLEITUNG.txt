@@ -25,6 +25,13 @@ Spielen
 -------
     Starten.bat        doppelklicken
 
+Bilder aus dem Spiel
+--------------------
+    Fotos.bat          doppelklicken
+
+Das baut neu, öffnet das Spiel im Fenster, fotografiert zehn Szenen und schließt sich von selbst. Bitte so lange
+nicht ins Fenster klicken. Die Bilder liegen danach in Saved\Fotos, der Spielstand bleibt unberührt.
+
 Steuerung
 ---------
 W A S D            laufen / fahren          Maus             umsehen

@@ -15,6 +15,8 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Sound/SoundBase.h"
 
 struct FCallowayLook { const TCHAR* Name; FLinearColor Suit; bool bWoman; };
@@ -38,7 +40,7 @@ ACallowayMode::ACallowayMode()
 }
 UCallowayInstance& ACallowayMode::Instance() const { return *CastChecked<UCallowayInstance>(GetGameInstance()); }
 calloway::FGame& ACallowayMode::Game() const { return Instance().Game; }
-void ACallowayMode::Save() const { Instance().SaveGame(); }
+void ACallowayMode::Save() const { if (!bPhotos) Instance().SaveGame(); }
 void ACallowayMode::Blip(const TCHAR* Name) const { if (USoundBase* S = UCallowayInstance::Sound(Name)) UGameplayStatics::PlaySound2D(this, S, .7f); }
 
 void ACallowayMode::Loop(TObjectPtr<UAudioComponent>& Slot, const TCHAR* Name, float Volume)
@@ -76,7 +78,7 @@ void ACallowayMode::BeginPlay()
 	Widget = SNew(SCallowayUi).Mode(this);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Widget.ToSharedRef(), 10);
 	Loop(RainPlayer, TEXT("Regen"), .9f); SyncRadio();
-	SetUi(ECallowayUi::Menu);
+	SetUi(ECallowayUi::Menu); bPhotos = FParse::Param(FCommandLine::Get(), TEXT("CallowayFotos"));
 }
 void ACallowayMode::EndPlay(const EEndPlayReason::Type Reason)
 {
@@ -699,6 +701,7 @@ void ACallowayMode::UpdatePolice(float DeltaSeconds)
 void ACallowayMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bPhotos) TakePhotos(DeltaSeconds);
 	if (Ui == ECallowayUi::Menu || !Boss) return;
 	const float Now = GetWorld()->GetTimeSeconds(); calloway::FGame& G = Game();
 	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds);

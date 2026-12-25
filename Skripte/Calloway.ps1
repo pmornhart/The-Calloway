@@ -10,7 +10,7 @@ function Titel($text) { Write-Host ''; Write-Host "=== $text ===" -ForegroundCol
 function Ende($code) { if ($env:CALLOWAY_LAUNCHER -ne '1') { Write-Host ''; Read-Host 'Enter zum Schließen' | Out-Null }; exit $code }
 function Fehler($text) { Write-Host $text -ForegroundColor Red; Ende 1 }
 
-# Sucht die neueste installierte Unreal Engine zwischen 5.5 und 5.9 (Epic Launcher oder Registry).
+# Sucht die neueste installierte Unreal Engine zwischen 5.5 und 5.9 (Epic Launcher, Registry oder übliche Ordner).
 function Suche-Engine {
     $funde = @()
     $datei = Join-Path $env:ProgramData 'Epic\UnrealEngineLauncher\LauncherInstalled.dat'
@@ -26,6 +26,19 @@ function Suche-Engine {
         foreach ($k in Get-ChildItem $reg) {
             $pfad = (Get-ItemProperty $k.PSPath -ErrorAction SilentlyContinue).InstalledDirectory
             if ($pfad -and $k.PSChildName -match '^5\.\d+$') { $funde += [pscustomobject]@{ Version = [version]$k.PSChildName; Pfad = $pfad } }
+        }
+    }
+    # Der neue Epic-Launcher führt keine dieser Listen mehr: übliche Ordner auf allen Laufwerken durchsehen, die Version steht in Build.version.
+    $orte = @((Join-Path $env:USERPROFILE 'Epic Games'))
+    foreach ($l in [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady }) {
+        foreach ($o in 'Epic Games', 'Program Files\Epic Games', 'Unreal Engine') { $orte += Join-Path $l.RootDirectory.FullName $o }
+    }
+    foreach ($o in $orte | Where-Object { Test-Path -LiteralPath $_ }) {
+        foreach ($d in Get-ChildItem -LiteralPath $o -Directory -Filter 'UE_5*' -ErrorAction SilentlyContinue) {
+            $stand = Join-Path $d.FullName 'Engine\Build\Build.version'
+            if (-not (Test-Path -LiteralPath $stand)) { continue }
+            try { $v = Get-Content -LiteralPath $stand -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
+            $funde += [pscustomobject]@{ Version = [version]"$($v.MajorVersion).$($v.MinorVersion)"; Pfad = $d.FullName }
         }
     }
     $funde | Where-Object { $_.Version -ge [version]'5.5' -and $_.Version -le [version]'5.9' -and (Test-Path -LiteralPath (Join-Path $_.Pfad 'Engine\Build\BatchFiles\Build.bat')) } |
@@ -77,6 +90,7 @@ function Hole-Figuren($engine) {
 }
 
 function Baue-Editor($engine) {
+    $ErrorActionPreference = 'Continue' # sonst bricht PowerShell 5.1 bei jeder Warnung des Programms ab
     $log = Join-Path $LogOrdner 'Einrichten-Build.log'
     Write-Host 'Baue das Spiel (beim ersten Mal 5 bis 15 Minuten) ...'
     & (Join-Path $engine.Pfad 'Engine\Build\BatchFiles\Build.bat') TheCallowayEditor Win64 Development "-Project=$UProject" -WaitMutex -NoHotReload *> $log
@@ -91,6 +105,7 @@ function Baue-Editor($engine) {
 }
 
 function Starte-Python($engine, $skript, $name) {
+    $ErrorActionPreference = 'Continue' # sonst bricht PowerShell 5.1 bei jeder Warnung des Programms ab
     $log = Join-Path $LogOrdner "$name.log"
     $cmd = Join-Path $engine.Pfad 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
     & $cmd $UProject -run=pythonscript "-script=$skript" -unattended -nosplash -nopause -stdout *> $log

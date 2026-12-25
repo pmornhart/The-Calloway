@@ -4,6 +4,7 @@ Titel 'Fertiges Spiel bauen'
 $engine = Brauche-Engine
 Pruefe-VisualStudio
 $log = Join-Path $LogOrdner 'Paket.log'
+$ErrorActionPreference = 'Continue' # sonst bricht PowerShell 5.1 bei jeder Warnung des Programms ab
 Write-Host 'Baue und packe (30 Minuten oder länger) ...'
 & (Join-Path $engine.Pfad 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$UProject" -noP4 -platform=Win64 -clientconfig=Shipping -build -cook -stage -pak -prereqs -archive "-archivedirectory=$(Join-Path $Projekt 'Paket')" -utf8output *> $log
 if ($LASTEXITCODE -ne 0) { Write-Host "Das Paket konnte nicht gebaut werden. Protokoll: $log" -ForegroundColor Red; Ende 1 }
