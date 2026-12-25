@@ -19,7 +19,7 @@
 ## Offen / Nächste Schritte
 1. **Erster echter Build auf dem Windows-PC** (`Einrichten.bat`). Fehler aus `Saved\Logs\Einrichten-Build.log` beheben. Erst danach gibt es echte Bilder aus dem Spiel.
 2. `Menschen.bat` in Unreal 5.8/5.9 ausprobieren: Namen der Körperwerte (Height, Muscularity, Fat), Pfad des gebauten Blueprints und Kleidung prüfen. Gesichter werden von Hand gewählt in MetaHuman Creator.
-3. Stimmen: Regie ist fertig (`Story/regie.json`). Restliche Zeilen über die Anbindung sprechen lassen (eine Zeile je Aufruf, nie doppelt senden, das kostet doppelt). Neue Aufnahmen als OGG (Vorbis, Mono, `-q:a 5`) ins Repo legen, Zahl in `ANLEITUNG.txt` nachziehen. Alle Aufnahmen per Spracherkennung abhören, die Prüfung läuft.
+3. Stimmen: Regie ist fertig (`Story/regie.json`). Restliche Zeilen über die Anbindung sprechen lassen (eine Zeile je Aufruf, nie doppelt senden, das kostet doppelt). Neue Aufnahmen als OGG (Vorbis, Mono, `-q:a 5`) ins Repo legen, Zahl in `ANLEITUNG.txt` nachziehen. Die 911 vorhandenen Aufnahmen sind per Spracherkennung abgehört, keine ist abgeschnitten. Bei 25 Sätzen klingt „Sie“ am Anfang für die Erkennung wie „Die“ oder ähnlich. Zweifelhaft und von Hand anzuhören: VO_6defd063f2, VO_63471d9c3c, VO_d56ee2a2a1, VO_b992e2d94a, VO_b47fdfb85d, VO_86dcbfe6db, VO_342c8c0b6a, VO_efddb9d11e. Neue Aufnahmen genauso prüfen.
 4. City Sample (kostenlos auf Fab) für Häuser in Kinoqualität einbauen. Bisher eigene prozedurale Stadt.
 5. Lippenbewegung zu den Stimmen (MetaHuman Audio Driven Animation), Zwischensequenzen, mehr Abwechslung in den Nebenmissionen.
 6. **Offene Stadt im echten Spiel ausprobieren** (nach dem ersten Build): Lage der Ladentüren, Verhalten der Streifen, Sitz von Hut und Schuhen, Lesbarkeit der Menüs.
