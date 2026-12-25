@@ -17,6 +17,7 @@ import (
 
 	"calloway-launcher/prozess"
 	"calloway-launcher/spiel"
+	"calloway-launcher/tempo"
 )
 
 // Umgebung sind die Dinge, die nur das echte Fenster kann.
@@ -76,6 +77,7 @@ type Zustand struct {
 	Fertig        int64             `json:"fertig"`
 	Gesamt        int64             `json:"gesamt"`
 	Rest          int               `json:"rest"` // Sekunden, -1 = unbekannt
+	Rate          int64             `json:"rate"` // Bytes je Sekunde, -1 = unbekannt
 	Dateien       int               `json:"dateien"`
 	Angefangen    int64             `json:"angefangen"`
 	Sekunden      int               `json:"sekunden"`
@@ -98,8 +100,8 @@ type Api struct {
 	fertig        chan struct{}
 	netz          *time.Timer
 	letzteMeldung time.Time
-	tempoStart    time.Time
-	tempoBytes    int64
+	messer        tempo.Messer
+	messPhase     string
 	werk          werkstatt
 }
 
@@ -130,7 +132,7 @@ func Neu(a Aufbau) (*Api, error) {
 		x.e.Projekt = ""
 	}
 	q.Tempo(int64(x.e.Tempo) << 20)
-	x.z = Zustand{Lage: "suchen", Launcher: a.Version, Rest: -1}
+	x.z = Zustand{Lage: "suchen", Launcher: a.Version, Rest: -1, Rate: -1}
 	if b, err := os.ReadFile(x.datei("stand.json")); err == nil { // zuletzt gesehener Stand, falls kein Internet
 		if s, err := spiel.LiesStand(b); err == nil {
 			x.st = s
@@ -191,18 +193,16 @@ func (x *Api) hinweis(name string, werte map[string]string) {
 func (x *Api) fortschritt(f spiel.Fortschritt) {
 	x.mu.Lock()
 	jetzt := time.Now()
-	if x.tempoStart.IsZero() && f.Phase == "laden" {
-		x.tempoStart, x.tempoBytes = jetzt, f.Fertig
+	if x.messPhase != f.Phase { // Prüfen und Laden sind verschieden schnell
+		x.messPhase = f.Phase
+		x.messer.Neu()
 	}
 	if jetzt.Sub(x.letzteMeldung) < 120*time.Millisecond && f.Fertig < f.Gesamt && f.Phase != "einrichten" {
 		x.mu.Unlock()
 		return
 	}
 	x.letzteMeldung = jetzt
-	rest := -1
-	if d := jetzt.Sub(x.tempoStart).Seconds(); f.Phase == "laden" && d > 3 && f.Fertig > x.tempoBytes {
-		rest = int(float64(f.Gesamt-f.Fertig) / (float64(f.Fertig-x.tempoBytes) / d))
-	}
+	rate, rest := x.messer.Miss(jetzt, f.Fertig, f.Gesamt)
 	x.mu.Unlock()
 	x.setze(func(z *Zustand) {
 		switch f.Phase {
@@ -211,7 +211,7 @@ func (x *Api) fortschritt(f spiel.Fortschritt) {
 		case "laden":
 			z.Lage = z.ladeArt()
 		}
-		z.Fertig, z.Gesamt, z.Dateien, z.Rest = f.Fertig, f.Gesamt, f.Dateien, rest
+		z.Fertig, z.Gesamt, z.Dateien, z.Rest, z.Rate = f.Fertig, f.Gesamt, f.Dateien, rest, rate
 	})
 }
 
@@ -239,7 +239,7 @@ func (x *Api) starte(f func(context.Context)) bool {
 		x.netz.Stop()
 		x.netz = nil
 	}
-	x.letzteMeldung, x.tempoStart = time.Time{}, time.Time{}
+	x.letzteMeldung, x.messPhase = time.Time{}, ""
 	x.mu.Unlock()
 	go func() {
 		defer close(fertig)
@@ -325,7 +325,7 @@ func (x *Api) beurteileNur(netzFehler error, darfLaden bool) {
 	x.mu.Unlock()
 	laden := false
 	x.setze(func(z *Zustand) {
-		z.Fehler, z.Installiert, z.Rest, z.Fertig, z.Gesamt = nil, "", -1, 0, 0
+		z.Fehler, z.Installiert, z.Rest, z.Rate, z.Fertig, z.Gesamt = nil, "", -1, -1, 0, 0
 		z.OhneNetz = netzFehler != nil
 		z.Frei, _ = spiel.Frei(x.e.Ordner)
 		z.Angefangen = e.Angefangen()
@@ -431,7 +431,7 @@ func (x *Api) bringe(ctx context.Context, gruendlich bool) {
 		x.suche(ctx)
 		return
 	}
-	x.setze(func(z *Zustand) { z.Lage, z.Fehler, z.Fertig, z.Gesamt, z.Rest = "pruefen", nil, 0, 0, -1 })
+	x.setze(func(z *Zustand) { z.Lage, z.Fehler, z.Fertig, z.Gesamt, z.Rest, z.Rate = "pruefen", nil, 0, 0, -1, -1 })
 	if alt != nil && alt.Version != m.Version {
 		if name, err := x.sichere(alt.Version); err != nil {
 			x.fehler(err)

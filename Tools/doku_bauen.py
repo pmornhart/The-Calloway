@@ -148,6 +148,7 @@ def main():
             if zeile.startswith("Offene Stadt"):
                 bild("stadtplan.png", 17, "Port Halden mit allen Läden und Verstecken, gezeichnet aus den Spieldaten")
             if zeile.startswith("Launcher"):
+                bild("setup.jpg", 13, "Das Setup lädt den Launcher und zeigt Tempo und Restzeit")
                 bild("launcher.jpg", 16, "Der Launcher mit großem Startknopf und Neuigkeiten")
             if zeile.startswith("Stadt in Kinoqualität"):
                 bild("penthouse.jpg", 15, "Ziel der Reise: das Penthouse über der Stadt (Konzeptbild)")

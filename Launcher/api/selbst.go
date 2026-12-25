@@ -3,9 +3,18 @@ package api
 import (
 	"context"
 	"os"
+	"time"
 
 	"calloway-launcher/spiel"
+	"calloway-launcher/tempo"
 )
+
+// Selbst ist der Fortschritt, während der Launcher sich selbst erneuert.
+type Selbst struct {
+	Fertig int64 `json:"fertig"`
+	Gesamt int64 `json:"gesamt"`
+	Rest   int   `json:"rest"`
+}
 
 // neuerLauncher tauscht das eigene Programm aus und startet neu. true: Dieses Programm endet gleich.
 func (x *Api) neuerLauncher(ctx context.Context, st *spiel.Stand) bool {
@@ -17,7 +26,7 @@ func (x *Api) neuerLauncher(ctx context.Context, st *spiel.Stand) bool {
 		x.hinweis("launcherAlt", nil)
 		return false
 	}
-	x.a.Umgebung.Melde("selbstupdate", true)
+	x.a.Umgebung.Melde("selbstupdate", Selbst{})
 	err := x.tausche(ctx, l)
 	if err == nil {
 		x.aendere(func(e *Einstellungen) { e.LauncherVersuch = l.Version })
@@ -29,7 +38,7 @@ func (x *Api) neuerLauncher(ctx context.Context, st *spiel.Stand) bool {
 		_ = os.Rename(x.a.Programm+".alt", x.a.Programm)
 	}
 	x.protokoll("Launcher-Update: %v", err)
-	x.a.Umgebung.Melde("selbstupdate", false)
+	x.a.Umgebung.Melde("selbstupdate", nil)
 	x.hinweis("launcherAlt", nil)
 	return false
 }
@@ -40,7 +49,18 @@ func (x *Api) tausche(ctx context.Context, l *spiel.LauncherStand) error {
 	if err != nil {
 		return err
 	}
-	err = x.q.Hole(ctx, l.Datei, f, nil)
+	s := Selbst{Gesamt: l.Datei.Groesse}
+	var m tempo.Messer
+	var zuletzt time.Time
+	err = x.q.Hole(ctx, l.Datei, f, func(n int64) {
+		s.Fertig += n
+		jetzt := time.Now()
+		_, s.Rest = m.Miss(jetzt, s.Fertig, s.Gesamt)
+		if jetzt.Sub(zuletzt) >= 100*time.Millisecond || s.Fertig == s.Gesamt {
+			zuletzt = jetzt
+			x.a.Umgebung.Melde("selbstupdate", s)
+		}
+	})
 	if e := f.Sync(); err == nil {
 		err = e
 	}

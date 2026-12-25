@@ -50,23 +50,42 @@ jobs:
           New-Item -ItemType Directory -Force ../aus | Out-Null
           go build -tags "desktop,production" -trimpath -ldflags "-s -w -H windowsgui -X main.Version=$version" -o ../aus/The-Calloway-Launcher.exe .
           if ($LASTEXITCODE) { exit 1 }
+          Push-Location cmd/setup
+          go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64 --product-version $version --file-version $version
+          Pop-Location
+          go build -trimpath -ldflags "-s -w -H windowsgui" -o ../aus/The-Calloway-Setup.exe ./cmd/setup
+          if ($LASTEXITCODE) { exit 1 }
 
       - name: Starten und fotografieren
         run: |
-          Start-Process ../aus/The-Calloway-Launcher.exe
-          Start-Sleep 20
-          $fest = "$env:LOCALAPPDATA\Programs\TheCalloway\The Calloway Launcher.exe"
+          # Der ganze Weg wie bei einem Spieler: Setup lädt den Launcher (hier von einem Server auf demselben PC), der zieht ein und startet.
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
-          [System.Drawing.Graphics]::FromImage($b).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
-          $b.Save("$PWD\..\aus\windows.png")
+          function Foto($name) {
+            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+            [System.Drawing.Graphics]::FromImage($b).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+            $b.Save("$PWD\..\aus\$name.png")
+          }
+          New-Item -ItemType Directory -Force ../probe | Out-Null
+          Copy-Item ../aus/The-Calloway-Launcher.exe ../probe
+          go run ./cmd/launcherstand -version $env:VERSION -exe ../probe/The-Calloway-Launcher.exe -aus ../probe/stand.json
+          go build -o ../probe/probehaus.exe ./cmd/probehaus
+          if ($LASTEXITCODE) { exit 1 }
+          $haus = Start-Process ../probe/probehaus.exe -ArgumentList '-ordner', "$(Resolve-Path ../probe)" -PassThru
+          $setup = Start-Process ../aus/The-Calloway-Setup.exe -ArgumentList '--probe', 'http://127.0.0.1:8099' -PassThru
+          Start-Sleep 6
+          Foto 'windows-setup'
+          $fertig = $setup.WaitForExit(60000)
+          Start-Sleep 20
+          $haus | Stop-Process -Force
+          $fest = "$env:LOCALAPPDATA\Programs\TheCalloway\The Calloway Launcher.exe"
+          Foto 'windows'
           Get-ChildItem "$env:LOCALAPPDATA\TheCallowayLauncher", "$env:LOCALAPPDATA\Programs\TheCalloway" -ErrorAction SilentlyContinue | Out-String | Tee-Object ../aus/windows.txt
           if (Test-Path "$env:LOCALAPPDATA\TheCallowayLauncher\Startfehler.txt") { Get-Content "$env:LOCALAPPDATA\TheCallowayLauncher\Startfehler.txt" | Tee-Object -Append ../aus/windows.txt }
           $p = Get-Process 'The Calloway Launcher' -ErrorAction SilentlyContinue
-          "Laeuft: $([bool]$p)  Eingezogen: $(Test-Path $fest)  Startmenue: $(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\The Calloway.lnk")" | Tee-Object -Append ../aus/windows.txt
+          "Setup beendet: $fertig ($($setup.ExitCode))  Laeuft: $([bool]$p)  Eingezogen: $(Test-Path $fest)  Startmenue: $(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\The Calloway.lnk")" | Tee-Object -Append ../aus/windows.txt
           $p | Stop-Process -Force
-          if (-not $p) { exit 1 }
+          if (-not $p -or -not $fertig -or -not (Test-Path $fest)) { exit 1 }
 
       - name: Tests
         if: always()
@@ -81,7 +100,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           New-Item -ItemType Directory -Force ../bild | Out-Null
-          Copy-Item ../aus/windows.* ../bild
+          Copy-Item ../aus/windows* ../bild
           Set-Location ../bild
           git init -q -b pruefbilder
           git config user.name 'github-actions[bot]'
@@ -103,5 +122,5 @@ jobs:
           }
           go run ./cmd/launcherstand -version $env:VERSION -exe "$aus/The-Calloway-Launcher.exe" -alt "$aus/alt.json" -aus "$aus/stand.json"
           if ($LASTEXITCODE) { exit 1 }
-          gh release create $env:FREIGABE --target $env:GITHUB_SHA "$aus/The-Calloway-Launcher.exe" "$aus/stand.json" --latest --title "Launcher $env:VERSION" --notes "Der Launcher für The Calloway. Datei herunterladen und doppelt anklicken.`n`nVerfasst mit Claude 🤖"
+          gh release create $env:FREIGABE --target $env:GITHUB_SHA "$aus/The-Calloway-Setup.exe" "$aus/The-Calloway-Launcher.exe" "$aus/stand.json" --latest --title "Launcher $env:VERSION" --notes "Der Launcher für The Calloway. The-Calloway-Setup.exe herunterladen und doppelt anklicken, der Rest geht von selbst.`n`nVerfasst mit Claude 🤖"
           exit $LASTEXITCODE

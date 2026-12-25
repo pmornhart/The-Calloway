@@ -57,7 +57,8 @@
   function rest(sek) {
     const f = T.fortschritt;
     if (sek < 0) return f.restBerechnen;
-    if (sek < 60) return f.restUnterEiner;
+    if (sek <= 2) return f.gleich;
+    if (sek < 60) return t(f.restSekunden, { zahl: sek < 10 ? sek : Math.round(sek / 5) * 5 });
     const m = Math.round(sek / 60);
     if (m <= 1) return f.restMinute;
     if (m < 60) return t(f.restMinuten, { zahl: m });
@@ -65,6 +66,14 @@
     if (st === 1) return mi ? t(f.restStundeMinuten, { zahl: mi }) : f.restStunde;
     return t(f.restStunden, { zahl: Math.round(m / 60) });
   }
+
+  // Ab einer Minute steht dabei, um wie viel Uhr es fertig ist.
+  function restMitUhr(sek) {
+    if (sek < 60) return rest(sek);
+    const d = new Date(Date.now() + sek * 1000);
+    return rest(sek) + ' · ' + t(T.fortschritt.fertigUm, { uhrzeit: d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') });
+  }
+  const tempo = (b) => b >= 0 ? t(T.fortschritt.tempo, { zahl: zahl(b / 1048576, b < 104857600 ? 1 : 0) }) : '';
 
   /* ---------------------------------------------------------------- Zustand */
 
@@ -135,12 +144,12 @@
           h('button.textknopf', { onclick: hilfe }, T.verweis.hilfe), h('span.fehlernummer', null, t(T.fehler.nummer, { code: f.code }))));
     }
     const v = T.zustand[lage];
-    if (LAEDT.includes(lage) || lage === 'pausiert' && z.gesamt > 0) {
+    if (LAEDT.includes(lage) || ['pausiert', 'pruefen'].includes(lage) && z.gesamt > 0) {
       return h('div.stand', null,
         h('p.stand-titel', null, t(v.titel, w)),
         h('div.balken', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': parseInt(w.prozent, 10), 'data-ruhe': lage === 'pausiert' ? 1 : null }, h('i', { style: 'width:' + (z.gesamt ? z.fertig * 100 / z.gesamt : 0) + '%' })),
         h('div.zahlen', null, h('span.stark', null, w.prozent), h('span.rechts', null, t(T.fortschritt.vonGesamt, { geladen: menge(z.fertig), gesamt: menge(z.gesamt) })),
-          h('span'), h('span.rechts', null, lage === 'pausiert' ? '' : rest(z.rest))));
+          h('span', null, LAEDT.includes(lage) ? tempo(z.rate) : ''), h('span.rechts', null, lage === 'pausiert' ? '' : restMitUhr(z.rest))));
     }
     const titel = lage === 'pausiert' ? 'Pausiert' : t(v.titel, w); // nach einem Neustart ist der Prozentwert noch unbekannt
     let text = t(v.text || '', w);
@@ -293,7 +302,7 @@
     const s = seite === 'werkstatt' && z.werkstatt ? 'werkstatt' : 'spielen';
     // Beim Laden kommen viele Meldungen: nur den Bereich unter dem Knopf neu zeichnen.
     const schluessel = [s, z.lage, menueOffen, z.werkstatt, z.installiert].join('|');
-    if (!immer && s === 'spielen' && schluessel === gezeichnet && LAEDT.includes(z.lage)) {
+    if (!immer && s === 'spielen' && schluessel === gezeichnet && LAEDT.concat('pruefen').includes(z.lage)) {
       const alt = fenster.querySelector('.stand');
       if (alt) { alt.replaceWith(standTeil()); return; }
     }
@@ -445,7 +454,8 @@
   window.runtime.EventsOn('zustand', neuerZustand);
   window.runtime.EventsOn('hinweis', (d) => hinweis(t(T.hinweis[d.name] || '', d.werte || {}), d.name === 'launcherAlt' ? 'warn' : null));
   window.runtime.EventsOn('selbstupdate', (an) => {
-    $('ueber').replaceChildren(...(an ? [h('div.selbst', { role: 'alert' }, h('div', null, siegel(), h('h2', null, T.selbstupdate.titel), h('p', null, T.selbstupdate.text), h('div.balken', { 'data-unbestimmt': 1 }, h('i'))))] : []));
+    $('ueber').replaceChildren(...(an ? [h('div.selbst', { role: 'alert' }, h('div', null, siegel(), h('h2', null, T.selbstupdate.titel), h('p', null, T.selbstupdate.text), an.fertig ? h('div.balken', null, h('i', { style: 'width:' + an.fertig * 100 / an.gesamt + '%' })) : h('div.balken', { 'data-unbestimmt': 1 }, h('i')),
+      an.fertig ? h('p', null, menge(an.fertig) + ' von ' + menge(an.gesamt) + ' · ' + rest(an.rest)) : null))] : []));
   });
   window.runtime.EventsOn('werkstatt_zeilen', (l) => {
     werk.zeilen.push(...l);
