@@ -75,6 +75,8 @@ public:
 		}
 		if (Gewicht > 1e-6) { const double H = std::clamp(Summe / Gewicht, -9., 9.); for (size_t I = 0; I < Z.size(); ++I) if (Z[I].Eltern >= 0) Orte[I].Z += H; }
 	}
+	/** Wohin das letzte Glied gerade zeigt. Fingerspitzen haben keinen eigenen Knochen, in der Grundhaltung liegen sie in der Verlaengerung des Glieds davor. */
+	V Spitze(EKnochen Davor, EKnochen K) const { const size_t A = static_cast<size_t>(Nr[Davor]), B = static_cast<size_t>(Nr[K]); return Eins(Dreh(Drehs[B] * Zurueck(Z[B].Dreh), Z[B].Ort - Z[A].Ort)); }
 	V Ort(EKnochen K) const { return Orte[static_cast<size_t>(Nr[K])]; }
 	/** Dreht den Knochen samt allem, was daran haengt. */
 	void Drehe(EKnochen K, Q R)

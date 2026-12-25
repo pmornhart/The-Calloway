@@ -80,7 +80,7 @@ void ACallowayMode::AimPhoto()
 	case 2: Shot(B + FVector(-9000, 0, 5200), B + FVector(9000, 0, 800), 62.f, Boss, true); break;
 	case 3: Shot(B + F * 165.f + R * 60.f + FVector(0, 0, 66), B + FVector(0, 0, 58), 40.f, Boss); break;
 	case 4: Shot(Car->GetActorLocation() + Car->GetActorForwardVector() * 640.f - Car->GetActorRightVector() * 430.f + FVector(0, 0, 90), Car->GetActorLocation(), 48.f, Car); break;
-	case 6: Shot(B + F * 165.f - R * 78.f + FVector(0, 0, 72), B + R * 34.f + FVector(0, 0, 50), 50.f, Boss); break;
+	case 6: Shot(B - F * 19.f - R * 111.f + FVector(0, 0, 80), B - F * 8.f + R * 2.f + FVector(0, 0, 58), 52.f, Boss); break;
 	case 8: Shot(B + FVector(-520, -420, 120), ACallowayCity::ShopPoint(0) + FVector(150, 40, 130), 60.f, Boss); break;
 	case 10: Shot(ACallowayCity::ShopPoint(2) + FVector(-190, -560, 150), ACallowayCity::ShopPoint(2) + FVector(20, 200, 165), 62.f, nullptr, true); break;
 	case 11: Shot(ACallowayCity::ShopPoint(0) + FVector(-900, -420, 48), ACallowayCity::ShopPoint(0) + FVector(900, -260, 70), 58.f, nullptr); break;

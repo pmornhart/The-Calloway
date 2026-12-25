@@ -105,7 +105,7 @@ void ACallowayCar::Animate(float DT, bool bStopping)
 	NextBeams = T + .25f + FMath::FRand() * .1f; const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	const bool bClose = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) < 4500.0;
 	if (bClose == Beams->IsVisible()) return;
-	Beams->SetCastShadows(false); Beams->SetIntensity(750.f); Beams->SetAttenuationRadius(2200.f); Beams->SetVolumetricScatteringIntensity(.15f); Beams->SetVisibility(bClose);
+	Beams->SetCastShadows(false); Beams->SetIntensity(450.f); Beams->SetAttenuationRadius(2200.f); Beams->SetVolumetricScatteringIntensity(.15f); Beams->SetVisibility(bClose);
 }
 
 void ACallowayCar::Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form, bool bInPolice)

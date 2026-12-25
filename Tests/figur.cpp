@@ -60,6 +60,20 @@ int main(int Zahl, char** Arg)
 		FUmzug U; PRUEFE(U.Baue(Lucian, Lucian) && U.Haltbar());
 		for (int T = 0; T < 40; ++T) { Bewege(Lucian, T * .2, O, D); U.Rechne(OV, DV); for (size_t I = 0; I < O.size(); ++I) { const std::string& N = Lucian[I].Name; if (N.find("_03") == std::string::npos) PRUEFE(Lang(U.Orte[I] - O[I]) < .05); } }
 	}
+	for (const auto* F : {&Lucian, &Mann}) for (const double Ohr : {0., .5, 1.}) for (int Lauf = 0; Lauf < 12; ++Lauf)
+	{	// Telefon: kein Finger steckt im Geraet, vor dem Gesicht liegt der Daumen auf der Seite des Bildschirms. Auch, wenn der Arm vorher in Bewegung war.
+		FUmzug U; PRUEFE(U.Baue(*F, *F)); Bewege(*F, Lauf * .5, O, D); U.Rechne(OV, DV); const Telefon T = Greife(U, 1., Ohr);
+		// Das Handgelenk knickt nicht ab: Unterarm und Hand laufen fast in einer Linie
+		if (Ohr == 0. || Ohr == 1.) PRUEFE(Punkt(Eins(U.Ort(Hand) - U.Ort(Unterarm)), Eins(U.Ort(Mittel1) - U.Ort(Hand))) > .90);
+		for (int I = 0; I < 4; ++I)
+		{
+			const auto B1 = static_cast<EKnochen>(Zeige1 + I * 3), B2 = static_cast<EKnochen>(B1 + 1), B3 = static_cast<EKnochen>(B1 + 2); const V Ende = U.Ort(B3) + U.Spitze(B2, B3) * (Lang(U.Ort(B3) - U.Ort(B2)) * .85);
+			PRUEFE(Frei(T, U.Ort(B1), U.Ort(B2), .7, .2) && Frei(T, U.Ort(B2), U.Ort(B3), .7) && Frei(T, U.Ort(B3), Ende, .7));
+		}
+		if (Ohr > 0.) continue;
+		const V Kuppe = U.Ort(Daumen3) + U.Spitze(Daumen2, Daumen3) * (Lang(U.Ort(Daumen3) - U.Ort(Daumen2)) * .8); PRUEFE(Frei(T, U.Ort(Daumen2), U.Ort(Daumen3), .55) && Frei(T, U.Ort(Daumen3), Kuppe, .5));
+		PRUEFE(Punkt(Kuppe - T.Mitte, T.Schirm) > .8 && Abstand(T, Kuppe) < 1.8);
+	}
 	for (const auto* F : {&Lucian, &Mann})
 	{	// Andere Figur: eigene Knochenlaengen, gleiche Richtung der Arme und Beine, Fuesse am Boden
 		const auto& P = F == &Lucian ? Mann : Lucian; FUmzug U; PRUEFE(U.Baue(P, *F)); std::map<std::string, size_t> Nr; for (size_t I = 0; I < P.size(); ++I) Nr[P[I].Name] = I;

@@ -892,10 +892,12 @@ void ACallowayPlayer::PhoneLook(ACallowayFighter& Boss, bool bOpen, float DeltaT
 	if (bOpen)
 	{
 		if (!bPhoneLook) { bPhoneLook = true; LookBefore = GetControlRotation(); }
-		// Von schraeg vorn links: Das Telefon in der rechten Hand und das Gesicht sind zu sehen, rechts bleibt Platz fuer den Bildschirm
-		SetControlRotation(FMath::RInterpTo(GetControlRotation(), FRotator(-3, Boss.GetActorRotation().Yaw + 152.f, 0), DeltaTime, 3.6f));
-		Boss.Arm->TargetArmLength = FMath::FInterpTo(Boss.Arm->TargetArmLength, 175.f, DeltaTime, 4.f); Boss.Camera->SetFieldOfView(62.f + (Boss.Arm->TargetArmLength - 175.f) * .1f); return;
+		// Von links ueber die Schulter: Bildschirm, Daumen und Gesicht sind zu sehen, rechts bleibt Platz fuer das grosse Telefon
+		SetControlRotation(FMath::RInterpTo(GetControlRotation(), FRotator(-12, Boss.GetActorRotation().Yaw + 74.f, 0), DeltaTime, 3.6f));
+		Boss.Arm->TargetArmLength = FMath::FInterpTo(Boss.Arm->TargetArmLength, 130.f, DeltaTime, 4.f); Boss.Camera->SetFieldOfView(56.f + (Boss.Arm->TargetArmLength - 130.f) * .11f);
+		Boss.Arm->SocketOffset = FMath::VInterpTo(Boss.Arm->SocketOffset, FVector(0, 18, 58), DeltaTime, 4.f); return;
 	}
+	Boss.Arm->SocketOffset = FMath::VInterpTo(Boss.Arm->SocketOffset, FVector(0, 62, 46), DeltaTime, 8.f);
 	if (!bPhoneLook) return;
 	const FRotator Now = FMath::RInterpTo(GetControlRotation(), LookBefore, DeltaTime, 9.f); SetControlRotation(Now);
 	float DX = 0.f, DY = 0.f; GetInputMouseDelta(DX, DY); if (FMath::Abs(DX) + FMath::Abs(DY) > .5f || FMath::Abs(FMath::FindDeltaAngleDegrees(Now.Yaw, LookBefore.Yaw)) < 2.0) bPhoneLook = false;
