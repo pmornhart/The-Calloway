@@ -7,6 +7,10 @@ grep -rhoE '#include "[^"]+"' $Q/*.h $Q/*.cpp | sed 's/#include "//;s/"//' | sor
 done
 # Wie das Unreal Header Tool: je Klasse Super und StaticClass bereitstellen
 for h in "$Q"/*.h; do n=$(basename "$h" .h); awk -v n="$n" 'BEGIN{print "#include \"ue.h\"\n#undef CURRENT_FILE_ID\n#define CURRENT_FILE_ID " n} /^class [A-Za-z]+ : public /{split($0,a," ");k=a[2];b=a[5]} /GENERATED_BODY/{print "#define " n "_" FNR " public: using Super = " b "; static UClass* StaticClass(); private:"}' "$h" >"$T/$n.generated.h"; done
+# Was der Code nur ueber seinen Namen laedt, muss ausdruecklich ins fertige Paket, sonst fehlt es dort (im Editor faellt das nicht auf)
+for d in $(grep -rhoE '"/(Engine|Game)/[A-Za-z0-9_]+' $Q/*.cpp | tr -d '"' | sort -u); do
+	grep -qF "+DirectoriesToAlwaysCook=(Path=\"$d\")" Config/DefaultGame.ini || { echo "FEHLER: $d fehlt in Config/DefaultGame.ini (DirectoriesToAlwaysCook)"; exit 1; }
+done
 P=(); for f in Car City Fighter Instance Mode Ui; do
 	clang++ -std=c++20 -fsyntax-only -ferror-limit=40 -Wall -Wextra -Wshadow-all -Wno-undefined-inline -Wno-undefined-internal -Wno-undefined-var-template -Wno-overloaded-virtual -Wno-unused-parameter -Wno-invalid-utf8 -Wno-mismatched-tags -Werror -I"$T" -ITests/ue_attrappe -I$Q -I$Q/Core "$Q/Calloway$f.cpp" >"$T/$f.log" 2>&1 & P+=($!)
 done
