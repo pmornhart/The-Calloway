@@ -1015,7 +1015,7 @@ void ACallowayPlayer::PlayerTick(float DeltaTime)
 		else if (WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::LeftMouseButton) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)) Mode->NextLine();
 		return;
 	}
-	PhoneLook(*Boss, Mode->Ui == ECallowayUi::Phone && !Mode->Driving(), DeltaTime);
+	PhoneLook(*Boss, Mode->Ui == ECallowayUi::Phone && !Mode->Driving() && !UGameplayStatics::IsGamePaused(this), DeltaTime); // in der Pause steht er still, dann bleibt auch die Kamera
 	if (Mode->Ui != ECallowayUi::Play || Boss->bDown) return;
 	if (WasInputKeyJustPressed(EKeys::F) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)) { Mode->EnterOrLeaveCar(); return; }
 	if (WasInputKeyJustPressed(EKeys::C) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down)) Mode->CallCar();

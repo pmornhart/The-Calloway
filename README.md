@@ -35,7 +35,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen, Einkommen läuft weiter, während du spielst.
 - **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
 - **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.
-- **Telefon:** Chats mit Antworten zum Aussuchen, das Netzwerk „Hafenblick“ (Beiträge ansehen, Herzen, kommentieren, selbst posten), Radio mit fünf Sendern, Aufträge, Imperium, Karte, Schnellreise, Hilfe.
+- **Telefon:** Chats mit Antworten zum Aussuchen, das Netzwerk „Hafenblick“ (Beiträge mit Bildern ansehen, Herzen, kommentieren, selbst posten), Radio mit fünf Sendern, Aufträge, Imperium, Karte, Schnellreise, Hilfe.
 - **Wohnungen und Clubs:** 8 Wohnungen zum Mieten oder Kaufen, 6 Clubs zum Pachten oder in Vierteln kaufen. Jeden Abend (zehn Spielminuten) gibt es deinen Anteil am Gewinn. Miete macht nie Schulden.
 - **Klang:** Echte Aufnahmen für Regen, Verkehr, Hafen, Bahnhof, Schritte, Motoren und Donner. Jeder Bezirk klingt anders.
 - **Immer gleich leicht:** Kein Schwierigkeitsanstieg. Stirbst du, geht es am selben Punkt weiter.

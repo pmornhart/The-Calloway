@@ -40,7 +40,7 @@ FCallowayOptions& UCallowayInstance::Options()
 {
 	static FCallowayOptions O; static bool bRead = false; if (bRead) return O;
 	bRead = true; FString Data; if (!FFileHelper::LoadFileToString(Data, *CallowayOptionsPath())) return O;
-	std::istringstream In(std::string(TCHAR_TO_UTF8(*Data))); std::string Key; int32 Value = 0;
+	std::istringstream In{std::string(TCHAR_TO_UTF8(*Data))}; std::string Key; int32 Value = 0;
 	while (In >> Key >> Value)
 	{
 		if (Key == "gesamt") O.Master = FMath::Clamp(Value, 0, 100); else if (Key == "stimmen") O.Voices = FMath::Clamp(Value, 0, 100); else if (Key == "musik") O.Music = FMath::Clamp(Value, 0, 100);

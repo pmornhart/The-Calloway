@@ -48,7 +48,7 @@ namespace
 	/** Masse aus Tools/autos_bauen.py in cm: Achsen vor und hinter der Mitte, Beginn des Dachs. */
 	struct FModel { const TCHAR* Name; float Front, Rear, Roof; };
 	const FModel Models[] = {{TEXT("SM_Limousine"), 162, -150, 36}, {TEXT("SM_Coupe"), 162, -145, 2}, {TEXT("SM_Roadster"), 155, -135, 5}, {TEXT("SM_Lieferwagen"), 155, -150, 42}, {TEXT("SM_Staatskarosse"), 195, -185, 42}, {TEXT("SM_Polizei"), 162, -150, 36}, {TEXT("SM_Taxi"), 162, -150, 36}};
-	constexpr float WheelRadius = 37.5f, Ground = -75.f; // Rumpfmitte liegt 75 cm ueber der Strasse
+	constexpr float WheelRadius = 37.5f, AxleGround = -75.f; // Rumpfmitte liegt 75 cm ueber der Strasse
 }
 UStaticMeshComponent* ACallowayCar::Attach(const TCHAR* Model, USceneComponent* To, const FVector& At)
 {
@@ -66,7 +66,7 @@ UMaterialInstanceDynamic* ACallowayCar::Own(UStaticMeshComponent* C, const TCHAR
 bool ACallowayCar::BuildModel(const FLinearColor& Color, int32 Form)
 {
 	const FModel& M = Models[bPolice ? 5 : Form < 0 ? 6 : FMath::Clamp(Form, 0, 4)];
-	Shell = Attach(M.Name, RootComponent, FVector(0, 0, Ground)); if (!Shell) return false;
+	Shell = Attach(M.Name, RootComponent, FVector(0, 0, AxleGround)); if (!Shell) return false;
 	if (UMaterialInstanceDynamic* Lack = Own(Shell, TEXT("Lack"))) Lack->SetVectorParameterValue(TEXT("Color"), Color);
 	if (bPolice) if (UMaterialInstanceDynamic* Lack2 = Own(Shell, TEXT("Lack2"))) Lack2->SetVectorParameterValue(TEXT("Color"), FLinearColor(.55f, .55f, .53f));
 	BrakeGlow = Own(Shell, TEXT("Ruecklicht")); BlueGlow = bPolice ? Own(Shell, TEXT("Blaulicht")) : nullptr;
@@ -98,7 +98,7 @@ void ACallowayCar::Animate(float DT, bool bStopping)
 		Wheels[I]->SetRelativeRotation(FQuat(FVector(0, 0, 1), FMath::DegreesToRadians(I < 2 ? WheelAngle : 0.f)) * FQuat(FVector(0, 1, 0), WheelTurn) * FQuat(FVector(0, 0, 1), I % 2 ? UE_PI : 0.f));
 	Sway = FMath::FInterpTo(Sway, FMath::Clamp(-Turned * Speed * .00004f, -2.6f, 2.6f), DT, 5.f); Nod = FMath::FInterpTo(Nod, FMath::Clamp(Push * .0011f, -1.7f, 1.3f), DT, 5.f);
 	const float Rough = FMath::Min(FMath::Abs(Speed) / 1400.f, 1.f), T = GetWorld()->GetTimeSeconds();
-	Shell->SetRelativeLocationAndRotation(FVector(0, 0, Ground + Rough * .5f * FMath::Sin(T * 17.f)), FRotator(Nod + Rough * .12f * FMath::Sin(T * 9.f), 0, Sway));
+	Shell->SetRelativeLocationAndRotation(FVector(0, 0, AxleGround + Rough * .5f * FMath::Sin(T * 17.f)), FRotator(Nod + Rough * .12f * FMath::Sin(T * 9.f), 0, Sway));
 	if (BrakeGlow) BrakeGlow->SetScalarParameterValue(TEXT("Hell"), bStopping ? 5.f : 1.f);
 	// Fremde Wagen in der Naehe werfen auch echtes Licht, ohne Schatten und ohne Strahlen im Nebel, damit es nichts kostet
 	if (bMine || T < NextBeams) return;

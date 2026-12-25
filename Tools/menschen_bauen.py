@@ -30,7 +30,7 @@ FIGUREN = {
     "Mann4": (dict(HERREN, age=.75, height=.46, rasse=dict(asian=1, caucasian=0)), "middleage_asian_male", "short02", ["male_casualsuit05", "shoes01"], {}, SCHWARZ, (.8, .72, .6)),
     "Frau1": (dict(DAMEN), "young_caucasian_female", "long01", ["female_elegantsuit01", "shoes04"], {"head-oval": .5}, BRAUN, None),
     "Frau2": (dict(DAMEN, rasse=dict(african=1, caucasian=0)), "young_african_female", "afro01", ["toigo_female_suit", "toigo_ankle_boots_female"], {}, SCHWARZ, (1.3, .95, .85)),
-    "Frau3": (dict(DAMEN, age=.72, weight=.55), "middleage_caucasian_female", "braid01", ["toigo_female_suit_2", "toigo_flats"], {}, ROT, (.62, .2, .24)),
+    "Frau3": (dict(DAMEN, age=.72, weight=.55), "middleage_caucasian_female", "ponytail01", ["toigo_female_suit_2", "toigo_flats"], {}, ROT, (.62, .2, .24)),
     "Frau4": (dict(DAMEN, age=.5, height=.58), "young_caucasian_female2", "long01", ["toigo_female_suit", "toigo_ankle_boots_female"], {"head-oval": .3}, BLOND, (.75, 1.05, 1.25)),
     "Frau5": (dict(DAMEN, age=.9, weight=.58, height=.44), "old_asian_female", "ponytail01", ["female_elegantsuit01", "toigo_flats"], {}, GRAUHAAR, (1.1, 1.0, .8)),
 }
@@ -253,7 +253,7 @@ def unterm_hut(o, rig, m):
 def straehnen(o, haar, zahl):
     """Einzelne lose Haarbueschel, die aus der Frisur stehen, damit sie nicht wie ein Helm wirkt"""
     rng = np.random.default_rng(7); me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; uv = me.uv_layers.active.data
-    lang = haar in ("long01",); kraus = haar == "afro01"
+    lang = haar in ("long01",); kraus = haar == "afro01"; glatt = haar == "ponytail01"  # streng nach hinten gekaemmt: Straehnen liegen an
     alle = np.array([v.co for v in me.vertices]); oben = alle[:, 2].max(); mitte = Vector(alle[alle[:, 2] > oben - .12].mean(0))
     fl = [p for p in me.polygons if (p.center - mitte).dot(p.normal) > 0 and p.center.z > oben - (.17 if lang else .11)]
     w = np.array([p.area for p in fl]); wahl = rng.choice(len(fl), zahl, p=w / w.sum()); e, f, u = [], [], []
@@ -262,7 +262,7 @@ def straehnen(o, haar, zahl):
         n = p.normal.normalized(); zug = Vector(rng.normal(0, 1, 3)) if kraus else Vector((rng.normal(0, .14), .15 if lang else 1, -1 if lang else -.18 + rng.normal(0, .08)))
         d = (zug - n * zug.dot(n)).normalized(); s = n.cross(d).normalized(); L = float(rng.uniform(.012, .02) if kraus else rng.uniform(.028, .052)); b = float(rng.uniform(.0007, .0015)); hub = float(rng.uniform(.002, .006) if kraus else rng.uniform(.0012, .0034)); x0 = len(e)
         for q, breit in ((0, .8), (.35, 1), (.7, .75), (1, .06)):
-            m = ort - n * .0015 + d * (L * q) + n * (hub * math.sin(q * 2.6) * 1.1 - (0 if kraus else L * L * q * q * 2.2)) + s * float(rng.normal(0, .0012)); e += [m - s * b * breit, m + s * b * breit]
+            m = ort - n * .0015 + d * (L * q) + n * (hub * math.sin(q * 2.6) * 1.1 - (0 if kraus else L * L * q * q * (4.6 if glatt else 2.2))) + s * float(rng.normal(0, .0012)); e += [m - s * b * breit, m + s * b * breit]
         for q in range(3): f.append((x0 + 2 * q, x0 + 2 * q + 1, x0 + 2 * q + 3, x0 + 2 * q + 2)); u += [t] * 4
     m = bpy.data.meshes.new("Straehnen"); m.from_pydata(e, [], f); l = m.uv_layers.new(name=me.uv_layers.active.name)
     for a, b in zip(l.data, u): a.uv = b
