@@ -48,8 +48,8 @@ int main(int Zahl, char** Arg)
 		// Arme wie im Stand haengen lassen
 		for (const bool bR : {true, false}) { const Arm X{bR}; const V S = U.Ort(X.Knochen(Oberarm)); ArmZu(U, X, S + X.Aussen() * 9. + V{0, 6, -49}, {0, -1, 0}, {0, .1, -1}, {0, 1, 0}, 1.); Finger(U, X, .3, .22, 1.); }
 		if (H == "telefon") { const Telefon T = Greife(U, A, B); for (const V& W : {T.Mitte, T.Schirm, T.Oben}) std::cout << "ding " << W.X << ' ' << W.Y << ' ' << W.Z << '\n'; }
-		if (H == "ziele") { const Waffe W = Ziele(U, 1., Eins({B, 1, 0}), static_cast<int>(A)); for (const V& P : {W.Ort, W.Vorn, W.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
-		if (H == "schlag") Schlage(U, A, B > 0);
+		if (H == "ziele") { const Waffe W = Ziele(U, 1., Eins({B, 1, 0}), static_cast<int>(A), 1.); for (const V& P : {W.Ort, W.Vorn, W.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
+		if (H == "schlag") Schlage(U, 1., A, B > 0, 1.);
 		if (H == "winke") Winke(U, 1., A);
 		for (size_t I = 0; I < F.size(); ++I) { const Q D = U.Drehs[I] * Zurueck(F[I].Dreh); std::cout << "knochen " << F[I].Name << ' ' << U.Orte[I].X << ' ' << U.Orte[I].Y << ' ' << U.Orte[I].Z << ' ' << D.X << ' ' << D.Y << ' ' << D.Z << ' ' << D.W << '\n'; }
 		return 0;
@@ -72,8 +72,23 @@ int main(int Zahl, char** Arg)
 		// Telefon: am Ohr liegt es am Kopf an, davor ist es im Blick. Dazwischen springt nichts.
 		V Vorher; for (int I = 0; I <= 40; ++I) { Stehe(U, P); const Telefon T = Greife(U, 1., I / 40.); PRUEFE(Laengen(U)); const V Kopf0 = U.Ort(Kopf); if (I == 0) PRUEFE(T.Mitte.Y - Kopf0.Y > 22 && T.Mitte.Y - Kopf0.Y < 45); if (I == 40) PRUEFE(Lang(T.Mitte - Kopf0) < 14 && T.Mitte.X < Kopf0.X - 6); if (I) PRUEFE(Lang(T.Mitte - Vorher) < 4); Vorher = T.Mitte; }
 		for (int I = 0; I <= 40; ++I) { Stehe(U, P); Greife(U, I / 40., 0.); PRUEFE(Laengen(U)); }
-		for (int Form = 0; Form < 6; ++Form) for (const double Seite : {-1.5, 0., 1.5}) { Stehe(U, P); const V Hin = Eins({Seite, 1, .2}); const Waffe W = Ziele(U, 1., Hin, Form); PRUEFE(Laengen(U) && Lang(W.Ort - U.Ort(Hand)) < 13 && Punkt(W.Vorn, Hin) > .9 && W.Oben.Z > .8); }
-		for (const bool bR : {true, false}) { double Weit = 0; V Alt; for (int I = 0; I <= 60; ++I) { Stehe(U, P); Schlage(U, I / 60., bR); PRUEFE(Laengen(U)); const V H = U.Ort(bR ? Hand : HandL); Weit = std::max(Weit, H.Y - U.Ort(Kopf).Y); if (I) PRUEFE(Lang(H - Alt) < 14); Alt = H; } PRUEFE(Weit > 40); Stehe(U, P); const V Ruhe = U.Ort(Hand); Schlage(U, 1., bR); PRUEFE(Lang(U.Ort(Hand) - Ruhe) < .1); }
+		for (int Form = 0; Form < 6; ++Form) for (const double Stand : {0., 1.}) for (const double Seite : {-1.5, 0., 1.5})
+		{
+			Stehe(U, P); const V Hin = Eins({Seite, 1, .2}); const Waffe W = Ziele(U, 1., Hin, Form, Stand); PRUEFE(Laengen(U) && Lang(W.Ort - U.Ort(Hand)) < 13 && Punkt(W.Vorn, Hin) > .9 && W.Oben.Z > .8);
+			// Die linke Hand muss wirklich am vorderen Griff sein, der Kolben an der Schulter
+			const V Faust = (U.Ort(MittelL2) + U.Ort(HandL)) * .5; if (Form == 4) PRUEFE(Lang(Faust - (W.Ort + W.Vorn * 27. - W.Oben * 4.4)) < 9); else if (Form == 2 || Form == 3) PRUEFE(Lang(Faust - (W.Ort + W.Vorn * (Form == 2 ? 36. : 31.))) < 9);
+		}
+		for (const bool bR : {true, false}) for (const double Stand : {0., 1.})
+		{	// Schlag: trifft weit vorn, Arm fast gestreckt, die schlagende Schulter ist vorn, die Fuesse bleiben am Boden, nichts springt
+			double Weit = 0, Streck = 0, Vor = -99; V Alt; for (int I = 0; I <= 60; ++I)
+			{
+				Stehe(U, P); Schlage(U, 1., I / 60., bR, Stand); PRUEFE(Laengen(U, false)); const Arm A{bR}, B{!bR}; const V H = U.Ort(A.Knochen(Hand)), S = U.Ort(A.Knochen(Oberarm)), E = U.Ort(A.Knochen(Unterarm));
+				if (H.Y - U.Ort(Kopf).Y > Weit) { Weit = H.Y - U.Ort(Kopf).Y; Streck = Punkt(Eins(E - S), Eins(H - E)); Vor = S.Y - U.Ort(B.Knochen(Oberarm)).Y; } if (I) PRUEFE(Lang(H - Alt) < 14); Alt = H;
+				PRUEFE(Lang(U.Ort(B.Knochen(Hand)) - U.Ort(Kopf)) < 32); if (Stand > 0) PRUEFE(std::abs(U.Ort(FussL).Z - (*F)[Nr["foot_l"]].Ort.Z) < 2.6);
+			}
+			PRUEFE(Weit > 42 && Streck > .8 && Vor > 8);
+		}
+		{ Stehe(U, P); const V Ruhe = U.Ort(Hand); Schlage(U, 0., .4, true, 1.); PRUEFE(Lang(U.Ort(Hand) - Ruhe) < .1); V Alt = Ruhe; for (int I = 1; I <= 40; ++I) { Stehe(U, P); Schlage(U, I / 40., 1., true, 1.); PRUEFE(Laengen(U)); if (I > 1) PRUEFE(Lang(U.Ort(Hand) - Alt) < 6); Alt = U.Ort(Hand); } }
 		for (int I = 0; I < 30; ++I) { Stehe(U, P); Winke(U, 1., I * .1); PRUEFE(Laengen(U) && U.Ort(Mittel3).Z > U.Ort(Oberarm).Z + 20); }
 	}
 	FUmzug Leer; PRUEFE(!Leer.Baue({}, Lucian));

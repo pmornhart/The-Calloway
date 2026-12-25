@@ -111,7 +111,7 @@ struct USpringArmComponent : USceneComponent { float TargetArmLength, CameraLagS
 struct FSoundAttenuationSettings { bool bAttenuate, bSpatialize; float FalloffDistance; };
 struct UAudioComponent : USceneComponent { bool bAutoDestroy, bAutoActivate, bOverrideAttenuation; FSoundAttenuationSettings AttenuationOverrides; void FadeIn(float, float = 1.f, float = 0.f); void Play(float = 0.f); void Stop(); bool IsPlaying() const; void FadeOut(float, float); void SetSound(USoundBase*); void SetPitchMultiplier(float); void SetVolumeMultiplier(float); };
 struct FNavAgentProperties { bool bCanCrouch; }; enum EMovementMode { MOVE_Walking };
-struct UCharacterMovementComponent : UActorComponent { bool bOrientRotationToMovement, bRunPhysicsWithNoController; FRotator RotationRate; float MaxWalkSpeed, BrakingDecelerationWalking; FNavAgentProperties& GetNavAgentPropertiesRef(); void StopMovementImmediately(); void DisableMovement(); void SetMovementMode(EMovementMode, uint8 = 0); };
+struct UCharacterMovementComponent : UActorComponent { bool IsFalling() const; bool bOrientRotationToMovement, bRunPhysicsWithNoController; FRotator RotationRate; float MaxWalkSpeed, BrakingDecelerationWalking; FNavAgentProperties& GetNavAgentPropertiesRef(); void StopMovementImmediately(); void DisableMovement(); void SetMovementMode(EMovementMode, uint8 = 0); };
 struct FActorTickFunction { bool bCanEverTick; };
 struct AActor : UObject
 { FVerdeckt ActorGuid, Children, CreationTime, CustomTimeDilation, DataLayers, InitialLifeSpan, InputComponent, InputPriority, InstanceComponents, Instigator, Layers, NetPriority, OnActorHit, OnClicked, OnDestroyed, OnReleased, Owner, PivotOffset, RemoteRole, Role, SpriteScale, Tags, bBlockInput, bCanBeDamaged, bEditable, bHidden;

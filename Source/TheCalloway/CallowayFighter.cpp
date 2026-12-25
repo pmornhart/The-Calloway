@@ -208,7 +208,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const bool bFree = !bDown && !bLies && Now >= CombatUntil && Now - PunchAt > PunchTime;
 	const auto Ease = [DeltaSeconds](float& What, float To, float Seconds) { What = FMath::FInterpConstantTo(What, To, DeltaSeconds, 1.f / Seconds); return What * What * (3.f - 2.f * What); };
 	const float Hold = Ease(PhoneHold, bFree && Pace < 480.f && Phone != ECallowayPhone::Away ? 1.f : 0.f, .42f), Ear = Ease(PhoneEar, Phone == ECallowayPhone::Ear ? 1.f : 0.f, .55f);
-	const float Raise = Ease(GunHold, !bDown && !bLies && Now < CombatUntil && Kind != ECallowayRole::Civilian ? 1.f : 0.f, .22f), Wave = Ease(WaveHold, bFree && Now < WaveUntil ? 1.f : 0.f, .35f);
+	const float Raise = Ease(GunHold, !bDown && !bLies && Now < CombatUntil && Kind != ECallowayRole::Civilian ? 1.f : 0.f, .22f), Guard = Ease(GuardHold, !bDown && !bLies && Now >= CombatUntil && Now - PunchAt < PunchTime + .9f ? 1.f : 0.f, Now - PunchAt < PunchTime ? .13f : .35f), Wave = Ease(WaveHold, bFree && Now < WaveUntil ? 1.f : 0.f, .35f);
+	const float Planted = Ease(StandHold, Pace < 60.f && !GetCharacterMovement()->IsFalling() ? 1.f : 0.f, .20f); // nur im Stehen stellen sich die Beine mit auf
 	Handset->SetVisibility(PhoneHold > .12f); ScreenGlow->SetVisibility(PhoneHold > .5f && PhoneEar < .6f); Gun->SetVisibility(GunHold > .25f);
 	// In der Ferne reicht jede dritte Pose
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const bool bFar = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) > 6000.0;
@@ -219,14 +220,14 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	if (Raise > .001f)
 	{
 		const FPoint3 Way = calloway::griff::Eins(In(Space.InverseTransformVectorNoScale(AimPoint - Body->GetComponentLocation() - FVector(0, 0, 140))));
-		const calloway::griff::Waffe W = calloway::griff::Ziele(Rig, Raise, Way, GunForm); Gun->SetRelativeTransform(Placed(W.Ort, W.Vorn, W.Oben));
+		const calloway::griff::Waffe W = calloway::griff::Ziele(Rig, Raise, Way, GunForm, Planted); Gun->SetRelativeTransform(Placed(W.Ort, W.Vorn, W.Oben));
 	}
 	else if (Hold > .001f)
 	{
 		const calloway::griff::Telefon T = calloway::griff::Greife(Rig, Hold, Ear); Handset->SetRelativeTransform(Placed(T.Mitte, T.Schirm, T.Oben)); ScreenGlow->SetRelativeLocation(Out(T.Mitte + T.Schirm * 7.));
 	}
 	else if (Wave > .001f) calloway::griff::Winke(Rig, Wave, Now);
-	if (const float Since = (Now - PunchAt) / PunchTime; Since < 1.f && !bLies) calloway::griff::Schlage(Rig, Since, bPunchRight);
+	if (Guard > .001f && Raise <= .001f) calloway::griff::Schlage(Rig, Guard, FMath::Min(1.f, (Now - PunchAt) / PunchTime), bPunchRight, Planted, Now);
 	const std::vector<calloway::figur::FKnochen>& Rest = Rig.Grund(); TArray<FTransform>& To = Body->BoneSpaceTransforms; TArray<FTransform> All; All.Reserve(To.Num());
 	const float Up01 = Now - UpSince; const bool bBlend = Up01 < 1.1f && GetUpFrom.Num() == To.Num(); const float Mix01 = FMath::Clamp(Up01 / 1.1f, 0.f, 1.f), Mix = Mix01 * Mix01 * (3.f - 2.f * Mix01);
 	for (int32 I = 0; I < To.Num(); ++I)

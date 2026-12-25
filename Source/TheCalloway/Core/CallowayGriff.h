@@ -38,9 +38,11 @@ inline Q Paar(V A1, V A2, V B1, V B2)
 inline Q Anteil(Q R, double Teil) { if (R.W < 0) R = {-R.X, -R.Y, -R.Z, -R.W}; const V A{R.X, R.Y, R.Z}; const double S = Lang(A); return S < 1e-9 ? Q{} : Um(A, 2 * std::atan2(S, R.W) * Teil); }
 
 enum EKnochen { Hals, Kopf, Oberarm, Unterarm, Hand, Daumen1, Daumen2, Daumen3, Zeige1, Zeige2, Zeige3, Mittel1, Mittel2, Mittel3, Ring1, Ring2, Ring3, Klein1, Klein2, Klein3,
-	OberarmL, UnterarmL, HandL, DaumenL1, DaumenL2, DaumenL3, ZeigeL1, ZeigeL2, ZeigeL3, MittelL1, MittelL2, MittelL3, RingL1, RingL2, RingL3, KleinL1, KleinL2, KleinL3, Brust, Anzahl };
+	OberarmL, UnterarmL, HandL, DaumenL1, DaumenL2, DaumenL3, ZeigeL1, ZeigeL2, ZeigeL3, MittelL1, MittelL2, MittelL3, RingL1, RingL2, RingL3, KleinL1, KleinL2, KleinL3, Brust,
+	Becken, Bauch, Schluessel, SchluesselL, Schenkel, Wade, Fuss, Zehen, SchenkelL, WadeL, FussL, ZehenL, Anzahl };
 inline const char* const Namen[Anzahl] = {"neck_01", "head", "upperarm_r", "lowerarm_r", "hand_r", "thumb_01_r", "thumb_02_r", "thumb_03_r", "index_01_r", "index_02_r", "index_03_r", "middle_01_r", "middle_02_r", "middle_03_r", "ring_01_r", "ring_02_r", "ring_03_r", "pinky_01_r", "pinky_02_r", "pinky_03_r",
-	"upperarm_l", "lowerarm_l", "hand_l", "thumb_01_l", "thumb_02_l", "thumb_03_l", "index_01_l", "index_02_l", "index_03_l", "middle_01_l", "middle_02_l", "middle_03_l", "ring_01_l", "ring_02_l", "ring_03_l", "pinky_01_l", "pinky_02_l", "pinky_03_l", "spine_03"};
+	"upperarm_l", "lowerarm_l", "hand_l", "thumb_01_l", "thumb_02_l", "thumb_03_l", "index_01_l", "index_02_l", "index_03_l", "middle_01_l", "middle_02_l", "middle_03_l", "ring_01_l", "ring_02_l", "ring_03_l", "pinky_01_l", "pinky_02_l", "pinky_03_l", "spine_03",
+	"pelvis", "spine_01", "clavicle_r", "clavicle_l", "thigh_r", "calf_r", "foot_r", "ball_r", "thigh_l", "calf_l", "foot_l", "ball_l"};
 
 /** Lage des Telefons: Mitte, Oben zeigt zur Oberkante, Schirm zeigt vom Bildschirm weg zum Betrachter. */
 struct Telefon { V Mitte, Oben, Schirm; };
@@ -105,6 +107,29 @@ template <class TSkelett> Telefon Greife(TSkelett& S, double Menge, double Ohr)
 /** Einer der beiden Arme. Knochen(Oberarm) ist rechts Oberarm und links OberarmL. */
 struct Arm { bool bRechts = true; EKnochen Knochen(EKnochen K) const { return bRechts ? K : static_cast<EKnochen>(K - Oberarm + OberarmL); } V Aussen() const { return {bRechts ? -1. : 1., 0, 0}; } V Flaeche(V F, V T) const { return bRechts ? Kreuz(F, T) : Kreuz(T, F); } };
 
+/** Zwei Knochen von Anfang nach Ende: wo das Gelenk dazwischen liegt, wenn es nach Pol zeigt. */
+inline V Knick(V Anfang, V Ende, V Pol, double L1, double L2)
+{
+	const V D = Eins(Ende - Anfang); const double L = std::clamp(Lang(Ende - Anfang), std::abs(L1 - L2) + 1., (L1 + L2) * .995), C = std::clamp((L1 * L1 + L * L - L2 * L2) / (2 * L1 * L), -1., 1.);
+	return Anfang + D * (L1 * C) + Quer(Pol, D) * (L1 * std::sqrt(1 - C * C));
+}
+/** Stellt einen Fuss nach Ziel. Aussen dreht die Zehen zur Seite, Ferse hebt die Ferse (beides Bogenmass). Vorher: was das Becken schon gedreht hat. */
+template <class TSkelett> void BeinZu(TSkelett& S, bool bRechts, V Ziel, Q Vorher, double Dreh1, double Ferse)
+{
+	const auto K = [bRechts](EKnochen X) { return bRechts ? X : static_cast<EKnochen>(X - Schenkel + SchenkelL); };
+	const V H = S.Ort(K(Schenkel)), Knie0 = S.Ort(K(Wade)), F0 = S.Ort(K(Fuss)); const V Knie = Knick(H, Ziel, Dreh(Um({0, 0, 1}, Dreh1), {0, 1, 0}), Lang(Knie0 - H), Lang(F0 - Knie0));
+	const Q R1 = Von(Knie0 - H, Knie - H); S.Drehe(K(Schenkel), R1); const Q R2 = Von(S.Ort(K(Fuss)) - S.Ort(K(Wade)), Ziel - S.Ort(K(Wade))); S.Drehe(K(Wade), R2);
+	const Q Hoch = Um({1, 0, 0}, -Ferse), Seite = Um({0, 0, 1}, Dreh1); S.Drehe(K(Fuss), Seite * Hoch * Zurueck(R2 * R1 * Vorher)); S.Drehe(K(Zehen), Seite * Zurueck(Hoch) * Zurueck(Seite));
+}
+/** Sicherer Stand: linker Fuss vorn, Knie weich, Becken nach rechts gedreht. Wippe und Schub bewegen den Koerper, Ferse hebt die rechte Ferse. */
+template <class TSkelett> void Standfest(TSkelett& S, double Menge, double Weite, double Tief, double Drehung, V Schub, double Ferse)
+{
+	if (Menge <= 0) return;
+	const V L0 = S.Ort(FussL), R0 = S.Ort(Fuss); const double Boden = std::min(L0.Z, R0.Z), Heb = 9. * std::sin(Ferse);
+	S.Schiebe((Schub - V{0, 0, Tief}) * Menge); const Q B = Um({0, 0, 1}, Drehung * Menge); S.Drehe(Becken, B);
+	BeinZu(S, false, Misch(L0, {10.5, Weite, Boden}, Menge), B, .22 * Menge, 0.); BeinZu(S, true, Misch(R0, {-12.5, -Weite * .9, Boden + Heb}, Menge), B, .75 * Menge, Ferse * Menge);
+}
+
 /** Bringt das Handgelenk nach Ziel, der Ellbogen zeigt nach Pol. F: wohin die Finger zeigen, T: wohin die Daumenseite zeigt. */
 template <class TSkelett> void ArmZu(TSkelett& S, Arm A, V Ziel, V Pol, V F, V T, double Menge)
 {
@@ -136,41 +161,65 @@ template <class TSkelett> void Finger(TSkelett& S, Arm A, double Fest, double Ze
 
 /** Lage der Waffe: Ort ist der Punkt ueber dem Griff am Abzug, Vorn zeigt aus dem Lauf. */
 struct Waffe { V Ort, Vorn, Oben; };
-/** Legt beidhaendig an. Richtung: wohin gezielt wird. Form wie im Spielkern, 2 bis 4 sind lange Waffen an der Schulter. */
-template <class TSkelett> Waffe Ziele(TSkelett& S, double Menge, V Richtung, int Form)
+/** Legt beidhaendig an. Richtung: wohin gezielt wird. Form wie im Spielkern, 2 bis 4 sind lange Waffen an der Schulter. Stand 1: Die Beine stehen mit im Anschlag, 0: sie laufen weiter. */
+template <class TSkelett> Waffe Ziele(TSkelett& S, double Menge, V Richtung, int Form, double Stand = 0)
 {
 	const V Oben{0, 0, 1}, R{-1, 0, 0}; const Arm Re{true}, Li{false}; const bool bLang = Form >= 2 && Form <= 4;
-	// Der Oberkoerper dreht mit, aber nie weiter, als ein Mensch kann
+	// Der Oberkoerper dreht mit, aber nie weiter, als ein Mensch kann. Bei langen Waffen steht die linke Schulter vorn.
 	V Flach = Eins(V{Richtung.X, std::max(.35, Richtung.Y), 0}); const V D = Eins(Flach + Oben * std::clamp(Richtung.Z, -.7, .7)), Up = Quer(Oben, D), Seit = Kreuz(D, Up) * -1.;
-	S.Drehe(Brust, Von({0, 1, 0}, Flach, .5 * Menge)); if (bLang) S.Drehe(Brust, Um(Oben, -.38 * Menge));
-	S.Drehe(Kopf, Von({0, 1, 0}, D, .45 * Menge) * Um({0, 1, 0}, (bLang ? .20 : .06) * Menge));
-	const V SR = S.Ort(Oberarm), SL = S.Ort(OberarmL), Mitte = (SR + SL) * .5;
-	const V Ort = bLang ? SR + D * 30. - Seit * 5. + Up * 3. : Mitte + D * 47. + Seit * 5. + Up * 9., Griff = Ort - Up * 4.5; const double Ballen = Lang(S.Ort(Mittel1) - S.Ort(Hand));
-	const V N = Seit * -1.; ArmZu(S, Re, Griff - D * (Ballen + .5) - N * 2.6, R * .8 - Oben, D - Up * .12, Up, Menge); Finger(S, Re, .72, .22, Menge);
+	const double Seite = bLang ? .62 : .10, Huefte = (bLang ? .34 : .08) * Stand * Menge; Standfest(S, Stand * Menge, bLang ? 19. : 13., 5., bLang ? .34 : .08, {0, 2, 0}, 0.);
+	const Q Zu = Von({0, 1, 0}, Flach, (bLang && Flach.X < 0 ? .9 : .5) * Menge), Quer1 = Um(Oben, (Seite * Menge - Huefte) * .5), Beug = Um(R, (bLang ? .13 : .08) * Menge);
+	S.Drehe(Bauch, Quer1 * Beug); S.Drehe(Brust, Zu * Quer1);
+	// Schultern hoch an die Waffe, Kopf ueber den Lauf
+	S.Drehe(Schluessel, Um(Flach, (bLang ? .16 : .05) * Menge) * Um(Oben, -.10 * Menge)); S.Drehe(SchluesselL, Um(Flach, -.05 * Menge) * Um(Oben, (bLang ? -.16 : .10) * -1. * Menge));
+	const Q KopfHin = Von({0, 1, 0}, D, .5 * Menge) * Um(Oben, -Seite * Menge * .92); S.Drehe(Hals, Anteil(KopfHin, .5)); S.Drehe(Kopf, Anteil(KopfHin, .5) * Um(Flach, (bLang ? -.20 : -.05) * Menge) * Um(R, (bLang ? -.07 : -.03) * Menge));
+	const V SR = S.Ort(Oberarm), SL = S.Ort(OberarmL), Mitte = (SR + SL) * .5; const double Kolben = Form == 2 || Form == 3 ? 34. : 29.;
+	const V Ort = bLang ? SR + D * Kolben - Seit * 5.5 + Up * 6.5 : Mitte + D * 47. + Seit * 4. + Up * 11., Griff = Ort - Up * 4.5; const double Ballen = Lang(S.Ort(Mittel1) - S.Ort(Hand));
+	const V N = Seit * -1.; ArmZu(S, Re, Griff - D * (Ballen + .5) - N * 2.6, R * (bLang ? .75 : .45) - Oben, D - Up * .12, Up, Menge); Finger(S, Re, .72, .22, Menge);
 	// Die Waffe folgt der Hand, auch wenn der Arm noch unterwegs ist
 	const V F1 = Eins(S.Ort(Mittel1) - S.Ort(Hand)), T1 = Quer(S.Ort(Zeige1) - S.Ort(Klein1), F1), N1 = Kreuz(F1, T1); const V Vorn = Eins(F1 + T1 * .12), Hoch = Quer(T1, Vorn);
 	const Waffe W{S.Ort(Hand) + Vorn * (Ballen + .5) + N1 * 2.6 + Hoch * 4.5, Vorn, Hoch};
-	if (bLang)
-	{
-		const V Vorder = W.Ort + W.Vorn * (Form == 4 ? 39. : 40.) + W.Oben * .5, F = Eins(W.Vorn * .55 + Seit * .85), T = Kreuz(F, W.Oben);
-		ArmZu(S, Li, Vorder - F * 6. - W.Oben * 3.2, Oben * -1. - R * .5, F, T, Menge); Finger(S, Li, .55, .55, Menge);
+	const double BallenL = Lang(S.Ort(MittelL1) - S.Ort(HandL));
+	if (Form == 4)
+	{	// Trommelwaffe: die Linke umfasst den vorderen Griff
+		const V Vorder = W.Ort + W.Vorn * 27. - W.Oben * 4.4, F = Eins(W.Vorn * .94 + Seit * .30 + W.Oben * .10), T = Quer(W.Oben, F);
+		ArmZu(S, Li, Vorder - F * (BallenL + .3) - Seit * 2.4, Oben * -1. - R * .35, F, T, Menge); Finger(S, Li, .72, .66, Menge);
 	}
-	else { ArmZu(S, Li, W.Ort - W.Oben * 6.5 - W.Vorn * 6.2 - Seit * 5.2, Oben * -1. - R * .7, W.Vorn * .9 + Seit * .45, W.Oben, Menge); Finger(S, Li, .62, .62, Menge); }
+	else if (bLang)
+	{	// Flinte und Karabiner liegen vorn in der offenen linken Hand
+		const V Vorder = W.Ort + W.Vorn * (Form == 2 ? 36. : 31.) - W.Oben * .8, F = Eins(W.Vorn * .72 + Seit * .62 + W.Oben * .16), T = Kreuz(F, W.Oben);
+		ArmZu(S, Li, Vorder - F * (BallenL * .8) - W.Oben * 3.4, Oben * -1. - R * .3, F, T, Menge); Finger(S, Li, .48, .46, Menge);
+	}
+	else { ArmZu(S, Li, W.Ort - W.Oben * 6.5 - W.Vorn * 6.2 - Seit * 5.2, Oben * -1. - R * .45, W.Vorn * .9 + Seit * .45, W.Oben, Menge); Finger(S, Li, .62, .62, Menge); }
 	return W;
 }
 
-/** Faustschlag. Ablauf 0 bis 1: Deckung, Schlag, zurueck. */
-template <class TSkelett> void Schlage(TSkelett& S, double Ablauf, bool bRechts)
+/**
+ * Boxen. Deckung 0 bis 1: Faeuste oben, Kinn unten. Ablauf 0 bis 1: ausholen, Schlag, zurueck in die Deckung, ab 1 nur Deckung.
+ * Links ist der schnelle gerade Schlag, rechts der harte mit Huefte und Schulter. Stand 1: Die Beine boxen mit, 0: sie laufen weiter.
+ */
+template <class TSkelett> void Schlage(TSkelett& S, double Deckung, double Ablauf, bool bRechts, double Stand = 0, double Zeit = 0)
 {
-	const auto Weich = [](double X) { X = std::clamp(X, 0., 1.); return X * X * (3 - 2 * X); };
-	const double Menge = Weich(Ablauf / .16) * Weich((1 - Ablauf) / .30), Stoss = Weich((Ablauf - .16) / .20) * Weich((.86 - Ablauf) / .36);
-	const V Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Dreh1 = (bRechts ? 1. : -1.);
-	S.Drehe(Brust, Um(Oben, Dreh1 * (.55 * Stoss - .22) * Menge) * Um({-1, 0, 0}, -.12 * Stoss * Menge)); const V K = S.Ort(Kopf);
+	if (Deckung <= 0) return;
+	const auto Weich = [](double X) { X = std::clamp(X, 0., 1.); return X * X * (3 - 2 * X); }; const V Vorn{0, 1, 0}, Oben{0, 0, 1}, R{-1, 0, 0};
+	const double Aus = Weich(Ablauf / .15) * (1 - Weich((Ablauf - .15) / .13)), Stoss = Weich((Ablauf - .13) / .23) * (1 - Weich((Ablauf - .44) / .50)), Hart = bRechts ? Stoss : 0, Wipp = std::sin(Zeit * 5.5);
+	// Seitlich zum Gegner, beim rechten Schlag dreht der ganze Koerper durch
+	const double Grund1 = .50, Koerper = bRechts ? Grund1 + .14 * Aus - .98 * Stoss : Grund1 - .10 * Aus + .26 * Stoss, Becken1 = Koerper * .5 + .05;
+	Standfest(S, Stand * Deckung, 17., 7. + .8 * Wipp + 1.5 * Stoss, Becken1, V{0, -2. - 2. * Aus + 8. * Stoss, 0}, .12 + .55 * Hart);
+	const Q Drall = Um(Oben, (Koerper - Becken1 * Stand) * .5 * Deckung);
+	S.Drehe(Bauch, Drall * Um(R, (.09 + .07 * Stoss) * Deckung)); S.Drehe(Brust, Drall * Um(R, (.11 + .06 * Stoss) * Deckung));
+	const Q Blick = Um(Oben, -Koerper * Deckung * .94); S.Drehe(Hals, Anteil(Blick, .5) * Um(R, -.02 * Deckung)); S.Drehe(Kopf, Anteil(Blick, .5) * Um(R, (-.09 - .12 * Stoss) * Deckung));
+	const V K = S.Ort(Kopf);
 	for (const bool bSeite : {true, false})
 	{
-		const Arm A{bSeite}; const double G = bSeite == bRechts ? Stoss : 0; const V Deckung = K + Vorn * 24. + A.Aussen() * 10. - Oben * 9., Treffer = K + Vorn * 66. + A.Aussen() * 1. - Oben * 4.;
-		const V F = Eins(Misch(Eins(Vorn * .45 + Oben * .85 - A.Aussen() * .15), Vorn, G)), T = Misch(A.Aussen() * -.25 - Vorn * .7 + Oben * .5, A.Aussen() * -1., G);
-		ArmZu(S, A, Misch(Deckung, Treffer, G), A.Aussen() * .7 - Oben, F, T, Menge); Finger(S, A, 1., 1., Menge);
+		const Arm A{bSeite}; const double G = bSeite == bRechts ? Stoss : 0, H = bSeite == bRechts ? Aus : 0; const V Aussen = A.Aussen();
+		S.Drehe(A.Knochen(Oberarm) == Oberarm ? Schluessel : SchluesselL, Um(Oben, (bSeite ? -1. : 1.) * (.06 + .22 * G) * Deckung) * Um(Vorn, (bSeite ? 1. : -1.) * (.08 + .10 * G) * Deckung));
+		const EKnochen Ob = A.Knochen(Oberarm), Un = A.Knochen(Unterarm), Ha = A.Knochen(Hand); const double L1 = Lang(S.Ort(Un) - S.Ort(Ob)), L2 = Lang(S.Ort(Ha) - S.Ort(Un)), LH = Lang(S.Ort(A.Knochen(Mittel1)) - S.Ort(Ha));
+		// Vordere Hand etwas weiter vorn, hintere am Kinn. Die Faust fliegt gerade auf das Gesicht gegenueber zu.
+		const V Wache = K + Vorn * ((bSeite ? 15. : 24.) - 5. * H + .6 * Wipp) + Aussen * (bSeite ? 9.5 : 8.5) - Oben * ((bSeite ? 5. : 4.) + .7 * Wipp + 2. * H), Treffer = K + Vorn * 80. + Aussen * 1.5 - Oben * 5.;
+		const V Faust = Misch(Wache, Treffer, G), Schulter = S.Ort(Ob), Pol = Misch(Aussen * .42 - Oben - Vorn * .15, Aussen * .9 - Oben * .75, G); V F = Eins(Faust - Knick(Schulter, Faust, Pol, L1, L2 + LH));
+		const V T = Misch(Aussen * -.35 - Vorn * .75 + Oben * .35, Aussen * -1. + Oben * .25, G); // Handruecken dreht im Flug nach oben
+		ArmZu(S, A, Faust - F * LH, Pol, F, T, Deckung); Finger(S, A, 1., 1., Deckung);
 	}
 }
 /** Freundlicher Gruss mit der rechten Hand. Zeit in Sekunden laesst die Hand wippen. */

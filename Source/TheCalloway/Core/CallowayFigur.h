@@ -20,7 +20,7 @@ public:
 	/** false: Der Puppe fehlen wichtige Knochen, dann bleibt die Figur stehen. */
 	bool Baue(const std::vector<FKnochen>& Puppe, const std::vector<FKnochen>& Figur)
 	{
-		Z = Figur; Quelle.assign(Z.size(), -1); Fest.assign(Z.size(), Q{}); Orte.clear(); Drehs.clear(); for (int& N : Nr) N = -1; Huefte = -1; Fuss[0] = Fuss[1] = -1;
+		Z = Figur; Quelle.assign(Z.size(), -1); Fest.assign(Z.size(), Q{}); Orte.clear(); Drehs.clear(); for (int& N : Nr) N = -1; Huefte = -1; Sohle[0] = Sohle[1] = -1;
 		std::map<std::string, int> P, F; for (size_t I = 0; I < Puppe.size(); ++I) P[Klein(Puppe[I].Name)] = static_cast<int>(I);
 		for (size_t I = 0; I < Z.size(); ++I) { Z[I].Name = Klein(Z[I].Name); F[Z[I].Name] = static_cast<int>(I); Orte.push_back(Z[I].Ort); Drehs.push_back(Z[I].Dreh); }
 		const auto Find = [](const std::map<std::string, int>& M, const std::string& N) { const auto I = M.find(N); return I == M.end() ? -1 : I->second; };
@@ -47,9 +47,9 @@ public:
 			else if (Kurz.size() > 3 && Kurz.compare(Kurz.size() - 3, 3, "_03") == 0) { Quelle[I] = -1; continue; } // Fingerspitzen folgen dem Glied davor
 			Fest[I] = Zurueck(Puppe[static_cast<size_t>(S)].Dreh) * Lage * Z[I].Dreh;
 		}
-		Huefte = Find(F, "pelvis"); HuefteP = Find(P, "pelvis"); Fuss[0] = Find(F, "foot_l"); Fuss[1] = Find(F, "foot_r"); FussP[0] = Find(P, "foot_l"); FussP[1] = Find(P, "foot_r");
-		if (Huefte < 0 || HuefteP < 0 || Fuss[0] < 0 || Fuss[1] < 0 || FussP[0] < 0 || FussP[1] < 0) return false;
-		for (int I = 0; I < 2; ++I) FussHoch[I] = Puppe[static_cast<size_t>(FussP[I])].Ort.Z;
+		Huefte = Find(F, "pelvis"); HuefteP = Find(P, "pelvis"); Sohle[0] = Find(F, "foot_l"); Sohle[1] = Find(F, "foot_r"); SohleP[0] = Find(P, "foot_l"); SohleP[1] = Find(P, "foot_r");
+		if (Huefte < 0 || HuefteP < 0 || Sohle[0] < 0 || Sohle[1] < 0 || SohleP[0] < 0 || SohleP[1] < 0) return false;
+		for (int I = 0; I < 2; ++I) SohleHoch[I] = Puppe[static_cast<size_t>(SohleP[I])].Ort.Z;
 		const double H = Puppe[static_cast<size_t>(HuefteP)].Ort.Z; Mass = H > 1. ? Z[static_cast<size_t>(Huefte)].Ort.Z / H : 1.; return true;
 	}
 	bool Haltbar() const { for (const int N : Nr) if (N < 0) return false; return true; }
@@ -70,7 +70,7 @@ public:
 		double Summe = 0, Gewicht = 0;
 		for (int I = 0; I < 2; ++I)
 		{
-			const double Hoch = OrtVon(FussP[I]).Z - FussHoch[I], W = std::exp(-std::max(0., Hoch) / 3.); const size_t F = static_cast<size_t>(Fuss[I]);
+			const double Hoch = OrtVon(SohleP[I]).Z - SohleHoch[I], W = std::exp(-std::max(0., Hoch) / 3.); const size_t F = static_cast<size_t>(Sohle[I]);
 			Summe += W * (Z[F].Ort.Z + Hoch - Orte[F].Z); Gewicht += W;
 		}
 		if (Gewicht > 1e-6) { const double H = std::clamp(Summe / Gewicht, -9., 9.); for (size_t I = 0; I < Z.size(); ++I) if (Z[I].Eltern >= 0) Orte[I].Z += H; }
@@ -82,11 +82,13 @@ public:
 		const size_t N = static_cast<size_t>(Nr[K]); const V M = Orte[N]; Drin.assign(Z.size(), false); Drin[N] = true;
 		for (size_t I = N; I < Z.size(); ++I) { if (Z[I].Eltern >= 0 && Drin[static_cast<size_t>(Z[I].Eltern)]) Drin[I] = true; if (Drin[I]) { Orte[I] = M + Dreh(R, Orte[I] - M); Drehs[I] = Eben(R * Drehs[I]); } }
 	}
+	/** Verschiebt die ganze Figur ohne die Wurzel. */
+	void Schiebe(V Weg) { for (size_t I = 0; I < Z.size(); ++I) if (Z[I].Eltern >= 0) Orte[I] = Orte[I] + Weg; }
 	const std::vector<FKnochen>& Grund() const { return Z; }
 
 private:
 	std::vector<FKnochen> Z; std::vector<int> Quelle; std::vector<Q> Fest; std::vector<bool> Drin;
-	int Nr[Anzahl]{}, Huefte = -1, HuefteP = -1, Fuss[2]{-1, -1}, FussP[2]{-1, -1}; double FussHoch[2]{}, Mass = 1.;
+	int Nr[Anzahl]{}, Huefte = -1, HuefteP = -1, Sohle[2]{-1, -1}, SohleP[2]{-1, -1}; double SohleHoch[2]{}, Mass = 1.;
 	static Q Eben(Q A) { const double L = std::sqrt(A.X * A.X + A.Y * A.Y + A.Z * A.Z + A.W * A.W); return L > 1e-9 ? Q{A.X / L, A.Y / L, A.Z / L, A.W / L} : Q{}; }
 	static std::string Klein(std::string S) { for (char& C : S) if (C >= 'A' && C <= 'Z') C = static_cast<char>(C + 32); return S; }
 };
