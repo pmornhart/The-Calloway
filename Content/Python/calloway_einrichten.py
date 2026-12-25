@@ -300,7 +300,16 @@ def modelle():
         if f.endswith((".fbx", ".jpg", ".png")):
             with open(os.path.join(ordner, f), "rb") as d:
                 summe[f] = hashlib.md5(d.read()).hexdigest()
-    faellig = [f for f, s in summe.items() if alt.get(f) != s or not EAL.does_asset_exist(f"{ziel}/{os.path.splitext(f)[0]}")]
+    def fertig(f):
+        name = os.path.splitext(f)[0]
+        # Eine Figur ohne gespeichertes Skelett laesst das Spiel abstuerzen, deshalb zaehlt es mit
+        return EAL.does_asset_exist(f"{ziel}/{name}") and (not name.startswith("SK_") or EAL.does_asset_exist(f"{ziel}/{name}_Skeleton"))
+
+    faellig = [f for f, s in summe.items() if alt.get(f) != s or not fertig(f)]
+    for f in faellig:
+        name = os.path.splitext(f)[0]
+        if name.startswith("SK_") and EAL.does_asset_exist(f"{ziel}/{name}") and not EAL.does_asset_exist(f"{ziel}/{name}_Skeleton"):
+            EAL.delete_asset(f"{ziel}/{name}")
     unreal.log(f"Calloway: {len(faellig)} von {len(summe)} Modelldateien sind neu")
     # Der alte FBX-Weg behaelt Fachnamen und Knochen genau so, wie sie in der Datei stehen
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
@@ -326,11 +335,20 @@ def modelle():
         aufgaben.append(t)
     if aufgaben:
         TOOLS.import_asset_tasks(aufgaben)
+    # Der Import speichert nur das Netz selbst, das neue Skelett daneben ginge sonst verloren
+    for f in faellig:
+        if f.startswith("SK_"):
+            netz = unreal.load_asset(f"{ziel}/{os.path.splitext(f)[0]}")
+            skelett = netz.get_editor_property("skeleton") if netz else None
+            if skelett:
+                EAL.save_loaded_asset(skelett, only_if_is_dirty=False)
+            else:
+                unreal.log_error(f"Calloway: {f} kam ohne Skelett an")
     modellmaterialien()
     gemerkt, fehlt = {}, []
     for f, s in summe.items():
         name = os.path.splitext(f)[0]
-        if EAL.does_asset_exist(f"{ziel}/{name}"):
+        if fertig(f):
             gemerkt[f] = s
         else:
             fehlt.append(f)
@@ -376,7 +394,7 @@ def belege(pfad, neu):
             netz.set_material(i, m)
     if knochen:
         netz.set_editor_property("materials", faecher)
-    elif neu:
+    elif neu or str(netz.get_editor_property("lod_group")) == "None":
         stufen(netz)
     EAL.save_loaded_asset(netz)
     if unbekannt:
@@ -386,13 +404,10 @@ def belege(pfad, neu):
 def stufen(netz):
     """Einfachere Fassungen fuer die Ferne, damit viele Autos und Strassenmoebel nichts kosten"""
     try:
-        # StaticMeshEditorSubsystem hat eigene Typen, die EditorScripting-Namen gehoeren zum alten Weg
-        art = getattr(unreal, "StaticMeshReductionOptions", None) or unreal.EditorScriptingMeshReductionOptions
-        satz = getattr(unreal, "StaticMeshReductionSettings", None) or unreal.EditorScriptingMeshReductionSettings
-        o = art()
-        o.set_editor_property("auto_compute_lod_screen_size", False)
-        o.set_editor_property("reduction_settings", [satz(percent_triangles=p, screen_size=s) for p, s in ((1.0, 1.0), (.45, .22), (.16, .07))])
-        if unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_lods(netz, o) < 1:
+        # Ohne sichtbaren Editor gibt es kein StaticMeshEditorSubsystem. Eine Stufengruppe geht immer, Unreal rechnet die Fassungen dann selbst aus.
+        klein = netz.get_bounding_box().max.subtract(netz.get_bounding_box().min).length() < 160
+        netz.set_editor_property("lod_group", "SmallProp" if klein else "LargeProp")
+        if netz.get_num_lods() < 2:
             unreal.log_warning(f"Calloway: keine Fernstufen fuer {netz.get_name()}")
     except Exception as fehler:
         unreal.log_warning(f"Calloway: keine Fernstufen fuer {netz.get_name()} ({fehler})")

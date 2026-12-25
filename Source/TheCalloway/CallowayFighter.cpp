@@ -177,6 +177,7 @@ bool ACallowayFighter::WearFigure(int32 Index)
 {
 	const FFigure& F = Figures[Index]; USkeletalMesh* Dressed = UCallowayInstance::Figure(FString(TEXT("SK_")) + F.Name); const USkeletalMesh* Doll = GetMesh()->GetSkeletalMeshAsset();
 	if (!Dressed || !Doll) return false;
+	if (!Dressed->GetSkeleton()) { UE_LOG(LogTemp, Error, TEXT("Calloway: %s hat kein Skelett, bitte Einrichten.bat starten"), Figures[Index].Name); return false; }
 	BoneScale.Reset(); const std::vector<calloway::figur::FKnochen> Own = BonesOf(Dressed->GetRefSkeleton(), &BoneScale), Source = BonesOf(Doll->GetRefSkeleton(), nullptr);
 	if (!Rig.Baue(Source, Own) || !Rig.Haltbar()) return false;
 	SourceBones = static_cast<int32>(Source.size()); BoneHead = Rig.Knochen(calloway::griff::Kopf); FigureIndex = Index;
