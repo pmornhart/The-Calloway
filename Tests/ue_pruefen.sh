@@ -11,6 +11,19 @@ for h in "$Q"/*.h; do n=$(basename "$h" .h); awk -v n="$n" 'BEGIN{print "#includ
 for d in $(grep -rhoE '"/(Engine|Game)/[A-Za-z0-9_]+' $Q/*.cpp | tr -d '"' | sort -u); do
 	grep -qF "+DirectoriesToAlwaysCook=(Path=\"$d\")" Config/DefaultGame.ini || { echo "FEHLER: $d fehlt in Config/DefaultGame.ini (DirectoriesToAlwaysCook)"; exit 1; }
 done
+# clang meldet nicht jede verdeckte Variable. Deshalb zusaetzlich: kein oertlicher Name darf heissen wie ein Feld der Unreal-Klassen (FVerdeckt in ue.h), sonst bricht der echte Build mit C4458
+python3 - $(ls $Q/*.cpp | grep -v Instance) <<'PY'
+import re, sys
+namen = set(" ".join(re.findall(r"FVerdeckt ([\w, ]+);", open("Tests/ue_attrappe/ue.h", encoding="utf-8").read())).replace(",", " ").split())
+schlecht = 0
+for datei in sys.argv[1:]:
+    for nr, zeile in enumerate(open(datei, encoding="utf-8-sig"), 1):
+        zeile = re.sub(r'"[^"]*"|//.*', '""', zeile)
+        for m in re.finditer(r"(?:\b(?!return\b|else\b|new\b|delete\b)[A-Za-z_][\w:<>]*[*&]*\s+[*&]?|,\s*)(\w+)\s*(?==[^=]|:[^:]|;|\)|,)", zeile):
+            if m.group(1) in namen and not m.group(0).startswith(","):
+                schlecht += 1; print(f"FEHLER: {datei}:{nr}: {m.group(1)} heisst wie ein Feld einer Unreal-Klasse")
+sys.exit(schlecht > 0)
+PY
 P=(); for f in Car City Fighter Fotos Instance Mode Ui; do
 	clang++ -std=c++20 -fsyntax-only -ferror-limit=40 -Wall -Wextra -Wshadow-all -Wno-undefined-inline -Wno-undefined-internal -Wno-undefined-var-template -Wno-overloaded-virtual -Wno-unused-parameter -Wno-invalid-utf8 -Wno-mismatched-tags -Werror -I"$T" -ITests/ue_attrappe -I$Q -I$Q/Core "$Q/Calloway$f.cpp" >"$T/$f.log" 2>&1 & P+=($!)
 done

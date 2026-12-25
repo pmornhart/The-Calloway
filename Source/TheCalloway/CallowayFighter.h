@@ -118,5 +118,5 @@ private:
 	void WearHat(int32 Shape, const FLinearColor& Color);
 	void Pose(float DeltaSeconds);
 	void StandUp();
-	static int32 PickFigure(ECallowayRole Role, const FString& InName, bool bWoman);
+	static int32 PickFigure(ECallowayRole InPart, const FString& InName, bool bWoman);
 };

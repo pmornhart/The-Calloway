@@ -155,7 +155,7 @@ bool ACallowayFighter::WearMetaHuman(const FString& InName)
 	GetMesh()->SetVisibility(false, false);
 	return true;
 }
-int32 ACallowayFighter::PickFigure(ECallowayRole Role, const FString& InName, bool bWoman)
+int32 ACallowayFighter::PickFigure(ECallowayRole InPart, const FString& InName, bool bWoman)
 {
 	struct FCast { const TCHAR* Name; const TCHAR* Figure; };
 	static const FCast Cast0[] = {{TEXT("Isaak Brandt"), TEXT("Leib1")}, {TEXT("Mara Voss"), TEXT("Frau4")}, {TEXT("Noor Adler"), TEXT("LeibF")}, {TEXT("Helene Falk"), TEXT("Frau2")}, {TEXT("Vivienne Morel"), TEXT("Frau3")}, {TEXT("Rocco Krahl"), TEXT("Gang3")}, {TEXT("Viktor Saal"), TEXT("Mann2")},
@@ -163,7 +163,7 @@ int32 ACallowayFighter::PickFigure(ECallowayRole Role, const FString& InName, bo
 	for (const FCast& C : Cast0) if (InName == C.Name) for (int32 I = 0; I < FigureCount; ++I) if (FString(Figures[I].Name) == C.Figure) return I;
 	for (int32 I = 0; I < FigureCount; ++I) if (InName == Figures[I].Name) return I;
 	uint32 Sum = 7; for (const TCHAR C : InName) Sum = Sum * 31u + static_cast<uint32>(C); // Wer einen Namen hat, sieht immer gleich aus
-	switch (Role)
+	switch (InPart)
 	{
 	case ECallowayRole::Boss: return 0;
 	case ECallowayRole::Guard: return bWoman ? 3 : 1 + static_cast<int32>(Sum % 2u);
@@ -175,12 +175,12 @@ int32 ACallowayFighter::PickFigure(ECallowayRole Role, const FString& InName, bo
 }
 bool ACallowayFighter::WearFigure(int32 Index)
 {
-	const FFigure& F = Figures[Index]; USkeletalMesh* Mesh = UCallowayInstance::Figure(FString(TEXT("SK_")) + F.Name); const USkeletalMesh* Doll = GetMesh()->GetSkeletalMeshAsset();
-	if (!Mesh || !Doll) return false;
-	BoneScale.Reset(); const std::vector<calloway::figur::FKnochen> Own = BonesOf(Mesh->GetRefSkeleton(), &BoneScale), Source = BonesOf(Doll->GetRefSkeleton(), nullptr);
+	const FFigure& F = Figures[Index]; USkeletalMesh* Dressed = UCallowayInstance::Figure(FString(TEXT("SK_")) + F.Name); const USkeletalMesh* Doll = GetMesh()->GetSkeletalMeshAsset();
+	if (!Dressed || !Doll) return false;
+	BoneScale.Reset(); const std::vector<calloway::figur::FKnochen> Own = BonesOf(Dressed->GetRefSkeleton(), &BoneScale), Source = BonesOf(Doll->GetRefSkeleton(), nullptr);
 	if (!Rig.Baue(Source, Own) || !Rig.Haltbar()) return false;
 	SourceBones = static_cast<int32>(Source.size()); BoneHead = Rig.Knochen(calloway::griff::Kopf); FigureIndex = Index;
-	Body->SetSkinnedAssetAndUpdate(Mesh); if (Body->BoneSpaceTransforms.Num() != static_cast<int32>(Own.size())) Body->BoneSpaceTransforms = Mesh->GetRefSkeleton().GetRefBonePose();
+	Body->SetSkinnedAssetAndUpdate(Dressed); if (Body->BoneSpaceTransforms.Num() != static_cast<int32>(Own.size())) Body->BoneSpaceTransforms = Dressed->GetRefSkeleton().GetRefBonePose();
 	// Die Figur setzt ihre Pose, nachdem dieser Akteur gerechnet hat, sonst hinkt sie ein Bild hinterher.
 	Body->AddTickPrerequisiteActor(this); Body->SetVisibility(true); GetMesh()->SetVisibility(false, false);
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones; GetMesh()->SetForcedLOD(1); // sonst fehlen in der Ferne die Finger
@@ -314,7 +314,7 @@ void ACallowayFighter::Dress()
 	bDressed = true;
 }
 
-void ACallowayFighter::SetStats(const calloway::FFighterStats& In) { const float Part01 = Health / FMath::Max(1.f, Stats.Health); Stats = In; Health = In.Health * Part01; }
+void ACallowayFighter::SetStats(const calloway::FFighterStats& Fresh) { const float Part01 = Health / FMath::Max(1.f, Stats.Health); Stats = Fresh; Health = Fresh.Health * Part01; }
 
 void ACallowayFighter::SetGun(int32 Form)
 {

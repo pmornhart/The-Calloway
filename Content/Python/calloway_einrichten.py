@@ -386,10 +386,14 @@ def belege(pfad, neu):
 def stufen(netz):
     """Einfachere Fassungen fuer die Ferne, damit viele Autos und Strassenmoebel nichts kosten"""
     try:
-        o = unreal.EditorScriptingMeshReductionOptions()
+        # StaticMeshEditorSubsystem hat eigene Typen, die EditorScripting-Namen gehoeren zum alten Weg
+        art = getattr(unreal, "StaticMeshReductionOptions", None) or unreal.EditorScriptingMeshReductionOptions
+        satz = getattr(unreal, "StaticMeshReductionSettings", None) or unreal.EditorScriptingMeshReductionSettings
+        o = art()
         o.set_editor_property("auto_compute_lod_screen_size", False)
-        o.set_editor_property("reduction_settings", [unreal.EditorScriptingMeshReductionSettings(percent_triangles=p, screen_size=s) for p, s in ((1.0, 1.0), (.45, .22), (.16, .07))])
-        unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_lods(netz, o)
+        o.set_editor_property("reduction_settings", [satz(percent_triangles=p, screen_size=s) for p, s in ((1.0, 1.0), (.45, .22), (.16, .07))])
+        if unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_lods(netz, o) < 1:
+            unreal.log_warning(f"Calloway: keine Fernstufen fuer {netz.get_name()}")
     except Exception as fehler:
         unreal.log_warning(f"Calloway: keine Fernstufen fuer {netz.get_name()} ({fehler})")
 
