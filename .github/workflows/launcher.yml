@@ -1,5 +1,6 @@
-# Baut und prüft den Launcher auf echtem Windows. Freigeben: Actions > Launcher > Run workflow, Versionsnummer eintragen.
-# Eine Marke launcher-v1.2.3 gibt ihn ebenfalls frei.
+# Baut und prüft den Launcher auf echtem Windows. Freigeben: Nummer in Launcher/VERSION erhöhen und nach main hochladen.
+# Gibt es diese Version noch nicht, wird sie nach bestandener Prüfung veröffentlicht. Sonst wird nur geprüft.
+# Von Hand geht es auch: Actions > Launcher > Run workflow mit Versionsnummer, oder Marke launcher-v1.2.3.
 name: Launcher
 
 on:
@@ -41,7 +42,14 @@ jobs:
       - name: Bauen
         env:
           MARKE: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || '' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if (-not $env:MARKE -and $env:GITHUB_EVENT_NAME -eq 'push') {
+            $soll = (Get-Content VERSION -Raw).Trim()
+            $da = gh release list --limit 200 --json tagName --jq '.[].tagName'
+            if ($LASTEXITCODE) { throw 'Die Liste der Versionen lässt sich nicht laden.' }
+            if (@($da) -notcontains "launcher-v$soll") { $env:MARKE = $soll }
+          }
           $version = if ($env:MARKE) { $env:MARKE -replace '^launcher-v', '' } else { '0.0.1' }
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Ungültige Version: $version" }
           if ($env:MARKE -and $version -ne '0.0.1') { "FREIGABE=launcher-v$version" >> $env:GITHUB_ENV }
