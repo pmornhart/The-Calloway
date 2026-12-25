@@ -21,11 +21,13 @@ Die Stadt gehört anderen. Noch. Ruhig, höflich, immer einen Schritt voraus: So
 
 ![Lucian Calloway am Bahnhof von Port Halden](Doku/Bilder/lucian.jpg)
 
-Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder sind in 3D gerendert. Es sind keine Aufnahmen aus dem Spiel. Wie das Spiel gerade wirklich aussieht, zeigen die Bilder in [Doku/Bilder/Spiel](Doku/Bilder/Spiel). Im Spiel kommen die Figuren als MetaHumans von Epic (`Menschen.bat`).
+Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder sind in 3D gerendert. Es sind keine Aufnahmen aus dem Spiel. Wie das Spiel gerade wirklich aussieht, zeigen die Bilder in [Doku/Bilder/Spiel](Doku/Bilder/Spiel). 
 
 ## Was drin ist
 
 - **Offene Stadt:** Port Halden mit 12 Bezirken, 60 Orten, Verkehr, Fußgängern, Regen, Nacht und Neon. Zu Fuß oder im Wagen, mit Navi.
+- **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut, sieben Wagen im Stil der Dreißiger mit Fahrer und drehenden Rädern. Passanten grüßen, reden und telefonieren.
+- **Faust und fremde Wagen:** Zuschlagen mit V, mit F in haltende oder geparkte Wagen steigen. Die Polizei merkt sich das.
 - **Hauptgeschichte:** 29 Missionen in 8 Kapiteln, drei Enden, 1665 Zeilen Dialog von 94 Figuren.
 - **Freies Spiel:** 20 Läden (Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen), 6 gleich starke Waffen, 8 Wagen, 12 Verstecke, Polizei mit drei Fahndungsstufen und überraschende Anrufe unterwegs. Während der Geschichte und danach.
 - **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen, Einkommen läuft weiter, während du spielst.
@@ -41,17 +43,19 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 
 ![Stadtplan von Port Halden](Doku/Bilder/stadtplan.png)
 
+![Eigene Modelle: Haltungen, Wagen und Straßenmöbel (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/modelle.jpg)
+
 ## Installation
 
 Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.9**, **Visual Studio 2022** mit „Spieleentwicklung mit C++“ (oder die Build Tools 2022 mit C++ und dem .NET Framework 4.8 SDK). Details stehen in [ANLEITUNG.txt](ANLEITUNG.txt).
 
 | Doppelklick | macht |
 |---|---|
-| `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Materialien und Sounds an |
+| `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Modelle, Materialien und Sounds an |
 | `Starten.bat` | startet das Spiel |
-| `Fotos.bat` | baut neu, fotografiert zwölf Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
+| `Fotos.bat` | baut neu, fotografiert sechzehn Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
 | `Launcher.bat` | holt und öffnet den Launcher |
-| `Menschen.bat` | legt die 12 Hauptfiguren als MetaHumans an, mit fertigen Gesichtern von Epic (Unreal 5.8+, Epic-Anmeldung) |
+| `Menschen.bat` | (freiwillig) legt die 12 Hauptfiguren als MetaHumans an, mit fertigen Gesichtern von Epic (Unreal 5.8+, Epic-Anmeldung) |
 | `Stimmen.bat` | lässt alle Zeilen von ElevenLabs sprechen |
 | `Paket.bat` | baut ein fertiges Spiel zum Weitergeben |
 | `Update.bat` | holt die neueste Version, Spielstände bleiben erhalten |
@@ -73,10 +77,11 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 | W A S D | laufen, fahren | Maus | umsehen |
 | Umschalt | rennen | Leertaste | im Gespräch weiter, im Wagen bremsen |
 | Linke Maus | schießen | Rechte Maus | zielen |
-| E | reden, Laden, Wohnung oder Versteck betreten | F | ein- und aussteigen |
-| C | Wagen rufen | Tab / Esc | Telefon |
+| E | reden, Laden, Wohnung oder Versteck betreten | F | ein- und aussteigen, auch in fremde Wagen |
+| C | eigenen Wagen rufen | Tab / Esc | Telefon |
 | R | nachladen | Q | nächste Waffe |
 | 1 2 3 | Antwort wählen | F5 | speichern |
+| V | zuschlagen | | |
 
 ## Update
 
@@ -86,14 +91,14 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 
 ```
 Story/            Geschichte, Welt, Aufträge als Textdateien
-Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py
+Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py, autos_bauen.py, menschen_bauen.py, requisiten_bauen.py (Blender)
 Source/.../Core   Spielkern ohne Unreal (Story, Wirtschaft, Kampfwerte, Speichern)
 Source/...        Unreal-Teil (Stadt, Figuren, Wagen, Telefon, Anzeige)
 Launcher/         Startprogramm (Go, Wails); cmd/setup ist das Setup, cmd/browser zeigt die Oberfläche ohne Windows
 Tests/            pruefen.sh (Spielkern), ue_pruefen.sh (Unreal-Code gegen Attrappe)
 ```
 
-Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, in Unreal selbst aber noch nicht gebaut. Die Spielzeit ist simuliert, nicht gemessen.
+Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, der Stand vom 25.12.2026 mittags ist in Unreal 5.8.4 gebaut und gelaufen. Die neuen Modelle, Fäuste und fremden Wagen sind in Unreal noch nicht gebaut. Die Spielzeit ist simuliert, nicht gemessen.
 
 ---
 

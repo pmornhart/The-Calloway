@@ -29,7 +29,7 @@ Bilder aus dem Spiel
 --------------------
     Fotos.bat          doppelklicken
 
-Das baut neu, öffnet das Spiel im Fenster, fotografiert zwölf Szenen und schließt sich von selbst. Bitte so lange
+Das baut neu, öffnet das Spiel im Fenster, fotografiert sechzehn Szenen und schließt sich von selbst. Bitte so lange
 nicht ins Fenster klicken. Die Bilder liegen danach in Saved\Fotos, der Spielstand bleibt unberührt.
 Dort liegt auch Fotos-fuer-Claude.zip: alle Bilder und das Protokoll in einer kleinen Datei zum Verschicken.
 
@@ -38,9 +38,10 @@ Steuerung
 W A S D            laufen / fahren          Maus             umsehen
 Umschalt           rennen                   Leertaste        im Gespräch weiter, im Wagen bremsen
 Linke Maustaste    schießen                 Rechte Maustaste zielen
-E                  reden, Laden betreten    F                in den Wagen ein- und aussteigen
-C                  Wagen rufen              Tab oder Esc     Telefon (Aufträge, Imperium, Karte, Hilfe)
+E                  reden, Laden betreten    F                ein- und aussteigen, auch in fremde Wagen
+C                  eigenen Wagen rufen      Tab oder Esc     Telefon (Aufträge, Imperium, Karte, Hilfe)
 R                  nachladen                Q                nächste Waffe
+V                  zuschlagen               Rechte Taste     am Gamepad oben (RB): zuschlagen
 1 2 3              Antwort im Gespräch      F5               speichern
 Ein Gamepad geht auch. Im Telefon unter "System" steht alles noch einmal.
 
@@ -66,6 +67,12 @@ Anrufe             Unterwegs klingelt es: Überfall, Hinterhalt, Geldtransporter
 Hingehen und E drücken. Im Telefon unter "Stadt" führt dich das Navi zu jedem Laden und Versteck.
 Jeder Bezirk klingt anders: Am Hafen hörst du Schiffshörner, am Bahnhof Reisende, vor den Clubs die Bässe.
 Gehört dir der Bezirk, sind dort alle Waren 20 % billiger. Die Pistole hat immer Munition.
+
+Fremde Wagen       An einen haltenden, langsamen oder geparkten Wagen gehen und F drücken. Mit C kommt dein eigener zurück
+Zuschlagen         V drücken. Gegner gehen nach vier Schlägen zu Boden, Passanten stehen wieder auf und rennen weg
+Telefon            Klingelt es, schaut Lucian aufs Telefon. Im Gespräch hält er es ans Ohr
+
+Fremde Wagen fahren genau wie deiner. Streifenwagen kannst du nicht nehmen. Beides fällt der Polizei auf.
 
 Polizei: Wer auf der Straße schießt, eine Streife rammt oder einen Geldtransporter überfällt, wird gesucht.
 Es gibt drei Stufen. Die Polizei schießt nie, sie nimmt dich höchstens fest. Das kostet etwas Geld, sonst nichts.
@@ -112,10 +119,10 @@ Unreal öffnet sich und arbeitet von selbst los. Geht der Browser auf: bei Epic 
 Unreal kann dabei minutenlang hängen, das ist normal. Jede der 12 Hauptfiguren bekommt ein fertiges Gesicht
 von Epic, eigene Größe, Frisur, Bart und Haarfarbe. Wie weit es ist, steht in Saved\Logs\Menschen.txt,
 ganz unten steht ENDE. Danach Unreal schließen. Bricht es ab, einfach nochmal starten, Fertiges bleibt.
-Anzüge sind bei Unreal nicht dabei, deshalb tragen die Figuren vorerst dunkles Hemd und kurze Hose.
+Anzüge sind bei Unreal nicht dabei. Deshalb nimmt das Spiel zuerst die eigenen Figuren mit Anzug und Hut,
+die Einrichten.bat mitbringt. MetaHumans springen nur ein, wenn die eigenen fehlen. Du brauchst den Schritt also nicht.
 Anderes Gesicht: in Unreal unter Personen\_Vorlagen die Figur doppelt anklicken, ändern, speichern,
 den Ordner Personen\<Name> löschen und Menschen.bat nochmal starten.
-Ohne diesen Schritt läuft das Spiel mit der Standardfigur.
 
 Stimmen (ElevenLabs)
 --------------------
@@ -148,6 +155,6 @@ Wenn etwas nicht geht
 "Keine Unreal Engine gefunden"   -> im Epic Launcher 5.8 oder 5.9 installieren.
 "Visual Studio mit C++ fehlt"    -> Visual Studio Installer öffnen, "Spieleentwicklung mit C++" nachinstallieren.
 "Der Build ist fehlgeschlagen"   -> die Datei Saved\Logs\Einrichten-Build.log an Claude schicken.
-Figuren sind graue Puppen        -> Menschen.bat ist noch nicht gelaufen (siehe oben).
+Figuren sind graue Puppen        -> Einrichten.bat noch einmal starten, es holt die Figuren.
 
 Verfasst mit Claude 🤖

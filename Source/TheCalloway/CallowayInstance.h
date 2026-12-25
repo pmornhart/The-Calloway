@@ -8,6 +8,7 @@
 class UMaterialInterface;
 class USoundBase;
 class UTexture2D;
+class USkeletalMesh;
 class UStaticMesh;
 
 inline FString UStr(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
@@ -26,6 +27,9 @@ public:
 	/** Material aus /Game/Calloway; fehlt es, das graue Grundmaterial der Engine. */
 	static UMaterialInterface* Material(const TCHAR* Name);
 	static UStaticMesh* Shape(const TCHAR* Name);
+	/** Eigene Modelle aus /Game/Modelle. nullptr, solange Einrichten.bat sie nicht geholt hat, dann nimmt das Spiel die einfachen Formen. */
+	static UStaticMesh* Model(const FString& Name);
+	static USkeletalMesh* Figure(const FString& Name);
 	/** Darf nullptr liefern: Ohne Sounds oder Stimmen laeuft das Spiel stumm weiter. */
 	static USoundBase* Sound(const FString& Name);
 	/** Klang an einem Ort in der Stadt: kommt aus seiner Richtung und wird bis Reach (cm) leiser. */

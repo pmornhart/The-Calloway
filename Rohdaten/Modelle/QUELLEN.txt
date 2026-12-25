@@ -1,0 +1,10 @@
+Modelle für The Calloway
+
+Autos und Requisiten (SM_...)
+    Selbst gebaut mit Tools/autos_bauen.py und Tools/requisiten_bauen.py. Keine fremden Vorlagen, keine echten Marken.
+
+Menschen (SK_..., T_..., SM_Fahrer_...)
+    Gebaut mit Tools/menschen_bauen.py aus Teilen von MakeHuman und dem Blender-Zusatz MPFB (https://static.makehumancommunity.org).
+    Verwendet sind nur Teile mit der Lizenz CC0: Körper, Haut, Augen, Haare und Grundkleidung von MakeHuman,
+    dazu Anzüge und Schuhe von "toigo". Das Bauskript bricht ab, wenn bei Haut, Haar oder Kleidung kein CC0 vermerkt ist.
+    Die Figuren sind frei erfunden und stellen keine echten Personen dar.

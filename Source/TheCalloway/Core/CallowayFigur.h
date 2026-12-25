@@ -1,0 +1,93 @@
+// Uebertraegt die Bewegung der Unreal-Puppe auf unsere angezogenen Figuren. Jede Figur behaelt ihre eigenen Knochenlaengen. Ohne Unreal, geprueft von Tests/figur.cpp.
+#pragma once
+#include "CallowayGriff.h"
+#include <map>
+#include <string>
+#include <vector>
+
+namespace calloway::figur
+{
+using namespace calloway::griff;
+/** Knochen in der Grundhaltung, im Raum der ganzen Figur (cm). Eltern stehen immer vor ihren Kindern. */
+struct FKnochen { std::string Name; int Eltern = -1; V Ort; Q Dreh; };
+
+class FUmzug
+{
+public:
+	std::vector<V> Orte;   // aktuelle Lage der Zielknochen im Raum der Figur
+	std::vector<Q> Drehs;
+
+	/** false: Der Puppe fehlen wichtige Knochen, dann bleibt die Figur stehen. */
+	bool Baue(const std::vector<FKnochen>& Puppe, const std::vector<FKnochen>& Figur)
+	{
+		Z = Figur; Quelle.assign(Z.size(), -1); Fest.assign(Z.size(), Q{}); Orte.clear(); Drehs.clear(); for (int& N : Nr) N = -1; Huefte = -1; Fuss[0] = Fuss[1] = -1;
+		std::map<std::string, int> P, F; for (size_t I = 0; I < Puppe.size(); ++I) P[Klein(Puppe[I].Name)] = static_cast<int>(I);
+		for (size_t I = 0; I < Z.size(); ++I) { Z[I].Name = Klein(Z[I].Name); F[Z[I].Name] = static_cast<int>(I); Orte.push_back(Z[I].Ort); Drehs.push_back(Z[I].Dreh); }
+		const auto Find = [](const std::map<std::string, int>& M, const std::string& N) { const auto I = M.find(N); return I == M.end() ? -1 : I->second; };
+		for (int K = 0; K < Anzahl; ++K) Nr[K] = Find(F, Namen[K]);
+		// Die Puppe hat fuenf Wirbel, unsere Figuren drei
+		const bool bFuenf = P.count("spine_05") > 0;
+		for (size_t I = 0; I < Z.size(); ++I)
+		{
+			const std::string& N = Z[I].Name; if (N == "root") continue;
+			const std::string Von1 = bFuenf && N == "spine_02" ? "spine_03" : bFuenf && N == "spine_03" ? "spine_05" : N; const int S = Find(P, Von1); if (S < 0) continue;
+			Quelle[I] = S; Q Lage; const std::string Kurz = N.size() > 2 ? N.substr(0, N.size() - 2) : N, Seite = N.size() > 2 ? N.substr(N.size() - 2) : "";
+			const auto Richtung = [&](const std::string& Kind, V& Eigen, V& Fremd) { const int A = Find(F, Kind), B = Find(P, Kind); if (A < 0 || B < 0) return false; Eigen = Z[static_cast<size_t>(A)].Ort - Z[I].Ort; Fremd = Puppe[static_cast<size_t>(B)].Ort - Puppe[static_cast<size_t>(S)].Ort; return Lang(Eigen) > .1 && Lang(Fremd) > .1; };
+			V A1, B1, A2, B2; const char* Kind = Kurz == "upperarm" ? "lowerarm" : Kurz == "lowerarm" ? "hand" : Kurz == "thigh" ? "calf" : Kurz == "calf" ? "foot" : nullptr;
+			if (Kind) { if (Richtung(Kind + Seite, A1, B1)) Lage = calloway::griff::Von(A1, B1); }
+			else if (Kurz == "hand")
+			{
+				const int Z1 = Find(F, "index_01" + Seite), Z4 = Find(F, "pinky_01" + Seite), P1 = Find(P, "index_01" + Seite), P4 = Find(P, "pinky_01" + Seite);
+				if (Richtung("middle_01" + Seite, A1, B1) && Z1 >= 0 && Z4 >= 0 && P1 >= 0 && P4 >= 0) { A2 = Quer(Z[static_cast<size_t>(Z1)].Ort - Z[static_cast<size_t>(Z4)].Ort, Eins(A1)); B2 = Quer(Puppe[static_cast<size_t>(P1)].Ort - Puppe[static_cast<size_t>(P4)].Ort, Eins(B1)); Lage = Paar(A1, A2, B1, B2); }
+			}
+			else if (Kurz.size() > 3 && (Kurz.compare(Kurz.size() - 3, 3, "_01") == 0 || Kurz.compare(Kurz.size() - 3, 3, "_02") == 0) && Kurz.compare(0, 5, "spine") != 0 && Kurz.compare(0, 4, "neck") != 0)
+			{
+				std::string Naechster = Kurz; ++Naechster.back(); if (Richtung(Naechster + Seite, A1, B1)) Lage = calloway::griff::Von(A1, B1);
+			}
+			else if (Kurz.size() > 3 && Kurz.compare(Kurz.size() - 3, 3, "_03") == 0) { Quelle[I] = -1; continue; } // Fingerspitzen folgen dem Glied davor
+			Fest[I] = Zurueck(Puppe[static_cast<size_t>(S)].Dreh) * Lage * Z[I].Dreh;
+		}
+		Huefte = Find(F, "pelvis"); HuefteP = Find(P, "pelvis"); Fuss[0] = Find(F, "foot_l"); Fuss[1] = Find(F, "foot_r"); FussP[0] = Find(P, "foot_l"); FussP[1] = Find(P, "foot_r");
+		if (Huefte < 0 || HuefteP < 0 || Fuss[0] < 0 || Fuss[1] < 0 || FussP[0] < 0 || FussP[1] < 0) return false;
+		for (int I = 0; I < 2; ++I) FussHoch[I] = Puppe[static_cast<size_t>(FussP[I])].Ort.Z;
+		const double H = Puppe[static_cast<size_t>(HuefteP)].Ort.Z; Mass = H > 1. ? Z[static_cast<size_t>(Huefte)].Ort.Z / H : 1.; return true;
+	}
+	bool Haltbar() const { for (const int N : Nr) if (N < 0) return false; return true; }
+	int Knochen(EKnochen K) const { return Nr[K]; }
+
+	/** Lage der Puppe je Bild: Ort(I) und Dreh(I) im Raum der Figur. bStand: Die Fuesse suchen den Boden, im Liegen nicht. */
+	template <class TOrt, class TDreh> void Rechne(TOrt OrtVon, TDreh DrehVon, bool bStand = true)
+	{
+		for (size_t I = 0; I < Z.size(); ++I)
+		{
+			const int E = Z[I].Eltern; const Q Mit = E < 0 ? Q{} : Drehs[static_cast<size_t>(E)] * Zurueck(Z[static_cast<size_t>(E)].Dreh);
+			Drehs[I] = Quelle[I] < 0 ? Mit * Z[I].Dreh : Eben(DrehVon(Quelle[I]) * Fest[I]);
+			Orte[I] = E < 0 ? Z[I].Ort : Orte[static_cast<size_t>(E)] + Dreh(Mit, Z[I].Ort - Z[static_cast<size_t>(E)].Ort);
+			if (static_cast<int>(I) == Huefte) Orte[I] = OrtVon(HuefteP) * Mass;
+		}
+		if (!bStand) return;
+		// Der Fuss, der bei der Puppe steht, steht auch hier: sonst schweben kleine und versinken grosse Figuren
+		double Summe = 0, Gewicht = 0;
+		for (int I = 0; I < 2; ++I)
+		{
+			const double Hoch = OrtVon(FussP[I]).Z - FussHoch[I], W = std::exp(-std::max(0., Hoch) / 3.); const size_t F = static_cast<size_t>(Fuss[I]);
+			Summe += W * (Z[F].Ort.Z + Hoch - Orte[F].Z); Gewicht += W;
+		}
+		if (Gewicht > 1e-6) { const double H = std::clamp(Summe / Gewicht, -9., 9.); for (size_t I = 0; I < Z.size(); ++I) if (Z[I].Eltern >= 0) Orte[I].Z += H; }
+	}
+	V Ort(EKnochen K) const { return Orte[static_cast<size_t>(Nr[K])]; }
+	/** Dreht den Knochen samt allem, was daran haengt. */
+	void Drehe(EKnochen K, Q R)
+	{
+		const size_t N = static_cast<size_t>(Nr[K]); const V M = Orte[N]; Drin.assign(Z.size(), false); Drin[N] = true;
+		for (size_t I = N; I < Z.size(); ++I) { if (Z[I].Eltern >= 0 && Drin[static_cast<size_t>(Z[I].Eltern)]) Drin[I] = true; if (Drin[I]) { Orte[I] = M + Dreh(R, Orte[I] - M); Drehs[I] = Eben(R * Drehs[I]); } }
+	}
+	const std::vector<FKnochen>& Grund() const { return Z; }
+
+private:
+	std::vector<FKnochen> Z; std::vector<int> Quelle; std::vector<Q> Fest; std::vector<bool> Drin;
+	int Nr[Anzahl]{}, Huefte = -1, HuefteP = -1, Fuss[2]{-1, -1}, FussP[2]{-1, -1}; double FussHoch[2]{}, Mass = 1.;
+	static Q Eben(Q A) { const double L = std::sqrt(A.X * A.X + A.Y * A.Y + A.Z * A.Z + A.W * A.W); return L > 1e-9 ? Q{A.X / L, A.Y / L, A.Z / L, A.W / L} : Q{}; }
+	static std::string Klein(std::string S) { for (char& C : S) if (C >= 'A' && C <= 'Z') C = static_cast<char>(C + 32); return S; }
+};
+}

@@ -3,15 +3,19 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Core/CallowayCore.h"
+#include "Core/CallowayFigur.h"
 #include "CallowayFighter.generated.h"
 
 class UCameraComponent;
 class USpringArmComponent;
 class UPointLightComponent;
+class UPoseableMeshComponent;
 class UStaticMeshComponent;
 
 UENUM()
 enum class ECallowayRole : uint8 { Boss, Guard, Enemy, Civilian };
+/** Was die Figur mit ihrem Telefon macht. */
+enum class ECallowayPhone : uint8 { Away, Look, Ear };
 
 UCLASS()
 class ACallowayFighter : public ACharacter
@@ -32,10 +36,28 @@ public:
 	/** Kleidung des Bosses. Shape: 0 Fedora, 1 Melone, 2 Zylinder, 3 Strohhut. Schuhe ohne Farbe bleiben unsichtbar. */
 	void SetOutfit(const FLinearColor& Suit, const FLinearColor& Hat, int32 Shape, bool bShoes, const FLinearColor& Shoes);
 	void Hurt(float Damage);
+	/** Faustschlag, abwechselnd rechts und links. false: gerade nicht moeglich. */
+	bool Punch();
+	/** Einmal true, wenn die Faust gerade ankommt. */
+	bool FistLands();
+	/** Ein Passant geht zu Boden, steht nach ein paar Sekunden wieder auf und laeuft weg. Ihm passiert nichts Schlimmes. */
+	void KnockDown(const FVector& Way);
+	/** Bleibt kurz stehen, schaut zu diesem Punkt und winkt, wenn bWave. */
+	void Greet(const FVector& To, float Seconds, bool bWave);
+	/** Hebt die Waffe, ohne zu schiessen. */
+	void AimAt(const FVector& Point);
+	/** Kleidung in dieser Farbe. Stark 0 laesst den Stoff, wie er ist. */
+	void Dye(const FLinearColor& Color, float Strength);
 	void Revive();
 	/** Sitzt im Wagen: unsichtbar, unverwundbar und am Wagen befestigt. nullptr = steigt aus. */
 	void Ride(AActor* Car);
 	bool IsRiding() const { return bRiding; }
+	bool IsKnockedDown() const { return bLies; }
+	bool HasFigure() const { return bFigure; }
+	/** Das Telefon wandert von selbst in die Hand, vor das Gesicht oder ans Ohr. Mit Waffe, im Wagen und beim Rennen bleibt es weg. */
+	ECallowayPhone Phone = ECallowayPhone::Away;
+	/** 0 bis 1: wie weit das Telefon schon oben ist, fuer die Kamera. */
+	float PhoneUp() const { return PhoneHold; }
 
 	ECallowayRole Kind = ECallowayRole::Civilian;
 	calloway::FFighterStats Stats{100.f, 10.f, 1.f};
@@ -45,7 +67,14 @@ public:
 	/** Folgeposition der Bodyguards, vom Spielmodus gesetzt. */
 	FVector FollowTarget = FVector::ZeroVector;
 	/** Passanten: gehen zu FollowTarget, bei Schuessen rennen sie. */
-	bool bWalks = false, bPanic = false;
+	bool bWalks = false, bPanic = false, bGreeted = false;
+	float WalkPace = 150.f;
+	/** Bis dahin hat die Figur Angst, auch wenn sonst niemand rennt. */
+	float FearUntil = 0.f;
+	/** Telefoniert im Gehen. */
+	bool bTalksWalking = false;
+	bool IsWaiting() const;
+	void EndWaveIn(float Seconds);
 	/** Gegner in Reichweite, vom Spielmodus gesetzt. */
 	TWeakObjectPtr<ACallowayFighter> Target;
 
@@ -72,4 +101,22 @@ private:
 	void Tint(UStaticMeshComponent* To, const TCHAR* Shape, const FLinearColor& Color, const TCHAR* Material);
 	void Dress();
 	void Think(float DeltaSeconds);
+
+	// --- Angezogene Figur (Rohdaten/Modelle). Das unsichtbare Unreal-Skelett laeuft, die Figur macht die Bewegung nach.
+	UPROPERTY() TObjectPtr<UPoseableMeshComponent> Body;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Headgear;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Handset;
+	UPROPERTY() TObjectPtr<UPointLightComponent> ScreenGlow;
+	calloway::figur::FUmzug Rig;
+	TArray<FVector> BoneScale;
+	TArray<FTransform> GetUpFrom;
+	int32 FigureIndex = -1, SourceBones = 0, BoneHead = -1, SkipPose = 0;
+	bool bFigure = false, bPunchRight = false, bPunchOpen = false, bLies = false, bGunReady = false;
+	float PhoneHold = 0.f, PhoneEar = 0.f, GunHold = 0.f, WaveHold = 0.f, PunchAt = -9.f, HoldUntil = 0.f, WaveUntil = 0.f, UpAt = 0.f, UpSince = -9.f;
+	FVector GreetPoint = FVector::ZeroVector;
+	bool WearFigure(int32 Index);
+	void WearHat(int32 Shape, const FLinearColor& Color);
+	void Pose(float DeltaSeconds);
+	void StandUp();
+	static int32 PickFigure(ECallowayRole Role, const FString& InName, bool bWoman);
 };

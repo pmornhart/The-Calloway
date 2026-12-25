@@ -29,4 +29,6 @@ Kasse.ogg                   von Zott820                 https://freesound.org/s/
 Sirene.ogg                  von MultiMax2121            https://freesound.org/s/156869/
 Ladentuer.ogg               von 3bagbrew                https://freesound.org/s/57743/
 
+Schlag.ogg                  gemischt aus Wagentuer.ogg und Schritt3.ogg (siehe oben)
+
 Alles andere: selbst erzeugt mit Tools/sounds_bauen.py

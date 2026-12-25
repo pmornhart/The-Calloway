@@ -9,6 +9,7 @@ F=(-std=c++20 -O1 -Wall -Wextra -Wshadow -Wconversion -Werror -ISource/TheCallow
 g++ "${F[@]}" -c Source/TheCalloway/Core/CallowayCore.cpp -o "$T/kern.o" & A=$!
 g++ "${F[@]}" -c Source/TheCalloway/Core/CallowayStadt.cpp -o "$T/stadt.o" & B=$!
 g++ "${F[@]}" -c Source/TheCalloway/Core/CallowayHandy.cpp -o "$T/handy.o" & C=$!
-g++ "${F[@]}" -c Tests/core_test.cpp -o "$T/test.o"; wait $A; wait $B; wait $C; g++ "${F[@]}" "$T/kern.o" "$T/stadt.o" "$T/handy.o" "$T/test.o" -o "$T/test"
+g++ "${F[@]}" Tests/figur.cpp -o "$T/figur" & D=$!
+g++ "${F[@]}" -c Tests/core_test.cpp -o "$T/test.o"; wait $A; wait $B; wait $C; wait $D; "$T/figur"; g++ "${F[@]}" "$T/kern.o" "$T/stadt.o" "$T/handy.o" "$T/test.o" -o "$T/test"
 L=(story welt stadt handy waffe{0..5} speichern balance zeit); P=(); for t in "${L[@]}"; do "$T/test" $t >"$T/$t.log" 2>&1 & P+=($!); done
 R=0; for i in "${P[@]}"; do wait "$i" || R=1; done; for t in "${L[@]}"; do cat "$T/$t.log"; done; exit $R

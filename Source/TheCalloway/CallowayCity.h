@@ -9,6 +9,7 @@ class UInstancedStaticMeshComponent;
 class UExponentialHeightFogComponent;
 class UDirectionalLightComponent;
 class USkyLightComponent;
+class UMaterialInterface;
 class UPointLightComponent;
 class UPostProcessComponent;
 class UProceduralMeshComponent;
@@ -36,6 +37,10 @@ public:
 	static FTransform Parking(const FVector& Near);
 	/** Leuchtende Pfeile auf der Strasse bis zum Ziel. Leere Liste blendet sie aus. */
 	void ShowRoute(const TArray<FVector>& Points);
+	/** Steht hier ein geparkter Wagen? */
+	bool NearParked(const FVector& At) const { return FindParked(At) >= 0; }
+	/** Nimmt den geparkten Wagen aus der Kulisse, damit ein echter seinen Platz bekommt. */
+	bool TakeParked(const FVector& At, FTransform& Where, int32& Form, FLinearColor& Color);
 
 private:
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Moon;
@@ -67,5 +72,25 @@ private:
 	void Neon(const std::string& Text, const FVector& At, float Side, float Height, float MaxWidth, const FColor& Color);
 	/** Schaufensterfront: Sockel, Rahmen, Sprossen, Tuer in der Mitte und Glas mit Auslage dahinter. Kind siehe Tools/auslagen_bauen.py. */
 	void Storefront(const FVector& Foot, float Side, float Width, int32 Kind, UInstancedStaticMeshComponent* Frame, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Brass);
+	// --- Feine Teile: Fensterrahmen, Eingaenge, Feuertreppen, Markisen, Baenke, Hydranten, Parkwagen. Sie stehen nur rund um die Kamera.
+	/** Reihenfolge wie Kits in CallowayCity.cpp. */
+	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KZelle, KKisten, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KitCount };
+	struct FHouse { FVector At; float W, D, H; int32 Front; float Side; bool bShop, bVilla, bPlace; };
+	TArray<FHouse> Houses;
+	TArray<int32> FirstHouse; // je Feld, dazu das Ende
+	struct FParked { FVector At; float Yaw; int32 Car; int32 Key; };
+	struct FPatch { int32 Cell = -1; TArray<FParked> Cars; };
+	TArray<FPatch> Patches;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> PatchParts;
+	TArray<int32> PartCell;
+	TArray<int32> Taken; // mitgenommene Parkwagen
+	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> ParkedPaint;
+	float NextPatch = 0.f;
+	void UpdatePatches(const FVector& Eye);
+	void BuildPatch(int32 X, int32 Y);
+	void DropPatch(int32 Index);
+	int32 FindParked(const FVector& At) const;
+	/** Viele gleiche Modelle auf einmal. nullptr, wenn das Modell fehlt. */
+	UInstancedStaticMeshComponent* Swarm(const TCHAR* Model, const TArray<FTransform>& Where, float Cull, bool bShadow);
 	void Limousine(const FVector& At, UInstancedStaticMeshComponent* Paint, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Glow);
 };

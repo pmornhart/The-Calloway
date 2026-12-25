@@ -53,3 +53,13 @@ float x=(atan2(d.y,d.x)/6.2831853+.5)*bahnen; float c=floor(x), h=z.h(int2(int(c
 float breit=max(L==0?.016:.03,fwidth(x)*.75); float faden=smoothstep(breit,0.0,abs(x-c-.5-(s-.5)*.7)); float lang=lerp(.07,.16,s); float zug=smoothstep(0.0,lang*.25,f)*smoothstep(lang,lang*.45,f);
 return faden*zug*step(.30,s)*(L==0?.26:(L==1?.34:.38))*smoothstep(2.0,1.0,abs(d.z)/max(r,1.0));
 """
+
+# --- Figuren: Stoff umfaerben, ohne Hemd, Krawatte und Knoepfe zu treffen. Stark 0 = Bild unveraendert.
+TUCH = "float l=dot(Bild,float3(.30,.59,.11)), hoch=max(Bild.r,max(Bild.g,Bild.b)), tief=min(Bild.r,min(Bild.g,Bild.b)); float tuch=smoothstep(.17,.10,l)*smoothstep(.78,.55,(hoch-tief)/max(hoch,.001)); return lerp(Bild,Farbe*clamp(l/.035,.35,2.2),Stark*tuch);"
+SCHUH = "float l=dot(Bild,float3(.30,.59,.11)); return lerp(Bild,Farbe*clamp(l/.03,.4,2.0),Stark);"
+
+# --- Dampf ueber dem Gully: Mantel eines Zylinders, weich an den Raendern, zieht nach oben
+DAMPF = ZUFALL + """
+if(abs(Nrm.z)>.5) return 0.0; float3 V=normalize(Pos-Cam); float rand=abs(dot(normalize(Nrm.xy+.0001),normalize(V.xy+.0001))); float h=1.0-Uv.y; float2 p=float2(Pos.x+Pos.y,Pos.z)/100.0;
+float w=z.f(p*float2(1.6,.9)-float2(0.0,T*.75))+z.f(p*float2(3.1,1.7)+float2(T*.12,-T*1.3))*.5; return smoothstep(.50,1.05,w)*smoothstep(.15,.9,rand)*smoothstep(0.0,.12,h)*smoothstep(1.0,.25,h)*.30;
+"""

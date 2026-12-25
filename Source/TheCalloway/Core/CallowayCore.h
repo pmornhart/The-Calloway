@@ -36,7 +36,7 @@ struct FFighterStats { float Health, Damage, Interval; };
 // --- Offene Stadt: Tabellen aus Story/stadt.txt ---
 enum class EGood { Waffe, Munition, Anzug, Hut, Schuhe, Essen, Wagen, Dienst, Lack };
 enum class EShop { Schuhe, Herren, Hut, Barbier, Waffen, Auto, Essen, Kiosk, Apotheke, Blumen };
-enum class ECrime { Schuss, SchussNaheStreife, StreifeGerammt, Transporter };
+enum class ECrime { Schuss, SchussNaheStreife, StreifeGerammt, Transporter, Schlag, Diebstahl };
 constexpr int kCarry = 3, kMaxWanted = 3;
 constexpr float kHeatPerLevel = 100.f, kArrestSeconds = 5.f, kOfferSeconds = 20.f;
 /** Hits: so viele Treffer braucht jeder Gegner, auf jeder Stufe. Form nur fuers Aussehen. */

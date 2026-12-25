@@ -180,6 +180,8 @@ vergehen schuss | 15
 vergehen schuss_nah | 40
 vergehen gerammt | 30
 vergehen transporter | 150
+vergehen schlag | 12
+vergehen diebstahl | 45
 
 # ruf: aus dem Streifenwagen. festnahme und freikauf: Zeile // Antwort
 ruf Halt! Polizei!

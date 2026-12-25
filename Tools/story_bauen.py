@@ -229,12 +229,12 @@ def freizeit(text, bezirke, orte):
 GUT = ["waffe", "munition", "anzug", "hut", "schuhe", "essen", "wagen", "dienst", "lack"]  # Reihenfolge wie EGood
 LADEN = ["schuhe", "herren", "hut", "barbier", "waffen", "auto", "essen", "kiosk", "apotheke", "blumen"]  # wie EShop
 WAGENFORM = ["limousine", "coupe", "roadster", "lieferwagen", "staatskarosse"]
-VERGEHEN = ["schuss", "schuss_nah", "gerammt", "transporter"]  # wie ECrime
+VERGEHEN = ["schuss", "schuss_nah", "gerammt", "transporter", "schlag", "diebstahl"]  # wie ECrime
 PLATZ = {"$eigen": -2, "$nah": -3, "$fern": -4, "$fern2": -5, "$ort": -6, "$ort2": -7, "$ort3": -8}  # setzt der Kern ein
 
 def stadt(text, orte):
     """Waffen, Wagen, Waren, Laeden, Verstecke, Polizei, Ereignisse und endlose Auftraege."""
-    d = {k: [] for k in ("waffe", "wagen", "ware", "laden", "versteck", "auftrag", "ereignis", "ruf", "festnahme", "freikauf", "heim")}; d["vergehen"] = [0] * 4
+    d = {k: [] for k in ("waffe", "wagen", "ware", "laden", "versteck", "auftrag", "ereignis", "ruf", "festnahme", "freikauf", "heim")}; d["vergehen"] = [0] * len(VERGEHEN)
     farbe = lambda t: int("%02x%02x%02x" % tuple(int(x) for x in t.split(",")), 16)
     luc = lambda s: dict(bed="", wer="Lucian", text=s)
     def paar(rest, wer): a, b = rest.split(" // "); return [dict(bed="", wer=wer, text=a), luc(b)]

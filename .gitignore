@@ -16,6 +16,7 @@ Content/Personen/
 Content/MetaHumans/
 Content/Calloway/
 Content/Sounds/
+Content/Modelle/
 Content/Stimmen/
 # Gesprochene Stimmen als WAV (gross). Im Repo liegen sie als .ogg
 Rohdaten/Stimmen/*.wav

@@ -9,6 +9,7 @@ class UBoxComponent;
 class UCameraComponent;
 class USpotLightComponent;
 class USpringArmComponent;
+class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 
 UCLASS()
@@ -30,6 +31,14 @@ public:
 	void StartRoaming(int32 NodeX, int32 NodeY, int32 Direction, float InCruise);
 	/** Streife: faehrt an jeder Kreuzung auf dieses Ziel zu. nullptr = normale Runde. */
 	void Hunt(const AActor* InPrey);
+	/** Aussehen: Form wie in calloway::FCarType, -1 bei einer Taxe. */
+	int32 Look = 0;
+	/** Wer am Steuer sitzt, Name einer Figur aus Rohdaten/Modelle. Leer: niemand. */
+	void Seat(const FString& Figure);
+	const FString& Seated() const { return DriverName; }
+	/** Der Spieler uebernimmt einen fremden Wagen: Kamera, Motor und Scheinwerfer an, kein Umherfahren mehr. */
+	void TakeOver();
+	bool IsMine() const { return bMine; }
 	bool IsPolice() const { return bPolice; }
 	/** Zuletzt hart gerammter Wagen, der Spielmodus liest und leert das. */
 	TWeakObjectPtr<ACallowayCar> Rammed;
@@ -62,5 +71,18 @@ private:
 	void SwitchEngine(bool bOn, float FadeSeconds);
 	void Roll(float DeltaSeconds);
 	void Roam(float DeltaSeconds);
+	// --- Echtes Modell (Rohdaten/Modelle). Fehlt es, baut Paint den Wagen aus einfachen Formen.
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Shell;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Driver;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Wheels; // vorn links, vorn rechts, hinten links, hinten rechts
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BrakeGlow;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BlueGlow;
+	FString DriverName;
+	bool bMine = false;
+	float WheelTurn = 0.f, WheelAngle = 0.f, LastYaw = 0.f, LastSpeed = 0.f, Sway = 0.f, Nod = 0.f, NextBeams = 0.f;
+	bool BuildModel(const FLinearColor& Color, int32 Form);
+	UStaticMeshComponent* Attach(const TCHAR* Model, USceneComponent* To, const FVector& At);
+	UMaterialInstanceDynamic* Own(UStaticMeshComponent* C, const TCHAR* Slot);
+	void Animate(float DeltaSeconds, bool bStopping);
 	UStaticMeshComponent* Part(const TCHAR* Shape, const TCHAR* Material, const FVector& At, const FVector& Size, const FRotator& Rotation, const FLinearColor& Color);
 };

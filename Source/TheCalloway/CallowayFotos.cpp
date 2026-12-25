@@ -15,8 +15,9 @@
 struct FCallowayPhoto { const TCHAR* Name; float Seconds; bool bUi; };
 static const FCallowayPhoto GPhotos[] = {
 	{TEXT("01_menue"), 6.f, true}, {TEXT("02_strasse"), 9.f, true}, {TEXT("03_stadt_von_oben"), 5.f, false}, {TEXT("04_lucian"), 5.f, false}, {TEXT("05_wagen"), 5.f, false},
-	{TEXT("06_im_wagen"), 6.f, true}, {TEXT("07_handy"), 4.f, true}, {TEXT("08_telefonat"), 3.f, true}, {TEXT("09_laden"), 6.f, false}, {TEXT("10_kampf"), 1.6f, true}, {TEXT("11_schaufenster"), 5.f, false}, {TEXT("12_regen"), 5.f, false}};
-static constexpr int32 GPhotoCount = 12;
+	{TEXT("06_im_wagen"), 6.f, true}, {TEXT("07_handy"), 4.f, true}, {TEXT("08_telefonat"), 3.f, true}, {TEXT("09_laden"), 6.f, false}, {TEXT("10_kampf"), 1.6f, true}, {TEXT("11_schaufenster"), 5.f, false}, {TEXT("12_regen"), 5.f, false},
+	{TEXT("13_strassenleben"), 4.f, false}, {TEXT("14_faustschlag"), 3.f, false}, {TEXT("15_autos"), 5.f, false}, {TEXT("16_haeuser"), 5.f, false}};
+static constexpr int32 GPhotoCount = 16;
 
 static bool CallowayStillCompiling()
 {
@@ -44,6 +45,29 @@ void ACallowayMode::PreparePhoto()
 		for (int32 I = 0; I < Enemies.Num(); ++I) Enemies[I]->TeleportTo(Boss->GetActorLocation() + FVector(620.f + I * 130.f, (I - 1) * 230.f, 0), FRotator(0, 180, 0)); // ins Bild stellen
 		break;
 	case 10: for (ACallowayFighter* E : Enemies) if (E) E->Destroy(); Enemies.Reset(); Boss->SetActorHiddenInGame(true); break;
+	case 12:
+	case 13:
+	{
+		// Passanten auf den Gehweg stellen: einmal als Strassenbild, einmal einer in Reichweite der Faust
+		Boss->SetActorHiddenInGame(false); PanicUntil = 0.f; const FVector Shop = ACallowayCity::ShopPoint(0); Boss->TeleportTo(Shop + FVector(-900, -20, 110), FRotator::ZeroRotator);
+		const FIntVector Goal(FMath::FloorToInt32(Shop.X / ACallowayCity::CellSize + ACallowayCity::CellsX * .5f), FMath::FloorToInt32(Shop.Y / ACallowayCity::CellSize + ACallowayCity::CellsY * .5f), 0);
+		for (int32 I = 0; I < (PhotoStep == 12 ? 6 : 1); ++I)
+		{
+			ACallowayFighter* W = SpawnFighter(PhotoStep == 12 ? Shop + FVector(-350.f + I * 260.f, I % 2 ? 70.f : -40.f, 0) : Shop + FVector(-805, -20, 0)); const bool bWoman = I % 2 == 1;
+			W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.04f, .04f, .045f), I % 3 == 0, bWoman, TEXT("Passant 1")); W->bWalks = true; W->FollowTarget = W->GetActorLocation() - FVector(900, 0, 0); W->SetActorRotation(FRotator(0, 180, 0)); W->bGreeted = PhotoStep == 13;
+			if (PhotoStep == 13) W->Greet(Boss->GetActorLocation(), 8.f, false);
+			Walkers.Add(W); WalkerGoals.Add(Goal);
+		}
+		break;
+	}
+	case 14:
+		for (int32 I = 0; I < 5; ++I)
+		{
+			static const FLinearColor Lacks[] = {FLinearColor(.09f, .012f, .012f), FLinearColor(.012f, .03f, .07f), FLinearColor(.42f, .24f, .02f), FLinearColor(.015f, .045f, .025f), FLinearColor(.01f, .01f, .012f)};
+			static const int32 Forms[] = {1, 2, -1, 3, 4}; ACallowayCar* C = GetWorld()->SpawnActor<ACallowayCar>(); C->Paint(Lacks[I], false, Forms[I]); C->Seat(TEXT("Mann1"));
+			C->SetActorLocationAndRotation(ACallowayCity::ShopPoint(0) + FVector(-760.f + I * 380.f, -1050, 75), FRotator(0, -68, 0)); Parked.Add(C);
+		}
+		break;
 	default: break;
 	}
 }
@@ -56,9 +80,14 @@ void ACallowayMode::AimPhoto()
 	case 2: Shot(B + FVector(-9000, 0, 5200), B + FVector(9000, 0, 800), 62.f, Boss, true); break;
 	case 3: Shot(B + F * 165.f + R * 60.f + FVector(0, 0, 66), B + FVector(0, 0, 58), 40.f, Boss); break;
 	case 4: Shot(Car->GetActorLocation() + Car->GetActorForwardVector() * 640.f - Car->GetActorRightVector() * 430.f + FVector(0, 0, 90), Car->GetActorLocation(), 48.f, Car); break;
+	case 6: Shot(B + F * 165.f - R * 78.f + FVector(0, 0, 72), B + R * 34.f + FVector(0, 0, 50), 50.f, Boss); break;
 	case 8: Shot(B + FVector(-520, -420, 120), ACallowayCity::ShopPoint(0) + FVector(150, 40, 130), 60.f, Boss); break;
 	case 10: Shot(ACallowayCity::ShopPoint(2) + FVector(-190, -560, 150), ACallowayCity::ShopPoint(2) + FVector(20, 200, 165), 62.f, nullptr, true); break;
 	case 11: Shot(ACallowayCity::ShopPoint(0) + FVector(-900, -420, 48), ACallowayCity::ShopPoint(0) + FVector(900, -260, 70), 58.f, nullptr); break;
+	case 12: Shot(ACallowayCity::ShopPoint(0) + FVector(-1150, -190, 165), ACallowayCity::ShopPoint(0) + FVector(700, 20, 90), 58.f, nullptr); break;
+	case 13: if (PhotoClock > 2.72f) Strike(); Shot(B + F * 45.f - R * 270.f + FVector(0, 0, 45), B + F * 45.f + FVector(0, 0, 30), 52.f, Boss); break;
+	case 14: Shot(ACallowayCity::ShopPoint(0) + FVector(-420, -1960, 165), ACallowayCity::ShopPoint(0) + FVector(0, -1050, 60), 84.f, nullptr, true); break;
+	case 15: Shot(ACallowayCity::ShopPoint(0) + FVector(-1900, -1500, 190), ACallowayCity::ShopPoint(0) + FVector(900, 300, 900), 78.f, nullptr, true); break;
 	default: break;
 	}
 }

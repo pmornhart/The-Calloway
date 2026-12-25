@@ -135,7 +135,8 @@ def main():
     p = doc.add_paragraph("Handbuch. Gangsterboss-Story-Game in Unreal Engine 5."); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     bild("strasse.jpg", 16.5, "Port Halden bei Nacht (Konzeptbild)")
     doc.add_heading("Die Hauptfigur", 1)
-    bild("lucian.jpg", 14.5, "Lucian Calloway am Bahnhof von Port Halden. Konzeptbild aus einem KI-Bildgenerator, keine Aufnahme aus dem Spiel. Im Spiel kommen die Figuren als MetaHumans von Epic (Menschen.bat).")
+    bild("lucian.jpg", 14.5, "Lucian Calloway am Bahnhof von Port Halden. Konzeptbild aus einem KI-Bildgenerator, keine Aufnahme aus dem Spiel. Im Spiel trägt er denselben Anzug und Hut als eigenes 3D-Modell.")
+    bild("modelle.jpg", 15.5, "Eigene Modelle: Haltungen mit Waffe und Telefon, Wagen, Straßenmöbel. In Blender gerendert, keine Aufnahme aus dem Spiel.")
     doc.add_heading("In fünf Schritten", 1); bild("ablauf.png", 17)
 
     i = 0

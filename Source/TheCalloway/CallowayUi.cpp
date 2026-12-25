@@ -656,7 +656,7 @@ TSharedRef<SWidget> SCallowayUi::Screen()
 		Head(TEXT("System"));
 		Add(Row(TEXT("Spielstand"), TEXT("Das Spiel speichert nach jedem Schritt von selbst."), TEXT("Jetzt speichern"), true, []() {}));
 		Add(Row(TEXT("Feierabend"), TEXT("Speichert und beendet das Spiel."), TEXT("Beenden"), true, [this]() { Mode->Quit(); }));
-		Add(Row(TEXT("Steuerung"), TEXT("Zu Fuß: WASD, Umschalt rennen, rechte Maus zielen, linke Maus schießen.\nR nachladen, Q nächste Waffe.\nIm Wagen: WASD, Leertaste bremsen.\nE sprechen, Laden oder Versteck betreten, F ein- und aussteigen, C Wagen rufen, Tab Telefon."), TEXT(""), false, []() {}));
+		Add(Row(TEXT("Steuerung"), TEXT("Zu Fuß: WASD, Umschalt rennen, rechte Maus zielen, linke Maus schießen, V zuschlagen.\nR nachladen, Q nächste Waffe.\nIm Wagen: WASD, Leertaste bremsen.\nE sprechen, Laden oder Versteck betreten. F ein- und aussteigen, auch in fremde Wagen, C eigenen Wagen rufen, Tab Telefon."), TEXT(""), false, []() {}));
 	}
 	return List;
 }

@@ -1,5 +1,7 @@
 """Erzeugt alle Materialien und importiert Sounds und Stimmen. Laeuft ueber Einrichten.bat, beliebig oft wiederholbar."""
+import hashlib
 import importlib
+import json
 import os
 import sys
 import unreal
@@ -99,12 +101,18 @@ class Mat:
 F1, F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
 
 
-def einfach(name, farbe, rau, metall=0.0, leucht=None):
+def einfach(name, farbe, rau, metall=0.0, leucht=None, regler=False):
+    """regler: Das Spiel darf die Helligkeit ueber den Wert Hell aendern (Bremslicht, Blaulicht)."""
     m = Mat(name)
     m.an(P.MP_BASE_COLOR, m.farbe(*farbe, param="Color"))
     m.an(P.MP_ROUGHNESS, m.zahl(rau))
     m.an(P.MP_METALLIC, m.zahl(metall))
-    if leucht:
+    if leucht and regler:
+        mal = m.node("Multiply")
+        MEL.connect_material_expressions(m.farbe(*leucht), "", mal, "A")
+        MEL.connect_material_expressions(m.node("ScalarParameter", parameter_name="Hell", default_value=1.0), "", mal, "B")
+        m.an(P.MP_EMISSIVE_COLOR, mal)
+    elif leucht:
         m.an(P.MP_EMISSIVE_COLOR, m.farbe(*leucht))
     m.fertig()
 
@@ -206,6 +214,186 @@ def materialien():
     schild.fertig()
 
 
+FACH = {"Haut": "Haut", "Scheitel": "Haut", "Augen": "Augen", "Haarkarte": "Haarkarte", "Haarkarte2": "Haarkarte2", "Haar": "Haar", "Straehnen": "Haar", "Stoff": "Stoff", "Schuhe": "Schuhe"}
+
+
+def modellmaterialien():
+    """Stoffe der eigenen Modelle. Der Name nach M_ ist der Name des Faches im Modell (Tools/autos_bauen.py, requisiten_bauen.py, menschen_bauen.py)."""
+    einfach("M_Lack", (.012, .012, .016), .13, .25)
+    einfach("M_Lack2", (.004, .004, .006), .13, .25)
+    einfach("M_Chrom", (.62, .62, .64), .12, 1.0)
+    einfach("M_Gummi", (.010, .010, .011), .75)
+    einfach("M_Weisswand", (.50, .48, .43), .6)
+    einfach("M_Leder", (.085, .028, .014), .45)
+    einfach("M_Dunkel", (.010, .010, .012), .4)
+    einfach("M_Holz", (.13, .055, .020), .45)
+    einfach("M_Filz", (.016, .015, .015), .92)
+    einfach("M_Band", (.006, .006, .007), .5)
+    einfach("M_Stahl", (.10, .10, .11), .30, 1.0)
+    einfach("M_Rot", (.30, .012, .012), .38, .1)
+    einfach("M_Gruen", (.012, .05, .03), .4, .1)
+    einfach("M_Stroh", (.46, .33, .16), .8)
+    einfach("M_Papier", (.50, .46, .38), .9)
+    einfach("M_Markise", (.22, .018, .022), .8)
+    einfach("M_Geruest", (.020, .020, .022), .55, .6)
+    einfach("M_Lampe", (1, .8, .55), .3, 0, (13, 10, 6.5), True)
+    einfach("M_Ruecklicht", (.25, .004, .004), .3, 0, (2.2, .03, .03), True)
+    einfach("M_Blaulicht", (.01, .04, .25), .2, 0, (.5, 2.2, 12), True)
+    einfach("M_Taxischild", (.9, .6, .2), .4, 0, (4.5, 2.7, .8))
+    einfach("M_Schirm", (.02, .03, .06), .15, 0, (.55, 1.0, 1.9))
+
+    glas = Mat("M_Scheibe")
+    setze(glas.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    setze(glas.m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+    glas.an(P.MP_BASE_COLOR, glas.farbe(.006, .008, .011))
+    glas.an(P.MP_ROUGHNESS, glas.zahl(.05))
+    glas.an(P.MP_OPACITY, glas.zahl(.42))
+    glas.fertig()
+
+    leer = Mat("M_Unsichtbar")
+    setze(leer.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
+    leer.an(P.MP_OPACITY_MASK, leer.zahl(0.0))
+    leer.fertig()
+
+    dampf = Mat("M_Dampf")
+    for schalter, wert in (("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT), ("shading_model", unreal.MaterialShadingModel.MSM_UNLIT), ("two_sided", True)):
+        setze(dampf.m, schalter, wert)
+    dampf.an(P.MP_EMISSIVE_COLOR, dampf.farbe(.10, .105, .12))
+    dampf.an(P.MP_OPACITY, dampf.hlsl(S.DAMPF, F1, Pos=dampf.weltposition(), Uv=dampf.uv(0), Nrm=dampf.node("VertexNormalWS"), Cam=dampf.kamera(), T=dampf.node("Time")))
+    dampf.fertig()
+
+    # Figuren: ein Material je Fach, das Bild kommt je Figur dazu
+    for fach, rau in (("Haut", .52), ("Stoff", .80), ("Schuhe", .30), ("Augen", .10), ("Haar", .48), ("Haarkarte", .7), ("Haarkarte2", .7)):
+        m = Mat("M_Fig_" + fach)
+        if fach.startswith(("Haar", "Augen")):
+            setze(m.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
+            setze(m.m, "opacity_mask_clip_value", .5 if fach == "Augen" else .3)
+            setze(m.m, "two_sided", fach != "Augen")
+        bild = m.node("TextureSampleParameter2D", parameter_name="Bild")
+        muster = unreal.load_asset(f"/Game/Modelle/T_Lucian_{fach}")
+        if muster:
+            bild.set_editor_property("texture", muster)
+        else:
+            unreal.log_error(f"Calloway: Bild T_Lucian_{fach} fehlt")
+        if fach in ("Stoff", "Schuhe"):
+            m.an(P.MP_BASE_COLOR, m.hlsl(S.TUCH if fach == "Stoff" else S.SCHUH, F3, Bild=bild, Farbe=m.farbe(.03, .03, .035, "Farbe"), Stark=m.node("ScalarParameter", parameter_name="Stark", default_value=0.0)))
+        else:
+            m.an(P.MP_BASE_COLOR, bild, "RGB")
+        if fach.startswith(("Haar", "Augen")):
+            m.an(P.MP_OPACITY_MASK, bild, "A")
+        m.an(P.MP_ROUGHNESS, m.zahl(rau))
+        m.an(P.MP_SPECULAR, m.zahl(.5 if fach in ("Augen", "Schuhe") else .3))
+        m.fertig()
+
+
+def modelle():
+    """Holt die eigenen Modelle aus Rohdaten/Modelle nach /Game/Modelle und belegt ihre Faecher mit Materialien. Nur Geaendertes wird neu geholt."""
+    ordner, ziel = os.path.join(ROOT, "Rohdaten", "Modelle"), "/Game/Modelle"
+    merkzettel = os.path.join(ROOT, "Saved", "Modelle-geholt.json")
+    try:
+        with open(merkzettel, encoding="utf-8") as f:
+            alt = json.load(f)
+    except (OSError, ValueError):
+        alt = {}
+    summe = {}
+    for f in sorted(os.listdir(ordner)):
+        if f.endswith((".fbx", ".jpg", ".png")):
+            with open(os.path.join(ordner, f), "rb") as d:
+                summe[f] = hashlib.md5(d.read()).hexdigest()
+    faellig = [f for f, s in summe.items() if alt.get(f) != s or not EAL.does_asset_exist(f"{ziel}/{os.path.splitext(f)[0]}")]
+    unreal.log(f"Calloway: {len(faellig)} von {len(summe)} Modelldateien sind neu")
+    # Der alte FBX-Weg behaelt Fachnamen und Knochen genau so, wie sie in der Datei stehen
+    unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
+    aufgaben = []
+    for f in faellig:
+        t = unreal.AssetImportTask()
+        for k, v in dict(filename=os.path.join(ordner, f), destination_path=ziel, automated=True, replace_existing=True, save=True).items():
+            t.set_editor_property(k, v)
+        if f.endswith(".fbx"):
+            o, knochen = unreal.FbxImportUI(), f.startswith("SK_")
+            art = unreal.FBXImportType.FBXIT_SKELETAL_MESH if knochen else unreal.FBXImportType.FBXIT_STATIC_MESH
+            for k, v in dict(automated_import_should_detect_type=False, mesh_type_to_import=art, original_import_type=art, import_mesh=True, import_as_skeletal=knochen, import_materials=False,
+                             import_textures=False, import_animations=False, create_physics_asset=False).items():
+                setze(o, k, v)
+            daten = o.get_editor_property("skeletal_mesh_import_data" if knochen else "static_mesh_import_data")
+            setze(daten, "convert_scene", True)
+            setze(daten, "normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
+            if not knochen:
+                setze(daten, "combine_meshes", True)
+                setze(daten, "auto_generate_collision", False)
+                setze(daten, "generate_lightmap_u_vs", False)
+            t.set_editor_property("options", o)
+        aufgaben.append(t)
+    if aufgaben:
+        TOOLS.import_asset_tasks(aufgaben)
+    modellmaterialien()
+    gemerkt, fehlt = {}, []
+    for f, s in summe.items():
+        name = os.path.splitext(f)[0]
+        if EAL.does_asset_exist(f"{ziel}/{name}"):
+            gemerkt[f] = s
+        else:
+            fehlt.append(f)
+    for f in gemerkt:
+        if f.endswith(".fbx"):
+            belege(f"{ziel}/{os.path.splitext(f)[0]}", f in faellig)
+    os.makedirs(os.path.dirname(merkzettel), exist_ok=True)
+    with open(merkzettel, "w", encoding="utf-8") as f:
+        json.dump(gemerkt, f)
+    unreal.log(f"Calloway: {len(gemerkt)} von {len(summe)} Modelldateien im Projekt")
+    if fehlt:
+        unreal.log_error(f"Calloway: {len(fehlt)} Modelle sind nicht angekommen: {', '.join(fehlt[:8])}")
+
+
+def hautkleid(figur, fach):
+    """Materialinstanz einer Figur: M_Fig_<Fach> mit dem Bild der Figur"""
+    ziel, name, bild = "/Game/Modelle", f"MI_{figur}_{fach}", f"/Game/Modelle/T_{figur}_{fach}"
+    vater = unreal.load_asset(f"{ZIEL}/M_Fig_{fach}")
+    if not vater or not EAL.does_asset_exist(bild):
+        return None
+    m = EAL.load_asset(f"{ziel}/{name}") if EAL.does_asset_exist(f"{ziel}/{name}") else TOOLS.create_asset(name, ziel, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(m, vater)
+    MEL.set_material_instance_texture_parameter_value(m, "Bild", unreal.load_asset(bild))
+    EAL.save_loaded_asset(m)
+    return m
+
+
+def belege(pfad, neu):
+    """Legt auf jedes Fach das Material mit demselben Namen. Unbekannte Faecher werden gemeldet."""
+    netz, name = unreal.load_asset(pfad), pfad.split("/")[-1]
+    knochen = isinstance(netz, unreal.SkeletalMesh)
+    figur = name[3:] if knochen else name[len("SM_Fahrer_"):] if name.startswith("SM_Fahrer_") else None
+    faecher, unbekannt = list(netz.get_editor_property("materials" if knochen else "static_materials")), []
+    for i, f in enumerate(faecher):
+        fach = str(f.get_editor_property("material_slot_name"))
+        kurz = fach[2:] if fach.startswith("F_") else fach
+        m = hautkleid(figur, FACH[kurz]) if figur and kurz in FACH else unreal.load_asset(f"{ZIEL}/M_{fach}") if EAL.does_asset_exist(f"{ZIEL}/M_{fach}") else None
+        if not m:
+            unbekannt.append(fach)
+        elif knochen:
+            f.set_editor_property("material_interface", m)
+        else:
+            netz.set_material(i, m)
+    if knochen:
+        netz.set_editor_property("materials", faecher)
+    elif neu:
+        stufen(netz)
+    EAL.save_loaded_asset(netz)
+    if unbekannt:
+        unreal.log_error(f"Calloway: {name}: kein Material fuer {', '.join(unbekannt)}")
+
+
+def stufen(netz):
+    """Einfachere Fassungen fuer die Ferne, damit viele Autos und Strassenmoebel nichts kosten"""
+    try:
+        o = unreal.EditorScriptingMeshReductionOptions()
+        o.set_editor_property("auto_compute_lod_screen_size", False)
+        o.set_editor_property("reduction_settings", [unreal.EditorScriptingMeshReductionSettings(percent_triangles=p, screen_size=s) for p, s in ((1.0, 1.0), (.45, .22), (.16, .07))])
+        unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_lods(netz, o)
+    except Exception as fehler:
+        unreal.log_warning(f"Calloway: keine Fernstufen fuer {netz.get_name()} ({fehler})")
+
+
 def importiere(ordner, ziel, schleifen=(), nur_neue=False):
     """Importiert .wav, .ogg, .jpg und .png. Gibt es .wav und .ogg, gewinnt .wav. nur_neue ueberspringt, was schon im Projekt liegt."""
     quelle = os.path.join(ROOT, "Rohdaten", ordner)
@@ -236,6 +424,7 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False):
 
 importiere("Texturen", ZIEL)  # zuerst, die Materialien brauchen die Bilder
 materialien()
+modelle()
 importiere("Bilder", "/Game/Bilder")
 importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))
 importiere("Stimmen", "/Game/Stimmen", nur_neue=True)

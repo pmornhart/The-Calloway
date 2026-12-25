@@ -1,6 +1,7 @@
 #include "CallowayInstance.h"
 #include "Components/AudioComponent.h"
 #include "Engine/Texture2D.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "HAL/FileManager.h"
 #include "Materials/MaterialInterface.h"
@@ -42,6 +43,8 @@ UMaterialInterface* UCallowayInstance::Material(const TCHAR* Name)
 	return LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 }
 UStaticMesh* UCallowayInstance::Shape(const TCHAR* Name) { return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name)); }
+UStaticMesh* UCallowayInstance::Model(const FString& Name) { return CallowayLoad<UStaticMesh>(TEXT("/Game/Modelle/"), Name); }
+USkeletalMesh* UCallowayInstance::Figure(const FString& Name) { return CallowayLoad<USkeletalMesh>(TEXT("/Game/Modelle/"), Name); }
 USoundBase* UCallowayInstance::Sound(const FString& Name) { return CallowayLoad<USoundBase>(TEXT("/Game/Sounds/"), Name); }
 void UCallowayInstance::SoundAt(AActor* Owner, const FString& Name, const FVector& At, float Volume, float Reach, float Pitch)
 {

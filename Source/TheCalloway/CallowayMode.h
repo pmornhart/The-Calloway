@@ -30,6 +30,10 @@ private:
 	void Walk(ACallowayFighter& Boss, float DeltaTime);
 	void Drive(ACallowayCar& Car, float DeltaTime);
 	float LookIdle = 0.f;
+	/** Beim Oeffnen des Telefons schwenkt die Kamera nach schraeg vorn, danach zurueck. */
+	bool bPhoneLook = false;
+	FRotator LookBefore = FRotator::ZeroRotator;
+	void PhoneLook(ACallowayFighter& Boss, bool bOpen, float DeltaTime);
 };
 
 UCLASS()
@@ -64,6 +68,10 @@ public:
 	void EnterOrLeaveCar();
 	bool Driving() const { return bDriving; }
 	bool CanEnterCar() const;
+	/** Steht ein fremder Wagen griffbereit, den man sich nehmen kann? */
+	bool CanStealCar() const;
+	/** Zuschlagen: dreht den Boss zum naechsten Ziel und holt aus. */
+	void Strike();
 	ACallowayCar* GetCar() const { return Car; }
 	/** Eine Zeile Hilfe zum aktuellen Schritt. */
 	FString Hint() const;
@@ -180,6 +188,22 @@ private:
 	void UpdateFade(float DeltaSeconds);
 	void SpawnEnemy(int32 Gang, const FVector& Around);
 	void ClearStep();
+	/** Verkehrswagen in Griffweite, der steht oder langsam rollt. Streifen und Fluchtwagen zaehlen nicht. */
+	ACallowayCar* CarToSteal() const;
+	void StealCar(ACallowayCar& Prey);
+	/** Eigener Wagen, solange Lucian in einem fremden sitzt, sonst leer. */
+	UPROPERTY() TObjectPtr<ACallowayCar> OwnCar;
+	/** Den fremden Wagen stehen lassen und wieder den eigenen nehmen. */
+	void DropStolen();
+	/** Stehengelassene Wagen, verschwinden erst ausser Sicht. */
+	UPROPERTY() TArray<TObjectPtr<ACallowayCar>> Parked;
+	void SeatDriver();
+	void UpdateFists();
+	ACallowayFighter* InReach(float Reach, float Cone) const;
+	void UpdatePhone();
+	void Stroll(int32 Index);
+	float RingSince = -99.f;
+	bool bRang = false;
 	void BeginTalk(bool bOnPhone);
 	void BeginLine();
 	void EndTalk();
