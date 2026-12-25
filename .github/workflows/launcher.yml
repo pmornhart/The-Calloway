@@ -71,7 +71,7 @@ jobs:
           go run ./cmd/launcherstand -version $env:VERSION -exe ../probe/The-Calloway-Launcher.exe -aus ../probe/stand.json
           go build -o ../probe/probehaus.exe ./cmd/probehaus
           if ($LASTEXITCODE) { exit 1 }
-          $haus = Start-Process ../probe/probehaus.exe -ArgumentList '-ordner', "$(Resolve-Path ../probe)" -PassThru
+          $haus = Start-Process ../probe/probehaus.exe -ArgumentList '-ordner', "$(Resolve-Path ../probe)" -WindowStyle Hidden -PassThru
           $setup = Start-Process ../aus/The-Calloway-Setup.exe -ArgumentList '--probe', 'http://127.0.0.1:8099' -PassThru
           Start-Sleep 6
           Foto 'windows-setup'

@@ -28,7 +28,7 @@ __pycache__/
 .claude/fortschritt/
 
 # Launcher: gebaut
-Launcher/*.syso
+Launcher/**/*.syso
 aus/
 bild/
 probe/
