@@ -43,7 +43,7 @@ void ACallowayMode::PreparePhoto()
 		for (int32 I = 0; I < 3; ++I) SpawnEnemy(I, Boss->GetActorLocation() + FVector(0, 0, -90));
 		for (int32 I = 0; I < Enemies.Num(); ++I) Enemies[I]->TeleportTo(Boss->GetActorLocation() + FVector(620.f + I * 130.f, (I - 1) * 230.f, 0), FRotator(0, 180, 0)); // ins Bild stellen
 		break;
-	case 10: for (ACallowayFighter* E : Enemies) if (E) E->Destroy(); Enemies.Reset(); break;
+	case 10: for (ACallowayFighter* E : Enemies) if (E) E->Destroy(); Enemies.Reset(); Boss->SetActorHiddenInGame(true); break;
 	default: break;
 	}
 }
@@ -57,7 +57,7 @@ void ACallowayMode::AimPhoto()
 	case 3: Shot(B + F * 165.f + R * 60.f + FVector(0, 0, 66), B + FVector(0, 0, 58), 40.f, Boss); break;
 	case 4: Shot(Car->GetActorLocation() + Car->GetActorForwardVector() * 640.f - Car->GetActorRightVector() * 430.f + FVector(0, 0, 90), Car->GetActorLocation(), 48.f, Car); break;
 	case 8: Shot(B + FVector(-520, -420, 120), ACallowayCity::ShopPoint(0) + FVector(150, 40, 130), 60.f, Boss); break;
-	case 10: Shot(ACallowayCity::ShopPoint(2) + FVector(-190, -560, 150), ACallowayCity::ShopPoint(2) + FVector(20, 200, 165), 62.f, nullptr); break;
+	case 10: Shot(ACallowayCity::ShopPoint(2) + FVector(-190, -560, 150), ACallowayCity::ShopPoint(2) + FVector(20, 200, 165), 62.f, nullptr, true); break;
 	case 11: Shot(ACallowayCity::ShopPoint(0) + FVector(-900, -420, 48), ACallowayCity::ShopPoint(0) + FVector(900, -260, 70), 58.f, nullptr); break;
 	default: break;
 	}

@@ -71,7 +71,7 @@ void ACallowayMode::BeginPlay()
 	const FVector Start = ACallowayCity::LocationPoint(0);
 	Boss = SpawnFighter(Start);
 	Boss->Setup(ECallowayRole::Boss, Game().BossStats(), FLinearColor(.012f, .015f, .03f), true, false, TEXT("Lucian"));
-	SyncCar(); Car->SetActorTransform(ACallowayCity::Parking(Start + FVector(900, 0, 0))); Car->AddActorWorldOffset(FVector(0, 0, 75));
+	SyncCar(); Car->SetActorTransform(ACallowayCity::Parking(Start + FVector(900, 0, 0))); Car->AddActorWorldOffset(FVector(0, 0, 75)); Car->SetActorHiddenInGame(true); // im Menue stuende er hinter den Knoepfen
 	Film = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Start + FVector(-1500, -260, 170), FRotator(7, 8, 0));
 	Film->GetCameraComponent()->bConstrainAspectRatio = false; Film->GetCameraComponent()->SetFieldOfView(62.f);
 	const auto Light = [this](const FLinearColor& Color, float Candela)
@@ -114,7 +114,7 @@ void ACallowayMode::StartGame(bool bNew)
 {
 	if (bNew || !Instance().LoadGame()) Instance().NewGame();
 	LastKey.Reset(); if (bDriving) EnterOrLeaveCar();
-	OutfitKey.Reset(); bWaypoint = bLoose = bThenPlace = false; SyncCar(); SyncOutfit();
+	OutfitKey.Reset(); bWaypoint = bLoose = bThenPlace = false; SyncCar(); SyncOutfit(); Car->SetActorHiddenInGame(false);
 	const int32 Loc = Game().MissionLocation();
 	Boss->TeleportTo(ACallowayCity::LocationPoint(Loc < 0 ? 0 : Loc) + FVector(-1500, 0, 110), FRotator::ZeroRotator); CallCar();
 	Boss->Revive(); Trail.Reset(); FadeAlpha = 1.f; bFadeOut = false; FadeRide = -1;
@@ -758,7 +758,7 @@ void ACallowayPlayer::PlayerTick(float DeltaTime)
 	Super::PlayerTick(DeltaTime);
 	ACallowayMode* Mode = GetWorld()->GetAuthGameMode<ACallowayMode>();
 	ACallowayFighter* Boss = Cast<ACallowayFighter>(GetPawn());
-	if (!Mode || !Boss || Mode->Ui == ECallowayUi::Menu) return;
+	if (!Mode || !Boss || Mode->Ui == ECallowayUi::Menu || Mode->TakesPhotos()) return;
 	if (WasInputKeyJustPressed(EKeys::E) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left)) Mode->Interact();
 	if (WasInputKeyJustPressed(EKeys::Tab) || WasInputKeyJustPressed(EKeys::Escape) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top)) Mode->TogglePhone();
 	if (WasInputKeyJustPressed(EKeys::F5)) Mode->Save();

@@ -1,10 +1,12 @@
-﻿# Fotos.ps1 - baut das Spiel neu, startet es im Fenster und fotografiert zwölf feste Szenen nach Saved\Fotos. Der Spielstand bleibt unberührt.
+﻿# Fotos.ps1 - baut das Spiel neu, legt Materialien und Bilder an, startet es im Fenster und fotografiert zwölf feste Szenen nach Saved\Fotos. Der Spielstand bleibt unberührt.
 . (Join-Path $PSScriptRoot 'Calloway.ps1')
 Titel 'Fotos aus dem Spiel'
 $engine = Brauche-Engine
 Pruefe-VisualStudio
 Hole-Figuren $engine
 Baue-Editor $engine
+Write-Host 'Lege Materialien und Bilder an (etwa eine Minute) ...'
+Starte-Python $engine (Join-Path $Projekt 'Content\Python\calloway_einrichten.py') 'Einrichten-Inhalte' | Out-Null
 $ordner = Join-Path $Projekt 'Saved\Fotos'
 New-Item -ItemType Directory -Force -Path $ordner | Out-Null
 Get-ChildItem -LiteralPath $ordner -File | Where-Object { $_.Extension -in '.png', '.txt' } | Remove-Item -Force

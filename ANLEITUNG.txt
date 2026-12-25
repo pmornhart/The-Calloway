@@ -9,7 +9,7 @@ Was du brauchst (einmalig, alles kostenlos)
    Für echte Menschen zusätzlich "MetaHuman Creator Core Data" anhaken.
 2. Visual Studio 2022 Community: https://visualstudio.microsoft.com/de/downloads/
    Beim Installieren "Spieleentwicklung mit C++" ankreuzen.
-3. Git (für Updates): https://git-scm.com
+3. Git ist nicht nötig, macht Updates aber schneller: https://git-scm.com
 Platz: Unreal braucht rund 60 GB, das Projekt selbst wenig.
 
 Einrichten (einmal)
@@ -134,7 +134,7 @@ Update
     Update.bat         doppelklicken
 
 Holt die neueste Version von GitHub, baut neu. Spielstände werden vorher nach "Sicherung" kopiert
-und bleiben erhalten, deine Einstellungen auch.
+und bleiben erhalten, deine Einstellungen auch. Git ist dafür nicht nötig.
 
 Fertiges Spiel zum Weitergeben
 ------------------------------

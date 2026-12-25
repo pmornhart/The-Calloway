@@ -43,7 +43,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 
 ## Installation
 
-Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.9**, **Visual Studio 2022** mit „Spieleentwicklung mit C++“ (oder die Build Tools 2022 mit C++ und dem .NET Framework 4.8 SDK) und **Git**. Details stehen in [ANLEITUNG.txt](ANLEITUNG.txt).
+Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.9**, **Visual Studio 2022** mit „Spieleentwicklung mit C++“ (oder die Build Tools 2022 mit C++ und dem .NET Framework 4.8 SDK). Details stehen in [ANLEITUNG.txt](ANLEITUNG.txt).
 
 | Doppelklick | macht |
 |---|---|

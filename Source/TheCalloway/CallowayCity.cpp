@@ -46,6 +46,7 @@ ACallowayCity::ACallowayCity()
 	Moon->SetRelativeRotation(FRotator(-38.f, 55.f, 0.f));
 	// Kaltes Mondlicht als Gegenspieler zu den warmen Laternen, dazu ein schwacher Schein von der anderen Seite, damit Schatten nicht zulaufen.
 	Moon->Intensity = 1.1f; Moon->LightColor = FColor(118, 156, 255);
+	Moon->ForwardShadingPriority = 1; // sonst schreibt Unreal eine Warnung quer ins Bild, weil es zwei Richtungslichter gibt
 	Skyglow = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Himmelsschein"));
 	Skyglow->SetupAttachment(RootComponent); Skyglow->SetMobility(EComponentMobility::Movable);
 	Skyglow->SetRelativeRotation(FRotator(-55.f, -130.f, 0.f));

@@ -127,8 +127,8 @@ void ACallowayFighter::Dress()
 		C->SetWorldLocationAndRotation(At + F * Offset.X + FVector(0, 0, Offset.Z), Rot + FRotator(Pitch, 0, 0)); C->SetWorldScale3D(Scale);
 		if (bBone) C->AttachToComponent(GetMesh(), FAttachmentTransformRules::KeepWorldTransform, Bone);
 	};
-	const float Tall = HatShape == 2 ? .26f : HatShape == 3 ? .08f : HatShape == 1 ? .15f : .12f, Wide = HatShape == 3 ? 1.15f : HatShape == 1 ? .82f : HatShape == 2 ? .85f : 1.f;
-	Put(Brim, FVector(2.5f, 0, 11.5f), FVector(.37f * Wide, .33f * Wide, .008f), -5); Put(Crown, FVector(1.5f, 0, 11.f + Tall * 50.f), FVector(.225f, .19f, Tall), -5);
+	const float Tall = HatShape == 2 ? .26f : HatShape == 3 ? .08f : HatShape == 1 ? .13f : .10f, Wide = HatShape == 3 ? 1.15f : HatShape == 1 ? .82f : HatShape == 2 ? .85f : 1.f;
+	Put(Brim, FVector(2.f, 0, 13.f), FVector(.40f * Wide, .35f * Wide, .008f), -5); Put(Crown, FVector(1.f, 0, 12.5f + Tall * 50.f), FVector(.245f, .205f, Tall), -5);
 	for (UStaticMeshComponent* C : {ShoeL.Get(), ShoeR.Get()})
 	{
 		const FName Foot(C == ShoeL.Get() ? TEXT("foot_l") : TEXT("foot_r")); if (!GetMesh()->DoesSocketExist(Foot)) { C->SetVisibility(false); continue; }

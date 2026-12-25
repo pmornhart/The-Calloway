@@ -67,6 +67,8 @@ public:
 	ACallowayCar* GetCar() const { return Car; }
 	/** Eine Zeile Hilfe zum aktuellen Schritt. */
 	FString Hint() const;
+	/** Beim Fotolauf zaehlen Maus und Tasten nicht. */
+	bool TakesPhotos() const { return bPhotos; }
 	bool InCombat() const { return Enemies.Num() > 0; }
 	bool Ringing() const;
 	bool CanTalk() const;
