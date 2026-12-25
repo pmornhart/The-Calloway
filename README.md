@@ -51,7 +51,7 @@ Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.
 | `Starten.bat` | startet das Spiel |
 | `Fotos.bat` | baut neu, fotografiert zwölf Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
 | `Launcher.bat` | holt und öffnet den Launcher |
-| `Menschen.bat` | legt die 12 Hauptfiguren als MetaHumans an (Unreal 5.8+) |
+| `Menschen.bat` | legt die 12 Hauptfiguren als MetaHumans an, mit fertigen Gesichtern von Epic (Unreal 5.8+, Epic-Anmeldung) |
 | `Stimmen.bat` | lässt alle Zeilen von ElevenLabs sprechen |
 | `Paket.bat` | baut ein fertiges Spiel zum Weitergeben |
 | `Update.bat` | holt die neueste Version, Spielstände bleiben erhalten |

@@ -108,10 +108,13 @@ Echte Menschen (MetaHuman)
 --------------------------
     Menschen.bat       doppelklicken (braucht Unreal 5.8 oder neuer)
 
-Unreal öffnet sich, oben rechts bei Epic anmelden. Das Skript legt die 12 Hauptfiguren an,
-etwa 2 Minuten pro Figur. Was geklappt hat, steht in Saved\Logs\Menschen.txt.
-Gesicht aussuchen: im Inhaltsbrowser /Game/Personen/_Vorlagen öffnen, Figur doppelklicken,
-links ein Gesicht wählen, speichern, Menschen.bat nochmal starten.
+Unreal öffnet sich und arbeitet von selbst los. Geht der Browser auf: bei Epic anmelden und zustimmen.
+Unreal kann dabei minutenlang hängen, das ist normal. Jede der 12 Hauptfiguren bekommt ein fertiges Gesicht
+von Epic, eigene Größe, Frisur, Bart und Haarfarbe. Wie weit es ist, steht in Saved\Logs\Menschen.txt,
+ganz unten steht ENDE. Danach Unreal schließen. Bricht es ab, einfach nochmal starten, Fertiges bleibt.
+Anzüge sind bei Unreal nicht dabei, deshalb tragen die Figuren vorerst dunkles Hemd und kurze Hose.
+Anderes Gesicht: in Unreal unter Personen\_Vorlagen die Figur doppelt anklicken, ändern, speichern,
+den Ordner Personen\<Name> löschen und Menschen.bat nochmal starten.
 Ohne diesen Schritt läuft das Spiel mit der Standardfigur.
 
 Stimmen (ElevenLabs)

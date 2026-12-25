@@ -1,4 +1,4 @@
-#include "CallowayFighter.h"
+﻿#include "CallowayFighter.h"
 #include "AIController.h"
 #include "CallowayInstance.h"
 #include "Camera/CameraComponent.h"
@@ -94,9 +94,9 @@ bool ACallowayFighter::WearMetaHuman(const FString& InName)
 	if (!MetaHuman) return false;
 	MetaHuman->SetActorEnableCollision(false);
 	MetaHuman->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-	// Der Koerper uebernimmt die Pose des unsichtbaren Bewegungsskeletts, Gesicht und Kleidung haengen am Koerper.
+	// Koerper und Kleidung uebernehmen die Pose des unsichtbaren Bewegungsskeletts, das Gesicht holt sie sich vom Koerper.
 	TArray<USkeletalMeshComponent*> Parts; MetaHuman->GetComponents(Parts);
-	for (USkeletalMeshComponent* C : Parts) if (C->GetName().Contains(TEXT("Body"))) C->SetLeaderPoseComponent(GetMesh());
+	for (USkeletalMeshComponent* C : Parts) if (!C->GetName().Contains(TEXT("Face"))) C->SetLeaderPoseComponent(GetMesh());
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	GetMesh()->SetVisibility(false, false);
 	return true;
