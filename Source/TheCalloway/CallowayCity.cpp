@@ -43,6 +43,7 @@ FVector ACallowayCity::CellCenter(int32 X, int32 Y) { return FVector((X + .5f - 
 FVector ACallowayCity::LocationPoint(int32 L) { const calloway::FPoint P = calloway::Doorstep(L); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
 FVector ACallowayCity::PagePoint(int32 I) { const calloway::FPage P = calloway::Page(I); return CellCenter(P.CellX, P.CellY) + FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
 FVector ACallowayCity::ShopPoint(int32 I) { const calloway::FPoint P = calloway::ShopDoor(I); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
+FVector ACallowayCity::EstatePoint(int32 I) { const calloway::FPoint P = calloway::EstateDoor(I); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
 FVector ACallowayCity::HideoutPoint(int32 I) { const calloway::FPoint P = calloway::HideoutDoor(I); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
 FTransform ACallowayCity::Parking(const FVector& Near)
 {
@@ -174,6 +175,7 @@ void ACallowayCity::BeginPlay()
 		for (int32 I = 0; I < calloway::kLocations; ++I) { const calloway::FLocation& L = calloway::Locations()[static_cast<size_t>(I)]; if (L.CellX == X && L.CellY == Y) Loc = I; }
 		int32 Own = -1; // Laden auf einem eigenen Feld
 		for (size_t I = 0; I < calloway::Shops().size(); ++I) { const calloway::FShop& L = calloway::Shops()[I]; if (L.Location < 0 && L.CellX == X && L.CellY == Y) Own = static_cast<int32>(I); }
+		int32 Estate = -1; for (size_t I = 0; I < calloway::Estates().size(); ++I) if (calloway::Estates()[I].CellX == X && calloway::Estates()[I].CellY == Y) Estate = static_cast<int32>(I);
 		// Ladenfront: helles Schaufenster, Vordach und Leuchtschild. Wall ist die Hauswand dahinter.
 		const auto ShopFront = [&](int32 I, double Wall, float Wide)
 		{
@@ -218,11 +220,19 @@ void ACallowayCity::BeginPlay()
 			}
 			if (R.FRand() < Face.Shops) Box(Shop, At + FVector(0, Side * (D * .5f + 5), 180), FVector(W * .7f, 10, 250));
 			if (Own >= 0 && I == 0) ShopFront(Own, At.Y - D * .5f, 1300.f);
+			if (Estate >= 0 && I == 0)
+			{
+				// Club: Leuchtschrift, Lichtkante und roter Teppich. Wohnung: ruhiger Eingang mit Vordach und warmem Licht.
+				const calloway::FEstate& E = calloway::Estates()[static_cast<size_t>(Estate)]; const FVector E0 = EstatePoint(Estate); const double Face0 = At.Y - D * .5f;
+				Box(Trim, FVector(E0.X, Face0 - 6, 150), FVector(260, 14, 290)); Box(Glass, FVector(E0.X, Face0 - 14, 140), FVector(190, 8, 250)); Box(Trim, FVector(E0.X, Face0 - 90, 320), FVector(E.Club ? 900 : 380, 190, 20));
+				Lamp(FVector(E0.X, Face0 - 110, 290), E.Club ? FLinearColor(1.f, .18f, .3f) : FLinearColor(1.f, .62f, .3f), E.Club ? 520.f : 300.f, 1300.f);
+				if (E.Club) { Neon(UStr(E.Name).ToUpper(), FVector(E0.X, Face0 - 60, 430), FRotator(0, -90, 0), 150.f, NeonColors[(Estate + 1) % NeonColors.Num()]); Box(Stripe, FVector(E0.X, Face0 - 188, 332), FVector(900, 8, 8)); }
+			}
 			if (R.FRand() < Face.Signs)
 			{
 				static const TCHAR* Names[] = {TEXT("HOTEL"), TEXT("KINO"), TEXT("JAZZ"), TEXT("CAFÉ"), TEXT("PFANDHAUS"), TEXT("NACHTCLUB"), TEXT("BILLARD"), TEXT("APOTHEKE"), TEXT("BLUMEN"), TEXT("TANZ"), TEXT("BÄCKEREI"), TEXT("RADIO")};
 				const int32 Pick = R.RandRange(0, 11); const FColor Tone = NeonColors[R.RandRange(0, NeonColors.Num() - 1)];
-				if (Own < 0 || I != 0) Neon(Names[Pick], At + FVector(0, Side * (D * .5f + 30), 470), FRotator(0, 90.f * Side, 0), 150.f, Tone);
+				if ((Own < 0 && Estate < 0) || I != 0) Neon(Names[Pick], At + FVector(0, Side * (D * .5f + 30), 470), FRotator(0, 90.f * Side, 0), 150.f, Tone);
 			}
 		}
 	}

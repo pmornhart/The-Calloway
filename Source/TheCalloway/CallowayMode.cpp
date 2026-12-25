@@ -75,7 +75,7 @@ void ACallowayMode::BeginPlay()
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->Possess(Boss); PC->SetViewTarget(Film); }
 	Widget = SNew(SCallowayUi).Mode(this);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Widget.ToSharedRef(), 10);
-	Loop(RainPlayer, TEXT("Regen"), .5f); Loop(MusicPlayer, TEXT("Musik"), .35f);
+	Loop(RainPlayer, TEXT("Regen"), .9f); SyncRadio();
 	SetUi(ECallowayUi::Menu);
 }
 void ACallowayMode::EndPlay(const EEndPlayReason::Type Reason)
@@ -127,7 +127,7 @@ void ACallowayMode::Interact()
 	if (Ui == ECallowayUi::Talk) NextLine();
 	else if (Ringing()) { if (Game().Offered() && !Game().AcceptOffer()) return; BeginTalk(true); }
 	else if (CanTalk()) BeginTalk(false);
-	else if (SpotShop >= 0 || SpotHideout >= 0) OpenPlace(SpotShop, SpotHideout);
+	else if (SpotShop >= 0 || SpotHideout >= 0 || SpotEstate >= 0) OpenPlace(SpotShop, SpotHideout, SpotEstate);
 }
 
 // ---------------------------------------------------------------- Gespraeche
@@ -147,18 +147,45 @@ void ACallowayMode::BeginLine()
 	if (USoundBase* V = UCallowayInstance::Voice(L.Voice)) { VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, 1.f); LineLength = V->GetDuration() + .35f; }
 	Frame();
 }
+void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, const AActor* About)
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC || !Film) return;
+	FCollisionQueryParams Q; Q.AddIgnoredActor(About); if (Car) Q.AddIgnoredActor(Car); FHitResult Hit; FVector At = Eye;
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, Target, Eye, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) At = Hit.ImpactPoint + (Target - Eye).GetSafeNormal() * 25.f;
+	Film->SetActorLocationAndRotation(At, (Target - At).Rotation()); Film->GetCameraComponent()->SetFieldOfView(Fov); PC->SetViewTarget(Film);
+}
 void ACallowayMode::Frame()
 {
-	// Schuss und Gegenschuss wie im Film: Die Kamera zeigt immer, wer gerade spricht.
-	APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	if (bCall || bLoose || !Partner || !PC) return;
+	if (Lines.empty() && !bChoosing) return;
+	if (bCall) { FrameCall(); return; }
+	if (bLoose || !Partner) return;
+	// Schuss und Gegenschuss wie im Film: Die Kamera zeigt immer, wer gerade spricht, und faehrt dabei langsam heran.
 	const bool bLucian = bChoosing || Lines[static_cast<size_t>(LineIndex)].Who == "Lucian";
 	const FVector A = Boss->GetActorLocation(), B = Partner->GetActorLocation(); const FVector Way = (B - A).GetSafeNormal2D();
 	Boss->SetActorRotation(Way.Rotation()); Partner->SetActorRotation((-Way).Rotation());
-	const FVector On = (bLucian ? A : B) + FVector(0, 0, 66), Dir = bLucian ? Way : -Way, Side = FVector::CrossProduct(FVector::UpVector, Dir);
-	const FVector Eye = On + Dir * 165.f + Side * (bLucian ? -62.f : 62.f) + FVector(0, 0, 6);
-	Film->SetActorLocationAndRotation(Eye, (On + Side * (bLucian ? 14.f : -14.f) - Eye).Rotation()); Film->GetCameraComponent()->SetFieldOfView(42.f);
-	PC->SetViewTarget(Film);
+	const float T = FMath::Clamp(LineTime / FMath::Max(1.f, LineLength), 0.f, 1.f);
+	const FVector Across = FVector::CrossProduct(FVector::UpVector, Way), Mid = (A + B) * .5f + FVector(0, 0, 45);
+	if (LineIndex == 0 && Chosen < 0 && !bChoosing) { Shot(Mid + Across * (430.f - 50.f * T) + Way * (70.f - 60.f * T) + FVector(0, 0, 40.f - 25.f * T), Mid, 46.f, Boss); return; }   // Totale: beide und die Stadt
+	const FVector On = (bLucian ? A : B) + FVector(0, 0, 66), Dir = bLucian ? Way : -Way, Side = FVector::CrossProduct(FVector::UpVector, Dir) * (bLucian ? 1.f : -1.f);
+	const bool bClose = LineIndex % 3 != 1;   // jede dritte Einstellung ueber die Schulter
+	const FVector Eye = bClose ? On + Dir * (172.f - 16.f * T) - Side * 62.f + FVector(0, 0, 6) : On + Dir * (285.f - 14.f * T) - Side * 78.f + FVector(0, 0, 14);
+	Shot(Eye, On + Side * (bClose ? 14.f : -8.f), bClose ? 38.f : 34.f, bLucian ? Boss : Partner);
+}
+/** Telefonat: Die Kamera kreist langsam um Lucian. Weit, halbnah, nah, je nach Zeile. */
+void ACallowayMode::FrameCall()
+{
+	const float T = FMath::Clamp(LineTime / FMath::Max(1.f, LineLength), 0.f, 1.f); const int32 Take = bChoosing ? 2 : LineIndex % 4;
+	const FVector F = View()->GetActorForwardVector(), R = View()->GetActorRightVector(), C = View()->GetActorLocation();
+	if (bDriving) { const FVector On = C + FVector(0, 0, 60); Shot(On + F * (Take % 2 ? 620.f - 60.f * T : 200.f) + R * (Take % 2 ? 260.f : 480.f - 40.f * T) + FVector(0, 0, 70), On, 40.f, Car); return; }
+	const FVector Head = C + FVector(0, 0, 64);
+	// Das Handy ist rechts. Nahe Bilder kommen von vorn links, damit Gesicht und Handy zu sehen sind.
+	switch (Take)
+	{
+	case 0: Shot(Head + F * (430.f - 40.f * T) - R * (190.f - 40.f * T) + FVector(0, 0, 46.f - 20.f * T), Head - FVector(0, 0, 22), 48.f, Boss); break;
+	case 1: Shot(Head + F * (150.f - 12.f * T) - R * 92.f + FVector(0, 0, 4), Head + R * 9.f, 38.f, Boss); break;
+	case 2: Shot(Head + F * 205.f + R * (118.f - 24.f * T) + FVector(0, 0, 10), Head - R * 12.f - FVector(0, 0, 8), 40.f, Boss); break;
+	default: Shot(Head - F * (170.f - 20.f * T) - R * 74.f + FVector(0, 0, 20), Head + F * 220.f + R * 26.f, 52.f, Boss); break;
+	}
 }
 void ACallowayMode::NextLine()
 {
@@ -218,6 +245,7 @@ FString ACallowayMode::Hint() const
 	if (Ringing()) return TEXT("[E] Anruf annehmen");
 	if (SpotShop >= 0) return FString(TEXT("[E] ")) + UStr(calloway::Shops()[static_cast<size_t>(SpotShop)].Name);
 	if (SpotHideout >= 0) return FString(TEXT("[E] Versteck: ")) + UStr(calloway::Hideouts()[static_cast<size_t>(SpotHideout)].Name);
+	if (SpotEstate >= 0) return FString(TEXT("[E] ")) + UStr(calloway::Estates()[static_cast<size_t>(SpotEstate)].Name);
 	const calloway::EStep K = Game().Step().Kind; const float D = TargetMeters();
 	if (bWaypoint) return FString::Printf(TEXT("%d m bis %s, folge den blauen Pfeilen."), FMath::RoundToInt32(FVector::Dist2D(Boss->GetActorLocation(), Waypoint) / 100.f), *WaypointName);
 	switch (K)
@@ -255,14 +283,14 @@ void ACallowayMode::EnterOrLeaveCar()
 	{
 		// Dort aussteigen, wo wirklich Platz ist: links, rechts, hinten, vorn.
 		const FVector C = Car->GetActorLocation(), F = Car->GetActorForwardVector(), R = Car->GetActorRightVector(); bDriving = false; Car->Drive(0, 0, true); Car->Speed = 0.f;
-		Boss->Ride(nullptr); const FRotator Yaw(0, Car->GetActorRotation().Yaw, 0);
+		Blip(TEXT("Wagentuer")); Boss->Ride(nullptr); const FRotator Yaw(0, Car->GetActorRotation().Yaw, 0);
 		for (const FVector& Way : {R * -190.f, R * 190.f, F * -420.f, F * 420.f}) if (Boss->TeleportTo(FVector(C.X, C.Y, 112) + Way, Yaw)) break;
 		PlaceTeam(Boss->GetActorLocation(), Yaw.Yaw);
 	}
 	else
 	{
 		if (!CanEnterCar()) { if (FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) > 480.f) CallCar(); return; }
-		bDriving = true; Boss->Ride(Car);
+		bDriving = true; Boss->Ride(Car); Blip(TEXT("Wagentuer"));
 		for (ACallowayFighter* G : Guards) if (G && G != Partner) G->Ride(Car);
 		Blip(TEXT("Wagen"));
 	}
@@ -527,7 +555,8 @@ void ACallowayMode::UpdateFade(float DeltaSeconds)
 	{
 		const bool bSleep = FadeRide == FadeSleep; FadeRide = FadeRevive; Boss->Revive();
 		if (bDriving) EnterOrLeaveCar();
-		const FVector P = ACallowayCity::HideoutPoint(FMath::Max(0, static_cast<int32>(calloway::FindHideout(Game().Home)))) + FVector(0, -150, 110);
+		const int32 Flat = calloway::FindEstate(Game().Home);
+		const FVector P = (Flat >= 0 ? ACallowayCity::EstatePoint(Flat) : ACallowayCity::HideoutPoint(FMath::Max(0, static_cast<int32>(calloway::FindHideout(Game().Home))))) + FVector(0, -150, 110);
 		Boss->TeleportTo(P, FRotator(0, -90, 0)); PlaceTeam(P, -90.f); CallCar(); Save();
 		const calloway::FPoliceTalk& T = calloway::PoliceTalk();
 		if (!bSleep) Speak(T.Arrest, false); else if (!T.Home.empty()) Mutter(T.Home[static_cast<size_t>(Shouts++) % T.Home.size()]);
@@ -560,6 +589,39 @@ void ACallowayMode::SyncOutfit()
 	const std::string& Hat = G.Worn[1];
 	Boss->SetOutfit(Tone(0, FLinearColor(.012f, .015f, .03f)), Tone(1, FLinearColor(.012f, .012f, .016f)), Hat == "melone" ? 1 : Hat == "zylinder" ? 2 : Hat == "strohhut" ? 3 : 0, !G.Worn[2].empty(), Tone(2, FLinearColor(.01f, .01f, .01f)));
 }
+void ACallowayMode::Tune(const std::string& Station) { if (Game().SetRadio(Station)) { SyncRadio(); Save(); } }
+/** Startet den gewaehlten Sender. Im Gespraech wird er leiser, im Wagen lauter. */
+void ACallowayMode::SyncRadio()
+{
+	FString Name; for (const calloway::FStation& S : calloway::Stations()) if (S.Id == Game().Radio) Name = UStr(S.Sound);
+	if (Name != RadioKey) { RadioKey = Name; if (MusicPlayer) { MusicPlayer->Stop(); MusicPlayer = nullptr; } if (!Name.IsEmpty()) Loop(MusicPlayer, *Name, 1.f); }
+	if (MusicPlayer) MusicPlayer->SetVolumeMultiplier(Ui == ECallowayUi::Talk ? .1f : bDriving ? .55f : Name == TEXT("Musik") ? .35f : .22f);
+}
+/** Was die Stadt gerade von sich gibt: Verkehr ueberall, dazu Hafen, Bahnhof, Menschen, Fabrik und die Baesse vor den Clubs. */
+void ACallowayMode::UpdateAmbience(float DeltaSeconds)
+{
+	enum { Stadt, Hafen, Bahnhof, Menge, Club, Traufe, Industrie, Anzahl };
+	static const TCHAR* Names[Anzahl] = {TEXT("Amb_Stadt"), TEXT("Amb_Hafen"), TEXT("Amb_Bahnhof"), TEXT("Amb_Menge"), TEXT("Amb_Club"), TEXT("Amb_Traufe"), TEXT("Amb_Industrie")};
+	if (Beds.Num() != Anzahl) { Beds.SetNum(Anzahl); BedLevel.SetNum(Anzahl); }
+	const FVector B = View()->GetActorLocation(); const int32 Cell = FMath::Max(0, BossCell());
+	const std::string& D = calloway::Districts()[static_cast<size_t>(calloway::DistrictAt(Cell % ACallowayCity::CellsX, Cell / ACallowayCity::CellsX))].Id;
+	const bool bWater = D == "hafen" || D == "kanal" || D == "speicher", bQuiet = D == "villen";
+	float Want[Anzahl] = {bQuiet ? .25f : .6f, D == "hafen" ? .8f : bWater ? .4f : 0.f, D == "bahnhof" ? .5f : 0.f, D == "theater" || D == "galerie" || D == "casino" || D == "oper" || D == "altstadt" ? .3f : 0.f, 0.f, bQuiet ? .5f : .28f, D == "kessel" ? .7f : D == "speicher" ? .35f : 0.f};
+	for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) if (calloway::Estates()[static_cast<size_t>(I)].Club) Want[Club] = FMath::Max(Want[Club], 1.f - static_cast<float>(FVector::Dist2D(ACallowayCity::EstatePoint(I), B)) / 4500.f);
+	const bool bTalk = Ui == ECallowayUi::Talk; const float Duck = (bDriving ? .3f : 1.f) * (bTalk ? .45f : 1.f);   // im Wagen gedaempft, unter Gespraechen leiser
+	for (int32 I = 0; I < Anzahl; ++I)
+	{
+		BedLevel[I] = FMath::FInterpTo(BedLevel[I], Want[I] * Duck, DeltaSeconds, .9f);
+		if (BedLevel[I] < .01f) { if (Beds[I]) { Beds[I]->Stop(); Beds[I] = nullptr; } continue; }
+		if (!Beds[I]) Loop(Beds[I], Names[I], 1.f);
+		if (Beds[I]) Beds[I]->SetVolumeMultiplier(BedLevel[I]);
+	}
+	if (RainPlayer) RainPlayer->SetVolumeMultiplier(bDriving ? .5f : bTalk ? .6f : 1.f);
+	const float Now = GetWorld()->GetTimeSeconds(); const auto Around = [&B](float Far) { const float A = FMath::FRandRange(0.f, 6.283f); return B + FVector(FMath::Cos(A) * Far, FMath::Sin(A) * Far, 150.f); };
+	if (Now > NextPassing) { NextPassing = Now + FMath::FRandRange(9.f, 24.f); if (!bQuiet) UCallowayInstance::SoundAt(City, FMath::RandBool() ? TEXT("Vorbei1") : TEXT("Vorbei2"), Around(1900.f), .5f * Duck, 7000.f, FMath::FRandRange(.9f, 1.08f)); }
+	if (Now > NextFar) { NextFar = Now + FMath::FRandRange(25.f, 70.f); UCallowayInstance::SoundAt(City, bWater ? (FMath::RandBool() ? TEXT("Schiffshorn") : TEXT("Moewen")) : TEXT("Hupe"), Around(6000.f), .7f * Duck, 14000.f, FMath::FRandRange(.9f, 1.05f)); }
+	if (Now > NextThunder) { NextThunder = Now + FMath::FRandRange(80.f, 200.f); UCallowayInstance::SoundAt(City, FMath::RandBool() ? TEXT("Donner1") : TEXT("Donner2"), Around(9000.f), .8f * Duck, 30000.f, FMath::FRandRange(.85f, 1.f)); }
+}
 void ACallowayMode::SetWaypoint(const FVector& At, const FString& Name) { Waypoint = At; WaypointName = Name; bWaypoint = true; NextNavi = 0.f; }
 int32 ACallowayMode::NearestLocation() const
 {
@@ -569,11 +631,12 @@ int32 ACallowayMode::NearestLocation() const
 }
 void ACallowayMode::UpdateSpots()
 {
-	const FVector B = Boss->GetActorLocation(); SpotShop = SpotHideout = -1;
+	const FVector B = Boss->GetActorLocation(); SpotShop = SpotHideout = SpotEstate = -1;
 	int32 Close = -1; double Far = 6000.0;
 	for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I) { const double D = FVector::Dist2D(ACallowayCity::ShopPoint(I), B); if (D < Far) { Far = D; Close = I; } }
 	if (!bDriving && Close >= 0 && Far < 330.0) SpotShop = Close;
 	if (!bDriving && SpotShop < 0) for (int32 I = 0; I < static_cast<int32>(calloway::Hideouts().size()); ++I) if (FVector::Dist2D(ACallowayCity::HideoutPoint(I), B) < 330.0) SpotHideout = I;
+	if (!bDriving && SpotShop < 0 && SpotHideout < 0) for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) if (FVector::Dist2D(ACallowayCity::EstatePoint(I), B) < 330.0) SpotEstate = I;
 	if (Close == KeeperShop) return;
 	// Der Haendler steht vor seiner Tuer, sobald man in die Naehe kommt.
 	if (Keeper) { Keeper->Destroy(); Keeper = nullptr; }
@@ -582,10 +645,10 @@ void ACallowayMode::UpdateSpots()
 	Keeper = SpawnFighter(ACallowayCity::ShopPoint(Close) + FVector(170, 30, 0));
 	Keeper->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor::MakeFromHSV8(static_cast<uint8>(Close * 61 % 256), 90, 70), false, Look.bWoman || Name.Contains(TEXT("in ")), Name); Keeper->SetActorRotation(FRotator(0, -120, 0));
 }
-void ACallowayMode::OpenPlace(int32 Shop, int32 Hideout)
+void ACallowayMode::OpenPlace(int32 Shop, int32 Hideout, int32 Estate)
 {
 	if (InCombat() || (Shop >= 0 && !Game().ShopOpen(Shop))) { Say(Game().Wanted() >= 2 ? TEXT("Die Tür bleibt zu, solange die Polizei dich jagt.") : TEXT("Nicht jetzt.")); return; }
-	PlaceShop = Shop; PlaceHideout = Shop >= 0 ? -1 : Hideout; bThanked = false; Blip(TEXT("Tippen"));
+	PlaceShop = Shop; PlaceHideout = Shop >= 0 ? -1 : Hideout; PlaceEstate = Shop >= 0 || Hideout >= 0 ? -1 : Estate; bThanked = false; Blip(Shop >= 0 ? TEXT("Ladentuer") : TEXT("Tippen"));
 	if (Shop >= 0 && Game().VisitShop(Shop)) { bThenPlace = true; Speak(calloway::Shops()[static_cast<size_t>(Shop)].Hello, false); return; }
 	SetUi(ECallowayUi::Place); if (Widget.IsValid()) Widget->Refresh();
 }
@@ -600,7 +663,7 @@ void ACallowayMode::BuyHere(int32 Good)
 }
 void ACallowayMode::SleepHere()
 {
-	if (OpenHideout() < 0 || bFadeOut || !Game().EnterHideout(PlaceHideout)) return;
+	if (bFadeOut || !(OpenEstate() >= 0 ? Game().EnterEstate(PlaceEstate) : OpenHideout() >= 0 && Game().EnterHideout(PlaceHideout))) return;
 	SetUi(ECallowayUi::Play); FadeRide = FadeSleep; bFadeOut = true;
 }
 void ACallowayMode::BribePolice()
@@ -638,10 +701,10 @@ void ACallowayMode::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (Ui == ECallowayUi::Menu || !Boss) return;
 	const float Now = GetWorld()->GetTimeSeconds(); calloway::FGame& G = Game();
-	UpdateFade(DeltaSeconds);
+	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds);
 	if (Ui == ECallowayUi::Talk)
 	{
-		LineTime += DeltaSeconds;
+		LineTime += DeltaSeconds; Frame();
 		if (!bChoosing && LineTime > LineLength) NextLine();
 	}
 	else

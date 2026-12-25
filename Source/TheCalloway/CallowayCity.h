@@ -30,6 +30,7 @@ public:
 	static FVector PagePoint(int32 Page);
 	static FVector ShopPoint(int32 Shop);
 	static FVector HideoutPoint(int32 Hideout);
+	static FVector EstatePoint(int32 Estate);
 	/** Parkposition am rechten Rand der naechsten Strasse, dazu die Fahrtrichtung. */
 	static FTransform Parking(const FVector& Near);
 	/** Leuchtende Pfeile auf der Strasse bis zum Ziel. Leere Liste blendet sie aus. */

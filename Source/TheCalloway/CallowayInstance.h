@@ -7,6 +7,7 @@
 
 class UMaterialInterface;
 class USoundBase;
+class UTexture2D;
 class UStaticMesh;
 
 inline FString UStr(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
@@ -27,6 +28,10 @@ public:
 	static UStaticMesh* Shape(const TCHAR* Name);
 	/** Darf nullptr liefern: Ohne Sounds oder Stimmen laeuft das Spiel stumm weiter. */
 	static USoundBase* Sound(const FString& Name);
+	/** Klang an einem Ort in der Stadt: kommt aus seiner Richtung und wird bis Reach (cm) leiser. */
+	static void SoundAt(AActor* Owner, const FString& Name, const FVector& At, float Volume = 1.f, float Reach = 4000.f, float Pitch = 1.f);
+	/** Bild fuer den Hafenblick, nullptr wenn es keins gibt. */
+	static UTexture2D* Photo(const FString& Name);
 	static USoundBase* Voice(const std::string& Id);
 private:
 	static FString SavePath();

@@ -1,0 +1,208 @@
+# Das Telefon: Chats, Hafenblick (Bilder und Beiträge), Radio, Wohnungen und Clubs. Nach jeder Änderung: python3 Tools/story_bauen.py
+# Nichts davon wird gesprochen und nichts davon macht stärker. Es bringt Geld, Respekt und gute Laune.
+
+# chat Kennung | Wer | sobald diese Mission geschafft ist (- = sofort)
+# sie Text    ? Antwort | Wirkung (money respect loyal falk)    > Reaktion
+chat mara_kuchen | Mara Voss | heimkehr
+sie Dein Zimmer ist gelüftet. Zwölf Jahre alte Luft, die hatte schon eine eigene Meinung.
+? Hat sie nach mir gefragt? | loyal=2
+> Ständig. Ich habe gesagt, du bist verreist.
+? Danke, Mara. Für alles. | loyal=3 respect=1
+> Werd nicht weich. Das steht dir nicht.
+? Ist noch Kuchen da? | loyal=1
+> Ein Stück. Es war einmal ein ganzer.
+chat isaak_wagen | Isaak Brandt | schatten
+sie Wagen gewaschen. Vollgetankt. Eine Delle.
+? Eine Delle, Isaak? | loyal=1
+> Der andere hat keinen Wagen mehr.
+? Du bist ein Dichter. | loyal=2
+> Nein.
+chat falk_akte | Helene Falk | falk
+sie Das ist meine private Nummer. Wenn Sie mir Smileys schicken, verhafte ich Sie.
+? Ich würde es nie wagen, Frau Kommissarin. | falk=2
+> Gut. Und Finger weg vom Hafenamt. Heute jedenfalls.
+? Ein ganz kleiner? | falk=1
+> Ich habe Handschellen in zwei Größen.
+? Wann trinken wir Kaffee? | falk=3
+> Wenn einer von uns beiden pensioniert ist.
+chat falter_frack | Meister Falter | anzug
+sie Herr Calloway, ein Kunde wollte heute Ihren Schnitt. Ich habe ihn des Ladens verwiesen.
+? Sie sind ein Künstler, Falter. | respect=2
+> Und er war ein Mann mit braunen Schuhen zum blauen Smoking.
+? Geben Sie ihm einen. In Beige. | respect=1
+> Das wäre grausam. Ich fange sofort an.
+chat noor_ruhe | Noor Adler | scharfschuetzin
+sie Sitze auf dem Dach gegenüber. Du isst zu schnell.
+? Das ist beruhigend und beunruhigend zugleich. | loyal=2
+> Das steht auch auf meiner Visitenkarte.
+? Komm runter und iss mit. | loyal=3
+> Bin in vier Minuten da. Drei, wenn es Suppe ist.
+chat vivienne_einladung | Vivienne Morel | saal
+sie Man erzählt sich, du seist wieder in Mode. Ich hatte gehofft, es geht vorbei.
+? Mode vergeht. Ich bin eher ein Klassiker. | respect=2
+> Klassiker verstauben, mein Lieber.
+? Vivienne. Ich habe dich auch vermisst. | respect=1 loyal=1
+> Lügner. Aber ein gut angezogener.
+chat emil_boxen | Emil Kranich | boxen
+sie Hab die Halle voll. Alle wollen wissen, ob du noch zuschlagen kannst.
+? Sag ihnen, ich lasse zuschlagen. | respect=1
+> Das war nicht die Antwort, auf die sie gewettet haben.
+? Ich komme vorbei. Zum Zuschauen. | loyal=2
+> Das hast du beim letzten Mal auch gesagt. Da war der Ring danach kaputt.
+chat paula_taxi | Taxifahrerin Paula | lieferung
+sie Hatte gerade zwei Kerle im Wagen, die über dich gelästert haben. Soll ich die Umwege aufschreiben?
+? Wie viele Umwege waren es? | money=120
+> Elf. Trinkgeld haben sie trotzdem gegeben. Hier ist dein Anteil.
+? Was haben sie gesagt? | respect=1
+> Dass dein Hut zu groß ist. Ich habe sie am Schrottplatz rausgelassen.
+chat jakob_zeitung | Journalist Jakob Reuter | koffer
+sie Für die Samstagsausgabe: Stimmt es, dass Sie die halbe Stadt gekauft haben?
+? Kein Kommentar. | respect=1
+> Dann schreibe ich: zwei Drittel.
+? Schreiben Sie, ich sei Gastwirt. | falk=1
+> Das glaubt mir nicht einmal der Setzer.
+? Nur die schönere Hälfte. | respect=3
+> Danke. Das ist die Überschrift.
+chat kaethe_boot | Käthe Onken | reederin
+sie Ein Container ist über Bord gegangen. Darin waren vierhundert Gartenzwerge. Falls dich jemand fragt.
+? Wer sollte mich so etwas fragen? | loyal=1
+> Der Zoll. Er hat Fotos.
+? Treiben sie wenigstens? | loyal=2
+> In Formation. Es ist unheimlich.
+chat clara_druck | Clara Blei | drucker
+sie Probedruck ist fertig. Auf dem neuen Schein siehst du aus wie der Bürgermeister.
+? Dann ist er wertlos. | respect=1
+> Genau das hat der Bürgermeister auch gesagt.
+? Heb mir einen auf. | loyal=2
+> Schon passiert. Er hängt über der Kasse.
+chat wendt_dank | Bürgermeister Wendt | buergermeister
+sie Diese Nachricht hat es nie gegeben. Danke für neulich.
+? Welche Nachricht? | respect=2
+> Hervorragend. Sie sollten in die Politik.
+? Gern. Die Rechnung kommt mit der Post. | money=600
+> Ich habe befürchtet, dass Sie das sagen.
+chat hedwig_fisch | Marktfrau Hedwig | suppe
+sie Junge, du bist zu dünn. Ich hab dir einen Aal zurückgelegt.
+? Hedwig, du bist die Beste. | loyal=1 respect=1
+> Weiß ich. Bring die Tüte zurück.
+? Lebt er noch? | respect=1
+> Er hat jedenfalls schlechte Laune.
+chat elias_schweigen | Elias Thorn | bruder
+sie Du hast das Haus behalten. Warum?
+? Weil einer von uns Erinnerungen braucht. | loyal=2
+> Ich habe meine auch. Sie sind nur nicht so höflich.
+? Das Dach ist noch gut. | respect=2
+> Du hast dich kein bisschen verändert. Leider.
+chat mara_ende | Mara Voss | espresso
+sie Es ist vorbei. Und jetzt? Willst du Rosen züchten?
+? Rosen haben Dornen. Das liegt mir. | loyal=3
+> Ich kaufe die Gießkanne.
+? Erst einmal Espresso. | loyal=3
+> Steht schon da.
+
+# beitrag Kennung | Wer | sobald geschafft (- = sofort) | Herzen | Bild (Ortsname oder Motiv) | Text
+# kommentar Name: Text    antwort: das kannst du darunter schreiben
+beitrag hafen_nacht | Malerin Undine | - | 214 | Hafen bei Nacht | Port Halden ist am schönsten, wenn man die Hälfte nicht sieht.
+kommentar Fischhändlerin Grete: Man riecht sie aber.
+antwort Sie haben vergessen, den Nebel zu signieren.
+beitrag torte | Konditorin Amsel | - | 389 | Sahnetorte mit elf Stücken | Es waren zwölf. Der Täter hinterließ Krümel und ein großzügiges Trinkgeld.
+kommentar Mara Voss: Ich kenne den Täter.
+antwort Ich werde keine Aussage ohne meinen Anwalt machen.
+beitrag espresso_mara | Mara Voss | heimkehr | 97 | Zwei Tassen am Tresen | Zwei Tassen. Zum ersten Mal seit zwölf Jahren.
+kommentar Anselm: Wurde auch Zeit.
+antwort Die zweite war besser.
+beitrag delle | Isaak Brandt | schatten | 41 | Ein Kotflügel | Repariert.
+kommentar Mechanikerin Jo: Das ist Klebeband, Isaak.
+antwort Mit Liebe repariert.
+beitrag brock_streife | Wachtmeister Brock | kraehennest | 63 | Selbstbild im Streifenwagen | Ruhige Nacht heute. Endlich mal kein Mann mit Hut.
+kommentar Helene Falk: Drehen Sie sich um.
+antwort Sie sahen sehr konzentriert aus, Wachtmeister.
+beitrag falter_anzug | Meister Falter | anzug | 508 | Schaufenster der Schneiderei | Ein guter Anzug fragt nicht, wohin es geht. Er kommt einfach mit.
+kommentar Portier Augustin: Und wird überall hereingelassen.
+antwort Meiner musste schon durch zwei Fenster.
+beitrag dalia_buehne | Sängerin Dalia | lieferung | 1240 | Bühne mit rotem Vorhang | Ausverkauft. Der Herr in Loge fünf hat dreimal geklatscht. Dreimal!
+kommentar Tontechniker Bert: Zweimal war das meine Bodenklappe.
+antwort Beim dritten Mal war es Ehrfurcht.
+beitrag theo_rekord | Spielhallenkönig Theo | zollamt | 156 | Anzeige am Flipper | Neuer Rekord. Meiner. Wieder. Wer sich traut, findet mich.
+kommentar Taxifahrerin Paula: Du hast den Automaten angehoben.
+antwort Ein König braucht würdige Gegner. Und einen geraden Tisch.
+beitrag noor_dach | Noor Adler | scharfschuetzin | 77 | Aussicht über die Dächer | Schöne Aussicht. Verrate nicht, von wo.
+kommentar Fensterputzer Milo: Hallo! Ich winke!
+antwort Ich hatte mich schon gefragt, wer da meine Suppe bewertet.
+beitrag vivienne_ball | Vivienne Morel | ball | 2310 | Ballsaal in Gold | Ein Abend voller Freunde. Einer davon meinte es sogar ernst.
+kommentar Hoteldirektor Sand: Die Kronleuchter gehen auf Ihre Rechnung.
+antwort Ich zähle seitdem meine Manschettenknöpfe.
+beitrag kaethe_zwerge | Käthe Onken | reederin | 1875 | Gartenzwerge auf See | Falls jemand einen findet: Sie heißen alle Kurt.
+kommentar Matrose Jens: Kurt 212 sitzt jetzt am Leuchtturm.
+antwort Kurt 17 arbeitet inzwischen für mich.
+beitrag gloria_probefahrt | Autohändlerin Gloria | auktion | 402 | Ein Wagen vor dem Autohaus | Probefahrt heißt so, weil man ihn danach probeweise zurückbringt.
+kommentar Schrotthändlerin Rost: Oder zu mir.
+antwort Ich bringe ihn zurück. Eines Tages.
+beitrag wendt_brunnen | Bürgermeister Wendt | buergermeister | 88 | Brunnen mit Schleife | Heute den neuen Brunnen eröffnet. Ganz ohne fremde Hilfe finanziert.
+kommentar Journalist Jakob Reuter: Haha.
+antwort Ein großartiger Brunnen. Er kommt mir sehr bekannt vor.
+beitrag emil_gloves | Emil Kranich | boxen | 333 | Alte Boxhandschuhe | Mit denen hat er damals gewonnen. Er weiß es nur nicht mehr.
+kommentar Doktor Stahl: Das hat medizinische Gründe.
+antwort Ich erinnere mich genau. An den Gong.
+beitrag pfennig_steuer | Herr Pfennig | koffer | 12 | Ein Taschenrechner | Belege sind Liebesbriefe an das Finanzamt.
+kommentar Bankangestellte Ruth: Rahme ich mir ein.
+antwort Ich schreibe lieber anonym.
+beitrag celeste_stern | Astronomin Celeste | einladung | 645 | Sternenhimmel | Ich habe einen Stern entdeckt und nach meinem Kater benannt.
+kommentar Pfarrer Lorenz: Heißt der nicht Beelzebub?
+antwort Endlich jemand mit weniger Freizeit als ich.
+beitrag strom_weg | Ingenieurin Volta | stromausfall | 1502 | Ein schwarzes Bild | So sah die Stadt gestern aus. Kein Filter.
+kommentar Kaminkehrer: Mein schönstes Bild.
+antwort Ich fand, sie hatte noch nie so gute Haut.
+beitrag bruecke_knut | Brückenwärter Knut | bruecken | 271 | Hochgeklappte Brücke | Nein, ich klappe sie nicht runter, nur weil jemand hupt.
+kommentar Taxifahrerin Paula: ICH WAR IN EILE
+antwort Geduld ist eine Brücke. Eine sehr langsame.
+beitrag grab_blumen | Friedhofsgärtner Moritz | grab | 190 | Frische Blumen im Regen | Jemand bringt jede Woche Blumen. Er nimmt dabei immer den Hut ab.
+kommentar Mara Voss: Lass ihn.
+antwort Die Rosen brauchen mehr Wasser. Der Gärtner macht es gut.
+beitrag ende_mara | Mara Voss | espresso | 4021 | Zwei Tassen im Morgenlicht | Offen. Wie immer.
+kommentar Isaak Brandt: Bin da.
+kommentar Noor Adler: Bin auf dem Dach.
+antwort Bin zu Hause.
+
+# mein Kennung | sobald geschafft oder in deinem Besitz (- = sofort) | Herzen | Bild | Text: das postest du selbst, je einmal
+mein hut | - | 320 | Ein Hut auf dem Tresen | Man hat mir gesagt, hier zeigt man, was man isst. Ich zeige, was ich trage.
+kommentar Hutmacher Krempe: Endlich ein Beitrag mit Niveau.
+mein erster_laden | suppe | 640 | Schild im Regen | Neue Öffnungszeiten: immer, wenn ich da bin.
+kommentar Mara Voss: Also nie pünktlich.
+mein moewe_foto | moewe | 1100 | Ein Roadster am Wasser | Sie heißt Möwe. Sie ist laut, weiß und nimmt sich, was sie will.
+kommentar Autohändlerin Gloria: Ich weine ein bisschen.
+mein baronesse_foto | baronesse | 2600 | Eine Staatskarosse vor der Oper | Der Fahrer sagt, sie passt in keine Lücke. Ich sagte: Dann macht Platz.
+kommentar Wachtmeister Brock: Sie stehen im Halteverbot.
+mein smoking_foto | smoking | 900 | Spiegelbild im Smoking | Für den Fall, dass jemand stirbt oder heiratet.
+kommentar Meister Falter: Er sitzt. Mein Gott, er sitzt.
+mein gamaschen_foto | gamaschen | 480 | Schuhe auf Kopfsteinpflaster | Gute Schuhe hört man, bevor man den Mann sieht.
+kommentar Schuhmacherin Leisten: Und man sieht sie noch, wenn er weg ist.
+mein penthouse_foto | penthouse | 3100 | Die Stadt von oben | Von hier oben sieht man, wem alles gehört.
+kommentar Vivienne Morel: Angeber.
+mein nacht_foto | letzte_nacht | 2200 | Leere Straße bei Regen | Manche Nächte sind länger als zwölf Jahre.
+kommentar Isaak Brandt: Ja.
+
+# sender Kennung | Name | Moderation | Klang (Datei in Rohdaten/Sounds) | Text
+sender halden | Halden bei Nacht | Dalia | Musik | Jazz, Regen und Leute, die nicht schlafen können.
+sender samt | Samt und Sünde | Vivienne | Radio_Samt | Langsamer Soul für schnelle Entscheidungen.
+sender asphalt | Asphalt 98 | Theo | Radio_Asphalt | Beats für alle, die zu spät dran sind.
+sender neon | Neonwelle | Volta | Radio_Neon | Synthesizer, bis die Straßenlaternen mitsingen.
+sender tango | Tango am Kai | Käthe | Radio_Tango | Musik, zu der schon Schiffe gesunken sind.
+
+# wohnung Kennung | Name | Feld x,y | Kaufpreis | Miete je Abend | Text
+wohnung kellerzimmer | Kellerzimmer am Bahnhof | 12,17 | 1200 | 15 | Ein Bett, ein Rohr, eine Geschichte. Das Rohr tropft im Takt.
+wohnung altbau | Altbau mit Balkon | 11,13 | 6000 | 60 | Hohe Decken, knarrende Dielen. Niemand schleicht sich an.
+wohnung hafenloft | Loft am Kai | 27,11 | 14000 | 120 | Backstein, Kran vor dem Fenster und ein Aufzug mit eigenem Willen.
+wohnung kuenstlerhaus | Künstlerhaus | 11,3 | 18000 | 150 | Der Vormieter malte nur Türen. Eine davon ist echt.
+wohnung kanalhaus | Haus am Kanal | 27,18 | 26000 | 200 | Mit eigenem Steg. Fragen Sie nicht, wofür der benutzt wurde.
+wohnung stadtpalais | Stadtpalais an der Oper | 19,3 | 60000 | 420 | Zwölf Zimmer. In einem davon wird es nie warm.
+wohnung turmsuite | Suite im 40. Stock | 20,13 | 95000 | 640 | Wolken auf Augenhöhe. Bei Regen wohnt man darin.
+wohnung villa | Villa Calloway | 4,3 | 160000 | 980 | Hier hat alles angefangen. Der Garten hat auf Sie gewartet.
+
+# club Kennung | Name | Feld x,y | Kaufpreis ganz | Pacht je Abend | Gewinn je Abend | Text
+club kellerlicht | Kellerlicht | 13,18 | 20000 | 500 | 900 | Dreißig Stühle, vierzig Gäste, eine Band, die nie nach Hause geht.
+club schwarze_moewe | Die schwarze Möwe | 28,13 | 45000 | 1000 | 1900 | Matrosen, Rum und ein Klavier mit Einschusslöchern.
+club rote_tuer | Rote Tür | 5,11 | 80000 | 1700 | 3200 | Kein Schild. Wer fragt, wo es ist, darf nicht rein.
+club kessel_acht | Kessel 8 | 4,19 | 120000 | 2400 | 4600 | Früher wurde hier Stahl gegossen. Heute sind es Drinks.
+club goldfisch | Goldfisch | 20,18 | 200000 | 3900 | 7400 | Tanzfläche aus Glas. Darunter schwimmt die Einlage des Vorbesitzers.
+club calloways | Calloway’s | 19,10 | 350000 | 6500 | 12500 | Dein Name über der Tür. Kleiner ging es leider nicht.

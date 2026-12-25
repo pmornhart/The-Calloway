@@ -164,7 +164,7 @@ bool ACallowayFighter::Shoot(const FVector& Aim, ACallowayFighter* Victim)
 	const FVector From = GetActorLocation() + GetActorForwardVector() * 70.f + FVector(0, 0, 45), Way = Aim - From;
 	Tracer->SetWorldLocationAndRotation(From + Way * .5f, Way.Rotation()); Tracer->SetWorldScale3D(FVector(Way.Size() / 100.f, .012f, .012f));
 	Tracer->SetVisibility(true); Flash->SetVisibility(GunForm != 5);
-	if (USoundBase* S = UCallowayInstance::Sound(GunForm == 5 ? TEXT("Plopp") : GunForm == 2 || GunForm == 3 ? TEXT("Flinte") : TEXT("Schuss"))) UGameplayStatics::PlaySoundAtLocation(this, S, From, Kind == ECallowayRole::Boss ? .8f : .45f, FMath::FRandRange(.93f, 1.07f));
+	UCallowayInstance::SoundAt(this, GunForm == 5 ? TEXT("Plopp") : GunForm == 2 || GunForm == 3 ? TEXT("Flinte") : TEXT("Schuss"), From, Kind == ECallowayRole::Boss ? .9f : .7f, GunForm == 5 ? 3000.f : 16000.f, FMath::FRandRange(.94f, 1.06f));
 	if (Victim) Victim->Hurt(Stats.Damage);
 	return true;
 }
@@ -203,6 +203,14 @@ void ACallowayFighter::Tick(float DeltaSeconds)
 	if (bDown) { if (Kind == ECallowayRole::Guard && Now > ReviveAt) Revive(); return; }
 	if (Kind != ECallowayRole::Enemy && Now - LastHurt > 4.f) Health = FMath::Min(Stats.Health, Health + Stats.Health * .18f * DeltaSeconds);
 	if (bRiding) return;
+	// Schritte auf nassem Pflaster: nach gelaufener Strecke, nie zweimal derselbe Klang hintereinander
+	const float Pace = static_cast<float>(GetVelocity().Size2D()); Stride += Pace * DeltaSeconds;
+	if (Pace > 60.f && Stride > (Pace > 500.f ? 135.f : 78.f))
+	{
+		Stride = 0.f; LastStep = 1 + (LastStep + FMath::RandRange(0, 4)) % 6;
+		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+		if (Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) < 1800.0) UCallowayInstance::SoundAt(this, FString::Printf(TEXT("Schritt%d"), LastStep), GetActorLocation() - FVector(0, 0, 85), Kind == ECallowayRole::Boss ? .55f : .4f, 1800.f, FMath::FRandRange(.92f, 1.06f));
+	}
 	if (Kind == ECallowayRole::Guard || Kind == ECallowayRole::Enemy || bWalks) Think(DeltaSeconds);
 }
 

@@ -78,6 +78,9 @@ public:
 	/** Offenes Menue: der Laden oder das Versteck, sonst -1. */
 	int32 OpenShop() const { return Ui == ECallowayUi::Place ? PlaceShop : -1; }
 	int32 OpenHideout() const { return Ui == ECallowayUi::Place ? PlaceHideout : -1; }
+	int32 OpenEstate() const { return Ui == ECallowayUi::Place ? PlaceEstate : -1; }
+	/** Sender wechseln, leer = Radio aus. */
+	void Tune(const std::string& Station);
 	void BuyHere(int32 Good);
 	void SleepHere();
 	void BribePolice();
@@ -116,6 +119,11 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> RingPlayer;
 	UPROPERTY() TObjectPtr<UAudioComponent> RainPlayer;
 	UPROPERTY() TObjectPtr<UAudioComponent> MusicPlayer;
+	/** Klangkulisse: Schleifen je Gegend, die ineinander uebergehen. */
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Beds;
+	TArray<float> BedLevel;
+	float NextPassing = 5.f, NextThunder = 40.f, NextFar = 15.f;
+	void UpdateAmbience(float DeltaSeconds);
 	TSharedPtr<SCallowayUi> Widget;
 
 	std::vector<calloway::FLine> Lines;
@@ -130,8 +138,8 @@ private:
 	UPROPERTY() TObjectPtr<ACallowayFighter> Keeper;
 	/** FadeRide unter 0: -1 aufstehen, -2 nach der Festnahme, -3 geschlafen. */
 	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3;
-	int32 SpotShop = -1, SpotHideout = -1, PlaceShop = -1, PlaceHideout = -1, KeeperShop = -1, Shouts = 0;
-	FString CarKey, OutfitKey, WaypointName;
+	int32 SpotShop = -1, SpotHideout = -1, PlaceShop = -1, PlaceHideout = -1, KeeperShop = -1, Shouts = 0, SpotEstate = -1, PlaceEstate = -1;
+	FString CarKey, OutfitKey, WaypointName, RadioKey;
 	FVector Waypoint = FVector::ZeroVector;
 	float NextShout = 0.f, NextRam = 0.f, NextSpot = 0.f;
 	bool bWaypoint = false, bLoose = false, bThenPlace = false, bThanked = false, bReloads = false, bPoliceNear = false;
@@ -139,7 +147,8 @@ private:
 	void Speak(const std::vector<calloway::FLine>& In, bool bOnPhone);
 	/** Einzelner Satz im Vorbeigehen: Stimme und Einblendung, ohne das Spiel anzuhalten. */
 	void Mutter(const calloway::FLine& Line);
-	void OpenPlace(int32 Shop, int32 Hideout);
+	void OpenPlace(int32 Shop, int32 Hideout, int32 Estate = -1);
+	void SyncRadio();
 	void SyncCar();
 	void SyncOutfit();
 	void UpdateSpots();
@@ -167,6 +176,10 @@ private:
 	void BeginTalk(bool bOnPhone);
 	void BeginLine();
 	void EndTalk();
+	/** Kamera der Szenen. Laeuft jedes Bild, damit sie sich ruhig mitbewegt. */
 	void Frame();
+	void FrameCall();
+	/** Setzt die Filmkamera und zieht sie heran, wenn eine Wand dazwischen steht. */
+	void Shot(const FVector& Eye, const FVector& Target, float Fov, const AActor* About);
 	void Loop(TObjectPtr<UAudioComponent>& Slot, const TCHAR* Name, float Volume);
 };

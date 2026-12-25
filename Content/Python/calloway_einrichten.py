@@ -175,12 +175,12 @@ def materialien():
 
 
 def importiere(ordner, ziel, schleifen=(), nur_neue=False):
-    """Importiert .wav und .ogg. Gibt es beide, gewinnt .wav. nur_neue ueberspringt, was schon im Projekt liegt."""
+    """Importiert .wav, .ogg, .jpg und .png. Gibt es .wav und .ogg, gewinnt .wav. nur_neue ueberspringt, was schon im Projekt liegt."""
     quelle = os.path.join(ROOT, "Rohdaten", ordner)
     wahl = {}
     for f in sorted(os.listdir(quelle)) if os.path.isdir(quelle) else []:
         name, endung = os.path.splitext(f)
-        if endung.lower() == ".wav" or (endung.lower() == ".ogg" and name not in wahl):
+        if endung.lower() in (".wav", ".jpg", ".png") or (endung.lower() == ".ogg" and name not in wahl):
             wahl[name] = f
     dateien = [f for name, f in sorted(wahl.items()) if not (nur_neue and EAL.does_asset_exist(f"{ziel}/{name}"))]
     aufgaben = []
@@ -203,6 +203,7 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False):
 
 
 materialien()
-importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Sirene"))
+importiere("Bilder", "/Game/Bilder")
+importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))
 importiere("Stimmen", "/Game/Stimmen", nur_neue=True)
 unreal.log("Calloway: EINRICHTEN FERTIG")

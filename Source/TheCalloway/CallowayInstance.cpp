@@ -1,4 +1,6 @@
 #include "CallowayInstance.h"
+#include "Components/AudioComponent.h"
+#include "Engine/Texture2D.h"
 #include "Engine/StaticMesh.h"
 #include "HAL/FileManager.h"
 #include "Materials/MaterialInterface.h"
@@ -41,4 +43,12 @@ UMaterialInterface* UCallowayInstance::Material(const TCHAR* Name)
 }
 UStaticMesh* UCallowayInstance::Shape(const TCHAR* Name) { return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name)); }
 USoundBase* UCallowayInstance::Sound(const FString& Name) { return CallowayLoad<USoundBase>(TEXT("/Game/Sounds/"), Name); }
+void UCallowayInstance::SoundAt(AActor* Owner, const FString& Name, const FVector& At, float Volume, float Reach, float Pitch)
+{
+	USoundBase* S = Owner ? Sound(Name) : nullptr; if (!S) return;
+	UAudioComponent* C = NewObject<UAudioComponent>(Owner); C->bAutoActivate = false; C->bAutoDestroy = true; C->SetSound(S);
+	C->bOverrideAttenuation = true; C->AttenuationOverrides.bAttenuate = true; C->AttenuationOverrides.bSpatialize = true; C->AttenuationOverrides.FalloffDistance = Reach;
+	C->RegisterComponent(); C->SetWorldLocation(At); C->SetVolumeMultiplier(Volume); C->SetPitchMultiplier(Pitch); C->Play();
+}
+UTexture2D* UCallowayInstance::Photo(const FString& Name) { return CallowayLoad<UTexture2D>(TEXT("/Game/Bilder/"), Name); }
 USoundBase* UCallowayInstance::Voice(const std::string& Id) { return Id.empty() ? nullptr : CallowayLoad<USoundBase>(TEXT("/Game/Stimmen/"), UStr(Id)); }

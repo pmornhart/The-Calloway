@@ -282,7 +282,60 @@ static void TestOldSaves()
 		PRUEFE(G.Money == Money && G.Respect == R && G.MissionIndex == Mi && G.StoryStep == St && G.Done.size() == Do && G.Pages.size() == Pa && G.Businesses.size() == Bu && G.Guards.size() == Gu && G.Inbox.size() == In && G.Active == Act && G.StepIndex == Step);
 		PRUEFE(G.Gun().Id == "pistole" && G.CanShoot() && G.Car == "halden6" && G.Home == "reiher"); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Save() == G.Save()); ++N;
 	}
-	std::printf("Alte Spielstaende: %d von 6 geladen\n", N);
+	for (const char* Name : {"neu", "laeden", "storyende"})
+	{
+		const std::string P = std::string("Tests/staende/v3_") + Name; std::ifstream A(P + ".sav", std::ios::binary), B(P + ".soll"); std::stringstream D; D << A.rdbuf();
+		long long Money = 0; int R = 0, Mi = 0, St = 0, Act = 0, Step = 0; size_t Do = 0, Pa = 0, Bu = 0, Gu = 0, In = 0; PRUEFE(static_cast<bool>(B >> Money >> R >> Mi >> St >> Do >> Pa >> Bu >> Gu >> In >> Act >> Step));
+		FGame G; PRUEFE(G.Load(D.str())); PRUEFE(G.Money == Money && G.Respect == R && G.MissionIndex == Mi && G.StoryStep == St && G.Done.size() == Do && G.Pages.size() == Pa && G.Businesses.size() == Bu && G.Guards.size() == Gu && G.Inbox.size() == In && G.Active == Act && G.StepIndex == Step);
+		PRUEFE(G.Radio == "halden" && G.Property.empty() && G.Answers.empty() && G.Social.empty()); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Save() == G.Save()); ++N;
+	}
+	std::printf("Alte Spielstaende: %d von 9 geladen\n", N);
+}
+/** Alles antworten, posten, mieten und kaufen, was gerade geht. */
+static void Phoning(FGame& G)
+{
+	for (int I = 0; I < static_cast<int>(Chats().size()); ++I) G.AnswerChat(I, I % 2);
+	for (int I = 0; I < static_cast<int>(Posts().size()); ++I) { G.Publish(I); G.Like(I); G.Comment(I); }
+	for (int I = 0; I < static_cast<int>(Estates().size()); ++I) { if (I % 2) G.RentEstate(I); else for (int K = 0; K <= I % 5; ++K) G.BuyShare(I); G.UpgradeClub(I); G.Party(I); G.EnterEstate(I); }
+	G.SetRadio("neon");
+}
+static void TestPhone()
+{
+	// Aufbau: alle Felder frei, vor jeder Tuer Strasse, alle Texte da
+	PRUEFE(Chats().size() == 15 && Posts().size() == 28 && Stations().size() == 5 && Estates().size() == 14);
+	std::set<std::pair<int, int>> Cells; for (const FLocation& L : Locations()) Cells.insert({L.CellX, L.CellY}); for (const FShop& S : Shops()) if (S.Location < 0) Cells.insert({S.CellX, S.CellY});
+	for (size_t I = 0; I < Estates().size(); ++I)
+	{
+		const FEstate& E = Estates()[I]; PRUEFE(Cells.insert({E.CellX, E.CellY}).second); PRUEFE(E.Price > 0 && E.Rent > 0 && !E.Text.empty()); PRUEFE(!E.Club || E.Profit > E.Rent);
+		const FPoint D = EstateDoor(static_cast<int>(I)); PRUEFE(static_cast<int>(std::floor(D.X / kCellMeters + kCellsX * .5f)) == E.CellX && static_cast<int>(std::floor(D.Y / kCellMeters + kCellsY * .5f)) == E.CellY);
+	}
+	for (const FStation& S : Stations()) { std::ifstream A("Rohdaten/Sounds/" + S.Sound + ".wav"), B("Rohdaten/Sounds/" + S.Sound + ".ogg"); PRUEFE(A.good() || B.good()); }
+	// Chats: erst nach der Mission, jede Antwort nur einmal
+	FGame G; PRUEFE(G.ChatsWaiting() == 0 && !G.AnswerChat(0, 0) && !G.AnswerChat(-1, 0) && !G.AnswerChat(99, 0));
+	const auto Boss = G.BossStats(); const auto Enemy = G.EnemyStats(); FGame End; ToStoryEnd(End, [](const FStep&) { return 0; }); PRUEFE(End.ChatsWaiting() == static_cast<int>(Chats().size()));
+	for (int I = 0; I < static_cast<int>(Chats().size()); ++I) { PRUEFE(!End.AnswerChat(I, 9)); PRUEFE(End.AnswerChat(I, 0) && !End.AnswerChat(I, 1)); } PRUEFE(End.ChatsWaiting() == 0);
+	// Hafenblick
+	int Own = 0; for (int I = 0; I < static_cast<int>(Posts().size()); ++I)
+	{
+		if (Posts()[static_cast<size_t>(I)].Own) { ++Own; if (End.CanPublish(I)) { const int F = End.Followers(); PRUEFE(!End.PostVisible(I) && End.Publish(I) && !End.Publish(I) && End.PostVisible(I) && End.Followers() > F); } continue; }
+		PRUEFE(End.PostVisible(I)); const int L = End.Likes(I); PRUEFE(End.Like(I) && End.Likes(I) == L + 1 && End.Like(I) && End.Likes(I) == L); PRUEFE(End.Comment(I) && !End.Comment(I));
+	}
+	PRUEFE(Own == 8); PRUEFE(!End.SetRadio("gibtsnicht") && End.SetRadio("samt") && End.SetRadio("") && End.Radio.empty());
+	// Miete macht nie Schulden, Kaufen im Kreis bringt nie Geld
+	FGame P; P.Money = 100; const int Villa = FindEstate("villa"); PRUEFE(P.RentEstate(Villa) && !P.RentEstate(Villa)); for (int I = 0; I < 700; ++I) P.OnTick(1.f); PRUEFE(P.Money >= 0 && P.Evenings == 1 && P.Holds(Villa)); PRUEFE(P.EnterEstate(Villa) && P.Home == "villa"); PRUEFE(P.LeaveEstate(Villa) && P.Home == "reiher");
+	for (int I = 0; I < static_cast<int>(Estates().size()); ++I) { FGame X; X.Money = 1000000; const int64_t M = X.Money; int64_t Paid = 0; while (X.ShareCost(I) > 0) { Paid += X.ShareCost(I); PRUEFE(X.BuyShare(I)); } PRUEFE(Paid == Estates()[static_cast<size_t>(I)].Price && !X.BuyShare(I)); const int Ruf = X.Respect; PRUEFE(X.LeaveEstate(I) && X.Money < M); while (X.ShareCost(I) > 0) X.BuyShare(I); PRUEFE(X.Respect == Ruf); }
+	// Clubs: Pacht und Anteile lohnen sich immer, im Schnitt genau so viel wie angezeigt
+	for (int I = 0; I < static_cast<int>(Estates().size()); ++I) if (Estates()[static_cast<size_t>(I)].Club) for (int Share = 0; Share <= 4; ++Share)
+	{
+		FGame X; X.Money = 10000000; if (Share == 0) X.RentEstate(I); for (int K = 0; K < Share; ++K) X.BuyShare(I);
+		const int Say = X.EveningBalance(); PRUEFE(Say > 0); const int64_t M = X.Money; int64_t Last = M; for (int E = 0; E < 62; ++E) { for (int T = 0; T < static_cast<int>(kEveningSeconds); ++T) X.OnTick(1.f); X.Notices.clear(); PRUEFE(X.Money > Last); Last = X.Money; }
+		const double Mean = static_cast<double>(X.Money - M) / 62.0; PRUEFE(std::fabs(Mean / Say - 1.0) < .02); PRUEFE(X.Party(I) && !X.Party(I)); PRUEFE(X.UpgradeClub(I) && X.EveningBalance() > Say);
+	}
+	// Immer gleich leicht: nichts davon macht staerker. Und alles uebersteht das Speichern.
+	G.Money = 50000000; Phoning(G); PRUEFE(G.BossStats().Health == Boss.Health && G.BossStats().Damage == Boss.Damage && G.EnemyStats().Health == Enemy.Health && G.EnemyStats().Damage == Enemy.Damage);
+	End.Money = 50000000; Phoning(End); for (int I = 0; I < 900; ++I) End.OnTick(1.f);
+	FGame L; PRUEFE(L.Load(End.Save())); PRUEFE(L.Save() == End.Save() && L.Property.size() == End.Property.size() && L.Radio == "neon" && L.Home == End.Home && L.Followers() == End.Followers());
+	std::printf("Handy: %zu Chats, %zu Beitraege, %zu Sender, %zu Wohnungen und Clubs\n", Chats().size(), Posts().size(), Stations().size(), Estates().size());
 }
 /** Daten fuer den Stadtplan im Handbuch: Bezirke, Orte, Laeden, Verstecke. */
 static void PrintMap()
@@ -292,15 +345,16 @@ static void PrintMap()
 	for (const FLocation& L : Locations()) std::printf("ort %d %d\n", L.CellX, L.CellY);
 	for (const FShop& S : Shops()) std::printf("laden %d %d %s\n", S.CellX, S.CellY, S.Name.c_str());
 	for (const FHideout& H : Hideouts()) { const FLocation& L = Locations()[static_cast<size_t>(H.Location)]; std::printf("versteck %d %d %s\n", L.CellX, L.CellY, H.Name.c_str()); }
+	for (const FEstate& E : Estates()) std::printf("%s %d %d %s\n", E.Club ? "club" : "wohnung", E.CellX, E.CellY, E.Name.c_str());
 }
 static void TestSave()
 {
 	TestOldSaves();
 	FGame S; std::mt19937 R(4); ToStoryEnd(S, [&](const FStep&) { FGame L; PRUEFE(L.Load(S.Save())); PRUEFE(L.Save() == S.Save()); return static_cast<int>(R() % 6); });
-	FGame G = S; G.Money = 500000; for (int I = 0; I < 8; ++I) G.HireGuard(); for (int P = 0; P < 40; ++P) G.OnPage(P); PRUEFE(G.StartJob(G.OpenJobs().front())); G.Money = 5000000; Shopping(G); PRUEFE(G.NextGun()); G.Quiet = true; G.Events = 12;
+	FGame G = S; G.Money = 500000; for (int I = 0; I < 8; ++I) G.HireGuard(); for (int P = 0; P < 40; ++P) G.OnPage(P); PRUEFE(G.StartJob(G.OpenJobs().front())); G.Money = 5000000; Shopping(G); PRUEFE(G.NextGun()); G.Quiet = true; G.Events = 12; Phoning(G);
 	const std::string Good = G.Save(); FGame Keep = S; const std::string Before = Keep.Save();
 	for (size_t I = 0; I + 1 < Good.size() - 1; I += 3) { PRUEFE(!Keep.Load(Good.substr(0, I))); PRUEFE(Keep.Save() == Before); }
-	for (int I = 0; I < 12000; ++I) { std::string X = Good; X[R() % X.size()] = static_cast<char>(R() % 256); FGame L; if (L.Load(X)) { L.Objective(); L.IncomePerMinute(); L.RankTitle(); L.OpenJobs(); L.ShotStats(); L.OnShot(); L.NextGun(); L.OnTick(1.f); L.CarType(); L.Style(); L.Collection(); Shopping(L); } }
+	for (int I = 0; I < 12000; ++I) { std::string X = Good; X[R() % X.size()] = static_cast<char>(R() % 256); FGame L; if (L.Load(X)) { L.Objective(); L.IncomePerMinute(); L.RankTitle(); L.OpenJobs(); L.ShotStats(); L.OnShot(); L.NextGun(); L.OnTick(1.f); L.CarType(); L.Style(); L.Collection(); L.Followers(); L.EveningBalance(); Phoning(L); L.OnTick(700.f); Shopping(L); } }
 	std::printf("Speichern: jeder Schritt ladbar, kaputte Daten werden abgelehnt\n");
 }
 static void TestBalance()
@@ -349,6 +403,7 @@ int main(int N, char** A)
 	if (T == "alles" || T == "welt") TestWorld();
 	if (T == "karte") { PrintMap(); return 0; }
 	if (T == "alles" || T == "stadt") TestCity();
+	if (T == "alles" || T == "handy") TestPhone();
 	if (T == "alles" || T.rfind("waffe", 0) == 0) TestGuns(T.size() > 5 && T != "alles" ? T[5] - '0' : -1);
 	if (T == "alles" || T == "speichern") TestSave();
 	if (T == "alles" || T == "balance") TestBalance();

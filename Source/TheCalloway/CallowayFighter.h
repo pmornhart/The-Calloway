@@ -63,7 +63,8 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Tracer;
 	UPROPERTY() TObjectPtr<UPointLightComponent> Flash;
 	float NextShot = 0.f, FlashOff = 0.f, LastHurt = -99.f, ReviveAt = 0.f, StrafeFlip = 0.f, StrafeSide = 1.f, CombatUntil = 0.f;
-	int32 GunForm = 0, HatShape = 0;
+	int32 GunForm = 0, HatShape = 0, LastStep = 0;
+	float Stride = 0.f;
 	FVector AimPoint = FVector::ZeroVector;
 	bool bMetaHuman = false, bDressed = false, bWearsHat = false, bRiding = false;
 	UPROPERTY() TObjectPtr<AActor> MetaHuman;

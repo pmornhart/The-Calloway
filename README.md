@@ -31,9 +31,13 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen, Einkommen läuft weiter, während du spielst.
 - **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
 - **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.
-- **Telefon:** Aufträge, Imperium, Karte, Schnellreise zu eigenen Geschäften, Hilfe.
+- **Telefon:** Chats mit Antworten zum Aussuchen, das Netzwerk „Hafenblick“ (Beiträge ansehen, Herzen, kommentieren, selbst posten), Radio mit fünf Sendern, Aufträge, Imperium, Karte, Schnellreise, Hilfe.
+- **Wohnungen und Clubs:** 8 Wohnungen zum Mieten oder Kaufen, 6 Clubs zum Pachten oder in Vierteln kaufen. Jeden Abend (zehn Spielminuten) gibt es deinen Anteil am Gewinn. Miete macht nie Schulden.
+- **Klang:** Echte Aufnahmen für Regen, Verkehr, Hafen, Bahnhof, Schritte, Motoren und Donner. Jeder Bezirk klingt anders.
 - **Immer gleich leicht:** Kein Schwierigkeitsanstieg. Stirbst du, geht es am selben Punkt weiter.
 - **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 41,9 Stunden (Geschichte mit Pflicht-Bezirken: 7,3).
+
+![Das Telefon mit Chats, Hafenblick, Radio und Immobilien (nachgebaute Vorschau, keine Spielaufnahme)](Doku/Bilder/handy.jpg)
 
 ![Stadtplan von Port Halden](Doku/Bilder/stadtplan.png)
 
@@ -68,7 +72,7 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 | W A S D | laufen, fahren | Maus | umsehen |
 | Umschalt | rennen | Leertaste | im Gespräch weiter, im Wagen bremsen |
 | Linke Maus | schießen | Rechte Maus | zielen |
-| E | reden, Laden oder Versteck betreten | F | ein- und aussteigen |
+| E | reden, Laden, Wohnung oder Versteck betreten | F | ein- und aussteigen |
 | C | Wagen rufen | Tab / Esc | Telefon |
 | R | nachladen | Q | nächste Waffe |
 | 1 2 3 | Antwort wählen | F5 | speichern |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Erzeugt alle Geraeusche und die Musik selbst (keine fremden Aufnahmen)."""
-import wave
+"""Erzeugt Geraeusche und Musik. Was es als echte Aufnahme gibt, bleibt unangetastet, siehe Rohdaten/Sounds/QUELLEN.txt."""
+import shutil, subprocess, wave  # nosec B404 - nur ffmpeg mit festen Angaben
 from pathlib import Path
 import numpy as np
 SR = 44100
@@ -13,13 +13,87 @@ def hoch(x, f): return x - tief(x, f)
 def hall(x, s=1.2, m=.25):
     n = int(s * SR); ir = R.normal(size=n) * np.exp(-np.linspace(0, 7, n)); ir = tief(ir, 3500); ir /= np.abs(ir).sum() ** .5 * 6
     L = len(x) + n; return np.concatenate([x, np.zeros(n)]) + m * np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)
-def sichern(name, x, pegel=.85):
+def sichern(name, x, pegel=.85, neu=False):
+    if not neu and (OUT / f"{name}.ogg").exists(): return  # dafuer gibt es eine echte Aufnahme, die gewinnt immer
     x = x / max(1e-9, np.abs(x).max()) * pegel
     with wave.open(str(OUT / f"{name}.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype("<i2").tobytes())
 def schleife(x, s):  # nahtlos: Ende ueber den Anfang blenden
     n = int(s * SR); f = np.linspace(0, 1, n); y = x[:-n].copy(); y[:n] = y[:n] * f ** .5 + x[-n:] * (1 - f) ** .5; return y
 def piano(f, d, v):
     x = t(d); y = sum(np.sin(2 * np.pi * f * k * (1 + .0004 * k * k) * x) * np.exp(-x * (1.1 + .5 * k)) / k ** 1.5 for k in range(1, 9)); y[:200] *= np.linspace(0, 1, 200); return v * y
+# --- Radio: vier eigene Stuecke, jedes eine nahtlose Schleife. Eigener Zufall, damit die Geraeusche gleich bleiben. ---
+Z = np.random.default_rng(98)
+def midi(n): return 440 * 2 ** ((n - 69) / 12)
+def huelle(n, an, ab): e = np.ones(n); a, b = min(n, int(an * SR)), min(n, int(ab * SR)); e[:a] = np.linspace(0, 1, a); e[n - b:] *= np.linspace(1, 0, b); return e
+def saege(f, x, k=14): return sum(np.sin(2 * np.pi * f * i * x) / i for i in range(1, k) if f * i < 9000)
+def rhodes(f, d): x = t(d); return np.sin(2 * np.pi * f * x + 1.6 * np.exp(-x * 5) * np.sin(2 * np.pi * f * x) + .25 * np.exp(-x * 22) * np.sin(2 * np.pi * 14 * f * x)) * np.exp(-x * 1.5) * (1 + .12 * np.sin(2 * np.pi * 4.6 * x)) * huelle(len(x), .004, .1)
+def bass(f, d, w=.35): x = t(d); return np.tanh(1.5 * (np.sin(2 * np.pi * f * x) + w * np.sin(4 * np.pi * f * x) + w / 2 * np.sin(6 * np.pi * f * x))) * np.exp(-x * 1.3) * huelle(len(x), .006, .05)
+def kick(tief_=46): x = t(.42); return np.tanh(2.2 * np.sin(2 * np.pi * (tief_ * x + 9 * (1 - np.exp(-x * 34)) / 3.4))) * np.exp(-x * 8.5)
+def snare(l=.24): x = t(l); return .8 * hoch(Z.normal(size=len(x)), 1500) * np.exp(-x * 5 / l) * .4 + .7 * np.sin(2 * np.pi * 187 * x) * np.exp(-x * 26)
+def hut(l=.05): x = t(l); return hoch(Z.normal(size=len(x)), 7500) * np.exp(-x * 4.5 / l) * .32
+def flaeche(f, d): x = t(d); return sum(saege(f * q, x + Z.uniform(0, .02), 9) for q in (.996, 1, 1.004)) / 3 * huelle(len(x), .35, .4)
+def balg(f, d): x = t(d); return sum(np.sin(2 * np.pi * f * q * i * x) / i ** .9 for q in (1, 1.006) for i in range(1, 9)) * huelle(len(x), .02, .05) * .35
+def geige(f, d): x = t(d); v = .006 * f * np.sin(2 * np.pi * 5.6 * x) * np.minimum(1, x * 3); return tief(saege(1, np.cumsum(f + v) / SR, 12), 3400) * huelle(len(x), .07, .09) * .6
+class Band:
+    def __init__(s, bpm, takte, zaehler=4): s.b = 60 / bpm; s.L = int(takte * zaehler * s.b * SR); s.m = np.zeros(s.L)
+    def rein(s, y, beat, v=1.): s.m += v * np.bincount((int(beat * s.b * SR) + np.arange(len(y))) % s.L, y, s.L)  # laeuft ueber das Ende in den Anfang
+    def fertig(s, name, dunkel=9000, raum=.2):
+        x = np.tile(tief(s.m, dunkel), 2); x = hall(x, 1.6, raum)[s.L:2 * s.L]; x /= np.abs(x).max(); x = np.tanh(1.7 * x); sichern(name, x, .72, True)
+        if shutil.which("ffmpeg"):  # als OGG, sonst waeren es je 5 MB
+            w = OUT / f"{name}.wav"; subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(w), "-c:a", "libvorbis", "-q:a", "5", "-bitexact", str(w.with_suffix(".ogg"))], check=True); w.unlink()  # nosec B603 B607
+def radio():
+    # Samt und Suende: langsamer Soul, schleppende Trommeln
+    s = Band(74, 16); akk = [(41, (60, 64, 67, 72)), (40, (59, 62, 67, 71)), (38, (57, 60, 65, 69)), (43, (58, 62, 65, 69)), (41, (60, 64, 67, 72)), (45, (60, 64, 67, 71)), (38, (60, 65, 69, 72)), (43, (59, 65, 69, 74))]
+    for k in range(16):
+        g, a = akk[k % 8]; o = 4 * k
+        for i, n in enumerate(a): s.rein(rhodes(midi(n), 2.6), o + .02 * i, .2); s.rein(rhodes(midi(n), 1.1), o + 2.62 + .015 * i, .12)
+        for w, n, l in ((0, g, 1.2), (1.66, g + 7, .4), (2, g + 12, .5), (3.33, g - 1 if k % 2 else g + 5, .5)): s.rein(bass(midi(n), l), o + w, .5)
+        for w in (0, 1.66, 2.33): s.rein(kick(), o + w, .75)
+        for w in (1.03, 3.03): s.rein(snare(.2), o + w, .5)
+        for i in range(8): s.rein(hut(.09 if i == 5 else .04), o + i / 2 + (.13 if i % 2 else 0), .35 + .2 * (i % 2 == 0))
+        if k % 4 >= 2:
+            for w, n in zip((.66, 1.33, 2, 3), Z.permutation([72, 74, 77, 79, 81])[:4]): s.rein(rhodes(midi(n), 1.4), o + w, .2)
+    s.fertig("Radio_Samt", 6500, .3)
+    # Asphalt 98: dunkler Beat, tiefer Bass, drei Klaviertoene
+    s = Band(86, 16); lauf = (38, 38, 34, 33)
+    for k in range(16):
+        g = lauf[k % 4]; o = 4 * k
+        for w, l in ((0, 1.1), (1.75, .5), (2.5, .9)): x = t(l); s.rein(np.tanh(2.4 * np.sin(2 * np.pi * np.cumsum(midi(g) * (1 + 1.2 * np.exp(-x * 45))) / SR)) * np.exp(-x * 1.6) * huelle(len(x), .002, .08), o + w, .72); s.rein(kick(50), o + w, .7)
+        for w in (1, 3): s.rein(snare(.28), o + w, .8); s.rein(hoch(Z.normal(size=int(.09 * SR)), 1100) * np.exp(-t(.09) * 40), o + w + .015, .25)
+        for i in range(16):
+            if i % 2 == 0 or i in (7, 11): s.rein(hut(.035), o + i / 4 + (.045 if i % 4 == 2 else 0), .7 if i % 4 == 0 else .42)
+        if k % 4 == 3:
+            for i in range(6): s.rein(hut(.03), o + 3.5 + i / 12, .3 + .06 * i)
+        for w, n in ((0, 74), (.75, 77), (1.5, 81), (2.5, 80 if k % 4 == 3 else 77), (3.25, 74)): s.rein(piano(midi(n), 1.6, .5), o + w, .42 if k % 8 < 4 or w < 2 else .25)
+        if k >= 8: s.rein(flaeche(midi(62), 4 * s.b), o, .07); s.rein(flaeche(midi((65, 65, 65, 64)[k % 4]), 4 * s.b), o, .07)
+    s.fertig("Radio_Asphalt", 8500, .14)
+    # Neonwelle: laufender Bass, Arpeggio, breite Flaechen
+    s = Band(104, 24); akk = [(33, (57, 60, 64)), (29, (57, 60, 65)), (36, (55, 60, 64)), (31, (55, 59, 62))]
+    for k in range(24):
+        g, a = akk[k % 4]; o = 4 * k
+        for i in range(8): x = t(s.b * .46); s.rein(tief(saege(midi(g + (12 if i % 4 == 3 else 0)), x), 700) * np.exp(-x * 5), o + i / 2, .55)
+        for n in a: s.rein(tief(flaeche(midi(n), 4.4 * s.b), 2200), o, .16)
+        if k >= 4:
+            for i in range(16): n = (a + (a[0] + 12, a[1] + 12))[(i * 2 + i // 5) % 5] + 12; x = t(.2); s.rein(tief(saege(midi(n), x, 8), 3800) * np.exp(-x * 13), o + i / 4, .2); s.rein(tief(saege(midi(n), x, 5), 2200) * np.exp(-x * 13), o + i / 4 + .75, .07)
+        for w in range(4): s.rein(kick(52), o + w, .8); s.rein(hut(.07), o + w + .5, .6)
+        if k >= 4:
+            for w in (1, 3): s.rein(snare(.34), o + w, .75)
+        if k >= 8 and k % 8 < 7:
+            for w, n, l in (((0, 76, 1.5), (1.5, 74, .5), (2, 72, 2)), ((0, 72, 1), (1, 76, 1), (2, 77, 2)), ((0, 79, 1.5), (1.5, 76, .5), (2, 74, 2)), ((0, 74, 1), (1, 71, 1), (2, 69, 2)))[k % 4]: s.rein(tief(flaeche(midi(n), l * s.b + .2), 3400), o + w, .3)
+    s.fertig("Radio_Neon", 9500, .22)
+    # Tango am Kai: harte Vier, Balg und Geige in d-Moll
+    s = Band(118, 16); akk = [(38, (62, 65, 69)), (38, (62, 65, 69)), (43, (62, 67, 70)), (38, (62, 65, 69)), (45, (61, 64, 67)), (45, (61, 64, 69)), (38, (62, 65, 69)), (45, (61, 64, 67))]
+    lied = [((0, 81, 1.5), (1.5, 80, .5), (2, 81, 1), (3, 77, 1)), ((0, 74, 3), (3, 76, .5), (3.5, 77, .5)), ((0, 79, 1.5), (1.5, 77, .5), (2, 76, 1), (3, 74, 1)), ((0, 77, 2), (2, 74, 1.5)), ((0, 76, 1), (1, 73, 1), (2, 69, 1), (3, 73, 1)), ((0, 76, 1.5), (1.5, 77, .5), (2, 79, 1.5)), ((0, 77, 1), (1, 76, .5), (1.5, 74, .5), (2, 73, .5), (2.5, 74, 1.5)), ((0, 73, 1), (1, 76, 1), (2, 81, 1.5))]
+    for k in range(16):
+        g, a = akk[k % 8]; o = 4 * k
+        for w in range(4):
+            x = t(.3); s.rein(bass(midi(g + (7 if w == 2 else 0)), .32) * np.exp(-x[0] * 1), o + w, .6)
+            for n in a: s.rein(balg(midi(n), .17), o + w, .17 if w % 2 == 0 else .12); s.rein(piano(midi(n - 12), .5, .3), o + w, .2)
+        if k % 4 == 3:
+            for i, n in enumerate((69, 68, 69)): s.rein(balg(midi(n), .14), o + 3.25 + i / 4, .2)
+        for w, n, l in lied[k % 8]: s.rein((geige if k < 8 else balg)(midi(n), l * s.b * .95), o + w, .42 if k < 8 else .34); k >= 8 and s.rein(geige(midi(n - 4 if n % 12 in (9, 2) else n - 3), l * s.b * .95), o + w, .14)
+    s.fertig("Radio_Tango", 7000, .24)
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     x = t(.5); knall = R.normal(size=len(x)) * np.exp(-x * 38) + 1.3 * np.sin(2 * np.pi * 70 * x * np.exp(-x * 5)) * np.exp(-x * 20) + .8 * hoch(R.normal(size=len(x)), 3000) * np.exp(-x * 120)
@@ -57,5 +131,6 @@ def main():
     sichern("Nachladen", lade, .5)
     x = t(4); hoehe = 620 + 260 * np.sin(2 * np.pi * x / 4 - np.pi / 2); phase = 2 * np.pi * np.cumsum(hoehe) / SR; phase *= np.round(phase[-1] / 2 / np.pi) * 2 * np.pi / phase[-1]  # Handkurbel-Sirene, nahtlos
     sichern("Sirene", tief(np.sin(phase) + .4 * np.sin(2 * phase) + .2 * np.sin(3 * phase), 2600), .4)
-    print("Sounds:", ", ".join(sorted(p.stem for p in OUT.glob("*.wav"))))
+    radio()
+    print("Sounds:", ", ".join(sorted(p.stem for p in OUT.iterdir())))
 if __name__ == "__main__": main()

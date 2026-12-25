@@ -50,6 +50,17 @@ struct FEndless { std::string Title; std::vector<FStep> Steps; };
 struct FEventType { std::string Id, Title; int Weight = 1, Money = 0, PerRank = 0, Respect = 0; std::vector<FStep> Steps; std::vector<std::vector<FLine>> Calls; };
 struct FPoliceTalk { std::vector<FLine> Shouts, Arrest; std::vector<std::vector<FLine>> Bribe; std::vector<FLine> Home; };
 
+// --- Telefon: Tabellen aus Story/handy.txt ---
+struct FChatReply { std::string Text, Answer; int Money = 0, Respect = 0, Loyalty = 0, Falk = 0; };
+struct FChat { std::string Id, Who, After, Text; std::vector<FChatReply> Replies; };
+/** Beitrag im Hafenblick. Own: den postet der Boss selbst. Reply: das kann er unter fremde Beitraege schreiben. */
+struct FPost { std::string Id, Who, After; int Likes = 0; std::string Picture, Text, Reply; bool Own = false; std::vector<FLine> Comments; };
+struct FStation { std::string Id, Name, Host, Sound, Text; };
+/** Wohnung oder Club auf einem freien Block. Rent und Profit gelten je Abend. */
+struct FEstate { std::string Id, Name; bool Club = false; int CellX = 0, CellY = 0, Price = 0, Rent = 0, Profit = 0; std::string Text; };
+constexpr int kShareStep = 25, kMaxClubLevel = 5;
+constexpr float kEveningSeconds = 600.f;     // ein Abend: Miete und Gewinnbeteiligung
+
 const std::vector<std::string>& Chapters();
 const std::vector<FMission>& Missions();
 const std::vector<FLocation>& Locations();
@@ -64,6 +75,11 @@ const std::vector<FHideout>& Hideouts();
 const std::vector<FEndless>& EndlessTypes();
 const std::vector<FEventType>& EventTypes();
 const FPoliceTalk& PoliceTalk();
+const std::vector<FChat>& Chats();
+const std::vector<FPost>& Posts();
+const std::vector<FStation>& Stations();
+const std::vector<FEstate>& Estates();
+int FindEstate(const std::string& Id);
 int CrimeHeat(ECrime Crime);
 /** Index zur Kennung, -1 wenn es sie nicht gibt. */
 int FindGood(const std::string& Id);
@@ -79,6 +95,7 @@ struct FPoint { float X, Y; };
 FPoint Doorstep(int Location);
 FPoint ShopDoor(int Shop);
 FPoint HideoutDoor(int Hideout);
+FPoint EstateDoor(int Estate);
 FPoint NearestRoad(FPoint P);
 /** Navi: Knickpunkte vom naechsten Strassenpunkt bis zum Ziel, immer auf der Strasse. */
 std::vector<FPoint> Route(FPoint From, FPoint To);
@@ -237,6 +254,47 @@ public:
 	bool AcceptOffer();
 	void DropOffer();
 
+	// --- Telefon: Chats und Hafenblick ---
+	std::map<std::string, int> Answers;  // Chat -> gewaehlte Antwort
+	std::set<std::string> Social;        // herz_, wort_ und post_ plus Kennung des Beitrags
+	std::string Radio = "halden";        // Sender, leer = aus
+	bool ChatOpen(int Chat) const;
+	bool AnswerChat(int Chat, int Reply);
+	/** Offene Fragen im Chat, auf die noch keiner geantwortet hat. */
+	int ChatsWaiting() const;
+	/** Fremder Beitrag schon da, oder eigener schon gepostet. */
+	bool PostVisible(int Post) const;
+	/** Eigener Beitrag, der jetzt gepostet werden kann. */
+	bool CanPublish(int Post) const;
+	bool Publish(int Post);
+	bool Like(int Post);
+	bool Comment(int Post);
+	int Likes(int Post) const;
+	int Followers() const;
+	bool SetRadio(const std::string& Id);
+
+	// --- Wohnungen und Clubs. Miete macht nie Schulden ---
+	struct FHolding { int Share = 0, Level = 1; };   // Share 0 = gemietet, sonst Anteil in Prozent
+	std::map<std::string, FHolding> Property;
+	int Evenings = 0;
+	bool Holds(int Estate) const;
+	/** Miete oder Pacht: kostet erst am Abend. */
+	bool RentEstate(int Estate);
+	/** Wohnung ganz, Club in Vierteln. 0 = nichts mehr zu kaufen. */
+	int ShareCost(int Estate) const;
+	bool BuyShare(int Estate);
+	/** Kuendigen kostet nichts, verkaufen bringt 90 % zurueck. */
+	int LeaveValue(int Estate) const;
+	bool LeaveEstate(int Estate);
+	int ClubUpgradeCost(int Estate) const;
+	bool UpgradeClub(int Estate);
+	/** Was der Abend im Schnitt bringt, Miete schon abgezogen. */
+	int EveningBalance() const;
+	int EstateBalance(int Estate) const;
+	bool EnterEstate(int Estate);
+	/** Einmal je Abend im eigenen Club feiern: Respekt und Follower. */
+	bool Party(int Estate);
+
 	std::string Save() const;
 	/** Liefert false und laesst den Stand unveraendert, wenn die Daten kaputt sind. */
 	bool Load(const std::string& Data);
@@ -253,6 +311,12 @@ private:
 	void ShakeOff();
 	void FillMags();
 	void TickGun(float Seconds);
+	float EveningClock = 0.f;
+	int PartyEvening = -1;
+	void TickEvening(float Seconds);
+	void SavePhone(std::ostream& Out) const;
+	bool LoadPhone(std::istream& In);
+	void CheckHome();
 	void SaveCity(std::ostream& Out) const;
 	bool LoadCity(std::istream& In);
 	void EnterStep();

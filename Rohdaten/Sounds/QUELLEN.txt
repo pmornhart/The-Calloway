@@ -1,0 +1,32 @@
+Regen.ogg: "Light rain on street" von BonnyOrbit, https://freesound.org/s/380651/ , CC0 1.0 (gemeinfrei).
+           Gekürzt, tiefes Rumpeln entfernt, als nahtlose Schleife geschnitten.
+
+Weitere echte Aufnahmen, alle CC0 (gemeinfrei), geschnitten und angeglichen für das Spiel:
+
+Amb_Stadt.ogg               von Gniffelbaf              https://freesound.org/s/76377/
+Amb_Hafen.ogg               von felix.blume             https://freesound.org/s/501340/
+Amb_Bahnhof.ogg             von eaglechopper            https://freesound.org/s/237999/
+Amb_Menge.ogg               von florianreichelt         https://freesound.org/s/451734/
+Amb_Club.ogg                von DeVern                  https://freesound.org/s/586173/
+Amb_Traufe.ogg              von barkenov                https://freesound.org/s/640652/
+Amb_Industrie.ogg           von RutgerMuller            https://freesound.org/s/553920/
+Vorbei2.ogg                 von Garuda1982              https://freesound.org/s/613963/
+Schiffshorn.ogg             von oddbro2020              https://freesound.org/s/541608/
+Moewen.ogg                  von Lydmakeren              https://freesound.org/s/510917/
+Vorbei1.ogg                 von Breviceps               https://freesound.org/s/462862/
+Donner1.ogg                 von BlueDelta               https://freesound.org/s/446753/
+Wagen.ogg                   von jackthemurray           https://freesound.org/s/433584/
+Motor.ogg                   von AndrewAlexander         https://freesound.org/s/369053/
+Donner2.ogg                 von Yoyodaman234            https://freesound.org/s/267550/
+Schritt1 bis Schritt6.ogg   von JohnsonBrandEditing     https://freesound.org/s/244310/
+Wagentuer.ogg               von monotraum               https://freesound.org/s/208695/
+Hupe.ogg                    von keweldog                https://freesound.org/s/182474/
+Reifen.ogg                  von audible-edge            https://freesound.org/s/76804/
+Schuss.ogg                  von areniporgen             https://freesound.org/s/828786/
+Flinte.ogg                  von michorvath              https://freesound.org/s/427595/
+Nachladen.ogg               von nioczkus                https://freesound.org/s/396331/
+Kasse.ogg                   von Zott820                 https://freesound.org/s/209578/
+Sirene.ogg                  von MultiMax2121            https://freesound.org/s/156869/
+Ladentuer.ogg               von 3bagbrew                https://freesound.org/s/57743/
+
+Alles andere: selbst erzeugt mit Tools/sounds_bauen.py

@@ -56,12 +56,24 @@ Verstecke          12 Stück, eins je Bezirk: schlafen, umziehen, Waffen und Wag
 Anrufe             Unterwegs klingelt es: Überfall, Hinterhalt, Geldtransporter oder ein Rennen
 
 Hingehen und E drücken. Im Telefon unter "Stadt" führt dich das Navi zu jedem Laden und Versteck.
+Jeder Bezirk klingt anders: Am Hafen hörst du Schiffshörner, am Bahnhof Reisende, vor den Clubs die Bässe.
 Gehört dir der Bezirk, sind dort alle Waren 20 % billiger. Die Pistole hat immer Munition.
 
 Polizei: Wer auf der Straße schießt, eine Streife rammt oder einen Geldtransporter überfällt, wird gesucht.
 Es gibt drei Stufen. Die Polizei schießt nie, sie nimmt dich höchstens fest. Das kostet etwas Geld, sonst nichts.
 Loswerden: außer Sicht fahren, ungesehen ein Versteck betreten, umziehen, zum Barbier gehen, den Wagen wechseln
 oder Helene Falk im Telefon anrufen und bezahlen. In Missionskämpfen hält sich die Polizei heraus.
+
+Handy, Wohnungen und Clubs
+--------------------------
+Nachrichten        Antwort aussuchen, manche bringt etwas Geld, Respekt oder Treue
+Hafenblick         Beiträge der Leute aus der Stadt: Herz geben, kommentieren, selbst posten, Follower sammeln
+Radio              Fünf Sender: Jazz, Soul, Beats, Synthesizer und Tango. Oder Stille
+Immobilien         8 Wohnungen und 6 Clubs, mit Navi zur Tür
+
+Wohnung: mieten oder kaufen. Drinnen schläfst, speicherst und verschwindest du wie in einem Versteck.
+Club: pachten (ganzer Gewinn, aber jeden Abend Pacht) oder in Vierteln kaufen (dein Anteil am Gewinn).
+Ein Abend dauert zehn Minuten Spielzeit. Kannst du die Miete nicht zahlen, erlässt dir der Vermieter den Rest.
 
 Launcher
 --------

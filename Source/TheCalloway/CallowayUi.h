@@ -17,7 +17,7 @@ public:
 	void Refresh();
 
 private:
-	enum class EApp : uint8 { Home, Jobs, Messages, Guards, Empire, Gear, Map, Settings, Garage, City };
+	enum class EApp : uint8 { Home, Jobs, Messages, Guards, Empire, Gear, Map, Settings, Garage, City, Social, Radio, Estate };
 	TWeakObjectPtr<ACallowayMode> Mode;
 	TSharedPtr<SBox> PhoneScreen, ChoiceBox, PlaceBox;
 	EApp App = EApp::Home;
@@ -30,6 +30,15 @@ private:
 	void CityScreen(class SScrollBox& List);
 	void ShopScreen(class SScrollBox& List);
 	void HideoutScreen(class SScrollBox& List);
+	void ChatScreen(class SScrollBox& List);
+	void SocialScreen(class SScrollBox& List);
+	void RadioScreen(class SScrollBox& List);
+	void EstateScreen(class SScrollBox& List);
+	/** Kaufen, mieten, ausbauen, feiern. bHere: der Boss steht davor. */
+	void EstateRows(class SScrollBox& List, int32 Estate, bool bHere);
+	TSharedRef<SWidget> Avatar(const FString& Name, float Size);
+	TSharedRef<SWidget> Bubble(const FString& Text, bool bMine);
+	TSharedRef<SWidget> Tap(const FString& Text, const FLinearColor& Color, bool bEnabled, TFunction<void()> Run);
 	TSharedRef<SWidget> Place();
 	TSharedRef<SWidget> Menu();
 	TSharedRef<SWidget> Hud();

@@ -235,7 +235,6 @@ bool FGame::LoadCity(std::istream& I)
 	Carry[0] = "pistole"; for (int K = 1; K < kCarry; ++K) if (FindWeapon(Carry[K]) <= 0 || !Owns(Carry[K]) || (K == 2 && Carry[2] == Carry[1])) Carry[K].clear();
 	for (int K = 0; K < 3; ++K) if (const int G = FindGood(Worn[K]); G < 0 || !Owns(Worn[K]) || WearSlot(Goods()[static_cast<size_t>(G)].Kind) != K) Worn[K].clear();
 	if (FindCar(Car) < 0 || !Owns(Car)) Car = "halden6";
-	if (FindHideout(Home) < 0 || !Owns(Home)) Home = "reiher";
 	FillMags(); if (Mag[Hand] == 0) Hand = 0;
 	return true;
 }

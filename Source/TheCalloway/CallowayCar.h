@@ -51,6 +51,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BlueLights;
 	TWeakObjectPtr<const AActor> Prey;
 	bool bPolice = false, bEngineOn = false;
+	float NextSkid = 0.f;
 	float Top = MaxSpeed, Accel = 1050.f, Steering = 92.f;
 	float Throttle = 0.f, Steer = 0.f, Lean = 0.f;
 	bool bBrake = false, bRoams = false;

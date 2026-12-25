@@ -281,6 +281,44 @@ def stadt(text, orte):
     d["zeilen"] = [z for l in d["laden"] for z in l["hallo"] + l["dank"]] + d["ruf"] + d["festnahme"] + [z for p in d["freikauf"] for z in p] + d["heim"] + [z for e in d["ereignis"] for r in e["rufe"] for z in r]
     return d
 
+def handy(text, missionen, w, belegt):
+    """Chats, Beitraege, Radiosender, Wohnungen und Clubs. Wird gelesen, nie gesprochen."""
+    d = {k: [] for k in ("chat", "beitrag", "sender", "wohnung", "club")}; ids = {m["id"] for m in missionen}; x = None
+    besitz = {g["id"] for g in w["ware"]} | {v[0] for v in w["versteck"]}
+    def nach(i, auch=frozenset()):
+        if i != "-" and i not in ids | auch: raise ValueError(f"{i} gibt es nicht")
+        return "" if i == "-" else i
+    def feld(t):
+        c = tuple(map(int, t.split(",")))
+        if c in belegt or not (0 < c[0] < 31 and 0 < c[1] < 23): raise ValueError(f"Feld {t} ist belegt")
+        belegt.add(c); return c
+    for nr, roh in enumerate(text.splitlines(), 1):
+        z = roh.strip()
+        if not z or z.startswith("#"): continue
+        a, _, rest = z.partition(" "); t = [y.strip() for y in rest.split("|")]
+        try:
+            if a == "chat": x = dict(id=t[0], wer=t[1], nach=nach(t[2]), text="", wahl=[]); d[a].append(x)
+            elif a == "sie": x["text"] = rest
+            elif a == "?":
+                e = dict(q.split("=") for q in t[1].split())
+                if set(e) - set(EFF): raise ValueError(f"Wirkung unbekannt: {e}")
+                x["wahl"].append([t[0], ""] + [int(e.get(k, 0)) for k in EFF])
+            elif a == ">": x["wahl"][-1][1] = rest
+            elif a == "beitrag": x = dict(id=t[0], wer=t[1], nach=nach(t[2]), herz=int(t[3]), bild=t[4], text=t[5], komm=[], antwort="", mein=0); d[a].append(x)
+            elif a == "mein": x = dict(id=t[0], wer="Lucian Calloway", nach=nach(t[1], besitz), herz=int(t[2]), bild=t[3], text=t[4], komm=[], antwort="", mein=1); d["beitrag"].append(x)
+            elif a == "kommentar": wer, r = rest.split(": ", 1); x["komm"].append(dict(bed="", wer=wer, text=r))
+            elif a == "antwort": x["antwort"] = rest
+            elif a == "sender": d[a].append(t)
+            elif a == "wohnung": d[a].append([t[0], t[1], 0, *feld(t[2]), int(t[3]), int(t[4]), 0, t[5]])
+            elif a == "club": d[a].append([t[0], t[1], 1, *feld(t[2]), int(t[3]), int(t[4]), int(t[5]), t[6]])
+            else: raise ValueError(a)
+        except (ValueError, IndexError, KeyError) as f: sys.exit(f"handy.txt Zeile {nr}: {f}: {z}")
+    for n, l in d.items():
+        k = [y["id"] if isinstance(y, dict) else y[0] for y in l]
+        if len(set(k)) != len(k): sys.exit(f"handy.txt: {n} doppelt")
+    if schlecht := [y["id"] for y in d["chat"] if len(y["wahl"]) < 2 or not y["text"] or not all(q[1] for q in y["wahl"])]: sys.exit(f"handy.txt: Chat unvollstaendig: {schlecht}")
+    return d
+
 def alle_zeilen(missionen):
     for m in missionen:
         for s in m["schritte"]:
@@ -303,6 +341,7 @@ def main():
     if len(set(ids)) != len(ids) or len(set(ORTE)) != 60: sys.exit("doppelte Kennung")
     if schlecht := [j["id"] for j in jobs if j["nach"] and j["nach"] not in ids]: sys.exit(f"Vorgaenger fehlt: {schlecht}")
     welt_neu = stadt(lies("stadt.txt"), orte)
+    tel = handy(lies("handy.txt"), missionen, welt_neu, {(o["x"], o["y"]) for o in orte.values()} | {(l["x"], l["y"]) for l in welt_neu["laden"]})
     stimmen = []
     for m, l in alle_zeilen(missionen + jobs):
         wer = l.get("wer", "Lucian"); l["vo"] = vo_id(wer, l["text"])
@@ -338,6 +377,9 @@ def main():
     liste(w["auftrag"], auftrag)
     def ereignis(e): f.extend([e["id"], e["titel"], *e["zahlen"]]); liste(e["schritte"], schritt); liste(e["rufe"], zeilen)
     liste(w["ereignis"], ereignis); zeilen(w["ruf"]); zeilen(w["festnahme"]); liste(w["freikauf"], zeilen); zeilen(w["heim"])
+    def chat(x): f.extend([x["id"], x["wer"], x["nach"], x["text"]]); liste(x["wahl"], f.extend)
+    def beitrag(x): f.extend([x["id"], x["wer"], x["nach"], x["herz"], x["bild"], x["text"], x["antwort"], x["mein"]]); zeilen(x["komm"])
+    liste(tel["chat"], chat); liste(tel["beitrag"], beitrag); liste(tel["sender"], f.extend); liste(tel["wohnung"] + tel["club"], f.extend)
     o = ["// Automatisch erzeugt von Tools/story_bauen.py - nicht von Hand aendern.", "static const char* const GData[] = {"]
     o += [",".join(c(str(x)) for x in f[i:i + 8]) + "," for i in range(0, len(f), 8)] + ["};"]
     ziel = {ROOT / "Source/TheCalloway/Core/StoryData.inl": "\n".join(o) + "\n",
@@ -347,5 +389,5 @@ def main():
         sys.exit("veraltet: " + ", ".join(alt) if alt else 0)
     for p, t in ziel.items(): p.write_text(t, encoding="utf-8", newline="\n")
     zeichen = sum(len(s["text"]) for s in stimmen)
-    print(f"{len(kapitel)} Kapitel, {len(missionen)} Story-Missionen, {len(jobs)} weitere Missionen, {len(bezirke)} Bezirke, {len(ORTE)} Orte, {len(welt_neu['laden'])} Läden, {len(stimmen)} Sprachzeilen, {zeichen} Zeichen, {len({s['sprecher'] for s in stimmen})} Sprecher")
+    print(f"{len(kapitel)} Kapitel, {len(missionen)} Story-Missionen, {len(jobs)} weitere Missionen, {len(bezirke)} Bezirke, {len(ORTE)} Orte, {len(welt_neu['laden'])} Läden, {len(tel['chat'])} Chats, {len(tel['beitrag'])} Beiträge, {len(tel['wohnung'])} Wohnungen, {len(tel['club'])} Clubs, {len(stimmen)} Sprachzeilen, {zeichen} Zeichen, {len({s['sprecher'] for s in stimmen})} Sprecher")
 if __name__ == "__main__": main()

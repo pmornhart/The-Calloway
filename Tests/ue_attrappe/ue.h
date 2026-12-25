@@ -19,7 +19,7 @@
 #define TEXT(X) u##X
 #define check(X)
 #define UE_PI 3.1415926f
-using int32 = int32_t; using int64 = int64_t; using uint8 = uint8_t; using TCHAR = char16_t;
+using int32 = int32_t; using int64 = int64_t; using uint8 = uint8_t; using uint32 = uint32_t; using TCHAR = char16_t;
 struct UClass; struct UWorld; struct AActor; struct UObject;
 template <class T> std::remove_reference_t<T>&& MoveTemp(T&& X) { return static_cast<std::remove_reference_t<T>&&>(X); }
 template <class T> struct TObjectPtr { T* P = nullptr; TObjectPtr() = default; TObjectPtr(T* X) : P(X) {} TObjectPtr(decltype(nullptr)) {} template <class U> requires std::is_convertible_v<U*, T*> TObjectPtr(const TObjectPtr<U>& X) : P(X.P) {} operator T*() const { return P; } T* operator->() const { return P; } T& operator*() const { return *P; } T* Get() const { return P; } };
@@ -39,7 +39,7 @@ template <class... A> struct TFmt { template <int N> consteval TFmt(const TCHAR 
 struct FString
 {
 	FString() = default; FString(const TCHAR*); template <class... A> static FString Printf(TFmt<std::type_identity_t<A>...>, A...) { return {}; }
-	const TCHAR* operator*() const; bool IsEmpty() const; int32 Len() const; FString Left(int32) const; FString ToUpper() const; void ReplaceInline(const TCHAR*, const TCHAR*); bool Contains(const TCHAR*) const; void Reset(); static FString SanitizeFloat(double); bool operator==(const FString&) const; bool operator==(const TCHAR*) const; FString& operator+=(const FString&);
+	const TCHAR* operator*() const; bool IsEmpty() const; int32 Len() const; const TCHAR* begin() const; const TCHAR* end() const; bool StartsWith(const FString&) const; FString Left(int32) const; FString ToUpper() const; void ReplaceInline(const TCHAR*, const TCHAR*); bool Contains(const TCHAR*) const; void Reset(); static FString SanitizeFloat(double); bool operator==(const FString&) const; bool operator==(const TCHAR*) const; FString& operator+=(const FString&);
 };
 FString operator+(const FString&, const FString&); FString operator+(const FString&, const TCHAR*); FString operator+(const TCHAR*, const FString&); FString operator/(const FString&, const FString&); FString operator/(const FString&, const TCHAR*);
 inline const TCHAR* CallowayWide(const char*) { return nullptr; }
@@ -104,7 +104,7 @@ enum class EVisibilityBasedAnimTickOption : uint8 { AlwaysTickPoseAndRefreshBone
 struct USkinnedMeshComponent : UPrimitiveComponent { EVisibilityBasedAnimTickOption VisibilityBasedAnimTickOption; void SetLeaderPoseComponent(USkinnedMeshComponent*, bool = false); UPhysicsAsset* GetPhysicsAsset() const; }; struct USkeletalMeshComponent : USkinnedMeshComponent { void SetSkeletalMesh(USkeletalMesh*, bool = true); void SetAnimInstanceClass(UClass*); };
 struct USpringArmComponent : USceneComponent { float TargetArmLength, CameraLagSpeed, ProbeSize; FVector SocketOffset; bool bUsePawnControlRotation, bEnableCameraLag; }; struct UCameraComponent : USceneComponent { bool bConstrainAspectRatio; void SetFieldOfView(float); };
 struct FSoundAttenuationSettings { bool bAttenuate, bSpatialize; float FalloffDistance; };
-struct UAudioComponent : USceneComponent { bool bAutoActivate, bOverrideAttenuation; FSoundAttenuationSettings AttenuationOverrides; void FadeIn(float, float = 1.f, float = 0.f); void Play(float = 0.f); void Stop(); bool IsPlaying() const; void FadeOut(float, float); void SetSound(USoundBase*); void SetPitchMultiplier(float); void SetVolumeMultiplier(float); };
+struct UAudioComponent : USceneComponent { bool bAutoDestroy, bAutoActivate, bOverrideAttenuation; FSoundAttenuationSettings AttenuationOverrides; void FadeIn(float, float = 1.f, float = 0.f); void Play(float = 0.f); void Stop(); bool IsPlaying() const; void FadeOut(float, float); void SetSound(USoundBase*); void SetPitchMultiplier(float); void SetVolumeMultiplier(float); };
 struct FNavAgentProperties { bool bCanCrouch; }; enum EMovementMode { MOVE_Walking };
 struct UCharacterMovementComponent : UActorComponent { bool bOrientRotationToMovement, bRunPhysicsWithNoController; FRotator RotationRate; float MaxWalkSpeed, BrakingDecelerationWalking; FNavAgentProperties& GetNavAgentPropertiesRef(); void StopMovementImmediately(); void DisableMovement(); void SetMovementMode(EMovementMode, uint8 = 0); };
 struct FActorTickFunction { bool bCanEverTick; };
@@ -130,7 +130,7 @@ struct FPackageName { static bool DoesPackageExist(const FString&); static FStri
 struct FFileHelper { enum class EEncodingOptions { ForceUTF8WithoutBOM }; static bool LoadFileToString(FString&, const TCHAR*); static bool SaveStringToFile(const FString&, const TCHAR*, EEncodingOptions); };
 // ---- Slate
 struct FMargin { FMargin(float); FMargin(float, float); FMargin(float, float, float, float); }; struct FReply { static FReply Handled(); }; struct EVisibility { static const EVisibility Visible, Collapsed, Hidden, HitTestInvisible, SelfHitTestInvisible; }; struct FOptionalSize { FOptionalSize(float); };
-struct FSlateBrush {}; struct FSlateRoundedBoxBrush : FSlateBrush { FSlateRoundedBoxBrush(const FLinearColor&, float); }; struct FSlateColor { FSlateColor(const FLinearColor&); };
+struct UTexture2D : UObject { void AddToRoot(); }; struct FSlateBrush { FVector2D ImageSize{0, 0}; void SetResourceObject(UObject*); }; struct FSlateRoundedBoxBrush : FSlateBrush { FSlateRoundedBoxBrush(const FLinearColor&, float); }; struct FSlateColor { FSlateColor(const FLinearColor&); };
 struct FButtonStyle { FButtonStyle& SetNormal(const FSlateBrush&); FButtonStyle& SetHovered(const FSlateBrush&); FButtonStyle& SetPressed(const FSlateBrush&); FButtonStyle& SetDisabled(const FSlateBrush&); FButtonStyle& SetNormalPadding(const FMargin&); FButtonStyle& SetPressedPadding(const FMargin&); };
 struct FSlateFontInfo { int32 LetterSpacing; }; struct ISlateStyle { const FSlateBrush* GetBrush(const char*) const; }; struct FCoreStyle { static const ISlateStyle& Get(); static FSlateFontInfo GetDefaultFontStyle(const char*, float); };
 template <class T> struct TAttribute { TAttribute() = default; template <class U> requires std::is_convertible_v<U, T> TAttribute(U) {} template <class F> static TAttribute CreateLambda(F X) { if (false) { T Y = X(); (void)Y; } return {}; } };

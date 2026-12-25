@@ -107,6 +107,7 @@ void ACallowayCar::Tick(float DeltaSeconds)
 		SwitchEngine(bHunts, .8f);
 		return;
 	}
+	if (Beams->IsVisible() && bBrake && FMath::Abs(Speed) > 1100.f && GetWorld()->GetTimeSeconds() > NextSkid) { NextSkid = GetWorld()->GetTimeSeconds() + 2.5f; UCallowayInstance::SoundAt(this, TEXT("Reifen"), GetActorLocation(), .5f, 6000.f, FMath::FRandRange(.94f, 1.05f)); }
 	if (!Engine) return;
 	const bool bOn = Beams->IsVisible() && (FMath::Abs(Speed) > 5.f || FMath::Abs(Throttle) > .01f);
 	SwitchEngine(bOn, .6f);

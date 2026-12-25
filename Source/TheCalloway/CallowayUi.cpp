@@ -5,6 +5,7 @@
 #include "CallowayFighter.h"
 #include "CallowayInstance.h"
 #include "CallowayMode.h"
+#include "Engine/Texture2D.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateTypes.h"
 #include "Widgets/Images/SImage.h"
@@ -201,16 +202,17 @@ TSharedRef<SWidget> SCallowayUi::Phone()
 	const auto Calling = [this]() { return Mode.IsValid() && (Mode->Ringing() || Mode->OnPhoneCall()); };
 	return SNew(SBox).WidthOverride(384).HeightOverride(780)
 	[
-		SNew(SBorder).BorderImage(Round(FLinearColor(.05f, .045f, .045f), 46.f)).Padding(5)
+		SNew(SBorder).BorderImage(Round(FLinearColor(.21f, .195f, .18f), 48.f)).Padding(3)   // Titanrahmen
 		[
-			SNew(SBorder).BorderImage(Round(Ink, 42.f)).Padding(FMargin(20, 16))
+			SNew(SBorder).BorderImage(Round(Ink, 45.f)).Padding(FMargin(20, 16))
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().Padding(8, 0, 8, 12)
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Font(11, true)).ColorAndOpacity(Bone).Text_Lambda([]() { return FText::FromString(FDateTime::Now().ToString(TEXT("%H:%M"))); })]
-					+ SHorizontalBox::Slot().AutoWidth()[Label(TEXT("Halden Mobil"), 11, Dim, false, false)]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(15).HeightOverride(15)[SNew(SBorder).BorderImage(Round(FLinearColor(.03f, .03f, .04f), 7.5f))[SNew(SBox)]]]
+					+ SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Right)[Label(TEXT("Halden Mobil"), 11, Dim, false, false)]
 				]
 				+ SVerticalBox::Slot().FillHeight(1)
 				[
@@ -237,8 +239,8 @@ TSharedRef<SWidget> SCallowayUi::Phone()
 TSharedRef<SWidget> SCallowayUi::HomeScreen()
 {
 	struct FEntry { EApp Id; const TCHAR* Name; const TCHAR* Sign; FLinearColor Color; };
-	const FEntry Apps[] = {{EApp::Jobs, TEXT("Aufträge"), TEXT("A"), Red}, {EApp::Messages, TEXT("Nachrichten"), TEXT("N"), Green}, {EApp::Map, TEXT("Karte"), TEXT("K"), FLinearColor(.02f, .12f, .4f)}, {EApp::Guards, TEXT("Bodyguards"), TEXT("B"), FLinearColor(.05f, .05f, .06f)}, {EApp::Empire, TEXT("Imperium"), TEXT("I"), FLinearColor(.5f, .24f, .03f)}, {EApp::Gear, TEXT("Schneider"), TEXT("S"), FLinearColor(.2f, .03f, .28f)}, {EApp::Garage, TEXT("Garage"), TEXT("G"), FLinearColor(.02f, .2f, .2f)}, {EApp::City, TEXT("Stadt"), TEXT("P"), FLinearColor(.3f, .08f, .02f)}, {EApp::Settings, TEXT("System"), TEXT("O"), Dim}};
-	int32 Unread = 0; for (const calloway::FSms& S : Mode->Game().Inbox) Unread += S.Read ? 0 : 1;
+	const FEntry Apps[] = {{EApp::Jobs, TEXT("Aufträge"), TEXT("A"), Red}, {EApp::Messages, TEXT("Nachrichten"), TEXT("N"), Green}, {EApp::Social, TEXT("Hafenblick"), TEXT("H"), FLinearColor(.55f, .06f, .2f)}, {EApp::Radio, TEXT("Radio"), TEXT("R"), FLinearColor(.45f, .12f, .02f)}, {EApp::Estate, TEXT("Immobilien"), TEXT("Z"), FLinearColor(.03f, .1f, .24f)}, {EApp::Map, TEXT("Karte"), TEXT("K"), FLinearColor(.02f, .12f, .4f)}, {EApp::Guards, TEXT("Bodyguards"), TEXT("B"), FLinearColor(.05f, .05f, .06f)}, {EApp::Empire, TEXT("Imperium"), TEXT("I"), FLinearColor(.5f, .24f, .03f)}, {EApp::Gear, TEXT("Schneider"), TEXT("S"), FLinearColor(.2f, .03f, .28f)}, {EApp::Garage, TEXT("Garage"), TEXT("G"), FLinearColor(.02f, .2f, .2f)}, {EApp::City, TEXT("Stadt"), TEXT("P"), FLinearColor(.3f, .08f, .02f)}, {EApp::Settings, TEXT("System"), TEXT("O"), Dim}};
+	int32 Unread = Mode->Game().ChatsWaiting(); for (const calloway::FSms& S : Mode->Game().Inbox) Unread += S.Read ? 0 : 1;
 	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(6, 10));
 	int32 I = 0;
 	for (const FEntry& E : Apps)
@@ -278,13 +280,14 @@ TSharedRef<SWidget> SCallowayUi::MapScreen()
 		Tiles[C] = (bOwn ? FLinearColor(.13f, .075f, .02f) : FLinearColor(.028f, .034f, .055f)) * Alt; Tiles[C].A = 1.f;
 	}
 	for (const calloway::FShop& X : calloway::Shops()) if (X.Location < 0) Tiles[X.CellY * NX + X.CellX] = FLinearColor(.03f, .45f, .38f);
+	for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) { const calloway::FEstate& X = calloway::Estates()[static_cast<size_t>(I)]; Tiles[X.CellY * NX + X.CellX] = G.Holds(I) ? Gold : FLinearColor(.3f, .06f, .4f); }
 	for (int32 L = 0; L < calloway::kLocations; ++L) { const calloway::FLocation& X = calloway::Locations()[static_cast<size_t>(L)]; Tiles[X.CellY * NX + X.CellX] = L == Goal ? FLinearColor(1.f, .02f, .06f) : G.Businesses.count(L) ? Gold : FLinearColor(.2f, .22f, .3f); }
 	if (Tiles.IsValidIndex(Me)) Tiles[Me] = FLinearColor(.1f, .45f, 1.f);
 	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel);
 	for (int32 C = 0; C < NX * NY; ++C) Grid->AddSlot(C % NX, C / NX)[SNew(SBox).WidthOverride(10).HeightOverride(12)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(Tiles[C])]];
 	TSharedRef<SVerticalBox> B = SNew(SVerticalBox)
 	+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Grid]
-	+ SVerticalBox::Slot().AutoHeight().Padding(4, 10)[Label(TEXT("Blau: du. Rot: Ziel. Gold: dein Geschäft. Braun: dein Bezirk. Türkis: Laden."), 11, Dim)];
+	+ SVerticalBox::Slot().AutoHeight().Padding(4, 10)[Label(TEXT("Blau: du. Rot: Ziel. Gold: dein Geschäft. Braun: dein Bezirk. Türkis: Laden. Lila: Wohnung oder Club."), 11, Dim)];
 	for (int32 D = 0; D < calloway::kDistricts; ++D)
 	{
 		const calloway::FDistrict& X = calloway::Districts()[static_cast<size_t>(D)]; int32 Found = 0; for (const int I : G.Pages) Found += I / calloway::kPagesPerDistrict == D ? 1 : 0;
@@ -354,6 +357,15 @@ void SCallowayUi::EmpireScreen(SScrollBox& List)
 
 // ---------------------------------------------------------------- Offene Stadt
 static const TCHAR* CallowayShopKinds[] = {TEXT("Schuhladen"), TEXT("Herrenschneider"), TEXT("Hutsalon"), TEXT("Barbier"), TEXT("Waffen"), TEXT("Wagen"), TEXT("Essen"), TEXT("Kiosk"), TEXT("Apotheke"), TEXT("Blumen")};
+/** Bild zu einem Beitrag im Hafenblick, aus Rohdaten/Bilder importiert. nullptr, wenn es keins gibt. */
+static const FSlateBrush* CallowayPhoto(const FString& Id)
+{
+	static TMap<FString, TSharedPtr<FSlateBrush>> Pool;
+	if (const TSharedPtr<FSlateBrush>* Old = Pool.Find(Id)) return Old->Get();
+	TSharedPtr<FSlateBrush> B;
+	if (UTexture2D* T = UCallowayInstance::Photo(Id)) { T->AddToRoot(); B = MakeShared<FSlateBrush>(); B->SetResourceObject(T); B->ImageSize = FVector2D(320, 190); }
+	return Pool.Add(Id, B).Get();
+}
 static int32 CallowaySlot(calloway::EGood K) { return K == calloway::EGood::Anzug ? 0 : K == calloway::EGood::Hut ? 1 : K == calloway::EGood::Schuhe ? 2 : -1; }
 static FString CallowayDistrict(int32 X, int32 Y) { return UStr(calloway::Districts()[static_cast<size_t>(calloway::DistrictAt(X, Y))].Name); }
 
@@ -384,6 +396,131 @@ void SCallowayUi::CityScreen(SScrollBox& List)
 	for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I) { const calloway::FShop& S = calloway::Shops()[static_cast<size_t>(I)]; Add(Row(UStr(S.Name), FString::Printf(TEXT("%s, %s"), CallowayShopKinds[static_cast<int32>(S.Kind)], *CallowayDistrict(S.CellX, S.CellY)), TEXT("Navi"), true, Go(ACallowayCity::ShopPoint(I), UStr(S.Name)), false)); }
 	Head(TEXT("Verstecke"), 18);
 	for (int32 I = 0; I < static_cast<int32>(calloway::Hideouts().size()); ++I) { const calloway::FHideout& H = calloway::Hideouts()[static_cast<size_t>(I)]; const calloway::FLocation& L = calloway::Locations()[static_cast<size_t>(H.Location)]; Add(Row(UStr(H.Name), CallowayDistrict(L.CellX, L.CellY) + (G.Home == H.Id ? TEXT(". Dein Zuhause.") : G.Owns(H.Id) ? TEXT(". Gehört dir.") : TEXT(". Zu verkaufen, sobald dir das Geschäft dort gehört.")), TEXT("Navi"), true, Go(ACallowayCity::HideoutPoint(I), UStr(H.Name)), false)); }
+}
+// ---------------------------------------------------------------- Chats, Hafenblick, Radio, Immobilien
+TSharedRef<SWidget> SCallowayUi::Avatar(const FString& Name, float Size)
+{
+	uint32 H = 7; for (const TCHAR C : Name) H = H * 31 + static_cast<uint32>(C);
+	const FLinearColor Tone = Name.StartsWith(TEXT("Lucian")) ? Red : FLinearColor::MakeFromHSV8(static_cast<uint8>(H % 256), 130, 95);
+	return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[SNew(SBorder).BorderImage(Round(Tone, Size * .5f)).HAlign(HAlign_Center).VAlign(VAlign_Center)[Label(Name.Left(1), FMath::RoundToInt32(Size * .38f), FLinearColor::White, true, false)]];
+}
+TSharedRef<SWidget> SCallowayUi::Bubble(const FString& Text, bool bMine)
+{
+	return SNew(SBox).Padding(FMargin(bMine ? 46 : 0, 4, bMine ? 0 : 46, 4)).HAlign(bMine ? HAlign_Right : HAlign_Left)
+		[SNew(SBorder).BorderImage(Round(bMine ? FLinearColor(.02f, .16f, .42f) : FLinearColor(.045f, .042f, .05f), 18.f)).Padding(FMargin(15, 10))[Label(Text, 13, bMine ? FLinearColor::White : Bone)]];
+}
+TSharedRef<SWidget> SCallowayUi::Tap(const FString& Text, const FLinearColor& Color, bool bEnabled, TFunction<void()> Run)
+{
+	return SNew(SButton).IsFocusable(false).ButtonStyle(Style(Color, 16.f)).IsEnabled(bEnabled).ContentPadding(FMargin(14, 9)).OnClicked_Lambda([this, Run]() { Run(); if (Mode.IsValid()) { Mode->Blip(TEXT("Tippen")); Mode->Save(); } Refresh(); return FReply::Handled(); })[Label(Text, 12, Bone, true)];
+}
+void SCallowayUi::ChatScreen(SScrollBox& List)
+{
+	calloway::FGame& G = Mode->Game(); const auto Add = [&List](TSharedRef<SWidget> W) { List.AddSlot()[W]; };
+	const auto& All = calloway::Chats();
+	if (Page >= 0 && G.ChatOpen(Page))
+	{
+		const calloway::FChat& C = All[static_cast<size_t>(Page)]; const auto Answer = G.Answers.find(C.Id);
+		Add(SNew(SBox).HAlign(HAlign_Center).Padding(FMargin(0, 6, 0, 4))[Avatar(UStr(C.Who), 62.f)]);
+		Add(SNew(SBox).HAlign(HAlign_Center).Padding(FMargin(0, 0, 0, 18))[Label(UStr(C.Who), 15, Bone, true)]);
+		Add(Bubble(UStr(C.Text), false));
+		if (Answer != G.Answers.end()) { const calloway::FChatReply& X = C.Replies[static_cast<size_t>(Answer->second)]; Add(Bubble(UStr(X.Text), true)); Add(Bubble(UStr(X.Answer), false)); return; }
+		Add(SNew(SBox).Padding(FMargin(4, 26, 0, 8))[Label(TEXT("Antworten"), 11, Dim)]);
+		const int32 Chat = Page;
+		for (int32 I = 0; I < static_cast<int32>(C.Replies.size()); ++I) Add(SNew(SBox).Padding(FMargin(0, 0, 0, 8))[Tap(UStr(C.Replies[static_cast<size_t>(I)].Text), FLinearColor(.02f, .16f, .42f), true, [this, Chat, I]() { Mode->Game().AnswerChat(Chat, I); })]);
+		return;
+	}
+	Add(SNew(SBox).Padding(FMargin(6, 8, 0, 14))[Label(TEXT("Nachrichten"), 24, Bone, true)]);
+	for (int32 I = static_cast<int32>(All.size()); I-- > 0;)
+	{
+		if (!G.ChatOpen(I)) continue;
+		const calloway::FChat& C = All[static_cast<size_t>(I)]; const auto A = G.Answers.find(C.Id); const bool bNew = A == G.Answers.end();
+		const FString Last = UStr(bNew ? C.Text : C.Replies[static_cast<size_t>(A->second)].Answer);
+		Add(SNew(SBox).Padding(FMargin(0, 0, 0, 6))[SNew(SButton).IsFocusable(false).ButtonStyle(Style(Card, 16.f)).ContentPadding(FMargin(12, 10)).OnClicked_Lambda([this, I]() { Open(EApp::Messages, I); return FReply::Handled(); })
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Avatar(UStr(C.Who), 44.f)]
+			+ SHorizontalBox::Slot().FillWidth(1).Padding(12, 0, 0, 0)[SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[Label(UStr(C.Who) + (bNew ? TEXT("  neu") : TEXT("")), 14, bNew ? FLinearColor::White : Bone, true)] + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[Label(Last.Len() > 58 ? Last.Left(56) + TEXT(" …") : Last, 11, Dim)]]
+		]]);
+	}
+	for (size_t I = G.Inbox.size(); I-- > 0;) { Add(Row(UStr(G.Inbox[I].Who), UStr(G.Inbox[I].Text), TEXT(""), false, []() {})); G.Inbox[I].Read = true; }
+}
+void SCallowayUi::SocialScreen(SScrollBox& List)
+{
+	const calloway::FGame& G = Mode->Game(); const auto Add = [&List](TSharedRef<SWidget> W) { List.AddSlot()[W]; };
+	const auto& All = calloway::Posts(); const int32 N = static_cast<int32>(All.size());
+	Add(SNew(SBox).Padding(FMargin(6, 8, 0, 2))[Label(TEXT("Hafenblick"), 26, Bone, true)]);
+	Add(SNew(SBox).Padding(FMargin(6, 0, 0, 16))[Label(FString::Printf(TEXT("lucian.calloway, %s Follower"), *FText::AsNumber(G.Followers()).ToString()), 12, Gold)]);
+	for (int32 I = 0; I < N; ++I) if (G.CanPublish(I)) { const calloway::FPost& P = All[static_cast<size_t>(I)]; Add(Row(TEXT("Neuer Beitrag: ") + UStr(P.Picture), UStr(P.Text), TEXT("Posten"), true, [this, I]() { Mode->Game().Publish(I); Mode->Blip(TEXT("Erfolg")); Mode->Save(); }, false)); }
+	const auto Post = [&](int32 I)
+	{
+		const calloway::FPost& P = All[static_cast<size_t>(I)]; const bool bLiked = G.Social.count("herz_" + P.Id) != 0, bSaid = G.Social.count("wort_" + P.Id) != 0;
+		TSharedRef<SVerticalBox> B = SNew(SVerticalBox);
+		B->AddSlot().AutoHeight()[SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[Avatar(UStr(P.Who), 34.f)] + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(10, 0, 0, 0)[Label(UStr(P.Who), 13, Bone, true)]];
+		// Das Bild: liegt es als Datei vor, wird es gezeigt, sonst eine Farbflaeche mit Titel.
+		const FSlateBrush* Photo = CallowayPhoto(UStr(P.Id)); uint32 H = 3; for (const char C : P.Id) H = H * 33 + static_cast<uint32>(static_cast<uint8>(C));
+		B->AddSlot().AutoHeight().Padding(0, 10)[SNew(SBox).HeightOverride(190)
+		[
+			SNew(SOverlay)
+			+ SOverlay::Slot()[SNew(SBorder).BorderImage(Photo ? Photo : Round(FLinearColor::MakeFromHSV8(static_cast<uint8>(H % 256), 120, 60), 14.f))[SNew(SBox)]]
+			+ SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Left).Padding(FMargin(14, 12))[Label(UStr(P.Picture), Photo ? 11 : 17, FLinearColor(1.f, 1.f, 1.f, .85f), true)]
+		]];
+		B->AddSlot().AutoHeight()[Label(UStr(P.Text), 13, Bone)];
+		if (P.Own) B->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Label(FString::Printf(TEXT("%s Herzen"), *FText::AsNumber(G.Likes(I)).ToString()), 12, Gold, true)];
+		else B->AddSlot().AutoHeight().Padding(0, 10, 0, 0).HAlign(HAlign_Left)[Tap(FString::Printf(TEXT("♥ %s"), *FText::AsNumber(G.Likes(I)).ToString()), bLiked ? Red : FLinearColor(.05f, .045f, .05f), true, [this, I]() { Mode->Game().Like(I); })];
+		for (const calloway::FLine& C : P.Comments) B->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Label(UStr(C.Who) + TEXT(": ") + UStr(C.Text), 12, FLinearColor(.6f, .54f, .48f))];
+		if (bSaid) B->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Label(TEXT("Du: ") + UStr(P.Reply), 12, Bone, true)];
+		else if (!P.Reply.empty()) B->AddSlot().AutoHeight().Padding(0, 10, 0, 0)[Tap(TEXT("Schreiben: ") + UStr(P.Reply), FLinearColor(.05f, .045f, .05f), true, [this, I]() { Mode->Game().Comment(I); })];
+		Add(SNew(SBox).Padding(FMargin(0, 0, 0, 14))[SNew(SBorder).BorderImage(Round(Card, 18.f)).Padding(FMargin(14, 13))[B]]);
+	};
+	for (int32 I = N; I-- > 0;) if (G.PostVisible(I)) Post(I);
+}
+void SCallowayUi::RadioScreen(SScrollBox& List)
+{
+	const calloway::FGame& G = Mode->Game(); const auto Add = [&List](TSharedRef<SWidget> W) { List.AddSlot()[W]; };
+	Add(SNew(SBox).Padding(FMargin(6, 8, 0, 14))[Label(TEXT("Radio"), 24, Bone, true)]);
+	for (const calloway::FStation& S : calloway::Stations()) { const bool bOn = G.Radio == S.Id; const std::string Id = S.Id; Add(Row(UStr(S.Name) + (bOn ? TEXT("  läuft") : TEXT("")), UStr(S.Text) + TEXT(" Mit ") + UStr(S.Host) + TEXT("."), bOn ? TEXT("Läuft gerade") : TEXT("Einschalten"), !bOn, [this, Id]() { Mode->Tune(Id); }, false)); }
+	Add(Row(TEXT("Stille"), TEXT("Nur der Regen und die Stadt."), G.Radio.empty() ? TEXT("Radio ist aus") : TEXT("Ausschalten"), !G.Radio.empty(), [this]() { Mode->Tune(""); }, false));
+}
+void SCallowayUi::EstateRows(SScrollBox& List, int32 I, bool bHere)
+{
+	const calloway::FGame& G = Mode->Game(); const calloway::FEstate& E = calloway::Estates()[static_cast<size_t>(I)]; const auto Add = [&List](TSharedRef<SWidget> W) { List.AddSlot()[W]; };
+	const bool bHas = G.Holds(I); const auto H = G.Property.find(E.Id); const int32 Share = bHas ? H->second.Share : 0, Cost = G.ShareCost(I);
+	Add(SNew(SBox).Padding(FMargin(6, 4, 0, 4))[Label(UStr(E.Name), 26, Bone, true)]);
+	Add(SNew(SBox).Padding(FMargin(6, 0, 0, 12))[Label(UStr(E.Text), 13, Gold)]);
+	if (!bHere) Add(Row(CallowayDistrict(E.CellX, E.CellY), TEXT("Unterschreiben kannst du hier am Telefon."), TEXT("Navi"), true, [this, I]() { Mode->SetWaypoint(ACallowayCity::EstatePoint(I), UStr(calloway::Estates()[static_cast<size_t>(I)].Name)); Mode->SetUi(ECallowayUi::Play); }, false));
+	if (E.Club)
+	{
+		if (bHas) Add(Row(Share > 0 ? FString::Printf(TEXT("Dir gehören %d %%"), Share) : FString(TEXT("Du hast den Laden gepachtet")), FString::Printf(TEXT("Stufe %d von %d. Bringt dir im Schnitt %s je Abend."), H->second.Level, calloway::kMaxClubLevel, *Mark(G.EstateBalance(I))), TEXT(""), false, []() {}));
+		else Add(Row(TEXT("Pachten"), FString::Printf(TEXT("Kostet %s je Abend, der ganze Gewinn ist deiner. Im Schnitt bleiben %s."), *Mark(E.Rent), *Mark(E.Profit - E.Rent)), TEXT("Pachten"), true, [this, I]() { Mode->Game().RentEstate(I); }));
+		if (Cost > 0) Add(Row(FString::Printf(TEXT("%d %% kaufen"), calloway::kShareStep), Share > 0 ? TEXT("Mehr Anteil, mehr Gewinn.") : bHas ? TEXT("Dann wirst du Teilhaber statt Pächter. Der Gewinn richtet sich nach deinem Anteil.") : TEXT("Du wirst Teilhaber und bekommst jeden Abend deinen Anteil am Gewinn."), Mark(Cost), G.Money >= Cost, [this, I]() { Mode->Game().BuyShare(I); }));
+		if (const int32 Up = G.ClubUpgradeCost(I)) Add(Row(TEXT("Ausbauen"), TEXT("Bessere Band, besseres Licht: ein Viertel mehr Gewinn."), Mark(Up), G.Money >= Up, [this, I]() { Mode->Game().UpgradeClub(I); }));
+		if (bHas && bHere) Add(Row(TEXT("Runde aufs Haus"), TEXT("Einmal je Abend. Davon redet morgen die Stadt."), TEXT("Feiern"), true, [this, I]() { Mode->Game().Party(I); }));
+	}
+	else
+	{
+		if (bHas && bHere) Add(Row(TEXT("Schlafen"), TEXT("Speichert, heilt und macht diese Wohnung zu deinem Zuhause."), TEXT("Hinlegen"), true, [this]() { Mode->SleepHere(); }, false));
+		if (bHas) Add(Row(Share > 0 ? TEXT("Gehört dir") : TEXT("Gemietet"), Share > 0 ? FString(TEXT("Keine Miete, kein Vermieter, keine Hausordnung.")) : Mark(E.Rent) + TEXT(" je Abend"), TEXT(""), false, []() {}));
+		else Add(Row(TEXT("Mieten"), TEXT("Einziehen, schlafen, untertauchen. Bezahlt wird abends."), Mark(E.Rent) + TEXT(" je Abend"), true, [this, I]() { Mode->Game().RentEstate(I); }));
+		if (Cost > 0) Add(Row(TEXT("Kaufen"), TEXT("Danach zahlst du nie wieder Miete."), Mark(Cost), G.Money >= Cost, [this, I]() { Mode->Game().BuyShare(I); }));
+	}
+	if (bHas) Add(Row(Share > 0 ? TEXT("Verkaufen") : TEXT("Kündigen"), Share > 0 ? TEXT("Neun Zehntel des Kaufpreises bekommst du zurück.") : TEXT("Kostet nichts."), Share > 0 ? Mark(G.LeaveValue(I)) : FString(TEXT("Kündigen")), true, [this, I]() { Mode->Game().LeaveEstate(I); }));
+}
+void SCallowayUi::EstateScreen(SScrollBox& List)
+{
+	const calloway::FGame& G = Mode->Game(); const auto Add = [&List](TSharedRef<SWidget> W) { List.AddSlot()[W]; };
+	if (Page >= 0) { EstateRows(List, Page, false); return; }
+	Add(SNew(SBox).Padding(FMargin(6, 8, 0, 4))[Label(TEXT("Immobilien"), 24, Bone, true)]);
+	const int32 Sum = G.EveningBalance(); Add(SNew(SBox).Padding(FMargin(6, 0, 0, 12))[Label(Sum >= 0 ? TEXT("Im Schnitt +") + Mark(Sum) + TEXT(" je Abend. Ein Abend dauert zehn Minuten.") : TEXT("Miete: ") + Mark(-Sum) + TEXT(" je Abend. Ein Abend dauert zehn Minuten."), 12, Gold)]);
+	for (const bool bClub : {true, false})
+	{
+		Add(SNew(SBox).Padding(FMargin(6, 8, 0, 12))[Label(bClub ? TEXT("Clubs") : TEXT("Wohnungen"), 18, Bone, true)]);
+		for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I)
+		{
+			const calloway::FEstate& E = calloway::Estates()[static_cast<size_t>(I)]; if (E.Club != bClub) continue;
+			const auto H = G.Property.find(E.Id); const FString State = H == G.Property.end() ? TEXT("Ab ") + Mark(E.Rent) + TEXT(" je Abend") : H->second.Share == 0 ? FString(TEXT("Gemietet")) : FString::Printf(TEXT("Dir gehören %d %%"), H->second.Share);
+			Add(Row(UStr(E.Name), CallowayDistrict(E.CellX, E.CellY) + TEXT(". ") + State, TEXT("Ansehen"), true, [this, I]() { Page = I; }, false));
+		}
+	}
 }
 void SCallowayUi::ShopScreen(SScrollBox& List)
 {
@@ -438,7 +575,7 @@ TSharedRef<SWidget> SCallowayUi::Place()
 {
 	if (!Mode.IsValid() || Mode->Ui != ECallowayUi::Place) return SNew(SBox);
 	TSharedRef<SScrollBox> List = SNew(SScrollBox);
-	if (Mode->OpenShop() >= 0) ShopScreen(*List); else if (Mode->OpenHideout() >= 0) HideoutScreen(*List);
+	if (Mode->OpenShop() >= 0) ShopScreen(*List); else if (Mode->OpenHideout() >= 0) HideoutScreen(*List); else if (Mode->OpenEstate() >= 0) EstateRows(*List, Mode->OpenEstate(), true);
 	return SNew(SVerticalBox)
 	+ SVerticalBox::Slot().FillHeight(1)[List]
 	+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[SNew(SButton).IsFocusable(false).ButtonStyle(Style(Card, 10.f)).HAlign(HAlign_Center).ContentPadding(FMargin(12, 11)).OnClicked_Lambda([this]() { if (Mode.IsValid()) Mode->TogglePhone(); return FReply::Handled(); })[Label(TEXT("Gehen [Tab]"), 13, Bone, true, false)]];
@@ -455,11 +592,10 @@ TSharedRef<SWidget> SCallowayUi::Screen()
 	switch (App)
 	{
 	case EApp::Jobs: JobsScreen(*List); break;
-	case EApp::Messages:
-		Head(TEXT("Nachrichten"));
-		if (G.Inbox.empty()) Add(Label(TEXT("  Noch keine Nachrichten."), 13, Dim));
-		for (size_t I = G.Inbox.size(); I-- > 0;) { Add(Row(UStr(G.Inbox[I].Who), UStr(G.Inbox[I].Text), TEXT(""), false, []() {})); G.Inbox[I].Read = true; }
-		break;
+	case EApp::Messages: ChatScreen(*List); break;
+	case EApp::Social: SocialScreen(*List); break;
+	case EApp::Radio: RadioScreen(*List); break;
+	case EApp::Estate: EstateScreen(*List); break;
 	case EApp::Guards:
 	{
 		Head(TEXT("Bodyguards")); Add(Label(FString::Printf(TEXT("  %d von %d Plätzen an deiner Seite"), G.ActiveGuards(), G.MaxActiveGuards()), 12, Gold));
