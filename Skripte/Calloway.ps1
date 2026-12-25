@@ -6,7 +6,8 @@ $LogOrdner = Join-Path $Projekt 'Saved\Logs'
 New-Item -ItemType Directory -Force -Path $LogOrdner | Out-Null
 
 function Titel($text) { Write-Host ''; Write-Host "=== $text ===" -ForegroundColor Cyan }
-function Ende($code) { Write-Host ''; Read-Host 'Enter zum Schließen' | Out-Null; exit $code }
+# Im Launcher gibt es kein Fenster, das offen bleiben müsste.
+function Ende($code) { if ($env:CALLOWAY_LAUNCHER -ne '1') { Write-Host ''; Read-Host 'Enter zum Schließen' | Out-Null }; exit $code }
 function Fehler($text) { Write-Host $text -ForegroundColor Red; Ende 1 }
 
 # Sucht die neueste installierte Unreal Engine zwischen 5.5 und 5.9 (Epic Launcher oder Registry).
@@ -100,7 +101,7 @@ function Starte-Python($engine, $skript, $name) {
 # Sichert Spielstände, bevor etwas überschrieben wird.
 function Sichere-Spielstand {
     $ziel = Join-Path $Projekt ('Sicherung\' + (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'))
-    $orte = @((Join-Path $Projekt 'Saved\SaveGames'), (Join-Path $Projekt 'Saved\SaveGames'), (Join-Path $env:LOCALAPPDATA 'TheCalloway\Saved\SaveGames'), (Join-Path $env:LOCALAPPDATA 'TheCalloway\Saved\SaveGames'))
+    $orte = @((Join-Path $Projekt 'Saved\SaveGames'), (Join-Path $env:LOCALAPPDATA 'TheCalloway\Saved\SaveGames'))
     $n = 0
     foreach ($o in $orte) {
         if (Test-Path -LiteralPath $o) { $n++; robocopy $o (Join-Path $ziel "$n") /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null }

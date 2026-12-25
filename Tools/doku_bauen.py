@@ -119,6 +119,8 @@ def main():
             doc.add_heading(zeile.strip(), 1); i += 2
             if zeile.startswith("Worum es geht"):
                 bild("schuldbuch.jpg", 15, "Das Schuldbuch: 120 Seiten zum Sammeln")
+            if zeile.startswith("Launcher"):
+                bild("launcher.jpg", 16, "Der Launcher mit großem Startknopf und Neuigkeiten")
             if zeile.startswith("Stadt in Kinoqualität"):
                 bild("penthouse.jpg", 15, "Ziel der Reise: das Penthouse über der Stadt (Konzeptbild)")
             continue

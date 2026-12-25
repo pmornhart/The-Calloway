@@ -1,0 +1,64 @@
+package api
+
+import (
+	"context"
+	"os"
+
+	"calloway-launcher/spiel"
+)
+
+// neuerLauncher tauscht das eigene Programm aus und startet neu. true: Dieses Programm endet gleich.
+func (x *Api) neuerLauncher(ctx context.Context, st *spiel.Stand) bool {
+	l := st.Launcher
+	if l == nil || x.a.Programm == "" || !spiel.Neuer(l.Version, x.a.Version) {
+		return false
+	}
+	if x.Einstellung().LauncherVersuch == l.Version { // hat schon einmal nicht geklappt: nicht im Kreis laufen
+		x.hinweis("launcherAlt", nil)
+		return false
+	}
+	x.a.Umgebung.Melde("selbstupdate", true)
+	err := x.tausche(ctx, l)
+	if err == nil {
+		x.aendere(func(e *Einstellungen) { e.LauncherVersuch = l.Version })
+		if err = x.a.Umgebung.StarteNeu(x.a.Programm); err == nil {
+			x.a.Umgebung.Schliessen()
+			return true
+		}
+		_ = os.Remove(x.a.Programm)
+		_ = os.Rename(x.a.Programm+".alt", x.a.Programm)
+	}
+	x.protokoll("Launcher-Update: %v", err)
+	x.a.Umgebung.Melde("selbstupdate", false)
+	x.hinweis("launcherAlt", nil)
+	return false
+}
+
+func (x *Api) tausche(ctx context.Context, l *spiel.LauncherStand) error {
+	p := x.a.Programm
+	f, err := os.OpenFile(p+".neu", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+	if err != nil {
+		return err
+	}
+	err = x.q.Hole(ctx, l.Datei, f, nil)
+	if e := f.Sync(); err == nil {
+		err = e
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		_ = os.Remove(p + ".neu")
+		return err
+	}
+	// Ein laufendes Programm lässt sich unter Windows nicht überschreiben, aber umbenennen.
+	_ = os.Remove(p + ".alt")
+	if err := os.Rename(p, p+".alt"); err != nil {
+		return err
+	}
+	if err := os.Rename(p+".neu", p); err != nil {
+		_ = os.Rename(p+".alt", p)
+		return err
+	}
+	return nil
+}

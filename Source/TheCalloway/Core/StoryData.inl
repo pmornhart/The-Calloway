@@ -3814,7 +3814,7 @@ static const char* const GData[] = {
 "6","laden_schleuse_2","","33","laden_spielhalle_1","Spielhalle Komet: Die Lieferung","Meine M\303\274nzen sind weg. Drei Zentner Kleingeld!","0",
 "1780","12","7","2","","","-1","0",
 "0","Spielhallenk\303\266nig Theo","2","","Spielhallenk\303\266nig Theo","Meine M\303\274nzen sind weg. Drei Zentner Kleingeld!","VO_58bae2f39c","",
-"Lucian","H\303\266r auf das Klimpern, Theo.","VO_d6dbc5b818","0","6","","Beeil dich: Fischmarkt","30",
+"Lucian","Horch auf das Klimpern, Theo.","VO_326ebbb02e","0","6","","Beeil dich: Fischmarkt","30",
 "0","0","","0","0","3","","Schalte die Gegner aus: Saal-Syndikat",
 "-1","6","1","","0","0","0","",
 "Fahr zum Ziel: Altes Badehaus","32","0","0","","0","0","3",

@@ -42,10 +42,17 @@ Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.
 |---|---|
 | `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Materialien und Sounds an |
 | `Starten.bat` | startet das Spiel |
+| `Launcher.bat` | holt und öffnet den Launcher |
 | `Menschen.bat` | legt die 12 Hauptfiguren als MetaHumans an (Unreal 5.8+) |
 | `Stimmen.bat` | lässt alle Zeilen von ElevenLabs sprechen |
 | `Paket.bat` | baut ein fertiges Spiel zum Weitergeben |
 | `Update.bat` | holt die neueste Version, Spielstände bleiben erhalten |
+
+## Launcher
+
+![Der Launcher](Doku/Bilder/launcher.jpg)
+
+Ein eigenes Startprogramm: lädt das Spiel, holt nur die geänderten Teile eines Updates, sichert vorher den Spielstand und startet das Spiel. Für den Bau aus dem Quellcode gibt es darin die Werkstatt. Der Launcher ist nicht signiert, Windows fragt deshalb beim ersten Start nach. Installieren lässt sich das Spiel darüber, sobald die erste gebaute Version veröffentlicht ist.
 
 ## Bedienung
 
@@ -69,6 +76,7 @@ Story/            Geschichte, Welt, Aufträge als Textdateien
 Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py
 Source/.../Core   Spielkern ohne Unreal (Story, Wirtschaft, Kampfwerte, Speichern)
 Source/...        Unreal-Teil (Stadt, Figuren, Wagen, Telefon, Anzeige)
+Launcher/         Startprogramm (Go, Wails); cmd/browser zeigt die Oberfläche ohne Windows
 Tests/            pruefen.sh (Spielkern), ue_pruefen.sh (Unreal-Code gegen Attrappe)
 ```
 

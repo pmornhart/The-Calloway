@@ -1,4 +1,4 @@
-# Stand: The Calloway (Übergabe 2026-12-24, spät abends)
+# Stand: The Calloway (Übergabe 2026-12-25)
 
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
@@ -7,6 +7,7 @@
 - `Tests/pruefen.sh`: alles grün (5,4 Mio. Prüfungen). Simulierte Spielzeit **41,9 h** (nur Story mit Pflicht-Bezirken 7,3 h). Mehr als die Hälfte davon ist Fahren, Nebenmissionen sind aus Bausteinen gebaut.
 - **Unreal-Teil geschrieben, in Unreal noch nie gebaut:** Stadt (32×24 Felder, prozedural), Figuren, Kampf, Wagen, Verkehr, Telefon, Karte, Navi, Anzeige. `Tests/ue_pruefen.sh` prüft Schreibweise und Typen gegen eine Attrappe (`Tests/ue_attrappe/ue.h`), das ersetzt keinen echten Build.
 - **Windows-Skripte:** `Einrichten`, `Starten`, `Update`, `Paket`, `Menschen`, `Stimmen` (je `.bat` + `Skripte/*.ps1`). Auf Schreibweise geprüft, auf Windows noch nicht gelaufen.
+- **Launcher fertig geschrieben** (`Launcher/`, Go + Wails, ein Programm ohne Installation): laden, fortsetzen, nur Änderungen holen, reparieren, Spielstand sichern und zurückholen, Selbst-Update, Werkstatt mit Hochladen. Logik ohne Fenster getestet (`go test ./...`), Oberfläche im Browser geprüft (`go run ./cmd/browser`). `.github/workflows/launcher.yml` baut und startet ihn auf echtem Windows und legt ein Foto in den Zweig `pruefbilder`. Freigeben: Marke `launcher-v1.2.3` setzen. Update-Quelle: GitHub Releases, `stand.json` im neuesten Release.
 - **Stimmen:** 1572 Zeilen, 76.130 Zeichen, 87 Sprecher. ElevenLabs ist als Anbindung in Claude verbunden. Entschieden ist „gleiche Stimme mit Regie“: Jede Zeile bekommt Anweisungen in eckigen Klammern (`Story/regie.json`, geprüft von `Tools/regie_pruefen.py`), gesprochen mit dem Modell `eleven_v4`. Die erste Szene `heimkehr` (14 Zeilen) ist so aufgenommen und per Spracherkennung geprüft. Aufnahmen liegen als `Rohdaten/Stimmen/VO_*.wav` lokal, nicht im Repo. Kosten rund 0,5 Guthaben je Zeichen, Anweisungen zählen mit. Alle 87 Figuren haben eine feste eigene Stimme in `Story/besetzung.json` (Feld `stimme`). Neun davon kosten rund das 2,4-Fache.
 - `Tools/stimmen_bauen.py` (Weg mit eigenem Schlüssel) spricht dieselbe Regie-Fassung. Getestet mit `Tests/stimmen_test.py` gegen einen nachgebauten Server, noch nie gegen den echten.
 - **Echte Menschen:** `Content/Python/calloway_menschen.py` legt 12 Hauptfiguren als MetaHumans an (Unreal 5.8+). Nach Epics Anleitung geschrieben, in Unreal noch nicht gelaufen. Das Spiel sucht `/Game/Personen/<Name>/BP_<Name>` und nimmt sonst die Standardfigur.
@@ -20,7 +21,7 @@
 4. City Sample (kostenlos auf Fab) für Häuser in Kinoqualität einbauen. Bisher eigene prozedurale Stadt.
 5. Lippenbewegung zu den Stimmen (MetaHuman Audio Driven Animation), Zwischensequenzen, mehr Abwechslung in den Nebenmissionen.
 6. **Offene Welt ausbauen**: Waffen, Polizei und Fahndung, Garage mit Wagen, Zufallsereignisse, Outfits, Verstecke, Läden (Schuhladen, Imbiss, Café).
-7. **Launcher**: eigenes Startprogramm mit großem Spielen-Knopf, das das Spiel lädt, aktuell hält und startet. Quelle für Updates: GitHub Releases.
+7. **Launcher:** Erste Spielversion hochladen (geht erst nach dem ersten echten Build), dann Installieren und Update einmal mit dem richtigen Spiel ausprobieren. Der Launcher ist nicht signiert.
 
 ## Wichtige Infos
 - Story ändern: Textdateien in `Story/`, dann `python3 Tools/story_bauen.py` (`--check` prüft nur).

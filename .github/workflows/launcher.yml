@@ -1,0 +1,100 @@
+# Baut und prüft den Launcher auf echtem Windows. Bei einer Marke launcher-v1.2.3 wird er freigegeben.
+name: Launcher
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["launcher-v*"]
+    paths: ["Launcher/**", ".github/workflows/launcher.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launcher-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write # Prüfbild ablegen und freigeben
+    defaults:
+      run:
+        working-directory: Launcher
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: Launcher/go.mod
+          cache-dependency-path: Launcher/go.sum
+
+      - name: Bauen
+        env:
+          MARKE: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          $version = if ($env:MARKE) { $env:MARKE -replace '^launcher-v', '' } else { '0.0.1' }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Ungültige Version: $version" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64 --product-version $version --file-version $version
+          New-Item -ItemType Directory -Force ../aus | Out-Null
+          go build -tags "desktop,production" -trimpath -ldflags "-s -w -H windowsgui -X main.Version=$version" -o ../aus/The-Calloway-Launcher.exe .
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Starten und fotografieren
+        run: |
+          Start-Process ../aus/The-Calloway-Launcher.exe
+          Start-Sleep 20
+          $fest = "$env:LOCALAPPDATA\Programs\TheCalloway\The Calloway Launcher.exe"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+          [System.Drawing.Graphics]::FromImage($b).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+          $b.Save("$PWD\..\aus\windows.png")
+          Get-ChildItem "$env:LOCALAPPDATA\TheCallowayLauncher", "$env:LOCALAPPDATA\Programs\TheCalloway" -ErrorAction SilentlyContinue | Out-String | Tee-Object ../aus/windows.txt
+          if (Test-Path "$env:LOCALAPPDATA\TheCallowayLauncher\Startfehler.txt") { Get-Content "$env:LOCALAPPDATA\TheCallowayLauncher\Startfehler.txt" | Tee-Object -Append ../aus/windows.txt }
+          $p = Get-Process 'The Calloway Launcher' -ErrorAction SilentlyContinue
+          "Laeuft: $([bool]$p)  Eingezogen: $(Test-Path $fest)  Startmenue: $(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\The Calloway.lnk")" | Tee-Object -Append ../aus/windows.txt
+          $p | Stop-Process -Force
+          if (-not $p) { exit 1 }
+
+      - name: Tests
+        if: always()
+        run: |
+          go vet ./... 2>&1 | Tee-Object -Append ../aus/windows.txt
+          go test ./... 2>&1 | Tee-Object -Append ../aus/windows.txt
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Prüfbild ablegen
+        if: always() && github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force ../bild | Out-Null
+          Copy-Item ../aus/windows.* ../bild
+          Set-Location ../bild
+          git init -q -b pruefbilder
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add . ; git commit -qm 'Prüfbild vom Launcher unter Windows'
+          gh auth setup-git
+          git push -qf "https://github.com/$env:GITHUB_REPOSITORY.git" pruefbilder
+
+      - name: Freigeben
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $aus = Resolve-Path ../aus
+          gh release download --pattern stand.json --output "$aus/alt.json"
+          if ($LASTEXITCODE) {
+            # Nur ganz am Anfang darf es noch keine stand.json geben
+            if ((gh release list --limit 1 | Out-String).Trim()) { throw 'Die bisherige stand.json lässt sich nicht laden.' }
+          }
+          go run ./cmd/launcherstand -version $env:VERSION -exe "$aus/The-Calloway-Launcher.exe" -alt "$aus/alt.json" -aus "$aus/stand.json"
+          if ($LASTEXITCODE) { exit 1 }
+          gh release create $env:GITHUB_REF_NAME "$aus/The-Calloway-Launcher.exe" "$aus/stand.json" --latest --title "Launcher $env:VERSION" --notes "Der Launcher für The Calloway. Datei herunterladen und doppelt anklicken.`n`nVerfasst mit Claude 🤖"
+          exit $LASTEXITCODE

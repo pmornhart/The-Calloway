@@ -1,0 +1,265 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"calloway-launcher/github"
+	"calloway-launcher/prozess"
+	"calloway-launcher/spiel"
+)
+
+type werkstatt struct {
+	mu     sync.Mutex
+	stop   context.CancelFunc
+	zeilen []prozess.Zeile
+}
+
+// Skript je Schritt. „veroeffentlichen“ läuft im Launcher selbst.
+var skripte = map[string]string{"einrichten": "Einrichten.ps1", "update": "Update.ps1", "starten": "Starten.ps1", "paket": "Paket.ps1"}
+
+// WerkstattStand sagt der Oberfläche, was in der Werkstatt schon da ist.
+type WerkstattStand struct {
+	Projekt  string `json:"projekt"`
+	Gebaut   bool   `json:"gebaut"`
+	Paket    int64  `json:"paket"` // Bytes, 0 = keins
+	PaketVom string `json:"paketVom"`
+	Neueste  string `json:"neueste"`
+}
+
+func (x *Api) paketOrdner() string { return filepath.Join(x.Einstellung().Projekt, "Paket", "Windows") }
+
+// Werkstatt liefert den Stand der Werkstatt.
+func (x *Api) Werkstatt() WerkstattStand {
+	w := WerkstattStand{Projekt: x.Einstellung().Projekt}
+	if w.Projekt == "" {
+		return w
+	}
+	_, err := os.Stat(filepath.Join(w.Projekt, "Binaries", "Win64", "UnrealEditor-TheCalloway.dll"))
+	w.Gebaut = err == nil
+	if s, err := os.Stat(filepath.Join(x.paketOrdner(), "TheCalloway.exe")); err == nil {
+		w.PaketVom = s.ModTime().Format("2006-01-02T15:04:05")
+		_ = filepath.Walk(x.paketOrdner(), func(_ string, i os.FileInfo, err error) error {
+			if err == nil && !i.IsDir() {
+				w.Paket += i.Size()
+			}
+			return nil
+		})
+	}
+	x.mu.Lock()
+	if x.st != nil && x.st.Spiel != nil {
+		w.Neueste = x.st.Spiel.Version
+	}
+	x.mu.Unlock()
+	return w
+}
+
+// WaehleProjekt öffnet die Ordnerauswahl für den Quellcode.
+func (x *Api) WaehleProjekt() (bool, error) {
+	o, err := x.a.Umgebung.WaehleOrdner("Wo liegt der Quellcode von The Calloway?", "")
+	if err != nil || o == "" {
+		return false, err
+	}
+	if !IstProjekt(o) {
+		return false, errors.New("In diesem Ordner liegt kein Quellcode von The Calloway.")
+	}
+	x.aendere(func(e *Einstellungen) { e.Projekt = o })
+	x.setze(func(*Zustand) {})
+	return true, nil
+}
+
+// WerkstattEnde meldet das Ende eines Schritts.
+type WerkstattEnde struct {
+	Schritt     string `json:"schritt"`
+	Ok          bool   `json:"ok"`
+	Abgebrochen bool   `json:"abgebrochen"`
+	Text        string `json:"text"`
+}
+
+// Ausgabe sind die Angaben zu einer neuen Version.
+type Ausgabe struct {
+	Version string `json:"version"`
+	Titel   string `json:"titel"`
+	Text    string `json:"text"`
+}
+
+// WerkstattStart beginnt einen Schritt. Protokoll und Ende kommen als Ereignisse.
+func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
+	p := x.Einstellung().Projekt
+	if p == "" {
+		return errors.New("Es ist kein Quellcode-Ordner gewählt.")
+	}
+	skript, istSkript := skripte[schritt]
+	if !istSkript && schritt != "veroeffentlichen" {
+		return errors.New("unbekannter Schritt")
+	}
+	x.werk.mu.Lock()
+	if x.werk.stop != nil {
+		x.werk.mu.Unlock()
+		return errors.New("Es läuft schon ein Schritt.")
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	x.werk.stop, x.werk.zeilen = stop, nil
+	x.werk.mu.Unlock()
+
+	schluss := make(chan struct{})
+	go func() { // Zeilen gebündelt schicken, ein Build schreibt sehr viele
+		t := time.NewTicker(80 * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-t.C:
+				x.schickeZeilen()
+			case <-schluss:
+				return
+			}
+		}
+	}()
+	go func() {
+		var err error
+		code := 0
+		if istSkript {
+			code, err = prozess.Laufe(ctx, prozess.Befehl{Programm: "powershell.exe",
+				Args:   []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(p, "Skripte", skript)},
+				Ordner: p, Umgebung: []string{"CALLOWAY_LAUNCHER=1"}}, x.zeile)
+		} else {
+			err = x.veroeffentliche(ctx, a)
+		}
+		e := WerkstattEnde{Schritt: schritt, Ok: err == nil && code == 0, Abgebrochen: ctx.Err() != nil}
+		if err != nil && !e.Abgebrochen {
+			e.Text = err.Error()
+			x.zeile(prozess.Zeile{Quelle: "fehler", Text: err.Error()})
+		}
+		close(schluss)
+		x.schickeZeilen()
+		stop()
+		x.werk.mu.Lock()
+		x.werk.stop = nil
+		x.werk.mu.Unlock()
+		x.protokoll("Werkstatt %s: ok=%v abgebrochen=%v code=%d", schritt, e.Ok, e.Abgebrochen, code)
+		x.a.Umgebung.Melde("werkstatt_ende", e)
+		if e.Ok && schritt == "veroeffentlichen" {
+			x.hinweis("veroeffentlicht", map[string]string{"version": a.Version})
+			x.Suche()
+		}
+	}()
+	return nil
+}
+
+func (x *Api) zeile(z prozess.Zeile) {
+	x.werk.mu.Lock()
+	x.werk.zeilen = append(x.werk.zeilen, z)
+	x.werk.mu.Unlock()
+}
+
+func (x *Api) schickeZeilen() {
+	x.werk.mu.Lock()
+	z := x.werk.zeilen
+	x.werk.zeilen = nil
+	x.werk.mu.Unlock()
+	if len(z) > 0 {
+		x.a.Umgebung.Melde("werkstatt_zeilen", z)
+	}
+}
+
+// WerkstattStopp bricht den laufenden Schritt ab.
+func (x *Api) WerkstattStopp() {
+	x.werk.mu.Lock()
+	defer x.werk.mu.Unlock()
+	if x.werk.stop != nil {
+		x.werk.stop()
+	}
+}
+
+func (x *Api) sage(f string, a ...any) {
+	x.zeile(prozess.Zeile{Quelle: "aus", Text: fmt.Sprintf(f, a...)})
+}
+
+func (x *Api) veroeffentliche(ctx context.Context, a Ausgabe) error {
+	a.Titel, a.Text = strings.TrimSpace(a.Titel), strings.TrimSpace(a.Text)
+	if !spiel.VersionOk(a.Version) {
+		return errors.New("Die Versionsnummer braucht drei Zahlen, zum Beispiel 0.1.0.")
+	}
+	if a.Titel == "" {
+		return errors.New("Die Überschrift fehlt.")
+	}
+	repo, err := github.RepoAus(x.a.Quelle)
+	if err != nil {
+		return err
+	}
+	st, err := x.q.Stand(ctx)
+	if errors.Is(err, spiel.ErrNichtDa) {
+		st, err = &spiel.Stand{Format: spiel.Format}, nil
+	}
+	if err != nil {
+		return fmt.Errorf("Der letzte Stand ließ sich nicht holen: %w", err)
+	}
+	var alt *spiel.Manifest
+	if st.Spiel != nil {
+		if !spiel.Neuer(a.Version, st.Spiel.Version) {
+			return fmt.Errorf("Version %s ist nicht neuer als %s.", a.Version, st.Spiel.Version)
+		}
+		if alt, err = x.q.Manifest(ctx, st.Spiel.Manifest); err != nil {
+			return err
+		}
+	}
+	x.sage("=== Paket zerlegen ===")
+	ablage := x.datei("Hochladen")
+	if err := os.RemoveAll(ablage); err != nil {
+		return err
+	}
+	defer os.RemoveAll(ablage)
+	tag, heute := "spiel-"+a.Version, x.a.Uhr().Format("2006-01-02")
+	letzte := -1
+	g, err := spiel.Packe(ctx, x.paketOrdner(), ablage, alt, a.Version, tag, heute, func(f, n int64) {
+		if p := int(f * 10 / max(n, 1)); p != letzte {
+			letzte = p
+			x.sage("%d %%", p*10)
+		}
+	})
+	if err != nil {
+		return err
+	}
+	x.sage("%d Dateien, neu hochzuladen: %.1f MB", len(g.Manifest.Dateien), float64(g.Neu)/(1<<20))
+	st.Spiel = &g.Stand
+	var absaetze []string
+	for _, z := range strings.Split(a.Text, "\n") {
+		if z = strings.TrimSpace(z); z != "" {
+			absaetze = append(absaetze, z)
+		}
+	}
+	st.Neuigkeiten = append([]spiel.Neuigkeit{{Datum: heute, Titel: a.Titel, Text: absaetze, Version: a.Version}}, st.Neuigkeiten...)
+	if len(st.Neuigkeiten) > 30 {
+		st.Neuigkeiten = st.Neuigkeiten[:30]
+	}
+	b, err := json.MarshalIndent(st, "", " ")
+	if err != nil {
+		return err
+	}
+	standDatei := filepath.Join(ablage, "stand.json")
+	if err := os.WriteFile(standDatei, b, 0o644); err != nil {
+		return err
+	}
+	x.sage("=== Hochladen ===")
+	token, err := github.SucheToken(ctx, func(c *exec.Cmd) { prozess.Verstecke(c) })
+	if err != nil {
+		return err
+	}
+	h := &github.Haus{Repo: repo, Token: token}
+	link, err := h.Veroeffentliche(ctx, tag, "The Calloway "+a.Version, a.Titel+"\n\n"+a.Text+"\n\nVerfasst mit Claude 🤖", append(g.Dateien, standDatei), func(n string, i, von int) {
+		x.sage("Datei %d von %d: %s", i, von, n)
+	})
+	if err != nil {
+		return err
+	}
+	x.sage("Fertig: %s", link)
+	return nil
+}
