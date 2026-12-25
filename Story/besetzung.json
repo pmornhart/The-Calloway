@@ -433,5 +433,40 @@
   "geschlecht": "m",
   "alter": 64,
   "stimme": "wBDOtfvhEE8WzytrtKvx"
+ },
+ "Schuhmacherin Leisten": {
+  "geschlecht": "w",
+  "alter": 52,
+  "stimme": ""
+ },
+ "Hutmacher Krempe": {
+  "geschlecht": "m",
+  "alter": 61,
+  "stimme": ""
+ },
+ "Barbier Schaum": {
+  "geschlecht": "m",
+  "alter": 44,
+  "stimme": ""
+ },
+ "Imbisswirtin Elsa": {
+  "geschlecht": "w",
+  "alter": 58,
+  "stimme": ""
+ },
+ "Büchsenmacher Korn": {
+  "geschlecht": "m",
+  "alter": 66,
+  "stimme": ""
+ },
+ "Autohändlerin Gloria": {
+  "geschlecht": "w",
+  "alter": 34,
+  "stimme": ""
+ },
+ "Wachtmeister Brock": {
+  "geschlecht": "m",
+  "alter": 41,
+  "stimme": ""
  }
 }

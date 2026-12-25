@@ -13,6 +13,7 @@ struct FStoryReader
 {
 	size_t At = 0;
 	std::vector<std::string> Chapters; std::vector<int> Need; std::vector<FDistrict> Districts; std::vector<FLocation> Locations; std::vector<FMission> Missions, Jobs;
+	std::vector<FWeapon> Weapons; std::vector<FCarType> Cars; std::vector<FGood> Goods; std::vector<FShop> Shops; std::vector<FHideout> Hideouts; std::vector<int> Crimes; std::vector<FEndless> Endless; std::vector<FEventType> Events; FPoliceTalk Police;
 	std::string S() { return GData[At++]; }
 	int N() { return std::atoi(GData[At++]); }
 	template <class F> void List(F&& Read) { for (int I = N(); I > 0; --I) Read(); }
@@ -39,6 +40,17 @@ struct FStoryReader
 		List([&] { FDistrict D; D.Id = S(); D.Name = S(); D.Gang = S(); D.Chief = S(); D.Find = S(); Districts.push_back(D); });
 		List([&] { FLocation L; L.Id = S(); L.Name = S(); L.CellX = N(); L.CellY = N(); L.Business = S(); L.Price = N(); L.Income = N(); L.District = N(); Locations.push_back(L); });
 		List([&] { Missions.push_back(Mission()); }); List([&] { Jobs.push_back(Mission()); });
+		const auto Lines = [&](std::vector<FLine>& L) { List([&] { L.push_back(Line()); }); };
+		const auto Steps = [&](std::vector<FStep>& L) { List([&] { L.push_back(Step()); }); };
+		List([&] { FWeapon W; W.Id = S(); W.Name = S(); W.Hits = N(); W.IntervalMs = N(); W.Magazine = N(); W.ReloadMs = N(); W.Pack = N(); W.PackPrice = N(); W.MaxAmmo = N(); W.Price = N(); W.Noise = N(); W.Form = N(); Weapons.push_back(W); });
+		List([&] { FCarType C; C.Id = S(); C.Name = S(); C.Price = N(); C.Form = N(); C.Color = N(); C.TopKmh = N(); C.Accel = N(); C.Turn = N(); C.Style = N(); Cars.push_back(C); });
+		List([&] { FGood G; G.Id = S(); G.Name = S(); G.Kind = static_cast<EGood>(N()); G.Price = N(); G.Style = N(); G.Ref = S(); G.Color = N(); Goods.push_back(G); });
+		List([&] { FShop X; X.Id = S(); X.Name = S(); X.Sign = S(); X.Kind = static_cast<EShop>(N()); X.Location = N(); X.CellX = N(); X.CellY = N(); X.Keeper = S(); Lines(X.Hello); Lines(X.Thanks); List([&] { X.Goods.push_back(N()); }); Shops.push_back(X); });
+		List([&] { FHideout H; H.Id = S(); H.Name = S(); H.Location = N(); H.Price = N(); Hideouts.push_back(H); });
+		List([&] { Crimes.push_back(N()); });
+		List([&] { FEndless E; E.Title = S(); Steps(E.Steps); Endless.push_back(E); });
+		List([&] { FEventType E; E.Id = S(); E.Title = S(); E.Weight = N(); E.Money = N(); E.PerRank = N(); E.Respect = N(); Steps(E.Steps); List([&] { E.Calls.emplace_back(); Lines(E.Calls.back()); }); Events.push_back(E); });
+		Lines(Police.Shouts); Lines(Police.Arrest); List([&] { Police.Bribe.emplace_back(); Lines(Police.Bribe.back()); }); Lines(Police.Home);
 	}
 };
 static const FStoryReader GStory;
@@ -54,6 +66,15 @@ const std::vector<FMission>& Missions() { return GMissions; }
 const std::vector<FLocation>& Locations() { return GLocations; }
 const std::vector<FDistrict>& Districts() { return GDistricts; }
 const std::vector<FMission>& Jobs() { return GJobs; }
+const std::vector<FWeapon>& Weapons() { return GStory.Weapons; }
+const std::vector<FCarType>& Cars() { return GStory.Cars; }
+const std::vector<FGood>& Goods() { return GStory.Goods; }
+const std::vector<FShop>& Shops() { return GStory.Shops; }
+const std::vector<FHideout>& Hideouts() { return GStory.Hideouts; }
+const std::vector<FEndless>& EndlessTypes() { return GStory.Endless; }
+const std::vector<FEventType>& EventTypes() { return GStory.Events; }
+const FPoliceTalk& PoliceTalk() { return GStory.Police; }
+int CrimeHeat(ECrime C) { return GStory.Crimes[static_cast<size_t>(C)]; }
 int DistrictAt(int X, int Y)
 {
 	static const std::map<int, int> M = [] { std::map<int, int> R; for (const auto& L : GLocations) R[L.CellY / 8 * 4 + L.CellX / 8] = L.District; return R; }();
@@ -125,11 +146,25 @@ const char* GangName(int G)
 }
 const char* GuardClassName(EGuard C) { static const char* N[] = {"Leibw\303\244chter", "Scharfsch\303\274tze", "Schl\303\244ger", "Sanit\303\244ter"}; return N[static_cast<int>(C) & 3]; }
 
+std::vector<FStep> FillSteps(const std::vector<FStep>& In, const std::map<int, int>& Places, int Gang)
+{
+	std::vector<FStep> R = In;
+	for (FStep& S : R)
+	{
+		const auto P = Places.find(S.Location); if (P != Places.end()) S.Location = P->second;
+		if (const size_t A = S.Goal.find('$'); A != std::string::npos && S.Location >= 0) S.Goal.replace(A, 1, GLocations[static_cast<size_t>(S.Location)].Name);
+		if (const size_t A = S.Goal.find('%'); A != std::string::npos) S.Goal.replace(A, 1, GangName(Gang));
+		S.Gang = Gang;
+	}
+	return R;
+}
+
 FGame::FGame() { EnterStep(); }
 
 const FMission& FGame::Mission() const
 {
 	if (Active >= 0) return GJobs[static_cast<size_t>(Active)];
+	if (Active == -3) return Event;
 	if (Active == -1)
 	{
 		if (!StoryDone() && !StoryLocked()) return GMissions[static_cast<size_t>(MissionIndex)];
@@ -141,14 +176,8 @@ const FMission& FGame::Mission() const
 	if (SideBuilt != SideJobs)
 	{
 		// Endlose Auftraege, reproduzierbar aus der Auftragsnummer.
-		const int Loc = (SideJobs * 23 + 7) % kLocations, Gang = SideJobs % 3, Type = SideJobs % 3;
-		const std::string Place = Locations()[static_cast<size_t>(Loc)].Name;
-		static const char* T[] = {"Revier verteidigen", "Alte Schulden", "Ungebetene G\303\244ste"};
-		Side = FMission{"auftrag", T[Type], std::string("Auftrag am Ort: ") + Place, 0, 2000 + 250 * Rank(), 10, {}, {}, {}, "", 0, 2, -1, "", "", -1};
-		Side.Steps.push_back({EStep::Goto, "", "Fahr zum Ziel: " + Place, Loc, 0, 0, "", {}, {}});
-		if (Type == 0) Side.Steps.push_back({EStep::Defend, "", std::string("Halte die Stellung: ") + GangName(Gang), -1, 40, Gang, "", {}, {}});
-		else Side.Steps.push_back({EStep::Fight, "", std::string("Vertreibe die Gegner: ") + GangName(Gang), -1, 5, Gang, "", {}, {}});
-		if (Type == 1) Side.Steps.push_back({EStep::Collect, "", "Sammle die Schulden ein", -1, 3, 0, "", {}, {}});
+		const FEndless& T = EndlessTypes()[static_cast<size_t>(SideJobs) % EndlessTypes().size()]; const int Loc = (SideJobs * 23 + 7) % kLocations;
+		Side = FMission{"auftrag", T.Title, "Auftrag am Ort: " + GLocations[static_cast<size_t>(Loc)].Name, 0, 2000 + 250 * Rank(), 10, FillSteps(T.Steps, {{-6, Loc}, {-7, (Loc + 23) % kLocations}, {-8, (Loc + 46) % kLocations}}, SideJobs % 3), {}, {}, "", 0, 2, -1, "", "", -1};
 		SideBuilt = SideJobs;
 	}
 	return Side;
@@ -226,6 +255,12 @@ void FGame::FinishMission()
 		Active = -1; StepIndex = StoryStep;
 	}
 	else if (Active == -2) { ++SideJobs; Active = -1; StepIndex = StoryStep; }
+	else if (Active == -3)
+	{
+		// Der Geldtransporter hat ein Nachspiel: abhaengen oder freikaufen.
+		const std::string& Id = EventTypes()[static_cast<size_t>(EventType)].Id; Owned.insert("ereignis_" + Id); Active = -1; StepIndex = StoryStep;
+		if (Id == "transporter") { Heat = std::max(Heat, static_cast<float>(CrimeHeat(ECrime::Transporter))); Grace = 5.f; }
+	}
 	else { ++MissionIndex; StepIndex = StoryStep = 0; }
 	EnterStep();
 }
@@ -254,6 +289,7 @@ float FGame::Completion() const { return 100.f * static_cast<float>(MissionIndex
 bool FGame::OnPage(int I)
 {
 	if (I < 0 || I >= kPages || !Pages.insert(I).second) return false;
+	if (I == PageHint) PageHint = -1;
 	const int D = I / kPagesPerDistrict; int N = 0; for (int P : Pages) N += P / kPagesPerDistrict == D;
 	Money += 150; Respect += 2;
 	Notices.push_back({"Seite aus dem Schuldbuch", GDistricts[static_cast<size_t>(D)].Name + ": " + std::to_string(N) + " von " + std::to_string(kPagesPerDistrict)});
@@ -275,6 +311,7 @@ bool FGame::OnTick(float S, bool bActive)
 	S = std::clamp(S, 0.f, 1.f);
 	IncomeCarry += static_cast<float>(IncomePerMinute()) * S / 60.f;
 	const int Whole = static_cast<int>(IncomeCarry); Money += Whole; IncomeCarry -= static_cast<float>(Whole);
+	TickGun(S);
 	const EStep K = Step().Kind;
 	if (!bActive) return false;
 	if (K == EStep::Race)
@@ -359,22 +396,22 @@ std::string FGame::Save() const
 {
 	const auto Id = [](const std::vector<FMission>& In, int I) { return I >= 0 && I < static_cast<int>(In.size()) ? In[static_cast<size_t>(I)].Id : std::string("ENDE"); };
 	std::ostringstream O;
-	O << "CALLOWAY 2\n" << Money << ' ' << Respect << ' ' << Loyalty << ' ' << Falk << ' ' << Weapon << ' ' << Vest << ' ' << SideJobs << '\n';
-	O << Id(GMissions, MissionIndex) << ' ' << StoryStep << ' ' << (Active == -1 ? "story" : Active == -2 ? "endlos" : Id(GJobs, Active)) << ' ' << StepIndex << '\n';
+	O << "CALLOWAY 3\n" << Money << ' ' << Respect << ' ' << Loyalty << ' ' << Falk << ' ' << Weapon << ' ' << Vest << ' ' << SideJobs << '\n';
+	O << Id(GMissions, MissionIndex) << ' ' << StoryStep << ' ' << (Active == -1 || Active == -3 ? "story" : Active == -2 ? "endlos" : Id(GJobs, Active)) << ' ' << (Active == -3 ? StoryStep : StepIndex) << '\n';   // ein laufendes Ereignis wird nicht gespeichert
 	O << Flags.size(); for (const auto& F : Flags) O << ' ' << F; O << '\n';
 	O << Done.size(); for (const auto& D : Done) O << ' ' << D; O << '\n';
 	O << Pages.size(); for (int P : Pages) O << ' ' << P; O << '\n';
 	O << Businesses.size(); for (const auto& B : Businesses) O << ' ' << GLocations[static_cast<size_t>(B.first)].Id << ' ' << B.second; O << '\n';
 	O << Guards.size() << '\n'; for (const auto& G : Guards) O << static_cast<int>(G.Class) << ' ' << G.Level << ' ' << G.Active << ' ' << G.Name << '\n';
 	O << Inbox.size() << '\n'; for (const auto& S : Inbox) O << S.Read << '\t' << S.Who << '\t' << S.Text << '\n';
-	O << "ENDE\n";
+	SaveCity(O); O << "ENDE\n";
 	return O.str();
 }
 bool FGame::Load(const std::string& Data)
 {
 	const auto Find = [](const auto& In, const std::string& Id) { for (size_t K = 0; K < In.size(); ++K) if (In[K].Id == Id) return static_cast<int>(K); return -1; };
 	std::istringstream I(Data); std::string Magic, Rest, Story, Job; int Ver = 0; FGame G; size_t N = 0;
-	if (!(I >> Magic >> Ver) || Magic != "CALLOWAY" || Ver != 2) return false;
+	if (!(I >> Magic >> Ver) || Magic != "CALLOWAY" || (Ver != 2 && Ver != 3)) return false;
 	if (!(I >> G.Money >> G.Respect >> G.Loyalty >> G.Falk >> G.Weapon >> G.Vest >> G.SideJobs >> Story >> G.StoryStep >> Job >> G.StepIndex)) return false;
 	if (G.Money < 0 || G.Weapon < 1 || G.Weapon > kMaxLevel || G.Vest < 1 || G.Vest > kMaxLevel || G.SideJobs < 0 || G.SideJobs > 1000000) return false;
 	G.MissionIndex = Story == "ENDE" ? static_cast<int>(GMissions.size()) : Find(GMissions, Story);
@@ -393,7 +430,9 @@ bool FGame::Load(const std::string& Data)
 	if (!(I >> N) || N > 10000) return false;
 	I.ignore();
 	while (N--) { if (!std::getline(I, Rest)) return false; const size_t A = Rest.find('\t'), B = A == std::string::npos ? A : Rest.find('\t', A + 1); if (B == std::string::npos) return false; G.Inbox.push_back({Rest.substr(A + 1, B - A - 1), Rest.substr(B + 1), Rest[0] == '1'}); }
+	if (Ver == 3 && !G.LoadCity(I)) return false;
 	if (!(I >> Magic) || Magic != "ENDE") return false;
+	if (Ver == 2 && G.Active == -2) { G.Active = -1; G.StepIndex = G.StoryStep; }   // die endlosen Auftraege sind jetzt andere
 	if (G.Active >= 0 && !G.JobOpen(G.Active)) return false;
 	if (G.StoryStep < 0 || (!G.StoryDone() && G.StoryStep >= static_cast<int>(GMissions[static_cast<size_t>(G.MissionIndex)].Steps.size()))) return false;
 	G.SideBuilt = -1;

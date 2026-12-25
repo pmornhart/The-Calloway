@@ -9430,5 +9430,563 @@
   "sprecher": "Emil Kranich",
   "text": "Für Isaak.",
   "mission": "ring_12"
+ },
+ {
+  "id": "VO_258ab19c08",
+  "sprecher": "Mara Voss",
+  "text": "Setz dich. Du siehst aus wie ein Mann, der seit dem Frühstück nur Drohungen zu sich genommen hat.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_ad6c8a69a0",
+  "sprecher": "Lucian",
+  "text": "Zwei. Beide schlecht gewürzt.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_6d2d6b4aa9",
+  "sprecher": "Mara Voss",
+  "text": "Iss langsam. Der Laden läuft dir nicht weg, er gehört dir.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_72c99be914",
+  "sprecher": "Anselm",
+  "text": "Alles da, Herr Calloway: Nachrichten, Gerüchte und das, was dazwischen liegt.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_5c0645905d",
+  "sprecher": "Lucian",
+  "text": "Dann nehme ich das Dazwischen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_dffa090f24",
+  "sprecher": "Anselm",
+  "text": "Seite vier. Die lesen immer alle zu spät.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_ee730112c2",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Schusswunde, Husten oder schlechtes Gewissen?",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_8c7587a1c0",
+  "sprecher": "Lucian",
+  "text": "Husten. Für das dritte sind Sie zu jung.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_3671812639",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Dreimal täglich. Und meiden Sie Menschen mit Pistolen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_a232390739",
+  "sprecher": "Meister Falter",
+  "text": "Herr Calloway! Ihre Schultern haben zwölf Jahre auf mich gewartet.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_849da36dae",
+  "sprecher": "Lucian",
+  "text": "Meine Schultern waren geduldig. Der Rest von mir weniger.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_ce2650399e",
+  "sprecher": "Meister Falter",
+  "text": "Jetzt dürfen Sie eintreten, wo Sie wollen. Man wird aufstehen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_84a9271347",
+  "sprecher": "Schuhmacherin Leisten",
+  "text": "Herr Calloway. Zeigen Sie mir Ihre Sohlen, und ich sage Ihnen, wovor Sie davonlaufen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_2528780ee7",
+  "sprecher": "Lucian",
+  "text": "Im Augenblick nur vor dem Regen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_700b777975",
+  "sprecher": "Schuhmacherin Leisten",
+  "text": "Gehen Sie ein paar Schritte. Die Stadt gehört Ihnen jetzt auch von unten.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_8542bc1d4a",
+  "sprecher": "Hutmacher Krempe",
+  "text": "Ein Mann ohne Hut ist ein Satz ohne Punkt.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_52cf9d974e",
+  "sprecher": "Lucian",
+  "text": "Dann setzen Sie mir bitte einen Punkt. Aber keinen zu großen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_7782d4dd72",
+  "sprecher": "Hutmacher Krempe",
+  "text": "Tragen Sie ihn eine Spur schief. Gerade tragen ihn nur Beamte.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_1b43e32c8e",
+  "sprecher": "Barbier Schaum",
+  "text": "Setzen Sie sich, Kopf zurück, und denken Sie an nichts Scharfes.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_9f7ba9e319",
+  "sprecher": "Lucian",
+  "text": "Ich lasse selten jemanden mit einer Klinge an meinen Hals. Enttäuschen Sie mich nicht.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_4ac3a03420",
+  "sprecher": "Barbier Schaum",
+  "text": "So erkennt Sie nicht einmal Ihre Mutter. Und die Polizei schon gar nicht.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_135799a0e4",
+  "sprecher": "Imbisswirtin Elsa",
+  "text": "Senf oder kein Senf? Mehr muss ich über einen Menschen nicht wissen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_2c076a884f",
+  "sprecher": "Lucian",
+  "text": "Senf. Viel. Jetzt kennen Sie mein dunkelstes Geheimnis.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_72a2fad038",
+  "sprecher": "Imbisswirtin Elsa",
+  "text": "Vorsicht, heiß! Wäre schade um die schöne Krawatte.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_c7af32f75c",
+  "sprecher": "Marktfrau Hedwig",
+  "text": "Frisch von heute Morgen, der Herr! Na gut, gestern Abend.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_162c56a229",
+  "sprecher": "Lucian",
+  "text": "Ihre Ehrlichkeit hat vierundzwanzig Stunden Verspätung. Das ist hier Rekord.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_af510976c9",
+  "sprecher": "Marktfrau Hedwig",
+  "text": "Mit Zwiebeln. Ohne Zwiebeln ist es nur ein trauriger Fisch.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_15dba6086f",
+  "sprecher": "Röster Matteo",
+  "text": "Riechen Sie das? Das ist kein Kaffee. Das ist eine Entschuldigung für den Morgen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_d747c39783",
+  "sprecher": "Lucian",
+  "text": "Ich nehme die Entschuldigung an.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_31efd887d8",
+  "sprecher": "Röster Matteo",
+  "text": "Kleine Schlucke. Große Schlucke sind für Leute ohne Zukunft.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_2c0cc41bdb",
+  "sprecher": "Konditorin Amsel",
+  "text": "Sie schauen meine Torte an, als hätte sie Ihnen etwas gestohlen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_d961003c1a",
+  "sprecher": "Lucian",
+  "text": "Meine Selbstbeherrschung. Ich möchte sie gar nicht zurück.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_74263f3d0b",
+  "sprecher": "Konditorin Amsel",
+  "text": "Ich packe Ihnen eine Gabel dazu. Aus Höflichkeit.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_5e3bcd09f0",
+  "sprecher": "Portier Augustin",
+  "text": "Ihr Tisch, Herr Calloway. Mit dem Rücken zur Wand, wie früher.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_adc3640277",
+  "sprecher": "Lucian",
+  "text": "Augustin. Sie haben sich mehr gemerkt als das ganze Gericht.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_f8b18e6d07",
+  "sprecher": "Portier Augustin",
+  "text": "Der Koch lässt ausrichten, er sei nervös. Ein gutes Zeichen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_b1efedd8ed",
+  "sprecher": "Winzer Albrecht",
+  "text": "Dieser hier lag zwölf Jahre im Dunkeln und wurde immer besser.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_31d65997d2",
+  "sprecher": "Lucian",
+  "text": "Dann haben wir etwas gemeinsam.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_d53fe2e69b",
+  "sprecher": "Winzer Albrecht",
+  "text": "Bitte nicht kippen. Der Wein hat länger gewartet als Sie.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_47412a7a11",
+  "sprecher": "Friedhofsgärtner Moritz",
+  "text": "Für eine Dame oder für ein Grab?",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_231a62b8ff",
+  "sprecher": "Lucian",
+  "text": "Für eine Kommissarin. Bei ihr weiß man es nie genau.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_3f599ff75c",
+  "sprecher": "Friedhofsgärtner Moritz",
+  "text": "Schneiden Sie die Stiele schräg an. Dann halten sie länger als die meisten Freundschaften.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_f8035ea308",
+  "sprecher": "Pfandleiherin Lux",
+  "text": "Alles hier hat einen Vorbesitzer. Fragen Sie nicht, ob er es vermisst.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_c8f080ce7b",
+  "sprecher": "Lucian",
+  "text": "Ich frage grundsätzlich nur nach dem Preis.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_9f23794467",
+  "sprecher": "Pfandleiherin Lux",
+  "text": "Die Quittung schreibe ich auf eine Gießkanne aus.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_be9d0bf47c",
+  "sprecher": "Büchsenmacher Korn",
+  "text": "Hier wird nicht herumgefuchtelt. Mündung zum Boden, Stimme auch.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_ea9fb96baf",
+  "sprecher": "Lucian",
+  "text": "Sie sind der erste Mensch heute, der mir einen vernünftigen Befehl gibt.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_67499808ac",
+  "sprecher": "Büchsenmacher Korn",
+  "text": "Pflegen Sie sie. Eine schmutzige Waffe ist wie ein schmutziges Wort: Sie kommt im falschen Moment.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_c329f8742c",
+  "sprecher": "Autohändlerin Gloria",
+  "text": "Sie suchen keinen Wagen. Sie suchen einen Auftritt.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_ec73215bd3",
+  "sprecher": "Lucian",
+  "text": "Und ich dachte, ich suche vier Räder und eine Hupe.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_2429ea3173",
+  "sprecher": "Autohändlerin Gloria",
+  "text": "Sie müssen nicht schnell fahren. Es reicht, wenn alle zusehen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_c4aa710190",
+  "sprecher": "Schrotthändlerin Rost",
+  "text": "Der da hat nur einen Kratzer. Der geht einmal ganz herum.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_875e03cf13",
+  "sprecher": "Lucian",
+  "text": "Ein Wagen mit Lebenserfahrung. So etwas respektiere ich.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_8e9d47933b",
+  "sprecher": "Schrotthändlerin Rost",
+  "text": "Wenn er klappert, lebt er noch.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_84f803d3a8",
+  "sprecher": "Mechanikerin Jo",
+  "text": "Den habe ich aus drei Wracks gebaut. Er weiß noch nicht, dass er keine Türen hat.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_20b71d24bb",
+  "sprecher": "Lucian",
+  "text": "Dann sagen wir es ihm nicht.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_d6e5bd6aca",
+  "sprecher": "Mechanikerin Jo",
+  "text": "Läuft wie geschmiert. Ist er ja auch, bis in die Polster.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_141b222d0f",
+  "sprecher": "Tankwart Willi",
+  "text": "Benzin, Zeitung oder Gesellschaft? Nachts gibt es alles drei.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_c2eeabe745",
+  "sprecher": "Lucian",
+  "text": "Die Zeitung. Die Gesellschaft bringe ich mit.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_5f714f662e",
+  "sprecher": "Tankwart Willi",
+  "text": "Stimmt so? Stimmt so. Guter Mann.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_30a4e2093d",
+  "sprecher": "Wachtmeister Brock",
+  "text": "Halt! Polizei!",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_5092d18399",
+  "sprecher": "Wachtmeister Brock",
+  "text": "Rechts ranfahren, Calloway!",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_ca9c57a1e7",
+  "sprecher": "Wachtmeister Brock",
+  "text": "Bleiben Sie stehen, der Herr mit dem Hut!",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_0be1f9430d",
+  "sprecher": "Wachtmeister Brock",
+  "text": "Zentrale, er biegt schon wieder ab!",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_b8d8f7e5ad",
+  "sprecher": "Wachtmeister Brock",
+  "text": "Das ist eine Einbahnstraße! War eine Einbahnstraße!",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_66de07a284",
+  "sprecher": "Wachtmeister Brock",
+  "text": "Ich hatte gleich Feierabend!",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_6c10249c70",
+  "sprecher": "Wachtmeister Brock",
+  "text": "So, Herr Calloway. Schluss mit dem Ausflug. Das macht eine Geldbuße, und der Hut bleibt auf.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_0f53b92aee",
+  "sprecher": "Lucian",
+  "text": "Sehr anständig, Wachtmeister. Quittung brauche ich keine.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_c10ec9d74c",
+  "sprecher": "Helene Falk",
+  "text": "Sagen Sie nichts. Ich höre die Sirenen durch den Hörer.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_0d3e6aec7f",
+  "sprecher": "Lucian",
+  "text": "Frau Kommissarin. Ich wollte nur Ihre Stimme hören. Und danach keine Sirenen mehr.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_70541ade86",
+  "sprecher": "Helene Falk",
+  "text": "Schon wieder Sie. Ich verliere die Akte. Genau eine.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_6beb4937df",
+  "sprecher": "Lucian",
+  "text": "Sie verlieren Akten so elegant wie andere Menschen Handschuhe.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_2003e75406",
+  "sprecher": "Helene Falk",
+  "text": "Es gab einen Zahlendreher im Funkspruch. Zufrieden?",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_0c5b0a0351",
+  "sprecher": "Lucian",
+  "text": "Zutiefst. Grüßen Sie den Zahlendreher von mir.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_01466468b7",
+  "sprecher": "Lucian",
+  "text": "Zu Hause. Jedenfalls für heute.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_ae0f242a6b",
+  "sprecher": "Lucian",
+  "text": "Vier Wände, eine Tür, kein Regen. Man wird bescheiden.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_b6cb045012",
+  "sprecher": "Lucian",
+  "text": "Weck mich, wenn jemand Kuchen bringt.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_43d4f0e6bb",
+  "sprecher": "Mara Voss",
+  "text": "Lucian. In einem deiner Läden stehen Leute, die nichts kaufen wollen. Der Weg liegt auf deinem Telefon.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_8ace96a701",
+  "sprecher": "Lucian",
+  "text": "Sag ihnen, der Chef bedient heute selbst.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_ebfc8e5eb3",
+  "sprecher": "Mara Voss",
+  "text": "Jemand räumt gerade deine Kasse aus. Am helllichten Abend!",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_093c236005",
+  "sprecher": "Lucian",
+  "text": "Ohne Termin? Das ist das eigentlich Unverschämte.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_c43de46e6a",
+  "sprecher": "Pfandleiherin Lux",
+  "text": "Ein Geldtransporter, falsche Route, müder Fahrer. Ich habe nichts gesagt.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_0fc84411b9",
+  "sprecher": "Lucian",
+  "text": "Und ich habe nichts gehört. Wo genau habe ich es nicht gehört?",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_276dc450e1",
+  "sprecher": "Pfandleiherin Lux",
+  "text": "Der Transporter fährt heute ohne Begleitung. Danach wird die Polizei allerdings sehr wach sein.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_86d2cb824f",
+  "sprecher": "Lucian",
+  "text": "Dann bekommt sie wenigstens etwas Bewegung.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_5880622278",
+  "sprecher": "Mara Voss",
+  "text": "Ganz in deiner Nähe warten ein paar Herren auf dich. Ohne Blumen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_0c1d64c612",
+  "sprecher": "Lucian",
+  "text": "Dann bringe ich ihnen Manieren mit.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_89152177ac",
+  "sprecher": "Mara Voss",
+  "text": "Sie glauben, du fährst in ihre Falle.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_2d2bb15a5c",
+  "sprecher": "Lucian",
+  "text": "Lassen wir sie noch fünf Minuten daran glauben.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_2bb127bc78",
+  "sprecher": "Taxifahrerin Paula",
+  "text": "Na, Calloway? Dreimal quer durch die Stadt. Verlierer zahlt die Taxiuhr.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_8ae2569ada",
+  "sprecher": "Lucian",
+  "text": "Paula, meine Liebe, lassen Sie die Uhr ruhig schon laufen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_3b49d7f751",
+  "sprecher": "Mechanikerin Jo",
+  "text": "Der Motor ist warm, die Straßen sind leer. Zeigen Sie mir, dass Sie nicht nur schön parken können!",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_baffd24bf5",
+  "sprecher": "Lucian",
+  "text": "Ich parke hervorragend. Aber bitte.",
+  "mission": "stadt"
  }
 ]

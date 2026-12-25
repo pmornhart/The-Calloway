@@ -16,7 +16,7 @@ class UAudioComponent;
 class UCallowayInstance;
 class USoundBase;
 
-enum class ECallowayUi : uint8 { Menu, Play, Phone, Talk };
+enum class ECallowayUi : uint8 { Menu, Play, Phone, Talk, Place };
 
 UCLASS()
 class ACallowayPlayer : public APlayerController
@@ -70,6 +70,23 @@ public:
 	bool Ringing() const;
 	bool CanTalk() const;
 	bool OnPhoneCall() const { return bCall && Ui == ECallowayUi::Talk; }
+	/** Wer gerade anruft oder am Telefon ist. */
+	FString Caller() const;
+	/** Laden oder Versteck, vor dem der Boss steht, sonst -1. */
+	int32 NearShop() const { return SpotShop; }
+	int32 NearHideout() const { return SpotHideout; }
+	/** Offenes Menue: der Laden oder das Versteck, sonst -1. */
+	int32 OpenShop() const { return Ui == ECallowayUi::Place ? PlaceShop : -1; }
+	int32 OpenHideout() const { return Ui == ECallowayUi::Place ? PlaceHideout : -1; }
+	void BuyHere(int32 Good);
+	void SleepHere();
+	void BribePolice();
+	void SetWaypoint(const FVector& At, const FString& Name);
+	void ClearWaypoint() { bWaypoint = false; NextNavi = 0.f; }
+	bool HasWaypoint() const { return bWaypoint; }
+	void PlayerShot();
+	void Reload();
+	void NextGun();
 	bool ShowsChoices() const { return Ui == ECallowayUi::Talk && bChoosing; }
 	FString Speaker() const;
 	FString Subtitle() const;
@@ -109,6 +126,25 @@ private:
 	bool bCall = false, bChoosing = false, bFadeOut = false, bDriving = false, bPartnerIsGuard = false;
 	FString ToastText;
 	TArray<FVector> Trail;
+	// --- Offene Stadt ---
+	UPROPERTY() TObjectPtr<ACallowayFighter> Keeper;
+	/** FadeRide unter 0: -1 aufstehen, -2 nach der Festnahme, -3 geschlafen. */
+	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3;
+	int32 SpotShop = -1, SpotHideout = -1, PlaceShop = -1, PlaceHideout = -1, KeeperShop = -1, Shouts = 0;
+	FString CarKey, OutfitKey, WaypointName;
+	FVector Waypoint = FVector::ZeroVector;
+	float NextShout = 0.f, NextRam = 0.f, NextSpot = 0.f;
+	bool bWaypoint = false, bLoose = false, bThenPlace = false, bThanked = false, bReloads = false, bPoliceNear = false;
+	/** Freies Gespraech ausserhalb der Missionen, etwa beim Haendler oder nach der Festnahme. */
+	void Speak(const std::vector<calloway::FLine>& In, bool bOnPhone);
+	/** Einzelner Satz im Vorbeigehen: Stimme und Einblendung, ohne das Spiel anzuhalten. */
+	void Mutter(const calloway::FLine& Line);
+	void OpenPlace(int32 Shop, int32 Hideout);
+	void SyncCar();
+	void SyncOutfit();
+	void UpdateSpots();
+	void UpdatePolice(float DeltaSeconds);
+	int32 NearestLocation() const;
 
 	ACallowayFighter* SpawnFighter(const FVector& At);
 	AStaticMeshActor* SpawnProp(const TCHAR* Shape, const TCHAR* Material, const FVector& At, const FVector& Scale);

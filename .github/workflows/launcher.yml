@@ -1,4 +1,5 @@
-# Baut und prüft den Launcher auf echtem Windows. Bei einer Marke launcher-v1.2.3 wird er freigegeben.
+# Baut und prüft den Launcher auf echtem Windows. Freigeben: Actions > Launcher > Run workflow, Versionsnummer eintragen.
+# Eine Marke launcher-v1.2.3 gibt ihn ebenfalls frei.
 name: Launcher
 
 on:
@@ -7,6 +8,11 @@ on:
     tags: ["launcher-v*"]
     paths: ["Launcher/**", ".github/workflows/launcher.yml"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version freigeben, zum Beispiel 0.1.0 (leer = nur prüfen)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -34,10 +40,11 @@ jobs:
 
       - name: Bauen
         env:
-          MARKE: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          MARKE: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || '' }}
         run: |
           $version = if ($env:MARKE) { $env:MARKE -replace '^launcher-v', '' } else { '0.0.1' }
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Ungültige Version: $version" }
+          if ($env:MARKE -and $version -ne '0.0.1') { "FREIGABE=launcher-v$version" >> $env:GITHUB_ENV }
           "VERSION=$version" >> $env:GITHUB_ENV
           go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64 --product-version $version --file-version $version
           New-Item -ItemType Directory -Force ../aus | Out-Null
@@ -69,7 +76,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
 
       - name: Prüfbild ablegen
-        if: always() && github.ref_type == 'branch'
+        if: always() && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -84,7 +91,7 @@ jobs:
           git push -qf "https://github.com/$env:GITHUB_REPOSITORY.git" pruefbilder
 
       - name: Freigeben
-        if: github.ref_type == 'tag'
+        if: env.FREIGABE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -96,5 +103,5 @@ jobs:
           }
           go run ./cmd/launcherstand -version $env:VERSION -exe "$aus/The-Calloway-Launcher.exe" -alt "$aus/alt.json" -aus "$aus/stand.json"
           if ($LASTEXITCODE) { exit 1 }
-          gh release create $env:GITHUB_REF_NAME "$aus/The-Calloway-Launcher.exe" "$aus/stand.json" --latest --title "Launcher $env:VERSION" --notes "Der Launcher für The Calloway. Datei herunterladen und doppelt anklicken.`n`nVerfasst mit Claude 🤖"
+          gh release create $env:FREIGABE --target $env:GITHUB_SHA "$aus/The-Calloway-Launcher.exe" "$aus/stand.json" --latest --title "Launcher $env:VERSION" --notes "Der Launcher für The Calloway. Datei herunterladen und doppelt anklicken.`n`nVerfasst mit Claude 🤖"
           exit $LASTEXITCODE

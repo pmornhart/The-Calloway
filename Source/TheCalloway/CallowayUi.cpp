@@ -57,6 +57,11 @@ void SCallowayUi::Construct(const FArguments& InArgs)
 		+ SOverlay::Slot()[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui != ECallowayUi::Menu; }, false))[Hud()]]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 54, 36)[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui == ECallowayUi::Phone || M.Ringing() || M.OnPhoneCall(); }, true))[Phone()]]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 90)[SAssignNew(ChoiceBox, SBox).WidthOverride(820).Visibility(Vis([](const ACallowayMode& M) { return M.ShowsChoices(); }, true))]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(54, 0)
+		[
+			SNew(SBox).WidthOverride(560).HeightOverride(760).Visibility(Vis([](const ACallowayMode& M) { return M.Ui == ECallowayUi::Place; }, true))
+			[SNew(SBorder).BorderImage(Round(FLinearColor(.01f, .008f, .01f, .95f), 22.f)).Padding(FMargin(24, 20))[SAssignNew(PlaceBox, SBox)]]
+		]
 		+ SOverlay::Slot()[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).Visibility(EVisibility::HitTestInvisible).ColorAndOpacity_Lambda([this]() { return FSlateColor(FLinearColor(0, 0, 0, Mode.IsValid() ? Mode->Fade() : 0.f)); })]
 		+ SOverlay::Slot()[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui == ECallowayUi::Menu; }, true))[Menu()]]
 	];
@@ -110,7 +115,23 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 			]
 		];
 	}
+	TSharedRef<SHorizontalBox> Lamps = SNew(SHorizontalBox);
+	for (int32 I = 0; I < calloway::kMaxWanted; ++I) Lamps->AddSlot().AutoWidth().Padding(4, 0, 0, 0)
+	[SNew(SBox).WidthOverride(26).HeightOverride(12)[SNew(SImage).Image(Round(FLinearColor::White, 4.f)).ColorAndOpacity_Lambda([this, I]() { return FSlateColor(Mode.IsValid() && Mode->Game().Wanted() > I ? FLinearColor(.05f, .3f, 1.f) : FLinearColor(.03f, .04f, .07f, .7f)); })]];
 	return SNew(SOverlay)
+	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(48, 44)
+	[
+		SNew(SVerticalBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Ui == ECallowayUi::Play && !Mode->Driving() && !Mode->Ringing() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { return UStr(M.Game().Gun().Name); }, 13, Gold, true)]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { const calloway::FGame& G = M.Game(); return G.ReloadLeft() > 0.f ? FString(TEXT("Lädt nach")) : G.AmmoLeft() < 0 ? FString::Printf(TEXT("%d"), G.MagLeft()) : FString::Printf(TEXT("%d / %d"), G.MagLeft(), G.AmmoLeft()); }, 24, Bone, true)]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 5, 0, 0)[Bar([](ACallowayMode& M) { const calloway::FGame& G = M.Game(); return G.ReloadLeft() > 0.f ? 1.f - G.ReloadLeft() * 1000.f / static_cast<float>(G.Gun().ReloadMs) : static_cast<float>(G.MagLeft()) / static_cast<float>(G.Gun().Magazine); }, 150, 5, Bone)]
+	]
+	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0, 40)
+	[
+		SNew(SVerticalBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Game().Wanted() > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Lamps]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)[Live([](ACallowayMode& M) { return FString(M.Game().Seen() ? TEXT("GESUCHT. Sie sehen dich.") : TEXT("GESUCHT. Außer Sicht.")); }, 14, Bone, true)]
+	]
 	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(48, 40)
 	[
 		SNew(SBox).WidthOverride(520)
@@ -156,6 +177,7 @@ void SCallowayUi::Refresh()
 {
 	if (PhoneScreen.IsValid()) PhoneScreen->SetContent(Screen());
 	if (ChoiceBox.IsValid()) ChoiceBox->SetContent(Choices());
+	if (PlaceBox.IsValid()) PlaceBox->SetContent(Place());
 }
 
 TSharedRef<SWidget> SCallowayUi::Choices()
@@ -197,8 +219,8 @@ TSharedRef<SWidget> SCallowayUi::Phone()
 					+ SOverlay::Slot()
 					[
 						SNew(SVerticalBox).Visibility_Lambda([Calling]() { return Calling() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 90, 0, 20)[SNew(SBox).WidthOverride(130).HeightOverride(130)[SNew(SBorder).BorderImage(Round(Red, 65.f)).HAlign(HAlign_Center).VAlign(VAlign_Center)[SNew(STextBlock).Font(Font(52, true)).ColorAndOpacity(Bone).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(UStr(Mode->Game().Step().Who).Left(1)) : FText::GetEmpty(); })]]]
-						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(24, true)).ColorAndOpacity(Bone).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(UStr(Mode->Game().Step().Who)) : FText::GetEmpty(); })]
+						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 90, 0, 20)[SNew(SBox).WidthOverride(130).HeightOverride(130)[SNew(SBorder).BorderImage(Round(Red, 65.f)).HAlign(HAlign_Center).VAlign(VAlign_Center)[SNew(STextBlock).Font(Font(52, true)).ColorAndOpacity(Bone).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Caller().Left(1)) : FText::GetEmpty(); })]]]
+						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(24, true)).ColorAndOpacity(Bone).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Caller()) : FText::GetEmpty(); })]
 						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)[SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Dim).Text_Lambda([this]() { return FText::FromString(Mode.IsValid() && Mode->Ringing() ? TEXT("Eingehender Anruf") : TEXT("Verbunden")); })]
 						+ SVerticalBox::Slot().FillHeight(1).VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(0, 0, 0, 50)
 						[SNew(SBox).WidthOverride(220).HeightOverride(62)[SNew(SButton).IsFocusable(false).ButtonStyle(Style(Green, 31.f)).HAlign(HAlign_Center).VAlign(VAlign_Center).OnClicked_Lambda([this]() { if (Mode.IsValid()) Mode->Interact(); return FReply::Handled(); })
@@ -215,7 +237,7 @@ TSharedRef<SWidget> SCallowayUi::Phone()
 TSharedRef<SWidget> SCallowayUi::HomeScreen()
 {
 	struct FEntry { EApp Id; const TCHAR* Name; const TCHAR* Sign; FLinearColor Color; };
-	const FEntry Apps[] = {{EApp::Jobs, TEXT("Aufträge"), TEXT("A"), Red}, {EApp::Messages, TEXT("Nachrichten"), TEXT("N"), Green}, {EApp::Map, TEXT("Karte"), TEXT("K"), FLinearColor(.02f, .12f, .4f)}, {EApp::Guards, TEXT("Bodyguards"), TEXT("B"), FLinearColor(.05f, .05f, .06f)}, {EApp::Empire, TEXT("Imperium"), TEXT("I"), FLinearColor(.5f, .24f, .03f)}, {EApp::Gear, TEXT("Schneider"), TEXT("S"), FLinearColor(.2f, .03f, .28f)}, {EApp::Settings, TEXT("System"), TEXT("O"), Dim}};
+	const FEntry Apps[] = {{EApp::Jobs, TEXT("Aufträge"), TEXT("A"), Red}, {EApp::Messages, TEXT("Nachrichten"), TEXT("N"), Green}, {EApp::Map, TEXT("Karte"), TEXT("K"), FLinearColor(.02f, .12f, .4f)}, {EApp::Guards, TEXT("Bodyguards"), TEXT("B"), FLinearColor(.05f, .05f, .06f)}, {EApp::Empire, TEXT("Imperium"), TEXT("I"), FLinearColor(.5f, .24f, .03f)}, {EApp::Gear, TEXT("Schneider"), TEXT("S"), FLinearColor(.2f, .03f, .28f)}, {EApp::Garage, TEXT("Garage"), TEXT("G"), FLinearColor(.02f, .2f, .2f)}, {EApp::City, TEXT("Stadt"), TEXT("P"), FLinearColor(.3f, .08f, .02f)}, {EApp::Settings, TEXT("System"), TEXT("O"), Dim}};
 	int32 Unread = 0; for (const calloway::FSms& S : Mode->Game().Inbox) Unread += S.Read ? 0 : 1;
 	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(6, 10));
 	int32 I = 0;
@@ -232,7 +254,7 @@ TSharedRef<SWidget> SCallowayUi::HomeScreen()
 	}
 	return SNew(SVerticalBox)
 	+ SVerticalBox::Slot().AutoHeight().Padding(8, 18, 0, 0)[Label(UStr(Mode->Game().RankTitle()), 22, Bone, true)]
-	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 26)[Label(FString::Printf(TEXT("%s, +%s pro Minute\n%d von %d Bezirken, %d von %d Buchseiten, %.0f %% geschafft"), *Mark(Mode->Game().Money), *Mark(Mode->Game().IncomePerMinute()), Mode->Game().DistrictsOwned(), calloway::kDistricts, static_cast<int32>(Mode->Game().Pages.size()), calloway::kPages, Mode->Game().Completion()), 12, Gold)]
+	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 26)[Label(FString::Printf(TEXT("%s, +%s pro Minute\n%d von %d Bezirken, %d von %d Buchseiten, %.0f %% geschafft, Sammlung %.0f %%"), *Mark(Mode->Game().Money), *Mark(Mode->Game().IncomePerMinute()), Mode->Game().DistrictsOwned(), calloway::kDistricts, static_cast<int32>(Mode->Game().Pages.size()), calloway::kPages, Mode->Game().Completion(), Mode->Game().Collection()), 12, Gold)]
 	+ SVerticalBox::Slot().AutoHeight()[Grid];
 }
 
@@ -255,13 +277,14 @@ TSharedRef<SWidget> SCallowayUi::MapScreen()
 		const int32 D = calloway::DistrictAt(C % NX, C / NX); const bool bOwn = G.OwnsDistrict(D); const float Alt = (C % NX / 8 + C / NX / 8) % 2 ? 1.f : .7f;
 		Tiles[C] = (bOwn ? FLinearColor(.13f, .075f, .02f) : FLinearColor(.028f, .034f, .055f)) * Alt; Tiles[C].A = 1.f;
 	}
+	for (const calloway::FShop& X : calloway::Shops()) if (X.Location < 0) Tiles[X.CellY * NX + X.CellX] = FLinearColor(.03f, .45f, .38f);
 	for (int32 L = 0; L < calloway::kLocations; ++L) { const calloway::FLocation& X = calloway::Locations()[static_cast<size_t>(L)]; Tiles[X.CellY * NX + X.CellX] = L == Goal ? FLinearColor(1.f, .02f, .06f) : G.Businesses.count(L) ? Gold : FLinearColor(.2f, .22f, .3f); }
 	if (Tiles.IsValidIndex(Me)) Tiles[Me] = FLinearColor(.1f, .45f, 1.f);
 	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel);
 	for (int32 C = 0; C < NX * NY; ++C) Grid->AddSlot(C % NX, C / NX)[SNew(SBox).WidthOverride(10).HeightOverride(12)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(Tiles[C])]];
 	TSharedRef<SVerticalBox> B = SNew(SVerticalBox)
 	+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Grid]
-	+ SVerticalBox::Slot().AutoHeight().Padding(4, 10)[Label(TEXT("Blau: du. Rot: Ziel. Gold: dein Geschäft. Braun: dein Bezirk."), 11, Dim)];
+	+ SVerticalBox::Slot().AutoHeight().Padding(4, 10)[Label(TEXT("Blau: du. Rot: Ziel. Gold: dein Geschäft. Braun: dein Bezirk. Türkis: Laden."), 11, Dim)];
 	for (int32 D = 0; D < calloway::kDistricts; ++D)
 	{
 		const calloway::FDistrict& X = calloway::Districts()[static_cast<size_t>(D)]; int32 Found = 0; for (const int I : G.Pages) Found += I / calloway::kPagesPerDistrict == D ? 1 : 0;
@@ -329,6 +352,98 @@ void SCallowayUi::EmpireScreen(SScrollBox& List)
 	}
 }
 
+// ---------------------------------------------------------------- Offene Stadt
+static const TCHAR* CallowayShopKinds[] = {TEXT("Schuhladen"), TEXT("Herrenschneider"), TEXT("Hutsalon"), TEXT("Barbier"), TEXT("Waffen"), TEXT("Wagen"), TEXT("Essen"), TEXT("Kiosk"), TEXT("Apotheke"), TEXT("Blumen")};
+static int32 CallowaySlot(calloway::EGood K) { return K == calloway::EGood::Anzug ? 0 : K == calloway::EGood::Hut ? 1 : K == calloway::EGood::Schuhe ? 2 : -1; }
+static FString CallowayDistrict(int32 X, int32 Y) { return UStr(calloway::Districts()[static_cast<size_t>(calloway::DistrictAt(X, Y))].Name); }
+
+void SCallowayUi::GarageScreen(SScrollBox& List, bool bAtHideout)
+{
+	const calloway::FGame& G = Mode->Game(); const auto Add = [&List](TSharedRef<SWidget> W) { List.AddSlot()[W]; };
+	Add(SNew(SBox).Padding(FMargin(6, 8, 0, 14))[Label(TEXT("Garage"), 24, Bone, true)]);
+	for (const calloway::FCarType& C : calloway::Cars())
+	{
+		const bool bOwn = G.Owns(C.Id), bNow = G.Car == C.Id; if (bAtHideout && !bOwn) continue;
+		FString Dealer; if (!bOwn) for (const calloway::FShop& S : calloway::Shops()) for (const int I : S.Goods) if (calloway::Goods()[static_cast<size_t>(I)].Id == C.Id) Dealer = UStr(S.Name);
+		const std::string Id = C.Id;
+		Add(Row(UStr(C.Name), FString::Printf(TEXT("%d km/h, Auftreten %d%s"), C.TopKmh, C.Style, bOwn ? TEXT("") : *(TEXT("\n") + Mark(C.Price) + TEXT(" bei ") + Dealer)), bNow ? TEXT("Gewählt") : bOwn ? TEXT("Nehmen") : TEXT(""), !bNow && !Mode->InCombat(), [this, Id]() { if (Mode->Game().SelectCar(Id) && !Mode->Driving()) Mode->CallCar(); }, false));
+	}
+	Add(Label(TEXT("  Neuen Lack gibt es in den Werkstätten."), 12, Gold));
+}
+void SCallowayUi::CityScreen(SScrollBox& List)
+{
+	const calloway::FGame& G = Mode->Game(); const auto Add = [&List](TSharedRef<SWidget> W) { List.AddSlot()[W]; };
+	const auto Head = [&Add](const FString& T, int32 Size) { Add(SNew(SBox).Padding(FMargin(6, 8, 0, 12))[Label(T, Size, Bone, true)]); };
+	const auto Go = [this](const FVector& At, const FString& Name) { return [this, At, Name]() { Mode->SetWaypoint(At, Name); Mode->SetUi(ECallowayUi::Play); }; };
+	Head(TEXT("Stadt"), 24);
+	if (G.Wanted() > 0) Add(Row(FString::Printf(TEXT("Gesucht, Stufe %d von %d"), G.Wanted(), calloway::kMaxWanted), G.CanBribe() ? TEXT("Helene Falk kann die Akte verschwinden lassen.") : TEXT("Fahr außer Sicht oder geh ungesehen in ein Versteck."), G.CanBribe() ? TEXT("Anrufen: ") + Mark(G.BribeCost()) : TEXT(""), G.Money >= G.BribeCost(), [this]() { Mode->BribePolice(); }));
+	Add(Row(TEXT("Überraschende Anrufe"), G.Quiet ? TEXT("Aus. Niemand stört dich.") : TEXT("An. Ab und zu klingelt es unterwegs."), G.Quiet ? TEXT("Einschalten") : TEXT("Nicht stören"), true, [this]() { Mode->Game().Quiet = !Mode->Game().Quiet; Mode->Save(); }, false));
+	Add(Row(TEXT("Sammlung"), FString::Printf(TEXT("%.0f %% gesammelt. Auftreten: %d"), G.Collection(), G.Style()), TEXT(""), false, []() {}));
+	if (Mode->HasWaypoint()) Add(Row(TEXT("Navi"), TEXT("Führt gerade zu deinem eigenen Ziel."), TEXT("Navi zurücksetzen"), true, [this]() { Mode->ClearWaypoint(); }, false));
+	Head(TEXT("Läden"), 18);
+	for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I) { const calloway::FShop& S = calloway::Shops()[static_cast<size_t>(I)]; Add(Row(UStr(S.Name), FString::Printf(TEXT("%s, %s"), CallowayShopKinds[static_cast<int32>(S.Kind)], *CallowayDistrict(S.CellX, S.CellY)), TEXT("Navi"), true, Go(ACallowayCity::ShopPoint(I), UStr(S.Name)), false)); }
+	Head(TEXT("Verstecke"), 18);
+	for (int32 I = 0; I < static_cast<int32>(calloway::Hideouts().size()); ++I) { const calloway::FHideout& H = calloway::Hideouts()[static_cast<size_t>(I)]; const calloway::FLocation& L = calloway::Locations()[static_cast<size_t>(H.Location)]; Add(Row(UStr(H.Name), CallowayDistrict(L.CellX, L.CellY) + (G.Home == H.Id ? TEXT(". Dein Zuhause.") : G.Owns(H.Id) ? TEXT(". Gehört dir.") : TEXT(". Zu verkaufen, sobald dir das Geschäft dort gehört.")), TEXT("Navi"), true, Go(ACallowayCity::HideoutPoint(I), UStr(H.Name)), false)); }
+}
+void SCallowayUi::ShopScreen(SScrollBox& List)
+{
+	const calloway::FGame& G = Mode->Game(); const int32 Shop = Mode->OpenShop(); const calloway::FShop& S = calloway::Shops()[static_cast<size_t>(Shop)];
+	const auto Add = [&List](TSharedRef<SWidget> W) { List.AddSlot()[W]; };
+	Add(SNew(SBox).Padding(FMargin(6, 4, 0, 4))[Label(UStr(S.Name), 26, Bone, true)]);
+	Add(SNew(SBox).Padding(FMargin(6, 0, 0, 14))[Label(UStr(S.Keeper) + (G.OwnsDistrict(calloway::DistrictAt(S.CellX, S.CellY)) ? TEXT(". Dein Bezirk: 20 % Rabatt.") : TEXT("")), 13, Gold)]);
+	for (const int I : S.Goods)
+	{
+		const calloway::FGood& X = calloway::Goods()[static_cast<size_t>(I)]; const int32 Slot = CallowaySlot(X.Kind); const bool bOnce = Slot >= 0 || X.Kind == calloway::EGood::Waffe || X.Kind == calloway::EGood::Wagen, bOwn = bOnce && G.Owns(X.Id);
+		FString Info;
+		switch (X.Kind)
+		{
+		case calloway::EGood::Waffe: { const calloway::FWeapon& W = calloway::Weapons()[static_cast<size_t>(calloway::FindWeapon(X.Ref))]; Info = FString::Printf(TEXT("%d Schuss im Magazin%s. Eine Packung Munition liegt bei."), W.Magazine, W.Noise == 0 ? TEXT(", macht keinen Lärm") : TEXT("")); break; }
+		case calloway::EGood::Munition: { const calloway::FWeapon& W = calloway::Weapons()[static_cast<size_t>(calloway::FindWeapon(X.Ref))]; const auto A = G.Ammo.find(X.Ref); Info = G.Owns(X.Ref) ? FString::Printf(TEXT("%d Schuss. Du hast %d von %d."), W.Pack, A == G.Ammo.end() ? 0 : A->second, W.MaxAmmo) : FString(TEXT("Dafür brauchst du erst die Waffe.")); break; }
+		case calloway::EGood::Wagen: { const calloway::FCarType& C = calloway::Cars()[static_cast<size_t>(calloway::FindCar(X.Ref))]; Info = FString::Printf(TEXT("%d km/h, Auftreten %d"), C.TopKmh, C.Style); break; }
+		case calloway::EGood::Essen: Info = TEXT("Füllt dein Leben wieder auf."); break;
+		case calloway::EGood::Lack: Info = TEXT("Neuer Lack für den Wagen, den du gerade fährst."); break;
+		case calloway::EGood::Dienst: Info = X.Id == "zeitung" ? TEXT("In den Kleinanzeigen steht, wo eine Buchseite liegt.") : X.Id == "rasur" ? TEXT("Danach erkennt dich so schnell keiner.") : TEXT(""); break;
+		default: Info = FString::Printf(TEXT("Auftreten %d"), X.Style); break;
+		}
+		const std::string Id = X.Id;
+		if (bOwn && Slot >= 0) { const bool bWorn = G.Worn[Slot] == X.Id; Add(Row(UStr(X.Name), Info, bWorn ? TEXT("Trägst du") : TEXT("Anziehen"), !bWorn, [this, Slot, Id]() { Mode->Game().Wear(Slot, Id); }, false)); continue; }
+		Add(Row(UStr(X.Name), Info, bOwn ? FString(TEXT("Gehört dir")) : Mark(G.Price(Shop, I)), G.CanBuy(Shop, I), [this, I]() { Mode->BuyHere(I); }));
+	}
+}
+void SCallowayUi::HideoutScreen(SScrollBox& List)
+{
+	const calloway::FGame& G = Mode->Game(); const int32 Here = Mode->OpenHideout(); const calloway::FHideout& H = calloway::Hideouts()[static_cast<size_t>(Here)];
+	const auto Add = [&List](TSharedRef<SWidget> W) { List.AddSlot()[W]; }; const auto Head = [&Add](const FString& T) { Add(SNew(SBox).Padding(FMargin(6, 10, 0, 12))[Label(T, 20, Bone, true)]); };
+	Add(SNew(SBox).Padding(FMargin(6, 4, 0, 14))[Label(UStr(H.Name), 26, Bone, true)]);
+	if (!G.Owns(H.Id))
+	{
+		const int32 Cost = G.HideoutCost(Here);
+		Add(Row(TEXT("Neues Versteck"), Cost > 0 ? TEXT("Schlafen, umziehen, untertauchen.") : TEXT("Erst muss dir das Geschäft hier gehören."), Cost > 0 ? TEXT("Kaufen: ") + Mark(Cost) : TEXT(""), G.Money >= Cost, [this, Here]() { Mode->Game().BuyHideout(Here); }));
+		return;
+	}
+	Add(Row(TEXT("Schlafen"), G.Wanted() > 0 && G.Seen() ? TEXT("Sie haben dich gesehen. Die Fahndung läuft weiter.") : TEXT("Speichert, heilt und lässt die Polizei dich vergessen."), TEXT("Hinlegen"), true, [this]() { Mode->SleepHere(); }, false));
+	Head(TEXT("Waffenschrank"));
+	for (int32 K = 1; K < calloway::kCarry; ++K)
+	{
+		Add(Label(FString::Printf(TEXT("  Platz %d: %s"), K + 1, G.Carry[K].empty() ? TEXT("leer") : *UStr(calloway::Weapons()[static_cast<size_t>(calloway::FindWeapon(G.Carry[K]))].Name)), 13, Gold));
+		for (const calloway::FWeapon& W : calloway::Weapons()) if (W.Pack > 0 && G.Owns(W.Id) && G.Carry[K] != W.Id) { const std::string Id = W.Id; const auto A = G.Ammo.find(Id); Add(Row(UStr(W.Name), FString::Printf(TEXT("%d Schuss"), A == G.Ammo.end() ? 0 : A->second), FString::Printf(TEXT("Auf Platz %d"), K + 1), true, [this, K, Id]() { Mode->Game().SetCarry(K, Id); Mode->Save(); }, false)); }
+	}
+	Head(TEXT("Kleiderschrank"));
+	static const TCHAR* Slots[] = {TEXT("Alter Anzug"), TEXT("Alter Hut"), TEXT("Alte Schuhe")};
+	for (int32 K = 0; K < 3; ++K) if (!G.Worn[K].empty()) Add(Row(Slots[K], TEXT("So bist du zurückgekommen."), TEXT("Anziehen"), true, [this, K]() { Mode->Game().Wear(K, ""); }, false));
+	for (const calloway::FGood& X : calloway::Goods()) { const int32 Slot = CallowaySlot(X.Kind); if (Slot < 0 || !G.Owns(X.Id)) continue; const bool bWorn = G.Worn[Slot] == X.Id; const std::string Id = X.Id; Add(Row(UStr(X.Name), FString::Printf(TEXT("Auftreten %d"), X.Style), bWorn ? TEXT("Trägst du") : TEXT("Anziehen"), !bWorn, [this, Slot, Id]() { Mode->Game().Wear(Slot, Id); }, false)); }
+	GarageScreen(List, true);
+}
+TSharedRef<SWidget> SCallowayUi::Place()
+{
+	if (!Mode.IsValid() || Mode->Ui != ECallowayUi::Place) return SNew(SBox);
+	TSharedRef<SScrollBox> List = SNew(SScrollBox);
+	if (Mode->OpenShop() >= 0) ShopScreen(*List); else if (Mode->OpenHideout() >= 0) HideoutScreen(*List);
+	return SNew(SVerticalBox)
+	+ SVerticalBox::Slot().FillHeight(1)[List]
+	+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[SNew(SButton).IsFocusable(false).ButtonStyle(Style(Card, 10.f)).HAlign(HAlign_Center).ContentPadding(FMargin(12, 11)).OnClicked_Lambda([this]() { if (Mode.IsValid()) Mode->TogglePhone(); return FReply::Handled(); })[Label(TEXT("Gehen [Tab]"), 13, Bone, true, false)]];
+}
+
 TSharedRef<SWidget> SCallowayUi::Screen()
 {
 	if (!Mode.IsValid()) return SNew(SBox);
@@ -360,15 +475,18 @@ TSharedRef<SWidget> SCallowayUi::Screen()
 	case EApp::Empire: EmpireScreen(*List); break;
 	case EApp::Gear:
 		Head(TEXT("Schneider"));
-		Add(Row(TEXT("Pistole"), FString::Printf(TEXT("Stufe %d, %d Schaden"), G.Weapon, FMath::RoundToInt32(G.BossStats().Damage)), G.WeaponCost() > 0 ? TEXT("Verbessern: ") + Mark(G.WeaponCost()) : TEXT(""), G.Money >= G.WeaponCost(), [this]() { Mode->Game().UpgradeWeapon(); }));
+		Add(Row(TEXT("Waffenpflege, für alle Waffen"), FString::Printf(TEXT("Stufe %d, %d Schaden"), G.Weapon, FMath::RoundToInt32(G.BossStats().Damage)), G.WeaponCost() > 0 ? TEXT("Verbessern: ") + Mark(G.WeaponCost()) : TEXT(""), G.Money >= G.WeaponCost(), [this]() { Mode->Game().UpgradeWeapon(); }));
 		Add(Row(TEXT("Anzug mit Schutzfutter"), FString::Printf(TEXT("Stufe %d, %d Leben"), G.Vest, FMath::RoundToInt32(G.BossStats().Health)), G.VestCost() > 0 ? TEXT("Verbessern: ") + Mark(G.VestCost()) : TEXT(""), G.Money >= G.VestCost(), [this]() { Mode->Game().UpgradeVest(); }));
+		for (const calloway::FWeapon& W : calloway::Weapons()) if (G.Owns(W.Id)) { const auto A = G.Ammo.find(W.Id); Add(Row(UStr(W.Name), W.Pack == 0 ? FString(TEXT("Immer genug Munition")) : FString::Printf(TEXT("%d von %d Schuss. Nachschub gibt es beim Händler."), A == G.Ammo.end() ? 0 : A->second, W.MaxAmmo), TEXT(""), false, []() {})); }
 		break;
+	case EApp::Garage: GarageScreen(*List, false); break;
+	case EApp::City: CityScreen(*List); break;
 	case EApp::Map: Head(TEXT("Port Halden")); Add(MapScreen()); break;
 	default:
 		Head(TEXT("System"));
 		Add(Row(TEXT("Spielstand"), TEXT("Das Spiel speichert nach jedem Schritt von selbst."), TEXT("Jetzt speichern"), true, []() {}));
 		Add(Row(TEXT("Feierabend"), TEXT("Speichert und beendet das Spiel."), TEXT("Beenden"), true, [this]() { Mode->Quit(); }));
-		Add(Row(TEXT("Steuerung"), TEXT("Zu Fuß: WASD, Umschalt rennen, rechte Maus zielen, linke Maus schießen.\nIm Wagen: WASD, Leertaste bremsen.\nE sprechen, F ein- und aussteigen, C Wagen rufen, Tab Telefon."), TEXT(""), false, []() {}));
+		Add(Row(TEXT("Steuerung"), TEXT("Zu Fuß: WASD, Umschalt rennen, rechte Maus zielen, linke Maus schießen.\nR nachladen, Q nächste Waffe.\nIm Wagen: WASD, Leertaste bremsen.\nE sprechen, Laden oder Versteck betreten, F ein- und aussteigen, C Wagen rufen, Tab Telefon."), TEXT(""), false, []() {}));
 	}
 	return List;
 }

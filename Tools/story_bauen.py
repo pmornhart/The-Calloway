@@ -226,6 +226,61 @@ def freizeit(text, bezirke, orte):
         else: sys.exit(f"freizeit.txt nicht verstanden: {roh}")
     return jobs
 
+GUT = ["waffe", "munition", "anzug", "hut", "schuhe", "essen", "wagen", "dienst", "lack"]  # Reihenfolge wie EGood
+LADEN = ["schuhe", "herren", "hut", "barbier", "waffen", "auto", "essen", "kiosk", "apotheke", "blumen"]  # wie EShop
+WAGENFORM = ["limousine", "coupe", "roadster", "lieferwagen", "staatskarosse"]
+VERGEHEN = ["schuss", "schuss_nah", "gerammt", "transporter"]  # wie ECrime
+PLATZ = {"$eigen": -2, "$nah": -3, "$fern": -4, "$fern2": -5, "$ort": -6, "$ort2": -7, "$ort3": -8}  # setzt der Kern ein
+
+def stadt(text, orte):
+    """Waffen, Wagen, Waren, Laeden, Verstecke, Polizei, Ereignisse und endlose Auftraege."""
+    d = {k: [] for k in ("waffe", "wagen", "ware", "laden", "versteck", "auftrag", "ereignis", "ruf", "festnahme", "freikauf", "heim")}; d["vergehen"] = [0] * 4
+    farbe = lambda t: int("%02x%02x%02x" % tuple(int(x) for x in t.split(",")), 16)
+    luc = lambda s: dict(bed="", wer="Lucian", text=s)
+    def paar(rest, wer): a, b = rest.split(" // "); return [dict(bed="", wer=wer, text=a), luc(b)]
+    def schritte(code):
+        aus = []
+        for c in code.split():
+            a, _, x = c.partition(":")
+            if x in PLATZ: aus.append(leer("Goto" if a == "g" else "Race", "Fahr zum Ziel: $" if a == "g" else "Beeil dich: $", ort=PLATZ[x]))
+            else: aus += ablauf(c, orte, 0, "%", "die Beute", {})
+        return aus
+    for nr, roh in enumerate(text.splitlines(), 1):
+        z = roh.strip()
+        if not z or z.startswith("#"): continue
+        w, _, rest = z.partition(" "); t = [x.strip() for x in rest.split("|")]
+        try:
+            if w == "waffe": d[w].append(t[:2] + [int(x) for x in t[2:]])
+            elif w == "wagen": d[w].append([t[0], t[1], int(t[2]), WAGENFORM.index(t[3]), farbe(t[4])] + [int(x) for x in t[5:]])
+            elif w == "ware": d[w].append(dict(id=t[0], name=t[1], art=GUT.index(t[2]), preis=int(t[3]), stil=int(t[4]), ref="", farbe=farbe(t[5]) if len(t) > 5 else 0))
+            elif w == "laden":
+                fest = "," not in t[4]; x, y = (orte[t[4]]["x"], orte[t[4]]["y"]) if fest else map(int, t[4].split(","))
+                l = dict(id=t[0], name=t[1], schild=t[2], art=LADEN.index(t[3]), ort=ORTE.index(t[4]) if fest else -1, x=x, y=y, wirt=t[5]); d[w].append(l)
+            elif w == "hallo": l["hallo"] = paar(rest, l["wirt"])
+            elif w == "kauf": l["dank"] = [dict(bed="", wer=l["wirt"], text=rest)]
+            elif w == "waren": l["waren"] = rest.split()
+            elif w == "versteck": d[w].append([t[0], t[1], ORTE.index(t[0]), int(t[2])])
+            elif w == "vergehen": d[w][VERGEHEN.index(t[0])] = int(t[1])
+            elif w == "ruf": d[w].append(dict(bed="", wer="Wachtmeister Brock", text=rest))
+            elif w == "heim": d[w].append(luc(rest))
+            elif w == "festnahme": d[w] = paar(rest, "Wachtmeister Brock")
+            elif w == "freikauf": d[w].append(paar(rest, "Helene Falk"))
+            elif w == "auftrag": d[w].append(dict(titel=t[0], schritte=schritte(t[1])))
+            elif w == "ereignis": e = dict(id=t[0], titel=t[1], zahlen=[int(x) for x in t[2:6]], schritte=schritte(t[6]), rufe=[]); d[w].append(e)
+            elif w == "anruf": wer, r = rest.split(": ", 1); e["rufe"].append(paar(r, wer))
+            else: raise ValueError(w)
+        except (ValueError, IndexError, KeyError) as f: sys.exit(f"stadt.txt Zeile {nr}: {f}: {z}")
+    # Waffen, Munition und Wagen werden von selbst zu Waren
+    for x in d["waffe"][1:]: d["ware"] += [dict(id=x[0], name=x[1], art=0, preis=x[9], stil=0, ref=x[0], farbe=0), dict(id=x[0] + "_munition", name=f"{x[1]}: {x[6]} Schuss", art=1, preis=x[7], stil=0, ref=x[0], farbe=0)]
+    for x in d["wagen"][1:]: d["ware"].append(dict(id=x[0], name=x[1], art=6, preis=x[2], stil=x[8], ref=x[0], farbe=x[4]))
+    nummer = {x["id"]: i for i, x in enumerate(d["ware"])}
+    if len(nummer) != len(d["ware"]): sys.exit("stadt.txt: Ware doppelt")
+    for l in d["laden"]:
+        if fehlt := [w for w in l["waren"] if w not in nummer]: sys.exit(f"stadt.txt: {l['id']} fuehrt unbekannte Waren {fehlt}")
+        l["waren"] = [nummer[w] for w in l["waren"]]
+    d["zeilen"] = [z for l in d["laden"] for z in l["hallo"] + l["dank"]] + d["ruf"] + d["festnahme"] + [z for p in d["freikauf"] for z in p] + d["heim"] + [z for e in d["ereignis"] for r in e["rufe"] for z in r]
+    return d
+
 def alle_zeilen(missionen):
     for m in missionen:
         for s in m["schritte"]:
@@ -247,10 +302,20 @@ def main():
     ids = [m["id"] for m in missionen + jobs]
     if len(set(ids)) != len(ids) or len(set(ORTE)) != 60: sys.exit("doppelte Kennung")
     if schlecht := [j["id"] for j in jobs if j["nach"] and j["nach"] not in ids]: sys.exit(f"Vorgaenger fehlt: {schlecht}")
+    welt_neu = stadt(lies("stadt.txt"), orte)
     stimmen = []
     for m, l in alle_zeilen(missionen + jobs):
         wer = l.get("wer", "Lucian"); l["vo"] = vo_id(wer, l["text"])
         if l["vo"] not in {s["id"] for s in stimmen}: stimmen.append(dict(id=l["vo"], sprecher=wer, text=l["text"], mission=m["id"]))
+    alt = len(stimmen)
+    for l in welt_neu["zeilen"]:
+        l["vo"] = vo_id(l["wer"], l["text"])
+        if l["vo"] not in {s["id"] for s in stimmen}: stimmen.append(dict(id=l["vo"], sprecher=l["wer"], text=l["text"], mission="stadt"))
+    # Aufgenommene Zeilen duerfen nie still verschwinden: Jede Aufnahme kostet Geld.
+    fest = set(json.loads(lies("stimmen_fest.json"))); da = {s["id"] for s in stimmen}
+    if fest - da: sys.exit(f"{len(fest - da)} schon aufgenommene Zeilen fehlen oder wurden geaendert: {sorted(fest - da)[:5]}")
+    if (n := sum(len(s["text"]) for s in stimmen[alt:])) > 12000: sys.exit(f"stadt.txt: {n} Zeichen Sprechtext, hoechstens 12000")
+    if fremd := {s["sprecher"] for s in stimmen} - set(json.loads(lies("besetzung.json"))): sys.exit(f"ohne Eintrag in besetzung.json: {fremd}")
     # Flache Liste statt verschachtelter C++-Tabelle: uebersetzt in Sekunden und braucht keinen Stapelspeicher.
     f = []
     def liste(xs, schreib): f.append(len(xs)); [schreib(x) for x in xs]
@@ -265,6 +330,14 @@ def main():
     liste(bezirke, lambda b: f.extend([b["id"], b["name"], b["bande"], b["chef"], b["seite"]]))
     liste([o for b in bezirke for o in b["orte"]], lambda o: f.extend([o["id"], o["name"], o["x"], o["y"], o["art"], o["preis"], o["geld"], o["bezirk"]]))
     liste(missionen, mission); liste(jobs, mission)
+    w = welt_neu; zeilen = lambda z: liste(z, line)
+    liste(w["waffe"], f.extend); liste(w["wagen"], f.extend); liste(w["ware"], lambda x: f.extend([x["id"], x["name"], x["art"], x["preis"], x["stil"], x["ref"], x["farbe"]]))
+    def laden(l): f.extend([l["id"], l["name"], l["schild"], l["art"], l["ort"], l["x"], l["y"], l["wirt"]]); zeilen(l["hallo"]); zeilen(l["dank"]); liste(l["waren"], f.append)
+    liste(w["laden"], laden); liste(w["versteck"], f.extend); liste(w["vergehen"], f.append)
+    def auftrag(a): f.append(a["titel"]); liste(a["schritte"], schritt)
+    liste(w["auftrag"], auftrag)
+    def ereignis(e): f.extend([e["id"], e["titel"], *e["zahlen"]]); liste(e["schritte"], schritt); liste(e["rufe"], zeilen)
+    liste(w["ereignis"], ereignis); zeilen(w["ruf"]); zeilen(w["festnahme"]); liste(w["freikauf"], zeilen); zeilen(w["heim"])
     o = ["// Automatisch erzeugt von Tools/story_bauen.py - nicht von Hand aendern.", "static const char* const GData[] = {"]
     o += [",".join(c(str(x)) for x in f[i:i + 8]) + "," for i in range(0, len(f), 8)] + ["};"]
     ziel = {ROOT / "Source/TheCalloway/Core/StoryData.inl": "\n".join(o) + "\n",
@@ -274,5 +347,5 @@ def main():
         sys.exit("veraltet: " + ", ".join(alt) if alt else 0)
     for p, t in ziel.items(): p.write_text(t, encoding="utf-8", newline="\n")
     zeichen = sum(len(s["text"]) for s in stimmen)
-    print(f"{len(kapitel)} Kapitel, {len(missionen)} Story-Missionen, {len(jobs)} weitere Missionen, {len(bezirke)} Bezirke, {len(ORTE)} Orte, {len(stimmen)} Sprachzeilen, {zeichen} Zeichen, {len({s['sprecher'] for s in stimmen})} Sprecher")
+    print(f"{len(kapitel)} Kapitel, {len(missionen)} Story-Missionen, {len(jobs)} weitere Missionen, {len(bezirke)} Bezirke, {len(ORTE)} Orte, {len(welt_neu['laden'])} Läden, {len(stimmen)} Sprachzeilen, {zeichen} Zeichen, {len({s['sprecher'] for s in stimmen})} Sprecher")
 if __name__ == "__main__": main()

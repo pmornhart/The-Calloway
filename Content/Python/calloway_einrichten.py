@@ -133,6 +133,7 @@ def materialien():
     einfach("M_Schaufenster", (.02, .012, .008), .2, 0, (3.2, 1.5, .55))
     einfach("M_LampeWarm", (1, .7, .4), .5, 0, (40, 22, 9))
     einfach("M_NeonRot", (.3, 0, .02), .4, 0, (30, .8, 2.4))
+    einfach("M_NeonBlau", (0, .05, .3), .4, 0, (1.2, 6, 34))
     einfach("M_Wagenlack", (.05, .05, .06), .14, .35)
     einfach("M_Laub", (.02, .05, .02), .8)
     einfach("M_Buchseite", (.7, .6, .4), .5, 0, (6, 4.4, 1.6))

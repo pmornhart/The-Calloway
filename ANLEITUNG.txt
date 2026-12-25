@@ -30,10 +30,11 @@ Steuerung
 W A S D            laufen / fahren          Maus             umsehen
 Umschalt           rennen                   Leertaste        im Gespräch weiter, im Wagen bremsen
 Linke Maustaste    schießen                 Rechte Maustaste zielen
-E                  reden, einsammeln        F                in den Wagen ein- und aussteigen
+E                  reden, Laden betreten    F                in den Wagen ein- und aussteigen
 C                  Wagen rufen              Tab oder Esc     Telefon (Aufträge, Imperium, Karte, Hilfe)
+R                  nachladen                Q                nächste Waffe
 1 2 3              Antwort im Gespräch      F5               speichern
-Ein Gamepad geht auch. Im Telefon unter "Hilfe" steht alles noch einmal.
+Ein Gamepad geht auch. Im Telefon unter "System" steht alles noch einmal.
 
 Worum es geht
 -------------
@@ -42,6 +43,25 @@ Du holst dir die Stadt zurück: 12 Bezirke, 60 Geschäfte, 10 Leibwächter mit e
 Die Hauptgeschichte hat 29 Missionen in 8 Kapiteln und drei Enden.
 Daneben: Aufträge, Kopfgelder, Kurierfahrten, 12 große Coups, Straßenrennen, Kampfabende.
 Die Schwierigkeit bleibt immer gleich leicht. Stirbst du, geht es am selben Punkt weiter.
+
+Offene Stadt
+------------
+Vom ersten Moment an kannst du machen, was du willst. Die Geschichte wartet auf dich, auch danach geht es weiter.
+
+Läden              20 Stück: Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen, Barbier, Blumen und mehr
+Waffen             6 Stück, alle gleich stark. Sie unterscheiden sich in Klang, Tempo und Magazin
+Garage             8 Wagen, neuer Lack in der Werkstatt. Wählen im Telefon unter "Garage"
+Kleidung           8 Anzüge, 6 Hüte, 8 Paar Schuhe. Du siehst sie an Lucian
+Verstecke          12 Stück, eins je Bezirk: schlafen, umziehen, Waffen und Wagen wählen
+Anrufe             Unterwegs klingelt es: Überfall, Hinterhalt, Geldtransporter oder ein Rennen
+
+Hingehen und E drücken. Im Telefon unter "Stadt" führt dich das Navi zu jedem Laden und Versteck.
+Gehört dir der Bezirk, sind dort alle Waren 20 % billiger. Die Pistole hat immer Munition.
+
+Polizei: Wer auf der Straße schießt, eine Streife rammt oder einen Geldtransporter überfällt, wird gesucht.
+Es gibt drei Stufen. Die Polizei schießt nie, sie nimmt dich höchstens fest. Das kostet etwas Geld, sonst nichts.
+Loswerden: außer Sicht fahren, ungesehen ein Versteck betreten, umziehen, zum Barbier gehen, den Wagen wechseln
+oder Helene Falk im Telefon anrufen und bezahlen. In Missionskämpfen hält sich die Polizei heraus.
 
 Launcher
 --------
@@ -72,7 +92,7 @@ Stimmen (ElevenLabs)
     Stimmen.bat        doppelklicken
 
 Fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
-12 Zeilen an. Alle 1572 Zeilen sind rund 76.000 Zeichen. Danach Einrichten.bat starten.
+12 Zeilen an. Alle 1665 Zeilen sind rund 81.000 Zeichen. Danach Einrichten.bat starten.
 Ohne Stimmen zeigt das Spiel die Texte als Untertitel.
 
 Stadt in Kinoqualität (optional)

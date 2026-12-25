@@ -26,13 +26,16 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 ## Was drin ist
 
 - **Offene Stadt:** Port Halden mit 12 Bezirken, 60 Orten, Verkehr, Fußgängern, Regen, Nacht und Neon. Zu Fuß oder im Wagen, mit Navi.
-- **Hauptgeschichte:** 29 Missionen in 8 Kapiteln, drei Enden, 1572 gesprochene Zeilen von 87 Figuren.
+- **Hauptgeschichte:** 29 Missionen in 8 Kapiteln, drei Enden, 1665 Zeilen Dialog von 94 Figuren.
+- **Freies Spiel:** 20 Läden (Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen), 6 gleich starke Waffen, 8 Wagen, 12 Verstecke, Polizei mit drei Fahndungsstufen und überraschende Anrufe unterwegs. Während der Geschichte und danach.
 - **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen, Einkommen läuft weiter, während du spielst.
 - **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
 - **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.
 - **Telefon:** Aufträge, Imperium, Karte, Schnellreise zu eigenen Geschäften, Hilfe.
 - **Immer gleich leicht:** Kein Schwierigkeitsanstieg. Stirbst du, geht es am selben Punkt weiter.
 - **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 41,9 Stunden (Geschichte mit Pflicht-Bezirken: 7,3).
+
+![Stadtplan von Port Halden](Doku/Bilder/stadtplan.png)
 
 ## Installation
 
@@ -61,8 +64,9 @@ Ein eigenes Startprogramm: lädt das Spiel, holt nur die geänderten Teile eines
 | W A S D | laufen, fahren | Maus | umsehen |
 | Umschalt | rennen | Leertaste | im Gespräch weiter, im Wagen bremsen |
 | Linke Maus | schießen | Rechte Maus | zielen |
-| E | reden, einsammeln | F | ein- und aussteigen |
+| E | reden, Laden oder Versteck betreten | F | ein- und aussteigen |
 | C | Wagen rufen | Tab / Esc | Telefon |
+| R | nachladen | Q | nächste Waffe |
 | 1 2 3 | Antwort wählen | F5 | speichern |
 
 ## Update
@@ -80,7 +84,7 @@ Launcher/         Startprogramm (Go, Wails); cmd/browser zeigt die Oberfläche o
 Tests/            pruefen.sh (Spielkern), ue_pruefen.sh (Unreal-Code gegen Attrappe)
 ```
 
-Stand der Prüfung: Der Spielkern ist getestet (5,4 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, in Unreal selbst aber noch nicht gebaut. Die Spielzeit ist simuliert, nicht gemessen.
+Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, in Unreal selbst aber noch nicht gebaut. Die Spielzeit ist simuliert, nicht gemessen.
 
 ---
 

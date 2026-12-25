@@ -1,0 +1,353 @@
+CALLOWAY 2
+636838 5427 200 100 1 1 0
+ENDE 0 story 0
+3 ende_frei rocco_lebt saal_verhaftet
+96 altstadt_1 altstadt_2 altstadt_3 altstadt_4 altstadt_5 altstadt_6 altstadt_7 altstadt_8 bahnhof_1 bahnhof_2 bahnhof_3 bahnhof_4 bahnhof_5 bahnhof_6 bahnhof_7 bahnhof_8 casino_1 casino_2 casino_3 casino_4 casino_5 casino_6 casino_7 casino_8 galerie_1 galerie_2 galerie_3 galerie_4 galerie_5 galerie_6 galerie_7 galerie_8 hafen_1 hafen_2 hafen_3 hafen_4 hafen_5 hafen_6 hafen_7 hafen_8 kanal_1 kanal_2 kanal_3 kanal_4 kanal_5 kanal_6 kanal_7 kanal_8 kessel_1 kessel_2 kessel_3 kessel_4 kessel_5 kessel_6 kessel_7 kessel_8 oper_1 oper_2 oper_3 oper_4 oper_5 oper_6 oper_7 oper_8 speicher_1 speicher_2 speicher_3 speicher_4 speicher_5 speicher_6 speicher_7 speicher_8 theater_1 theater_2 theater_3 theater_4 theater_5 theater_6 theater_7 theater_8 turm_1 turm_2 turm_3 turm_4 turm_5 turm_6 turm_7 turm_8 villen_1 villen_2 villen_3 villen_4 villen_5 villen_6 villen_7 villen_8
+0
+23 reiher 1 kiosk 1 kapelle 1 theater 1 schneiderei 1 hafen 1 werft 1 zollamt 1 bahnhof 1 galerie 1 druckerei 1 museum 1 casino 1 boxhalle 1 schleuse 1 kaffee 1 brueckenhaus 1 oper 1 stahlwerk 1 kraftwerk 1 villa 1 penthouse 1 bank 1
+2
+0 1 1 Isaak Brandt
+1 5 1 Noor Adler
+341
+0	Mara Voss	Der Reiher gehört wieder uns. Ich habe den Espresso aufgesetzt.
+0	Isaak Brandt	Bin da.
+0	Rocco Krahl	Boss, die Jungs hören jetzt auf mich. Also auf dich. Über mich.
+0	Anselm	Die Suppe war gut. Morgen bitte mehr Pfeffer.
+0	Meister Falter	Der dunkelblaue steht Ihnen. Bitte bluten Sie nicht hinein.
+0	Gesine Pohl	Der Keller ist geputzt. Das Glas steht auf dem Tresen.
+0	Helene Falk	Danke für vorhin. Das bleibt unter uns. Der Kuchen war trocken.
+0	Mara Voss	Der Hafen arbeitet jetzt für uns. Ich brauche mehr Aktenordner.
+0	Mara Voss	Eine Kommissarin am Leuchtturm. Früher hast du da andere Leute getroffen.
+0	Isaak Brandt	Im Koffer waren Hemden. Und vierzigtausend Mark. Schöne Hemden.
+0	Helene Falk	Saal redet wie ein Wasserfall. Ich hatte seit Jahren keinen so schönen Dienstag.
+0	Balthasar Quast	Heute Abend: Der tote König. In der Hauptrolle: ich. Seien Sie gnädig.
+0	Vivienne Morel	Genieß mein Casino. Solange es noch steht.
+0	Noor Adler	Ich sehe euch. Das ist beruhigend gemeint.
+0	Mara Voss	Die Seite ist echt. Der Preis war unverschämt. Du wärst geschmeichelt.
+0	Isaak Brandt	Dritte Runde. Er hat es gesagt.
+0	Piet Onken	Das Ruderboot heißt jetzt Lucian. Es leckt ein bisschen.
+0	Egon Trautmann	214 Koffer zurückgegeben. Ein Papagei ist noch übrig. Er beschimpft mich.
+0	Richter Benning	Sie ist in Sicherheit. Morgen verhandle ich gegen vier Männer. Diesmal lange.
+0	Käthe Onken	Seite verbrannt. Fisch gegessen. Du darfst wieder grüßen.
+0	Vivienne Morel	Der Bürgermeister hat wieder verloren. Die Welt ist in Ordnung.
+0	Noor Adler	Hundert falsche Seiten. Er hatte also nie mehr als eine Handvoll echte.
+0	Cordula Weiss	Die Ausstellung „Alles falsch“ ist ausverkauft. Ich verstehe die Welt nicht mehr.
+0	Fabian Lux	Erste Unterrichtsstunde. Alle haben mich erwischt. Ich war noch nie so stolz.
+0	Isaak Brandt	Ein Bär.
+0	Vivienne Morel	Den Walzer bist du mir noch schuldig. Ich schreibe es auf. Kleiner Scherz.
+0	Noor Adler	Mara hat heute nicht gegessen. Ich sage nur, was ich sehe.
+0	Fiete Brodersen	Erste Schwimmstunde. Sie hat mich reingeworfen. Ich lebe.
+0	Selma Karg	Die Schüssel ist da. Leer. Das ist das schönste Kompliment.
+0	Isaak Brandt	Der Bruder ist im Theater. Ich fahre.
+0	Mara Voss	Er ist zu Hause. Danke. M.
+0	Isaak Brandt	Ich habe das Grab wieder zugemacht. Gehört sich so.
+0	Baronin Tessen	Erste ehrliche Abrechnung meines Lebens. Ich musste mich hinlegen.
+0	Hanno Kessel	Limousine fertig. Sie ist jetzt zwei Meter länger. Fragen Sie nicht.
+0	Anselm	Hier war es zwei Stunden dunkel. Die Suppe kam trotzdem. Danke, Junge.
+0	Käthe Onken	Kanal zu. Kaffee an. Sag Bescheid, wenn jemand schwimmen will.
+0	Mara Voss	Was auch morgen passiert: Danke, dass du zurückgekommen bist.
+0	Adalbert von Rhoden	Der Tee zieht. Ich habe zum ersten Mal zwei Tassen hingestellt.
+0	Mara Voss	Achttausend Familien, Lucian. Eine hat uns einen Topf Marmelade geschickt.
+0	Isaak Brandt	Kein Buch. Alle noch da. Gut.
+0	Isaak Brandt	Ich zahle die Runde.
+1	Mara Voss	Nachricht 0
+0	Mara Voss	Nachricht 1
+1	Mara Voss	Nachricht 2
+0	Mara Voss	Nachricht 3
+1	Mara Voss	Nachricht 4
+0	Mara Voss	Nachricht 5
+1	Mara Voss	Nachricht 6
+0	Mara Voss	Nachricht 7
+1	Mara Voss	Nachricht 8
+0	Mara Voss	Nachricht 9
+1	Mara Voss	Nachricht 10
+0	Mara Voss	Nachricht 11
+1	Mara Voss	Nachricht 12
+0	Mara Voss	Nachricht 13
+1	Mara Voss	Nachricht 14
+0	Mara Voss	Nachricht 15
+1	Mara Voss	Nachricht 16
+0	Mara Voss	Nachricht 17
+1	Mara Voss	Nachricht 18
+0	Mara Voss	Nachricht 19
+1	Mara Voss	Nachricht 20
+0	Mara Voss	Nachricht 21
+1	Mara Voss	Nachricht 22
+0	Mara Voss	Nachricht 23
+1	Mara Voss	Nachricht 24
+0	Mara Voss	Nachricht 25
+1	Mara Voss	Nachricht 26
+0	Mara Voss	Nachricht 27
+1	Mara Voss	Nachricht 28
+0	Mara Voss	Nachricht 29
+1	Mara Voss	Nachricht 30
+0	Mara Voss	Nachricht 31
+1	Mara Voss	Nachricht 32
+0	Mara Voss	Nachricht 33
+1	Mara Voss	Nachricht 34
+0	Mara Voss	Nachricht 35
+1	Mara Voss	Nachricht 36
+0	Mara Voss	Nachricht 37
+1	Mara Voss	Nachricht 38
+0	Mara Voss	Nachricht 39
+1	Mara Voss	Nachricht 40
+0	Mara Voss	Nachricht 41
+1	Mara Voss	Nachricht 42
+0	Mara Voss	Nachricht 43
+1	Mara Voss	Nachricht 44
+0	Mara Voss	Nachricht 45
+1	Mara Voss	Nachricht 46
+0	Mara Voss	Nachricht 47
+1	Mara Voss	Nachricht 48
+0	Mara Voss	Nachricht 49
+1	Mara Voss	Nachricht 50
+0	Mara Voss	Nachricht 51
+1	Mara Voss	Nachricht 52
+0	Mara Voss	Nachricht 53
+1	Mara Voss	Nachricht 54
+0	Mara Voss	Nachricht 55
+1	Mara Voss	Nachricht 56
+0	Mara Voss	Nachricht 57
+1	Mara Voss	Nachricht 58
+0	Mara Voss	Nachricht 59
+1	Mara Voss	Nachricht 60
+0	Mara Voss	Nachricht 61
+1	Mara Voss	Nachricht 62
+0	Mara Voss	Nachricht 63
+1	Mara Voss	Nachricht 64
+0	Mara Voss	Nachricht 65
+1	Mara Voss	Nachricht 66
+0	Mara Voss	Nachricht 67
+1	Mara Voss	Nachricht 68
+0	Mara Voss	Nachricht 69
+1	Mara Voss	Nachricht 70
+0	Mara Voss	Nachricht 71
+1	Mara Voss	Nachricht 72
+0	Mara Voss	Nachricht 73
+1	Mara Voss	Nachricht 74
+0	Mara Voss	Nachricht 75
+1	Mara Voss	Nachricht 76
+0	Mara Voss	Nachricht 77
+1	Mara Voss	Nachricht 78
+0	Mara Voss	Nachricht 79
+1	Mara Voss	Nachricht 80
+0	Mara Voss	Nachricht 81
+1	Mara Voss	Nachricht 82
+0	Mara Voss	Nachricht 83
+1	Mara Voss	Nachricht 84
+0	Mara Voss	Nachricht 85
+1	Mara Voss	Nachricht 86
+0	Mara Voss	Nachricht 87
+1	Mara Voss	Nachricht 88
+0	Mara Voss	Nachricht 89
+1	Mara Voss	Nachricht 90
+0	Mara Voss	Nachricht 91
+1	Mara Voss	Nachricht 92
+0	Mara Voss	Nachricht 93
+1	Mara Voss	Nachricht 94
+0	Mara Voss	Nachricht 95
+1	Mara Voss	Nachricht 96
+0	Mara Voss	Nachricht 97
+1	Mara Voss	Nachricht 98
+0	Mara Voss	Nachricht 99
+1	Mara Voss	Nachricht 100
+0	Mara Voss	Nachricht 101
+1	Mara Voss	Nachricht 102
+0	Mara Voss	Nachricht 103
+1	Mara Voss	Nachricht 104
+0	Mara Voss	Nachricht 105
+1	Mara Voss	Nachricht 106
+0	Mara Voss	Nachricht 107
+1	Mara Voss	Nachricht 108
+0	Mara Voss	Nachricht 109
+1	Mara Voss	Nachricht 110
+0	Mara Voss	Nachricht 111
+1	Mara Voss	Nachricht 112
+0	Mara Voss	Nachricht 113
+1	Mara Voss	Nachricht 114
+0	Mara Voss	Nachricht 115
+1	Mara Voss	Nachricht 116
+0	Mara Voss	Nachricht 117
+1	Mara Voss	Nachricht 118
+0	Mara Voss	Nachricht 119
+1	Mara Voss	Nachricht 120
+0	Mara Voss	Nachricht 121
+1	Mara Voss	Nachricht 122
+0	Mara Voss	Nachricht 123
+1	Mara Voss	Nachricht 124
+0	Mara Voss	Nachricht 125
+1	Mara Voss	Nachricht 126
+0	Mara Voss	Nachricht 127
+1	Mara Voss	Nachricht 128
+0	Mara Voss	Nachricht 129
+1	Mara Voss	Nachricht 130
+0	Mara Voss	Nachricht 131
+1	Mara Voss	Nachricht 132
+0	Mara Voss	Nachricht 133
+1	Mara Voss	Nachricht 134
+0	Mara Voss	Nachricht 135
+1	Mara Voss	Nachricht 136
+0	Mara Voss	Nachricht 137
+1	Mara Voss	Nachricht 138
+0	Mara Voss	Nachricht 139
+1	Mara Voss	Nachricht 140
+0	Mara Voss	Nachricht 141
+1	Mara Voss	Nachricht 142
+0	Mara Voss	Nachricht 143
+1	Mara Voss	Nachricht 144
+0	Mara Voss	Nachricht 145
+1	Mara Voss	Nachricht 146
+0	Mara Voss	Nachricht 147
+1	Mara Voss	Nachricht 148
+0	Mara Voss	Nachricht 149
+1	Mara Voss	Nachricht 150
+0	Mara Voss	Nachricht 151
+1	Mara Voss	Nachricht 152
+0	Mara Voss	Nachricht 153
+1	Mara Voss	Nachricht 154
+0	Mara Voss	Nachricht 155
+1	Mara Voss	Nachricht 156
+0	Mara Voss	Nachricht 157
+1	Mara Voss	Nachricht 158
+0	Mara Voss	Nachricht 159
+1	Mara Voss	Nachricht 160
+0	Mara Voss	Nachricht 161
+1	Mara Voss	Nachricht 162
+0	Mara Voss	Nachricht 163
+1	Mara Voss	Nachricht 164
+0	Mara Voss	Nachricht 165
+1	Mara Voss	Nachricht 166
+0	Mara Voss	Nachricht 167
+1	Mara Voss	Nachricht 168
+0	Mara Voss	Nachricht 169
+1	Mara Voss	Nachricht 170
+0	Mara Voss	Nachricht 171
+1	Mara Voss	Nachricht 172
+0	Mara Voss	Nachricht 173
+1	Mara Voss	Nachricht 174
+0	Mara Voss	Nachricht 175
+1	Mara Voss	Nachricht 176
+0	Mara Voss	Nachricht 177
+1	Mara Voss	Nachricht 178
+0	Mara Voss	Nachricht 179
+1	Mara Voss	Nachricht 180
+0	Mara Voss	Nachricht 181
+1	Mara Voss	Nachricht 182
+0	Mara Voss	Nachricht 183
+1	Mara Voss	Nachricht 184
+0	Mara Voss	Nachricht 185
+1	Mara Voss	Nachricht 186
+0	Mara Voss	Nachricht 187
+1	Mara Voss	Nachricht 188
+0	Mara Voss	Nachricht 189
+1	Mara Voss	Nachricht 190
+0	Mara Voss	Nachricht 191
+1	Mara Voss	Nachricht 192
+0	Mara Voss	Nachricht 193
+1	Mara Voss	Nachricht 194
+0	Mara Voss	Nachricht 195
+1	Mara Voss	Nachricht 196
+0	Mara Voss	Nachricht 197
+1	Mara Voss	Nachricht 198
+0	Mara Voss	Nachricht 199
+1	Mara Voss	Nachricht 200
+0	Mara Voss	Nachricht 201
+1	Mara Voss	Nachricht 202
+0	Mara Voss	Nachricht 203
+1	Mara Voss	Nachricht 204
+0	Mara Voss	Nachricht 205
+1	Mara Voss	Nachricht 206
+0	Mara Voss	Nachricht 207
+1	Mara Voss	Nachricht 208
+0	Mara Voss	Nachricht 209
+1	Mara Voss	Nachricht 210
+0	Mara Voss	Nachricht 211
+1	Mara Voss	Nachricht 212
+0	Mara Voss	Nachricht 213
+1	Mara Voss	Nachricht 214
+0	Mara Voss	Nachricht 215
+1	Mara Voss	Nachricht 216
+0	Mara Voss	Nachricht 217
+1	Mara Voss	Nachricht 218
+0	Mara Voss	Nachricht 219
+1	Mara Voss	Nachricht 220
+0	Mara Voss	Nachricht 221
+1	Mara Voss	Nachricht 222
+0	Mara Voss	Nachricht 223
+1	Mara Voss	Nachricht 224
+0	Mara Voss	Nachricht 225
+1	Mara Voss	Nachricht 226
+0	Mara Voss	Nachricht 227
+1	Mara Voss	Nachricht 228
+0	Mara Voss	Nachricht 229
+1	Mara Voss	Nachricht 230
+0	Mara Voss	Nachricht 231
+1	Mara Voss	Nachricht 232
+0	Mara Voss	Nachricht 233
+1	Mara Voss	Nachricht 234
+0	Mara Voss	Nachricht 235
+1	Mara Voss	Nachricht 236
+0	Mara Voss	Nachricht 237
+1	Mara Voss	Nachricht 238
+0	Mara Voss	Nachricht 239
+1	Mara Voss	Nachricht 240
+0	Mara Voss	Nachricht 241
+1	Mara Voss	Nachricht 242
+0	Mara Voss	Nachricht 243
+1	Mara Voss	Nachricht 244
+0	Mara Voss	Nachricht 245
+1	Mara Voss	Nachricht 246
+0	Mara Voss	Nachricht 247
+1	Mara Voss	Nachricht 248
+0	Mara Voss	Nachricht 249
+1	Mara Voss	Nachricht 250
+0	Mara Voss	Nachricht 251
+1	Mara Voss	Nachricht 252
+0	Mara Voss	Nachricht 253
+1	Mara Voss	Nachricht 254
+0	Mara Voss	Nachricht 255
+1	Mara Voss	Nachricht 256
+0	Mara Voss	Nachricht 257
+1	Mara Voss	Nachricht 258
+0	Mara Voss	Nachricht 259
+1	Mara Voss	Nachricht 260
+0	Mara Voss	Nachricht 261
+1	Mara Voss	Nachricht 262
+0	Mara Voss	Nachricht 263
+1	Mara Voss	Nachricht 264
+0	Mara Voss	Nachricht 265
+1	Mara Voss	Nachricht 266
+0	Mara Voss	Nachricht 267
+1	Mara Voss	Nachricht 268
+0	Mara Voss	Nachricht 269
+1	Mara Voss	Nachricht 270
+0	Mara Voss	Nachricht 271
+1	Mara Voss	Nachricht 272
+0	Mara Voss	Nachricht 273
+1	Mara Voss	Nachricht 274
+0	Mara Voss	Nachricht 275
+1	Mara Voss	Nachricht 276
+0	Mara Voss	Nachricht 277
+1	Mara Voss	Nachricht 278
+0	Mara Voss	Nachricht 279
+1	Mara Voss	Nachricht 280
+0	Mara Voss	Nachricht 281
+1	Mara Voss	Nachricht 282
+0	Mara Voss	Nachricht 283
+1	Mara Voss	Nachricht 284
+0	Mara Voss	Nachricht 285
+1	Mara Voss	Nachricht 286
+0	Mara Voss	Nachricht 287
+1	Mara Voss	Nachricht 288
+0	Mara Voss	Nachricht 289
+1	Mara Voss	Nachricht 290
+0	Mara Voss	Nachricht 291
+1	Mara Voss	Nachricht 292
+0	Mara Voss	Nachricht 293
+1	Mara Voss	Nachricht 294
+0	Mara Voss	Nachricht 295
+1	Mara Voss	Nachricht 296
+0	Mara Voss	Nachricht 297
+1	Mara Voss	Nachricht 298
+0	Mara Voss	Nachricht 299
+ENDE

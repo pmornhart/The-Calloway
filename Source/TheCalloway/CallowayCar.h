@@ -20,11 +20,19 @@ public:
 	ACallowayCar();
 	virtual void Tick(float DeltaSeconds) override;
 
-	void Paint(const FLinearColor& Color, bool bPlayerCar);
+	/** Baut den Wagen auf, nur einmal je Wagen rufen. Form wie im Spielkern: 0 Limousine, 1 Coupe, 2 Roadster, 3 Lieferwagen, 4 Staatskarosse. */
+	void Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form = 0, bool bInPolice = false);
+	/** Hoechsttempo in cm/s, Anzug und Lenkung in Prozent des Startwagens. */
+	void Tune(float InTop, int32 AccelPercent, int32 TurnPercent) { Top = InTop; Accel = 10.5f * AccelPercent; Steering = .92f * TurnPercent; }
 	/** Eingaben -1 bis 1. Wirkt bis zum naechsten Aufruf. */
 	void Drive(float InThrottle, float InSteer, bool bInBrake) { Throttle = InThrottle; Steer = InSteer; bBrake = bInBrake; }
 	/** Faehrt selbst durch das Strassenraster, Cruise in cm/s. */
 	void StartRoaming(int32 NodeX, int32 NodeY, int32 Direction, float InCruise);
+	/** Streife: faehrt an jeder Kreuzung auf dieses Ziel zu. nullptr = normale Runde. */
+	void Hunt(const AActor* InPrey);
+	bool IsPolice() const { return bPolice; }
+	/** Zuletzt hart gerammter Wagen, der Spielmodus liest und leert das. */
+	TWeakObjectPtr<ACallowayCar> Rammed;
 	void StopRoaming() { bRoams = false; Drive(0, 0, true); }
 
 	float Speed = 0.f, Cruise = 0.f;
@@ -40,6 +48,10 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> Engine;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BrakeLights;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BlueLights;
+	TWeakObjectPtr<const AActor> Prey;
+	bool bPolice = false;
+	float Top = MaxSpeed, Accel = 1050.f, Steering = 92.f;
 	float Throttle = 0.f, Steer = 0.f, Lean = 0.f;
 	bool bBrake = false, bRoams = false;
 	int32 NX = 0, NY = 0, Dir = 0;

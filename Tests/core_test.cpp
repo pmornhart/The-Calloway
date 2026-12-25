@@ -1,10 +1,12 @@
-// Prueft den Spielkern ohne Unreal (story, welt, speichern, balance, zeit; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/CallowayCore.cpp
+// Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, balance, zeit; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
 #include "CallowayCore.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <functional>
 #include <random>
+#include <sstream>
 using namespace calloway;
 static int GChecks = 0;
 #define PRUEFE(X) do { ++GChecks; if (!(X)) { std::printf("FEHLER Zeile %d: %s\n", __LINE__, #X); std::exit(1); } } while (0)
@@ -19,6 +21,7 @@ struct FClock
 };
 static std::mt19937 GRng(4);
 static double Fight(const FGame& G, std::mt19937& R, bool& Won, int Base, double* Seconds = nullptr);
+static void Shopping(FGame& G);
 
 static void PlayStep(FGame& G, int Choice, FClock* C = nullptr)
 {
@@ -133,20 +136,171 @@ static void TestWorld()
 			if (GRng() % 40 == 0) G.StartEndless();
 			if (GRng() % 6 == 0) { const int P = static_cast<int>(GRng() % kPages); const bool Had = G.Pages.count(P) != 0; PRUEFE(G.OnPage(P) != Had); }
 			if (G.Step().Kind == EStep::Free) { if (Open.empty()) { for (int L = 0; L < kLocations; ++L) if (!G.Businesses.count(L)) { G.Money += 50000; G.UpgradeBusiness(L); } if (G.OpenJobs().empty() && !G.StartEndless()) PRUEFE(false); } else PRUEFE(G.StartJob(Open[GRng() % Open.size()])); if (G.Step().Kind == EStep::Free) continue; }
-			PlayStep(G, static_cast<int>(GRng() % 6));
+			if (GRng() % 30 == 0) { G.Money += 400; Shopping(G); G.BuyHideout(static_cast<int>(GRng() % kDistricts)); }
+			if (GRng() % 12 == 0) { for (int K = 0; K < 1000 && !G.Offered(); ++K) G.OnRoam(1.f, true, static_cast<int>(GRng() % kLocations)); G.AcceptOffer(); }
+			G.OnPolice(1.f, false, false); PlayStep(G, static_cast<int>(GRng() % 6));
 		}
 		PRUEFE(G.StoryDone() && G.OpenJobs().empty() && G.Rank() == 12); for (int L = 0; L < kLocations; ++L) PRUEFE(G.BusinessCap(L) == kMaxBusiness);
 		G.LeaveJob(); for (int I = 0; I < 40; ++I) { PRUEFE(G.StartEndless()); PlayMission(G, 0); PRUEFE(G.Active == -1); }
 	}
 	std::printf("Offene Welt: 12 zufaellige Spieler, alle schaffen 100 Prozent\n");
 }
+/** Kauft alles, was der Laden gerade hergibt. */
+static void Shopping(FGame& G) { for (int S = 0; S < static_cast<int>(Shops().size()); ++S) { if (G.ShopOpen(S)) G.VisitShop(S); for (int I : Shops()[static_cast<size_t>(S)].Goods) G.Buy(S, I); } }
+
+/** Bezugskampf mit Magazin und Nachladen, Schritt 0,01 s. bGun = false: die alte Pistole ohne Magazin als Massstab. */
+static double GunFight(FGame G, std::mt19937& R, bool& Won, int Base, bool bGun, bool bEmpty, double& Seconds)
+{
+	std::uniform_real_distribution<float> U(0, 1); const FFighterStats B = bGun ? G.ShotStats() : G.BossStats(), E = G.EnemyStats(); const int Hand = G.Hand;
+	std::vector<float> En(static_cast<size_t>(G.EnemyCount(Base)), E.Health), ET(En.size(), 0.f), GT(G.Guards.size(), 0.f); float Hp = B.Health, T = 0, Wait = 0;
+	if (bEmpty) while (G.CanShoot() && G.Hand == Hand) { const bool bLast = G.MagLeft() == 1; G.OnShot(); if (bLast) break; }
+	while (T < 300 && Hp > 0 && !En.empty())
+	{
+		T += .01f; Wait -= .01f; if (bGun) G.OnTick(.01f);
+		if (Wait <= 0 && (!bGun || G.CanShoot())) { Wait += B.Interval; if (Wait < 0) Wait = B.Interval; if (bGun) G.OnShot(); if (U(R) < .45f) { En.back() -= B.Damage; if (En.back() <= 0) Wait = 1.2f; } }
+		for (size_t K = 0; K < G.Guards.size(); ++K) if (G.Guards[K].Active && (GT[K] += .01f) >= G.GuardStats(G.Guards[K]).Interval) { GT[K] = 0; if (!En.empty() && U(R) < .5f) En.front() -= G.GuardStats(G.Guards[K]).Damage; }
+		for (size_t I = 0; I < En.size() && I < 5; ++I) if ((ET[I] += .01f) >= E.Interval) { ET[I] = 0; if (U(R) < .35f && U(R) < 1.f / static_cast<float>(1 + G.Guards.size())) Hp -= E.Damage; }
+		std::erase_if(En, [](float H) { return H <= 0; });
+	}
+	Seconds = static_cast<double>(T); Won = En.empty(); return Hp / B.Health;
+}
+/** Only: nur diese Waffe, -1 alle. So koennen die Waffen gleichzeitig geprueft werden. */
+static void TestGuns(int Only)
+{
+	for (const FWeapon& W : Weapons())
+	{
+		PRUEFE(W.Hits >= 1 && W.Hits <= 9 && W.Magazine >= 2 && W.ReloadMs <= 1200);
+		for (int Lv = 1; Lv <= kMaxLevel; ++Lv) { FGame G; G.Weapon = Lv; G.Owned.insert(W.Id); G.Ammo[W.Id] = 50; if (W.Id != "pistole") { PRUEFE(G.SetCarry(1, W.Id)); PRUEFE(G.NextGun()); } PRUEFE(G.Gun().Id == W.Id); const float Q = G.ShotStats().Damage * static_cast<float>(W.Hits) / G.EnemyStats().Health; PRUEFE(Q >= 1.f && Q < 1.0021f); }
+		if (W.Pack > 0) PRUEFE(static_cast<double>(W.PackPrice) / W.Pack * W.Hits / .45 <= 25.0);   // Munition kostet nie mehr, als ein Gegner einbringt
+	}
+	// Jede Waffe gegen den Massstab: gleiche Dauer, gleiches Restleben, in allen Lagen, auch mit leerem Magazin
+	struct FSum { double Time = 0, Life = 0, Low = 1, Off = 0; int N = 0; }; const int Runs = 260;
+	const auto All = [&](const FWeapon* W, bool bEmpty, const std::vector<double>* Ref, std::vector<double>* Out)
+	{
+		std::mt19937 R(11); FSum S; size_t C = 0;
+		for (int Base : {3, 6, 10}) for (int Lv : {1, 15, 29, 50}) for (int NG = 0; NG <= 4; ++NG)
+		{
+			if (Base == 10 && NG == 0) continue;
+			FGame X; X.Weapon = X.Vest = Lv; for (int K = 0; K < NG; ++K) X.Guards.push_back({"G", static_cast<EGuard>(K), Lv, true});
+			if (W && W->Id != "pistole") { X.Owned.insert(W->Id); X.Ammo[W->Id] = W->MaxAmmo; X.SetCarry(1, W->Id); X.NextGun(); }
+			double Sum = 0; int Wins = 0; for (int K = 0; K < Runs; ++K) { bool b = false; double T = 0; S.Life += GunFight(X, R, b, Base, W != nullptr, bEmpty, T); Sum += T; Wins += b; }
+			S.Time += Sum; S.N += Runs; S.Low = std::min(S.Low, static_cast<double>(Wins) / Runs); if (Out) Out->push_back(Sum / Runs); if (Ref) S.Off = std::max(S.Off, std::fabs(Sum / Runs / (*Ref)[C] - 1)); ++C;
+		}
+		S.Time /= S.N; S.Life /= S.N; return S;
+	};
+	std::vector<double> Ref; const FSum Old = All(nullptr, false, nullptr, &Ref);
+	if (Only <= 0) std::printf("  Massstab          %5.1f s, Restleben %4.1f %%\n", Old.Time, Old.Life * 100);
+	for (const FWeapon& W : Weapons()) for (const bool bEmpty : {false, true})
+	{
+		if (Only >= 0 && W.Id != Weapons()[static_cast<size_t>(Only)].Id) continue;
+		const FSum S = All(&W, bEmpty, &Ref, nullptr); if (!bEmpty) std::printf("  %-14s %+5.1f %% Dauer (hoechstens %.1f %%), Restleben %4.1f %%, Siege mindestens %.1f %%\n", W.Id.c_str(), (S.Time / Old.Time - 1) * 100, S.Off * 100, S.Life * 100, S.Low * 100);
+		PRUEFE(std::fabs(S.Time / Old.Time - 1) < .05); PRUEFE(S.Off < .13); PRUEFE(std::fabs(S.Life - Old.Life) < .03); PRUEFE(S.Low > .97);
+	}
+}
+static void TestCity()
+{
+	// Daten: alles steht im richtigen Bezirk auf freiem Platz, jede Ware ist zu haben, jede Tuer liegt an der Strasse
+	std::set<std::pair<int, int>> Used; for (const auto& L : Locations()) Used.insert({L.CellX, L.CellY}); for (int I = 0; I < kPages; ++I) Used.insert({Page(I).CellX, Page(I).CellY});
+	std::set<int> Sold, Doors; int Sum = 0, Fame = 0; PRUEFE(Shops().size() == 20 && Hideouts().size() == kDistricts && Weapons().size() == 6 && Cars().size() == 8);
+	for (size_t I = 0; I < Shops().size(); ++I)
+	{
+		const FShop& S = Shops()[I]; PRUEFE(S.Hello.size() == 2 && S.Thanks.size() == 1 && !S.Goods.empty() && S.CellX > 0 && S.CellX < kCellsX - 1 && S.CellY > 0 && S.CellY < kCellsY - 1);
+		if (S.Location < 0) PRUEFE(Used.insert({S.CellX, S.CellY}).second);
+		for (int G : S.Goods) Sold.insert(G);
+		const FPoint D = ShopDoor(static_cast<int>(I)), N = NearestRoad(D); PRUEFE(std::fabs(D.X - N.X) + std::fabs(D.Y - N.Y) < 20.f); PRUEFE(!Route({0, 0}, D).empty());
+	}
+	PRUEFE(Sold.size() == Goods().size());
+	for (const FGood& G : Goods()) { PRUEFE(G.Price > 0); if (G.Kind != EGood::Munition) { Sum += G.Price; Fame += G.Kind == EGood::Wagen ? 2 * G.Style : G.Style; } if (G.Kind == EGood::Waffe || G.Kind == EGood::Munition) PRUEFE(FindWeapon(G.Ref) > 0); if (G.Kind == EGood::Wagen) PRUEFE(FindCar(G.Ref) > 0); }
+	for (const FHideout& H : Hideouts()) { PRUEFE(Doors.insert(Locations()[static_cast<size_t>(H.Location)].District).second); Sum += H.Price; }
+	PRUEFE(Sum < 400000 && Fame <= 250);
+	for (const FCarType& C : Cars()) PRUEFE(C.TopKmh >= 72 && C.TopKmh <= 79 && C.Accel <= 100);   // kein Wagen verkuerzt die gemessene Spielzeit
+
+	// Nie wehrlos, Kaufen ist kampfneutral
+	for (int Run = 0; Run < 20; ++Run)
+	{
+		FGame G; G.Money = 60000; const FFighterStats B = G.BossStats(), E = G.EnemyStats(); const int N = G.EnemyCount(5);
+		for (int K = 0; K < 5000; ++K)
+		{
+			const int S = static_cast<int>(GRng() % Shops().size()); const auto& Has = Shops()[static_cast<size_t>(S)].Goods; const FWeapon& W = Weapons()[GRng() % 6]; const FGood& Any = Goods()[GRng() % Goods().size()];
+			switch (GRng() % 10) { case 0: G.Reload(); break; case 1: G.NextGun(); break; case 2: G.Buy(S, Has[GRng() % Has.size()]); break; case 3: G.SetCarry(static_cast<int>(GRng() % 4), GRng() % 5 ? W.Id : ""); break; case 4: G.OnTick(.3f); break; case 5: G.Wear(static_cast<int>(GRng() % 4), Any.Id); G.SelectCar(Any.Id); break; default: G.OnShot(); }
+			G.Heat = 0; PRUEFE(G.Money >= 0 && G.Carry[0] == "pistole" && G.MagLeft() >= 0 && G.MagLeft() <= G.Gun().Magazine && G.AmmoLeft() >= -1); for (const auto& A : G.Ammo) PRUEFE(A.second >= 0 && A.second <= Weapons()[static_cast<size_t>(FindWeapon(A.first))].MaxAmmo);
+			if (K % 10 == 0) { FGame T = G; T.OnTick(.6f); T.OnTick(.6f); PRUEFE(T.CanShoot()); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Save() == G.Save()); }
+		}
+		PRUEFE(G.BossStats().Health == B.Health && G.BossStats().Damage == B.Damage && G.EnemyStats().Health == E.Health && G.EnemyStats().Damage == E.Damage && G.EnemyCount(5) == N);
+	}
+	// Polizei: kostet hoechstens Geld, endet immer von selbst, ruht in Kaempfen
+	FGame Rich; ToStoryEnd(Rich, [](const FStep&) { return 0; });
+	for (int Run = 0; Run < 20; ++Run)
+	{
+		FGame G = Run % 2 ? Rich : FGame(); const std::string Before = G.Save(); const int64_t Start = G.Money; int64_t Paid = 0;
+		for (int K = 0; K < 3000; ++K)
+		{
+			const int64_t M = G.Money; const int Cost = G.BribeCost();
+			switch (GRng() % 5) { case 0: G.OnCrime(static_cast<ECrime>(GRng() % 4)); break; case 1: if (GRng() % 20 == 0 && G.Bribe()) { PRUEFE(M - G.Money == Cost); Paid += Cost; } break; default: if (G.OnPolice(.5f, GRng() % 2 != 0, GRng() % 9 != 0)) { PRUEFE(M - G.Money <= Cost / 2); Paid += M - G.Money; } }
+			PRUEFE(G.Money >= 0 && G.Wanted() >= 0 && G.Wanted() <= kMaxWanted); if (G.Wanted() >= 2) PRUEFE(!G.ShopOpen(0));
+		}
+		PRUEFE(G.Money == Start - Paid); G.Money = Start; PRUEFE(G.Save() == Before);
+		G.Heat = 300; int T = 0; while (G.Wanted() > 0) { G.OnPolice(1.f, true, false); PRUEFE(++T <= 300); } G.OnCrime(ECrime::Transporter); G.OnCrime(ECrime::Transporter); T = 0; while (G.Wanted() > 0) { G.OnPolice(1.f, false, false); PRUEFE(++T <= 36); }
+		G.OnCrime(ECrime::Transporter); G.OnPolice(.1f, true, false); PRUEFE(G.EnterHideout(FindHideout("reiher")) && G.Wanted() == 2); G.OnPolice(.1f, false, false); PRUEFE(G.EnterHideout(FindHideout("reiher")) && G.Wanted() == 0);
+	}
+	{ FGame G = Rich; PRUEFE(!G.CanBribe()); G.OnCrime(ECrime::Transporter); PRUEFE(G.CanBribe()); FGame Neu; Neu.OnCrime(ECrime::Transporter); PRUEFE(Neu.Wanted() == 2 && !Neu.CanBribe()); }
+	for (const auto* List : {&Missions(), &Jobs()}) for (const FMission& M : *List) for (const FStep& S : M.Steps) if (S.Kind == EStep::Fight || S.Kind == EStep::Defend) PRUEFE(S.Amount > 0);
+	{
+		FGame G = Rich; int Fights = 0; for (std::vector<int> Open = G.OpenJobs(); !Open.empty(); Open = G.OpenJobs()) for (int J : Open) { if (G.Money < 50000) G.Money += 1000000; if (!G.StartJob(J)) continue; const std::string Id = G.Mission().Id; while (G.Mission().Id == Id) { const EStep K = G.Step().Kind; if (K == EStep::Fight || K == EStep::Defend || K == EStep::Race || K == EStep::Watch || K == EStep::Chase) { ++Fights; PRUEFE(!G.PoliceOn()); G.Heat = 0; G.OnTick(1.f); G.OnShot(true); G.OnCrime(ECrime::Transporter); PRUEFE(G.Heat == 0.f); } PlayStep(G, 0); } }
+		PRUEFE(Fights > 700);
+	}
+	// Ereignisse: jede Art kommt vor, jede endet genau dort, wo die Geschichte wartete
+	std::map<std::string, int> Seen; FGame G; while (G.DistrictsOwned() < 1) { if (G.StoryLocked()) { G.StartJob(NextWar(G)); PlayMission(G, 0); } else PlayStep(G, 0); }
+	while (G.Step().Kind != EStep::Goto && G.Step().Kind != EStep::Free) PlayStep(G, 0);
+	for (int K = 0; K < 400; ++K)
+	{
+		const std::string Id = G.Mission().Id; const int St = G.StepIndex; int T = 0; const int Near = static_cast<int>(GRng() % kLocations); G.Heat = 0;
+		while (!G.OnRoam(1.f, true, Near)) PRUEFE(++T <= 241 * 4);
+		PRUEFE(T >= 147 && G.Offered());
+		if (K % 7 == 3) { const int D = G.Declined; const std::string A = G.Save(); for (int I = 0; I < 21; ++I) G.OnRoam(1.f, true, Near); PRUEFE(!G.Offered() && G.Declined == D + 1 && !G.AcceptOffer()); G.Declined = D; PRUEFE(G.Save() == A); continue; }
+		const int64_t Money = G.Money; PRUEFE(G.AcceptOffer() && G.Active == -3 && G.Step().Kind == EStep::Call && G.Step().Lines.size() == 2); ++Seen[G.Mission().Id];
+		for (const FStep& S : G.Mission().Steps) { if (S.Kind == EStep::Fight) PRUEFE(S.Amount >= 3 && S.Amount <= 8); if (S.Kind == EStep::Goto || S.Kind == EStep::Race) PRUEFE(S.Location >= 0 && S.Location < kLocations && S.Goal.find('$') == std::string::npos); PRUEFE(S.Goal.find('%') == std::string::npos); }
+		if (K % 5 == 0) { PlayStep(G, 0); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Active == -1 && L.StepIndex == St && L.Mission().Id == Id); }
+		if (K % 9 == 0) { PRUEFE(G.LeaveJob()); PRUEFE(G.StepIndex == St && G.Mission().Id == Id && G.Money == Money); continue; }
+		const std::string Ev = G.Mission().Id; PlayMission(G, 0); PRUEFE(G.Active == -1 && G.StepIndex == St && G.Mission().Id == Id && G.Money > Money && G.Owns(Ev)); PRUEFE(G.Wanted() == (Ev == "ereignis_transporter" ? 2 : 0));
+	}
+	PRUEFE(Seen.size() == EventTypes().size());
+	// Endlose Auftraege: jede Art mehrmals. Und die ganze Sammlung ist erreichbar.
+	std::set<std::string> Kinds; FGame F = Rich; for (int I = 0; I < 36; ++I) { PRUEFE(F.StartEndless()); Kinds.insert(F.Mission().Title); PlayMission(F, 0); } PRUEFE(Kinds.size() == EndlessTypes().size());
+	F.Owned.insert(G.Owned.begin(), G.Owned.end()); F.Money = 5000000; for (int L = 0; L < kLocations; ++L) F.UpgradeBusiness(L); F.Money = 5000000; for (int I = 0; I < kDistricts; ++I) F.BuyHideout(I); Shopping(F); PRUEFE(F.Collection() > 99.99f && F.Style() > 0 && F.PageHint >= 0);
+	std::printf("Stadt: 20 Laeden, 12 Verstecke, 400 Ereignisse, alle Waren zusammen %d Mark\n", Sum);
+}
+/** Echte Staende aus der Zeit vor der offenen Stadt (CALLOWAY 2). Sie muessen fuer immer ladbar bleiben. */
+static void TestOldSaves()
+{
+	int N = 0;
+	for (const char* Name : {"neu", "auftrag", "endlos", "storyende", "posteingang", "alles"})
+	{
+		const std::string P = std::string("Tests/staende/v2_") + Name; std::ifstream A(P + ".sav", std::ios::binary), B(P + ".soll"); std::stringstream D; D << A.rdbuf(); PRUEFE(A.good() || !D.str().empty());
+		long long Money = 0; int R = 0, Mi = 0, St = 0, Act = 0, Step = 0; size_t Do = 0, Pa = 0, Bu = 0, Gu = 0, In = 0; PRUEFE(static_cast<bool>(B >> Money >> R >> Mi >> St >> Do >> Pa >> Bu >> Gu >> In >> Act >> Step));
+		FGame G; PRUEFE(G.Load(D.str())); if (Act == -2) { Act = -1; Step = St; }
+		PRUEFE(G.Money == Money && G.Respect == R && G.MissionIndex == Mi && G.StoryStep == St && G.Done.size() == Do && G.Pages.size() == Pa && G.Businesses.size() == Bu && G.Guards.size() == Gu && G.Inbox.size() == In && G.Active == Act && G.StepIndex == Step);
+		PRUEFE(G.Gun().Id == "pistole" && G.CanShoot() && G.Car == "halden6" && G.Home == "reiher"); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Save() == G.Save()); ++N;
+	}
+	std::printf("Alte Spielstaende: %d von 6 geladen\n", N);
+}
+/** Daten fuer den Stadtplan im Handbuch: Bezirke, Orte, Laeden, Verstecke. */
+static void PrintMap()
+{
+	for (int Y = 0; Y < kCellsY; ++Y) { std::printf("feld"); for (int X = 0; X < kCellsX; ++X) std::printf(" %d", DistrictAt(X, Y)); std::printf("\n"); }
+	for (const FDistrict& D : Districts()) std::printf("bezirk %s\n", D.Name.c_str());
+	for (const FLocation& L : Locations()) std::printf("ort %d %d\n", L.CellX, L.CellY);
+	for (const FShop& S : Shops()) std::printf("laden %d %d %s\n", S.CellX, S.CellY, S.Name.c_str());
+	for (const FHideout& H : Hideouts()) { const FLocation& L = Locations()[static_cast<size_t>(H.Location)]; std::printf("versteck %d %d %s\n", L.CellX, L.CellY, H.Name.c_str()); }
+}
 static void TestSave()
 {
+	TestOldSaves();
 	FGame S; std::mt19937 R(4); ToStoryEnd(S, [&](const FStep&) { FGame L; PRUEFE(L.Load(S.Save())); PRUEFE(L.Save() == S.Save()); return static_cast<int>(R() % 6); });
-	FGame G = S; G.Money = 500000; for (int I = 0; I < 8; ++I) G.HireGuard(); for (int P = 0; P < 40; ++P) G.OnPage(P); PRUEFE(G.StartJob(G.OpenJobs().front()));
+	FGame G = S; G.Money = 500000; for (int I = 0; I < 8; ++I) G.HireGuard(); for (int P = 0; P < 40; ++P) G.OnPage(P); PRUEFE(G.StartJob(G.OpenJobs().front())); G.Money = 5000000; Shopping(G); PRUEFE(G.NextGun()); G.Quiet = true; G.Events = 12;
 	const std::string Good = G.Save(); FGame Keep = S; const std::string Before = Keep.Save();
 	for (size_t I = 0; I + 1 < Good.size() - 1; I += 3) { PRUEFE(!Keep.Load(Good.substr(0, I))); PRUEFE(Keep.Save() == Before); }
-	for (int I = 0; I < 12000; ++I) { std::string X = Good; X[R() % X.size()] = static_cast<char>(R() % 256); FGame L; if (L.Load(X)) { L.Objective(); L.IncomePerMinute(); L.RankTitle(); L.OpenJobs(); } }
+	for (int I = 0; I < 12000; ++I) { std::string X = Good; X[R() % X.size()] = static_cast<char>(R() % 256); FGame L; if (L.Load(X)) { L.Objective(); L.IncomePerMinute(); L.RankTitle(); L.OpenJobs(); L.ShotStats(); L.OnShot(); L.NextGun(); L.OnTick(1.f); L.CarType(); L.Style(); L.Collection(); Shopping(L); } }
 	std::printf("Speichern: jeder Schritt ladbar, kaputte Daten werden abgelehnt\n");
 }
 static void TestBalance()
@@ -193,6 +347,9 @@ int main(int N, char** A)
 	const std::string T = N > 1 ? A[1] : "alles";
 	if (T == "alles" || T == "story") TestStory();
 	if (T == "alles" || T == "welt") TestWorld();
+	if (T == "karte") { PrintMap(); return 0; }
+	if (T == "alles" || T == "stadt") TestCity();
+	if (T == "alles" || T.rfind("waffe", 0) == 0) TestGuns(T.size() > 5 && T != "alles" ? T[5] - '0' : -1);
 	if (T == "alles" || T == "speichern") TestSave();
 	if (T == "alles" || T == "balance") TestBalance();
 	if (T == "alles" || T == "zeit") TestTime();

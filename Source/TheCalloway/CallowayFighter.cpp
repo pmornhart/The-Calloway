@@ -31,7 +31,7 @@ ACallowayFighter::ACallowayFighter()
 	Arm->bUsePawnControlRotation = true; Arm->bEnableCameraLag = true; Arm->CameraLagSpeed = 14.f; Arm->ProbeSize = 14.f;
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Kamera"));
 	Camera->SetupAttachment(Arm); Camera->SetFieldOfView(78.f);
-	Head = Part(TEXT("Kopf")); Hair = Part(TEXT("Haare")); Brim = Part(TEXT("Krempe")); Crown = Part(TEXT("Hut")); Gun = Part(TEXT("Waffe")); Tracer = Part(TEXT("Spur"));
+	Head = Part(TEXT("Kopf")); Hair = Part(TEXT("Haare")); Brim = Part(TEXT("Krempe")); Crown = Part(TEXT("Hut")); Gun = Part(TEXT("Waffe")); Tracer = Part(TEXT("Spur")); ShoeL = Part(TEXT("SchuhLinks")); ShoeR = Part(TEXT("SchuhRechts"));
 	Tracer->SetUsingAbsoluteLocation(true); Tracer->SetUsingAbsoluteRotation(true); Tracer->SetUsingAbsoluteScale(true);
 	Flash = CreateDefaultSubobject<UPointLightComponent>(TEXT("Blitz"));
 	Flash->SetupAttachment(RootComponent); Flash->SetRelativeLocation(FVector(85, 20, 48)); Flash->SetVisibility(false);
@@ -130,21 +130,41 @@ void ACallowayFighter::Dress()
 		if (bBone) C->AttachToComponent(GetMesh(), FAttachmentTransformRules::KeepWorldTransform, Bone);
 	};
 	Put(Head, FVector(3, 0, 8), FVector(.215f, .185f, .27f), 0); Put(Hair, FVector(0, 0, 11), FVector(.225f, .2f, .25f), 0);
-	Put(Brim, FVector(2, 0, 16), FVector(.44f, .38f, .012f), -4); Put(Crown, FVector(1, 0, 21.5f), FVector(.235f, .2f, .12f), -4);
+	const float Tall = HatShape == 2 ? .26f : HatShape == 3 ? .08f : HatShape == 1 ? .15f : .12f, Wide = HatShape == 3 ? 1.15f : HatShape == 1 ? .82f : HatShape == 2 ? .85f : 1.f;
+	Put(Brim, FVector(2, 0, 16), FVector(.44f * Wide, .38f * Wide, .012f), -4); Put(Crown, FVector(1, 0, 15.5f + Tall * 50.f), FVector(.235f, .2f, Tall), -4);
+	for (UStaticMeshComponent* C : {ShoeL.Get(), ShoeR.Get()})
+	{
+		const FName Foot(C == ShoeL.Get() ? TEXT("foot_l") : TEXT("foot_r")); if (!GetMesh()->DoesSocketExist(Foot)) { C->SetVisibility(false); continue; }
+		const FVector P = GetMesh()->GetSocketLocation(Foot); C->SetWorldLocationAndRotation(P + F * 7.f - FVector(0, 0, 5), Rot); C->SetWorldScale3D(FVector(.31f, .115f, .11f)); C->AttachToComponent(GetMesh(), FAttachmentTransformRules::KeepWorldTransform, Foot);
+	}
 	bDressed = true;
 }
 
 void ACallowayFighter::SetStats(const calloway::FFighterStats& In) { const float Part01 = Health / FMath::Max(1.f, Stats.Health); Stats = In; Health = In.Health * Part01; }
 
+void ACallowayFighter::SetGun(int32 Form)
+{
+	if (GunForm == Form) return;
+	static const FVector Sizes[] = {FVector(.22f, .035f, .055f), FVector(.26f, .04f, .06f), FVector(.78f, .06f, .055f), FVector(.95f, .04f, .06f), FVector(.62f, .06f, .1f), FVector(.36f, .035f, .05f)};
+	GunForm = FMath::Clamp(Form, 0, 5); Gun->SetWorldScale3D(Sizes[GunForm]);
+}
+void ACallowayFighter::SetOutfit(const FLinearColor& Suit, const FLinearColor& Hat, int32 Shape, bool bShoes, const FLinearColor& Shoes)
+{
+	if (!bMetaHuman) for (int32 I = 0; I < GetMesh()->GetNumMaterials(); ++I) if (UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Stoff")), this)) { M->SetVectorParameterValue(TEXT("Color"), Suit); GetMesh()->SetMaterial(I, M); }
+	Tint(Brim, TEXT("Cylinder"), Hat, TEXT("M_Stoff")); Tint(Crown, Shape == 1 ? TEXT("Sphere") : TEXT("Cylinder"), Hat, TEXT("M_Stoff"));
+	Tint(ShoeL, TEXT("Sphere"), Shoes, TEXT("M_Wagenlack")); Tint(ShoeR, TEXT("Sphere"), Shoes, TEXT("M_Wagenlack")); ShoeL->SetVisibility(bShoes); ShoeR->SetVisibility(bShoes);
+	HatShape = Shape; bDressed = false; // beim naechsten Bild neu aufsetzen
+}
+
 bool ACallowayFighter::Shoot(const FVector& Aim, ACallowayFighter* Victim)
 {
 	const float Now = GetWorld()->GetTimeSeconds();
 	if (bDown || bRiding || Now < NextShot) return false;
-	NextShot = Now + Stats.Interval; FlashOff = Now + .05f; CombatUntil = Now + 4.f; AimPoint = Aim;
+	NextShot = (Now - NextShot < .1f ? NextShot : Now) + Stats.Interval; FlashOff = Now + .05f; CombatUntil = Now + 4.f; AimPoint = Aim;
 	const FVector From = GetActorLocation() + GetActorForwardVector() * 70.f + FVector(0, 0, 45), Way = Aim - From;
 	Tracer->SetWorldLocationAndRotation(From + Way * .5f, Way.Rotation()); Tracer->SetWorldScale3D(FVector(Way.Size() / 100.f, .012f, .012f));
-	Tracer->SetVisibility(true); Flash->SetVisibility(true);
-	if (USoundBase* S = UCallowayInstance::Sound(TEXT("Schuss"))) UGameplayStatics::PlaySoundAtLocation(this, S, From, Kind == ECallowayRole::Boss ? .8f : .45f, FMath::FRandRange(.93f, 1.07f));
+	Tracer->SetVisibility(true); Flash->SetVisibility(GunForm != 5);
+	if (USoundBase* S = UCallowayInstance::Sound(GunForm == 5 ? TEXT("Plopp") : GunForm == 2 || GunForm == 3 ? TEXT("Flinte") : TEXT("Schuss"))) UGameplayStatics::PlaySoundAtLocation(this, S, From, Kind == ECallowayRole::Boss ? .8f : .45f, FMath::FRandRange(.93f, 1.07f));
 	if (Victim) Victim->Hurt(Stats.Damage);
 	return true;
 }

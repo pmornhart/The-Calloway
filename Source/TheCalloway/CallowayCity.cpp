@@ -42,6 +42,8 @@ ACallowayCity::ACallowayCity()
 FVector ACallowayCity::CellCenter(int32 X, int32 Y) { return FVector((X + .5f - CellsX * .5f) * CellSize, (Y + .5f - CellsY * .5f) * CellSize, 0.f); }
 FVector ACallowayCity::LocationPoint(int32 L) { const calloway::FPoint P = calloway::Doorstep(L); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
 FVector ACallowayCity::PagePoint(int32 I) { const calloway::FPage P = calloway::Page(I); return CellCenter(P.CellX, P.CellY) + FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
+FVector ACallowayCity::ShopPoint(int32 I) { const calloway::FPoint P = calloway::ShopDoor(I); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
+FVector ACallowayCity::HideoutPoint(int32 I) { const calloway::FPoint P = calloway::HideoutDoor(I); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
 FTransform ACallowayCity::Parking(const FVector& Near)
 {
 	const calloway::FPoint R = calloway::NearestRoad({static_cast<float>(Near.X) / 100.f, static_cast<float>(Near.Y) / 100.f});
@@ -170,6 +172,14 @@ void ACallowayCity::BeginPlay()
 		for (const FStyle& S : Styles) if (Bezirk == S.Id) Face = S;
 		int32 Loc = -1;
 		for (int32 I = 0; I < calloway::kLocations; ++I) { const calloway::FLocation& L = calloway::Locations()[static_cast<size_t>(I)]; if (L.CellX == X && L.CellY == Y) Loc = I; }
+		int32 Own = -1; // Laden auf einem eigenen Feld
+		for (size_t I = 0; I < calloway::Shops().size(); ++I) { const calloway::FShop& L = calloway::Shops()[I]; if (L.Location < 0 && L.CellX == X && L.CellY == Y) Own = static_cast<int32>(I); }
+		// Ladenfront: helles Schaufenster, Vordach und Leuchtschild. Wall ist die Hauswand dahinter.
+		const auto ShopFront = [&](int32 I, double Wall, float Wide)
+		{
+			const FVector D = ShopPoint(I); Box(Shop, FVector(D.X, Wall - 8, 170), FVector(Wide, 16, 260)); Box(Trim, FVector(D.X, Wall - 70, 320), FVector(Wide + 80, 150, 18));
+			Neon(UStr(calloway::Shops()[static_cast<size_t>(I)].Sign), FVector(D.X, Wall - 50, 400), FRotator(0, -90, 0), Wide > 900.f ? 120.f : 80.f, NeonColors[(I + 2) % NeonColors.Num()]);
+		};
 		if (Loc >= 0)
 		{
 			// Besonderer Ort: eigenes Gebaeude mit grosser Leuchtschrift zur Suedstrasse
@@ -182,6 +192,13 @@ void ACallowayCity::BeginPlay()
 			for (int32 I = -3; I <= 3; ++I) Box(Trim, FVector(C.X + I * W * .1f, Front - 24, 190), FVector(40, 50, 340));
 			Neon(UStr(Place.Name).ToUpper(), FVector(C.X, Front - 40, 560), FRotator(0, -90, 0), 230.f, NeonColors[Loc % NeonColors.Num()]);
 			Box(Stripe, FVector(C.X, Front - 14, 720), FVector(W * .8f, 10, 9));
+			for (size_t I = 0; I < calloway::Shops().size(); ++I) if (calloway::Shops()[I].Location == Loc) ShopFront(static_cast<int32>(I), Front, 640.f);
+			for (size_t I = 0; I < calloway::Hideouts().size(); ++I) if (calloway::Hideouts()[I].Location == Loc)
+			{
+				const FVector H0 = HideoutPoint(static_cast<int32>(I)); // schlichte Seitentuer mit einer warmen Lampe
+				Box(Trim, FVector(H0.X, Front - 6, 130), FVector(190, 14, 250)); Box(Glass, FVector(H0.X, Front - 14, 125), FVector(120, 8, 215)); Box(Bulb, FVector(H0.X, Front - 26, 275), FVector(40, 30, 14));
+				Lamp(FVector(H0.X, Front - 90, 260), FLinearColor(1.f, .6f, .28f), 220.f, 900.f);
+			}
 			Limousine(FVector(C.X + 1500, C.Y - Block * .5f - 230, 0), Paint, Glass, Bulb);
 			continue;
 		}
@@ -200,10 +217,12 @@ void ACallowayCity::BeginPlay()
 				Pole->AddInstance(FTransform(FRotator::ZeroRotator, Tree + FVector(0, 0, 150), FVector(.25f, .25f, 3.f))); Leaves->AddInstance(FTransform(FRotator(0, R.FRandRange(0.f, 360.f), 0), Tree + FVector(0, 0, 420), FVector(S, S * .9f, S * 1.15f)));
 			}
 			if (R.FRand() < Face.Shops) Box(Shop, At + FVector(0, Side * (D * .5f + 5), 180), FVector(W * .7f, 10, 250));
+			if (Own >= 0 && I == 0) ShopFront(Own, At.Y - D * .5f, 1300.f);
 			if (R.FRand() < Face.Signs)
 			{
 				static const TCHAR* Names[] = {TEXT("HOTEL"), TEXT("KINO"), TEXT("JAZZ"), TEXT("CAFÉ"), TEXT("PFANDHAUS"), TEXT("NACHTCLUB"), TEXT("BILLARD"), TEXT("APOTHEKE"), TEXT("BLUMEN"), TEXT("TANZ"), TEXT("BÄCKEREI"), TEXT("RADIO")};
-				Neon(Names[R.RandRange(0, 11)], At + FVector(0, Side * (D * .5f + 30), 470), FRotator(0, 90.f * Side, 0), 150.f, NeonColors[R.RandRange(0, NeonColors.Num() - 1)]);
+				const int32 Pick = R.RandRange(0, 11); const FColor Tone = NeonColors[R.RandRange(0, NeonColors.Num() - 1)];
+				if (Own < 0 || I != 0) Neon(Names[Pick], At + FVector(0, Side * (D * .5f + 30), 470), FRotator(0, 90.f * Side, 0), 150.f, Tone);
 			}
 		}
 	}

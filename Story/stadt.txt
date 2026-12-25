@@ -1,0 +1,225 @@
+# Die offene Stadt: Waffen, Wagen, Kleidung, Laeden, Verstecke, Polizei, Ereignisse. Nach jeder Aenderung: python3 Tools/story_bauen.py
+# Kampfwerte: Jede Waffe braucht auf jeder Stufe gleich viele Treffer. Der Test "stadt" prueft, dass alle gleich schnell sind.
+
+# waffe Kennung | Name | Treffer | Schussfolge ms | Magazin | Nachladen ms | Packung | Preis Packung | Hoechstvorrat | Preis | Laerm | Form
+waffe pistole | Pistole | 3 | 240 | 12 | 660 | 0 | 0 | 0 | 0 | 15 | 0
+waffe revolver | Revolver | 2 | 430 | 6 | 820 | 36 | 60 | 180 | 800 | 15 | 1
+waffe flinte | Doppelflinte | 1 | 1260 | 2 | 1100 | 20 | 80 | 60 | 1500 | 15 | 2
+waffe karabiner | Karabiner | 1 | 1260 | 5 | 1100 | 25 | 90 | 75 | 4000 | 15 | 3
+waffe trommel | Trommel-MP | 9 | 70 | 32 | 360 | 160 | 200 | 480 | 9000 | 15 | 4
+waffe fluester | Flüsterpistole | 4 | 160 | 8 | 460 | 48 | 120 | 144 | 6000 | 0 | 5
+
+# wagen Kennung | Name | Preis | Form | Farbe | Spitze km/h | Anzug % | Lenkung % | Auftreten
+wagen halden6 | Halden Sechs | 0 | limousine | 12,12,16 | 79 | 100 | 100 | 0
+wagen lastesel | Lastesel | 2500 | lieferwagen | 92,84,66 | 72 | 90 | 90 | 1
+wagen hafenwolf | Hafenwolf | 4000 | lieferwagen | 38,62,70 | 74 | 92 | 92 | 1
+wagen kormoran | Kormoran | 9000 | coupe | 24,58,44 | 79 | 100 | 104 | 2
+wagen funke | Jos Funke | 12000 | roadster | 168,74,20 | 76 | 100 | 108 | 2
+wagen moewe | Möwe | 20000 | roadster | 226,222,208 | 79 | 100 | 110 | 3
+wagen nachtfalter | Nachtfalter | 45000 | coupe | 58,20,62 | 79 | 100 | 106 | 4
+wagen baronesse | Baronesse | 90000 | staatskarosse | 74,8,14 | 77 | 95 | 96 | 5
+
+# ware Kennung | Name | Art | Preis | Auftreten | Farbe
+ware strassenanzug | Straßenanzug, grau | anzug | 300 | 1 | 84,86,92
+ware nadelstreifen | Nadelstreifen | anzug | 700 | 2 | 34,36,48
+ware tweed | Tweed mit Weste | anzug | 900 | 2 | 104,82,56
+ware zweireiher | Zweireiher, dunkelblau | anzug | 1200 | 3 | 18,28,62
+ware sommeranzug | Sommeranzug, weiß | anzug | 1800 | 4 | 222,214,196
+ware smoking | Smoking | anzug | 2500 | 6 | 8,8,10
+ware pelzkragen | Mantel mit Pelzkragen | anzug | 4000 | 8 | 58,38,26
+ware frack | Frack | anzug | 6000 | 10 | 4,4,6
+ware fedora_grau | Fedora, grau | hut | 80 | 1 | 92,92,96
+ware fedora_schwarz | Fedora, schwarz | hut | 80 | 1 | 10,10,12
+ware strohhut | Strohhut | hut | 120 | 2 | 206,180,120
+ware melone | Melone | hut | 140 | 2 | 20,18,18
+ware homburg | Homburg | hut | 160 | 3 | 46,40,52
+ware zylinder | Zylinder | hut | 900 | 5 | 6,6,8
+ware budapester_schwarz | Budapester, schwarz | schuhe | 90 | 1 | 14,12,12
+ware budapester_braun | Budapester, braun | schuhe | 90 | 1 | 82,46,22
+ware oxford | Oxford | schuhe | 140 | 2 | 34,20,14
+ware zweifarbige | Zweifarbige | schuhe | 220 | 3 | 198,186,160
+ware stiefelette | Stiefelette | schuhe | 260 | 3 | 50,34,26
+ware lackschuh | Lackschuh | schuhe | 380 | 4 | 4,4,4
+ware gamaschen | Gamaschenschuh | schuhe | 480 | 5 | 168,160,146
+ware massschuh | Maßschuh „Calloway“ | schuhe | 1800 | 8 | 70,14,18
+ware espresso | Espresso | essen | 2 | 0
+ware tagessuppe | Tagessuppe | essen | 6 | 0
+ware gulasch | Gulasch | essen | 12 | 0
+ware bockwurst | Bockwurst | essen | 2 | 0
+ware erbsensuppe | Erbsensuppe | essen | 3 | 0
+ware puffer | Kartoffelpuffer | essen | 3 | 0
+ware fischbroetchen | Fischbrötchen | essen | 3 | 0
+ware krabbensuppe | Krabbensuppe | essen | 6 | 0
+ware raeucheraal | Räucheraal | essen | 8 | 0
+ware mokka | Mokka | essen | 2 | 0
+ware mandelgebaeck | Mandelgebäck | essen | 3 | 0
+ware zimtkaffee | Zimtkaffee | essen | 4 | 0
+ware zimtschnecke | Zimtschnecke | essen | 3 | 0
+ware sahnetorte | Sahnetorte | essen | 5 | 0
+ware pralinen | Pralinen | essen | 15 | 0
+ware austern | Austern | essen | 40 | 0
+ware menue | Menü in fünf Gängen | essen | 60 | 0
+ware champagner | Champagner | essen | 90 | 0
+ware hauswein | Hauswein | essen | 8 | 0
+ware spaetlese | Spätlese | essen | 30 | 0
+ware jahrgangswein | Jahrgangswein | essen | 120 | 0
+ware pfefferminz | Pfefferminz | essen | 1 | 0
+ware hustenbonbons | Hustenbonbons | essen | 2 | 0
+ware verbandskasten | Verbandskasten | essen | 20 | 0
+ware zeitung | Hafenzeitung: Hinweis auf eine Buchseite | dienst | 1 | 0
+ware stadtplan | Stadtplan: alle Läden auf der Karte | dienst | 5 | 0
+ware veilchen | Veilchen für Helene Falk | dienst | 10 | 0
+ware rosen | Rosen für Helene Falk | dienst | 25 | 0
+ware orchidee | Orchidee für Helene Falk | dienst | 60 | 0
+ware rasur | Rasur und Schnitt | dienst | 8 | 0
+ware lack_schwarz | Lack: Schwarz | lack | 150 | 0 | 10,10,14
+ware lack_rot | Lack: Ochsenblut | lack | 150 | 0 | 88,10,16
+ware lack_gruen | Lack: Flaschengrün | lack | 150 | 0 | 14,56,36
+ware lack_blau | Lack: Nachtblau | lack | 150 | 0 | 14,26,70
+ware lack_creme | Lack: Elfenbein | lack | 150 | 0 | 224,212,182
+ware lack_gold | Lack: Altgold | lack | 150 | 0 | 150,112,40
+
+# laden Kennung | Name | Schild | Art | Ort oder Feld x,y | Wirt    danach: hallo (Gruss // Antwort), kauf, waren
+laden tresen | Maras Tresen | KÜCHE | essen | reiher | Mara Voss
+hallo Setz dich. Du siehst aus wie ein Mann, der seit dem Frühstück nur Drohungen zu sich genommen hat. // Zwei. Beide schlecht gewürzt.
+kauf Iss langsam. Der Laden läuft dir nicht weg, er gehört dir.
+waren espresso tagessuppe gulasch
+laden kiosk | Kiosk am Brunnen | ZEITUNGEN | kiosk | kiosk | Anselm
+hallo Alles da, Herr Calloway: Nachrichten, Gerüchte und das, was dazwischen liegt. // Dann nehme ich das Dazwischen.
+kauf Seite vier. Die lesen immer alle zu spät.
+waren zeitung pfefferminz stadtplan
+laden apotheke | Apotheke Löwe | APOTHEKE | apotheke | apotheke | Apothekerin Löwe
+hallo Schusswunde, Husten oder schlechtes Gewissen? // Husten. Für das dritte sind Sie zu jung.
+kauf Dreimal täglich. Und meiden Sie Menschen mit Pistolen.
+waren hustenbonbons verbandskasten
+laden schneiderei | Herrenausstatter Falter | ANZÜGE | herren | schneiderei | Meister Falter
+hallo Herr Calloway! Ihre Schultern haben zwölf Jahre auf mich gewartet. // Meine Schultern waren geduldig. Der Rest von mir weniger.
+kauf Jetzt dürfen Sie eintreten, wo Sie wollen. Man wird aufstehen.
+waren strassenanzug nadelstreifen tweed zweireiher sommeranzug smoking pelzkragen frack
+laden schuhhaus | Schuhhaus Leisten | SCHUHE | schuhe | 5,10 | Schuhmacherin Leisten
+hallo Herr Calloway. Zeigen Sie mir Ihre Sohlen, und ich sage Ihnen, wovor Sie davonlaufen. // Im Augenblick nur vor dem Regen.
+kauf Gehen Sie ein paar Schritte. Die Stadt gehört Ihnen jetzt auch von unten.
+waren budapester_schwarz budapester_braun oxford zweifarbige stiefelette lackschuh gamaschen massschuh
+laden hutsalon | Hutsalon Krempe | HÜTE | hut | 13,4 | Hutmacher Krempe
+hallo Ein Mann ohne Hut ist ein Satz ohne Punkt. // Dann setzen Sie mir bitte einen Punkt. Aber keinen zu großen.
+kauf Tragen Sie ihn eine Spur schief. Gerade tragen ihn nur Beamte.
+waren fedora_grau fedora_schwarz strohhut melone homburg zylinder
+laden barbier | Barbier Schaum | BARBIER | barbier | 10,17 | Barbier Schaum
+hallo Setzen Sie sich, Kopf zurück, und denken Sie an nichts Scharfes. // Ich lasse selten jemanden mit einer Klinge an meinen Hals. Enttäuschen Sie mich nicht.
+kauf So erkennt Sie nicht einmal Ihre Mutter. Und die Polizei schon gar nicht.
+waren rasur
+laden wurstkessel | Elsas Wurstkessel | WURST | essen | 13,20 | Imbisswirtin Elsa
+hallo Senf oder kein Senf? Mehr muss ich über einen Menschen nicht wissen. // Senf. Viel. Jetzt kennen Sie mein dunkelstes Geheimnis.
+kauf Vorsicht, heiß! Wäre schade um die schöne Krawatte.
+waren bockwurst erbsensuppe puffer
+laden fischbude | Hedwigs Fischbude | FISCH | essen | fischmarkt | Marktfrau Hedwig
+hallo Frisch von heute Morgen, der Herr! Na gut, gestern Abend. // Ihre Ehrlichkeit hat vierundzwanzig Stunden Verspätung. Das ist hier Rekord.
+kauf Mit Zwiebeln. Ohne Zwiebeln ist es nur ein trauriger Fisch.
+waren fischbroetchen krabbensuppe raeucheraal
+laden roesterei | Rösterei Matteo | KAFFEE | essen | kaffee | Röster Matteo
+hallo Riechen Sie das? Das ist kein Kaffee. Das ist eine Entschuldigung für den Morgen. // Ich nehme die Entschuldigung an.
+kauf Kleine Schlucke. Große Schlucke sind für Leute ohne Zukunft.
+waren mokka mandelgebaeck zimtkaffee
+laden konditorei | Konditorei Amsel | TORTEN | essen | konditorei | Konditorin Amsel
+hallo Sie schauen meine Torte an, als hätte sie Ihnen etwas gestohlen. // Meine Selbstbeherrschung. Ich möchte sie gar nicht zurück.
+kauf Ich packe Ihnen eine Gabel dazu. Aus Höflichkeit.
+waren zimtschnecke sahnetorte pralinen
+laden restaurant | Restaurant im Grandhotel | RESTAURANT | essen | grandhotel | Portier Augustin
+hallo Ihr Tisch, Herr Calloway. Mit dem Rücken zur Wand, wie früher. // Augustin. Sie haben sich mehr gemerkt als das ganze Gericht.
+kauf Der Koch lässt ausrichten, er sei nervös. Ein gutes Zeichen.
+waren austern menue champagner
+laden weinprobe | Weinprobe Albrecht | WEIN | essen | weinkeller | Winzer Albrecht
+hallo Dieser hier lag zwölf Jahre im Dunkeln und wurde immer besser. // Dann haben wir etwas gemeinsam.
+kauf Bitte nicht kippen. Der Wein hat länger gewartet als Sie.
+waren hauswein spaetlese jahrgangswein
+laden blumen | Blumen Moritz | BLUMEN | blumen | friedhof | Friedhofsgärtner Moritz
+hallo Für eine Dame oder für ein Grab? // Für eine Kommissarin. Bei ihr weiß man es nie genau.
+kauf Schneiden Sie die Stiele schräg an. Dann halten sie länger als die meisten Freundschaften.
+waren veilchen rosen orchidee
+laden pfandhaus | An- und Verkauf Lux | PFAND | waffen | pfandhaus | Pfandleiherin Lux
+hallo Alles hier hat einen Vorbesitzer. Fragen Sie nicht, ob er es vermisst. // Ich frage grundsätzlich nur nach dem Preis.
+kauf Die Quittung schreibe ich auf eine Gießkanne aus.
+waren revolver flinte revolver_munition flinte_munition
+laden buechsenmacher | Büchsenmacherei Korn | JAGDBEDARF | waffen | 29,12 | Büchsenmacher Korn
+hallo Hier wird nicht herumgefuchtelt. Mündung zum Boden, Stimme auch. // Sie sind der erste Mensch heute, der mir einen vernünftigen Befehl gibt.
+kauf Pflegen Sie sie. Eine schmutzige Waffe ist wie ein schmutziges Wort: Sie kommt im falschen Moment.
+waren revolver flinte karabiner trommel fluester revolver_munition flinte_munition karabiner_munition trommel_munition fluester_munition
+laden autohaus | Autohaus Halden | AUTOMOBILE | auto | 22,12 | Autohändlerin Gloria
+hallo Sie suchen keinen Wagen. Sie suchen einen Auftritt. // Und ich dachte, ich suche vier Räder und eine Hupe.
+kauf Sie müssen nicht schnell fahren. Es reicht, wenn alle zusehen.
+waren kormoran moewe nachtfalter baronesse
+laden schrottplatz | Gebrauchtwagen Rost | GEBRAUCHT | auto | schrottplatz | Schrotthändlerin Rost
+hallo Der da hat nur einen Kratzer. Der geht einmal ganz herum. // Ein Wagen mit Lebenserfahrung. So etwas respektiere ich.
+kauf Wenn er klappert, lebt er noch.
+waren lastesel hafenwolf
+laden werkstatt | Umbauten Jo | WERKSTATT | auto | werkstatt | Mechanikerin Jo
+hallo Den habe ich aus drei Wracks gebaut. Er weiß noch nicht, dass er keine Türen hat. // Dann sagen wir es ihm nicht.
+kauf Läuft wie geschmiert. Ist er ja auch, bis in die Polster.
+waren funke lack_schwarz lack_rot lack_gruen lack_blau lack_creme lack_gold
+laden tankstelle | Kiosk an der Tankstelle | TABAK | kiosk | tankstelle | Tankwart Willi
+hallo Benzin, Zeitung oder Gesellschaft? Nachts gibt es alles drei. // Die Zeitung. Die Gesellschaft bringe ich mit.
+kauf Stimmt so? Stimmt so. Guter Mann.
+waren zeitung pfefferminz stadtplan
+
+# versteck Ort | Name | Preis (kaufbar, sobald dir das Geschaeft dort gehoert)
+versteck reiher | Hinterzimmer im Reiher | 0
+versteck theater | Garderobe im Theater | 1500
+versteck leuchtturm | Kammer im Leuchtturm | 2000
+versteck hotel | Zimmer 12 | 2500
+versteck atelier | Dachatelier | 3000
+versteck boxhalle | Umkleide der Boxhalle | 3500
+versteck bootsverleih | Hausboot | 4000
+versteck teekontor | Speicherboden | 5000
+versteck oper | Loge 5 | 6000
+versteck stahlwerk | Meisterbude | 8000
+versteck sternwarte | Kuppelzimmer | 10000
+versteck penthouse | Penthouse | 25000
+
+# vergehen Kennung | Fahndung (100 je Stufe, hoechstens 300)
+vergehen schuss | 15
+vergehen schuss_nah | 40
+vergehen gerammt | 30
+vergehen transporter | 150
+
+# ruf: aus dem Streifenwagen. festnahme und freikauf: Zeile // Antwort
+ruf Halt! Polizei!
+ruf Rechts ranfahren, Calloway!
+ruf Bleiben Sie stehen, der Herr mit dem Hut!
+ruf Zentrale, er biegt schon wieder ab!
+ruf Das ist eine Einbahnstraße! War eine Einbahnstraße!
+ruf Ich hatte gleich Feierabend!
+festnahme So, Herr Calloway. Schluss mit dem Ausflug. Das macht eine Geldbuße, und der Hut bleibt auf. // Sehr anständig, Wachtmeister. Quittung brauche ich keine.
+freikauf Sagen Sie nichts. Ich höre die Sirenen durch den Hörer. // Frau Kommissarin. Ich wollte nur Ihre Stimme hören. Und danach keine Sirenen mehr.
+freikauf Schon wieder Sie. Ich verliere die Akte. Genau eine. // Sie verlieren Akten so elegant wie andere Menschen Handschuhe.
+freikauf Es gab einen Zahlendreher im Funkspruch. Zufrieden? // Zutiefst. Grüßen Sie den Zahlendreher von mir.
+heim Zu Hause. Jedenfalls für heute.
+heim Vier Wände, eine Tür, kein Regen. Man wird bescheiden.
+heim Weck mich, wenn jemand Kuchen bringt.
+
+# auftrag Titel | Ablauf: endlose Auftraege, sobald dir ein Bezirk gehoert
+auftrag Revier verteidigen | g:$ort d:40
+auftrag Alte Schulden | g:$ort f:5 c:3
+auftrag Ungebetene Gäste | g:$ort f:5
+auftrag Nachtwache | g:$ort w:40 f:4
+auftrag Eilbote | g:$ort r:$ort2
+auftrag Fluchtwagen | g:$ort h f:4
+auftrag Doppelte Buchführung | g:$ort c:3 r:$ort2
+auftrag Belagerung | g:$ort d:55
+auftrag Kassensturz | g:$ort f:6 c:2 r:$ort2
+auftrag Schatten | g:$ort w:45 h
+auftrag Stadtrunde | r:$ort r:$ort2 r:$ort3
+auftrag Großreinemachen | g:$ort f:8
+
+# ereignis Kennung | Titel | Gewicht | Lohn | je Rang | Respekt | Ablauf    danach je Variante: anruf Name: Zeile // Antwort
+ereignis ueberfall | Überfall auf dein Geschäft | 3 | 2000 | 250 | 10 | r:$eigen f:5 c:2
+anruf Mara Voss: Lucian. In einem deiner Läden stehen Leute, die nichts kaufen wollen. Der Weg liegt auf deinem Telefon. // Sag ihnen, der Chef bedient heute selbst.
+anruf Mara Voss: Jemand räumt gerade deine Kasse aus. Am helllichten Abend! // Ohne Termin? Das ist das eigentlich Unverschämte.
+ereignis transporter | Der Geldtransporter | 2 | 4000 | 500 | 8 | g:$fern h f:4 c:3
+anruf Pfandleiherin Lux: Ein Geldtransporter, falsche Route, müder Fahrer. Ich habe nichts gesagt. // Und ich habe nichts gehört. Wo genau habe ich es nicht gehört?
+anruf Pfandleiherin Lux: Der Transporter fährt heute ohne Begleitung. Danach wird die Polizei allerdings sehr wach sein. // Dann bekommt sie wenigstens etwas Bewegung.
+ereignis hinterhalt | Hinterhalt | 3 | 1500 | 200 | 6 | g:$nah f:6
+anruf Mara Voss: Ganz in deiner Nähe warten ein paar Herren auf dich. Ohne Blumen. // Dann bringe ich ihnen Manieren mit.
+anruf Mara Voss: Sie glauben, du fährst in ihre Falle. // Lassen wir sie noch fünf Minuten daran glauben.
+ereignis rennen | Herausforderung | 2 | 2500 | 250 | 5 | r:$fern r:$fern2 r:$nah
+anruf Taxifahrerin Paula: Na, Calloway? Dreimal quer durch die Stadt. Verlierer zahlt die Taxiuhr. // Paula, meine Liebe, lassen Sie die Uhr ruhig schon laufen.
+anruf Mechanikerin Jo: Der Motor ist warm, die Straßen sind leer. Zeigen Sie mir, dass Sie nicht nur schön parken können! // Ich parke hervorragend. Aber bitte.

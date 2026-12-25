@@ -1,0 +1,195 @@
+CALLOWAY 2
+95773922 13690 200 100 1 1 0
+ENDE 0 story 0
+3 ende_frei rocco_lebt saal_verhaftet
+530 altstadt_1 altstadt_2 altstadt_3 altstadt_4 altstadt_5 altstadt_6 altstadt_7 altstadt_8 auftrag_altstadt_1 auftrag_altstadt_2 auftrag_altstadt_3 auftrag_altstadt_4 auftrag_altstadt_5 auftrag_bahnhof_1 auftrag_bahnhof_2 auftrag_bahnhof_3 auftrag_bahnhof_4 auftrag_bahnhof_5 auftrag_casino_1 auftrag_casino_2 auftrag_casino_3 auftrag_casino_4 auftrag_casino_5 auftrag_galerie_1 auftrag_galerie_2 auftrag_galerie_3 auftrag_galerie_4 auftrag_galerie_5 auftrag_hafen_1 auftrag_hafen_2 auftrag_hafen_3 auftrag_hafen_4 auftrag_hafen_5 auftrag_kanal_1 auftrag_kanal_2 auftrag_kanal_3 auftrag_kanal_4 auftrag_kanal_5 auftrag_kessel_1 auftrag_kessel_2 auftrag_kessel_3 auftrag_kessel_4 auftrag_kessel_5 auftrag_oper_1 auftrag_oper_2 auftrag_oper_3 auftrag_oper_4 auftrag_oper_5 auftrag_speicher_1 auftrag_speicher_2 auftrag_speicher_3 auftrag_speicher_4 auftrag_speicher_5 auftrag_theater_1 auftrag_theater_2 auftrag_theater_3 auftrag_theater_4 auftrag_theater_5 auftrag_turm_1 auftrag_turm_2 auftrag_turm_3 auftrag_turm_4 auftrag_turm_5 auftrag_villen_1 auftrag_villen_2 auftrag_villen_3 auftrag_villen_4 auftrag_villen_5 bahnhof_1 bahnhof_2 bahnhof_3 bahnhof_4 bahnhof_5 bahnhof_6 bahnhof_7 bahnhof_8 casino_1 casino_2 casino_3 casino_4 casino_5 casino_6 casino_7 casino_8 coup_altstadt_1 coup_altstadt_2 coup_altstadt_3 coup_bahnhof_1 coup_bahnhof_2 coup_bahnhof_3 coup_casino_1 coup_casino_2 coup_casino_3 coup_galerie_1 coup_galerie_2 coup_galerie_3 coup_hafen_1 coup_hafen_2 coup_hafen_3 coup_kanal_1 coup_kanal_2 coup_kanal_3 coup_kessel_1 coup_kessel_2 coup_kessel_3 coup_oper_1 coup_oper_2 coup_oper_3 coup_speicher_1 coup_speicher_2 coup_speicher_3 coup_theater_1 coup_theater_2 coup_theater_3 coup_turm_1 coup_turm_2 coup_turm_3 coup_villen_1 coup_villen_2 coup_villen_3 galerie_1 galerie_2 galerie_3 galerie_4 galerie_5 galerie_6 galerie_7 galerie_8 hafen_1 hafen_2 hafen_3 hafen_4 hafen_5 hafen_6 hafen_7 hafen_8 kanal_1 kanal_2 kanal_3 kanal_4 kanal_5 kanal_6 kanal_7 kanal_8 kessel_1 kessel_2 kessel_3 kessel_4 kessel_5 kessel_6 kessel_7 kessel_8 kopfgeld_altstadt_1 kopfgeld_altstadt_2 kopfgeld_altstadt_3 kopfgeld_altstadt_4 kopfgeld_bahnhof_1 kopfgeld_bahnhof_2 kopfgeld_bahnhof_3 kopfgeld_bahnhof_4 kopfgeld_casino_1 kopfgeld_casino_2 kopfgeld_casino_3 kopfgeld_casino_4 kopfgeld_galerie_1 kopfgeld_galerie_2 kopfgeld_galerie_3 kopfgeld_galerie_4 kopfgeld_hafen_1 kopfgeld_hafen_2 kopfgeld_hafen_3 kopfgeld_hafen_4 kopfgeld_kanal_1 kopfgeld_kanal_2 kopfgeld_kanal_3 kopfgeld_kanal_4 kopfgeld_kessel_1 kopfgeld_kessel_2 kopfgeld_kessel_3 kopfgeld_kessel_4 kopfgeld_oper_1 kopfgeld_oper_2 kopfgeld_oper_3 kopfgeld_oper_4 kopfgeld_speicher_1 kopfgeld_speicher_2 kopfgeld_speicher_3 kopfgeld_speicher_4 kopfgeld_theater_1 kopfgeld_theater_2 kopfgeld_theater_3 kopfgeld_theater_4 kopfgeld_turm_1 kopfgeld_turm_2 kopfgeld_turm_3 kopfgeld_turm_4 kopfgeld_villen_1 kopfgeld_villen_2 kopfgeld_villen_3 kopfgeld_villen_4 kurier_altstadt_1 kurier_altstadt_2 kurier_bahnhof_1 kurier_bahnhof_2 kurier_casino_1 kurier_casino_2 kurier_galerie_1 kurier_galerie_2 kurier_hafen_1 kurier_hafen_2 kurier_kanal_1 kurier_kanal_2 kurier_kessel_1 kurier_kessel_2 kurier_oper_1 kurier_oper_2 kurier_speicher_1 kurier_speicher_2 kurier_theater_1 kurier_theater_2 kurier_turm_1 kurier_turm_2 kurier_villen_1 kurier_villen_2 laden_apotheke_1 laden_apotheke_2 laden_apotheke_3 laden_atelier_1 laden_atelier_2 laden_atelier_3 laden_auktion_1 laden_auktion_2 laden_auktion_3 laden_badehaus_1 laden_badehaus_2 laden_badehaus_3 laden_bahnhof_1 laden_bahnhof_2 laden_bahnhof_3 laden_bank_1 laden_bank_2 laden_bank_3 laden_boerse_1 laden_boerse_2 laden_boerse_3 laden_bootsverleih_1 laden_bootsverleih_2 laden_bootsverleih_3 laden_botschaft_1 laden_botschaft_2 laden_botschaft_3 laden_boxhalle_1 laden_boxhalle_2 laden_boxhalle_3 laden_brueckenhaus_1 laden_brueckenhaus_2 laden_brueckenhaus_3 laden_casino_1 laden_casino_2 laden_casino_3 laden_club_1 laden_club_2 laden_club_3 laden_depot_1 laden_depot_2 laden_depot_3 laden_druckerei_1 laden_druckerei_2 laden_druckerei_3 laden_fischmarkt_1 laden_fischmarkt_2 laden_fischmarkt_3 laden_friedhof_1 laden_friedhof_2 laden_friedhof_3 laden_galerie_1 laden_galerie_2 laden_galerie_3 laden_garage_1 laden_garage_2 laden_garage_3 laden_gestuet_1 laden_gestuet_2 laden_gestuet_3 laden_gewuerz_1 laden_gewuerz_2 laden_gewuerz_3 laden_grandhotel_1 laden_grandhotel_2 laden_grandhotel_3 laden_hafen_1 laden_hafen_2 laden_hafen_3 laden_hotel_1 laden_hotel_2 laden_hotel_3 laden_juwelier_1 laden_juwelier_2 laden_juwelier_3 laden_kaffee_1 laden_kaffee_2 laden_kaffee_3 laden_kapelle_1 laden_kapelle_2 laden_kapelle_3 laden_kino_1 laden_kino_2 laden_kino_3 laden_kiosk_1 laden_kiosk_2 laden_kiosk_3 laden_konditorei_1 laden_konditorei_2 laden_konditorei_3 laden_kraftwerk_1 laden_kraftwerk_2 laden_kraftwerk_3 laden_kuehlhaus_1 laden_kuehlhaus_2 laden_kuehlhaus_3 laden_lagerhaus_1 laden_lagerhaus_2 laden_lagerhaus_3 laden_leuchtturm_1 laden_leuchtturm_2 laden_leuchtturm_3 laden_museum_1 laden_museum_2 laden_museum_3 laden_oper_1 laden_oper_2 laden_oper_3 laden_penthouse_1 laden_penthouse_2 laden_penthouse_3 laden_pfandhaus_1 laden_pfandhaus_2 laden_pfandhaus_3 laden_postamt_1 laden_postamt_2 laden_postamt_3 laden_reiher_1 laden_reiher_2 laden_reiher_3 laden_rennbahn_1 laden_rennbahn_2 laden_rennbahn_3 laden_schleuse_1 laden_schleuse_2 laden_schleuse_3 laden_schneiderei_1 laden_schneiderei_2 laden_schneiderei_3 laden_schrottplatz_1 laden_schrottplatz_2 laden_schrottplatz_3 laden_spielhalle_1 laden_spielhalle_2 laden_spielhalle_3 laden_stahlwerk_1 laden_stahlwerk_2 laden_stahlwerk_3 laden_sternwarte_1 laden_sternwarte_2 laden_sternwarte_3 laden_tankstelle_1 laden_tankstelle_2 laden_tankstelle_3 laden_taxi_1 laden_taxi_2 laden_taxi_3 laden_teekontor_1 laden_teekontor_2 laden_teekontor_3 laden_theater_1 laden_theater_2 laden_theater_3 laden_tonstudio_1 laden_tonstudio_2 laden_tonstudio_3 laden_uhrmacher_1 laden_uhrmacher_2 laden_uhrmacher_3 laden_verlag_1 laden_verlag_2 laden_verlag_3 laden_villa_1 laden_villa_2 laden_villa_3 laden_weinkeller_1 laden_weinkeller_2 laden_weinkeller_3 laden_werft_1 laden_werft_2 laden_werft_3 laden_werkstatt_1 laden_werkstatt_2 laden_werkstatt_3 laden_zirkus_1 laden_zirkus_2 laden_zirkus_3 laden_zollamt_1 laden_zollamt_2 laden_zollamt_3 oper_1 oper_2 oper_3 oper_4 oper_5 oper_6 oper_7 oper_8 rennen_altstadt_1 rennen_altstadt_2 rennen_bahnhof_1 rennen_bahnhof_2 rennen_casino_1 rennen_casino_2 rennen_galerie_1 rennen_galerie_2 rennen_hafen_1 rennen_hafen_2 rennen_kanal_1 rennen_kanal_2 rennen_kessel_1 rennen_kessel_2 rennen_oper_1 rennen_oper_2 rennen_speicher_1 rennen_speicher_2 rennen_theater_1 rennen_theater_2 rennen_turm_1 rennen_turm_2 rennen_villen_1 rennen_villen_2 ring_1 ring_10 ring_11 ring_12 ring_2 ring_3 ring_4 ring_5 ring_6 ring_7 ring_8 ring_9 speicher_1 speicher_2 speicher_3 speicher_4 speicher_5 speicher_6 speicher_7 speicher_8 theater_1 theater_2 theater_3 theater_4 theater_5 theater_6 theater_7 theater_8 treue_ada_1 treue_ada_2 treue_ada_3 treue_ada_4 treue_ada_5 treue_bruno_1 treue_bruno_2 treue_bruno_3 treue_bruno_4 treue_bruno_5 treue_henk_1 treue_henk_2 treue_henk_3 treue_henk_4 treue_henk_5 treue_isaak_1 treue_isaak_2 treue_isaak_3 treue_isaak_4 treue_isaak_5 treue_lotte_1 treue_lotte_2 treue_lotte_3 treue_lotte_4 treue_lotte_5 treue_milan_1 treue_milan_2 treue_milan_3 treue_milan_4 treue_milan_5 treue_noor_1 treue_noor_2 treue_noor_3 treue_noor_4 treue_noor_5 treue_oskar_1 treue_oskar_2 treue_oskar_3 treue_oskar_4 treue_oskar_5 treue_tilda_1 treue_tilda_2 treue_tilda_3 treue_tilda_4 treue_tilda_5 treue_yara_1 treue_yara_2 treue_yara_3 treue_yara_4 treue_yara_5 turm_1 turm_2 turm_3 turm_4 turm_5 turm_6 turm_7 turm_8 villen_1 villen_2 villen_3 villen_4 villen_5 villen_6 villen_7 villen_8
+120 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119
+60 reiher 4 apotheke 4 uhrmacher 4 kiosk 4 kapelle 4 theater 4 kino 4 schneiderei 4 tonstudio 4 zirkus 4 hafen 4 werft 4 leuchtturm 4 kuehlhaus 4 zollamt 4 bahnhof 4 hotel 4 taxi 4 postamt 4 depot 4 galerie 4 auktion 4 atelier 4 druckerei 4 museum 4 casino 4 club 4 pfandhaus 4 rennbahn 4 boxhalle 4 fischmarkt 4 bootsverleih 4 badehaus 4 schleuse 4 spielhalle 4 gewuerz 4 teekontor 4 kaffee 4 lagerhaus 4 brueckenhaus 4 oper 4 juwelier 4 grandhotel 4 konditorei 4 botschaft 4 stahlwerk 4 schrottplatz 4 werkstatt 4 tankstelle 4 kraftwerk 4 villa 4 sternwarte 4 gestuet 4 weinkeller 4 friedhof 4 penthouse 4 bank 4 boerse 4 verlag 4 garage 4
+10
+0 16 1 Isaak Brandt
+1 20 1 Noor Adler
+2 16 1 Bruno Eick
+3 16 1 Tilda Rahn
+0 16 0 Oskar Falke
+1 16 0 Yara Demir
+2 16 0 Henk Moor
+3 16 0 Lotte Prinz
+0 16 0 Milan Kurz
+1 16 0 Ada Stern
+175
+0	Mara Voss	Der Reiher gehört wieder uns. Ich habe den Espresso aufgesetzt.
+0	Isaak Brandt	Bin da.
+0	Rocco Krahl	Boss, die Jungs hören jetzt auf mich. Also auf dich. Über mich.
+0	Anselm	Die Suppe war gut. Morgen bitte mehr Pfeffer.
+0	Meister Falter	Der dunkelblaue steht Ihnen. Bitte bluten Sie nicht hinein.
+0	Gesine Pohl	Der Keller ist geputzt. Das Glas steht auf dem Tresen.
+0	Helene Falk	Danke für vorhin. Das bleibt unter uns. Der Kuchen war trocken.
+0	Mara Voss	Der Hafen arbeitet jetzt für uns. Ich brauche mehr Aktenordner.
+0	Mara Voss	Eine Kommissarin am Leuchtturm. Früher hast du da andere Leute getroffen.
+0	Isaak Brandt	Im Koffer waren Hemden. Und vierzigtausend Mark. Schöne Hemden.
+0	Helene Falk	Saal redet wie ein Wasserfall. Ich hatte seit Jahren keinen so schönen Dienstag.
+0	Balthasar Quast	Heute Abend: Der tote König. In der Hauptrolle: ich. Seien Sie gnädig.
+0	Vivienne Morel	Genieß mein Casino. Solange es noch steht.
+0	Noor Adler	Ich sehe euch. Das ist beruhigend gemeint.
+0	Mara Voss	Die Seite ist echt. Der Preis war unverschämt. Du wärst geschmeichelt.
+0	Isaak Brandt	Dritte Runde. Er hat es gesagt.
+0	Piet Onken	Das Ruderboot heißt jetzt Lucian. Es leckt ein bisschen.
+0	Egon Trautmann	214 Koffer zurückgegeben. Ein Papagei ist noch übrig. Er beschimpft mich.
+0	Richter Benning	Sie ist in Sicherheit. Morgen verhandle ich gegen vier Männer. Diesmal lange.
+0	Käthe Onken	Seite verbrannt. Fisch gegessen. Du darfst wieder grüßen.
+0	Vivienne Morel	Der Bürgermeister hat wieder verloren. Die Welt ist in Ordnung.
+0	Noor Adler	Hundert falsche Seiten. Er hatte also nie mehr als eine Handvoll echte.
+0	Cordula Weiss	Die Ausstellung „Alles falsch“ ist ausverkauft. Ich verstehe die Welt nicht mehr.
+0	Fabian Lux	Erste Unterrichtsstunde. Alle haben mich erwischt. Ich war noch nie so stolz.
+0	Isaak Brandt	Ein Bär.
+0	Vivienne Morel	Den Walzer bist du mir noch schuldig. Ich schreibe es auf. Kleiner Scherz.
+0	Noor Adler	Mara hat heute nicht gegessen. Ich sage nur, was ich sehe.
+0	Fiete Brodersen	Erste Schwimmstunde. Sie hat mich reingeworfen. Ich lebe.
+0	Selma Karg	Die Schüssel ist da. Leer. Das ist das schönste Kompliment.
+0	Isaak Brandt	Der Bruder ist im Theater. Ich fahre.
+0	Mara Voss	Er ist zu Hause. Danke. M.
+0	Isaak Brandt	Ich habe das Grab wieder zugemacht. Gehört sich so.
+0	Baronin Tessen	Erste ehrliche Abrechnung meines Lebens. Ich musste mich hinlegen.
+0	Hanno Kessel	Limousine fertig. Sie ist jetzt zwei Meter länger. Fragen Sie nicht.
+0	Anselm	Hier war es zwei Stunden dunkel. Die Suppe kam trotzdem. Danke, Junge.
+0	Käthe Onken	Kanal zu. Kaffee an. Sag Bescheid, wenn jemand schwimmen will.
+0	Mara Voss	Was auch morgen passiert: Danke, dass du zurückgekommen bist.
+0	Adalbert von Rhoden	Der Tee zieht. Ich habe zum ersten Mal zwei Tassen hingestellt.
+0	Mara Voss	Achttausend Familien, Lucian. Eine hat uns einen Topf Marmelade geschickt.
+0	Isaak Brandt	Kein Buch. Alle noch da. Gut.
+0	Isaak Brandt	Ich zahle die Runde.
+0	Schuldbuch	Auf der Rückseite der zehn Seiten steht ein Rezept für Kakao. In Lucians Schrift.
+0	Schuldbuch	Zwischen den Seiten klebt eine Theaterkarte von vor zwölf Jahren. Reihe eins, zwei Plätze. Nie benutzt.
+0	Schuldbuch	Die zehn Seiten ergeben eine Seekarte. Ein Kreuz markiert die Stelle, an der Lucian vor zwölf Jahren an Bord ging.
+0	Schuldbuch	Auf den zehn Seiten stehen Abfahrtszeiten. Alle für denselben Zug, den Lucian nie genommen hat.
+0	Schuldbuch	Zehn Seiten, zehn Skizzen. Es ist immer dieselbe Frau am Fenster, von hinten. Vivienne würde sie erkennen.
+0	Schuldbuch	Die Seiten sind Schuldscheine von Vivienne. Auf jedem steht quer darüber: erlassen.
+0	Schuldbuch	Zehn Seiten voller Bootsnamen. Neben einem steht: Falls du je zurückkommst. E.
+0	Schuldbuch	Zehn Seiten Gewürzlisten. Die Anfangsbuchstaben ergeben: DER LEHRER LEBT.
+0	Schuldbuch	Es sind Notenblätter. Ein Walzer, zur Hälfte komponiert. Darüber steht: für V.
+0	Schuldbuch	Zehn Lohnabrechnungen aus dem Stahlwerk. Ein gewisser L. Calloway hat dort mit siebzehn gearbeitet.
+0	Schuldbuch	Zehn Briefe, nie abgeschickt. Alle beginnen mit: Liebe Mara, ich bin nicht tot.
+0	Schuldbuch	Zehn Bauzeichnungen vom Halden-Turm. Auf jeder steht klein in der Ecke: Architekt E. Thorn.
+0	Uhrmacher Zeisig	Sie geht immer noch nicht. Ich höre sie trotzdem.
+0	Apothekerin Löwe	Das Fieber ist gesunken. Danke, Herr Calloway.
+0	Pfarrer Lorenz	Hören Sie das? Zum ersten Mal seit Wochen ist es zwölf.
+0	Anselm	Seite fünf. Da stand sein Name. Jetzt liest ihn jeder.
+0	Mara Voss	Er hat das Trinkgeld dagelassen. Und einen Zahn.
+0	Direktor Pallas	Alle Ponys sind da. Es hat Herrn Brandt gebissen. Er hat nichts gesagt.
+0	Vorführerin Iris	Sie haben alle geweint. Es war eine Komödie.
+0	Tontechniker Bert	Sie singt wieder. Hören Sie mal rein. Nachts am besten.
+0	Balthasar Quast	Heute hat niemand gelacht. Es war furchtbar still. Danke.
+0	Meister Falter	Die blaue ist für Sie. Keine Widerrede.
+0	Leuchtturmwärter Ole	Beide Schiffe sind drin. Der Kapitän heult. Ich auch ein bisschen.
+0	Käthe Onken	Es waren Pelzmäntel. Die Fische sahen danach nackt aus.
+0	Matrose Jens	Zweiundzwanzig Mann. Alle bezahlt. Alle auf dem Weg nach Hause.
+0	Piet Onken	Bin an Land. Der Anker ist größer als das Boot. Egal.
+0	Helene Falk	Beweise: vollständig. Beulen: vier. Wir reden darüber.
+0	Egon Trautmann	Er ist wieder da. Er hat jetzt ein neues Wort. Es ist Ihr Name.
+0	Taxifahrerin Paula	Alle wieder da. Ein Fahrgast hat fünf Sterne gegeben.
+0	Postbeamter Emmerich	Sie ist nicht eingestiegen. Sie hat gelesen und gelächelt.
+0	Hoteldirektor Sand	Das Zimmer ist frei. Und sehr luftig.
+0	Lokführerin Hanne	Pünktlich abgefahren. Ich habe zweimal gehupt. Für Sie.
+0	Restauratorin Weber	Sie lächelt wieder. Ein bisschen schief. Wie Sie.
+0	Cordula Weiss	Schrecklich. Und irgendwie schmeichelhaft.
+0	Clara Blei	Der Fuchs lebt. Er trägt jetzt einen Hut.
+0	Nachtwächter Kurt	Alles still. Bis auf den Dinosaurier. Scherz.
+0	Malerin Undine	Er sitzt wieder. Er zittert, aber das ist jetzt mein Stil.
+0	Vivienne Morel	Er hatte einen Spiegel im Knopf. Ich habe ihn eingestellt.
+0	Pfandleiherin Lux	Neununddreißig sind glücklich. Eine wollte ihn nicht zurück.
+0	Emil Kranich	Beweis kam rechtzeitig. Er kämpft jetzt mit Kissen.
+0	Jockey Lina	Wir haben gewonnen. Das andere Pferd wohnt jetzt im Zirkus.
+0	Sängerin Dalia	Das erste Lied war für Sie. Sie haben Isaak beim Mitsummen erwischt, oder?
+0	Fiete Brodersen	Ich war acht Sekunden unter Wasser. Acht!
+0	Marktfrau Hedwig	Für Sie gibt es jetzt immer Hering. Immer. Kommen Sie ihn abholen.
+0	Spielhallenkönig Theo	Er blinkt wieder. Isaak hat den Highscore. Ich schwöre.
+0	Bademeisterin Olga	Handtücher sind zurück. Aktentaschen habe ich behalten.
+0	Käthe Onken	Trocken. Alle. Bis auf Fiete.
+0	Selma Karg	Er hat gestanden. Er hat geweint. Es lag am Zimt.
+0	Teehändlerin Ming	Heute Nacht hat niemand geklopft. Ich habe trotzdem zwei Tassen gemacht.
+0	Röster Matteo	Erste reine Röstung. Mara hat genickt. Sie nickt sonst nie.
+0	Lageristin Berta	Die Tür ist wieder drin. Sie quietscht jetzt freundlicher.
+0	Brückenwärter Knut	Alle Enten haben ihr Geld zurück.
+0	Sopranistin Aurelia	Ich habe das C neun Sekunden gehalten. Für Sie.
+0	Konditorin Amsel	Vier Etagen sind angekommen. Isaak hatte Sahne am Kinn.
+0	Botschafter Lindqvist	Was drin war? Lakritz. Bitte erzählen Sie es niemandem.
+0	Baronin Tessen	Alle Löffel sind da. Und zwei, die mir nie gehört haben.
+0	Juwelierin Perl	Sie hat Ja gesagt. Er hat jetzt eine Zahnlücke.
+0	Hanno Kessel	Elf Leute haben gesungen. Falsch. Es war herrlich.
+0	Tankwart Willi	Er hat bezahlt. Alles. Und den Scheibenwischer.
+0	Schrotthändlerin Rost	Er springt sogar an. Ich fahre sonntags damit. Langsam.
+0	Mechanikerin Jo	Alle fahren. Einer hat eben für dich die Sirene angemacht.
+0	Ingenieurin Volta	Der Baum darf bleiben. Er zahlt jetzt aber.
+0	Pferdepflegerin Mia	Es steht wieder. Wir haben es Calloway genannt. Es stolpert viel.
+0	Winzer Albrecht	Kommen Sie Sonntag. Ich habe es mir anders überlegt.
+0	Astronomin Celeste	Ich habe ihn gesehen. Neun Sekunden. Es hat gereicht.
+0	Friedhofsgärtner Moritz	Es war Anselm. Jeden Sonntag, zwölf Jahre lang.
+0	Adalbert von Rhoden	Ich habe mich bei allen Nachbarn entschuldigt. Zwei haben aufgemacht.
+0	Journalist Jakob Reuter	Titelseite. Mit deinem Namen richtig geschrieben. Zum ersten Mal.
+0	Bankangestellte Ruth	Sie hat ihr Fach geöffnet. Darin lagen Fotos. Nur Fotos.
+0	Händler Winkler	Kurs stabil. Puls langsam auch.
+0	Parkwächter Uwe	Licht aus. Endlich Ruhe. Bis auf den Aufzug, der singt.
+0	Fensterputzer Milo	Wir putzen jetzt wieder zu zweit. Dein Fenster zuerst.
+0	Isaak Brandt	Habe ihm gesagt, ich bin mindestens fünfhundert wert.
+0	Isaak Brandt	Sag das keinem.
+0	Isaak Brandt	Sie kommt Sonntag. Räum bitte die Pistolen vom Tresen.
+0	Noor Adler	Ich habe nicht danebengeschossen. Ich habe gar nicht geschossen.
+0	Noor Adler	Sie isst wie ich. Schweigend und viel.
+0	Noor Adler	Es hängt neben der Kasse. Mara hat einen Rahmen gekauft.
+0	Bruno Eick	Zwei von denen suchen Arbeit. Ich habe Nein gesagt. Dann doch Ja.
+0	Bruno Eick	Oma spielt jetzt freitags im Reiher. Ohne Noten und ohne Gnade.
+0	Bruno Eick	Mein Auge ist zu, aber ich grinse trotzdem.
+0	Tilda Rahn	Zwei haben sich entschuldigt. Schriftlich.
+0	Tilda Rahn	General schläft auf deinem Mantel. Ich wollte ihn nicht wecken.
+0	Tilda Rahn	Neunzehn Namen stehen jetzt daneben. Alle.
+0	Oskar Falke	Wir üben wieder. Mit Netz. Mit sehr viel Netz.
+0	Oskar Falke	Er lernt jetzt bei Direktor Pallas. Er isst für drei.
+0	Oskar Falke	Mein Partner hat mich gefangen. Diesmal beide Arme.
+0	Yara Demir	Verbände. Suppe. Und einen Türsteher, der lächelt. Bruno kann das.
+0	Yara Demir	Sie heißt Greta. Sie ist sechs. Sie mag Hüte.
+0	Yara Demir	Er hat überlebt. Er will Koch werden.
+0	Henk Moor	Er hat mir das Haus zurückgegeben. Ich habe ihm ein Zimmer gegeben.
+0	Henk Moor	Es heißt Geduld.
+0	Henk Moor	Käthe kocht. Rette sich, wer kann.
+0	Lotte Prinz	Er kommt jetzt donnerstags zum Training zuschauen.
+0	Lotte Prinz	Sie sagt sie. Ich sage ich. Wir essen morgen zusammen.
+0	Lotte Prinz	Ich habe sie ihm aufgesetzt. Er hat sie beim Abendessen anbehalten.
+0	Milan Kurz	Sie hat abgenommen. Wir haben zwei Stunden geredet.
+0	Milan Kurz	Sie hat mir einen Schlüsselanhänger mitgebracht. Er blinkt.
+0	Milan Kurz	Eine Lampe ist kaputt. Die lasse ich so. Sie zwinkert.
+0	Ada Stern	Ja. Aber ich brauche ihn nicht mehr so oft.
+0	Ada Stern	Ich habe Remis angeboten. Er kommt jetzt dienstags.
+0	Ada Stern	Die Museumsleiterin hat einen Zettel danebengehängt. Darauf steht: Danke.
+0	Isaak Brandt	Er hat heute gelacht. Zweimal.
+0	Isaak Brandt	Dann sind wir quitt. Waren wir immer.
+0	Noor Adler	Sie arbeitet jetzt in der Konditorei. Sie trifft jeden Teller.
+0	Noor Adler	Er hat uns auf die Liste geschrieben. Für nächstes Jahr.
+0	Bruno Eick	Wette gewonnen. Preis war ein Fass. Echtes.
+0	Bruno Eick	Geheult. Ist ja wohl erlaubt.
+0	Tilda Rahn	41 Briefe zugestellt. Emmerich hat geweint und trotzdem gestempelt.
+0	Tilda Rahn	General hat Kuchen gegessen. Den ganzen.
+0	Oskar Falke	Ich bin reingesprungen. Nur zum Spaß. Vier Mal.
+0	Oskar Falke	Er heißt Finn. Er sagt jetzt Chef zu mir. Ich mag das.
+0	Yara Demir	Jeden Bissen. Man rettet keinen halben Menschen.
+0	Yara Demir	Greta hat das Band durchgeschnitten. Mit Hut.
+0	Henk Moor	Seit gestern. Käthe hat unterschrieben.
+0	Henk Moor	Mein Bruder war an Bord. Er wurde seekrank. Ich habe es genossen.
+0	Lotte Prinz	Papa hat das Zeugnis gerahmt. Neben der Krone.
+0	Lotte Prinz	Du bist jetzt mein Mandant. Bitte sag ab sofort gar nichts mehr.
+0	Milan Kurz	Sie hat gefragt, warum ich gerannt bin. Ich habe gesagt: Sport.
+0	Milan Kurz	Es sind zwei Geburtstage.
+0	Ada Stern	Ich habe ihr eine Postkarte vom Bild geschickt. Aus dem Museumsladen.
+0	Ada Stern	Ich habe ihm die Hand gehalten und den Springer geschlagen.
+0	Mara Voss	Die Liste hat 31 Namen. Vier leben noch. Alle vier haben plötzlich Fernweh.
+0	Balthasar Quast	Sie haben mein falsches Gold gestohlen und mir dafür echtes dagelassen. Applaus! Applaus!
+0	Käthe Onken	46 Leute. Alle an Land, alle warm, alle satt. Das Schiff heißt jetzt übrigens Hoffnung.
+0	Egon Trautmann	Der Zug steht auf Gleis neun. Offiziell hat er Verspätung. Unbefristet.
+0	Cordula Weiss	Das Original hängt wieder. Keiner hat es bemerkt. Nur eine alte Dame hat gelächelt.
+0	Vivienne Morel	Er hat 40 Kilo Jetons mitgenommen. Sie sind sehr hübsch. Und vollkommen wertlos.
+0	Fiete Brodersen	Im Tresor war ein Brief von meiner Frau. Sie hat Ja gesagt. Vor elf Jahren. Ich muss los.
+0	Selma Karg	Seite 14, Hühnersuppe. Er hat reingeschrieben: Für Selma, wenn sie traurig ist. Komm essen.
+0	Baronin Tessen	Die Diamanten schmücken nun das Dach des Waisenhauses. In Form von Ziegeln. Bravo.
+0	Hanno Kessel	Ofen drei läuft wieder. Ganz offiziell. Aus den Waffen sind Schienen geworden. Egon ist verliebt.
+0	Adalbert von Rhoden	Alle Häuser gehören wieder den Leuten, die darin schlafen. Die Uhr geht seitdem elf Minuten nach. Wir lassen es so.
+0	Helene Falk	Einundzwanzig Kisten. Zweihundert Familien bekommen ihr Geld zurück. Die Treppe ist sehr schmutzig, Calloway.
+ENDE

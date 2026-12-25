@@ -48,5 +48,14 @@ def main():
         if b % 4 in (1, 3):
             for k in range(3): rein(piano(R.choice([440, 523.3, 587.3, 659.3, 784]), 2, .22), s0 + (1.66 + k * .66 + R.uniform(0, .04)) * beat)
     mus = hall(tief(mus, 5200), 1.8, .3); y = mus[:L].copy(); y[:len(mus) - L] += mus[L:]; sichern("Musik", y, .7)
+    # Offene Stadt. Neues immer hier unten anfuegen, sonst aendern sich die alten Geraeusche.
+    x = t(.9); knall = R.normal(size=len(x)) * np.exp(-x * 17) + 1.7 * np.sin(2 * np.pi * 48 * x * np.exp(-x * 3)) * np.exp(-x * 11); sichern("Flinte", hall(np.tanh(knall * 1.8), 1.8, .35))
+    x = t(.22); sichern("Plopp", tief(R.normal(size=len(x)), 1400) * np.exp(-x * 45) + .3 * np.sin(2 * np.pi * 190 * x) * np.exp(-x * 60), .45)
+    klick = lambda f, d: hoch(R.normal(size=int(d * SR)), f) * np.exp(-t(d) * 140) + .4 * np.sin(2 * np.pi * f * t(d)) * np.exp(-t(d) * 110)
+    lade = np.zeros(int(.62 * SR))
+    for s0, f in ((0, 1900), (.2, 1300), (.44, 2300)): k = klick(f, .14); a = int(s0 * SR); lade[a:a + len(k)] += k
+    sichern("Nachladen", lade, .5)
+    x = t(4); hoehe = 620 + 260 * np.sin(2 * np.pi * x / 4 - np.pi / 2); phase = 2 * np.pi * np.cumsum(hoehe) / SR; phase *= np.round(phase[-1] / 2 / np.pi) * 2 * np.pi / phase[-1]  # Handkurbel-Sirene, nahtlos
+    sichern("Sirene", tief(np.sin(phase) + .4 * np.sin(2 * phase) + .2 * np.sin(3 * phase), 2600), .4)
     print("Sounds:", ", ".join(sorted(p.stem for p in OUT.glob("*.wav"))))
 if __name__ == "__main__": main()

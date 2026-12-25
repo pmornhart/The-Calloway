@@ -27,6 +27,10 @@ public:
 	void SetStats(const calloway::FFighterStats& InStats);
 	/** Schuss mit Trefferentscheidung; Aim ist der Zielpunkt. */
 	bool Shoot(const FVector& Aim, ACallowayFighter* Victim);
+	/** Waffe in der Hand, Form wie im Spielkern: Pistole, Revolver, Flinte, Karabiner, Trommel, Fluesterpistole. */
+	void SetGun(int32 Form);
+	/** Kleidung des Bosses. Shape: 0 Fedora, 1 Melone, 2 Zylinder, 3 Strohhut. Schuhe ohne Farbe bleiben unsichtbar. */
+	void SetOutfit(const FLinearColor& Suit, const FLinearColor& Hat, int32 Shape, bool bShoes, const FLinearColor& Shoes);
 	void Hurt(float Damage);
 	void Revive();
 	/** Sitzt im Wagen: unsichtbar, unverwundbar und am Wagen befestigt. nullptr = steigt aus. */
@@ -54,9 +58,12 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Brim;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Crown;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Gun;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> ShoeL;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> ShoeR;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Tracer;
 	UPROPERTY() TObjectPtr<UPointLightComponent> Flash;
 	float NextShot = 0.f, FlashOff = 0.f, LastHurt = -99.f, ReviveAt = 0.f, StrafeFlip = 0.f, StrafeSide = 1.f, CombatUntil = 0.f;
+	int32 GunForm = 0, HatShape = 0;
 	FVector AimPoint = FVector::ZeroVector;
 	bool bMetaHuman = false, bDressed = false, bWearsHat = false, bRiding = false;
 	UPROPERTY() TObjectPtr<AActor> MetaHuman;

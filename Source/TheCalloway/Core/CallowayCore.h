@@ -2,6 +2,7 @@
 // Bewusst ohne Unreal, damit Tests/ ihn auf jedem Rechner pruefen kann. Texte sind UTF-8.
 #pragma once
 #include <cstdint>
+#include <iosfwd>
 #include <map>
 #include <set>
 #include <string>
@@ -32,12 +33,43 @@ struct FGuard { std::string Name; EGuard Class = EGuard::Leibwaechter; int Level
 struct FSms { std::string Who, Text; bool Read = false; };
 struct FFighterStats { float Health, Damage, Interval; };
 
+// --- Offene Stadt: Tabellen aus Story/stadt.txt ---
+enum class EGood { Waffe, Munition, Anzug, Hut, Schuhe, Essen, Wagen, Dienst, Lack };
+enum class EShop { Schuhe, Herren, Hut, Barbier, Waffen, Auto, Essen, Kiosk, Apotheke, Blumen };
+enum class ECrime { Schuss, SchussNaheStreife, StreifeGerammt, Transporter };
+constexpr int kCarry = 3, kMaxWanted = 3;
+constexpr float kHeatPerLevel = 100.f, kArrestSeconds = 5.f, kOfferSeconds = 20.f;
+/** Hits: so viele Treffer braucht jeder Gegner, auf jeder Stufe. Form nur fuers Aussehen. */
+struct FWeapon { std::string Id, Name; int Hits = 3, IntervalMs = 240, Magazine = 12, ReloadMs = 660, Pack = 0, PackPrice = 0, MaxAmmo = 0, Price = 0, Noise = 0, Form = 0; };
+/** Accel und Turn in Prozent des Startwagens. Form: Limousine, Coupe, Roadster, Lieferwagen, Staatskarosse. */
+struct FCarType { std::string Id, Name; int Price = 0, Form = 0, Color = 0, TopKmh = 79, Accel = 100, Turn = 100, Style = 0; };
+struct FGood { std::string Id, Name; EGood Kind = EGood::Essen; int Price = 0, Style = 0; std::string Ref; int Color = 0; };
+struct FShop { std::string Id, Name, Sign; EShop Kind = EShop::Kiosk; int Location = -1, CellX = 0, CellY = 0; std::string Keeper; std::vector<FLine> Hello, Thanks; std::vector<int> Goods; };
+struct FHideout { std::string Id, Name; int Location = 0, Price = 0; };
+struct FEndless { std::string Title; std::vector<FStep> Steps; };
+struct FEventType { std::string Id, Title; int Weight = 1, Money = 0, PerRank = 0, Respect = 0; std::vector<FStep> Steps; std::vector<std::vector<FLine>> Calls; };
+struct FPoliceTalk { std::vector<FLine> Shouts, Arrest; std::vector<std::vector<FLine>> Bribe; std::vector<FLine> Home; };
+
 const std::vector<std::string>& Chapters();
 const std::vector<FMission>& Missions();
 const std::vector<FLocation>& Locations();
 const std::vector<FDistrict>& Districts();
 /** Alles ausser der Hauptstory: Bezirkskriege, Auftraege, Geschaefte, Kopfgelder, Kurierfahrten, Bodyguards. */
 const std::vector<FMission>& Jobs();
+const std::vector<FWeapon>& Weapons();
+const std::vector<FCarType>& Cars();
+const std::vector<FGood>& Goods();
+const std::vector<FShop>& Shops();
+const std::vector<FHideout>& Hideouts();
+const std::vector<FEndless>& EndlessTypes();
+const std::vector<FEventType>& EventTypes();
+const FPoliceTalk& PoliceTalk();
+int CrimeHeat(ECrime Crime);
+/** Index zur Kennung, -1 wenn es sie nicht gibt. */
+int FindGood(const std::string& Id);
+int FindWeapon(const std::string& Id);
+int FindCar(const std::string& Id);
+int FindHideout(const std::string& Id);
 FPage Page(int Index);
 int DistrictAt(int CellX, int CellY);
 /** Strecke ueber das Strassenraster in Metern. */
@@ -45,10 +77,14 @@ float RouteMeters(int FromLocation, int ToLocation);
 struct FPoint { float X, Y; };
 /** Mitte der Karte ist 0/0. Strassen liegen auf den Rasterlinien, Orte an der Suedstrasse ihres Blocks. */
 FPoint Doorstep(int Location);
+FPoint ShopDoor(int Shop);
+FPoint HideoutDoor(int Hideout);
 FPoint NearestRoad(FPoint P);
 /** Navi: Knickpunkte vom naechsten Strassenpunkt bis zum Ziel, immer auf der Strasse. */
 std::vector<FPoint> Route(FPoint From, FPoint To);
 const char* GangName(int Gang);
+/** Setzt Orte und Bande in eine Vorlage ein ($ = Ort, % = Bande). */
+std::vector<FStep> FillSteps(const std::vector<FStep>& In, const std::map<int, int>& Places, int Gang);
 const char* GuardClassName(EGuard Class);
 
 /** Wird bei Aenderungen gefuellt, damit Unreal Meldungen einblenden kann. */
@@ -69,7 +105,7 @@ public:
 
 	// --- Fortschritt ---
 	int MissionIndex = 0, StepIndex = 0, Progress = 0, SideJobs = 0;
-	int Active = -1;                     // -1 Story, -2 endloser Auftrag, sonst Index in Jobs()
+	int Active = -1;                     // -1 Story, -2 endloser Auftrag, -3 Zufallsereignis, sonst Index in Jobs()
 	int StoryStep = 0;                   // wo die Story wartet, waehrend ein Auftrag laeuft
 	std::set<std::string> Done;          // erledigte Jobs, per Kennung: haelt auch nach einem Update
 	std::set<int> Pages;
@@ -89,7 +125,7 @@ public:
 	bool StartEndless();
 	/** Auftrag abbrechen und zur Story zurueck. Kostet nichts. */
 	bool LeaveJob();
-	/** Fertig in Prozent: Story, Jobs und Buchseiten. */
+	/** Fertig in Prozent: Story, Jobs und Buchseiten. Die Stadt zaehlt in Collection(). */
 	float Completion() const;
 	/** Aktuelle Mission: Story, gewaehlter Auftrag oder freies Spiel. */
 	const FMission& Mission() const;
@@ -137,6 +173,70 @@ public:
 	FFighterStats EnemyStats() const;
 	int EnemyCount(int Base) const;
 
+	// --- Stadt: Besitz und Laeden. Nichts davon macht staerker, Geld kauft nur Abwechslung ---
+	std::set<std::string> Owned;         // Waffen, Wagen, Kleidung, Verstecke, geschaffte Ereignisarten
+	std::set<std::string> Tried;         // probierte Gerichte und Dienste, besuchte Laeden
+	std::map<std::string, int> Ammo, Paint;   // Waffe -> Vorrat, Wagen -> Farbe
+	std::string Car = "halden6", Home = "reiher", Worn[3];   // Worn: Anzug, Hut, Schuhe; leer = wie am Anfang
+	bool Owns(const std::string& Id) const;
+	bool ShopOpen(int Shop) const;
+	int Price(int Shop, int Good) const;
+	bool CanBuy(int Shop, int Good) const;
+	bool Buy(int Shop, int Good);
+	/** Erster Besuch: true, dann spricht der Wirt die Begruessung. */
+	bool VisitShop(int Shop);
+	/** Sammlung in Prozent: Waren, Verstecke und Ereignisarten. */
+	float Collection() const;
+	int Style() const;
+	bool Wear(int Slot, const std::string& Id);
+	bool SelectCar(const std::string& Id);
+	const FCarType& CarType() const;
+	int CarColor() const;
+	/** Zeitung: naechste fehlende Buchseite im Bezirk des Kiosks, -1 ohne Hinweis. Wird nicht gespeichert. */
+	int PageHint = -1;
+	int HideoutCost(int Hideout) const;
+	bool BuyHideout(int Hideout);
+	/** Schlafen und speichern: neues Zuhause. Wer ungesehen kommt, wird nicht mehr gesucht. */
+	bool EnterHideout(int Hideout);
+
+	// --- Stadt: Waffen in der Hand ---
+	std::string Carry[kCarry] = {"pistole", "", ""};
+	int Hand = 0;
+	const FWeapon& Gun() const;
+	/** Wie BossStats(), aber mit Schaden und Takt der Waffe in der Hand. */
+	FFighterStats ShotStats() const;
+	bool CanShoot() const { return Mag[Hand] > 0 && ReloadTime <= 0.f; }
+	void OnShot(bool bPoliceNear = false);
+	bool Reload();
+	bool NextGun();
+	int MagLeft() const { return Mag[Hand]; }
+	int AmmoLeft() const;                // -1 = unendlich
+	float ReloadLeft() const { return ReloadTime; }
+	/** Waffenschrank: Platz 1 und 2 belegen, Platz 0 bleibt die Pistole. */
+	bool SetCarry(int Slot, const std::string& Weapon);
+
+	// --- Stadt: Polizei. Sie verletzt nie und ruht in jedem Kampf ---
+	float Heat = 0.f;                    // 0..300, wird nicht gespeichert
+	int Wanted() const;
+	bool PoliceOn() const;
+	void OnCrime(ECrime Crime);
+	/** bSeen: Streife naeher als 80 m. bClose: naeher als 10 m und der Boss steht fast. true = festgenommen. */
+	bool OnPolice(float Seconds, bool bSeen, bool bClose);
+	bool Seen() const { return bSeenLast && Wanted() > 0; }
+	int BribeCost() const;
+	/** Helene Falk kennt man erst nach ihrer Mission. */
+	bool CanBribe() const;
+	bool Bribe();
+
+	// --- Stadt: Zufallsereignisse ---
+	int Events = 0, Declined = 0;
+	bool Quiet = false;                  // Nicht stoeren
+	/** Zaehlt Fahrzeit. true = das Telefon beginnt zu klingeln. */
+	bool OnRoam(float Seconds, bool bDriving, int NearLocation);
+	bool Offered() const { return OfferLeft > 0.f; }
+	bool AcceptOffer();
+	void DropOffer();
+
 	std::string Save() const;
 	/** Liefert false und laesst den Stand unveraendert, wenn die Daten kaputt sind. */
 	bool Load(const std::string& Data);
@@ -146,6 +246,15 @@ private:
 	mutable FMission Side;
 	mutable int SideBuilt = -1;
 	float IncomeCarry = 0.f;
+	FMission Event;
+	int EventType = 0, NearPlace = 0, Mag[kCarry] = {12, 0, 0};
+	float ReloadTime = 0.f, ShotQuiet = 0.f, RoamClock = 0.f, OfferLeft = 0.f, Grace = 0.f, Caught = 0.f;
+	bool bSeenLast = false, bCooled = false;
+	void ShakeOff();
+	void FillMags();
+	void TickGun(float Seconds);
+	void SaveCity(std::ostream& Out) const;
+	bool LoadCity(std::istream& In);
 	void EnterStep();
 	void Advance();
 	void FinishMission();

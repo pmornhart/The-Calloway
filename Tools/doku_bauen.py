@@ -22,8 +22,9 @@ def spielzeit():
         sys.exit("g++ fehlt: Die Spielzeit-Grafik kommt aus der Simulation des Spielkerns.")
     with tempfile.TemporaryDirectory() as t:
         kern = os.path.join(W, "Source", "TheCalloway", "Core"); prog = os.path.join(t, "test")
-        subprocess.run(["g++", "-std=c++20", "-O1", "-I" + kern, os.path.join(kern, "CallowayCore.cpp"), os.path.join(W, "Tests", "core_test.cpp"), "-o", prog], check=True)
+        subprocess.run(["g++", "-std=c++20", "-O1", "-I" + kern, os.path.join(kern, "CallowayCore.cpp"), os.path.join(kern, "CallowayStadt.cpp"), os.path.join(W, "Tests", "core_test.cpp"), "-o", prog], check=True)
         text = subprocess.run([prog, "zeit"], check=True, capture_output=True, text=True, cwd=W).stdout
+        grafik_stadtplan(os.path.join(B, "stadtplan.png"), subprocess.run([prog, "karte"], check=True, capture_output=True, text=True, cwd=W).stdout)
     teile, gesamt = [], 0.0
     for name, wert in re.findall(r"^  (\S[^:,]*?) +([\d.]+) h$", text, re.M):
         if name == "GESAMT":
@@ -56,6 +57,31 @@ def grafik_spielzeit(pfad, zeit, gesamt):
         d.rounded_rectangle((links, y, links + int(wert / laengste * (b - links - 160)), y + 38), 6, fill=(201, 162, 75))
         d.text((links + int(wert / laengste * (b - links - 160)) + 14, y + 6), komma(wert) + " h", font=schrift(24, True), fill=(255, 255, 255))
     d.text((40, h - 52), "Rechnung mit einem Spieler, der nie sucht und nie stirbt. Gemessen wird erst im fertigen Spiel.", font=schrift(24), fill=(190, 194, 206))
+    bild.save(pfad)
+
+
+def grafik_stadtplan(pfad, daten):
+    """Zeichnet Port Halden aus den echten Spieldaten: Bezirke, eigene Laeden (nummeriert) und Verstecke."""
+    z = [k.split(" ", 1) for k in daten.splitlines()]; feld = [[int(n) for n in w.split()] for a, w in z if a == "feld"]; namen = [w for a, w in z if a == "bezirk"]
+    punkte = lambda art: [(int(p[0]), int(p[1]), p[2] if len(p) > 2 else "") for p in (w.split(" ", 2) for a, w in z if a == art)]
+    g, rand, kopf = 34, 40, 90; nx, ny = len(feld[0]), len(feld); links = rand + nx * g + 40; laeden, verstecke = punkte("laden"), punkte("versteck")
+    b, h = links + 470, kopf + max(ny * g, 32 * (len(laeden) + 3)) + 40
+    bild = Image.new("RGB", (b, h), (16, 18, 26)); d = ImageDraw.Draw(bild)
+    d.text((rand, 26), "Port Halden: %d Läden, %d Verstecke" % (len(laeden), len(verstecke)), font=schrift(30, True), fill=(230, 200, 120))
+    mitte = {}
+    for y in range(ny):
+        for x in range(nx):
+            n = feld[y][x]; hell = 38 + 13 * ((n % 4 + n // 4) % 2); mitte.setdefault(n, []).append((x, y))
+            d.rectangle((rand + x * g + 2, kopf + y * g + 2, rand + (x + 1) * g - 3, kopf + (y + 1) * g - 3), fill=(hell - 6, hell, hell + 18))
+    for x, y, _ in punkte("ort"): d.rectangle((rand + x * g + 9, kopf + y * g + 9, rand + (x + 1) * g - 10, kopf + (y + 1) * g - 10), fill=(110, 116, 136))
+    for x, y, _ in verstecke: d.rectangle((rand + x * g + 4, kopf + y * g + 4, rand + (x + 1) * g - 5, kopf + (y + 1) * g - 5), outline=(222, 72, 92), width=4)
+    for n, f in mitte.items():
+        x, y = min(p[0] for p in f), min(p[1] for p in f); d.text((rand + x * g + 6, kopf + y * g + 6), namen[n], font=schrift(19, True), fill=(235, 236, 242), stroke_width=3, stroke_fill=(16, 18, 26))
+    for i, (x, y, name) in enumerate(laeden, 1):
+        mx, my = rand + x * g + g // 2, kopf + y * g + g // 2; d.ellipse((mx - 15, my - 15, mx + 15, my + 15), fill=(201, 162, 75)); d.text((mx, my), str(i), font=schrift(17, True), fill=(16, 18, 26), anchor="mm")
+        ly = kopf + 32 * (i - 1) + 14; d.ellipse((links, ly - 13, links + 26, ly + 13), fill=(201, 162, 75)); d.text((links + 13, ly), str(i), font=schrift(15, True), fill=(16, 18, 26), anchor="mm"); d.text((links + 38, ly), name, font=schrift(20), fill=(225, 225, 230), anchor="lm")
+    ly = kopf + 32 * len(laeden) + 26; d.rectangle((links, ly - 12, links + 24, ly + 12), outline=(222, 72, 92), width=4); d.text((links + 38, ly), "Versteck", font=schrift(20), fill=(225, 225, 230), anchor="lm")
+    d.rectangle((links + 5, ly + 25, links + 19, ly + 39), fill=(110, 116, 136)); d.text((links + 38, ly + 32), "Ort oder Geschäft", font=schrift(20), fill=(225, 225, 230), anchor="lm")
     bild.save(pfad)
 
 
@@ -119,6 +145,8 @@ def main():
             doc.add_heading(zeile.strip(), 1); i += 2
             if zeile.startswith("Worum es geht"):
                 bild("schuldbuch.jpg", 15, "Das Schuldbuch: 120 Seiten zum Sammeln")
+            if zeile.startswith("Offene Stadt"):
+                bild("stadtplan.png", 17, "Port Halden mit allen Läden und Verstecken, gezeichnet aus den Spieldaten")
             if zeile.startswith("Launcher"):
                 bild("launcher.jpg", 16, "Der Launcher mit großem Startknopf und Neuigkeiten")
             if zeile.startswith("Stadt in Kinoqualität"):
