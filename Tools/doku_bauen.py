@@ -155,6 +155,7 @@ def main():
                 bild("handy.jpg", 17, "Chats, Hafenblick, Radio und Immobilien. Nachgebaute Vorschau mit den echten Texten, keine Spielaufnahme")
                 bild("icons.jpg", 13, "Die App-Icons des Telefons. In Blender gerendert, keine Aufnahme aus dem Spiel")
                 bild("telefon_haltung_vorschau.jpg", 16, "So hält Lucian das Telefon, vor dem Gesicht und am Ohr. Vorschau aus Blender, keine Aufnahme aus dem Spiel")
+                bild("pflaster_vorschau.jpg", 15, "Kopfsteinpflaster, Gehweg, Rinne und nasser Asphalt. Vorschau der Shader, keine Aufnahme aus dem Spiel")
                 bild("koerper_vorschau.jpg", 16, "Entspannt stehen, getroffen werden, zuschlagen, zielen. Vorschau aus Blender, keine Aufnahme aus dem Spiel")
                 bild("mund_vorschau.jpg", 14, "Lucian spricht: Mund und Zähne. Vorschau aus Blender, keine Aufnahme aus dem Spiel")
             if zeile.startswith("Launcher"):

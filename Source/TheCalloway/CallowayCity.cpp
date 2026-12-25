@@ -84,6 +84,13 @@ ACallowayCity::ACallowayCity()
 	P.bOverride_ColorGainHighlights = true; P.ColorGainHighlights = FVector4(1.02f, 1.f, .98f, 1.f);
 }
 
+// Kopfsteinpflaster wie im Boden-Shader (belag in calloway_shader.py): Linie 0 liegt in der Stadtmitte. Dort gibt es keine Mittelstreifen.
+static bool Cobbled(int32 Axis, int32 Line)
+{
+	uint32 N = static_cast<uint32>(Line) * 1597334677u ^ (Axis ? 91u : 92u) * 3812015801u; N = (N ^ (N >> 15u)) * 2246822519u; N ^= N >> 13u;
+	return static_cast<float>(N & 16777215u) / 16777216.f < .5f;
+}
+
 FVector ACallowayCity::CellCenter(int32 X, int32 Y) { return FVector((X + .5f - CellsX * .5f) * CellSize, (Y + .5f - CellsY * .5f) * CellSize, 0.f); }
 FVector ACallowayCity::LocationPoint(int32 L) { const calloway::FPoint P = calloway::Doorstep(L); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
 FVector ACallowayCity::PagePoint(int32 I) { const calloway::FPage P = calloway::Page(I); return CellCenter(P.CellX, P.CellY) + FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
@@ -359,7 +366,7 @@ void ACallowayCity::BeginPlay()
 			for (int32 K = 0; K < NCell; ++K)
 			{
 				const float Mid = K * CellSize - Long * .5f + CellSize * .5f;
-				for (float T = -2400.f; T <= 2400.f; T += 800.f) Box(Lines, Turn(Mid + T, S, 1), Size(320, 16, 2));
+				if (!Cobbled(Axis, I - NLine / 2)) for (float T = -2400.f; T <= 2400.f; T += 800.f) Box(Lines, Turn(Mid + T, S, 1), Size(320, 16, 2));
 				for (const float Off : {-1700.f, 1700.f})
 				{
 					const FVector Foot = Turn(Mid + Off, S + Street * .5f + 60.f, 0);

@@ -6,7 +6,7 @@ Gangsterboss-Story-Game in Unreal Engine 5 (C++), offene Stadt Port Halden, Thir
 
 - Git-Texte enden mit „Verfasst mit Claude 🤖“. Repo öffentlich: keine persönlichen Daten, Tarife oder Zugänge in Dateien schreiben. Update-Funktion: `Update.bat`. Kein Proxmox.
 - Story und alle Texte stehen in `Story/*.txt`. Nach jeder Änderung `python3 Tools/story_bauen.py` (erzeugt `Source/TheCalloway/Core/StoryData.inl` und `Story/stimmen.json`).
-- Vor jedem Commit: `Tests/pruefen.sh` (Spielkern) und `Tests/ue_pruefen.sh` (Unreal-Code gegen Attrappe).
+- Vor jedem Commit: `Tests/pruefen.sh` (Spielkern) und `Tests/ue_pruefen.sh` (Unreal-Code gegen Attrappe). Bei Änderungen an Shadern zusätzlich `python3 Tests/shader_pruefen.py`.
 - Der Spielkern in `Source/TheCalloway/Core` bleibt frei von Unreal, damit er hier testbar ist.
 - Schwierigkeit bleibt überall gleich leicht: Der Test `balance` prüft das, nie abschalten.
 - `.h`/`.cpp` mit Umlauten und alle `.ps1` als UTF-8 mit BOM. Zu jeder `.ps1` eine `.bat`.

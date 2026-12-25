@@ -25,28 +25,33 @@ in vec3 wp; in vec2 ua; flat in vec2 ub; flat in vec2 uc; flat in vec3 nn; out v
 
 
 def funktion(name, typ, code):
-    code = re.sub(r"struct Z \{", "", code).replace("} z;", "")
-    kopf, rest = (code[:code.index("} \n") if "} \n" in code else 0], code)
-    m = re.search(r"float f\(float2 p\)\{.*?\}\s", code)
-    if m:
-        kopf, rest = code[:m.end()], code[m.end():]
-    else:
-        kopf, rest = "", code
-    kopf = re.sub(r"\b([hnf])\(", r"z_\1(", kopf); rest = re.sub(r"\bz\.([hnf])\(", r"z_\1(", rest)
-    return kopf, "%s %s(){ vec3 Pos=wp, Nrm=nn; vec2 UvA=ua, UvB=ub, UvC=uc; %s }\n" % (typ, name, rest)
+    """Macht aus dem Baustein eine GLSL-Funktion. Die Hilfen aus struct Z bekommen den Namen als Vorsatz, damit sich nichts beisst."""
+    kopf = ""
+    if "struct Z {" in code:
+        i = code.index("} z;"); kopf, code = code[:i].replace("struct Z {", ""), code[i + 4:]
+        namen = re.findall(r"\b(?:float|float2|float3) (\w+)\((?=float2|int2)", kopf); muster = "|".join(sorted(namen, key=len, reverse=True))
+        kopf = re.sub(r"(?<![\w.])(%s)\(" % muster, name + r"_\1(", kopf); code = re.sub(r"\bz\.(%s)\(" % muster, name + r"_\1(", code)
+    return kopf, "%s %s(){ vec3 Pos=wp, Nrm=nn; vec2 UvA=ua, UvB=ub, UvC=uc; vec3 Ring=RINGWERT; %s }\n".replace("RINGWERT", "ring()" if name.endswith("norm") else "vec3(0.0)") % (typ, name, code)
 
 
 def seite():
     teile = [("auslage", "vec3", s.AUSLAGE), ("schildl", "vec3", s.SCHILD_LICHT), ("schildb", "vec3", s.SCHILD_BLECH), ("regen", "float", s.REGEN)]
-    f = lambda c: c.replace("GROESSE", ".11").replace("FARBE", ".018,.019,.023").replace("NASS", ".04").replace("TROCKEN", ".46")
-    teile += [("bfarbe", "vec3", f(s.BODEN_FARBE)), ("brau", "float", f(s.BODEN_RAU)), ("bnorm", "vec3", s.BODEN_NORMALE), ("bfunke", "vec3", s.BODEN_FUNKE)]
+    f = lambda c, weg="0.0": c.replace("WEG", weg).replace("GROESSE", ".11").replace("FARBE", ".018,.019,.023").replace("NASS", ".04").replace("TROCKEN", ".46")
+    h = lambda c: c.replace("WEG", "1.0").replace("GROESSE", ".19").replace("FARBE", ".07,.068,.066").replace("NASS", ".09").replace("TROCKEN", ".55")
+    teile += [("ring", "vec3", s.BODEN_NORMALE), ("bfunke", "vec3", s.BODEN_FUNKE)]
+    for n, k in (("b", f), ("g", h)):
+        teile += [(n + "farbe", "vec3", k(s.BODEN_FARBE)), (n + "rau", "float", k(s.BODEN_RAU)), (n + "norm", "vec3", k(s.BODEN_RELIEF))]
     g = lambda c: (s.FENSTER + c).replace("LEER", "vec3(0.0)").replace("BREITE", "2.6").replace("RAHMEN", ".56").replace("ANTEIL", ".34").replace("WAND", ".075,.045,.034")
     teile += [("fensterl", "vec3", g(s.FENSTER_LICHT)), ("fensterw", "vec3", g(s.FENSTER_WAND))]
     zufall, alle = "", ""
     for t in teile:
-        k, r = funktion(*t); zufall = zufall or k; alle += r
+        k, r = funktion(*t); alle += k + "\n" + r
     haupt = """uniform int Szene; void main(){ vec3 c=vec3(0.0);
-    if(Szene==0) c=auslage(); else if(Szene==1) c=schildl()+schildb()*.3; else if(Szene==2){ vec3 n=bnorm(); vec3 V=normalize(wp-Cam); vec3 r=reflect(V,n); float glanz=1.0-brau()/.5; float bar=smoothstep(.12,.0,abs(fract(r.x/r.z*1.3)-.5)); c=bfarbe()*2.0+vec3(1.0,.6,.3)*bar*glanz*.35+bfunke(); }
+    if(Szene==0) c=auslage(); else if(Szene==1) c=schildl()+schildb()*.3; else if(Szene==2){ bool weg=min(abs(wp.x-floor(wp.x/8000.0+.5)*8000.0),abs(wp.y-floor(wp.y/8000.0+.5)*8000.0))>1000.0; vec3 n=weg?gnorm():bnorm(), fa=weg?gfarbe():bfarbe(); float ro=max(weg?grau():brau(),.045); vec3 V=normalize(Cam-wp);
+      // Laternen wie im Spiel alle 34 bis 46 Meter, dazu Leuchtschild und Himmel
+      c=fa*vec3(.10,.14,.26)*(.4+.6*n.z); for(int i=0;i<10;i++){ vec3 P=vec3(-1700.0+float(i/2)*(1700.0+2300.0*float(i/2%2)),float(i%2)*2240.0-1120.0,530.0); vec3 fl=vec3(1.0,.62,.30); if(i==5){ P=vec3(1500.0,1500.0,330.0); fl=vec3(1.2,.12,.18); }
+        P.y+=floor(Cam.y/8000.0+.5)*8000.0; vec3 L=P-wp; float d2=dot(L,L)/10000.0; L=normalize(L); vec3 H=normalize(L+V); float a=ro*ro, a2=a*a+.0006, nh=max(dot(n,H),0.0), q=nh*nh*(a2-1.0)+1.0, D=a2/(3.1416*q*q), F=.04+.96*pow(1.0-max(dot(V,H),0.0),5.0), nl=max(dot(n,L),0.0), nv=max(dot(n,V),.05);
+        c+=fl*(fa*nl/3.1416+D*F*nl/(4.0*max(nl*nv,.02))*nl)*150.0/d2; } c+=bfunke(); c*=1.6; }
     else if(Szene==3){ c=fensterl()+fensterw()*.8; } if(Szene==4){ float a=regen(); aus=vec4(vec3(.5,.6,.75)*a,a); return; } aus=vec4(pow(c/(1.0+c*.25),vec3(1.0/2.2)),1.0); }"""
     bild = lambda n: "data:image/%s;base64,%s" % ("png" if n.endswith("png") else "jpeg", base64.b64encode(open(os.path.join(W, "Rohdaten/Texturen", n), "rb").read()).decode()) if os.path.exists(os.path.join(W, "Rohdaten/Texturen", n)) else ""
     js = open(os.path.join(W, "Tests", "shader_ansehen.js"), encoding="utf-8").read()

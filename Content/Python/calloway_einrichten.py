@@ -117,15 +117,17 @@ def einfach(name, farbe, rau, metall=0.0, leucht=None, regler=False):
     m.fertig()
 
 
-def boden(name, farbe, trocken, nass, groesse):
+def boden(name, farbe, trocken, nass, groesse, weg):
     m = Mat(name)
+    setze(m.m, "tangent_space_normal", False)
     pos, cam, zeit = m.weltposition(), m.kamera(), m.node("Time")
 
     def fuell(code):
-        return code.replace("GROESSE", str(groesse)).replace("FARBE", "%s,%s,%s" % farbe).replace("NASS", str(nass)).replace("TROCKEN", str(trocken))
-    m.an(P.MP_BASE_COLOR, m.hlsl(fuell(S.BODEN_FARBE), F3, Pos=pos))
-    m.an(P.MP_ROUGHNESS, m.hlsl(fuell(S.BODEN_RAU), F1, Pos=pos))
-    m.an(P.MP_NORMAL, m.hlsl(S.BODEN_NORMALE, F3, Pos=pos, Cam=cam, T=zeit))
+        return code.replace("GROESSE", str(groesse)).replace("FARBE", "%s,%s,%s" % farbe).replace("NASS", str(nass)).replace("TROCKEN", str(trocken)).replace("WEG", str(float(weg)))
+    m.an(P.MP_BASE_COLOR, m.hlsl(fuell(S.BODEN_FARBE), F3, Pos=pos, Cam=cam))
+    m.an(P.MP_ROUGHNESS, m.hlsl(fuell(S.BODEN_RAU), F1, Pos=pos, Cam=cam))
+    ring = m.hlsl(S.BODEN_NORMALE, F3, Pos=pos, Cam=cam, T=zeit)
+    m.an(P.MP_NORMAL, m.hlsl(fuell(S.BODEN_RELIEF), F3, Pos=pos, Cam=cam, Nrm=m.node("VertexNormalWS"), Ring=ring))
     m.an(P.MP_EMISSIVE_COLOR, m.hlsl(S.BODEN_FUNKE, F3, Pos=pos, Cam=cam, T=zeit))
     m.an(P.MP_SPECULAR, m.zahl(.5))
     m.fertig()
@@ -145,8 +147,8 @@ def fassade(name, wand, breite, rahmen, anteil):
 
 
 def materialien():
-    boden("M_NasserAsphalt", (.018, .019, .023), .46, .04, .11)
-    boden("M_Gehweg", (.07, .068, .066), .55, .09, .19)
+    boden("M_NasserAsphalt", (.018, .019, .023), .46, .04, .11, 0)
+    boden("M_Gehweg", (.07, .068, .066), .55, .09, .19, 1)
     fassade("M_FassadeA", (.075, .045, .034), 2.6, .56, .34)
     fassade("M_FassadeB", (.055, .058, .066), 1.9, .72, .42)
     fassade("M_FassadeC", (.10, .092, .08), 3.2, .5, .28)

@@ -186,6 +186,8 @@ def aermel(o, rig, haut):
             q = ort[v.index]; e, f = (a, b) if (q - b).dot((b - a).normalized() + (c - b).normalized()) < 0 else (b, c); d = (f - e).normalized(); t = (q - e).dot(d); quer = q - e - d * t; r = quer.length; t /= (f - e).length
             stark = .17 * min(1, max(0, (t - .36) / .3)) if e is a else .17 - .07 * min(1, max(0, t))
             q = q - quer * (stark * min(1, w1 + w2)); ort[v.index] = q; v.co = inv @ q
+            for x in [x for x in v.groups if namen[x.group] == "hand_" + s]:  # der Aermel folgt dem Unterarm, sonst klappt er am Handgelenk auf
+                anteil = x.weight; o.vertex_groups[x.group].remove([v.index]); o.vertex_groups["lowerarm_" + s].add([v.index], anteil, "ADD")
             if e is b: enden.append((t * (c - b).length, q))
         if hemd is None or not enden: continue
         d = (c - b).normalized(); ende = max(x for x, _ in enden)
@@ -196,7 +198,7 @@ def aermel(o, rig, haut):
             z = u * math.cos(k * math.tau / 28) + w * math.sin(k * math.tau / 28); nah = lambda l, eng: [(x, (q - mitte).length) for x, q in l if (q - mitte).normalized().dot(z) > eng]
             r = nah(ring, .93) or nah(ring, .75) or nah(ring, .3) or [(x, (q - mitte).length) for x, q in ring]; x1 = max(x for x, _ in r); saum.append((z, x1, min(y for x, y in r if x > x1 - .006), max([y for _, y in nah(haut, .93)] or [.022])))
         rund = lambda n, k: sum(saum[(k + j) % 28][n] for j in (-3, -2, -1, 0, 1, 2, 3)) / 7
-        reihen = ((-.016, -.0095), (-.002, -.0022), (.0125, -.0012), (.0138, -.0024), (.0125, -.004), (-.015, -.005)); e = [b + d * (rund(1, k) + h) + mitte + saum[k][0] * (min(saum[k][2], rund(2, k)) + r) for h, r in reihen for k in range(28)]; neu.append((s, e))
+        reihen = ((-.016, -.0095), (-.002, -.0022), (.0090, -.0012), (.0103, -.0024), (.0090, -.004), (-.015, -.005)); e = [b + d * (rund(1, k) + h) + mitte + saum[k][0] * (min(saum[k][2], rund(2, k), rund(3, k) + .0045) + r) for h, r in reihen for k in range(28)]; neu.append((s, e))
     if neu:
         m = bpy.data.meshes.new("Manschetten"); e = [inv @ q for _, l in neu for q in l]; f = [(z + r * 28 + k, z + r * 28 + (k + 1) % 28, z + (r + 1) * 28 + (k + 1) % 28, z + (r + 1) * 28 + k) for n in range(len(neu)) for z in (n * 168,) for r in range(5) for k in range(28)]
         m.from_pydata(e, [], f); m.materials.append(o.data.materials[0]); l = m.uv_layers.new(name=o.data.uv_layers.active.name)

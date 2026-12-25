@@ -243,7 +243,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	if (GunBefore >= 0 && Play.Waffe <= 0. && !Play.bWaffe) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
 	const bool bActing = Raise <= .001f && !bDown && !bLies && (bStage || !Play.Ruhig());
 	Handset->SetVisibility(PhoneHold > .12f); ScreenGlow->SetVisibility(PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Waffe <= 0.) Gun->SetVisibility(GunHold > .25f);
-	if (Headgear->IsVisible()) ShowHair(Play.Hut > .34);
+	if (Headgear->IsVisible()) ShowHair(Play.Hut > .50);
 	// In der Ferne reicht jede dritte Pose
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const bool bFar = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) > 6000.0;
 	if (bFar && ++SkipPose % 3) return;

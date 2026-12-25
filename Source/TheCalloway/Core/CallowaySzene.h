@@ -1,4 +1,4 @@
-// Schauspiel fuer die Story-Szenen: Mund, Mimik, Blick, Hut abnehmen, Waffe unter dem Hut, Gesten. Ohne Unreal, geprueft von Tests/figur.cpp.
+﻿// Schauspiel fuer die Story-Szenen: Mund, Mimik, Blick, Hut abnehmen, Waffe unter dem Hut, Gesten. Ohne Unreal, geprueft von Tests/figur.cpp.
 // Jede Haltung haengt nur von Werten zwischen 0 und 1 ab, die weich zu ihrem Ziel laufen. So darf der Spieler jederzeit weiterdruecken, ohne dass etwas springt.
 #pragma once
 #include "CallowayFigur.h"
@@ -201,7 +201,7 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 	FAuftritt E; const Q Kopf1 = S.Seit(Kopf), Setz = Um(Vorn, -.05) * Um(R, -.13); const FHutlage Oben1{Kopfraum(Sitz.Ort), Kopf1 * Setz};
 	// Beim Ziehen macht der Hut nach vorn Platz, danach kommt er ueber die Waffe zurueck. Beim Zeigen geht er erst nach vorn weg, dann zur Seite.
 	const double Platz = Weich((W - .12) / .24) * (1 - Weich((W - .84) / .16)), Weg = Weich(A.Zeigt / .55), Seite = Weich((A.Zeigt - .35) / .65);
-	const V Halte = Misch(Am(3.5, 43.5, -32.5) + (Vorn * 7.5 - Oben * 3.) * std::max(Platz, Weg * 1.5), Am(-17., 30., -45.), Seite), Krone = Eins(Vorn * .93 + Oben * .34 + R * (-.28 * Seite)), Naht = Quer(R * -.32 - Oben * .91, Krone);
+	const V Halte = Misch(Am(3.5, 43.5, -32.5) + (Vorn * 7.5 - Oben * 3.) * std::max(Platz, Weg * 1.5), Am(-17., 30., -45.), Seite), Krone = Eins(Vorn * .93 + Oben * .34 + R * (-.28 * Seite)), Naht = Quer(R * -.91 - Oben * .41, Krone);
 	const Q Unten = Paar(Oben, Vorn, Krone, Naht); // Krone nach vorn, die linke Hand haelt ihn an der Krempe
 	E.Hut = Oben1;
 	if (Trag > 0)
@@ -211,9 +211,12 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 	}
 	if (H > 0)
 	{	// Die Hand fasst die Krempe links vorn, der Daumen darunter. Danach bewegt sie sich genau mit dem Hut.
-		const double Winkel = 1.02; const V Dort = Dreh(E.Hut.Lage, Vorn * std::cos(Winkel) - R * std::sin(Winkel)), Hoch = Dreh(E.Hut.Lage, Oben), F = Eins(Dort * -.90 + Hoch * (.52 - .74 * Trag)), N = Quer(Hoch * -1., F), T = Kreuz(F, N);
-		const double Ballen = Lang(S.Ort(MittelL1) - S.Ort(HandL)); const V Rand = E.Hut.Ort + Dort * 13.2 + Hoch * .6, Pol = Misch(R * -.70 - Oben * .95 + Vorn * .30, R * -.75 - Oben * .8 - Vorn * .5, Trag);
-		ArmZu(S, Li, Rand - F * (Ballen + 2.6) - N * (.6 + 1.1 * Trag), Pol, F, T, Greif); Finger(S, Li, .22 + .16 * Greif, .30, Greif);
+		const double Winkel = 1.02; const V Dort = Dreh(E.Hut.Lage, Vorn * std::cos(Winkel) - R * std::sin(Winkel)), Hoch = Dreh(E.Hut.Lage, Oben), F = Eins(Dort * -.90 + Hoch * (.52 - .10 * Trag)), N = Quer(Hoch * -1., F), T = Kreuz(F, N);
+		const double Ballen = Lang(S.Ort(MittelL1) - S.Ort(HandL)); const V Rand = E.Hut.Ort + Dort * (13.2 + .8 * Trag) + Hoch * .6, Pol = Misch(R * -.70 - Oben * .95 + Vorn * .30, R * -.75 - Oben * .8 - Vorn * .5, Trag);
+		const V Griff = Rand - F * (Ballen + 2.6) - N * (.6 + 1.1 * Trag); ArmZu(S, Li, Griff, Pol, F, T, Greif); Finger(S, Li, .22 + .16 * Greif, .30, Greif);
+		// Kommt das Handgelenk nicht ganz so weit, geht der Hut mit der Hand. Er schwebt nie daneben.
+		const double Fest = Weich(Trag / .12); const V F1 = Eins(S.Ort(MittelL1) - S.Ort(HandL)); const Q Mit = Anteil(Paar(F, Quer(T, F), F1, Quer(S.Ort(ZeigeL1) - S.Ort(KleinL1), F1)), Fest);
+		E.Hut.Ort = Griff + (S.Ort(HandL) - Griff) * Fest + Dreh(Mit, E.Hut.Ort - Griff); E.Hut.Lage = Mit * E.Hut.Lage;
 	}
 	// Waffe: Die Rechte greift unter das linke Revers ins Schulterholster, zieht nach rechts vorn heraus und legt sich zwischen Bauch und Hut
 	if (W > 0)

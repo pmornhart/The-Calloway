@@ -10,14 +10,34 @@ float f(float2 p){ return n(p)*.5+n(p*2.03+7.1)*.25+n(p*4.01+3.7)*.125+n(p*8.1+1
 """
 
 # --- Boden: trockene und nasse Stellen, Ringe der Regentropfen (nur nah an der Kamera)
-BODEN_FARBE = ZUFALL + "float2 p=Pos.xy/100.0; float s=z.n(p*37.0)*.35+z.f(p*.8)*.9; float w=smoothstep(.36,.58,z.f(p*GROESSE)); return float3(FARBE)*(.55+s)*lerp(.55,1.0,w);"
-BODEN_RAU = ZUFALL + "float2 p=Pos.xy/100.0; float w=smoothstep(.36,.58,z.f(p*GROESSE)); return lerp(NASS,TROCKEN,w)+(z.n(p*61.0)-.5)*.10*w;"
+# Belag aus der Lage in der Stadt: Kopfsteinpflaster in jeder zweiten Strasse, sonst geflickter Asphalt mit Pflasterrinne am Rand,
+# Gehwegplatten mit Randsteinen. FELD ist der Abstand der Strassen in Metern, HALB die halbe Strassenbreite (CallowayCore.h, CallowayCity.h).
+# belag() gibt Hoehe, Zufallswert des Steins und Art zurueck: 0 Asphalt, 1 Pflaster, 2 Platte, 3 Randstein, 4 Flicken.
+FELD, HALB = 80.0, 10.0
+BELAG = ZUFALL.replace("} z;", """float2 stein(float2 p, float2 g, float rund, float schief){ float reihe=floor(p.y/g.y); float x=p.x/g.x+reihe*.5+h(int2(int(reihe),7))*schief; float s=floor(x); float zu=h(int2(int(s),int(reihe)));
+float2 r=float2(min(x-s,1.0-x+s)*g.x, min(p.y/g.y-reihe,1.0-p.y/g.y+reihe)*g.y)-(zu*.004+.004); float d=min(r.x,r.y)-saturate(1.0-length(r)/(rund+.001))*rund*.35; return float2(smoothstep(0.0,rund,d)*(1.0-zu*.18*step(.02,rund)),zu); }
+float2 kopf(float2 p, float2 g){ float reihe=floor(p.y/g.y), zr=h(int2(int(reihe),7)); float x=p.x/g.x+reihe*.5+zr*.35+n(p*2.3)*.12; float s=floor(x); float zu=h(int2(int(s),int(reihe))); float2 u=float2(x-s,p.y/g.y-reihe)*2.0-1.0; u=u*(1.0+zu*.10)+(n(p*19.0)-.5)*.14; u*=u; u*=u;
+return float2(saturate(1.0-u.x)*saturate(1.0-u.y)*(1.0-zu*.16),zu); }
+float3 belag(float2 p){ float2 k=floor(p/FELD+.5), d=p-k*FELD, a=abs(d); 
+if(WEG>.5){ bool quer=abs(a.x-HALB)<abs(a.y-HALB); float rand=min(a.x,a.y)-HALB; if(a.x<HALB+.34||a.y<HALB+.34){ float2 q=a.x<HALB+.34?p.yx:p; return float3(stein(float2(q.x,.5),float2(1.25,1.0),.012,0.0),3.0); } return float3(stein(quer?p.yx:p,float2(1.2,.8),.007,0.0),2.0); }
+bool sx=a.x<HALB, sy=a.y<HALB; bool px=h(int2(int(k.x),91))<.5, py=h(int2(int(k.y),92))<.5; bool pf=(sx&&sy)?(px&&py):(sx?px:py); float kante=HALB-(sx?a.x:a.y);
+if((sx||sy)&&(pf||(kante<.95&&!(sx&&sy)))) return float3(kopf(((sx&&!sy)!=(pf==false))?p:p.yx,float2(.19,.135)),1.0);
+float2 f=floor(p/float2(6.7,5.3)), l=p-f*float2(6.7,5.3); float zf=h(int2(int(f.x)+311,int(f.y))); float2 ga=float2(1.2+zf*4.0,.9+h(int2(int(f.x),int(f.y)+57))*2.8); if(zf<.24&&l.x>.6&&l.y>.5&&l.x<.6+ga.x&&l.y<.5+ga.y){ float r=min(min(l.x-.6,.6+ga.x-l.x),min(l.y-.5,.5+ga.y-l.y)); return float3(.62+smoothstep(.0,.05,r)*.12,zf*4.0,4.0); }
+float riss=abs(n(p*.55+n(p*2.1)*.9+n(p*7.0)*.16)-.5); return float3(.55+n(p*90.0)*.16-smoothstep(.007,.0,riss)*.5*step(.45,n(p*.21+31.0)),.5,0.0); } } z;""").replace("FELD", str(FELD)).replace("HALB", str(HALB))
+BELAG += "float2 p=Pos.xy/100.0; float nah=saturate(1.0-(length(Cam-Pos)-400.0)/3200.0); float3 b=z.belag(p); if(b.z>.5&&b.z<1.5) nah=saturate(1.0-(length(Cam-Pos)-500.0)/1700.0); float w=smoothstep(.36,.58,z.f(p*GROESSE)); float pegel=lerp(b.z>.5&&b.z<1.5?.72:1.2,-.05,w); float nass=smoothstep(-.10,.10,pegel-b.x); "
+BODEN_FARBE = BELAG + """float s=z.n(p*37.0)*.35+z.f(p*.8)*.9; float3 fa=float3(FARBE); float fuge=lerp(.62,smoothstep(.0,.42,b.x),nah); float ton=lerp(.5,b.y,nah);
+if(b.z>.5&&b.z<1.5) fa=lerp(float3(.030,.030,.034),float3(.066,.060,.054),ton)*lerp(.28,1.0,fuge)*(.8+z.n(p*140.0)*.4); else if(b.z>1.5&&b.z<2.5) fa*=lerp(.72,1.25,ton)*lerp(.35,1.0,fuge); else if(b.z>2.5&&b.z<3.5) fa=float3(.105,.102,.098)*lerp(.85,1.1,ton)*lerp(.35,1.0,fuge); else if(b.z>3.5) fa*=.62; else fa*=lerp(.35,1.0,smoothstep(.1,.5,b.x))*(.82+z.n(p*150.0)*.4);
+return fa*(.55+s)*lerp(1.0,.55,nass);"""
+BODEN_RAU = BELAG + "float t=TROCKEN; if(b.z>.5&&b.z<1.5) t=.30+b.y*.12; if(b.z>3.5) t=.34; return lerp(t+(z.n(p*61.0)-.5)*.10,NASS,lerp(1.0-w,nass,nah));"
 TROPFEN = ZUFALL + """
 float2 p=Pos.xy/100.0; float nah=saturate(1.0-(length(Cam-Pos)-300.0)/1300.0); float2 neig=float2(0.0,0.0); float funke=0.0;
 if(nah>0.0) for(int k=0;k<3;k++){ float2 q=p*(3.2+float(k)*1.3)+float(k)*11.3; int2 c=int2(floor(q)); float2 f=q-floor(q)-.5; float h=z.h(c+k*97); float t=T*(1.0+h*.7)+h*7.0; int lauf=int(floor(t)); t=t-floor(t);
 float2 d=f-(float2(z.h(c+int2(lauf,31)),z.h(c+int2(57,lauf)))-.5)*.5; float r=max(length(d),.004), x=r-t*.24; float ring=sin(x*95.0)*exp(-abs(x)*34.0)*(1.0-t)*(1.0-t); neig+=d/r*ring; funke+=smoothstep(.035,.0,r)*smoothstep(.10,.0,t); }
 """
 BODEN_NORMALE = TROPFEN + "return normalize(float3(neig*.30*nah,1.0));"
+# Tropfenringe nur im Wasser, sonst die Woelbung der Steine. Normale in Weltrichtung, Seitenflaechen bleiben glatt.
+BODEN_RELIEF = BELAG + """if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(0.0,0.0); if(nah>0.0){ float e=.007; g=float2(z.belag(p+float2(e,0.0)).x-b.x,z.belag(p+float2(0.0,e)).x-b.x)/e*(b.z>.5&&b.z<1.5?.022:(b.z<.5?.0045:.010)); g=clamp(g,-.9,.9)*nah*nah*(1.0-nass); }
+return normalize(float3(Ring.xy*nass-g,1.0));"""
 BODEN_FUNKE = TROPFEN + "return float3(.55,.65,.8)*funke*nah*.10;"
 
 # --- Fassaden

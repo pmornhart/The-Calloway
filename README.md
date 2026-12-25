@@ -27,6 +27,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 
 - **Offene Stadt:** Port Halden mit 12 Bezirken, 60 Orten, Verkehr, Fußgängern, Regen, Nacht und Neon. Zu Fuß oder im Wagen, mit Navi.
 - **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut, sieben Wagen im Stil der Dreißiger mit Fahrer und drehenden Rädern. Passanten grüßen, reden und telefonieren.
+- **Nasse Straßen:** Kopfsteinpflaster, geflickter Asphalt mit Rinne, Gehwegplatten und Pfützen, in denen sich die Lichter spiegeln.
 - **Faust und fremde Wagen:** Zuschlagen mit V, Getroffene zucken sichtbar zusammen, mit F in haltende oder geparkte Wagen steigen. Die Polizei merkt sich das.
 - **Hauptgeschichte:** 29 Missionen in 8 Kapiteln, drei Enden, 1665 Zeilen Dialog von 94 Figuren.
 - **Story-Szenen im Spiel:** Die Figuren sprechen mit Mundbewegung und Mimik, Lucian nimmt den Hut ab oder zieht die Waffe dahinter hervor. Alle bewegen sich wie echte Menschen: Kein Arm geht durch den Körper, kein Gelenk knickt falsch. Mit Filmkamera, Tiefenunschärfe und Kinobalken, alles live im Spiel.

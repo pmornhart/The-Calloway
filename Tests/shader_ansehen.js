@@ -12,7 +12,7 @@ const flaeche = (m, n, w, h, uv, b, d) => { const f = n.map(x => -x), r = kreuz(
 const boden = (a, b) => { const P = [[a, -b], [a, b], [-a, b], [-a, -b]]; for (const i of [0, 1, 2, 0, 2, 3]) ecke([...P[i], 0], [0, 0], [0, 0], [0, 0], [0, 0, 1]); };
 let cam = [0, -700, 165], ziel = [0, 0, 170], zoom = 1.6, nr = 0;
 if (szene == "auslage") { const fest = q.get("feld"); for (let i = 0; i < 8; i++) flaeche([(3.5 - i) * -460 % 1840 * 1 + (i > 3 ? 0 : 0), 0, i > 3 ? 400 : 160].map((x, k) => k ? x : (1.5 - i % 4) * -460), [0, -1, 0], 440, 220, [0, 0, 1, 1], [fest ? +fest + i : i, 1], [4.4, 2.2]); cam = [+(q.get("x") || 0), -1050, 200]; ziel = [+(q.get("zx") || 0), 0, 280]; }
-if (szene == "boden") { nr = 2; boden(9000, 9000); cam = [0, 0, 170]; ziel = [900, 200, -20]; zoom = 1.3; }
+if (szene == "boden") { nr = 2; boden(30000, 30000); const zx = +(q.get("x") || 0), zy = +(q.get("y") || 0); cam = [zx, zy, +(q.get("z") || 170)]; ziel = [zx + 900, zy + +(q.get("d") || 200), -20]; zoom = 1.3; }
 if (szene == "haus") { nr = 3; flaeche([0, 0, 1000], [0, -1, 0], 3000, 2000, [0, 0, 1, 1], [0, 0], [1, 1]); cam = [-900, -1700, 170]; ziel = [0, 0, 700]; zoom = 1.3; }
 if (szene == "schild") { nr = 1; flaeche([0, 0, 170], [0, -1, 0], 900, 450, [0, 0, .5, .25], [0, 1], [1, 1]); }
 if (szene == "regen") { nr = 4; cam = [0, 0, 170]; ziel = [500, 0, 150]; for (const r of [1400, 600, 220]) for (let i = 0; i < 32; i++) { const w = k => [Math.cos(k * Math.PI / 16) * r, Math.sin(k * Math.PI / 16) * r], A = w(i), B = w(i + 1), h = 2.1 * r; const P = [[...A, 170 + h], [...B, 170 + h], [...B, 170 - h], [...A, 170 - h]]; for (const j of [0, 1, 2, 0, 2, 3]) ecke(P[j], [0, 0], [0, 0], [0, 0], [1, 0, 0]); } gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
