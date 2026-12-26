@@ -94,5 +94,10 @@ int main()
 		FFeder S; double H[4]; for (int I = 0; I < 4; ++I) H[I] = -R.Sack(I); for (int I = 0; I < 400; ++I) S.Schritt(H, 303, 148, 0, 0, DT); PRUEFE(S.Roll > .015 && S.Nick < -.005);
 		for (int I = 0; I < 4; ++I) { const double Aufbau = S.Hoch + (I < 2 ? 1 : -1) * 151.5 * std::tan(S.Nick) + (I % 2 ? -1 : 1) * 74 * std::tan(S.Roll); PRUEFE(std::abs(Aufbau - R.Rest(I) + R.Sack(I)) < .1); }
 	}
+	{	// Ohne Fahrer rollt der Wagen aus: viel weiter als mit Bremse, zieht zur Seite, dreht sich nicht im Kreis und steht am Ende wirklich
+		for (const double Zieh : {-.0003, 0., .0003}) { FWagen W; W.Tempo = {1000, 0}; double Zeit = 0; while (Lang(W.Tempo) > 0 && Zeit < 20) { RolltAus(W, Zieh, DT); Zeit += DT; } PRUEFE(Zeit > 3 && Zeit < 5 && Lang(W.Ort) > 1500 && Lang(W.Ort) < 2200 && W.Drall == 0 && std::abs(W.Yaw) < 1 && (Zieh > 0 ? W.Ort.Y > 150 : Zieh < 0 ? W.Ort.Y < -150 : std::abs(W.Ort.Y) < 1)); }
+		PRUEFE(Schwarz(0) <= 0 && Schwarz(1) >= 1 && Schwarz(SchwarzZeit) <= 0); for (double T = .2; T < 5; T += .01) PRUEFE(std::abs(Schwarz(T) - Schwarz(T + .01)) < .03);
+		PRUEFE(Ohnmacht(800, 0) <= 0 && Ohnmacht(900, .9) <= 0 && Ohnmacht(1800, .85) > 15 && Ohnmacht(1800, .95) <= 0); for (int I = 0; I < 100; ++I) for (int K = 0; K < 100; ++K) { const double O = Ohnmacht(I * 25, K * .01); PRUEFE(O <= 0 || (O >= 7 && O <= 21)); }
+	}
 	std::puts("OK (fahrt): Fahren, Bremsen, Rutschen, Mauer, Zusammenstoss, Laterne, Bordstein, Truemmer und platte Reifen geprueft"); return 0;
 }

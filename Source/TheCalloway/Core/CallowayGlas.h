@@ -52,6 +52,19 @@ namespace calloway::glas
 		}
 		return Von;
 	}
+	/** Trifft der Schuss durchs Fenster, wer am Steuer sitzt? Kopf und Schultern ueber der Tuerkante, so zurueckgelehnt wie der Sitz. Ergebnis wie Trifft. */
+	inline double Fahrer(const FWagenmass& M, const FP& A, const FP& B)
+	{
+		const double Weit = std::clamp((M.Himmel - 2. - M.SitzZ) / 93., .5, 1.), Neig = std::max(M.Lehne / 57.2958, std::acos(Weit)); double Kante = 88.; for (const FScheibe& S : M.Scheiben) if (S.bTuer) Kante = S.MZ - S.HZ;
+		double Best = -1;
+		for (int I = 0; I <= 6; ++I)
+		{	// Kugeln vom Brustbein bis zum Scheitel
+			const double H = 38. + I * 7.5, R = I < 3 ? 17. : 12.5; const FP K{M.SitzX - H * std::sin(Neig), M.SitzY, M.SitzZ + H * std::cos(Neig)}, D{B.X - A.X, B.Y - A.Y, B.Z - A.Z}; const double DD = D.X * D.X + D.Y * D.Y + D.Z * D.Z; if (DD < 1e-6) return -1;
+			const double T = std::clamp(((K.X - A.X) * D.X + (K.Y - A.Y) * D.Y + (K.Z - A.Z) * D.Z) / DD, 0., 1.), X = A.X + D.X * T - K.X, Y = A.Y + D.Y * T - K.Y, Z = A.Z + D.Z * T - K.Z;
+			if (X * X + Y * Y + Z * Z < R * R && A.Z + D.Z * T > Kante - 2. && (Best < 0 || T < Best)) Best = T;
+		}
+		return Best;
+	}
 	/** Zustand einer Scheibe. */
 	struct FZustand
 	{

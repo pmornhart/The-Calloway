@@ -183,7 +183,9 @@ public:
 	FString Speaker() const;
 	FString Subtitle() const;
 	FString Toast() const { return ToastText; }
-	float Fade() const { return FadeAlpha; }
+	float Fade() const;
+	/** Lucian ist gerade bewusstlos am Steuer. */
+	bool Blacked() const { return bBlacked; }
 	/** 0 bis 1: schwarze Balken wie im Kino, nur in Szenen. Dann verschwindet auch die Anzeige. */
 	float Bars() const { return FilmBars; }
 	float TargetMeters() const;
@@ -359,6 +361,17 @@ private:
 	bool MeetTeller();
 	// --- Fahrer und Reifen (CallowayInsassen.cpp)
 	void UpdateInsassen(float DeltaSeconds);
+	/** Bewusstlose und Tote am Steuer: die bewegliche Figur dazu, solange man nah genug ist. */
+	struct FInsasse { TWeakObjectPtr<ACallowayCar> In; TWeakObjectPtr<ACallowayFighter> Who; int32 Stage = 0; /* 0 weg, 1 kommt zu sich, 2 steigt aus */ float DoorWas = 0.f; bool bGoesOn = false; };
+	TArray<FInsasse> Insassen;
+	void UpdateDrivers();
+	/** Holt die Figur aus dem Wagen, falls dort eine zusammengesunken sitzt, sonst nullptr. */
+	ACallowayFighter* PullOut(ACallowayCar& From);
+	/** Ab jetzt ein Fussgaenger wie alle anderen. */
+	void SendOff(ACallowayFighter& Who);
+	/** Lucian ist nach einem sehr harten Unfall kurz weg. Kostet nichts. */
+	float BlackAt = -99.f, NextBlack = 0.f; bool bBlacked = false;
+	void UpdateBlackout();
 	int32 FlatsWas = 0; bool bMended = false;
 	// --- Strasse (CallowayStreet.cpp)
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Officers;

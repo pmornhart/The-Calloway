@@ -126,7 +126,7 @@ void ACallowayCar::Seat(const FString& Figure)
 }
 void ACallowayCar::TakeOver()
 {
-	bMine = true; bRoams = bBlocked = false; Prey = nullptr; Way.Reset(); Halt(); Beams->SetVisibility(true); Arm->Activate(true); Camera->Activate(true);
+	bMine = true; bRoams = bBlocked = false; OutState = Blink = 0; HornFrom = -1.f; Prey = nullptr; Way.Reset(); Halt(); Beams->SetVisibility(true); Arm->Activate(true); Camera->Activate(true);
 }
 /** Raeder rollen und lenken, der Aufbau neigt sich in Kurven, nickt beim Bremsen und federt. */
 void ACallowayCar::Animate(float DT, bool bStopping)
@@ -207,7 +207,7 @@ void ACallowayCar::Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form,
 void ACallowayCar::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds); Listen(); UpdateTyres(DeltaSeconds);
-	if (bRoams) Roam(DeltaSeconds); else Roll(DeltaSeconds);
+	if (bRoams && !IsOut()) Roam(DeltaSeconds); else Roll(DeltaSeconds);
 	const bool bStopping = bBrake || bBlocked || (bRoams && bAtLight) || Throttle * Speed < -1.f;
 	if (Shell) Animate(DeltaSeconds, bStopping);
 	if (bMine) { const float Age = GetWorld()->GetTimeSeconds() - ShakeAt, Rest = Shake * FMath::Exp(-Age * 5.f); if (Rest < .01f) Shake = 0.f; Camera->SetRelativeLocationAndRotation(FVector(0, FMath::Sin(Age * 61.f) * 9.f * Rest, FMath::Sin(Age * 47.f) * 13.f * Rest), FRotator(FMath::Sin(Age * 53.f) * 1.5f * Rest, 0, FMath::Sin(Age * 41.f) * 1.9f * Rest)); }
@@ -245,7 +245,7 @@ void ACallowayCar::Hear(float DeltaSeconds)
 	SwitchEngine(bOn, .6f);
 	if (bOn && Engine)
 	{
-		const float Gas = bRoams ? (Pace < Cruise * Hurry - 60.f && !bBlocked ? .55f : .12f) : FMath::Abs(Throttle); Motor.Weiter(DeltaSeconds, Pace / Top, Gas);
+		const float Gas = IsOut() ? .05f : bRoams ? (Pace < Cruise * Hurry - 60.f && !bBlocked ? .55f : .12f) : FMath::Abs(Throttle); Motor.Weiter(DeltaSeconds, Pace / Top, Gas);
 		static const float Tones[] = {.92f, 1.08f, 1.16f, .98f, .84f}; Engine->SetPitchMultiplier(static_cast<float>(Motor.Hoehe()) * Tones[FMath::Clamp(Look, 0, 4)]); Engine->SetVolumeMultiplier(FMath::Max(.001f, static_cast<float>(Motor.Laut(Gas)) * (bMine ? .85f : .6f) * Level));
 	}
 	// Reifen: erst ab etwas Tempo, je schneller desto lauter und heller
@@ -253,6 +253,7 @@ void ACallowayCar::Hear(float DeltaSeconds)
 	if (Tyres) { if (Roar <= .01f) { Tyres->Stop(); Tyres->DestroyComponent(); Tyres = nullptr; } else { Tyres->SetPitchMultiplier(.75f + .5f * Roar); Tyres->SetVolumeMultiplier(FMath::Max(.001f, (bMine ? .38f : .5f) * Roar * Level)); } }
 	// Wer im Verkehr festhaengt, verliert irgendwann die Geduld
 	if (bNear && bRoams && bBlocked && !bAtLight && !bQueued && StuckTime > 3.f && Now > NextHonk) { NextHonk = Now + FMath::FRandRange(6.f, 13.f); HornUntil = Now + FMath::FRandRange(.18f, .7f); }
+	if (HornFrom > 0.f && Now > HornFrom) { HornFrom = -1.f; HornUntil = Now + FMath::FRandRange(1.1f, 1.7f); } // der Kopf faellt auf die Hupe
 	const bool bPress = Now < HornUntil; if (bPress == bHonking) return;
 	bHonking = bPress; if (!Horn) Horn = Voice(TEXT("Hupe_Ton"), 7000.f); if (!Horn) return;
 	static const float Horns[] = {.94f, 1.06f, 1.12f, 1.f, .84f}; Horn->SetPitchMultiplier(Horns[FMath::Clamp(Look, 0, 4)]);
@@ -282,7 +283,7 @@ ACallowayCity* ACallowayCar::Town() const { const ACallowayMode* Mode = GetWorld
 void ACallowayCar::Adopt()
 {
 	const FVector P = GetActorLocation(); Body.Ort = Flat(P); Body.Yaw = FMath::DegreesToRadians(GetActorRotation().Yaw);
-	if (bRoams && GetWorld()->GetTimeSeconds() > DazedUntil) { Body.Tempo = Body.Vorn() * Speed; Body.Drall = 0.; } // faehrt auf Schienen, bis ihn jemand rammt
+	if (bRoams && !IsOut() && GetWorld()->GetTimeSeconds() > DazedUntil) { Body.Tempo = Body.Vorn() * Speed; Body.Drall = 0.; } // faehrt auf Schienen, bis ihn jemand rammt
 }
 void ACallowayCar::Recolor(const FLinearColor& Color)
 {
@@ -333,7 +334,7 @@ void ACallowayCar::Halt() { Speed = 0.f; Body.Tempo = {}; Body.Drall = 0.; JamAh
 void ACallowayCar::Roll(float DT)
 {
 	DT = FMath::Min(DT, .05f); if (Speed == 0.f && Fa::Lang(Body.Tempo) > 60.) Halt(); // von aussen angehalten
-	const float Now = GetWorld()->GetTimeSeconds(); const bool bDriven = bMine && (Throttle != 0.f || Steer != 0.f || bBrake || Driver == nullptr || !DriverName.IsEmpty());
+	const float Now = GetWorld()->GetTimeSeconds(); const bool bDriven = bMine && !IsOut() && (Throttle != 0.f || Steer != 0.f || bBrake || Driver == nullptr || !DriverName.IsEmpty());
 	const bool bStill = Fa::Lang(Body.Tempo) < 1. && FMath::Abs(Body.Drall) < .002 && FMath::Abs(Throttle) < .01f;
 	Lean = FMath::FInterpTo(Lean, Steer, DT, 7.f);
 	if (bStill) { Halt(); if (bMine || Now < SagUntil) Settle(DT); return; }
@@ -343,6 +344,7 @@ void ACallowayCar::Roll(float DT)
 	{
 		Fa::FPedal P; P.Gas = Throttle; P.Lenk = Lean; P.bBremse = bBrake; P.Spitze = Top; P.Anzug = Accel; P.Wende = Steering; Rubber.Wirke(P, Body.Fahrt()); Fa::Fahre(Body, P, DT);
 	}
+	else if (IsOut() && Now > DazedUntil) Fa::RolltAus(Body, OutPull, DT);
 	else Fa::Rolle(Body, DT);
 	if (ACallowayCity* City = Town()) City->Kick(Body);
 	SetActorRotation(FRotator(0, FMath::RadiansToDegrees(static_cast<float>(Body.Yaw)), 0)); Shift(Wide(Body.Ort - Old));
@@ -409,7 +411,7 @@ void ACallowayCar::Shoved(float Force, const FVector& At, const FVector& From)
 {
 	const float Now = GetWorld()->GetTimeSeconds(); if (Force > 60.f) { DazedUntil = FMath::Max(DazedUntil, Now + FMath::Clamp(Force / 400.f, .6f, 4.f)); PatienceUntil = 0.f; }
 	Speed = static_cast<float>(Body.Fahrt()); if (Speed == 0.f) Speed = .01f; SideNow = Aside = 0.f; Bash(Force, At, From);
-	if (Force > 250.f && !bMine && !DriverName.IsEmpty() && FMath::FRand() < .6f) UCallowayInstance::SoundAt(this, TEXT("Hupe"), GetActorLocation(), .5f, 5000.f, FMath::FRandRange(.94f, 1.06f));
+	if (Force > 250.f && !bMine && !IsOut() && !DriverName.IsEmpty() && FMath::FRand() < .6f) UCallowayInstance::SoundAt(this, TEXT("Hupe"), GetActorLocation(), .5f, 5000.f, FMath::FRandRange(.94f, 1.06f));
 }
 /** Spuren eines Aufpralls. Force ist die Tempoaenderung in cm/s, Inward zeigt in den Wagen hinein. */
 void ACallowayCar::Bash(float Force, const FVector& At, const FVector& Inward)
@@ -418,6 +420,8 @@ void ACallowayCar::Bash(float Force, const FVector& At, const FVector& Inward)
 	const float Now = GetWorld()->GetTimeSeconds(), Hard = FMath::Clamp(Force / 1500.f, 0.f, 1.f); if (Now < NextCrash && Force < 500.f) return;
 	NextCrash = Now + .22f; Wear += Force; Shake = FMath::Max(Shake, bMine ? Hard : 0.f); ShakeAt = Now;
 	UCallowayInstance::SoundAt(this, Force > 650.f ? TEXT("Crash") : TEXT("Blech"), At, FMath::Clamp(.35f + Hard, .4f, 1.f), 14000.f, FMath::FRandRange(.92f, 1.08f));
+	if (bMine) HardHit = FMath::Max(HardHit, Force);
+	else if (!bPolice && !bSpared && !IsOut() && !DriverName.IsEmpty()) if (const double Long = Fa::Ohnmacht(Force, FMath::FRand()); Long > 0.) KnockOut(static_cast<float>(Long));
 	if (Force > 380.f) if (ACallowayCity* City = Town()) City->Shards(FVector(At.X, At.Y, GetActorLocation().Z - 5.), Wide(Body.Tempo) * .4, 3 + static_cast<int32>(Hard * 9.f));
 	// Beulen: hoechstens acht. Eine neue dicht neben einer alten macht diese tiefer.
 	if (!Shell) return;
@@ -490,12 +494,13 @@ void ACallowayCar::HitPane(int32 Index, const FVector& Local, double Weight, con
 	if (ACallowayCity* City = Town()) City->Shards(At, Flight + Wide(Body.Tempo) * .6, bGone ? 14 : 3);
 	if (Now > NextGlass) { NextGlass = Now + .06f; UCallowayInstance::SoundAt(this, TEXT("Scherben"), At, bGone ? .85f : .4f, bGone ? 9000.f : 5000.f, bGone ? FMath::FRandRange(.92f, 1.05f) : FMath::FRandRange(1.25f, 1.45f)); }
 }
-bool ACallowayCar::Pierce(const FVector& From, const FVector& To, bool bTyres)
+bool ACallowayCar::Pierce(const FVector& From, const FVector& To, bool bTyres, bool bDriver)
 {
 	namespace G = calloway::glas; if (!Shell || FVector::Dist(FMath::ClosestPointOnSegment(GetActorLocation(), From, To), GetActorLocation()) > Body.HalbL + 60.) return false;
 	const FTransform T = Shell->GetComponentTransform(); const FVector A = T.InverseTransformPosition(From), B = T.InverseTransformPosition(To); const G::FP P{A.X, A.Y, A.Z}, Q{B.X, B.Y, B.Z}; bool bAny = false;
 	for (int32 I = 0; I < Panes.Num(); ++I) if (const double S = G::Trifft(Panes[I], P, Q); S >= 0.) { bAny = true; HitPane(I, A + (B - A) * S, 1., (To - From).GetSafeNormal() * 260.); }
 	if (const int32 W = Measure ? Fa::FReifen::Getroffen({A.X, A.Y, A.Z}, {B.X, B.Y, B.Z}, Measure->Vorn, Measure->Hinten, 74.) : -1; W >= 0) { if (bTyres) Burst(W); return true; } // der Gummi schluckt die Kugel
+	if (bDriver && Measure && !bMine && !bPolice && !IsDead() && !DriverName.IsEmpty() && G::Fahrer(*Measure, P, Q) >= 0.) { bShot = true; ShotWay = (To - From).GetSafeNormal(); KnockOut(bSpared ? 20.f : 0.f); return true; }
 	const double S = G::Blech(Body.HalbL, Body.HalbB, P, Q); if (S <= 0.) return bAny; // von innen heraus kein Loch im Blech
 	const FVector Local = A + (B - A) * S, At = T.TransformPosition(Local);
 	UStaticMeshComponent* H = nullptr;
@@ -552,7 +557,30 @@ void ACallowayCar::StartRoaming(int32 NodeX, int32 NodeY, int32 Direction, float
 	NX += GDirs[Dir].X; NY += GDirs[Dir].Y; // naechste Kreuzung
 	AddRoad(From, V::AufSpur(CallowayMid(NX, NY), Dir, -V::kEcke)); Turn = PickTurn();
 }
-bool ACallowayCar::IsDazed() const { return GetWorld()->GetTimeSeconds() < DazedUntil; }
+bool ACallowayCar::IsDazed() const { return IsOut() || GetWorld()->GetTimeSeconds() < DazedUntil; }
+// ---------------------------------------------------------------- Niemand mehr am Steuer
+void ACallowayCar::KnockOut(float Seconds)
+{
+	const float Now = GetWorld()->GetTimeSeconds(); const bool bWas = IsOut(); if (IsDead()) return;
+	if (!bWas) { Adopt(); OutSince = Now; OutPull = FMath::FRandRange(.00012f, .0004f) * (FMath::FRand() < .7f ? 1.f : -1.f); HornFrom = Now + .5f; bBlocked = bAtLight = bQueued = bYields = false; StuckTime = SideNow = Aside = 0.f; if (!bMine) Blink = 0; }
+	OutState = Seconds > 0.f ? 1 : 2; OutUntil = Now + Seconds;
+}
+float ACallowayCar::OutFor() const { return IsDead() ? 1e6f : IsOut() ? FMath::Max(0.f, OutUntil - static_cast<float>(GetWorld()->GetTimeSeconds())) : 0.f; }
+bool ACallowayCar::CanGoOn() const
+{
+	const FVector F = ACallowayCity::Facing(GetActorLocation(), Dir * 90.f).Vector(), P = ACallowayCity::ToPlan(GetActorLocation()); const Fa::V2 Lane = calloway::verkehr::AufSpur(CallowayMid(NX, NY), Dir, 0.);
+	const double Off = FMath::Abs(GDirs[Dir].X != 0 ? P.Y - Lane.Y : P.X - Lane.X); return bRoams && Rubber.Heil() && Damage() < .45f && ToCorner() > 1300. && Off < 260. && FVector::DotProduct(GetActorForwardVector(), F) > .93;
+}
+void ACallowayCar::WakeUp()
+{
+	OutState = 0; HornFrom = -1.f; if (!bRoams) return;
+	// Dorthin schauen, wo die Spur ist: Von hier aus schwenkt er wie nach dem Ueberholen wieder hinein
+	Halt(); const FVector F(GDirs[Dir].X, GDirs[Dir].Y, 0), P = ACallowayCity::ToPlan(GetActorLocation()); const Fa::V2 Lane = calloway::verkehr::AufSpur(CallowayMid(NX, NY), Dir, 0.);
+	LaneRight = FRotationMatrix(ACallowayCity::Facing(GetActorLocation(), Dir * 90.f)).GetUnitAxis(EAxis::Y); SideNow = static_cast<float>((P.X - Lane.X) * -F.Y + (P.Y - Lane.Y) * F.X); Aside = 0.f;
+	while (Way.Num() > 1 && FVector::DotProduct(Way[0] - GetActorLocation(), ACallowayCity::Facing(GetActorLocation(), Dir * 90.f).Vector()) < 80.) Way.RemoveAt(0);
+}
+void ACallowayCar::Abandon() { OutState = 0; HornFrom = -1.f; Seat(TEXT("")); StopRoaming(); Blink = 2; }
+void ACallowayCar::HideDriver() { if (Driver) Driver->SetVisibility(false); }
 double ACallowayCar::ToCorner() const { const FVector F(GDirs[Dir].X, GDirs[Dir].Y, 0); return FVector::DotProduct(CallowayNode(NX, NY) - ACallowayCity::ToPlan(GetActorLocation()), F) - calloway::verkehr::kEcke; }
 
 void ACallowayCar::Hunt(const AActor* InPrey) { Prey = InPrey; Cruise = InPrey ? 1250.f : 850.f; }

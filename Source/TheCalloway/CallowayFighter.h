@@ -105,6 +105,16 @@ public:
 	ECallowayRide RideStage() const { return RideNow; }
 	/** Ist gerade auf dem Weg hinein oder hinaus. */
 	bool IsBoarding() const { return RideNow != ECallowayRide::None && RideNow != ECallowayRide::Sits; }
+	/** Im Sitzen bewusstlos: sinkt nach vorn aufs Lenkrad oder richtet sich langsam wieder auf. Side -1 oder 1: wohin der Kopf rollt. Most: wie weit er hoechstens sinkt, mit Hut nur halb. */
+	void Slump(bool bOut, float Side = 1.f, float Most = 1.f) { bSlumps = bOut; if (bOut) { SlumpSide = Side; SlumpMost = Most; } }
+	/** Atmet er noch? Liegt er bewusstlos da? Dann ruft er auch nichts. */
+	bool bBreathes = true, bLimp = false;
+	/** 0 sitzt aufrecht, 1 liegt. */
+	float Slumped() const { return SlumpNow; }
+	/** Aus dem Wagen gezogen: nach KnockDown so viele Sekunden liegen bleiben. */
+	void LieFor(float Seconds);
+	/** Ein Treffer ist zu sehen, ohne dass Leben abgezogen wird. */
+	void ShowHit(const FVector& Way) { Bleed(Way, false); }
 	/** Jeden Frame: Lenkrad von -1 links bis 1 rechts. */
 	void Steer(float Value) { SteerWish = FMath::Clamp(Value, -1.f, 1.f); }
 	/** Jeden Frame: zielt im Sitzen aus dem Wagen auf diesen Punkt. Ohne Aufruf sinkt der Arm von selbst. */
@@ -209,6 +219,7 @@ private:
 	ECallowayRide RideNow = ECallowayRide::None; FCarPlace RidePlace; calloway::griff::FSitz RideSeat;
 	TWeakObjectPtr<USceneComponent> RideOn;
 	float RideAt = 0.f, RideTime = 2.2f, WalkEnd = 0.f, SteerWish = 0.f, SteerNow = 0.f, CarAim = 0.f, CarAimUntil = -9.f;
+	float SlumpNow = 0.f, SlumpSide = 1.f, SlumpMost = 1.f; bool bSlumps = false;
 	int32 CarSide = 0; bool bRoundCar = false; FVector CarPoint = FVector::ZeroVector, CarWay = FVector::ZeroVector;
 	void TakePlace(USceneComponent* On);
 	void StepRide(float DeltaSeconds);

@@ -63,14 +63,35 @@ public:
 	TArray<FStruck> Struck;
 	/** Festgefahren? Setzt den Wagen dicht daneben frei. false: nirgends Platz. */
 	bool Free();
-	/** Ein Schuss auf dem Weg durch den Wagen: Scheiben bekommen Loecher und fallen heraus, Blech bekommt Einschuesse, Reifen platzen (bTyres). true: getroffen. */
-	bool Pierce(const FVector& From, const FVector& To, bool bTyres = true);
+	/** Ein Schuss auf dem Weg durch den Wagen: Scheiben bekommen Loecher und fallen heraus, Blech bekommt Einschuesse, Reifen platzen (bTyres), wer am Steuer sitzt, wird getroffen (bDriver). true: getroffen. */
+	bool Pierce(const FVector& From, const FVector& To, bool bTyres = true, bool bDriver = false);
 	/** Platte Reifen, 0 bis 4. Geheilt wird mit Repair. */
 	int32 Flats() const { int32 N = 0; for (const bool b : Rubber.Loch) N += b ? 1 : 0; return N; }
 	/** Reifen platzen lassen, Reihenfolge wie Wheels. */
 	void Burst(int32 Wheel);
 	/** Steht mit Warnblinker am Rand und faehrt nicht mehr weiter: Der Verkehr faehrt darum herum. */
 	bool Stranded() const { return bStranded; }
+	// --- Fahrer (CallowayInsassen.cpp): Bewusstlos oder tot lenkt und bremst niemand mehr, der Wagen rollt aus
+	/** Seconds bis er zu sich kommt, 0 oder weniger: gar nicht mehr. Bei Lucian selbst beendet das der Spielmodus. */
+	void KnockOut(float Seconds);
+	/** Wieder bei sich. Im Verkehr findet er weich in seine Spur zurueck. */
+	void WakeUp();
+	bool IsOut() const { return OutState > 0; }
+	bool IsDead() const { return OutState == 2; }
+	/** So lange ist er noch weg, 0: Er koennte aufwachen. */
+	float OutFor() const;
+	/** Steht er noch brauchbar in seiner Spur, sodass er weiterfahren koennte? */
+	bool CanGoOn() const;
+	/** Fahrer ausgestiegen: Der Wagen bleibt mit Warnblinker stehen. */
+	void Abandon();
+	/** Den festen Fahrer ausblenden, solange eine bewegliche Figur dort sitzt. */
+	void HideDriver();
+	/** Fluchtwagen: Schuesse machen ihn nur bewusstlos, Unfaelle gar nicht. Er wird in der Geschichte noch gebraucht. */
+	bool bSpared = false;
+	/** Frisch getroffen, Richtung der Kugel. Der Spielmodus liest und leert das. */
+	bool bShot = false; FVector ShotWay = FVector::ZeroVector;
+	/** Haertester Aufprall seit dem letzten Blick des Spielmodus, nur beim eigenen Wagen. */
+	float HardHit = 0.f;
 	/** Scheibe an dieser Seite einschlagen, um hinauszuschiessen. Art wie in calloway::glas::FScheibe. */
 	void BreakPane(int32 Art, const FVector& Outward);
 	/** Aufbau des Modells, daran haengen die sichtbaren Insassen. nullptr: nur einfache Formen, dann bleibt jeder unsichtbar. */
@@ -138,6 +159,8 @@ private:
 	TArray<FFunke> Sparks;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SparkParts;
 	UPROPERTY() TObjectPtr<UAudioComponent> Rim;
+	/** Fahrer: 0 wach, 1 bewusstlos, 2 tot. */
+	int32 OutState = 0; float OutUntil = 0.f, OutSince = 0.f, OutPull = 0.f, HornFrom = -1.f;
 	void UpdateTyres(float DeltaSeconds);
 	void MendTyres();
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;

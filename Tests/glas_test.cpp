@@ -16,6 +16,13 @@ int main()
 	const auto X = [&](double Z) { const FP A{600, 0, Z}, B{-600, 0, Z}; return 600 - 1200 * Trifft(Vorn, A, B); }; PRUEFE(X(125) < X(100));
 	FZustand S, F; PRUEFE(!S.Treffer(2, {}) && S.Treffer(2, {}) && S.bWeg && !S.Treffer(2, {})); for (int I = 0; I < 6; ++I) PRUEFE(!F.Treffer(0, {})); PRUEFE(F.Treffer(0, {}) && F.Loecher.size() == 6);
 	PRUEFE(Aufprall(Vorn, 250, 0, 250, 400) <= 0 && Aufprall(Vorn, 250, 0, 250, 900) > 0 && Aufprall(Heck, 250, 0, 250, 900) <= 0); PRUEFE(Aufprall(Links, 20, -95, 250, 900) > 0 && Aufprall(Rechts, 20, -95, 250, 900) <= 0);
+	// Wer am Steuer sitzt: von der Seite, von vorn und schraeg durchs Fenster getroffen. Durch die Tuer, auf der Beifahrerseite und zwischen den Sitzen nicht.
+	for (const FWagenmass& W : Wagen())
+	{
+		const double Weit = std::clamp((W.Himmel - 2. - W.SitzZ) / 93., .5, 1.), N = std::max(W.Lehne / 57.2958, std::acos(Weit)), KX = W.SitzX - 70 * std::sin(N), KZ = W.SitzZ + 70 * std::cos(N); double Kante = 0; for (const FScheibe& Sch : W.Scheiben) if (Sch.bTuer) Kante = Sch.MZ - Sch.HZ;
+		PRUEFE(Fahrer(W, {KX, -500, KZ + 10}, {KX, 500, KZ - 10}) > 0 && Fahrer(W, {KX + 700, W.SitzY, KZ}, {KX - 300, W.SitzY, KZ}) > 0 && Fahrer(W, {KX + 400, -500, KZ + 20}, {KX - 400, W.SitzY * 2 + 500, KZ - 20}) > 0);
+		PRUEFE(Fahrer(W, {W.SitzX, -500, Kante - 12}, {W.SitzX, 500, Kante - 12}) < 0 && Fahrer(W, {KX + 700, -W.SitzY, KZ}, {KX - 300, -W.SitzY, KZ}) < 0 && Fahrer(W, {KX + 700, 0, KZ}, {KX - 300, 0, KZ}) < 0 && Fahrer(W, {KX, -500, KZ}, {KX, -200, KZ}) < 0 && Fahrer(W, {KX, -500, KZ + 60}, {KX, 500, KZ + 60}) < 0);
+	}
 	if (!Fehler) std::cout << "OK (glas)\n";
 	return Fehler ? 1 : 0;
 }

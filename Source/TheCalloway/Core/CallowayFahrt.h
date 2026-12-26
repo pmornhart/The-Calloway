@@ -59,6 +59,26 @@ inline void Rolle(FWagen& W, double DT)
 	W.Tempo = W.Vorn() * Vor + W.Rechts() * Seit; W.Yaw += W.Drall * DT; W.Ort = W.Ort + W.Tempo * DT;
 }
 
+/** Der Fahrer ist weg: Niemand lenkt oder bremst. Die Reifen halten die Spur, der Motor bremst sanft, und der Wagen zieht langsam zur Seite (Zieh: rad je cm Weg). */
+inline void RolltAus(FWagen& W, double Zieh, double DT)
+{
+	const double Vor = Naeher(W.Fahrt(), 0, 260 * DT), Seit = Naeher(W.Rutscht(), 0, 1500 * DT); W.Drall = Naeher(W.Drall, std::clamp(Zieh * Vor, -.5, .5), 2.6 * DT);
+	W.Tempo = W.Vorn() * Vor + W.Rechts() * Seit; if (Lang(W.Tempo) < 2) { W.Tempo = {}; W.Drall = 0; }
+	W.Yaw += W.Drall * DT; W.Ort = W.Ort + W.Tempo * DT;
+}
+
+/** Wie schwer eine Ohnmacht wird, in Sekunden. Wucht: Tempoaenderung beim Aufprall in cm/s, Wurf 0 bis 1: Pech oder Glueck. 0: Er bleibt wach. Unter gut 30 km/h passiert nie etwas. */
+inline double Ohnmacht(double Wucht, double Wurf) { const double Hart = std::clamp((Wucht - 850) / 900, 0., 1.); return Wucht > 850 && Wurf < .25 + .65 * Hart ? 7 + 10 * Hart + 4 * Wurf : 0; }
+
+/** Lucian wird schwarz vor Augen: 0 klar bis 1 schwarz, T Sekunden nach dem Aufprall. Erst weg, dann blinzelt er sich in zwei Anlaeufen zurueck. */
+constexpr double SchwarzZeit = 4.6;
+inline double Schwarz(double T)
+{
+	if (T <= 0 || T >= SchwarzZeit) return 0;
+	const auto Weich = [](double X) { X = std::clamp(X, 0., 1.); return X * X * (3 - 2 * X); }; const double Auf = 1 - Weich((T - 1.7) / (SchwarzZeit - 1.7));
+	return T < .18 ? T / .18 : std::clamp(Auf + .45 * Weich((T - 2.3) / .4) * (1 - Weich((T - 2.8) / .5)), 0., 1.);
+}
+
 /** Stoss an Stelle Wo gegen etwas Schweres oder Leichtes. N zeigt vom Hindernis zum Wagen, Tempo2 und Masse2 gehoeren dem Hindernis (Masse2 0: steht unverrueckbar). Rueckgabe: Wucht als Tempoaenderung in cm/s. */
 inline double Stoss(FWagen& A, V2 Wo, V2 N, double Masse2 = 0, V2 Tempo2 = {}, double Prall = .18, double Reib = .35)
 {

@@ -551,11 +551,12 @@ void ACallowayMode::StealCar(ACallowayCar& C)
 {
 	Traffic.Remove(&C); Parked.Remove(&C); if (OwnCar) DropStolen();
 	const FVector At = C.GetActorLocation(), R = C.GetActorRightVector();
+	if (ACallowayFighter* X = C.Seated().IsEmpty() ? PullOut(C) : nullptr) { X->KnockDown(-R); SendOff(*X); } // steigt gerade selbst aus
 	if (!C.Seated().IsEmpty())
 	{
 		// Die Fahrerin oder der Fahrer landet auf der Strasse, rappelt sich auf und rennt weg
-		ACallowayFighter* W = SpawnFighter(FVector(At.X, At.Y, 0) - R * 185.f - C.GetActorForwardVector() * 20.f);
-		W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.03f, .03f, .035f), false, C.Seated().StartsWith(TEXT("Frau")), C.Seated()); W->bWalks = true; W->SetActorRotation((-R).Rotation()); W->KnockDown(-R); Shout(*W, calloway::ERuf::Klau, true); const FVector Spot = ACallowayCity::ToPlan(At);
+		ACallowayFighter* W = PullOut(C); const bool bLimp = C.IsOut(); if (!W) W = SpawnFighter(FVector(At.X, At.Y, 0) - R * 185.f - C.GetActorForwardVector() * 20.f);
+		if (W->DisplayName.IsEmpty()) W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.03f, .03f, .035f), false, C.Seated().StartsWith(TEXT("Frau")), C.Seated()); W->bWalks = true; W->SetActorRotation((-R).Rotation()); W->KnockDown(-R); if (bLimp) W->LieFor(FMath::Max(4.f, C.OutFor())); else Shout(*W, calloway::ERuf::Klau, true); const FVector Spot = ACallowayCity::ToPlan(At);
 		WalkerSide.Add(0.f); Walkers.Add(W); WalkerGoals.Add(FIntVector(FMath::Clamp(FMath::FloorToInt32(Spot.X / ACallowayCity::CellSize + ACallowayCity::CellsX * .5f), 0, ACallowayCity::CellsX - 1), FMath::Clamp(FMath::FloorToInt32(Spot.Y / ACallowayCity::CellSize + ACallowayCity::CellsY * .5f), 0, ACallowayCity::CellsY - 1), FMath::RandRange(0, 3)));
 		PanicUntil = FMath::Max(PanicUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + 3.f);
 	}
@@ -628,6 +629,7 @@ void ACallowayMode::OutOfCar()
 void ACallowayMode::EnterOrLeaveCar(bool bAtOnce)
 {
 	if (!Car || !Boss || Boss->bDown) return;
+	if (bBlacked && !bAtOnce) return;
 	if (Boss->IsBoarding()) { if (Boss->RideStage() == ECallowayRide::Walk) { Boss->LeaveCar(); bBoards = false; } return; } // noch auf dem Weg zur Tuer: doch nicht
 	const float Pace = InCombat() || Game().Heat > 0.f ? 1.2f : 2.1f; // unter Druck geht es schneller
 	if (bDriving)
@@ -675,7 +677,8 @@ void ACallowayMode::SpawnRunner()
 	const FVector Ahead = P + F * 2500.f;
 	int32 X = FMath::Clamp(FMath::RoundToInt32(Ahead.X / S + ACallowayCity::CellsX * .5f), 1, ACallowayCity::CellsX - 1), Y = FMath::Clamp(FMath::RoundToInt32(Ahead.Y / S + ACallowayCity::CellsY * .5f), 1, ACallowayCity::CellsY - 1);
 	if (!Runner) { Runner = ACallowayCar::Make(GetWorld()); if (!Runner) return; Runner->Paint(FLinearColor(.25f, .006f, .01f), false); }
-	Runner->StartRoaming(X, Y, D, 1350.f);
+	if (ACallowayFighter* Old = PullOut(*Runner)) Old->Destroy();
+	Runner->WakeUp(); Runner->bSpared = true; Runner->Seat(TEXT("Mann3")); Runner->StartRoaming(X, Y, D, 1350.f);
 }
 
 void ACallowayMode::ClearStep()
@@ -1410,6 +1413,7 @@ void ACallowayPlayer::Drive(ACallowayCar& Car, float DeltaTime)
 	const auto Pad = [this](const FKey& K) { const float V = GetInputAnalogKeyState(K); return FMath::Abs(V) < .15f ? 0.f : V; };
 	// Die Pfeile lenken immer mit, solange sie nicht mit etwas anderem belegt sind
 	const FCallowayOptions& O = UCallowayInstance::Options(); const auto Down = [this, &O](ECallowayKey A, const FKey& Arrow) { return IsInputKeyDown(O.Key(A)) || (!O.Uses(Arrow) && IsInputKeyDown(Arrow)) ? 1.f : 0.f; };
+	if (const ACallowayMode* M = GetWorld()->GetAuthGameMode<ACallowayMode>(); M && M->Blacked()) { Car.Drive(0.f, 0.f, false); return; } // bewusstlos: keiner lenkt
 	const float Gas = Down(ECallowayKey::Forward, EKeys::Up) - Down(ECallowayKey::Back, EKeys::Down) + Pad(EKeys::Gamepad_RightTriggerAxis) - Pad(EKeys::Gamepad_LeftTriggerAxis), Turn = Down(ECallowayKey::Right, EKeys::Right) - Down(ECallowayKey::Left, EKeys::Left) + Pad(EKeys::Gamepad_LeftX);
 	Car.Drive(FMath::Clamp(Gas, -1.f, 1.f), FMath::Clamp(Turn, -1.f, 1.f), IsInputKeyDown(O.Key(ECallowayKey::Brake)) || IsInputKeyDown(EKeys::Gamepad_RightShoulder));
 	if (IsInputKeyDown(O.Key(ECallowayKey::Horn)) || IsInputKeyDown(EKeys::Gamepad_LeftThumbstick)) Car.PressHorn();

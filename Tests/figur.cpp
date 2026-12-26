@@ -117,9 +117,9 @@ int main(int Zahl, char** Arg)
 		}
 		if (H == "luft") InDerLuft(U, 1., A, B);
 		if (H == "lande") { Ruhestand(U, 1.); Landung(U, A, 1.); }
-		if (H == "steig" || H == "steuer" || H == "mitfahrt")
-		{	// steig <ablauf 0 bis 1> <1 = rechte Tuer>, steuer <lenk> <telefon 0, 1 vor dem gesicht, 2 am ohr>, mitfahrt <0>
-			FSitz P; if ((H == "steig" && B > 0) || H == "mitfahrt") { P.bLinks = P.bLenkt = false; P.Griff.X *= -1; P.Angel.X *= -1; } if (const char* W = std::getenv("WAGEN")) if (const auto* M = calloway::glas::Finde(W)) P = AusWagen(*M, P.bLinks); /* WAGEN=SM_Coupe: echter Wagen */ Ruhestand(U, 1.); const double Offen = H == "steig" ? Tuer(A) : 0; if (H == "steig") Einsteigen(U, A, P);
+		if (H == "steig" || H == "steuer" || H == "mitfahrt" || H == "schlaff")
+		{	// steig <ablauf 0 bis 1> <1 = rechte Tuer>, steuer <lenk> <telefon 0, 1 vor dem gesicht, 2 am ohr>, mitfahrt <0>, schlaff <wie weit gesunken 0 bis 1> <-1 kopf nach rechts, 1 nach links>
+			FSitz P; if ((H == "steig" && B > 0) || H == "mitfahrt") { P.bLinks = P.bLenkt = false; P.Griff.X *= -1; P.Angel.X *= -1; } if (const char* W = std::getenv("WAGEN")) if (const auto* M = calloway::glas::Finde(W)) P = AusWagen(*M, P.bLinks); /* WAGEN=SM_Coupe: echter Wagen */ Ruhestand(U, 1.); const double Offen = H == "steig" ? Tuer(A) : 0; if (H == "steig") Einsteigen(U, A, P); else if (H == "schlaff") Schlaff(U, P, A, B < 0 ? -1. : 1.);
 			else { const Telefon T = AmSteuer(U, P, A, B > 0 ? 1. : 0., B > 1 ? 1. : 0.); if (B > 0) Ding("handy", T.Mitte, T.Schirm, T.Oben); }
 			const V Mi = Tuerpunkt(P, Offen, .5, 0., -20.); Ding("tuer", Mi, Eins(P.Angel - P.Griff).Y > 0 ? Eins(Tuerpunkt(P, Offen, 0., 0., 0.) - Tuerpunkt(P, Offen, 1., 0., 0.)) : V{0, 1, 0}, {0, 0, 1}); if (P.bLenkt) Ding("lenkrad", P.Lenkrad, P.Neig, {0, .4, .9}); std::cout << "sitz " << P.Huefte.X << ' ' << P.Huefte.Y << ' ' << P.Huefte.Z - 10 << '\n';
 		}
@@ -367,6 +367,21 @@ int main(int Zahl, char** Arg)
 				const double L = I / 20. - 1.; Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, L, 0., 0.); if (Mensch(U, nullptr) || Beine(U, 3, 12, 100)) { std::cerr << "am Steuer, Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; }
 				if (bLinks) for (const bool bR : {true, false}) { const Arm A{bR}; const V M = (U.Ort(A.Knochen(Mittel2)) + U.Ort(A.Knochen(Mittel1))) * .5; const double Weg1 = std::abs(Lang(M - P.Lenkrad) - P.Kranz); if (Weg1 > 6) { std::cerr << "Hand nicht am Lenkrad: " << Weg1 << " cm bei Lenk " << L << '\n'; return 1; } }
 				const double M = std::min(1., I / 20.); Stehe(U, *F); Ruhestand(U, 1.); const Telefon X = AmSteuer(U, P, L, M, Ohr); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) { std::cerr << "am Steuer mit Telefon " << M << ", Ohr " << Ohr << ", Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; } if (M >= 1 && P.Himmel - P.Huefte.Z >= 100.) PRUEFE(Hutluft1(U, X) > .3); /* darunter liegt der Hut auf der Rueckbank, siehe StowHat */ if (M >= 1 && Ohr > 0) PRUEFE(Lang(X.Mitte - U.Ort(Kopf)) < 14.5 && (!bLinks || std::abs(Lang((U.Ort(MittelL2) + U.Ort(MittelL1)) * .5 - P.Lenkrad) - P.Kranz) < 6));
+			}
+			// Bewusstlos am Steuer: Kopf und Rumpf liegen am Lenkrad und stecken nicht darin, der Kopf ist wirklich gesunken, nichts springt und nichts greift durch
+			if (bLinks) for (const double Seite : {-1., 1.})
+			{
+				V Alt2[4]; const EKnochen Teil2[4] = {Kopf, Hand, HandL, Unterarm}; double Nah = 99, Oben1 = 0, Bogen1 = -99; V Kopf0; double Kopf1 = 0;
+				for (int I = 0; I <= 60; ++I)
+				{
+					Stehe(U, *F); Ruhestand(U, 1.); Schlaff(U, P, I / 60., Seite, 1., I * .05); PRUEFE(Laengen(U)); if (Mensch(U, nullptr) || Beine(U, 3, 12, 100)) { std::cerr << "bewusstlos am Steuer: " << (Probe.M ? Probe.M->Name : "Probe") << ", gesunken " << I / 60. << ", Seite " << Seite << '\n'; return 1; }
+					if (I == 0) Kopf0 = U.Ort(Kopf);
+					for (int K = 0; K < 4; ++K) { const V X = U.Ort(Teil2[K]); if (I && Lang(X - Alt2[K]) > 3.) { std::cerr << "Sprung beim Zusammensacken: " << Namen[Teil2[K]] << ' ' << Lang(X - Alt2[K]) << " cm\n"; return 1; } Alt2[K] = X; }
+					// Kranz rundherum gegen Schaedel und Brust
+					const V N = Eins(P.Neig), Q1 = Quer({0, 0, 1}, N), Q2 = Kreuz(N, Q1), Sch = U.Ort(Kopf) + Dreh(U.Seit(Kopf), {0, 2.5, 8.}), Br = U.Ort(Brust) + Dreh(U.Seit(Brust), {0, 1., 9.}); if (I == 0) Kopf1 = Sch.Z + 11.; Oben1 = std::max(Oben1, Sch.Z + 11.); { const V E = U.Ort(UnterarmL); const int W1 = std::clamp(static_cast<int>((E.Z - 60.) / 10.), 0, 6); if (P.Wand[W1] > 0.) Bogen1 = std::max(Bogen1, E.X + 4. - P.Wand[W1]); } for (int K = 0; K < 48; ++K) { const double W = K * .1309; const V X = P.Lenkrad + (Q1 * std::cos(W) + Q2 * std::sin(W)) * P.Kranz; Nah = std::min({Nah, Lang(X - Sch) - 10.5, Lang(X - Br) - 12.5}); }
+				}
+				if (std::getenv("SCHLAFF")) std::cerr << (Probe.M ? Probe.M->Name : "Probe") << ' ' << Seite << ": Kranz " << Nah << " cm frei, Kopf " << Kopf0.Z - U.Ort(Kopf).Z << " cm tiefer, " << U.Ort(Kopf).Y - Kopf0.Y << " vorn, Scheitel " << P.Himmel - Oben1 << " unter dem Himmel, Ellbogen " << Bogen1 << "\n";
+				if (Nah < .3 || (Nah > 6. && P.Himmel - P.Huefte.Z > 88.) || (P.Himmel - P.Huefte.Z > 88. ? U.Ort(Kopf).Y - Kopf0.Y < 22. : Dreh(U.Seit(Kopf), {0, 1, 0}).Z > -.30) || Kopf0.Z - U.Ort(Kopf).Z < 0. || Oben1 > std::max(P.Himmel + 1., Kopf1 + .5) || Bogen1 > 0.) { std::cerr << "bewusstlos: Scheitel " << Oben1 << " bei Himmel " << P.Himmel << ", Ellbogen " << Bogen1 << " cm in der Tuer, Kranz " << Nah << " cm frei, Kopf " << Kopf0.Z - U.Ort(Kopf).Z << " cm tiefer (" << (Probe.M ? Probe.M->Name : "Probe") << ")\n"; if (!std::getenv("SCHLAFF")) return 1; }
 			}
 			// Unterhaltung im Wagen: Kopf geht zum anderen hinueber, die Hand redet mit, nichts greift durch, nichts springt
 			V AltH; for (int I = 0; I <= 600; ++I)

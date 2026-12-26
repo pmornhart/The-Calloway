@@ -74,7 +74,7 @@ bool ACallowayMode::Hello(ACallowayFighter& Who, int32 Mood)
 bool ACallowayMode::Shout(ACallowayFighter& Who, calloway::ERuf Why, bool bSure)
 {
 	const float Now = GetWorld()->GetTimeSeconds(); const std::vector<calloway::FRuf>& List = calloway::Shouts(Why);
-	if (List.empty() || Ui != ECallowayUi::Play || Now < Who.NextWord || (!bSure && Now < NextRuf) || Now < ChatUntil - (bSure ? 1.2f : 0.f) || (VoicePlayer && VoicePlayer->IsPlaying()) || Bars() > .05f) return false;
+	if (List.empty() || Who.bLimp || Ui != ECallowayUi::Play || Now < Who.NextWord || (!bSure && Now < NextRuf) || Now < ChatUntil - (bSure ? 1.2f : 0.f) || (VoicePlayer && VoicePlayer->IsPlaying()) || Bars() > .05f) return false;
 	int32 I = FMath::RandRange(0, static_cast<int32>(List.size()) - 1); if (static_cast<int32>(Why) * 100 + I == LastRuf) I = (I + 1) % static_cast<int32>(List.size()); LastRuf = static_cast<int32>(Why) * 100 + I;
 	// Gibt es die Aufnahme dieser Stimme noch nicht, spricht die andere Stimme desselben Geschlechts
 	const calloway::FRuf& L = List[static_cast<size_t>(I)]; const int32 K = FMath::Clamp(Who.VoiceKind, 0, calloway::kVoices - 1); const std::string& Id = UCallowayInstance::Voice(L.Voice[K]) ? L.Voice[K] : L.Voice[K ^ 1];
@@ -199,7 +199,7 @@ void ACallowayMode::Bullet(const FVector& From, const FVector& To, ACallowayFigh
 	}
 	// Die eigenen Reifen platzen in Rennen und Verfolgungen nur, wenn Lucian selbst hineinschiesst: Da waere es sonst reines Pech
 	const calloway::EStep K = Game().Step().Kind; const bool bHeld = Shooter != Boss && (K == calloway::EStep::Race || K == calloway::EStep::Chase || K == calloway::EStep::Ride);
-	const auto Through = [&](ACallowayCar* C) { if (C) C->Pierce(From, End, !(bHeld && (C == Car || C == OwnCar))); };
+	const auto Through = [&](ACallowayCar* C) { if (C) C->Pierce(From, End, !(bHeld && (C == Car || C == OwnCar)), Shooter == Boss); };
 	Through(Runner);
 	for (ACallowayCar* C : Traffic) Through(C);
 	for (ACallowayCar* C : Parked) Through(C);
