@@ -13,7 +13,7 @@
   - „Update bauen“ erscheint, wenn `ProjectVersion` in `Config/DefaultGame.ini` auf main höher ist als `Paket/version.txt`. **Deshalb bei jedem Update, das gespielt werden soll, `ProjectVersion` erhöhen.**
   - `Paket.ps1` legt fehlende oder alte Inhalte zuerst an (`Inhalte-Aktuell`, Merkdatei `Saved/Inhalte-fertig.txt`), übernimmt den Spielstand und schreibt die Version. `Starten.ps1` nimmt ein Paket nur noch, wenn es neuer ist als der letzte Bau. **Das Packen selbst ist auf Windows noch nie gelaufen**, geprüft ist es nur mit einem Ersatz für Unreal. Protokoll: `Saved/Logs/Paket.log`.
   - Hauptmenü, „Mitwirkende“: Pflichtangaben von Epic, Herkunft von Figuren, Geräuschen, Schriften und Stimmen.
-  - Stimmen: 2099 von 2452 Sätzen aufgenommen. Es fehlen 192 schon freigegebene, die 70 Selbstgespräche (freigegeben) und die 91 Sätze der längeren Fahrgespräche (**noch nicht freigegeben**, 4632 Zeichen mit Regie).
+  - Stimmen: 2099 von 2452 Sätzen aufgenommen. Es fehlen 192 schon freigegebene, die 70 Selbstgespräche (freigegeben) und die 91 Sätze der längeren Fahrgespräche (freigegeben).
   - Längere Gespräche: Neun Mitfahrten der Hauptstory haben jetzt 92 Zeilen mehr (`Story/story.txt`, unter den `ride`-Schritten). Sie laufen nebenbei während der Fahrt, wer früher ankommt, hört den Rest noch. Bis zur Aufnahme nur als Untertitel.
 - **Apps nacheinander, Selbstgespräche, Grüße, Bänke (26.12.2026 nachts, noch nie in Unreal gebaut):**
   - Apps: Tabelle `Apps()` in `Core/CallowayHandy.cpp` (App, Mission davor, Grund), `HasApp`, `AppIsNew`, `SeeApp`. Folgt nur aus fertigen Missionen, kein neues Speicherformat. Der Punkt „Neu“ steht als `neu_…` in `Social`. Reihenfolge: Anfang Nachrichten, Karte, System; `abschied` Aufträge; `heimkehr` Radio; `schatten` Bodyguards; `kraehennest` Imperium; `suppe` Stadt; `anzug` Schneider; `lieferung` Garage; `zollamt` Schnellreise; `koffer` Hafenblick; `einladung` Immobilien. Test `apps` spielt die Geschichte durch.
@@ -34,7 +34,7 @@
   - Wahrzeichen: 17 Modelle `SM_Ort_*` aus `Tools/werke_bauen.py`, Aufbau in `Wahrzeichen()` (`Core/CallowayStadtbild.cpp`). Türen und Grundflächen sind unverändert. Die Aufbauten haben keine Kollision. Der Test `stadtbild` vergleicht Maße und Dateien.
   - Bildstimmung in `SetWorld`: hellere Schatten, kräftigere Farben. Die Werte sind geschätzt und müssen im Spiel angesehen werden. Vorschau der Ferne: `Tests/ferne_ansehen.py`.
   - Vor dem ersten Start `Einrichten.bat` laufen lassen, sonst fehlen Modelle, Materialien und Klänge. Fotolauf-Szenen 49 bis 58 zeigen alles.
-  - Idee, nicht gebaut: Stadtautobahn als Hochstraßen-Ring mit Tempolimits.
+  - Tempolimits und Jagd auf Raser kommen nicht (Entscheidung von Philip, 26.12.2026).
 - **Kleines Update 26.12.2026 abends, noch nicht in Unreal gebaut:** Beim Telefonieren bewegt sich der Mund auch im Gehen, auf der Bank und im Wagen (`FreeCall`, `RedeImWagen`, `Stage(bOn, bSilent)`). Auf der Bank hält er Hut und Telefon fest in der Hand. Beim Hutabnehmen arbeiten Handgelenk und Unterarm mit (geprüft in `Tests/figur.cpp`). Die Straßengeschichten haben Kennungen für Stimmen, 108 Aufnahmen fehlen noch.
 - **Spielkern fertig und getestet** (`Source/TheCalloway/Core`, ohne Unreal): 31 Story-Missionen in 9 Kapiteln (Kapitel 1 ist die spielbare Vorgeschichte), 3 Enden, 542 weitere Missionen (Bezirkskriege, Aufträge, Treue, 60 Geschäfte, Kopfgelder, Kurier, 12 Coups, Rennen, Kampfabende), 12 Bezirke, 60 Orte, 120 Buchseiten, Speichern, Routenplanung.
 - **Autos lebendiger (26.12.2026), noch nicht in Unreal gebaut:**
