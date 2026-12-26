@@ -33,7 +33,7 @@ ACallowayFighter* ACallowayMode::PullOut(ACallowayCar& From)
 	{
 		if (Insassen[I].In.Get() != &From) continue;
 		ACallowayFighter* W = Insassen[I].Who.Get(); Insassen.RemoveAt(I); From.SwingDoor(0.f); if (!W) return nullptr;
-		const FVector At = From.GetActorLocation(); W->Ride(nullptr); W->TeleportTo(FVector(At.X, At.Y, 112) - From.GetActorRightVector() * 185.f - From.GetActorForwardVector() * 20.f, FRotator(0, From.GetActorRotation().Yaw - 90.f, 0)); return W;
+		const FVector At = From.GetActorLocation(); W->Ride(nullptr); W->TeleportTo(ACallowayCity::Stand(From.GetWorld(), At - From.GetActorRightVector() * 185.f - From.GetActorForwardVector() * 20.f), FRotator(0, From.GetActorRotation().Yaw - 90.f, 0)); return W;
 	}
 	return nullptr;
 }

@@ -52,7 +52,7 @@ bool ACallowayMode::Save() const
 {
 	if (bPhotos || Ui == ECallowayUi::Menu) return false;
 	FCallowayOptions& O = UCallowayInstance::Options(); O.Clock = FMath::RoundToInt32(Hours * 60.0);
-	if (Boss && !bInRoom && !Boss->bDown) { const FVector P = View()->GetActorLocation(); O.PlaceX = FMath::RoundToInt32(P.X); O.PlaceY = FMath::RoundToInt32(P.Y); O.PlaceYaw = FMath::RoundToInt32(View()->GetActorRotation().Yaw); O.bPlace = true; }
+	if (Boss && !bInRoom && !Boss->bDown) { const FVector P = View()->GetActorLocation(); O.PlaceX = FMath::RoundToInt32(P.X); O.PlaceY = FMath::RoundToInt32(P.Y); O.PlaceZ = FMath::RoundToInt32(P.Z); O.PlaceYaw = FMath::RoundToInt32(View()->GetActorRotation().Yaw); O.bPlace = true; }
 	UCallowayInstance::SaveOptions(); return Instance().SaveGame();
 }
 void ACallowayMode::Blip(const TCHAR* Name) const { if (USoundBase* S = UCallowayInstance::Sound(Name)) UGameplayStatics::PlaySound2D(this, S, .7f * UCallowayInstance::Options().WorldLevel()); }
@@ -142,7 +142,7 @@ void ACallowayMode::StartGame(bool bNew)
 	// Fortsetzen: genau dort, wo man aufgehoert hat, nicht vor irgendeiner Haustuer
 	if (const FCallowayOptions& O = UCallowayInstance::Options(); bLoaded && O.bPlace && !bPhotos)
 	{
-		const FVector Spot(O.PlaceX, O.PlaceY, 112); if (!calloway::AnLand({static_cast<float>(Spot.X) / 100.f, static_cast<float>(Spot.Y) / 100.f}) || !Boss->TeleportTo(Spot, FRotator(0, O.PlaceYaw, 0))) SetOnStreet(Spot);
+		const FVector Spot = ACallowayCity::Stand(GetWorld(), FVector(O.PlaceX, O.PlaceY, O.PlaceZ)); if (!calloway::AnLand({static_cast<float>(Spot.X) / 100.f, static_cast<float>(Spot.Y) / 100.f}) || !Boss->TeleportTo(Spot, FRotator(0, O.PlaceYaw, 0))) SetOnStreet(Spot);
 	}
 	CallCar(); if (FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) < 330.0) Boss->TeleportTo(Car->GetActorLocation() + Car->GetActorRightVector() * 260.f + FVector(0, 0, 37), FRotator(0, Car->GetActorRotation().Yaw, 0));
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetControlRotation(FRotator(-8, Boss->GetActorRotation().Yaw, 0));
@@ -188,7 +188,7 @@ void ACallowayMode::RestartMission()
 	OutOfCar();
 	DownSince = -1.f; FadeRide = FadeRevive; bFadeOut = false; FadeAlpha = 1.f; bWaypoint = false; // kurz schwarz, dann blendet es von selbst auf
 	ResetCalm(); Game().RestartMission(); CutDone = -1; Boss->Revive();
-	if (const FVector* From = MissionFrom.Find(MissionKey())) { const FRotator Yaw(0, Boss->GetActorRotation().Yaw, 0); Boss->TeleportTo(FVector(From->X, From->Y, 112), Yaw); PlaceTeam(Boss->GetActorLocation(), Yaw.Yaw); CallCar(); }
+	if (const FVector* From = MissionFrom.Find(MissionKey())) { const FRotator Yaw(0, Boss->GetActorRotation().Yaw, 0); Boss->TeleportTo(ACallowayCity::Stand(GetWorld(), *From), Yaw); PlaceTeam(Boss->GetActorLocation(), Yaw.Yaw); CallCar(); }
 	LastKey.Reset(); SyncStep(); Say(TEXT("Mission beginnt von vorn:\n") + UStr(Game().Mission().Title));
 }
 void ACallowayMode::ToMenu()
@@ -603,7 +603,7 @@ void ACallowayMode::Unstick()
 void ACallowayMode::PlaceTeam(const FVector& At, float Yaw)
 {
 	const FRotator R(0, Yaw, 0); Trail.Reset();
-	for (int32 I = 0; I < Guards.Num(); ++I) if (Guards[I]) { Guards[I]->Ride(nullptr); Guards[I]->TeleportTo(At - R.Vector() * (170.f + 120.f * (I / 2)) + FRotationMatrix(R).GetUnitAxis(EAxis::Y) * (I % 2 ? 150.f : -150.f), R); }
+	for (int32 I = 0; I < Guards.Num(); ++I) if (Guards[I]) { Guards[I]->Ride(nullptr); Guards[I]->TeleportTo(ACallowayCity::Beside(GetWorld(), At, At - R.Vector() * (170.f + 120.f * (I / 2)) + FRotationMatrix(R).GetUnitAxis(EAxis::Y) * (I % 2 ? 150.f : -150.f)), R); }
 }
 /** Der Platz neben dem Fahrer ist sichtbar besetzt: erst wer mitfaehrt, sonst ein Leibwaechter. Alle anderen fahren unsichtbar mit. */
 void ACallowayMode::SeatNext(ACallowayFighter& Who)
