@@ -320,9 +320,9 @@ void ACallowayMode::StageScene(bool bOn)
 	else if (Partner && !bOn) Partner->Stage(false);
 }
 /** Schnitt ins Zimmer: Beide sitzen am runden Tisch oder stehen daran. Fehlen die Modelle, bleibt die Szene auf der Strasse. */
-bool ACallowayMode::EnterRoom(const calloway::szene::FRaum& Asked)
+bool ACallowayMode::EnterRoom(const calloway::szene::FRaum& Asked, int32 Location)
 {
-	const calloway::szene::FRaum& In = RealRoom(Asked, Game().MissionLocation());
+	const calloway::szene::FRaum& In = RealRoom(Asked, Location >= 0 ? Location : Game().MissionLocation());
 	namespace Sz = calloway::szene;
 	const FString Name = FString(TEXT("SM_Raum_")) + UStr(In.Name); UStaticMesh* Walls = UCallowayInstance::Model(*Name); if ((!Walls && !calloway::hausraum::ImHaus(In.Name)) || !Boss->HasFigure() || (Partner && !Partner->HasFigure())) return false;
 	Room = &In; bInRoom = true; BossBack = Boss->GetActorTransform(); PartnerBack = Partner ? Partner->GetActorTransform() : BossBack;

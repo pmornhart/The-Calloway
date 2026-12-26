@@ -347,7 +347,8 @@ private:
 	FTransform BossBack, PartnerBack;
 	UPROPERTY() TArray<TObjectPtr<AStaticMeshActor>> RoomProps;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> RoomLights;
-	bool EnterRoom(const calloway::szene::FRaum& In);
+	/** Location: in wessen Haus, -1 heisst dort, wo die Mission gerade ist. */
+	bool EnterRoom(const calloway::szene::FRaum& In, int32 Location = -1);
 	void LeaveRoom();
 	UPROPERTY() TObjectPtr<ACallowayCity> City;
 	UPROPERTY() TObjectPtr<ACallowayCar> Car;
