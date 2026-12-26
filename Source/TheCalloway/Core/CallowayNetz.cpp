@@ -15,7 +15,7 @@ namespace
 #include "NetzData.inl"
 template <size_t N> constexpr size_t Zahl(const short (&)[N]) { return N; }
 FPoint Punkt(const short* W) { return {static_cast<float>(W[0]) * .1f, static_cast<float>(W[1]) * .1f}; }
-struct FMass { float Halb, Weg; int Rang; }; constexpr FMass kMasse[] = {{2.4f, 1.3f, 1}, {1.7f, .3f, 0}, {3.5f, 2.3f, 2}, {4.6f, .8f, 2}, {4.4f, 3.2f, 3}, {4.4f, 3.6f, 4}, {4.6f, 5.f, 4}, {8.2f, 5.2f, 5}};
+struct FMass { float Halb, Weg; int Rang; }; constexpr FMass kMasse[] = {{2.4f, 1.3f, 1}, {1.7f, .3f, 0}, {4.4f, 2.2f, 2}, {5.2f, 1.6f, 2}, {6.f, 2.8f, 3}, {6.f, 3.2f, 4}, {6.6f, 4.4f, 4}, {9.8f, 4.8f, 5}};
 const char* const kBezirkstil[] = {"villen", "galerie", "oper", "speicher", "theater", "altstadt", "turm", "hafen", "kessel", "bahnhof", "casino", "kanal"};
 }
 bool Umschlossen(const std::vector<FPoint>& K, FPoint W) { bool bIn = false; for (size_t I = 0, J = K.size() - 1; I < K.size(); J = I++) if ((K[I].Y > W.Y) != (K[J].Y > W.Y) && W.X < (K[J].X - K[I].X) * (W.Y - K[I].Y) / (K[J].Y - K[I].Y) + K[I].X) bIn = !bIn; return bIn; }

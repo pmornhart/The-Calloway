@@ -141,7 +141,7 @@ std::vector<FPoint> Parallel(const FStrasse& G, bool bVor, float Von, float Bis,
 }
 }
 
-float Spur(const FStrasse& G) { switch (G.Klasse) { case EKlasse::Boulevard: return 3.1f; case EKlasse::Werk: return 2.1f; case EKlasse::Allee: return 1.6f; case EKlasse::Gasse: return .8f; case EKlasse::Treppe: return 0.f; default: return 1.5f; } }
+float Spur(const FStrasse& G) { switch (G.Klasse) { case EKlasse::Boulevard: return 3.7f; case EKlasse::Werk: return 2.5f; case EKlasse::Allee: return 2.4f; case EKlasse::Neben: return 1.75f; case EKlasse::Gasse: return .8f; case EKlasse::Treppe: return 0.f; default: return 2.1f; } }
 bool Faehrt(const FStrasse& G) { return G.Klasse != EKlasse::Gasse && G.Klasse != EKlasse::Treppe; }
 float Ecke(int K, int I) { return Arm(K, I).Ecke; }
 bool Ampel(int K) { return Kreuz(K).bAmpel; }

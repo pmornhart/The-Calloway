@@ -332,6 +332,11 @@ int main(int Zahl, char** Arg)
 				for (const bool bR : {true, false}) { Stand1(); Ruhestand(W, 1.); Schlage(W, 1., M, bR, 1.); if (Beine(W, -4, 40, 62)) return 1; }
 				Stand1(); Ruhestand(W, 1.); Getroffen(W, M * .9, 1., 1., 1.); if (Beine(W, 3, 18, 40)) return 1;
 				Stand1(); Ruhestand(W, 1.); Sz::Setze(W, M); PRUEFE(Laengen(W)); if (Beine(W, 3, 25, 115)) return 1;
+				if (M >= 1) for (const bool bR : {true, false})
+				{	// Sitzen wie ein Mensch: Oberschenkel fast waagerecht, Fuesse weit genug vorn, nie die Knie vor der Brust
+					const V H1 = W.Ort(bR ? Schenkel : SchenkelL), K1 = W.Ort(bR ? Wade : WadeL), F1 = W.Ort(bR ? Fuss : FussL);
+					if (K1.Z > H1.Z + 6 || K1.Z < H1.Z - 16 || F1.Y - H1.Y < 24 || F1.Y - H1.Y > 52) { std::cerr << "sitzt falsch: Knie " << K1.Z - H1.Z << " cm ueber der Huefte, Fuss " << F1.Y - H1.Y << " cm davor\n"; return 1; }
+				}
 			}
 		}
 		// Nachladen: jede Waffe, im Stehen und im Laufen. Nichts springt, die linke Hand war wirklich an der Huefte, das neue Magazin sitzt am Ende in der Waffe, die Finger bewegen sich.
@@ -485,7 +490,8 @@ int main(int Zahl, char** Arg)
 		{ Stehe(U, *F); U.Drehe(Bauch, Um({-1, 0, 0}, .3)); U.Drehe(Hals, Um({-1, 0, 0}, .25)); Aufrecht(U, 1.); if (Mensch(U, nullptr)) return 1; }
 		{ Sz::FSpiel A; for (int I = 0; I < 60 * 10; ++I) { if (I == 30) A.Tue("hut_ab"); if (I == 400) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }
 		{ Sz::FSpiel A; for (int I = 0; I < 60 * 30; ++I) { if (I == 5) A.Tue("setzen"); if (I == 120) A.Tue("hut_waffe"); if (I == 780) A.Tue("hut_zeigt"); if (I == 1080) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); const auto E = Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, E.bWaffeDa && A.Griff >= 1 ? &E.Pistole : nullptr, A.GriffL > .5 && A.Ab < .3 ? 1.6 : 0)) return 1; } } // Hutluft: Die Hand liegt oben auf dem Hut, der gerechnete Kopf ist dort hoeher als der echte
-		for (int G = 0; G < Sz::GesteAnzahl; ++G) { Sz::FSpiel A; A.Platz(); A.Tue(Sz::GestenNamen[G]); for (int I = 0; I < 160; ++I) { A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }
+		for (int G = 0; G < Sz::GesteAnzahl; ++G) { Sz::FSpiel A; A.Platz(); A.Tue(Sz::GestenNamen[G]); for (int I = 0; I < 160; ++I) { A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1;
+			if (G == Sz::Kinn && I > 100) for (const auto K : {Hand, Zeige1, Zeige2, Zeige3, Mittel1, Mittel2, Mittel3}) { const V Mund = U.Ort(Kopf) + Dreh(U.Seit(Kopf), {0, 10.5, -3.}); if (Lang(U.Ort(K) - Mund) < 3.8) { std::cerr << "Hand vor dem Mund: " << Lang(U.Ort(K) - Mund) << " cm\n"; return 1; } } } }
 		for (int I = 0; I <= 40; ++I)
 		{
 			const double M = I / 40.; Stehe(U, *F); { const FStock K = Beschirmt(U, M, I * .3); if (Mensch(U, nullptr)) return 1; if (M == 1.) PRUEFE(K.Ort.Y > U.Ort(Brust).Y + 14 && K.Oben.Z > .95 && std::hypot(K.Ort.X + K.Oben.X * 70 - U.Ort(Kopf).X, K.Ort.Y + K.Oben.Y * 70 - U.Ort(Kopf).Y) < 26 && K.Ort.Z + 63 > U.Ort(Kopf).Z + 18); }

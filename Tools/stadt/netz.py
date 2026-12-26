@@ -12,7 +12,7 @@ KUESTE = Polygon(F['kueste']).buffer(0); SEE = Polygon(F['see'])
 LAND = KUESTE.difference(SEE)
 AUTO = [LineString([(s[0], s[1]) for s in a]) for a in F['auto']]
 # Klassen: halbe Fahrbahn, Gehweg, Rang
-KL = {'G': (2.4, 1.3, 1), 'T': (1.7, .3, 0), 'N': (3.5, 2.3, 2), 'W': (4.6, .8, 2), 'S': (4.4, 3.2, 3), 'K': (4.4, 3.6, 4), 'A': (4.6, 5.0, 4), 'B': (8.2, 5.2, 5)}
+KL = {'G': (2.4, 1.3, 1), 'T': (1.7, .3, 0), 'N': (4.4, 2.2, 2), 'W': (5.2, 1.6, 2), 'S': (6.0, 2.8, 3), 'K': (6.0, 3.2, 4), 'A': (6.6, 4.4, 4), 'B': (9.8, 4.8, 5)}
 rng = np.random.default_rng(1912)
 
 def kurve(P, rund=False, schritt=7.0):

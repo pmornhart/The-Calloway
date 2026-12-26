@@ -222,8 +222,10 @@ namespace tisch { constexpr double Mitte = 60, Radius = 42, Hoch = 74, Sitzflaec
 template <class TSkelett> double Setze(TSkelett& S, double Sitz)
 {
 	const double M = Weich(Sitz), Bogen = std::sin(3.14159265358979 * std::clamp(Sitz, 0., 1.)); const V L0 = S.Ort(FussL), R0 = S.Ort(Fuss); const double Huefte = (S.Ort(Schenkel).Z + S.Ort(SchenkelL).Z) * .5;
-	S.Schiebe(V{0, -14. * M - 7. * Bogen, (tisch::Sitzflaeche + 9. - Huefte) * M}); const Q B = Um({-1, 0, 0}, .10 * Bogen - .04 * M); S.Drehe(Becken, B); S.Drehe(Bauch, Um({-1, 0, 0}, .30 * Bogen)); S.Drehe(Kopf, Um({-1, 0, 0}, -.22 * Bogen));
-	BeinZu(S, false, L0 + (V{12.5, 9., L0.Z} - L0) * M, B, .16, 0., M); BeinZu(S, true, R0 + (V{-13.5, 5., R0.Z} - R0) * M, B, .20, 0., M); return -31. + 9. * M;
+	// Die Huefte sitzt hinten auf dem Stuhl, die Schienbeine stehen fast senkrecht: So liegen die Oberschenkel waagerecht. Sind Huefte und Fuesse zu nah beieinander, klappen die Knie bis zur Brust hoch.
+	const double Hoch1 = S.Grund()[static_cast<size_t>(S.Knochen(FussL))].Ort.Z, Weite = std::clamp(Lang(S.Ort(Wade) - S.Ort(Schenkel)) * .97, 34., 46.); // Knoechel am Boden, egal was die Beine der Animation gerade tun
+	S.Schiebe(V{0, -25. * M - 5. * Bogen, (tisch::Sitzflaeche + 9. - Huefte) * M}); const Q B = Um({-1, 0, 0}, .10 * Bogen - .10 * M); S.Drehe(Becken, B); S.Drehe(Bauch, Um({-1, 0, 0}, .30 * Bogen)); S.Drehe(Brust, Um({-1, 0, 0}, .05 * M)); S.Drehe(Kopf, Um({-1, 0, 0}, -.22 * Bogen + .04 * M));
+	BeinZu(S, false, L0 + (V{11.5, Weite - 21., Hoch1} - L0) * M, B, .16, 0., M); BeinZu(S, true, R0 + (V{-12.5, Weite - 29., Hoch1} - R0) * M, B, .22, 0., M); return -31. + 9. * M;
 }
 /** Haelt eine Hand ueber der Tischplatte: Was darin oder darunter laege, kommt nach oben. */
 inline V UeberTisch(V P, double Sitz, double Frei = 4.5)
@@ -307,7 +309,7 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 	const double Takt = std::sin(Zeit * 2.6 + Samen * 3), Frei = (1 - Greif) * (1 - LinksAm), FreiR = 1 - RechtsAm;
 	if (Tisch1 > 0) for (const Arm& B : {Re, Li})
 	{	// Ruhe im Sitzen: Haende auf den Oberschenkeln
-		const EKnochen Bein = B.bRechts ? Schenkel : SchenkelL, Knie = B.bRechts ? Wade : WadeL; const V Auf = Misch(S.Ort(Bein), S.Ort(Knie), .46) + Oben * 11.; ArmZu(S, B, Auf + B.Aussen() * 1.5, B.Aussen() * .8 - Vorn * .6 - Oben * .4, Vorn * .92 - B.Aussen() * .38 - Oben * .12, B.Aussen() * -.9 - Vorn * .3 + Oben * .25, Tisch1); Finger(S, B, .26, .20, Tisch1);
+		const EKnochen Bein = B.bRechts ? Schenkel : SchenkelL, Knie = B.bRechts ? Wade : WadeL; const V Auf = Misch(S.Ort(Bein), S.Ort(Knie), B.bRechts ? .60 : .54) + Oben * 11.5; ArmZu(S, B, Auf + B.Aussen() * .5, B.Aussen() * .75 - Vorn * .7 - Oben * .5, Vorn * .90 - B.Aussen() * .36 - Oben * .20, B.Aussen() * -.9 - Vorn * .3 + Oben * .25, Tisch1); Finger(S, B, .26, .20, Tisch1);
 	}
 	// Freie Gesten. Mengen sind weich, mehrere duerfen sich ueberlappen.
 	const auto G = [&A](EGeste X) { return Weich(A.Mengen[X]); };
@@ -322,7 +324,7 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 		if (const double M = Zuck * F; M > 0) { Arm1(B, Am(S1 * 27., 23., -23.), Aus * .4 - Oben, Aus * .72 + Vorn * .62 + Oben * .15, Vorn * -.4 + Aus * .5 + Oben * .25, M); Finger(S, B, .14, .08, M); }
 	}
 	if (const double M = G(Zeigen) * FreiR; M > 0) { Arm1(Re, Am(12., 41. + 2. * A.Betont, -13. + 3. * A.Betont), R * .6 - Oben, Vorn + Oben * .10 - R * .10, Oben * .9 - R * .3, M); Finger(S, Re, .85, .02, M); }
-	if (const double M = G(Kinn) * std::min(FreiR, 1.); M > 0) { Arm1(Re, Kopfraum({-5.5, 14.5, -9.}), R * .35 - Oben + Vorn * .3, Oben * .72 - R * .60 - Vorn * .25, Oben * .5 + R * .5 + Vorn * -.5, M); Finger(S, Re, .60, .28, M); }
+	if (const double M = G(Kinn) * std::min(FreiR, 1.); M > 0) { /* Kinn auf Daumen und Zeigefinger: die Hand bleibt unter der Unterlippe */ Arm1(Re, Kopfraum({-6.4, 14.7, -17.}), R * .35 - Oben + Vorn * .3, Oben * .66 - R * .62 - Vorn * .30, Oben * .55 + R * .35 + Vorn * -.55, M); Finger(S, Re, .72, .30, M); }
 	if (const double M = G(Hutgruss) * FreiR * Frei; M > 0) { Arm1(Re, Kopfraum({-13.5, 19.5, 7.5}), R * .9 - Oben * .7, R * -.75 - Vorn * .42 + Oben * .30, Oben * -.6 - Vorn * .7 - R * .1, M); Finger(S, Re, .36, .20, M); }
 	if (const double M = G(Manschette) * FreiR * Frei; M > 0)
 	{

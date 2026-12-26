@@ -84,10 +84,19 @@ for f in FLAECHEN:
     r = f.difference(GEHWEG).difference(WASSER.buffer(2.5)).difference(GLEISE).buffer(-1.5).buffer(1.5)
     for t in (r.geoms if hasattr(r, 'geoms') else [r]):
         if t.area > 60: BLOECKE.append([t, viertel(t.representative_point().coords[0]), 'bau'])
+# Flaechen, die rundum Strasse haben, aber wegen einer kleinen Luecke im Netz kein Block waren: aussen herum Haeuser, in der Mitte ein Park
+teile_ = lambda q: [t for t in (q.geoms if hasattr(q, 'geoms') else [q]) if t.geom_type == 'Polygon']
+zu_ = GEHWEG.buffer(4).buffer(-4); luecke_ = unary_union([Polygon(q.exterior) for q in teile_(zu_)]).difference(unary_union([GEHWEG, WASSER.buffer(4), GLEISE.buffer(2)] + FLAECHEN)).buffer(-3).buffer(3);
+for t in teile_(luecke_):
+    if t.area < 5000: continue
+    kern = t.buffer(-36).buffer(-6).buffer(6); ring_ = t.difference(kern) if t.area > 40000 else t; print('Luecke gefuellt', round(t.area), [round(x) for x in t.representative_point().coords[0]])
+    FLAECHEN.append(ring_); BLOECKE.append([ring_.buffer(-.05), 'theater', 'bau'])
+    if t.area > 40000:
+        for q in teile_(kern): FLAECHEN.append(q); BLOECKE.append([q.buffer(-.05), 'theater', 'park'])
 print(len(BLOECKE), 'Bloecke', sorted(round(b[0].area) for b in BLOECKE)[-12:])
 # Breite, Tiefe, Luecke, Abstand zum Gehweg, Hinterhaeuser
 CH = {'altstadt': ((8, 15), (9, 13), .02, 0, .55), 'oper': ((17, 27), (14, 18), .03, 0, .45), 'turm': ((26, 44), (24, 36), .10, 2, .35), 'casino': ((18, 32), (15, 24), .08, 1, .45), 'bahnhof': ((16, 26), (13, 17), .05, 0, .6), 'kanal': ((8, 14), (11, 14), .04, .5, .45), 'galerie': ((14, 23), (13, 18), .05, 0, .4),
-      'speicher': ((26, 52), (18, 28), .10, .5, .8), 'hafen': ((34, 72), (24, 38), .22, 3, .8), 'kessel': ((40, 80), (28, 46), .30, 6, .7), 'theater': ((11, 18), (10, 14), .16, 1.5, .25), 'villen': ((13, 20), (11, 15), .42, 9, .05)}
+      'speicher': ((26, 52), (18, 28), .10, .5, .8), 'hafen': ((34, 72), (24, 38), .22, 3, .8), 'kessel': ((40, 80), (28, 46), .30, 6, .7), 'theater': ((11, 18), (10, 14), .06, 1.0, .35), 'villen': ((13, 20), (11, 15), .24, 7, .05)}
 class Raster:
     def __init__(s): s.d = defaultdict(list)
     def zellen(s, q):
@@ -141,6 +150,14 @@ for p, R, _ in KREISEL:
         if b[0].contains(Point(p)) and b[0].area < 7000: b[2] = 'rondell'
 for i, (b, v, art) in enumerate(BLOECKE):
     if art == 'bau': fuellen(b, v, np.random.default_rng(100 + i))
+# Steht ein Laden der Haeuserzeile an einem Platz oder Park, bekommt er Nachbarn: eine geschlossene Zeile zu beiden Seiten
+for a in ADR.values():
+    if frei(a[0]): continue
+    p = Point(a[2], a[3])
+    for b, v, art in BLOECKE:
+        if art == 'bau' or b.distance(p) > 6: continue
+        e = LineString(b.exterior.coords); L = e.length; m = e.project(p); w = min(70, L * .22); f = lambda s: e.interpolate(s % L).coords[0]; zeile = LineString([f(m + s) for s in np.arange(-w, w + .1, 2)]); alt = CH[a[1]]; CH[a[1]] = (alt[0], alt[1], 0, 0, 0)
+        reihe(zeile, prepared.prep(b.buffer(.6)), a[1], b.exterior.is_ccw, np.random.default_rng(int(abs(a[2]) * 7))); CH[a[1]] = alt; break
 # Aussenseite: Strassen am Rand haben auch dort Haeuser, locker auslaufend
 aussen = LANDZU.difference(unary_union(FLAECHEN)).difference(GEHWEG).difference(ZU.buffer(5)).difference(unary_union(AUTO).buffer(17)); apre = prepared.prep(aussen); nah = aussen.buffer(1)
 for i, v in enumerate(list(N.E.values())):
@@ -150,7 +167,54 @@ for i, v in enumerate(list(N.E.values())):
         o = v[2].offset_curve((KL[v[3]][0] + KL[v[3]][1] + .3) * s)
         for l in (o.geoms if hasattr(o, 'geoms') else [o]):
             if not l.is_empty and l.length > 10 and nah.intersects(l): reihe(l, apre, viertel(v[2].interpolate(.5, normalized=True).coords[0]), s > 0, np.random.default_rng(5000 + i * 2 + (s > 0)))
+# Hafen: Lagerschuppen an der Kaistrasse mit Luecken zum Wasser, davor Container, Kisten, Poller und Kutter
+PIERS = [((1222.4, 689.5), (1175.1, 352.5), 60), ((1399.4, 659.5), (1375, 367), 54), ((1575.4, 636.5), (1561.6, 409.1), 62), ((1157.3, -127.6), (1146.7, 74.5), 52), ((1310.5, -113.7), (1298.5, 89.7), 58)] # wie Piers in CallowayLage.cpp
+HAFEN = Polygon([(955, -190), (1990, -190), (1990, 720), (955, 720)]); PIERF = [LineString([a, b]).buffer(w / 2, cap_style='flat') for a, b, w in PIERS]; steg = unary_union([LineString([a, b]).buffer(9) for a, b, _ in PIERS])
+kai_ = KUESTE.buffer(-15).intersection(HAFEN).difference(unary_union(FLAECHEN)).difference(GEHWEG.buffer(.1)).difference(ZU).difference(unary_union([p.buffer(5) for p in PIERF])); kpre = prepared.prep(kai_.buffer(.4)); alt = CH['hafen']; CH['hafen'] = ((20, 40), (13, 21), .34, .6, 0)
+for i, v in enumerate(list(N.E.values())):
+    if v[3] in 'GT' or v[5] == 'Kreisel' or not v[2].intersects(HAFEN): continue
+    for s in (1, -1):
+        o = v[2].offset_curve((KL[v[3]][0] + KL[v[3]][1] + .3) * s)
+        for l in (o.geoms if hasattr(o, 'geoms') else [o]):
+            if not l.is_empty and l.length > 24 and kai_.buffer(2).intersects(l): reihe(l, kpre, 'hafen', s > 0, np.random.default_rng(9000 + i * 2 + (s > 0)))
+CH['hafen'] = alt; rh = np.random.default_rng(1934); HAFENGUT = []; belegt = Raster(); BELEGT = [] # x, y, dreh, art: 0 bis 2 Container (rot, blau, gruen), dazu 10 je Lage; 3 Kisten, 4 Poller, 5 Kutter, 6 Bank
+def gut(p, w, b, t, art, rand, flaeche):
+    q = rechteck(np.array(p), w, b, -t / 2, t / 2); h = q.buffer(rand)
+    if not flaeche.covers(h) or any(h.intersects(HAUSP[i]) for i in DA.query(h)) or any(h.intersects(BELEGT[i]) for i in belegt.query(h)): return False
+    BELEGT.append(q); belegt.rein(q, len(BELEGT) - 1); HAFENGUT.append((float(p[0]), float(p[1]), float(w), art)); return True
+hof = KUESTE.buffer(-7).intersection(HAFEN).difference(unary_union(FLAECHEN)).difference(GEHWEG.buffer(2.5)).difference(ZU); hof = unary_union([hof] + [p.buffer(-5) for p in PIERF]).difference(steg); hpre = prepared.prep(hof); ufer = LineString(list(KUESTE.exterior.coords))
+def richtung(p): d = ufer.project(Point(p)); a, b = np.array(ufer.interpolate(max(d - 4, 0)).coords[0]), np.array(ufer.interpolate(d + 4).coords[0]); return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+for _ in range(1500): # Container stehen in kurzen Reihen, bis drei hoch
+    p = np.array([rh.uniform(965, 1975), rh.uniform(-180, 705)])
+    if not hof.contains(Point(p)): continue
+    i = next((k for k, f in enumerate(PIERF) if f.contains(Point(p))), None)
+    if i is not None: a, b = np.array(PIERS[i][0]), np.array(PIERS[i][1]); w = math.degrees(math.atan2(*(b - a)[::-1]))
+    else: w = richtung(p)
+    if i is not None and np.linalg.norm(p - np.array(PIERS[i][1])) < 135: continue # vorn am Pier stehen Lagerhaus und Kran
+    u = np.array([math.cos(math.radians(w)), math.sin(math.radians(w))]); q = np.array([-u[1], u[0]]); n = rh.integers(1, 4); gefunden = 0
+    for k in range(n):
+        for j in range(2): gefunden += gut(p + q * k * 2.75 + u * j * 6.5, w, 6.1, 2.5, int(rh.integers(0, 3)) + 10 * int(rh.choice([0, 1, 2], p=[.45, .35, .2])), .1, hpre)
+    if gefunden: gut(p - q * 3.4, w + rh.uniform(-20, 20), 1.6, 1.6, 3, .2, hpre)
+    if len(HAFENGUT) > 620: break
+kante = KUESTE.buffer(-1.2).exterior
+for d in np.arange(0, kante.length, 13):
+    p = np.array(kante.interpolate(d).coords[0])
+    if HAFEN.contains(Point(p)) and KUESTE.exterior.distance(Point(p)) < 1.6 and min(l.distance(Point(p)) for l in (v[2] for v in N.E.values() if v[3] == 'K')) < 420:
+        HAFENGUT.append((float(p[0]), float(p[1]), 0., 4)); w = richtung(p)
+        if rh.random() < .22: # Kutter laengsseits
+            x = np.array(KUESTE.exterior.interpolate(KUESTE.exterior.project(Point(p))).coords[0]); aus = (x - p) / np.linalg.norm(x - p); m = x + aus * 3.4; boot = rechteck(m, w, 15, -2.4, 2.4)
+            if not boot.intersects(KUESTE) and not any(boot.buffer(4).intersects(BELEGT[i]) for i in belegt.query(boot.buffer(4))): BELEGT.append(boot); belegt.rein(boot, len(BELEGT) - 1); HAFENGUT.append((float(m[0]), float(m[1]), w, 5))
+        elif rh.random() < .22: b = p + (p - np.array(KUESTE.exterior.interpolate(KUESTE.exterior.project(Point(p))).coords[0])) * 1.6; gut(b, w, 1.8, .7, 6, .2, prepared.prep(KUESTE))
+from collections import Counter; print('Hafen', len(HAFENGUT), sorted(Counter(h[3] % 10 for h in HAFENGUT).items()))
 print(len(HAEUSER), 'Haeuser')
+
+# Freies Land, das rundum von Strassen und Haeusern eingeschlossen ist, wird ein Stadtpark. Sonst liegt dort nur nackter Asphalt.
+fest_ = unary_union([GEHWEG.buffer(.1)] + FLAECHEN + [h.buffer(4) for h in HAUSP])
+for q in teile_(fest_.buffer(14, quad_segs=2)): # Luecken bis 28 Meter gelten als geschlossen
+    for i in q.interiors:
+        t = Polygon(i).buffer(15).difference(fest_).intersection(LANDZU).difference(ZU).buffer(-3).buffer(3)
+        for t in teile_(t):
+            if t.area > 4000 and not t.intersects(HAFEN): FLAECHEN.append(t); BLOECKE.append([t, viertel(t.representative_point().coords[0]), 'park']); print('Park', round(t.area), [round(x) for x in t.representative_point().coords[0]])
 
 # ---- Parkwege, Baeume, Hoehen
 r_ = np.random.default_rng(77); HAUSBAUM = STRtree(HAUSP); WEGE = []; BAEUME = []; BR = defaultdict(list)

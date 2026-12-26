@@ -461,8 +461,10 @@ void ACallowayCity::BeginPlay()
 		const Ne::FHaus& A = Row0[Nr]; const FVector At = FromCore(calloway::Hausmitte(static_cast<int>(Nr))); const std::string& Bezirk = calloway::Districts()[static_cast<size_t>(A.Bezirk)].Id; FStyle Face = Styles[0]; for (const FStyle& S : Styles) if (Bezirk == S.Id) Face = S;
 		const float W = A.W * 100.f, D = A.D * 100.f, H = A.H * 100.f; const bool bVilla = Face.Shops <= 0.f && !A.bHinten; const unsigned Dice0 = static_cast<unsigned>(Nr + 1) * 2654435761u; const int32 Art = calloway::WandartFuer(Bezirk, Dice0);
 		const calloway::FHausform Form = calloway::Haus(Bezirk, At.X, At.Y, W, D, H, Art, bVilla, Dice0); for (const calloway::FTeil& T : Form.Teile) Pieces.Add(T);
-		const bool bShop = R.FRand() < Face.Shops * .7f && !A.bHinten && W > 640.f; int32 Show = static_cast<int32>(Nr * 7 % Tor); const float Step = W > 2300.f ? W * .26f : 0.f, Front = FMath::Min(Step > 0.f ? W * .42f : W * .74f, 1500.f);
-		if (R.FRand() < Face.Signs * .42f && !A.bHinten && W > 640.f)
+		// Rund um jede Adresse der Stadt liegen Laeden Tuer an Tuer
+		bool bBusy = false; if (!A.bHinten) for (const Ne::FAdresse& Y : Ne::Adressen()) bBusy = bBusy || FMath::Square(Y.Front.X - A.Ort.X) + FMath::Square(Y.Front.Y - A.Ort.Y) < 95.f * 95.f;
+		const bool bShop = R.FRand() < (bBusy ? FMath::Max(.9f, Face.Shops) : Face.Shops * .7f) && Face.Shops > .12f && !A.bHinten && W > 560.f; int32 Show = static_cast<int32>(Nr * 7 % Tor); const float Step = W > 2300.f ? W * .26f : 0.f, Front = FMath::Min(Step > 0.f ? W * .42f : W * .74f, 1500.f);
+		if (R.FRand() < FMath::Max(Face.Signs * .42f, bBusy && bShop ? .34f : 0.f) && !A.bHinten && W > 640.f)
 		{
 			struct FName0 { const char* Text; EDisplay Show; }; // Umlaute als UTF-8-Bytes, wie im Schilderblatt
 			static const FName0 Names[] = {{"HOTEL", Halle}, {"KINO", Halle}, {"JAZZ", Bar}, {"CAF\303\211", Baeckerei}, {"PFANDHAUS", Pfand}, {"NACHTCLUB", Bar}, {"BILLARD", Bar}, {"APOTHEKE", Apotheke}, {"BLUMEN", Blumen}, {"TANZ", Bar}, {"B\303\204CKEREI", Baeckerei}, {"RADIO", Radio}};
