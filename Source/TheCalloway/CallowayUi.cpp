@@ -1,4 +1,6 @@
 ﻿#include "CallowayUi.h"
+#include <array>
+#include <map>
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "CallowayCar.h"
 #include "CallowayCity.h"
@@ -47,8 +49,9 @@ namespace CallowayUi
 	/** Brushes muessen laenger leben als die Widgets, deshalb ein dauerhafter Vorrat. */
 	const FSlateBrush* Round(const FLinearColor& C, float Radius)
 	{
-		static TMap<FString, TSharedPtr<FSlateRoundedBoxBrush>> Pool;
-		TSharedPtr<FSlateRoundedBoxBrush>& B = Pool.FindOrAdd(C.ToString() + FString::SanitizeFloat(Radius));
+		// Wird in jedem Bild hundertfach gefragt, deshalb Zahlen statt Text als Schluessel
+		static std::map<std::array<float, 5>, TSharedPtr<FSlateRoundedBoxBrush>> Pool;
+		TSharedPtr<FSlateRoundedBoxBrush>& B = Pool[{C.R, C.G, C.B, C.A, Radius}];
 		if (!B.IsValid()) B = MakeShared<FSlateRoundedBoxBrush>(C, Radius);
 		return B.Get();
 	}
