@@ -28,7 +28,7 @@ template <class T> struct TObjectPtr { T* P = nullptr; TObjectPtr() = default; T
 template <class T> struct TWeakObjectPtr { TWeakObjectPtr() = default; TWeakObjectPtr(T*) {} TWeakObjectPtr(const TObjectPtr<T>&) {} bool IsValid() const; T* Get() const; T* operator->() const; T& operator*() const; };
 template <class T> struct TSubclassOf { TSubclassOf() = default; TSubclassOf(UClass*) {} };
 template <class T> struct TArray
-{ void Init(const T&, int32); void Append(std::initializer_list<T>); int32 Find(const T&) const; int32 AddUnique(const T&);
+{ void Init(const T&, int32); void Append(std::initializer_list<T>); void Append(const TArray&); int32 Find(const T&) const; int32 AddUnique(const T&);
 	TArray() = default; TArray(std::initializer_list<T>); template <class P> T* FindByPredicate(P Pick) { for (int32 I = 0; I < Num(); ++I) if (Pick((*this)[I])) return &(*this)[I]; return nullptr; } int32 Num() const; T& operator[](int32); const T& operator[](int32) const; int32 Add(const T&); template <class... A> int32 Emplace(A&&...); void Reset(); void Empty(); void Reserve(int32); void SetNum(int32); void RemoveAt(int32); T Pop(); T& Last(); const T& Last() const; bool IsValidIndex(int32) const; bool Contains(const T&) const; int32 Remove(const T&); template <class F> void Sort(F) {} template <class F> int32 RemoveAll(const F&) { return 0; } T* begin(); T* end(); const T* begin() const; const T* end() const;
 };
 template <class K, class V> struct TPair { K Key; V Value; TPair() = default; TPair(const K&, const V&); };
@@ -58,7 +58,7 @@ struct FVector
 	double X = 0, Y = 0, Z = 0; FVector() = default; FVector(double A, double B, double C) : X(A), Y(B), Z(C) {} explicit FVector(double A) : X(A), Y(A), Z(A) {}
 	bool IsZero() const; static const FVector ZeroVector, UpVector; FVector operator+(const FVector&) const; FVector operator-(const FVector&) const; FVector operator*(double) const; FVector operator/(double) const; FVector operator-() const; FVector& operator+=(const FVector&); FVector& operator*=(double); double SizeSquared() const; double SizeSquared2D() const; FVector& operator-=(const FVector&);
 	bool IsNearlyZero() const; double Size() const; double Size2D() const; FVector GetSafeNormal() const; FVector GetSafeNormal2D() const; FVector GetClampedToMaxSize(double) const; FRotator Rotation() const;
-	static double Dist(const FVector&, const FVector&); static double Dist2D(const FVector&, const FVector&); static double DotProduct(const FVector&, const FVector&); static FVector CrossProduct(const FVector&, const FVector&); static FVector VectorPlaneProject(const FVector&, const FVector&);
+	static double Dist(const FVector&, const FVector&); static double Dist2D(const FVector&, const FVector&); static double DistSquared2D(const FVector&, const FVector&); static double DotProduct(const FVector&, const FVector&); static FVector CrossProduct(const FVector&, const FVector&); static FVector VectorPlaneProject(const FVector&, const FVector&);
 };
 FVector operator*(double, const FVector&);
 struct FRotator { double Pitch = 0, Yaw = 0, Roll = 0; FRotator() = default; FRotator(double A, double B, double C) : Pitch(A), Yaw(B), Roll(C) {} static const FRotator ZeroRotator; FVector Vector() const; FVector UnrotateVector(const FVector&) const; FVector RotateVector(const FVector&) const; FRotator operator+(const FRotator&) const; FQuat Quaternion() const; };
@@ -71,6 +71,7 @@ struct FLinearColor { static const FLinearColor Black; float R = 0, G = 0, B = 0
 template <class... T> concept Mix = (std::is_floating_point_v<T> && ...) || (std::is_same_v<T, std::common_type_t<T...>> && ...);
 struct FMath
 {
+	template <class T> static constexpr T Square(const T A) { return A * A; }
 	template <class T> static T SmoothStep(T A, T B, T X);
 	template <class A> static A Abs(A); template <class A> static A Max3(A, A, A); template <class A> static A Min3(A, A, A); template <class A> static A Sign(A); template <class A, class B, class C> requires Mix<A, B, C> static std::common_type_t<A, B, C> Clamp(A, B, C); template <class A, class B> requires Mix<A, B> static std::common_type_t<A, B> Max(A, B); template <class A, class B> requires Mix<A, B> static std::common_type_t<A, B> Min(A, B);
 	template <class A, class B, class C> static std::common_type_t<A, B> Lerp(A, B, C); static double Fmod(double, double); static float Cos(float); static float Sin(float); static float Pow(float, float); static double DegreesToRadians(double); static float RadiansToDegrees(float); static double RadiansToDegrees(double); static int32 FloorToInt32(double); static double FloorToDouble(double); static int32 RoundToInt(float); static int32 RoundToInt32(double);

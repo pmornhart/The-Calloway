@@ -146,7 +146,7 @@ FTransform ACallowayCity::Parking(const FVector& Near)
 		namespace Br = calloway::bruecke; float S, Q; Br::Auf(ToCore(Near), S, Q); const float Way = Q >= 0.f ? 1.f : -1.f; S = FMath::Clamp(S, 30.f, Br::kKopf - 14.f); const calloway::FPoint At = Br::Punkt(S, Way * (Br::kFahrbahn - 1.3f));
 		return FTransform(FRotator(0, Br::Achse().Dreh + (Way > 0.f ? 0.f : 180.f), 0), FVector(At.X * 100.0, At.Y * 100.0, Br::Hoehe(S) * 100.0));
 	}
-	const calloway::FPoint At = calloway::Lage(ToCore(Near)).Ort; const calloway::netz::FNah N = calloway::netz::Nah(At, 6000.f, true); if (N.Strasse < 0) return FTransform(Near);
+	const calloway::FPoint At = calloway::Lage(ToCore(Near)).Ort; const calloway::netz::FNah N = calloway::netz::Nah(At, 6000.f, true); if (N.Strasse < 0) return FTransform(FRotator::ZeroRotator, Near);
 	// Draussen auf dem Land oder auf der Autobahn: am rechten Rand der Bahn
 	if (calloway::ring::FAuf A; N.Weit > 45.f && calloway::ring::Naechste(At, static_cast<float>(Near.Z) * .01f, 60.f, A))
 	{
@@ -471,10 +471,10 @@ void ACallowayCity::BeginPlay()
 	{
 		calloway::FPoint M{0.f, 0.f}; float Area0 = 0.f; const std::vector<calloway::FPoint>& Ring0 = B.Ringe[0]; for (size_t I = 0; I < Ring0.size(); ++I) { const calloway::FPoint P = Ring0[I], Q0 = Ring0[(I + 1) % Ring0.size()]; const float F = P.X * Q0.Y - Q0.X * P.Y; Area0 += F; M.X += (P.X + Q0.X) * F; M.Y += (P.Y + Q0.Y) * F; }
 		if (FMath::Abs(Area0) < 260.f) continue; // zu klein
-		M = {M.X / (3.f * Area0), M.Y / (3.f * Area0)}; bool bFree = Ne::AufBelag(M) && !calloway::ring::ImWeg(M, 5.f); for (const calloway::FPoint& P : Ring0) bFree &= FMath::Square(P.X - M.X) + FMath::Square(P.Y - M.Y) > 42.f; for (const Ne::FHaus& O : Row0) if (FMath::Abs(O.Ort.X - M.X) < 60.f && FMath::Abs(O.Ort.Y - M.Y) < 60.f) bFree &= FMath::Square(O.Ort.X - M.X) + FMath::Square(O.Ort.Y - M.Y) > FMath::Square(5.f + (O.W + O.D) * .5f);
+		M = {M.X / (3.f * Area0), M.Y / (3.f * Area0)}; bool bFree = Ne::AufBelag(M) && !calloway::ring::ImWeg(M, 5.f); float Room0 = 1.e9f; for (const calloway::FPoint& P : Ring0) Room0 = FMath::Min(Room0, FMath::Square(P.X - M.X) + FMath::Square(P.Y - M.Y)); bFree &= Room0 > 42.f; for (const Ne::FHaus& O : Row0) if (FMath::Abs(O.Ort.X - M.X) < 60.f && FMath::Abs(O.Ort.Y - M.Y) < 60.f) bFree &= FMath::Square(O.Ort.X - M.X) + FMath::Square(O.Ort.Y - M.Y) > FMath::Square(5.f + (O.W + O.D) * .5f);
 		for (const FVector& D0 : Middles) bFree &= FVector::Dist2D(D0, FromCore(M)) > 3000.0; if (!bFree) continue;
 		const FVector At = FromCore(M) + FVector(0, 0, 14); Middles.Add(At); const FTransform Stone0(FRotator(0, 37.f * Many, 0), At);
-		if (++Many % 2 == 0) { if (bSpringModel) Springs.Add(Stone0); Post(At, 3.f); if (bSpringModel) { const float Edge = calloway::kTeichRadius * 100.f; Disc(Rounds, At - FVector(0, 0, 14), Edge + 55.f, 66.f); Disc(Pond, At - FVector(0, 0, 14), Edge, 68.f); } }
+		if (++Many; Room0 > 110.f && Many % 3 != 0) { if (bSpringModel) Springs.Add(Stone0); Post(At, 3.f); if (bSpringModel) { const float Edge = 750.f; Disc(Rounds, At - FVector(0, 0, 14), Edge + 55.f, 66.f); Disc(Pond, At - FVector(0, 0, 14), Edge, 68.f); } }
 		else { if (bSpringModel) Statues.Add(Stone0); else Box(Trim, At + FVector(0, 0, 190), FVector(210, 210, 380)); Post(At, 4.4f); }
 	}
 	const auto Clear = [&Middles](const FVector& P, double Room) { for (const FVector& M : Middles) if (FVector::Dist2D(M, P) < Room) return false; return true; };
@@ -495,7 +495,7 @@ void ACallowayCity::BeginPlay()
 	Swarm(TEXT("SM_Brunnen"), Springs, 60000.f, true); Swarm(TEXT("SM_Denkmal"), Statues, 60000.f, true); Swarm(TEXT("SM_Wasserturm"), Tanks, 90000.f, true); Swarm(TEXT("SM_Schornstein"), Chimneys, 60000.f, false);
 	// Laternen: abwechselnd rechts und links am Bordstein, an den breiten Strassen auf beiden Seiten. An Asphalt stehen neue Leuchten, am Kopfsteinpflaster die alten.
 	TArray<FTransform> Modern; TArray<FMast> ModernPosts; const bool bModern = bLampModel && UCallowayInstance::Model(TEXT("SM_Leuchte")) != nullptr; FillTiles();
-	for (const FVector& M : Middles) for (int32 I = 0; I < 4; ++I) { const float Yaw = 45.f + I * 90.f; FVector Seat = M + FRotator(0, Yaw, 0).RotateVector(FVector(860, 0, 0)); Seat.Z = Paved(Seat); if (const int32 T = TileAt(Seat); T >= 0 && Seat.Z > 1.f) Tiles[T].Seats.Add(FTransform(FRotator(0, Yaw + 180.f, 0), Seat)); }
+	for (const FVector& M : Middles) for (int32 I = 0; I < 4; ++I) { const float Yaw = 45.f + I * 90.f; FVector Seat = M + FRotator(0, Yaw, 0).RotateVector(FVector(990, 0, 0)); Seat.Z = Paved(Seat); if (const int32 T = TileAt(Seat); T >= 0 && Seat.Z > 1.f) Tiles[T].Seats.Add(FTransform(FRotator(0, Yaw + 180.f, 0), Seat)); }
 	const auto Mast = [&](const FVector& Foot, const FVector& In, bool bNew)
 	{
 		if (calloway::ring::ImWeg(ToCore(Foot), 1.f) || calloway::bruecke::ImWeg(ToCore(Foot), 1.f) || !Clear(Foot, 700.)) return; for (const FVector& D : Doors) if (FVector::DistSquared2D(D, Foot) < 260. * 260.) return;
@@ -657,7 +657,7 @@ void ACallowayCity::BuildPieces(int32 OnPlan)
 	Mood(Steel[0]); Mood(Pipe[0]); UInstancedStaticMeshComponent* Concrete = Batch(TEXT("Cube"), TEXT("M_Beton"), true, true); UInstancedStaticMeshComponent* Bar = Batch(TEXT("Cube"), TEXT("M_Bake"), true, true); UInstancedStaticMeshComponent* Planks = Batch(TEXT("Cube"), TEXT("M_Holz"), true, true);
 	UInstancedStaticMeshComponent* Beacon = Batch(TEXT("Sphere"), TEXT("M_LampeWarm"), false, false); Mood(Beacon); UInstancedStaticMeshComponent* Iron = Batch(TEXT("Cube"), TEXT("M_Metall"), false, false);
 	// Fenster, Ziegel und Quader malen die Materialien nach dem Plan des Hauses: vier Zahlen je Stueck fuehren vom echten Ort dorthin (HER in calloway_shader.py)
-	struct FHome { float V[4]; }; TArray<FHome> WallHome[calloway::kWandarten], StoneHome, RoofHome[6]; const auto Home = [this, OnPlan](int32 I) { if (I >= OnPlan) return FHome{{1.f, 0.f, 0.f, 0.f}}; const calloway::FTeil& T = Pieces[I]; const calloway::FLage L = calloway::Lage({T.X * .01f, T.Y * .01f}); const double A = FMath::DegreesToRadians(static_cast<double>(L.Dreh)), Co = FMath::Cos(A), Si = FMath::Sin(A), WX = L.Ort.X * 100.0, WY = L.Ort.Y * 100.0; return FHome{{static_cast<float>(Co), static_cast<float>(Si), static_cast<float>(T.X - (Co * WX + Si * WY)), static_cast<float>(T.Y - (Co * WY - Si * WX))}}; };
+	TArray<FHome> WallHome[calloway::kWandarten], StoneHome, RoofHome[6]; const auto Home = [this, OnPlan](int32 I) { if (I >= OnPlan) return FHome{{1.f, 0.f, 0.f, 0.f}}; const calloway::FTeil& T = Pieces[I]; const calloway::FLage L = calloway::Lage({T.X * .01f, T.Y * .01f}); const double A = FMath::DegreesToRadians(static_cast<double>(L.Dreh)), Co = FMath::Cos(A), Si = FMath::Sin(A), WX = L.Ort.X * 100.0, WY = L.Ort.Y * 100.0; return FHome{{static_cast<float>(Co), static_cast<float>(Si), static_cast<float>(T.X - (Co * WX + Si * WY)), static_cast<float>(T.Y - (Co * WY - Si * WX))}}; };
 	const auto Dress = [](UInstancedStaticMeshComponent* To, const TArray<FHome>& Of) { if (!To || Of.Num() == 0) return; To->SetNumCustomDataFloats(4); for (int32 I = 0; I < Of.Num(); ++I) for (int32 K = 0; K < 4; ++K) To->SetCustomDataValue(I, K, Of[I].V[K], false); To->MarkRenderStateDirty(); };
 	TArray<FTransform> Sights[calloway::kOrtmodelle], Smoke; constexpr int32 FirstSight = static_cast<int32>(calloway::ETeil::Hochofen);
 	TArray<FTransform> Roofs[6]; constexpr int32 FirstRoof = static_cast<int32>(calloway::ETeil::Sattel);

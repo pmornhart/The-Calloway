@@ -7,7 +7,7 @@ namespace calloway
 {
 namespace
 {
-constexpr float kGrad = 57.2957795f;
+constexpr float kJeRad = 57.2957795f;
 /** Fester Zufall je Feld und Nummer, 0 bis 1. */
 float Los(int X, int Y, int Nr) { unsigned N = static_cast<unsigned>(X + 7) * 1597334677u ^ static_cast<unsigned>(Y + 13) * 3812015801u ^ static_cast<unsigned>(Nr + 1) * 2654435769u; N = (N ^ (N >> 15u)) * 2246822519u; N ^= N >> 13u; N *= 3266489917u; N ^= N >> 16u; return static_cast<float>(N & 16777215u) / 16777216.f; }
 std::vector<FPoint> Rundweg(const std::vector<FPoint>& K, float Schritt, float Zacken)
@@ -32,18 +32,18 @@ FLage Lage(FPoint P)
 	if (P.X > kHausfern - kHausplatz)
 	{
 		const int I = static_cast<int>(std::lround((P.X - kHausfern) / kHausplatz)), J = static_cast<int>(std::lround(P.Y / kHausplatz)) + 90; const size_t Nr = static_cast<size_t>(std::clamp(J, 0, 999) * kHausreihe + std::clamp(I, 0, kHausreihe - 1)); if (Nr >= netz::Haeuser().size()) return {{0.f, 0.f}, 0.f, 1.f};
-		const netz::FHaus& H = netz::Haeuser()[Nr]; const FPoint M = Hausmitte(static_cast<int>(Nr)); const float X = P.X - M.X, Y = P.Y - M.Y, C = std::cos(H.Dreh / kGrad), S = std::sin(H.Dreh / kGrad); return {{H.Ort.X + X * C - Y * S, H.Ort.Y + X * S + Y * C}, H.Dreh, 1.f};
+		const netz::FHaus& H = netz::Haeuser()[Nr]; const FPoint M = Hausmitte(static_cast<int>(Nr)); const float X = P.X - M.X, Y = P.Y - M.Y, C = std::cos(H.Dreh / kJeRad), S = std::sin(H.Dreh / kJeRad); return {{H.Ort.X + X * C - Y * S, H.Ort.Y + X * S + Y * C}, H.Dreh, 1.f};
 	}
 	const int X = static_cast<int>(std::floor((P.X - kFern) / kCellMeters + kCellsX * .5f)), Y = static_cast<int>(std::floor(P.Y / kCellMeters + kCellsY * .5f)); const FPoint M = Feldmitte(X, Y); const float DX = P.X - M.X, DY = P.Y - M.Y - kVorn;
 	const netz::FAdresse* A = netz::Adresse(X, Y); if (!A) return {{DX, DY}, 0.f, 1.f};
-	const float C = std::cos(A->Dreh / kGrad), S = std::sin(A->Dreh / kGrad); return {{A->Front.X + DX * C - DY * S, A->Front.Y + DX * S + DY * C}, A->Dreh, 1.f};
+	const float C = std::cos(A->Dreh / kJeRad), S = std::sin(A->Dreh / kJeRad); return {{A->Front.X + DX * C - DY * S, A->Front.Y + DX * S + DY * C}, A->Dreh, 1.f};
 }
 FPoint Plan(FPoint W)
 {
 	for (const netz::FAdresse& A : netz::Adressen())
 	{
 		const float DX = W.X - A.Front.X, DY = W.Y - A.Front.Y; if (std::fabs(DX) > 64.f || std::fabs(DY) > 64.f) continue;
-		const float C = std::cos(A.Dreh / kGrad), S = std::sin(A.Dreh / kGrad), X = DX * C + DY * S, Y = DY * C - DX * S; if (std::fabs(X) > A.Breite * .5f + .5f || Y < -6.f || Y > A.Vorplatz + A.Tiefe + .5f) continue;
+		const float C = std::cos(A.Dreh / kJeRad), S = std::sin(A.Dreh / kJeRad), X = DX * C + DY * S, Y = DY * C - DX * S; if (std::fabs(X) > A.Breite * .5f + .5f || Y < -6.f || Y > A.Vorplatz + A.Tiefe + .5f) continue;
 		const FPoint M = Feldmitte(A.CX, A.CY); return {M.X + X, M.Y + kVorn + Y};
 	}
 	return W;
