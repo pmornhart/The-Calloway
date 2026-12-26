@@ -779,7 +779,7 @@ void ACallowayMode::UpdateFade(float DeltaSeconds)
 		const calloway::FPoliceTalk& T = calloway::PoliceTalk();
 		if (!bSleep) Speak(T.Arrest, false); else if (!T.Home.empty()) Mutter(T.Home[static_cast<size_t>(Shouts++) % T.Home.size()]);
 	}
-	else { Game().OnBossDown(); LastKey.Reset(); Boss->Revive(); DownSince = -1.f; const int32 L = Game().MissionLocation(); if (L >= 0) Boss->TeleportTo(ACallowayCity::LocationPoint(L) + FVector(-900, 0, 110), FRotator::ZeroRotator); }
+	else { Game().OnBossDown(); LastKey.Reset(); Boss->Revive(true); DownSince = -1.f; const int32 L = Game().MissionLocation(); if (L >= 0) Boss->TeleportTo(ACallowayCity::LocationPoint(L) + FVector(-900, 0, 110), FRotator::ZeroRotator); }
 }
 
 // ---------------------------------------------------------------- Offene Stadt

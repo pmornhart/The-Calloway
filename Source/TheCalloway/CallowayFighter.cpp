@@ -262,6 +262,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	Rig.Rechne([&P](int I) { return In(P[I].GetLocation()); }, [&P](int I) { return In(P[I].GetRotation()); }, !bLies && !GetMesh()->IsSimulatingPhysics());
 	const FTransform Space = GetMesh()->GetComponentTransform();
 	if (!bLies && !bDown) calloway::griff::Ruhestand(Rig, Planted);
+	const float Sore = Ease(HurtHold, bFree && !bActing && Now < HurtUntil ? 1.f : 0.f, .7f) * (1.f - Raise) * (1.f - Guard) * (1.f - Hold) * (1.f - Wave);
+	if (Sore > .001f) calloway::griff::Verletzt(Rig, Sore, Now); // schont den Arm, bis er sich erholt hat
 	if (Raise > .001f)
 	{
 		const FPoint3 Way = calloway::griff::Eins(In(Space.InverseTransformVectorNoScale(AimPoint - Body->GetComponentLocation() - FVector(0, 0, 140))));
@@ -337,7 +339,7 @@ void ACallowayFighter::StandUp()
 	SetActorLocation(FVector(Hip.X, Hip.Y, FMath::Max(Hip.Z, 0.0) + 100.0)); GetMesh()->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -92), FRotator(0, -90, 0)); GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	if (Bone >= 0) { const int32 Up = Rig.Grund()[static_cast<size_t>(Bone)].Eltern; FTransform Root; for (int32 E = Up; E >= 0; E = Rig.Grund()[static_cast<size_t>(E)].Eltern) Root = Root * Body->BoneSpaceTransforms[E]; GetUpFrom[Bone] = World.GetRelativeTransform(Root * Body->GetComponentTransform()); }
-	bLies = false; UpSince = GetWorld()->GetTimeSeconds(); HoldUntil = UpSince + 1.f;
+	bLies = false; UpSince = GetWorld()->GetTimeSeconds(); HoldUntil = UpSince + 1.f; HurtUntil = UpSince + 14.f;
 }
 void ACallowayFighter::Greet(const FVector& To, float Seconds, bool bWave) { const float Now = GetWorld()->GetTimeSeconds(); GreetPoint = To; HoldUntil = Now + Seconds; if (bWave) WaveUntil = Now + Seconds - .4f; }
 void ACallowayFighter::AimAt(const FVector& Point) { if (bDown || bRiding) return; AimPoint = Point; CombatUntil = FMath::Max(CombatUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + .35f); }
@@ -425,7 +427,7 @@ bool ACallowayFighter::Shoot(const FVector& Aim, ACallowayFighter* Victim)
 void ACallowayFighter::Hurt(float Damage)
 {
 	if (bDown || bRiding || Kind == ECallowayRole::Civilian) return;
-	LastHurt = GetWorld()->GetTimeSeconds(); if (LastHurt - FlinchAt > .25f) Flinch(Damage > 0.f ? .55f : 0.f, FMath::RandBool() ? 1.f : -1.f); CombatUntil = LastHurt + 4.f; Health = FMath::Max(0.f, Health - Damage);
+	LastHurt = GetWorld()->GetTimeSeconds(); if (LastHurt - FlinchAt > .25f) Flinch(Damage > 0.f ? .55f : 0.f, FMath::RandBool() ? 1.f : -1.f); CombatUntil = LastHurt + 4.f; Health = FMath::Max(0.f, Health - Damage); if (Health < Stats.Health * .5f) HurtUntil = LastHurt + 12.f;
 	if (Health > 0.f) return;
 	bDown = true; GetCharacterMovement()->StopMovementImmediately();
 	if (Kind == ECallowayRole::Enemy)
@@ -437,7 +439,7 @@ void ACallowayFighter::Hurt(float Damage)
 	else ReviveAt = LastHurt + 7.f; // Bodyguards sterben nie, sie gehen in die Knie und kommen wieder hoch.
 	if (Kind == ECallowayRole::Guard) Crouch();
 }
-void ACallowayFighter::Revive() { if (bLies) StandUp(); bDown = false; Health = Stats.Health; UnCrouch(); }
+void ACallowayFighter::Revive(bool bSore) { if (bLies) StandUp(); bDown = false; Health = Stats.Health; UnCrouch(); HurtUntil = bSore ? GetWorld()->GetTimeSeconds() + 12.f : -9.f; }
 
 void ACallowayFighter::Tick(float DeltaSeconds)
 {
@@ -455,7 +457,7 @@ void ACallowayFighter::Tick(float DeltaSeconds)
 		const FVector At = GetMesh()->DoesSocketExist(Hand) ? GetMesh()->GetSocketLocation(Hand) : GetActorLocation() + GetActorForwardVector() * 45.f + FVector(0, 0, 35);
 		Gun->SetWorldLocationAndRotation(At + GetActorForwardVector() * 12.f, (AimPoint - At).Rotation());
 	}
-	if (bDown) { if (Kind == ECallowayRole::Guard && Now > ReviveAt) Revive(); return; }
+	if (bDown) { if (Kind == ECallowayRole::Guard && Now > ReviveAt) Revive(true); return; }
 	if (Kind != ECallowayRole::Enemy && Now - LastHurt > 4.f) Health = FMath::Min(Stats.Health, Health + Stats.Health * .18f * DeltaSeconds);
 	if (bRiding || bLies) return;
 	// Schritte auf nassem Pflaster: nach gelaufener Strecke, nie zweimal derselbe Klang hintereinander

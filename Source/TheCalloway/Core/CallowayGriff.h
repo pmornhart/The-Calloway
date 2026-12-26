@@ -327,6 +327,15 @@ template <class TSkelett> void Schlage(TSkelett& S, double Deckung, double Ablau
 		ArmZu(S, A, Faust - F * LH, Pol, F, T, Deckung); Finger(S, A, 1., 1., Deckung);
 	}
 }
+/** Verletzt: Der linke Arm liegt angewinkelt vor dem Bauch und wird geschont, der Oberkoerper sackt etwas zusammen. Zeit laesst schwer atmen. */
+template <class TSkelett> void Verletzt(TSkelett& S, double Menge, double Zeit)
+{
+	if (Menge <= 0) return;
+	const V Vorn{0, 1, 0}, Oben{0, 0, 1}, R{-1, 0, 0}; const double Atem = std::sin(Zeit * 3.4) * .02;
+	S.Drehe(Bauch, Um(R, (.07 + Atem) * Menge)); S.Drehe(Brust, Um(R, (.09 + Atem) * Menge) * Um(Vorn, .05 * Menge)); S.Drehe(Kopf, Um(R, .10 * Menge));
+	const Arm A{false}; const double M = Miss(S).Mass; const V Schulter = S.Ort(OberarmL), Ziel = Schulter + (R * 17. + Vorn * 21. - Oben * 29.) * M;
+	ArmZu(S, A, Ziel, R * -.45 - Vorn * .25 - Oben * 1., Eins(R * 1. + Vorn * .25 + Oben * .12), Oben + Vorn * .25, Menge); Finger(S, A, .42, .36, Menge);
+}
 /** Freundlicher Gruss mit der rechten Hand. Zeit in Sekunden laesst die Hand wippen. */
 template <class TSkelett> void Winke(TSkelett& S, double Menge, double Zeit)
 {

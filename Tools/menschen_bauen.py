@@ -96,6 +96,7 @@ def baue(name):
     if ton: faerbe(teile["Stoff"], ton, .85, mal=True)
     achseln([teile["Stoff"]], rig)
     if (q := aermel(teile["Stoff"], rig, b)): teile["Manschetten"] = q
+    if koerper["gender"] and kleider[0] not in ("male_worksuit01", "male_casualsuit05"): schultern(teile["Stoff"], rig)  # duenne Arbeitskleidung liegt schon an, da kaeme Haut durch
     return b, rig, teile
 
 
@@ -221,12 +222,12 @@ def aermel(o, rig, haut):
             q = q - quer * (stark * min(1, w1 + w2)); ort[v.index] = q; v.co = inv @ q
             for x in [x for x in v.groups if namen[x.group] == "hand_" + s]:  # der Aermel folgt dem Unterarm, sonst klappt er am Handgelenk auf
                 anteil = x.weight; o.vertex_groups[x.group].remove([v.index]); o.vertex_groups["lowerarm_" + s].add([v.index], anteil, "ADD")
-            if e is b: enden.append((t * (c - b).length, q))
+            if e is b and r < .08: enden.append((t * (c - b).length, q))  # weiter weg ist es nicht mehr der Aermel, sondern der Jackensaum
         if hemd is None or not enden: continue
         d = (c - b).normalized(); ende = max(x for x, _ in enden)
         if ende < (c - b).length * .8: continue
         # Je Richtung: wo der Aermel aufhoert, wie weit er dort ist und wie dick der Arm darunter
-        ring = [(x, q - b - d * x) for x, q in enden if x > ende - .035]; haut = [(x, q - b - d * x) for q in arm if ende - .02 < (x := (q - b).dot(d)) < ende - .002]; mitte = sum((q for _, q in haut), Vector()) / len(haut); u = d.orthogonal().normalized(); w = d.cross(u); saum = []
+        ring = [(x, q - b - d * x) for x, q in enden if x > ende - .035]; haut = [(x, q - b - d * x) for q in arm if ende - .02 < (x := (q - b).dot(d)) < ende - .002 and (q - b - d * x).length < .06]; mitte = sum((q for _, q in haut), Vector()) / len(haut); u = d.orthogonal().normalized(); w = d.cross(u); saum = []
         for k in range(28):
             z = u * math.cos(k * math.tau / 28) + w * math.sin(k * math.tau / 28); nah = lambda l, eng: [(x, (q - mitte).length) for x, q in l if (q - mitte).normalized().dot(z) > eng]
             r = nah(ring, .93) or nah(ring, .75) or nah(ring, .3) or [(x, (q - mitte).length) for x, q in ring]; x1 = max(x for x, _ in r); saum.append((z, x1, min(y for x, y in r if x > x1 - .006), max([y for _, y in nah(haut, .93)] or [.022])))
@@ -241,6 +242,25 @@ def aermel(o, rig, haut):
         for n, (s, _) in enumerate(neu): q.vertex_groups.new(name="lowerarm_" + s).add(list(range(n * 168, n * 168 + 168)), 1, "REPLACE")
         q.modifiers.new("Armature", "ARMATURE").object = rig; print("MANSCHETTEN", len(neu), [round(x, 2) for x in hemd]); return q
     print("MANSCHETTEN keine")
+
+
+def schultern(o, rig, knapp=.42):
+    """Nimmt dem Sakko die aufgeblasenen Schultern und Oberarme. Geformt wird bei haengendem Arm, so steht die Figur im Spiel fast immer, danach zurueckgerechnet in die Grundhaltung."""
+    M = o.matrix_world; inv = M.inverted(); B = rig.matrix_world; namen = {g.index: g.name for g in o.vertex_groups}; weich = lambda x: (x := max(0, min(1, x))) * x * (3 - 2 * x)
+    for s, aus in (("l", 1), ("r", -1)):
+        a, c = (B @ rig.pose.bones[k + s].head for k in ("upperarm_", "lowerarm_")); hals = B @ rig.pose.bones["neck_01"].head
+        if (a.x - hals.x) * aus < 0: aus = -aus
+        unten = Vector((aus * .16, 0, -1)).normalized(); R = (c - a).rotation_difference(unten).to_matrix(); innen = Vector((-aus, 0, .10)).normalized(); schraeg = Vector((aus * .8, 0, .6))
+        for v in o.data.vertices:
+            w = min(1, sum(x.weight for x in v.groups if namen[x.group].endswith("_" + s) and namen[x.group].split("_")[0] in ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")))
+            p = M @ v.co - a
+            if w < .01 and p.length > .22: continue
+            L = Matrix.Identity(3) * (1 - w) + R * w; q = L @ p
+            t = q.dot(unten); u = q.dot(innen); n = unten * max(0, t) if q.dot(unten) > 0 and max(0, t) * 1.0 >= max(0, u) * .5 else innen * max(0, min(.12, u)); r = q - n; l = r.length
+            if l < 1e-5: continue
+            stark = max(weich((w - .35) / .5), weich(r.dot(schraeg) / l / .6) * weich((.11 - u) / .09)) * weich((.34 - t) / .14)
+            r0 = .050
+            if l > r0 and stark > 0: q -= r / l * ((l - r0) * (1 - knapp) * stark); v.co = inv @ (a + L.inverted() @ q)
 
 
 def unterm_hut(o, rig, m):

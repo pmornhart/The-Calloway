@@ -47,12 +47,13 @@ int main(int Zahl, char** Arg)
 		const auto F = Lies(Arg[2]); FUmzug U; U.Baue(F, F); Stehe(U, F); const std::string H = Arg[3]; const double A = Zahl > 4 ? std::atof(Arg[4]) : 1, B = Zahl > 5 ? std::atof(Arg[5]) : 0;
 		// Arme wie im Stand haengen lassen
 		for (const bool bR : {true, false}) { const Arm X{bR}; const V S = U.Ort(X.Knochen(Oberarm)); ArmZu(U, X, S + X.Aussen() * 9. + V{0, 6, -49}, {0, -1, 0}, {0, .1, -1}, {0, 1, 0}, 1.); Finger(U, X, .3, .22, 1.); }
-		if (H == "ruhe" || H == "treffer" || H == "schlag") Ruhestand(U, H == "schlag" ? 0. : 1.);
+		if (H == "ruhe" || H == "verletzt" || H == "treffer" || H == "schlag") Ruhestand(U, H == "schlag" ? 0. : 1.);
 		if (H == "treffer") Getroffen(U, A, 1., B, 1.);
 		if (H == "telefon") { const Telefon T = Greife(U, A, B); for (const V& W : {T.Mitte, T.Schirm, T.Oben}) std::cout << "ding " << W.X << ' ' << W.Y << ' ' << W.Z << '\n'; }
 		if (H == "ziele") { const Waffe W = Ziele(U, 1., Eins({B, 1, 0}), static_cast<int>(A), 1.); for (const V& P : {W.Ort, W.Vorn, W.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
 		if (H == "schlag") Schlage(U, 1., A, B > 0, 1.);
 		if (H == "winke") Winke(U, 1., A);
+		if (H == "verletzt") Verletzt(U, 1., A);
 		if (H == "szene")
 		{	// zeige <knochen> szene <sekunden> <regie,regie,...> [kennung einer aufnahme] [ab welcher sekunde sie laeuft]
 			namespace Sz = calloway::szene; Sz::FSpiel Spiel; std::string Wort; const char* Laut = Zahl > 6 ? Sz::Lippen(Arg[6]) : nullptr; const double Ab1 = Zahl > 7 ? std::atof(Arg[7]) : 0; std::vector<std::pair<double, std::string>> Plan;
@@ -192,6 +193,16 @@ int main(int Zahl, char** Arg)
 		{
 			Stehe(U, *F); const double Breit = std::abs(U.Ort(Fuss).X - U.Ort(FussL).X), Hoch = U.Ort(FussL).Z; Ruhestand(U, 1.); PRUEFE(Laengen(U) && std::abs(U.Ort(FussL).Z - Hoch) < .6 && std::abs(U.Ort(Fuss).X - U.Ort(FussL).X) < std::max(16., Breit * .7)); if (Mensch(U, nullptr)) return 1;
 			Getroffen(U, I * Takt, 1., 1., 1.); PRUEFE(Laengen(U) && std::abs(U.Ort(FussL).Z - Hoch) < 1.5); if (I) PRUEFE(Lang(U.Ort(Kopf) - Alt) < 5); Alt = U.Ort(Kopf); if (Mensch(U, nullptr)) return 1;
+		}
+		// Verletzt: der Arm wird im Stehen und Laufen angewinkelt geschont, kein Sprung beim Ein- und Ausblenden
+		for (const bool bGeht : {false, true})
+		{
+			V Vorher; for (int I = 0; I <= 80; ++I)
+			{
+				const double M = std::min(1., I / 30.); if (bGeht) { Bewege(*F, I * .1, O, D); U.Rechne(OV, DV); } else Stehe(U, *F);
+				Verletzt(U, M, I * Takt); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1; const V H = U.Ort(HandL); if (I) PRUEFE(Lang(H - Vorher) < 9); Vorher = H;
+				if (M >= 1) { const V Ober = Eins(U.Ort(OberarmL) - U.Ort(UnterarmL)), Unter = Eins(H - U.Ort(UnterarmL)); const double W = std::acos(Punkt(Ober, Unter)) * 57.3; PRUEFE(W > 60 && W < 125); }
+			}
 		}
 		{ Stehe(U, *F); Schlage(U, 1, .4, true, 1, 0, 78.); PRUEFE(U.Ort(Mittel1).Y < 80 && U.Ort(Mittel1).Y > 60); }
 		{ Sz::FSpiel A; for (int I = 0; I < 60 * 10; ++I) { if (I == 30) A.Tue("hut_ab"); if (I == 400) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }

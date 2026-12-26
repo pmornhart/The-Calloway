@@ -69,7 +69,7 @@ public:
 	FVector HatPoint() const;
 	/** Kleidung in dieser Farbe. Stark 0 laesst den Stoff, wie er ist. */
 	void Dye(const FLinearColor& Color, float Strength);
-	void Revive();
+	void Revive(bool bSore = false);
 	/** Sitzt im Wagen: unsichtbar, unverwundbar und am Wagen befestigt. nullptr = steigt aus. */
 	void Ride(AActor* Car);
 	bool IsRiding() const { return bRiding; }
@@ -141,7 +141,7 @@ private:
 	TArray<FTransform> GetUpFrom;
 	int32 FigureIndex = -1, SourceBones = 0, BoneHead = -1, SkipPose = 0;
 	bool bFigure = false, bPunchRight = true, bPunchOpen = false, bLies = false, bGunReady = false;
-	float PhoneHold = 0.f, PhoneEar = 0.f, GunHold = 0.f, GuardHold = 0.f, StandHold = 0.f, WaveHold = 0.f, PunchAt = -9.f, PunchReach = 999.f, FlinchAt = -9.f, FlinchForce = 0.f, FlinchSide = 1.f, HoldUntil = 0.f, WaveUntil = 0.f, UpAt = 0.f, UpSince = -9.f;
+	float PhoneHold = 0.f, PhoneEar = 0.f, GunHold = 0.f, GuardHold = 0.f, StandHold = 0.f, WaveHold = 0.f, PunchAt = -9.f, PunchReach = 999.f, FlinchAt = -9.f, HurtHold = 0.f, HurtUntil = -9.f, FlinchForce = 0.f, FlinchSide = 1.f, HoldUntil = 0.f, WaveUntil = 0.f, UpAt = 0.f, UpSince = -9.f;
 	FVector GreetPoint = FVector::ZeroVector;
 	bool WearFigure(int32 Index);
 	void WearHat(int32 Shape, const FLinearColor& Color);
