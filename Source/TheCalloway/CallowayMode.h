@@ -9,6 +9,7 @@
 #include "Core/CallowayKarte.h"
 #include "Core/CallowayLaden.h"
 #include "Core/CallowaySpaeh.h"
+#include "Core/CallowaySpruch.h"
 #include "Core/CallowayRaum.h"
 #include "Core/CallowaySzene.h"
 #include "Core/CallowayWetter.h"
@@ -656,6 +657,14 @@ private:
 	float BlackAt = -99.f, NextBlack = 0.f; bool bBlacked = false;
 	void UpdateBlackout();
 	int32 FlatsWas = 0; bool bMended = false;
+	// --- Lucian redet zwischendurch (CallowaySprueche.cpp)
+	calloway::spruch::FMund Mund;
+	float QuipAt = -9.f, StillFrom = 0.f, FallWas = 0.f, WheelTime = 0.f, RainTime = 0.f, NightTime = 0.f, IdleTime = 0.f, PoorTime = 0.f, RichTime = 0.f, NextSight = 0.f;
+	int32 WantedWas = 0, SightAt = -1; bool bSwamWas = false, bFoughtWas = false, bDownWas = false, bSeenByLaw = false, bChased = false;
+	bool MaySpeak() const;
+	void Quip(const calloway::FSpruch& X);
+	void UpdateQuips(float DeltaSeconds);
+	void UpdateSights();
 	// --- Strasse (CallowayStreet.cpp)
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Officers;
 	TArray<FVector> LastGood;

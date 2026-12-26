@@ -97,7 +97,7 @@ private:
 
 void SCallowayUi::Construct(const FArguments& InArgs)
 {
-	Mode = InArgs._Mode;
+	Mode = InArgs._Mode; for (float& B : Born) B = -1.f;
 	const auto Vis = [this](TFunction<bool(const ACallowayMode&)> Test, bool bHit) { return TAttribute<EVisibility>::CreateLambda([this, Test, bHit]() { return Mode.IsValid() && Test(*Mode) ? (bHit ? EVisibility::SelfHitTestInvisible : EVisibility::HitTestInvisible) : EVisibility::Collapsed; }); };
 	SetVisibility(EVisibility::SelfHitTestInvisible);
 	ChildSlot
@@ -263,11 +263,26 @@ TSharedRef<SWidget> SCallowayUi::MenuContent()
 		}
 		Put(SNew(SBox).WidthOverride(620).HeightOverride(430)[List], 8.f); Put(Note(), 8.f); Put(Entry(TEXT("Zurück"), false, true, To(Root()))); break;
 	}
+	case EMenu::Credits:
+	{
+		// Pflichtangaben von Epic (woertlich) und Herkunft von allem, was nicht selbst gemacht ist. Einzelheiten: Rohdaten/*/QUELLEN.txt
+		static const TCHAR* Rows[][2] = {
+			{TEXT("Spiel"), TEXT("THE CALLOWAY. Verfasst mit Claude.")},
+			{TEXT("Stimmen"), TEXT("Künstlich erzeugt mit ElevenLabs.")},
+			{TEXT("Figuren"), TEXT("Körper, Haare und Kleidung auf Grundlage von MakeHuman und MPFB, CC0.")},
+			{TEXT("Geräusche"), TEXT("Aufnahmen von freesound.org, CC0. Danke an BonnyOrbit, felix.blume, Gniffelbaf, florianreichelt, JohnsonBrandEditing, unfa und alle anderen.")},
+			{TEXT("Schriften"), TEXT("Limelight und Libre Franklin, SIL Open Font License 1.1.")},
+			{TEXT("Technik"), TEXT("The Calloway uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine, Copyright 1998 - 2026, Epic Games, Inc. All rights reserved.")},
+			{TEXT("Hinweis"), TEXT("Port Halden, alle Personen, Firmen und Marken im Spiel sind erfunden.")}};
+		for (const auto& R : Rows) { Put(Label(R[0], 12, Gold, true, false), 2.f); Put(Wide(Label(R[1], 13, Bone), 600.f), 12.f); }
+		Put(SNew(SBox).HeightOverride(10)); Put(Entry(TEXT("Zurück"), true, true, To(Root()))); break;
+	}
 	default:
 		Put(Label(TEXT("Zwölf Jahre warst du tot. Jetzt holst du dir Port Halden zurück."), 14, Bone, false, false), 40.f);
 		Put(Entry(TEXT("Weiterspielen"), bSave, bSave, [this]() { if (Mode.IsValid()) Mode->StartGame(false); }));
 		Put(Entry(TEXT("Neues Spiel"), !bSave, true, [this, bSave]() { if (bSave) Go(EMenu::Fresh); else if (Mode.IsValid()) Mode->StartGame(true); }));
 		Put(Entry(TEXT("Einstellungen"), false, true, To(EMenu::Options))); Put(Entry(TEXT("Steuerung"), false, true, Keys));
+		Put(Entry(TEXT("Mitwirkende"), false, true, To(EMenu::Credits)));
 		Put(Entry(TEXT("Beenden"), false, true, [this]() { if (Mode.IsValid()) Mode->Quit(); }));
 	}
 	bPicking = false; return B;
@@ -490,7 +505,13 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	];
 }
 
-void SCallowayUi::Open(EApp In, int32 InPage) { App = In; Page = InPage; if (Mode.IsValid()) Mode->Blip(TEXT("Tippen")); Refresh(); }
+bool SCallowayUi::Has(EApp In) const { return Mode.IsValid() && Mode->Game().HasApp(In); }
+void SCallowayUi::Open(EApp In, int32 InPage)
+{
+	App = Has(In) ? In : EApp::Home; Page = App == In ? InPage : -1;
+	if (Mode.IsValid()) { Mode->Blip(TEXT("Tippen")); if (Mode->Game().SeeApp(App)) Mode->Save(); }
+	Refresh();
+}
 void SCallowayUi::Refresh()
 {
 	if (MenuBox.IsValid()) MenuBox->SetContent(MenuContent());
@@ -566,14 +587,16 @@ TSharedRef<SWidget> SCallowayUi::Phone()
 TSharedRef<SWidget> SCallowayUi::HomeScreen()
 {
 	struct FEntry { EApp Id; const TCHAR* Name; const TCHAR* Picture; FLinearColor Color; };
-	const FEntry Apps[] = {{EApp::Jobs, TEXT("Aufträge"), TEXT("App_Auftraege"), Red}, {EApp::Messages, TEXT("Nachrichten"), TEXT("App_Nachrichten"), Green}, {EApp::Social, TEXT("Hafenblick"), TEXT("App_Hafenblick"), FLinearColor(.55f, .06f, .2f)}, {EApp::Radio, TEXT("Radio"), TEXT("App_Radio"), FLinearColor(.45f, .12f, .02f)}, {EApp::Estate, TEXT("Immobilien"), TEXT("App_Immobilien"), FLinearColor(.03f, .1f, .24f)}, {EApp::Map, TEXT("Karte"), TEXT("App_Karte"), FLinearColor(.02f, .12f, .4f)}, {EApp::Guards, TEXT("Bodyguards"), TEXT("App_Bodyguards"), FLinearColor(.05f, .05f, .06f)}, {EApp::Empire, TEXT("Imperium"), TEXT("App_Imperium"), FLinearColor(.5f, .24f, .03f)}, {EApp::Gear, TEXT("Schneider"), TEXT("App_Schneider"), FLinearColor(.2f, .03f, .28f)}, {EApp::Garage, TEXT("Garage"), TEXT("App_Garage"), FLinearColor(.02f, .2f, .2f)}, {EApp::City, TEXT("Stadt"), TEXT("App_Stadt"), FLinearColor(.3f, .08f, .02f)}, {EApp::Settings, TEXT("System"), TEXT("App_System"), Dim}};
+	// Kommen nach und nach dazu, in der Reihenfolge von calloway::Apps(). Die Schnellreise hat keine Kachel
+	const FEntry Looks[] = {{EApp::Jobs, TEXT("Aufträge"), TEXT("App_Auftraege"), Red}, {EApp::Messages, TEXT("Nachrichten"), TEXT("App_Nachrichten"), Green}, {EApp::Social, TEXT("Hafenblick"), TEXT("App_Hafenblick"), FLinearColor(.55f, .06f, .2f)}, {EApp::Radio, TEXT("Radio"), TEXT("App_Radio"), FLinearColor(.45f, .12f, .02f)}, {EApp::Estate, TEXT("Immobilien"), TEXT("App_Immobilien"), FLinearColor(.03f, .1f, .24f)}, {EApp::Map, TEXT("Karte"), TEXT("App_Karte"), FLinearColor(.02f, .12f, .4f)}, {EApp::Guards, TEXT("Bodyguards"), TEXT("App_Bodyguards"), FLinearColor(.05f, .05f, .06f)}, {EApp::Empire, TEXT("Imperium"), TEXT("App_Imperium"), FLinearColor(.5f, .24f, .03f)}, {EApp::Gear, TEXT("Schneider"), TEXT("App_Schneider"), FLinearColor(.2f, .03f, .28f)}, {EApp::Garage, TEXT("Garage"), TEXT("App_Garage"), FLinearColor(.02f, .2f, .2f)}, {EApp::City, TEXT("Stadt"), TEXT("App_Stadt"), FLinearColor(.3f, .08f, .02f)}, {EApp::Settings, TEXT("System"), TEXT("App_System"), Dim}};
 	int32 Unread = Mode->Game().ChatsWaiting(); for (const calloway::FSms& S : Mode->Game().Inbox) Unread += S.Read ? 0 : 1;
 	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(6, 3));
 	int32 I = 0;
-	for (const FEntry& E : Apps)
+	for (const calloway::FApp& One : calloway::Apps()) for (const FEntry& E : Looks)
 	{
-		// In der Vorgeschichte hat er nur das Noetigste
-		if (Mode->Game().InPast() && E.Id != EApp::Jobs && E.Id != EApp::Map && E.Id != EApp::Radio && E.Id != EApp::Settings) continue;
+		if (E.Id != One.Id) continue;
+		float& Since = Born[static_cast<int32>(E.Id)]; const bool bNew = Mode->Game().AppIsNew(E.Id); if (!bNew) Since = -1.f;
+		if (!Mode->Game().HasApp(E.Id)) continue;
 		const EApp Id = E.Id; const FString Name(E.Name); const FSlateBrush* Icon = CallowayPhoto(E.Picture);
 		// Echtes Bild als Kachel. Fehlt es, bleibt die Farbflaeche mit dem Anfangsbuchstaben.
 		TSharedRef<SOverlay> Tile = SNew(SOverlay);
@@ -581,10 +604,19 @@ TSharedRef<SWidget> SCallowayUi::HomeScreen()
 		TSharedRef<SOverlay> Whole = SNew(SOverlay)
 		+ SOverlay::Slot().Padding(FMargin(3, 3, 3, 3))[SNew(SButton).IsFocusable(false).ButtonStyle(Style(Icon ? FLinearColor(0.f, 0.f, 0.f, 0.f) : E.Color, 20.f)).ContentPadding(FMargin(0)).HAlign(HAlign_Fill).VAlign(VAlign_Fill).OnClicked_Lambda([this, Id]() { Open(Id); return FReply::Handled(); })[Tile]];
 		if (Id == EApp::Messages && Unread > 0) Whole->AddSlot().HAlign(HAlign_Right).VAlign(VAlign_Top)[SNew(SBorder).BorderImage(Round(FLinearColor(.85f, .02f, .03f), 11.f)).Padding(FMargin(7, 2))[Label(FString::FromInt(Unread), 11, FLinearColor::White, true, false)]];
+		// Im Imperium steckt auch die Schnellreise. Der Punkt bleibt, bis die App einmal offen war
+		if (bNew || (Id == EApp::Empire && Mode->Game().AppIsNew(EApp::Travel))) Whole->AddSlot().HAlign(HAlign_Right).VAlign(VAlign_Top)[SNew(SBorder).BorderImage(Round(Gold, 9.f)).Padding(FMargin(7, 2))[Label(TEXT("Neu"), 9, FLinearColor(.02f, .015f, .01f), true, false)]];
+		// Eine neue Kachel waechst herein, sobald der Startbildschirm wirklich zu sehen ist
+		const auto Size = [this, Id, bNew]()
+		{
+			if (!bNew || !Mode.IsValid()) return FOptionalSize(78.f);
+			float& From = Born[static_cast<int32>(Id)]; const float Now = Mode->GetWorld()->GetTimeSeconds(); if (From < 0.f && Mode->Ui == ECallowayUi::Phone) From = Now;
+			const float Rest = 1.f - FMath::Clamp((Now - From - .3f) / .45f, 0.f, 1.f); return FOptionalSize(From < 0.f ? 0.f : 78.f * (1.f - Rest * Rest * Rest));
+		};
 		Grid->AddSlot(I % 3, I / 3)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(78).HeightOverride(78)[Whole]]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(78).HeightOverride(78).HAlign(HAlign_Center).VAlign(VAlign_Center)[SNew(SBox).WidthOverride_Lambda(Size).HeightOverride_Lambda(Size)[Whole]]]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4)[Label(Name, 10, Bone, false, false)]
 		];
 		++I;
@@ -592,7 +624,7 @@ TSharedRef<SWidget> SCallowayUi::HomeScreen()
 	return SNew(SVerticalBox)
 	+ SVerticalBox::Slot().AutoHeight().Padding(8, 8, 0, 0)[Label(UStr(Mode->Game().RankTitle()), 22, Bone, true)]
 	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 0)[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Gold).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Clock() + TEXT(" Uhr, ") + Mode->Sky()) : FText::GetEmpty(); })]
-	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 14)[Label(FString::Printf(TEXT("%s, in den Kassen liegen %s\n%d von %d Bezirken, %d von %d Buchseiten\n%.0f %% geschafft, Sammlung %.0f %%"), *Mark(Mode->Game().Money), *Mark(Mode->Game().TillTotal()), Mode->Game().DistrictsOwned(), calloway::kDistricts, static_cast<int32>(Mode->Game().Pages.size()), calloway::kPages, Mode->Game().Completion(), Mode->Game().Collection()), 12, Gold)]
+	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 14)[Label(Mode->Game().InPast() ? Mark(Mode->Game().Money) : FString::Printf(TEXT("%s, in den Kassen liegen %s\n%d von %d Bezirken, %d von %d Buchseiten\n%.0f %% geschafft, Sammlung %.0f %%"), *Mark(Mode->Game().Money), *Mark(Mode->Game().TillTotal()), Mode->Game().DistrictsOwned(), calloway::kDistricts, static_cast<int32>(Mode->Game().Pages.size()), calloway::kPages, Mode->Game().Completion(), Mode->Game().Collection()), 12, Gold)]
 	+ SVerticalBox::Slot().AutoHeight()[Grid];
 }
 
@@ -830,6 +862,7 @@ void SCallowayUi::EmpireScreen(SScrollBox& List)
 		}
 		return;
 	}
+	Mode->Game().SeeApp(EApp::Travel); // steht in jedem Laden unter Hinfahren lassen
 	for (int32 L = 0; L < calloway::kLocations; ++L)
 	{
 		const calloway::FLocation& X = calloway::Locations()[static_cast<size_t>(L)]; if (X.District != Page) continue;
@@ -837,7 +870,7 @@ void SCallowayUi::EmpireScreen(SScrollBox& List)
 		if (Own == G.Businesses.end()) { Add(Row(UStr(X.Name), FString::Printf(TEXT("%s, Kasse fasst %s"), *UStr(X.Business), *Mark(X.Income * static_cast<int32>(calloway::kTillMinutes))), Cost > 0 ? TEXT("Kaufen: ") + Mark(Cost) : TEXT(""), G.Money >= Cost, [this, L]() { Mode->Game().UpgradeBusiness(L); })); continue; }
 		const bool bCapped = Cost == 0 && Own->second < calloway::kMaxBusiness;
 		Add(Row(UStr(X.Name), FString::Printf(TEXT("%s, Stufe %d, Kasse %s von %s%s"), *UStr(X.Business), Own->second, *Mark(G.TillAt(L)), *Mark(G.TillCap(L)), bCapped ? TEXT("\nMehr Stufen gibt es über die Aufträge dieses Geschäfts.") : TEXT("")), Cost > 0 ? TEXT("Ausbauen: ") + Mark(Cost) : TEXT(""), G.Money >= Cost, [this, L]() { Mode->Game().UpgradeBusiness(L); }));
-		Add(Row(TEXT("Hinfahren lassen"), TEXT("Schnellreise zu deinem Geschäft."), TEXT("Los"), !Mode->InCombat(), [this, L]() { Mode->Ride(L); }, false));
+		if (Has(EApp::Travel)) Add(Row(TEXT("Hinfahren lassen"), TEXT("Schnellreise zu deinem Geschäft."), TEXT("Los"), !Mode->InCombat(), [this, L]() { Mode->Ride(L); }, false));
 	}
 }
 
@@ -1019,7 +1052,7 @@ void SCallowayUi::CarScreen(SScrollBox& List)
 	TSharedRef<SHorizontalBox> Colors = SNew(SHorizontalBox); TArray<int32> All; All.Add(C.Color); for (const calloway::FGood& L : calloway::Goods()) if (L.Kind == calloway::EGood::Lack) All.AddUnique(L.Color);
 	for (const int32 One : All) Colors->AddSlot().AutoWidth().Padding(0, 0, 10, 0)[SNew(SBorder).BorderImage(Round(One == Mode->ShownColor() ? Gold : FLinearColor(.05f, .045f, .05f), 12.f)).Padding(FMargin(4))[SNew(SBox).WidthOverride(46).HeightOverride(38)[SNew(SButton).IsFocusable(false).ButtonStyle(Style(CallowayRgb(One), 9.f)).OnClicked_Lambda([this, One]() { if (Mode.IsValid()) { Mode->ShowPaint(One); Mode->Blip(TEXT("Tippen")); } Refresh(); return FReply::Handled(); })]]];
 	Add(SNew(SBox).Padding(FMargin(6, 0, 0, 20))[Colors]);
-	Add(Row(TEXT("Kaufen"), G.Money >= Price ? TEXT("Er steht danach vor der Tür. Dein alter Wagen kommt in die Garage.") : FString(TEXT("Dir fehlen noch ")) + Mark(Price - G.Money) + TEXT("."), Mark(Price), G.CanBuy(Shop, Good), [this]() { Mode->BuyShown(); }));
+	Add(Row(TEXT("Kaufen"), G.Money >= Price ? FString(Has(EApp::Garage) ? TEXT("Er steht danach vor der Tür. Dein alter Wagen kommt in die Garage.") : TEXT("Er steht danach vor der Tür. Dein alter Wagen bleibt deiner und wartet, bis du eine Garage hast.")) : FString(TEXT("Dir fehlen noch ")) + Mark(Price - G.Money) + TEXT("."), Mark(Price), G.CanBuy(Shop, Good), [this]() { Mode->BuyShown(); }));
 	Add(Row(TEXT("Probefahrt"), TEXT("Eine Runde um den Block, kostet nichts."), TEXT("Einsteigen"), !Mode->Driving(), [this]() { Mode->TestDrive(); }, false));
 	Add(Row(TEXT("Andere Wagen"), TEXT("Zurück zur Liste."), TEXT("Zurück"), true, [this]() { Mode->LeaveCarView(); }, false));
 }
@@ -1087,6 +1120,7 @@ TSharedRef<SWidget> SCallowayUi::Place()
 TSharedRef<SWidget> SCallowayUi::Screen()
 {
 	if (!Mode.IsValid()) return SNew(SBox);
+	if (!Has(App)) { App = EApp::Home; Page = -1; } // anderer Spielstand geladen
 	if (App == EApp::Home) return HomeScreen();
 	if (App == EApp::Map) return MapScreen();
 	calloway::FGame& G = Mode->Game();

@@ -22,7 +22,7 @@ function Hole-Zip($quelle) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $ProgressPreference = 'SilentlyContinue'
         $zip = Join-Path $temp 'neu.zip'
-        Write-Host 'Git ist nicht installiert, hole die neueste Version als ZIP (gut 110 MB). Dabei bewegt sich hier eine Weile nichts ...'
+        Write-Host 'Git ist nicht installiert, hole die neueste Version als ZIP (gut 230 MB). Dabei bewegt sich hier eine Weile nichts ...'
         Invoke-WebRequest -UseBasicParsing "$web/archive/refs/heads/main.zip" -OutFile $zip
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $temp 'neu'))

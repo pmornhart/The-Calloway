@@ -68,11 +68,11 @@ void ACallowayMode::Chat(ACallowayFighter& With)
 	const int32 Mood = Guards.Contains(&With) ? 0 : Now < PanicUntil + 40.f || Game().Wanted() > 0 ? 1 : FMath::RandRange(0, 2);
 	ChatUntil = 0.f; Hello(With, Mood);
 }
-/** Gruss, Bemerkung oder Angst, je nach Laune. Gesprochen wird nur, was zur Stimme der Figur passt. */
+/** Gruss, Bemerkung oder Angst, je nach Laune. Gesprochen wird nur, was zur Stimme der Figur passt. Wer er ist, wissen die Leute erst, wenn es in der Zeitung steht. */
 bool ACallowayMode::Hello(ACallowayFighter& Who, int32 Mood)
 {
 	const std::vector<calloway::FGruss>& List = calloway::Greetings(Mood); TArray<int32> Fit, Any;
-	for (int32 I = 0; I < static_cast<int32>(List.size()); ++I) { const calloway::FGruss& G = List[static_cast<size_t>(I)]; if (G.Who / 2 != Who.VoiceKind / 2) continue; Any.Add(I); if (UCallowayInstance::Voice(G.Voice)) Fit.Add(I); }
+	for (int32 I = 0; I < static_cast<int32>(List.size()); ++I) { const calloway::FGruss& G = List[static_cast<size_t>(I)]; if (G.Who / 2 != Who.VoiceKind / 2 || (G.bKnown && !Game().KnownInTown())) continue; Any.Add(I); if (UCallowayInstance::Voice(G.Voice)) Fit.Add(I); }
 	const TArray<int32>& Take = Fit.Num() > 0 ? Fit : Any; if (Take.Num() == 0 || GetWorld()->GetTimeSeconds() < ChatUntil) return false;
 	const calloway::FGruss& G = List[static_cast<size_t>(Take[FMath::RandRange(0, Take.Num() - 1)])]; Say3D(Who, G.Text, G.Voice); return true;
 }
@@ -99,7 +99,8 @@ void ACallowayMode::UpdateStruck()
 	{
 		for (const ACallowayCar::FStruck& S : By.Struck)
 		{
-			ACallowayFighter* F = Cast<ACallowayFighter>(S.Who.Get()); if (!F || F->IsRiding() || F == Boss) continue;
+			ACallowayFighter* F = Cast<ACallowayFighter>(S.Who.Get()); if (!F || F->IsRiding()) continue;
+			if (F == Boss) { if (S.Pace > 300.f) Mund.Melde(calloway::EAnlass::Sturz, Now, .8, 6.); continue; }
 			if (Enemies.Contains(F)) { if (S.Pace > 450.f) F->Hurt(F->Stats.Health * 2.f); continue; }
 			if (S.Pace < 170.f || F->bDown || Guards.Contains(F) || F == Partner || F == Keeper || F == Subject || Suspects.Contains(F)) continue;
 			F->KnockDown(S.Way, FMath::Clamp(S.Pace / 550.f, 1.f, 3.f)); UCallowayInstance::SoundAt(this, TEXT("Schlag"), F->GetActorLocation(), FMath::Clamp(S.Pace / 900.f, .4f, 1.f), 5000.f, .82f); if (Walkers.Contains(F)) Shout(*F, calloway::ERuf::Schlag);

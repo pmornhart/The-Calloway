@@ -23,6 +23,9 @@ und legt Materialien und Sounds an. Geht etwas schief, steht am Ende, welche Dat
 
 Spielen
 -------
+Am einfachsten über den Launcher (siehe unten): dort einmal "Spiel bauen", danach nur noch "Spielen".
+Direkt aus dem Quellcode geht es weiter mit
+
     Starten.bat        doppelklicken
 
 Bilder aus dem Spiel
@@ -40,7 +43,7 @@ Umschalt           sprinten                 Leertaste        springen, im Wagen 
 Linke Maustaste    schießen                 Rechte Maustaste zielen, beides auch im Wagen
 E                  ansprechen, abheben, betreten, hinsetzen, Einnahmen abholen
 F                  ein- und aussteigen, auch in fremde Wagen (auf dem Weg zur Tür noch einmal F: doch nicht)
-C                  Wagen rufen, freisetzen  Tab              Telefon (Aufträge, Imperium, Karte, Hilfe)
+C                  Wagen rufen, freisetzen  Tab              Telefon (die Apps kommen nach und nach dazu)
 R                  nachladen                X oder Mausrad   nächste Waffe
 Strg links         ducken                   Q                in Deckung gehen: hinter Wagen, Mauern und Ecken, noch einmal Q: heraus
 V                  zuschlagen               Rechte Taste     am Gamepad oben (RB): zuschlagen
@@ -121,9 +124,11 @@ Rutschen           Leertaste in der Kurve lässt das Heck kommen, Gegenlenken f�
 Reifen             Getroffene Reifen verlieren Luft. Heil werden sie in Werkstatt, Autohaus und Versteck oder wenn du den Wagen neu rufst (C)
 Harter Unfall      Lucian kann ein paar Sekunden weg sein. Das kostet nichts und passiert nie im Rennen oder im Kampf
 Passanten          Gehen bei Grün über den Zebrastreifen. Wer angerempelt oder verfolgt wird, schimpft
+                   Mit Namen grüßt dich erst jemand, wenn sich dein Name in der Stadt herumgesprochen hat
 Kennzeichen        Jeder Wagen hat eine eigene Nummer: PH für Port Halden, Initialen und Zahl
 Zuschlagen         V drücken. Getroffene zucken zusammen und halten sich danach eine Weile den Arm. Gegner gehen nach vier Schlägen zu Boden, Passanten stehen wieder auf und rennen weg
 Telefon            Klingelt es, schaut Lucian aufs Telefon. Im Gespräch hält er es ans Ohr
+Selbstgespräche    Lucian sagt auch zwischen den Missionen manchmal etwas: nach einem Unfall, im Regen, an alten Orten. Am Steuer flucht er
 Story-Szenen       Laufen von selbst im Spiel, viele in eigenen Zimmern am Tisch, mit Kinobalken und ohne Anzeige. Danach geht es sofort weiter
 
 Fremde Wagen fahren genau wie deiner. Streifenwagen kannst du nicht nehmen. Beides fällt der Polizei auf.
@@ -137,6 +142,9 @@ oder Helene Falk im Telefon anrufen und bezahlen. In Missionskämpfen hält sich
 
 Handy, Wohnungen und Clubs
 --------------------------
+Apps               Am Anfang gibt es nur Nachrichten, Karte und System. Der Rest kommt mit der Geschichte: Aufträge, Radio, Bodyguards, Imperium,
+                   Stadt, Schneider, Garage, Schnellreise, Hafenblick, Immobilien. "Neu" steht daran, bis du die App einmal geöffnet hast
+                   Alte Spielstände behalten alles, was sie nach ihrem Fortschritt schon hätten
 Nachrichten        Antwort aussuchen, manche bringt etwas Geld, Respekt oder Treue
 Hafenblick         Beiträge mit Bildern der Leute aus der Stadt: Herz geben, kommentieren, selbst posten, Follower sammeln
 Radio              Fünf Sender: Jazz, Soul, Beats, Synthesizer und Tango. Oder Stille
@@ -153,17 +161,23 @@ Launcher
 Das Setup holt den neuesten Launcher von GitHub, prüft ihn und startet ihn. Der Launcher legt sich
 ins Startmenü, das Setup brauchst du danach nicht mehr. Du bekommst es hier:
 https://github.com/pmornhart/the-calloway/releases/latest
-Im Launcher auf "Installieren" klicken, dann lädt er das Spiel. Setup und Launcher zeigen beim Laden
+Liegt der Quellcode-Ordner auf dem PC (z. B. C:\Projekte\the-calloway), findet ihn der Launcher von selbst:
+    "Spiel bauen"     holt den neuesten Stand und baut das fertige Spiel. Beim ersten Mal eine Stunde oder länger,
+                      der PC muss so lange an bleiben. Dein Spielstand wird übernommen.
+    "Spielen"         steht danach auf dem großen Knopf.
+    "Update bauen"    erscheint, wenn es eine neue Version gibt. "Ohne Update spielen" geht trotzdem.
+    Mehr, "Neu bauen" holt auch kleine Änderungen, für die es noch keine neue Nummer gibt.
+Klappt der Bau nicht: "Protokoll ansehen", dort auf "Kopieren" und an Claude schicken.
+Ohne Quellcode steht dort "Installieren". Das klappt, sobald eine Spielversion veröffentlicht ist. Setup und Launcher zeigen beim Laden
 Prozent, Menge, Tempo und Restzeit, der Launcher ab einer Minute auch die Uhrzeit, zu der es fertig ist.
 Pause geht jederzeit, danach lädt er an derselben Stelle weiter.
-Wer den Quellcode-Ordner hat, kann stattdessen Launcher.bat doppelklicken, dann ist die Werkstatt gleich da.
+Liegt der Quellcode woanders, dort Launcher.bat doppelklicken, dann kennt der Launcher den Ordner.
 
 Im Launcher gibt es zwei Seiten:
 Spielen: lädt das fertige Spiel, holt Updates von selbst, startet das Spiel. Vor jedem Update
 wird der Spielstand gesichert, die letzten 10 Sicherungen lassen sich zurückholen.
 Werkstatt: dieselben Schritte wie die .bat-Dateien, mit Knöpfen und Protokoll. Mit "Veröffentlichen"
 stellst du ein fertiges Paket als Update bereit. Dafür brauchst du Git oder GitHub CLI mit Anmeldung.
-"Installieren" klappt erst, wenn einmal eine Spielversion veröffentlicht wurde.
 Windows warnt beim ersten Start vor einem unbekannten Herausgeber, weil Setup und Launcher
 nicht signiert sind: "Weitere Informationen", dann "Trotzdem ausführen".
 
@@ -184,7 +198,7 @@ Stimmen (ElevenLabs)
 --------------------
     Stimmen.bat        doppelklicken
 
-1997 von 2291 Sätzen sind aufgenommen und liegen dabei (Rohdaten\Stimmen), der Rest folgt.
+2099 von 2361 Sätzen sind aufgenommen und liegen dabei (Rohdaten\Stimmen), der Rest folgt.
 Einrichten.bat holt sie ins Spiel. Stimmen.bat brauchst du nur, wenn später neue Sätze dazukommen.
 Das Skript fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
 12 Zeilen an, es nimmt nur auf, was noch fehlt. Danach Einrichten.bat starten.
@@ -205,6 +219,9 @@ und bleiben erhalten, deine Einstellungen auch. Git ist dafür nicht nötig.
 Fertiges Spiel zum Weitergeben
 ------------------------------
     Paket.bat          doppelklicken (dauert 30 Minuten oder länger)
+
+Legt zuerst Materialien, Modelle und Stimmen an, falls sie fehlen oder alt sind. Das Spiel liegt danach in Paket\Windows.
+Woher Stimmen, Figuren und Geräusche kommen, steht im Hauptmenü unter "Mitwirkende".
 
 Wenn etwas nicht geht
 ---------------------

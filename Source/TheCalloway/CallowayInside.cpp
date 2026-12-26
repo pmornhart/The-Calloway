@@ -105,6 +105,7 @@ void ACallowayMode::ResetCalm()
 {
 	LeaveBench(); CloseRoom();
 	if (Rider) { Rider->Destroy(); Rider = nullptr; } if (Teller) { Teller->Destroy(); Teller = nullptr; } RideLines.clear(); RideAt = 0; ChatUntil = CardUntil = 0.f; LastDoor = -1;
+	Mund.Vergiss(); QuipAt = -9.f; bChased = bSeenByLaw = false;
 }
 
 // ---------------------------------------------------------------- Mitfahrer
@@ -197,7 +198,7 @@ void ACallowayMode::UpdateStreetStory()
 	}
 	if (!G.CanStreet() || InCombat() || Now < TellerFrom) return;
 	const int32 Cell = BossCell(), Here = Cell < 0 ? -1 : static_cast<int32>(calloway::DistrictAt(Cell % ACallowayCity::CellsX, Cell / ACallowayCity::CellsX)); TArray<int32> Open;
-	const std::vector<calloway::FStreet>& All = calloway::Streets(); for (int32 I = 0; I < static_cast<int32>(All.size()); ++I) { const int32 D = All[static_cast<size_t>(I)].District; if (G.StreetOpen(I) && (D < 0 || D == Here)) Open.Add(I); }
+	const std::vector<calloway::FStreet>& All = calloway::Streets(); for (int32 I = 0; I < static_cast<int32>(All.size()); ++I) { const int32 D = All[static_cast<size_t>(I)].District; if (G.StreetOpen(I) && (D < 0 || D == Here) && (G.KnownInTown() || !calloway::passant::KenntIhn(All[static_cast<size_t>(I)]))) Open.Add(I); }
 	if (Open.Num() == 0) { NextStreet = Now + 8.f; return; }
 	// Auf dem naechsten Gehweg vorn, nah genug zum Entdecken, weit genug, um nicht aus dem Nichts zu erscheinen
 	const FVector F = View()->GetActorForwardVector(); const float Side0 = FMath::FRandRange(-.8f, .8f), Far = FMath::FRandRange(6500.f, 9500.f); const FTransform T = ACallowayCity::Parking(B + (F + View()->GetActorRightVector() * Side0).GetSafeNormal2D() * Far);

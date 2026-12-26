@@ -13744,5 +13744,425 @@
   "sprecher": "Passantin B",
   "text": "Ich hab ihn gesehen! Ein Mann mit Hut!",
   "mission": "passanten"
+ },
+ {
+  "id": "VO_e30b8cc9ff",
+  "sprecher": "Lucian",
+  "text": "Scheiße.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_e2494270ce",
+  "sprecher": "Lucian",
+  "text": "Verdammt. Der stand doch eben noch nicht da.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_57c3c7fa69",
+  "sprecher": "Lucian",
+  "text": "Na wunderbar. Ganz wunderbar.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_129a4ee0f3",
+  "sprecher": "Lucian",
+  "text": "Himmel, Arsch und Zwirn.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_3da3152bab",
+  "sprecher": "Lucian",
+  "text": "Ist noch alles dran? Der Hut ist noch dran.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_943f53c39a",
+  "sprecher": "Lucian",
+  "text": "Ach du Scheiße. Der war fast neu.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_4bbf87e0e1",
+  "sprecher": "Lucian",
+  "text": "Och, Scheiße. Der Lack.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_7273be0937",
+  "sprecher": "Lucian",
+  "text": "Das poliert mir keiner mehr raus.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_5c3d800dc6",
+  "sprecher": "Lucian",
+  "text": "Wer stellt denn so was an die Straße?",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_af10518af1",
+  "sprecher": "Lucian",
+  "text": "Ein Kratzer. Natürlich. Mitten auf der Tür.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_021e199378",
+  "sprecher": "Lucian",
+  "text": "Mist. Das sieht man doch sofort.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_2b074790b8",
+  "sprecher": "Lucian",
+  "text": "Och nee. Der Reifen.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_c09d7fd220",
+  "sprecher": "Lucian",
+  "text": "Platt. Klar. Heute musste das sein.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_2d75eed5d3",
+  "sprecher": "Lucian",
+  "text": "Scheiße. Das ist nur noch Felge.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_adee78250c",
+  "sprecher": "Lucian",
+  "text": "Zwölf Jahre keinen Reifen gewechselt. Und jetzt das.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_f8268bb41b",
+  "sprecher": "Lucian",
+  "text": "Der Hut war teuer. Das ist dem Regen egal.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_f989dd1ce6",
+  "sprecher": "Lucian",
+  "text": "In Lissabon scheint jetzt die Sonne. Ich sage es nur.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_b61b19e5d9",
+  "sprecher": "Lucian",
+  "text": "Nass bis auf die Socken. Toll.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_4be0c18892",
+  "sprecher": "Lucian",
+  "text": "Ich verschenke Schirme und habe selber keinen.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_a535414bde",
+  "sprecher": "Lucian",
+  "text": "Regen. Was auch sonst.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_cb51d75d51",
+  "sprecher": "Lucian",
+  "text": "Scheiße, ist das kalt.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_ba41efc99b",
+  "sprecher": "Lucian",
+  "text": "Der Anzug war trocken. Bis eben.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_a763434aca",
+  "sprecher": "Lucian",
+  "text": "Kein Wort darüber. Zu niemandem.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_2ba36f6449",
+  "sprecher": "Lucian",
+  "text": "Jetzt rieche ich wie der ganze Hafen.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_9a9596fecf",
+  "sprecher": "Lucian",
+  "text": "Da ist ein Fisch in meiner Tasche. Glaube ich.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_94ccf62b67",
+  "sprecher": "Lucian",
+  "text": "Mein Rücken war auch mal jünger.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_4050cd8315",
+  "sprecher": "Lucian",
+  "text": "Ich brauche einen Kaffee. Einen richtigen.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_856cea7678",
+  "sprecher": "Lucian",
+  "text": "Schöne Stadt. Wenn nur die anderen Fahrer nicht wären.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_55d8f24367",
+  "sprecher": "Lucian",
+  "text": "Ich könnte die ganze Nacht so weiterfahren.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_8dd8e18158",
+  "sprecher": "Lucian",
+  "text": "Um die Zeit sind nur noch Bäcker wach. Und ich.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_0c4dadfa0b",
+  "sprecher": "Lucian",
+  "text": "Schlafen kann ich, wenn ich tot bin. Gut, das habe ich schon probiert.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_cab55a9af8",
+  "sprecher": "Lucian",
+  "text": "Die halbe Stadt schläft. Die andere Hälfte hat etwas vor.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_5ace2a68f7",
+  "sprecher": "Lucian",
+  "text": "Knapp. Das war verdammt knapp.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_600597a3ba",
+  "sprecher": "Lucian",
+  "text": "Sie sind weg. Ich bin zu alt für so was.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_0e02cd9f4c",
+  "sprecher": "Lucian",
+  "text": "Blaulicht steht mir einfach nicht.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_ba140101bd",
+  "sprecher": "Lucian",
+  "text": "Durchatmen, Lucian. Einfach durchatmen.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_89e66c8ca6",
+  "sprecher": "Lucian",
+  "text": "Früher hat mir danach nichts wehgetan.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_7b3fd00aa8",
+  "sprecher": "Lucian",
+  "text": "Der Hut sitzt noch. Dann ging es ja.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_48f1d787a4",
+  "sprecher": "Lucian",
+  "text": "So. Wo war ich gerade?",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_88706bc4ac",
+  "sprecher": "Lucian",
+  "text": "Darüber hätte man auch reden können.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_b5b26ac9a8",
+  "sprecher": "Lucian",
+  "text": "Meine Hand. Verdammt, meine Hand.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_17766f32b9",
+  "sprecher": "Lucian",
+  "text": "Fast pleite. Das kenne ich noch.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_64c6a39b33",
+  "sprecher": "Lucian",
+  "text": "Für einen Espresso reicht es. Für zwei wird es eng.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_e87d6003e1",
+  "sprecher": "Lucian",
+  "text": "Ein Boss ohne Kleingeld. Großartig.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_21b9c3add7",
+  "sprecher": "Lucian",
+  "text": "So viel Geld. Und trotzdem kein Parkplatz.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_53a40d74d1",
+  "sprecher": "Lucian",
+  "text": "Das passt in keinen Koffer mehr.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_0c23958964",
+  "sprecher": "Lucian",
+  "text": "Und weg ist er. Mitsamt dem Radio.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_890f049791",
+  "sprecher": "Lucian",
+  "text": "Dann eben zu Fuß. Soll ja gesund sein.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_3dc44f0286",
+  "sprecher": "Lucian",
+  "text": "Scheiße. Der Wagen.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_cdd78cfa86",
+  "sprecher": "Lucian",
+  "text": "Aua. Verdammt.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_d32c0aeee4",
+  "sprecher": "Lucian",
+  "text": "Nichts passiert. Nur der Stolz.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_337f65ad10",
+  "sprecher": "Lucian",
+  "text": "Hat das jemand gesehen? Nein? Gut.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_153c091c69",
+  "sprecher": "Lucian",
+  "text": "Die Knie, Lucian. Die Knie.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_9ca5a89e23",
+  "sprecher": "Lucian",
+  "text": "Auf wen warte ich hier eigentlich?",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_b7c819317a",
+  "sprecher": "Lucian",
+  "text": "So. Genug geguckt.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_c618455ccf",
+  "sprecher": "Lucian",
+  "text": "Zwölf Jahre gewartet. Und jetzt stehe ich hier herum.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_afc26d43e0",
+  "sprecher": "Lucian",
+  "text": "Wer steht, sieht mehr. Ich sehe Tauben.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_5df7002727",
+  "sprecher": "Lucian",
+  "text": "Nur geliehen. Ehrenwort.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_46cbabfc08",
+  "sprecher": "Lucian",
+  "text": "Wer hat denn hier den Sitz eingestellt?",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_d36ddcde37",
+  "sprecher": "Lucian",
+  "text": "Entschuldigung. Es ist wirklich dringend.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_6153985bb7",
+  "sprecher": "Lucian",
+  "text": "Es riecht nach Hund. Na gut.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_c140072ebf",
+  "sprecher": "Lucian",
+  "text": "Wer so hoch baut, will gesehen werden.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_4f159c23cc",
+  "sprecher": "Lucian",
+  "text": "Der Leuchtturm. Der Einzige hier, der jede Nacht arbeitet.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_20df78484f",
+  "sprecher": "Lucian",
+  "text": "Das Meridian. So viel Licht für so wenig Gewinner.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_a8aedcc309",
+  "sprecher": "Lucian",
+  "text": "Von hier oben sieht sogar die Stadt ordentlich aus.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_4245d396be",
+  "sprecher": "Lucian",
+  "text": "Da hinten steht mein Name auf einem Stein. Komisches Gefühl.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_138a14b01a",
+  "sprecher": "Lucian",
+  "text": "Der Kiosk steht noch. Dann ist ja nicht alles verloren.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_c7220aa9e9",
+  "sprecher": "Lucian",
+  "text": "Hier bin ich damals verschwunden. Geregnet hat es auch.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_9e9c83e45c",
+  "sprecher": "Lucian",
+  "text": "Zwölf Jahre weg. Und am Bahnhof zieht es immer noch.",
+  "mission": "sprueche"
+ },
+ {
+  "id": "VO_944c1f7294",
+  "sprecher": "Lucian",
+  "text": "Zeisig hat noch dieselben Uhren im Fenster.",
+  "mission": "sprueche"
  }
 ]
