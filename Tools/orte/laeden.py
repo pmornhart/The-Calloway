@@ -50,7 +50,7 @@ def schneiderei():
         moebel("Laden_Kleiderwand", 4.45, 3.6, 0) if False else None; stoffwand(4.48, 4.2, 5.2, -90); stoffwand(1.6, 8.98, 5.2); moebel("Laden_Kleiderstaender", -1.3, 7.8); k(-1.2, 1.4, 5.3, 6.3, .0, .92, "Mahagoni", .02); k(-1.3, 1.5, 5.2, 6.4, .92, .97, "Nussholz", .01); stoss(-1.3, 1.5, 5.2, 6.4)
         platte([(-.8, 5.5), (.5, 5.45), (.7, 6.1), (-.6, 6.2)], .97, .985, "Lack_Grau", "xy"); rohr([(.6, 5.6, .985), (.9, 5.9, 1.0), (1.3, 5.6, .985)], .012, "Lack_Gelb", 5, True); moebel("Kasse", 1.2, 6.05, 0, .97); z(-3.2, 3.2, 0, .16, .75, "Mahagoni", n=28); stoss(-3.7, -2.7, 2.7, 3.7, 0, .16); [spiegel(-4.46, y, 90) for y in (2.1, 3.2, 4.3)]; moebel("Sessel", -3.6, 6.4, 90); moebel("Tischlampe", -4.1, 5.4, 0, .5); kx(-4.1, 5.4, 0, .5, .5, .5, "Mahagoni", .02)
         falten(-3.2, 9.07, 0, 2.4, .5, "Tuch_Gruen"); spiegel(-1.8, 11.28, 0); moebel("Hocker_Holz", -3.9, 10.6)
-    lampen("Kronleuchter", ((0, 3.4),), 3.5, "gold", 1.3); lampen("Lampe_Emaille", ((0, 5.8),), 3.5); licht(-2.6, 10.2, 2.4, "warm", .5, 4); theke_platz(.2, 4.5, tief=2.4); [auslage(4.0, 2.4 + i * .62, 1.35, 180) for i in range(6)]
+    lampen("Kronleuchter", ((0, 3.4),), 3.5, "warm", 2.6); lampen("Lampe_Emaille", ((0, 5.8),), 3.5, "weiss", 1.8); licht(-3.4, 5.4, 2.7, "warm", 1.4); licht(3.2, 5.6, 2.7, "warm", 1.4); licht(-2.6, 10.2, 2.4, "warm", 1.0, 5); theke_platz(.2, 4.5, tief=2.4); [auslage(4.0, 2.4 + i * .62, 1.35, 180) for i in range(6)]
     mensch(-3.2, 3.2, 180, "gast", "schaut"); sitz(-3.5, 6.4, 0); klang("Laden"); tun(-2.3, 3.2, 180, "ansehen", "Vor dem dreifachen Spiegel stehen", "Drei Lucians. Alle drei brauchen einen kürzeren Ärmel.")
 
 

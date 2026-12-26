@@ -653,7 +653,8 @@ def gang(x0, x1, y0, y1): Z.G.gaenge.append(_kiste(x0, x1, y0, y1))
 
 def licht(x, y, z_, farbe="warm", kraft=1., weite=7.):
     """Echte Lampe im Raum. farbe: warm, gold, weiss, kalt, rot, blau, gruen, pink, lila, tuerkis"""
-    Z.G.lichter.append((*ort_(x, y, z_), farbe, kraft, weite))
+    if farbe in ("warm", "gold", "weiss", "kalt"): kraft *= 1.25 * max(1., z_ / 2.8) ** 1.4  # hohe Saele brauchen mehr, sonst bleibt der Boden dunkel
+    Z.G.lichter.append((*ort_(x, y, z_), farbe, kraft, max(weite, z_ * 2.1 + 1.5)))
 
 
 def sitz(x, y, blick, h=.47, wer="frei", tut=""):

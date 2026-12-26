@@ -1,6 +1,6 @@
 """Baut die eigenen Haeuser aller Orte, Laeden und Clubs mit ihrem Inneren (Tools/orte/*.py), dazu gemeinsame Moebel und die Tabelle Source/TheCalloway/Core/OrteData.inl.
 
-Aufruf: python Tools/orte_bauen.py [Kennung ...] [bild=ordner] [alles] [tabelle]
+Aufruf: python Tools/orte_bauen.py [Kennung ...] [bild=ordner [nuraussen|nurinnen]] [alles] [tabelle]
   Kennungen allein: nur bauen und zaehlen; bild=ordner: Nachtbild von aussen und Bild von innen; alles: FBX nach Rohdaten/Modelle schreiben
 """
 import importlib, json, math, os, sys, time
@@ -30,7 +30,8 @@ def bilder(id_, ordner):
     import orte_vorschau as V
     o = ORTE[id_]; g = baue(id_); r = V.aufbauen(g) + V.umfeld(g, o["reihe"]); b, h = o["b"], max(g.hoch, 5)
     ab = max(b * .95, h * 1.25) + 3; von, nach, weit = o["kamera"] or ((-ab * .42, -ab, 1.9), (0, 2, h * .42), 24); r += V.setze_figur(1.7 if b < 16 else 2.6, -1.6 if o["vor"] < 4 else -2.4, -70)
-    V.kamera(von, nach, weit, True); V.bild(f"{ordner}/{id_}_aussen.png", .6); f = []
+    f = []
+    if "nurinnen" not in sys.argv: V.kamera(von, nach, weit, True); V.bild(f"{ordner}/{id_}_aussen.png", .6)
     if o["begehbar"] and o["innen"] and "nuraussen" not in sys.argv:
         for i, (von, nach, weit, fig) in enumerate(o["innen"] if isinstance(o["innen"], list) else [o["innen"]]):
             f = V.setze_figur(*fig); V.kamera(von, nach, weit); V.bild(f"{ordner}/{id_}_innen{i or ''}.png", .5); V.weg(f)

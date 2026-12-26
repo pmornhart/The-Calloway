@@ -72,7 +72,7 @@ def juwelier():
         for i in range(4): moebel("Vitrine_Hoch", -3.0 + i * 2.0, 7.95)
         for i, s in enumerate(("Buntglas_Rot", "Buntglas_Gruen", "Diamant", "Buntglas_Blau")): stein(-3.0 + i * 2.0, 7.9, 1.45, .10, s)
         k(-1.0, 1.0, 1.0, 4.4, 0, .012, "Laeufer_Schwarz"); moebel("Sessel", 3.5, 6.4, -90); spiegel(-4.36, 6.4, 90, .7, 1.3)
-    lampen("Kronleuchter", ((0, 3.4),), 3.5, "weiss", 1.8); licht(-2.6, 6.6, 2.6, "weiss", .7); licht(2.6, 6.6, 2.6, "weiss", .7); theke_platz(0, 4.5, tief=1.9); waren(-2.4, 2.4, 5.2, 1.02, 6); mensch(-2.8, 3.4, 180, "gast", "schaut"); mensch(1.9, 1.6, -60, "personal", "steht"); klang("Laden")
+    lampen("Kronleuchter", ((0, 3.4),), 3.5, "weiss", 2.8); licht(-2.6, 6.6, 2.6, "weiss", 1.3); licht(2.6, 6.6, 2.6, "weiss", 1.3); licht(0, 1.6, 2.7, "weiss", 1.0); theke_platz(0, 4.5, tief=1.9); waren(-2.4, 2.4, 5.2, 1.02, 6); mensch(-2.8, 3.4, 180, "gast", "schaut"); mensch(1.9, 1.6, -60, "personal", "steht"); klang("Laden")
     tun(.9, 4.4, 90, "ansehen", "Den grünen Stein betrachten", "Er war schon dreimal gestohlen. Einmal vom Besitzer.")
 
 
@@ -111,7 +111,7 @@ def geige(x, y, z_):
     with lage(x, y, z_): p = [(0, 0), (.10, .02), (.12, .10), (.08, .17), (.10, .25), (.07, .33), (0, .35), (-.07, .33), (-.10, .25), (-.08, .17), (-.12, .10), (-.10, .02)]; platte(p, -.03, .03, "Mahagoni"); k(-.012, .012, -.045, -.03, .12, .60, "Ebenholz"); drehen(0, 0, .60, [(.02, 0), (.025, .04), (0, .07)], "Mahagoni", 8)
 
 
-@ort("blumen", 10, 10, 2, kamera=((-5.4, -10.4, 1.8), (.1, 0, 3.0), 23), innen=((-3.6, 1.0, 1.75), (2, 6, 1.2), 18, (.6, 3.4, 150)))
+@ort("blumen", 10, 10, 2, kamera=((-5.4, -10.4, 1.8), (.1, 0, 3.0), 23), innen=((-1.6, .7, 1.75), (1.2, 7, 1.2), 17, (1.4, 3.6, 150)))
 def blumen():
     """Gewaechshaus aus weissem Eisen und Glas, ueberwachsen, davor Stufen voller Blumen"""
     b, t, h = 8.4, 9.0, 3.2; sg = [(b / 2, h)] + [(b / 2 * math.cos(PI * i / 14), h + 2.6 * math.sin(PI * i / 14)) for i in range(1, 14)] + [(-b / 2, h)]; W = Wand(-b / 2, b / 2, h, "Lack_Weiss", oben=sg, dick=.12)
@@ -142,7 +142,7 @@ def stufe_blumen(x, y, h, b, saat):
 
 
 def strauss(x, y, z_, i):
-    z(x, y, z_, z_ + .22, .10, "Zinn", .13, 10); r = random.Random(i); s = ("Lack_Rot", "Lack_Rosa", "Lack_Gelb", "Lack_Weiss", "Lack_Pflaume", "Lack_Orange")[i % 6]; kugel(x, y, z_ + .30, .15, "Laubwand", sz=.8, n=8, m=5); [kugel(x + r.uniform(-.15, .15), y + r.uniform(-.15, .15), z_ + .36 + r.random() * .13, .048, s, n=6, m=4) for _ in range(11)]
+    z(x, y, z_, z_ + .22, .10, "Zinn", .13, 10); r = random.Random(i); s = ("Lack_Rot", "Lack_Rosa", "Lack_Gelb", "Lack_Weiss", "Lack_Pflaume", "Lack_Orange")[i % 6]; kugel(x, y, z_ + .30, .15, "Laubwand", sz=.8, n=8, m=5); [kugel(x + r.uniform(-.15, .15), y + r.uniform(-.15, .15), z_ + .36 + r.random() * .13, .046, s, n=7, m=5) for _ in range(9)]
 
 
 @ort("buechsenmacher", 11, 12, 2, reihe=True, kamera=((-5.4, -11.0, 1.8), (.1, 0, 4.2), 22), innen=((-4.2, 1.1, 1.75), (2, 7, 1.4), 18, (.8, 3.4, 150)))

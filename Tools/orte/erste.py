@@ -98,7 +98,7 @@ def kino():
         k(-3.0, 3.0, 7.0, 7.7, 0, 1.0, "Mahagoni", .02); k(-3.1, 3.1, 6.9, 7.8, 1.0, 1.05, "Marmor_Schwarz", .01); [kassette(-3 + i, -2 + i, .12, .9, 6.98, "Mahagoni") for i in range(6)]; stoss(-3.1, 3.1, 6.9, 7.8); stoss(-3.1, 3.1, 9.0, 9.6, 0, 2.5)
         with lage(-2.1, 7.4, 1.05): popcorn()
         moebel("Kasse", 0, 7.35, z_=1.05); moebel("Zapfen", 1.6, 7.35, z_=1.05); moebel("Barregal", -1.5, 9.25, fest=False); moebel("Barregal", 1.5, 9.25, fest=False)
-        for i, x in enumerate((-2, 0, 2)): k(x - .85, x + .85, 9.4, 9.5, 2.75, 3.95, "Milchlicht", .02); schrift(("POPCORN", "ASTORIA", "GETRÄNKE")[i], x, 9.38, 3.35, .165, "Lack_Rot", "Limelight-Regular", .03)
+        for i, x in enumerate((-2, 0, 2)): k(x - .85, x + .85, 9.4, 9.5, 3.0, 3.7, "Lack_Nacht", .02); k(x - .89, x + .89, 9.44, 9.52, 2.96, 3.74, "Gold", .01); schrift(("POPCORN", "ASTORIA", "GETRÄNKE")[i], x, 9.38, 3.35, .20, "Schrift_Gold", "Limelight-Regular", .03)
         for x in (-7.6, 7.6): moebel("Sofa", x, 4.6, 90 if x < 0 else -90); moebel("Palme", x, 6.6)
         for x, y in ((-4.2, 3.6), (4.2, 3.6)): saeule(x, y, 0, 4.6, .24, "Marmor_Rot", "glatt")
         for v_ in (-1, 1):
