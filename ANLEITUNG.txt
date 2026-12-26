@@ -80,6 +80,11 @@ Anrufe             Unterwegs klingelt es: Überfall, Hinterhalt, Geldtransporter
 Hingehen und E drücken. Im Telefon unter "Stadt" führt dich das Navi zu jedem Laden und Versteck.
 Jeder Bezirk klingt anders: Am Hafen hörst du Schiffshörner, am Bahnhof Reisende, vor den Clubs die Bässe.
 
+Brücke             Im Westen führt die große rote Hängebrücke zur anderen Seite. Du kannst hinüberfahren und hinüberlaufen
+Schwimmen          Über die Ufermauer springen, dann schwimmst du mit W A S D, mit Umschalt schneller
+Aus dem Wasser     An den Leitern der Kaimauer kommst du von selbst oder mit E heraus. Der Pfeil zeigt die nächste
+Wagen im Wasser    Er treibt kurz und geht dann unter. Mit F kommst du heraus, dein eigener Wagen steht später wieder da
+Wahrzeichen        Stahlwerk, Kraftwerk, Werft, Bahnhof, Oper, Casino und Bank erkennst du schon von weitem
 Tag und Nacht      Die Uhr läuft mit: ein heller Tag dauert 16 Minuten, Abend, Nacht und Morgen zusammen 32
 Wetter             Klar, Wolken, Regen, Gewitter und Nebel wechseln von selbst. Pfützen trocknen erst nach Stunden
 Schlafen           Im Versteck oder in der Wohnung schlafen, dann ist es acht Uhr morgens

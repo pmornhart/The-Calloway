@@ -3,6 +3,14 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Brücke, Wasser, Skyline, Wahrzeichen (26.12.2026, noch nie in Unreal gebaut):**
+  - Westbrücke: Maße in `Core/CallowayBruecke.cpp` (1097 m, höchstens 7 % Steigung), gebaut in `CallowayWestbruecke.cpp`. Am Ende ein Wendeplatz. Eigene Wagenkolonne auf der Brücke, der Stadtverkehr und die Polizei fahren nicht hinauf.
+  - Wasser: Ufer und 239 Leitern in `Core/CallowayBecken.cpp`, Schwimmen und sinkende Wagen in `CallowayWasser.cpp`. Nächste Leiter höchstens 36 m weg. Test `ufer`.
+  - Die Stadt lädt voraus (`UpdatePatches`), aufgeblendet wird erst, wenn alles steht (`IsBuilt`, höchstens 4 s).
+  - Wahrzeichen: 17 Modelle `SM_Ort_*` aus `Tools/werke_bauen.py`, Aufbau in `Wahrzeichen()` (`Core/CallowayStadtbild.cpp`). Türen und Grundflächen sind unverändert. Die Aufbauten haben keine Kollision. Der Test `stadtbild` vergleicht Maße und Dateien.
+  - Bildstimmung in `SetWorld`: hellere Schatten, kräftigere Farben. Die Werte sind geschätzt und müssen im Spiel angesehen werden. Vorschau der Ferne: `Tests/ferne_ansehen.py`.
+  - Vor dem ersten Start `Einrichten.bat` laufen lassen, sonst fehlen Modelle, Materialien und Klänge. Fotolauf-Szenen 49 bis 58 zeigen alles.
+  - Idee, nicht gebaut: Stadtautobahn als Hochstraßen-Ring mit Tempolimits.
 - **Kleines Update 26.12.2026 abends, noch nicht in Unreal gebaut:** Beim Telefonieren bewegt sich der Mund auch im Gehen, auf der Bank und im Wagen (`FreeCall`, `RedeImWagen`, `Stage(bOn, bSilent)`). Auf der Bank hält er Hut und Telefon fest in der Hand. Beim Hutabnehmen arbeiten Handgelenk und Unterarm mit (geprüft in `Tests/figur.cpp`). Die Straßengeschichten haben Kennungen für Stimmen, 108 Aufnahmen fehlen noch.
 - **Spielkern fertig und getestet** (`Source/TheCalloway/Core`, ohne Unreal): 31 Story-Missionen in 9 Kapiteln (Kapitel 1 ist die spielbare Vorgeschichte), 3 Enden, 542 weitere Missionen (Bezirkskriege, Aufträge, Treue, 60 Geschäfte, Kopfgelder, Kurier, 12 Coups, Rennen, Kampfabende), 12 Bezirke, 60 Orte, 120 Buchseiten, Speichern, Routenplanung.
 - `Tests/pruefen.sh`: alles grün (6 Mio. Prüfungen). Simulierte Spielzeit **43,0 h** (nur Story mit Pflicht-Bezirken 7,7 h). Mehr als die Hälfte davon ist Fahren, Nebenmissionen sind aus Bausteinen gebaut.

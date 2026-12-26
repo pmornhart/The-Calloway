@@ -42,6 +42,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Geschichten von der Straße:** Leute mit goldenem Zeichen haben etwas zu erzählen. Ansprechen, und es geht los.
 - **Nasse Straßen:** Kopfsteinpflaster, geflickter Asphalt mit Rinne, Gehwegplatten und Pfützen, in denen sich die Lichter spiegeln.
 - **Faust und fremde Wagen:** Zuschlagen mit V, Getroffene zucken zusammen und schonen danach eine Weile den Arm, mit F in haltende oder geparkte Wagen steigen. Die Polizei merkt sich das.
+- **Brücke, Wasser und Wahrzeichen:** Die Hängebrücke im Westen ist befahrbar, im Hafen kann Lucian schwimmen und an Leitern herausklettern, Wagen gehen unter. Stahlwerk, Kraftwerk, Werft, Bahnhof, Oper und Casino haben eigene Bauten. In Unreal noch nicht gebaut.
 - **Hauptgeschichte:** 31 Missionen in 9 Kapiteln mit spielbarer Vorgeschichte, drei Enden, über 1850 Zeilen Dialog.
 - **Story-Szenen im Spiel:** Die Figuren sprechen mit Mundbewegung und Mimik. Viele Gespräche spielen in eigenen Zimmern: Bar, Salon, Theater, Halle und Penthouse. Lucian setzt sich, legt die Waffe auf den Tisch und den Hut darüber. Alle bewegen sich wie echte Menschen: Kein Arm geht durch den Körper, kein Gelenk knickt falsch. Mit Filmkamera, Tiefenunschärfe und Kinobalken, alles live im Spiel.
 - **Freies Spiel:** 20 Läden (Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen), 6 gleich starke Waffen, 8 Wagen, 12 Verstecke, Polizei mit drei Fahndungsstufen und überraschende Anrufe unterwegs. Während der Geschichte und danach.
@@ -118,7 +119,7 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 
 ```
 Story/            Geschichte, Welt, Aufträge als Textdateien
-Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py, autos_bauen.py, menschen_bauen.py, requisiten_bauen.py, icons_bauen.py (Blender), szenen_bauen.py, lippen_bauen.py
+Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py, autos_bauen.py, menschen_bauen.py, requisiten_bauen.py, werke_bauen.py (Wahrzeichen), icons_bauen.py (Blender), szenen_bauen.py, lippen_bauen.py
 Source/.../Core   Spielkern ohne Unreal (Story, Wirtschaft, Kampfwerte, Speichern)
 Source/...        Unreal-Teil (Stadt, Figuren, Wagen, Telefon, Anzeige)
 Launcher/         Startprogramm (Go, Wails); cmd/setup ist das Setup, cmd/browser zeigt die Oberfläche ohne Windows

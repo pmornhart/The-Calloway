@@ -27,7 +27,7 @@ def fenster():
 
 def daten():
     with tempfile.TemporaryDirectory() as t:
-        teile = ["Core", "Stadt", "Handy", "Wetter", "Stadtbild", "Karte", "Lage"]
+        teile = ["Core", "Stadt", "Handy", "Wetter", "Stadtbild", "Karte", "Lage", "Bruecke"]
         laeufe = [subprocess.Popen(["g++", "-std=c++20", "-O1", "-I" + KERN, "-c", os.path.join(KERN, f"Calloway{n}.cpp"), "-o", f"{t}/{n}.o"]) for n in teile]
         laeufe.append(subprocess.Popen(["g++", "-std=c++20", "-O1", "-I" + KERN, "-c", os.path.join(WURZEL, "Tests", "stadtbild_test.cpp"), "-o", f"{t}/test.o"]))
         if any(p.wait() for p in laeufe):
@@ -141,10 +141,6 @@ def masken(d, b):
     for q in d["wiesen"]:
         zi.polygon(b.p(q), fill=255)
     m["wiese"] = b.fertig(wiese)
-    bruecke, zb = b.neu()
-    west = min(d["kueste"], key=lambda p: abs(p[1]) + (0 if p[0] < 0 else 9999))
-    b.zug(zb, [(west[0] + 20, west[1]), (west[0] - 2000, west[1])], 16.0, 255)
-    m["bruecke"] = b.fertig(bruecke)
     m["block"], m["park"], m["weg"], m["teich"] = b.fertig(i), b.fertig(park), b.fertig(weg), b.fertig(teich)
     return m
 
@@ -293,7 +289,6 @@ def stadt(d, mx, my, meter):
     fein = rauschen(b.kante, 1600, 9)
     grob = rauschen(b.kante, 200, 3)
     misch(bild, farbe("f0c987"), np.clip(b.weich(land, 3.0) * 2, 0, 1) * (1 - land) * .30)  # Licht der Kaikante auf dem Wasser
-    misch(bild, farbe("7d7263"), m["bruecke"] * (1 - land))
     misch(bild, farbe("4a463f") * (.86 + .28 * fein[..., None]), land)
     misch(bild, farbe("2a5236") * (.7 + .6 * grob[..., None]), m["wiese"])
     misch(bild, farbe("6a5f50"), m["strasse"])
@@ -358,7 +353,6 @@ def plan(d, mx, my, meter):
     m = masken(d, b)
     land = m["land"]
     bild = wasser(b, land, farbe("060d15"), farbe("133243"), farbe("c79a4b") * .22, 11)
-    misch(bild, farbe("d9b676") * .55, m["bruecke"] * (1 - land))
     misch(bild, farbe("171b23"), land)
     misch(bild, farbe("1c3a2a"), m["wiese"])
     toene = ["3a2a22", "3a2030", "1f3040", "2b2d36", "33301f", "3b2a14", "1c3634", "33261f", "2c2440", "30211d", "22331f", "20304a"]

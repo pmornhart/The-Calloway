@@ -93,6 +93,7 @@ ACallowayCity::ACallowayCity()
 	P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = .12f;
 	P.bOverride_SceneFringeIntensity = true; P.SceneFringeIntensity = .25f;
 	P.bOverride_ColorContrast = true; P.ColorContrast = FVector4(1.08f, 1.08f, 1.08f, 1.f);
+	P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(1.1f, 1.1f, 1.1f, 1.f);
 	P.bOverride_ColorGainShadows = true; P.ColorGainShadows = FVector4(.82f, .95f, 1.25f, 1.f);
 	P.bOverride_ColorGainHighlights = true; P.ColorGainHighlights = FVector4(1.02f, 1.f, .98f, 1.f);
 }
@@ -586,15 +587,15 @@ void ACallowayCity::SetWorld(const calloway::FWelt& In, float Blitz, bool bNow)
 {
 	World0 = In; const float Day = bIndoors ? 0.f : In.Tag, T = GetWorld()->GetTimeSeconds(); const bool bFlash = Blitz > .001f || LastFlash > .001f; const auto Tone = [](const calloway::FTon& C) { return FLinearColor(C.R, C.G, C.B); };
 	// Helligkeit im Schatten: nachts ein Hauch, am Tag so viel, wie ein heller Himmel gibt. Wolken nehmen der Sonne Kraft, dem Himmel kaum.
-	const float Glow0 = .22f * (1.f - In.Tag) + 1.35f * In.Tag;
+	const float Glow0 = .38f * (1.f - In.Tag) + 1.6f * In.Tag;
 	if (bFlash) { Skyglow->SetIntensity(Glow0 + 9.f * Blitz); LastFlash = Blitz; }
 	if (T < NextWorld && !bNow) { if (bFlash) for (UMaterialInstanceDynamic* M : Moods) if (M) M->SetScalarParameterValue(TEXT("Blitz"), Blitz); return; }
 	NextWorld = T + .5f; Lamps = In.Laternen; Skyglow->SetIntensity(Glow0 + 9.f * Blitz);
 	// Richtung zur Sonne und zum Mond: genau gegen die Laufrichtung ihres Lichts
 	const auto Toward = [](float High, float Yaw) { const FVector D = -FRotator(-High, Yaw, 0.f).Vector(); return FLinearColor(D.X, D.Y, D.Z); };
 	const FLinearColor Light = Tone(In.LichtTon); Moon->SetWorldRotation(FRotator(-In.Hoch, In.Seit, 0.f)); Moon->SetIntensity(In.LichtStark); Moon->SetLightColor(Light);
-	const FLinearColor Shade = FMath::Lerp(FLinearColor(.10f, .22f, .84f), FLinearColor(.62f, .74f, 1.f), In.Tag); Skyglow->SetLightColor(Shade); Fill->SetLightColor(Shade);
-	Skyglow->SetWorldRotation(FRotator(-FMath::Lerp(55.f, 38.f, In.Tag), In.Tag > .02f ? In.Seit + 138.f : -130.f, 0.f)); Fill->SetWorldRotation(FRotator(-24.f, In.Seit - 112.f, 0.f)); Fill->SetIntensity(.95f * In.Tag); Fill->SetVisibility(!bIndoors && In.Tag > .02f);
+	const FLinearColor Shade = FMath::Lerp(FLinearColor(.10f, .22f, .84f), FLinearColor(.74f, .82f, 1.f), In.Tag); Skyglow->SetLightColor(Shade); Fill->SetLightColor(Shade);
+	Skyglow->SetWorldRotation(FRotator(-FMath::Lerp(55.f, 38.f, In.Tag), In.Tag > .02f ? In.Seit + 138.f : -130.f, 0.f)); Fill->SetWorldRotation(FRotator(-24.f, In.Seit - 112.f, 0.f)); Fill->SetIntensity(1.3f * In.Tag); Fill->SetVisibility(!bIndoors && In.Tag > .02f);
 	Sky->SetIntensity(FMath::Lerp(1.2f, 2.f, Day)); Sky->SetLowerHemisphereColor(Tone(In.Horizont) * (.30f * Day));
 	const FLinearColor Glare = In.bSonne ? Light * (In.LichtStark / 7.5f) : FLinearColor(0.f, 0.f, 0.f);
 	struct FSet { const TCHAR* Name; float Value; }; const FSet Values[] = {{TEXT("Feucht"), In.Nass}, {TEXT("Regen"), In.Regen}, {TEXT("Menge"), In.Regen}, {TEXT("Licht"), In.Fenster}, {TEXT("Lampen"), In.Laternen}, {TEXT("Hell"), FMath::Max(In.Laternen, .04f)},
@@ -607,9 +608,10 @@ void ACallowayCity::SetWorld(const calloway::FWelt& In, float Blitz, bool bNow)
 	}
 	// Nebel: klare Luft laesst die andere Uferseite sehen, bei Regen verschwindet sie im Dunst
 	Fog->SetFogInscatteringColor(Tone(In.Horizont)); Fog->SetFogDensity(FMath::Lerp(FMath::Lerp(.0045f, .003f, Day), .028f, FMath::Clamp(FMath::Max(In.Regen * 1.33f, In.Wolken * .22f), 0.f, 1.f)) + .055f * In.Nebel * In.Nebel); Fog->SetVolumetricFogExtinctionScale(FMath::Lerp(1.4f, .7f, Day));
-	FPostProcessSettings& P = Look->Settings; P.AutoExposureMinBrightness = FMath::Lerp(-1.f, .2f, Day); P.AutoExposureMaxBrightness = FMath::Lerp(2.f, 3.4f, Day); P.AutoExposureBias = FMath::Lerp(-.6f, .55f, Day);
-	P.ColorGainShadows = FVector4(FMath::Lerp(.82f, .96f, Day), FMath::Lerp(.95f, .98f, Day), FMath::Lerp(1.25f, 1.06f, Day), 1.f);
-	const float Hard = FMath::Lerp(1.08f, .98f, Day); P.ColorContrast = FVector4(Hard, Hard, Hard, 1.f);
+	FPostProcessSettings& P = Look->Settings; P.AutoExposureMinBrightness = FMath::Lerp(-1.f, .2f, Day); P.AutoExposureMaxBrightness = FMath::Lerp(2.f, 3.4f, Day); P.AutoExposureBias = FMath::Lerp(-.4f, .62f, Day);
+	P.ColorGainShadows = FVector4(FMath::Lerp(.88f, 1.f, Day), FMath::Lerp(.97f, .99f, Day), FMath::Lerp(1.16f, 1.02f, Day), 1.f);
+	const float Rich = FMath::Lerp(1.10f, 1.15f, Day); P.ColorSaturation = FVector4(Rich, Rich, Rich, 1.f); P.ColorGainHighlights = FVector4(FMath::Lerp(1.02f, 1.04f, Day), 1.f, FMath::Lerp(.98f, .96f, Day), 1.f); // kraeftigere Farben, Sonne etwas waermer
+	const float Hard = FMath::Lerp(1.06f, 1.02f, Day); P.ColorContrast = FVector4(Hard, Hard, Hard, 1.f);
 	if (Rain) Rain->SetVisibility(!bIndoors && In.Regen > .02f);
 	// Das Umgebungslicht nimmt der Himmel selbst auf. Das kostet, deshalb nur wenn sich sichtbar etwas geaendert hat.
 	const float Key = In.Tag * 3.f + In.Wolken + In.Nebel; if (bNow || (T > NextSky && FMath::Abs(Key - SkyKey) > .06f)) { NextSky = T + (bNow ? 1.5f : 20.f); SkyKey = bNow ? -9.f : Key; Sky->RecaptureSky(); } // nach einem harten Wechsel gleich noch einmal, dann ist die Kuppel sicher schon neu gezeichnet

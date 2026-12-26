@@ -1,4 +1,5 @@
 #include "CallowayKarte.h"
+#include "CallowayBruecke.h"
 #include "CallowayLage.h"
 #include <algorithm>
 #include <cmath>
@@ -75,6 +76,11 @@ std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 		for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) Stueck({(static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters, (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters}, kCellMeters + 22.f, kCellMeters + 22.f, kStrasse);
 		for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) Stueck({(static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters, (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters}, kCellMeters - 20.f, kCellMeters - 20.f, calloway::Block(X, Y) == EBlock::Park ? 0x24452EFFu : Ton(Districts()[static_cast<size_t>(DistrictAt(X, Y))].Id));
 		const std::vector<FPoint>& U = Kueste(); for (size_t I = 0; I < U.size(); ++I) { const FPoint P = M.Bild(U[I]), Q = M.Bild(U[(I + 1) % U.size()]); if (M.Sichtbar(P, 60.f)) M.Strich(P.X, P.Y, Q.X, Q.Y, 1.6f, kUfer); }
+	}
+	// Westbruecke: liegt ueber dem Wasser und fehlt deshalb im gemalten Plan. In Stuecken, damit am Bildrand nichts haengt
+	for (const auto& [Breite, F] : {std::pair<float, uint32_t>{24.f, 0xB4452CFFu}, {15.f, 0x9A8F80FFu}}) for (float S = 0.f; S < bruecke::kEnde - 1.f; S += bruecke::kEnde / 12.f)
+	{
+		const FPoint P = M.Bild(bruecke::Punkt(S, 0.f)), Q = M.Bild(bruecke::Punkt(S + bruecke::kEnde / 12.f, 0.f)); if (M.Sichtbar(P, 90.f) || M.Sichtbar(Q, 90.f)) M.Strich(P.X, P.Y, Q.X, Q.Y, std::max(Breite * B.Mass, Breite < 20.f ? 1.6f : 3.6f), F);
 	}
 	// Weg zum Ziel: breiter Schein, dunkler Rand, helle Mitte
 	const float Dick = bNah ? 7.f : bZeichen ? 5.f : 3.2f; struct FStrich { float Breite; uint32_t F; };
