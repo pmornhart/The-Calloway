@@ -365,6 +365,10 @@ private:
 	struct FInsasse { TWeakObjectPtr<ACallowayCar> In; TWeakObjectPtr<ACallowayFighter> Who; int32 Stage = 0; /* 0 weg, 1 kommt zu sich, 2 steigt aus */ float DoorWas = 0.f; bool bGoesOn = false; };
 	TArray<FInsasse> Insassen;
 	void UpdateDrivers();
+	/** Hupen und schimpfen: wenn Lucian im Weg steht, sie rammt oder hinter ihnen hupt. */
+	void UpdateTempers();
+	bool CarShout(ACallowayCar& Who, calloway::ERuf Why, bool bSure);
+	bool bHonkedWas = false;
 	/** Holt die Figur aus dem Wagen, falls dort eine zusammengesunken sitzt, sonst nullptr. */
 	ACallowayFighter* PullOut(ACallowayCar& From);
 	/** Ab jetzt ein Fussgaenger wie alle anderen. */

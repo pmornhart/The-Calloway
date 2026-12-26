@@ -1,5 +1,6 @@
 // Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, neustart, balance, zeit, ruhe, strasse; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
 #include "CallowayCore.h"
+#include "CallowayPassant.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -450,6 +451,7 @@ static void TestCalm()
 static void TestStreets()
 {
 	PRUEFE(Streets().size() >= 12); std::set<std::string> Who; int Said = 0; for (int M = 0; M < 3; ++M) { PRUEFE(Greetings(M).size() >= 12); Said += static_cast<int>(Greetings(M).size()); int Men = 0; for (const FGruss& X : Greetings(M)) { PRUEFE(!X.Text.empty() && Who.insert(X.Text).second && X.Who >= 0 && X.Who < kVoices && X.Voice.rfind("VO_", 0) == 0); Men += X.Who < 2; } PRUEFE(Men >= 4 && static_cast<int>(Greetings(M).size()) - Men >= 4); }
+	for (const ERuf W : {ERuf::Rempler, ERuf::Hupe}) { int Aus = 0; for (const FRuf& X : Shouts(W)) Aus += passant::AusDemWagen(X.Text); PRUEFE(Aus >= 3 && Aus < static_cast<int>(Shouts(W).size())); } // auch Autofahrer finden darin etwas zu schimpfen
 	for (int W = 0; W < kRufe; ++W) { PRUEFE(Shouts(static_cast<ERuf>(W)).size() >= 3); for (const FRuf& X : Shouts(static_cast<ERuf>(W))) { PRUEFE(!X.Text.empty() && Who.insert(X.Text).second); for (const std::string& V : X.Voice) PRUEFE(V.rfind("VO_", 0) == 0 && Who.insert(V).second); } }
 	PRUEFE(&Greetings(-1) == &Greetings(0) && &Greetings(9) == &Greetings(2));
 	for (size_t I = 0; I < Streets().size(); ++I)

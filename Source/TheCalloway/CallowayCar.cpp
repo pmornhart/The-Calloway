@@ -614,7 +614,7 @@ void ACallowayCar::Roam(float DT)
 	// Vorfahrt achten: an der Kante der Kreuzung warten, aber nicht ewig
 	YieldTime = bYields && Speed < 30.f ? YieldTime + DT : bYields ? YieldTime : 0.f; const double Wait = bYields && YieldTime < 7.f && Rest > -60. ? FMath::Max(0., Rest) : -1.;
 	double Limit = Red >= 0. ? calloway::ampel::Tempo(Red) : 1e6; if (Wait >= 0.) Limit = FMath::Min(Limit, calloway::ampel::Tempo(Wait)); if (bStranded && SideNow > 185.f) Limit = FMath::Min(Limit, FMath::Max(0., Speed - 320. * DT));
-	const double Push = V::Folge(Speed, FMath::Max(80., Wish), bPushes ? 1e9 : Gap, GapPace); Speed = FMath::Max(0.f, Speed + static_cast<float>(Push) * DT * (bHunts ? 2.f : 1.f));
+	const double Push = V::Folge(Speed, FMath::Max(80., Wish), bPushes ? 1e9 : Gap, GapPace); Foot = static_cast<float>(V::Fuss(Foot, Push, DT)); if (Speed < 5.f && Foot < 0.f) Foot = 0.f; Speed = FMath::Max(0.f, Speed + (bHunts ? static_cast<float>(Push) * 2.f : Foot) * DT);
 	if (Speed > Limit) Speed = FMath::FInterpConstantTo(Speed, static_cast<float>(Limit), DT, 2200.f);
 	bBlocked = !bPushes && Gap < 420.f + Speed * .35f && GapPace < Speed + 40.f; StuckTime = bBlocked && Speed < 40.f && !bQueued ? StuckTime + DT : 0.f;
 	// Blinker: vor der Kreuzung, im Bogen, beim Ausscheren und beim Einscheren

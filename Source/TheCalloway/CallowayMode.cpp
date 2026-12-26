@@ -910,7 +910,7 @@ void ACallowayMode::UpdateTraffic()
 	TArray<ACallowayCar*> All; for (ACallowayCar* C : Traffic) All.Add(C); for (ACallowayCar* C : Parked) if (C) All.Add(C); if (Car) All.Add(Car); if (OwnCar) All.Add(OwnCar);
 	for (ACallowayCar* C : Traffic)
 	{
-		const FVector At = C->GetActorLocation(), F = C->GetActorForwardVector(), R = C->GetActorRightVector(); const double Rest = C->ToCorner(), Sight = 700. + C->Speed * 2.4; const bool bCurve = FVector::DotProduct(F, ACallowayCity::Facing(At, C->Heading() * 90.f).Vector()) < .96;
+		const FVector At = C->GetActorLocation(), F = C->GetActorForwardVector(), R = C->GetActorRightVector(); const double Rest = C->ToCorner(), Sight = 900. + C->Speed * 2.8; const bool bCurve = FVector::DotProduct(F, ACallowayCity::Facing(At, C->Heading() * 90.f).Vector()) < .96;
 		double Gap = 1e9, Lead = 0., Wish = 0.; bool bPerson = false, bQueue = false, bWay = false, bOncoming = false, bBeside = false, bYield = false;
 		for (const FCallowayFoot& X : Feet)
 		{
@@ -930,7 +930,7 @@ void ACallowayMode::UpdateTraffic()
 				if (!ACallowayCity::HasSignal(C->Node().X, C->Node().Y) && FVector::DotProduct(OF, R) < -.7 && !O->bYields && O->Speed > 60.f && V::VonRechts(W, Side0, O->Speed)) bYield = true;
 			}
 			// Steht da etwas, das nicht mehr weiterfaehrt? Dann im Bogen daran vorbei.
-			const bool bFixed = FMath::Abs(O->Speed) < 20.f && (!O->Roams() || O->IsDazed() || O->Stranded() || O->Damage() > .25f), bAcross = FMath::Abs(Same) < .6; const double Broad = bAcross ? 365. : 215.;
+			const bool bFixed = FMath::Abs(O->Speed) < 20.f && (!O->Roams() || O->IsDazed() || O->Stranded() || O->StuckTime > 7.f || O->Damage() > .25f), bAcross = FMath::Abs(Same) < .6; const double Broad = bAcross ? 365. : 215.;
 			if (bFixed && !bCurve && W > -620. && FMath::Abs(Lane) < Broad - 5.) { if (W < 2400.) { const double Go = V::Vorbei(Lane, Broad); bBeside |= W < 1000.; if (W + 700. < Rest && FMath::Abs(Go) > FMath::Abs(Wish)) { Wish = Go; bWay = true; } } }
 			if (W <= 100. || W > (bCurve ? FMath::Min(Sight, 800.) : Sight) || FMath::Abs(Lane - C->Aside) > (bAcross ? 330. : 185.) || (bCurve && Same < -.2 && W > 560.)) continue;
 			const double Space = W - 245. - (bAcross ? 100. : 245.); if (Space < Gap) { Gap = Space; Lead = FMath::Max(0., Pace); bQueue = O->Heading() == C->Heading() && O->Roams() && (O->bAtLight || O->bQueued || O->bYields); }

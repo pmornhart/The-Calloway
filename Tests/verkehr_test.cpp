@@ -25,21 +25,23 @@ int main()
 	// Vor dem Bogen langsamer, weit davor frei
 	Pruefe(V::TempoVorBogen(0., V::Rechts) < 440. && V::TempoVorBogen(4000., V::Links) > 1050. && V::TempoVorBogen(0., V::Geradeaus) > 1e6, "Tempo vor dem Bogen");
 	// Zehn Wagen hintereinander: der erste bremst, steht und faehrt wieder. Niemand faehrt auf, alle kommen wieder in Fahrt.
-	double X[10], T[10]; for (int I = 0; I < 10; ++I) { X[I] = -1900. * I; T[I] = 900.; } double Eng = 1e9, HartBremst = 0.;
+	double X[10], T[10], P[10] = {}; for (int I = 0; I < 10; ++I) { X[I] = -1900. * I; T[I] = 900.; } double Eng = 1e9, HartBremst = 0.;
 	for (int K = 0; K < 60 * 60; ++K)
 	{
 		const double Zeit = K / 60.; const bool bHalt = Zeit > 8. && Zeit < 25.;
 		for (int I = 0; I < 10; ++I)
 		{
 			const double A = I == 0 ? (bHalt ? -420. : V::Folge(T[0], 950., 1e9, 0.)) : V::Folge(T[I], 950. + 20. * (I % 3), X[I - 1] - X[I] - 480., T[I - 1]);
-			T[I] = std::max(0., T[I] + A / 60.); HartBremst = std::min(HartBremst, A);
+			P[I] = V::Fuss(P[I], A, 1 / 60.); T[I] = std::max(0., T[I] + P[I] / 60.); HartBremst = std::min(HartBremst, A);
 		}
 		for (int I = 0; I < 10; ++I) { X[I] += T[I] / 60.; if (I) Eng = std::min(Eng, X[I - 1] - X[I] - 480.); }
 		if (std::abs(Zeit - 24.9) < .005) for (int I = 0; I < 8; ++I) Pruefe(T[I] < 25., "Schlange steht");
 	}
 	Pruefe(Eng > 120., "niemand faehrt auf"); Pruefe(HartBremst > -1300., "Schlange bremst sanft"); for (const double Z : T) Pruefe(Z > 700., "Schlange faehrt wieder");
 	// Ploetzliches Hindernis 12 m vor ihm bei 34 km/h: haelt davor
-	double L = 1200., G = 950.; for (int K = 0; K < 600; ++K) { G = std::max(0., G + V::Folge(G, 950., L, 0.) / 60.); L -= G / 60.; } Pruefe(L > 60. && L < 400. && G < 15., "haelt vor dem Hindernis");
+	double L = 1200., G = 950., F1 = 0.; for (int K = 0; K < 600; ++K) { F1 = V::Fuss(F1, V::Folge(G, 950., L, 0.), 1 / 60.); G = std::max(0., G + F1 / 60.); L -= G / 60.; } Pruefe(L > 60. && L < 400. && G < 15., "haelt vor dem Hindernis");
+	// Sieht er den stehenden Wagen rechtzeitig, bremst er sanft, ohne Ruck, und steht mit gutem Abstand
+	L = 2700.; G = 950.; F1 = 0.; double Haerteste = 0., Ruck = 0.; for (int K = 0; K < 900; ++K) { const double Vorher = F1; F1 = V::Fuss(F1, V::Folge(G, 950., L, 0.), 1 / 60.); if (G > 60.) { Haerteste = std::min(Haerteste, F1); Ruck = std::max(Ruck, std::abs(F1 - Vorher) * 60.); } G = std::max(0., G + F1 / 60.); L -= G / 60.; } Pruefe(L > 180. && L < 420. && G < 15. && Haerteste > -420. && Ruck < 4000., "bremst frueh und weich");
 	// Vorfahrt
 	Pruefe(V::Gegenverkehr(2500., -720., 900.) && !V::Gegenverkehr(2500., 0., 900.) && !V::Gegenverkehr(6500., -720., 900.) && !V::Gegenverkehr(-500., -720., 900.), "Linksabbieger wartet auf Gegenverkehr");
 	Pruefe(V::VonRechts(1500., 1400., 700.) && !V::VonRechts(1500., -1400., 700.) && !V::VonRechts(1500., 4000., 700.), "rechts vor links");

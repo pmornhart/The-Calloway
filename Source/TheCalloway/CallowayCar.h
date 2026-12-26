@@ -56,6 +56,10 @@ public:
 	static int32 PlateFor(int32 Key) { return PlateOther + static_cast<int32>(static_cast<uint32>(Key) * 2654435761u >> 8) % (PlateCount - PlateOther); }
 	/** Wann zuletzt der Spieler darin sass, vom Spielmodus gesetzt. */
 	float DrivenAt = -10.f;
+	/** Wer am Steuer sitzt, hat Aerger: wann er losschimpft (0: gar nicht) und ab wann er wieder etwas sagen mag. */
+	float AngryAt = 0.f, NextWord = 0.f;
+	/** Kurz auf die Hupe. */
+	void Beep(float Seconds) { HornUntil = GetWorld()->GetTimeSeconds() + Seconds; }
 	bool IsMine() const { return bMine; }
 	bool IsPolice() const { return bPolice; }
 	/** Wen der Wagen gerade erwischt hat, dazu Richtung und Tempo. Der Spielmodus liest und leert das. */
@@ -182,7 +186,7 @@ private:
 	bool bBrake = false, bRoams = false;
 	int32 NX = 0, NY = 0, Dir = 0, Turn = 0;
 	TArray<FVector> Way;
-	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f;
+	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f, Foot = 0.f;
 	/** Blinker: -1 links, 1 rechts, 2 beide, 0 aus. */
 	int32 Blink = 0; float BlinkUntil = 0.f, BlinkSeed = 0.f;
 	int32 PickTurn() const;

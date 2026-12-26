@@ -17,7 +17,7 @@ void ACallowayMode::UpdateInsassen(float DeltaSeconds)
 	bMended = bAtShop;
 	const int32 Flat = Car->Flats(); if (bDriving && Flat > FlatsWas) Say(Flat == 1 ? TEXT("Reifen geplatzt. Er zieht zur Seite.\nWerkstatt, Versteck oder neu rufen macht ihn heil.") : TEXT("Noch ein Reifen hin."), 3.5f);
 	FlatsWas = Flat;
-	UpdateDrivers(); UpdateBlackout();
+	UpdateDrivers(); UpdateTempers(); UpdateBlackout();
 }
 
 // ---------------------------------------------------------------- Fahrer im Verkehr
@@ -74,6 +74,37 @@ void ACallowayMode::UpdateDrivers()
 		// Draussen: noch benommen, geht langsam und haelt sich die Seite
 		C->SwingDoor(0.f); W.Revive(true); W.WalkPace = 95.f; W.Greet(C->GetActorLocation(), 3.f, false); SendOff(W); if (FVector::Dist2D(Eye, W.GetActorLocation()) < 1800.) Shout(W, calloway::ERuf::Schlag);
 		Insassen.RemoveAll([C](const FInsasse& X) { return X.In.Get() == C; });
+	}
+}
+
+// ---------------------------------------------------------------- Aerger am Steuer
+/** Ruft aus dem Fenster, mit denselben Aufnahmen wie die Leute auf dem Gehweg. */
+bool ACallowayMode::CarShout(ACallowayCar& Who, calloway::ERuf Why, bool bSure)
+{
+	const float Now = GetWorld()->GetTimeSeconds(); if (Ui != ECallowayUi::Play || Now < Who.NextWord || (!bSure && Now < NextRuf) || Now < ChatUntil || (VoicePlayer && VoicePlayer->IsPlaying()) || Bars() > .05f) return false;
+	TArray<const calloway::FRuf*> List; for (const calloway::FRuf& X : calloway::Shouts(Why)) if (calloway::passant::AusDemWagen(X.Text)) List.Add(&X);
+	if (List.Num() == 0) return false;
+	int32 I = FMath::RandRange(0, List.Num() - 1); const int32 Key = 5000 + static_cast<int32>(Why) * 100; if (Key + I == LastRuf) I = (I + 1) % List.Num(); LastRuf = Key + I;
+	const bool bWoman = Who.Seated().StartsWith(TEXT("Frau")); const int32 K = (bWoman ? 2 : 0) + static_cast<int32>(Who.GetUniqueID() % 2); const calloway::FRuf& L = *List[I]; const std::string& Id = UCallowayInstance::Voice(L.Voice[K]) ? L.Voice[K] : L.Voice[K ^ 1];
+	const float Spoken = UCallowayInstance::VoiceAt(&Who, Id, 2600.f, .95f + .01f * static_cast<float>(Who.GetUniqueID() % 11)), Long = Spoken > 0.f ? Spoken : 1.2f + .055f * static_cast<float>(L.Text.size());
+	Who.NextWord = Now + 14.f; NextRuf = Now + 3.5f; ChatWho = bWoman ? TEXT("Fahrerin") : TEXT("Fahrer"); ChatText = UStr(L.Text); ChatUntil = Now + Long + .5f; return true;
+}
+void ACallowayMode::UpdateTempers()
+{
+	const float Now = GetWorld()->GetTimeSeconds(); const AActor* Me = View(); const FVector At = Me->GetActorLocation(); if (Boss->bDown || bFadeOut || bInRoom || Now < FleeUntil) return; // wer flieht, schimpft nicht
+	// Gerammt: erst der Schreck, dann das Fluchen
+	if (ACallowayCar* Hit = Car->Rammed.Get(); Hit && Hit->AngryAt <= 0.f) Hit->AngryAt = Now + 1.4f;
+	const bool bHonks = bDriving && Car->Honks(), bFresh = bHonks && !bHonkedWas; bHonkedWas = bHonks;
+	for (ACallowayCar* C : Traffic)
+	{
+		if (!C || C->IsPolice() || C->IsOut() || C->Seated().IsEmpty()) continue;
+		const FVector To = At - C->GetActorLocation(); const double Far = To.Size2D(); if (Far > 2600.) { C->AngryAt = 0.f; continue; }
+		if (C->AngryAt > 0.f && Now > C->AngryAt) { C->AngryAt = 0.f; C->Beep(.35f); CarShout(*C, FMath::RandBool() ? calloway::ERuf::Rempler : calloway::ERuf::Hupe, true); continue; }
+		const double Ahead = FVector::DotProduct(To, C->GetActorForwardVector()), Side = FMath::Abs(FVector::DotProduct(To, C->GetActorRightVector()));
+		// Lucian steht im Weg: erst hupen sie (ACallowayCar::Hear), dann geht das Fenster herunter
+		if (C->bBlocked && C->StuckTime > 4.5f && Ahead > 0. && Ahead < 1000. && Side < 260.) { if (CarShout(*C, FMath::FRand() < .4f ? calloway::ERuf::Hupe : calloway::ERuf::Rempler, false)) C->Beep(.5f); continue; }
+		// Lucian hupt von hinten: Nicht jeder laesst sich das gefallen
+		if (bFresh && Ahead < 0. && Ahead > -1500. && Side < 260. && Now > C->NextWord && FMath::FRand() < .3f) C->AngryAt = Now + .7f;
 	}
 }
 
