@@ -290,6 +290,11 @@ bool Zwischen(const FSchnitt& A, const FSchnitt& B, FPoint P, float& T, float& Q
 
 const std::vector<FBahn>& Bahnen() { return Bau().B; }
 const std::vector<FStelle>& Stellen() { return Linien().St; }
+int Rampe(int Stelle, bool bRechts, bool bVor)
+{
+	int N = kAutobahnen; for (int I = 0; I <= Stelle; ++I) for (const float Seite : {1.f, -1.f}) for (const bool bV : {true, false}) { const bool bHat = Hat(Stellen()[static_cast<size_t>(I)], Seite, bV); if (I == Stelle && (Seite > 0.f) == bRechts && bV == bVor) return bHat ? N : -1; N += bHat; }
+	return -1;
+}
 FPoint Quer(const FSchnitt& X, float Q) { return Aus3(X, Q); }
 float Dreh(const FSchnitt& X) { return std::atan2(-X.R.X, X.R.Y) * kGrad; }
 FSchnitt Schnitt(const FBahn& B, float S) { return Zwischenschnitt(B.P, B.bRund, S); }
