@@ -10,6 +10,7 @@
 #include "Misc/Paths.h"
 #include "Sound/SoundWave.h"
 #include "Core/CallowaySzene.h"
+#include "Sound/SoundBase.h"
 #include <sstream>
 
 FString UCallowayInstance::SavePath(const TCHAR* Name) { return FPaths::ProjectSavedDir() / TEXT("SaveGames") / (FString(Name) + TEXT(".sav")); }

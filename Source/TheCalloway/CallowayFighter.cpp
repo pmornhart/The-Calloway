@@ -20,6 +20,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/PackageName.h"
 #include "Sound/SoundBase.h"
+#include "Engine/HitResult.h"
+#include "Materials/MaterialInterface.h"
 
 namespace
 {

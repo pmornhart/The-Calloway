@@ -15,6 +15,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Sound/SoundBase.h"
+#include "Engine/HitResult.h"
 
 ACallowayCar* ACallowayCar::Make(UWorld* World)
 {
