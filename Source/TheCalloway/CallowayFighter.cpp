@@ -462,12 +462,8 @@ void ACallowayFighter::StepRide(float DeltaSeconds)
 		if ((!bRoundCar && To.Size2D() < 34.0) || GetWorld()->GetTimeSeconds() > WalkEnd) { TakePlace(On); RideAt = 0.f; RideNow = ECallowayRide::In; return; }
 		GetCharacterMovement()->bOrientRotationToMovement = true; GetCharacterMovement()->MaxWalkSpeed = To.Size2D() > 260.0 ? 430.f : 230.f; AddMovementInput((Space.TransformPosition(Goal) - Space.TransformPosition(FVector(Me.X, Me.Y, 0))).GetSafeNormal2D(), 1.f, true); return;
 	}
-	const float Before = DoorOpen();
 	if (RideNow == ECallowayRide::In) { RideAt = FMath::Min(1.f, RideAt + DeltaSeconds / RideTime); if (RideAt >= 1.f) RideNow = ECallowayRide::Sits; }
 	else if (RideNow == ECallowayRide::Out) RideAt = FMath::Max(0.f, RideAt - DeltaSeconds / RideTime);
-	const float After = DoorOpen(); const FVector At = On->GetComponentTransform().TransformPosition(RidePlace.Handle);
-	if (Before <= .02f && After > .02f) UCallowayInstance::SoundAt(this, TEXT("Tuer_auf"), At, .7f, 3000.f);
-	if (Before > .02f && After <= .02f) UCallowayInstance::SoundAt(this, TEXT("Wagentuer"), At, .8f, 4000.f);
 	if (RideNow == ECallowayRide::Out && RideAt <= 0.f) StepOut();
 }
 void ACallowayFighter::AimFromCar(const FVector& Point, bool bAim)

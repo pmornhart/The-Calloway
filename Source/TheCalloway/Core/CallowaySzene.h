@@ -236,7 +236,7 @@ template <class TSkelett> void AmTisch(TSkelett& S, const FSpiel& A, const FHutl
 		// Das Gelenk arbeitet mit: haengt beim Hinlangen, klappt vor der Krempe auf, laesst die Finger beim Heben und Senken nachlaufen
 		const double Beug = Zwischen(1.05, .55, Unten1) * Huegel(A.GriffL, 0., .30, .52) - Zwischen(.50, .08, Unten1) * Huegel(A.GriffL, .30, .56, .86) - .22 * Huegel(A.Ab, 0., .18, .5) - .34 * Huegel(A.Ab, .18, .42, .74);
 		S.Drehe(SchluesselL, Um(Vorn, -.16 * Huegel(A.GriffL, 0., .5, 1.5) * (1 - Unten1)));
-		ArmZu(S, Li, Griff1, Misch(R * -1. - Oben * .45 + Vorn * .10, R * -.95 - Oben * .55 - Vorn * .2, Unten1), Geknickt(F, T, Beug), T, L1);
+		ArmZu(S, Li, Griff1, Misch(Misch(R * -.2 - Oben - Vorn * .2, R * -.6 - Oben * .9 + Vorn * .35, L1), R * -.95 - Oben * .55 - Vorn * .2, Unten1), Geknickt(F, T, Beug), T, L1);
 		if (A.GriffL >= 1 || (A.Ab > 0 && A.Ab < 1))
 		{
 			const V F1 = Eins(S.Ort(MittelL1) - S.Ort(HandL)); const Q Mit = Paar(F, T, F1, Quer(S.Ort(ZeigeL1) - S.Ort(KleinL1), F1)); const double Fest = Weich(A.Ab / .10) * (1 - Weich((A.Ab - .90) / .10) * (1 - Weich(A.Deck / .1) * (1 - Weich((A.Deck - .9) / .1)))); const Q M1 = Anteil(Mit, Fest);
@@ -323,8 +323,9 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 		const V P0 = K.Gelenk, P1 = P0 + Oben * 13. + Vorn * 9. - R * 3., P2 = Am(-33., 39., -6.), P3 = Am(-21., 27., -33. + .25 * Atem); const double T = Trag, U = 1 - T;
 		const V Ort = P0 * (U * U * U) + P1 * (3 * U * U * T) + P2 * (3 * U * T * T) + P3 * (T * T * T) + (Eins(V{K.Gelenk.X - Oben1.Ort.X, K.Gelenk.Y - Oben1.Ort.Y, 0}) * 9. - Oben * 13.) * (1 - Heran);
 		const V F1 = Eins(R * .84 + Vorn * .50 - Oben * .22), T1 = Quer(Oben * .92 + Vorn * .38, F1); const Q Weg = Anteil(Paar(K.F, T0, F1, T1), Dreh1); V Fh = Dreh(Weg, K.F); const V Th = Dreh(Weg, T0);
-		Fh = Geknickt(Fh, Th, 1.05 * Huegel(X, 0., .10, .235) - .55 * Huegel(X, .13, .235, .335) - .30 * Huegel(Trag, .0, .20, .62) + .20 * Huegel(Trag, .55, .80, 1.));
-		ArmZu(S, Li, Ort, Misch(R * -1. - Oben * .45 + Vorn * .10, R * -.85 - Oben * .7 - Vorn * .4, Trag), Fh, Th, Greif);
+		Fh = Geknickt(Fh, Th, .70 * Huegel(X, 0., .13, .26) - .55 * Huegel(X, .13, .235, .335) - .30 * Huegel(Trag, .0, .20, .62) + .20 * Huegel(Trag, .55, .80, 1.));
+		// Der Ellbogen bleibt erst unten am Koerper, die Hand geht vor der Brust hoch, erst zum Schluss hebt er sich nach vorn aussen
+		ArmZu(S, Li, Ort, Misch(Misch(R * -.2 - Oben - Vorn * .2, R * -.6 - Oben * .9 + Vorn * .35, Heran), R * -.85 - Oben * .7 - Vorn * .4, Trag), Fh, Th, Greif);
 		// Der Hut haengt fest an der Hand, so wie sie ihn auf dem Kopf gefasst hat. Er schwebt nie daneben.
 		const double Fest = Weich(Trag / .12); const V F2 = Eins(S.Ort(MittelL1) - S.Ort(HandL)); const Q Mit = Anteil(Paar(K.F, T0, F2, Quer(S.Ort(ZeigeL1) - S.Ort(KleinL1), F2)), Fest);
 		E.Hut.Ort = K.Gelenk + (S.Ort(HandL) - K.Gelenk) * Fest + Dreh(Mit, Oben1.Ort - K.Gelenk); E.Hut.Lage = Mit * Oben1.Lage;
