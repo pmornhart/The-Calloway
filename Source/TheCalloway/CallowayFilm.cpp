@@ -30,7 +30,7 @@ FVector ACallowayMode::ReelPoint(const calloway::film::FPunkt& P) const
 	const FVector In(P.X * 100.f, P.Y * 100.f, P.Z * 100.f); if (Reel->Ort < 0) return ReelAt + In;
 	const FVector Flat = ACallowayCity::ToWorld(ReelAt + FVector(In.X, In.Y, 0)); return FVector(Flat.X, Flat.Y, ReelGround + In.Z);
 }
-float ACallowayMode::ReelYaw(const calloway::film::FPunkt& P, float Grad) const { return Reel->Ort < 0 ? Grad : ACallowayCity::Facing(ReelPoint(P), Grad).Yaw; }
+float ACallowayMode::ReelYaw(const calloway::film::FPunkt& /*P*/, float Grad) const { return Reel->Ort < 0 ? Grad : Grad + ACallowayCity::Twist(ReelAt); /* das Grundstueck liegt starr an seiner Strasse */ }
 int32 ACallowayMode::ReelIndex(const std::string& Short) const
 {
 	int32 I = 0; for (const calloway::film::FRolle& R : Reel->Rollen) { if (R.Kurz == Short) return I; ++I; }

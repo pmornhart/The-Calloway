@@ -24,12 +24,10 @@ namespace
 	constexpr int32 DriverForms = 4, ConvoySize = 12, PartWheels = DriverForms * 2, PartHull = PartWheels + 1, PartFront = PartWheels + 2, PartBack = PartWheels + 3;
 }
 
-/** Unsichtbarer Boden unter der ganzen Stadt, Reihe fuer Reihe bis kurz vors Wasser. Tief unten liegt der Hafengrund, damit nichts endlos faellt. */
+/** Tief unten liegt der Hafengrund, damit nichts endlos faellt. Den Boden der Stadt und das Land baut CallowayBoden.cpp. */
 void ACallowayCity::BuildGround()
 {
-	UInstancedStaticMeshComponent* Floor = Batch(TEXT("Cube"), TEXT("M_NasserAsphalt"), true, false); Floor->SetVisibility(false); TArray<FTransform> Rows;
-	for (const calloway::wasser::FStreif& S : calloway::wasser::Landstreifen()) Rows.Add(FTransform(FRotator::ZeroRotator, FVector((S.X0 + S.X1) * 50.0, (S.Y0 + S.Y1) * 50.0, -50), FVector(S.X1 - S.X0, S.Y1 - S.Y0, 1.)));
-	Rows.Add(FTransform(FRotator::ZeroRotator, FVector(-60000, 0, -950), FVector(6000, 5000, 1))); Floor->AddInstances(Rows, false);
+	UInstancedStaticMeshComponent* Floor = Batch(TEXT("Cube"), TEXT("M_NasserAsphalt"), true, false); Floor->SetVisibility(false); Floor->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-60000, 0, -950), FVector(6000, 5000, 1)));
 }
 void ACallowayCity::BuildRim()
 {
@@ -43,6 +41,7 @@ void ACallowayCity::BuildRim()
 	UInstancedStaticMeshComponent* Rungs = Batch(TEXT("Cylinder"), TEXT("M_Leiter"), false, false); Rungs->SetCullDistances(9000, 11000);
 	for (const calloway::wasser::FLeiter& L : calloway::wasser::Leitern())
 	{
+		if (L.Hoch < -1.f) continue; // Strand: hier geht man einfach hinaus
 		const FVector To = FRotator(0, L.Blick, 0).Vector(), Side(-To.Y, To.X, 0), Edge = Meters(L.Wasser, L.Hoch) + To * 66.f; const float Deep = L.Hoch * 100.f + 430.f;
 		for (const float K : {-1.f, 1.f})
 		{

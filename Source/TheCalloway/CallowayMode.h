@@ -263,7 +263,7 @@ public:
 	float Bars() const { return FilmBars; }
 	float TargetMeters() const;
 	FVector GoalPoint(int32 L) const;
-	int32 BossCell() const;
+	int32 BossDistrict() const;
 	void Blip(const TCHAR* Name) const;
 	/** false, wenn die Datei nicht geschrieben werden konnte. */
 	bool Save() const;
