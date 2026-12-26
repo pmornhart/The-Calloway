@@ -228,6 +228,10 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UObject>> Warmed;
 	void Warm();
 	void UpdatePatches(const FVector& Eye);
+	/** Eine Kachel in Arbeit: erst wird geplant, dann entstehen die Teile ueber mehrere Bilder verteilt, damit nichts stockt. */
+	struct FPatchWork; TSharedPtr<FPatchWork> Work;
+	/** Baut weiter, hoechstens so viele Millisekunden. */
+	void StepPatch(double Milli);
 	void BuildPatch(int32 Tile);
 	void DropPatch(int32 Index);
 	int32 FindParked(const FVector& At) const;

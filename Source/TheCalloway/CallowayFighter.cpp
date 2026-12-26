@@ -1,4 +1,6 @@
 ﻿#include "CallowayFighter.h"
+#include <map>
+#include <utility>
 #include "CallowayCity.h"
 #include "AIController.h"
 #include "CallowayInstance.h"
@@ -199,11 +201,18 @@ bool ACallowayFighter::WearFigure(int32 Index)
 	const FFigure& F = Figures[Index]; USkeletalMesh* Dressed = UCallowayInstance::Figure(FString(TEXT("SK_")) + F.Name); const USkeletalMesh* Doll = GetMesh()->GetSkeletalMeshAsset();
 	if (!Dressed || !Doll) return false;
 	if (!Dressed->GetSkeleton()) { UE_LOG(LogTemp, Error, TEXT("Calloway: %s hat kein Skelett, bitte Einrichten.bat starten"), Figures[Index].Name); return false; }
-	BoneScale.Reset(); const std::vector<calloway::figur::FKnochen> Own = BonesOf(Dressed->GetRefSkeleton(), &BoneScale), Source = BonesOf(Doll->GetRefSkeleton(), nullptr);
-	if (!Rig.Baue(Source, Own) || !Rig.Haltbar()) return false;
+	// Das Skelett je Figur nur einmal ausrechnen: Alle paar Sekunden kommt jemand um die Ecke
+	struct FKept { calloway::figur::FUmzug Rig; TArray<FVector> Scale; size_t Own = 0, Source = 0; bool bGood = false; }; static std::map<std::pair<int32, const void*>, FKept> Kept;
+	auto Old = Kept.find({Index, Doll}); if (Old == Kept.end())
+	{
+		FKept K; const std::vector<calloway::figur::FKnochen> Bones = BonesOf(Dressed->GetRefSkeleton(), &K.Scale), From = BonesOf(Doll->GetRefSkeleton(), nullptr);
+		K.Own = Bones.size(); K.Source = From.size(); K.bGood = K.Rig.Baue(From, Bones) && K.Rig.Haltbar(); Old = Kept.emplace(std::make_pair(Index, static_cast<const void*>(Doll)), std::move(K)).first;
+	}
+	if (!Old->second.bGood) return false;
+	Rig = Old->second.Rig; BoneScale = Old->second.Scale;
 	Mimic.Baue(Rig); Seed = FMath::FRand(); HairBefore.Reset(); YoungLook.Reset(); bHairHidden = false;
-	SourceBones = static_cast<int32>(Source.size()); BoneHead = Rig.Knochen(calloway::griff::Kopf); FigureIndex = Index;
-	Body->SetSkinnedAssetAndUpdate(Dressed); if (Body->BoneSpaceTransforms.Num() != static_cast<int32>(Own.size())) Body->BoneSpaceTransforms = Dressed->GetRefSkeleton().GetRefBonePose();
+	SourceBones = static_cast<int32>(Old->second.Source); BoneHead = Rig.Knochen(calloway::griff::Kopf); FigureIndex = Index;
+	Body->SetSkinnedAssetAndUpdate(Dressed); if (Body->BoneSpaceTransforms.Num() != static_cast<int32>(Old->second.Own)) Body->BoneSpaceTransforms = Dressed->GetRefSkeleton().GetRefBonePose();
 	if (UStaticMesh* M = UCallowayInstance::Model(TEXT("SM_Telefon"))) Handset->SetStaticMesh(M);
 	// Die Figur setzt ihre Pose, nachdem dieser Akteur gerechnet hat, sonst hinkt sie ein Bild hinterher.
 	Body->AddTickPrerequisiteActor(this); Body->SetVisibility(true); GetMesh()->SetVisibility(false, false);
@@ -321,8 +330,13 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const bool bSettled = !bRiding || RideNow == ECallowayRide::Sits; Handset->SetVisibility(bSettled && PhoneHold > .12f); ScreenGlow->SetVisibility(bSettled && PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Zug <= 0.) Gun->SetVisibility((!bRiding && GunHold > .25f) || CarAim > .22f);
 	StowHat(); if (Headgear->IsVisible()) ShowHair(HatShape == 4 || Play.Barhaupt());
 	// In der Ferne reicht jede dritte Pose
-	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const bool bFar = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) > 6000.0;
-	if (bFar && ++SkipPose % 3) return;
+	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const double Off = Cam ? FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) : 0.; const int32 Level = Off > 6000.0 ? 2 : Off > 2800.0 ? 1 : 0;
+	if (Level != FarLevel)
+	{	// Von weitem weniger oft rechnen und keinen Schatten mehr werfen, das sieht man dort nicht
+		FarLevel = Level; GetMesh()->SetComponentTickInterval(Level == 2 ? .04f : 0.f);
+		Body->SetCastShadow(Level < 2); Headgear->SetCastShadow(Level < 2);
+	}
+	if (Level > 0 && ++SkipPose % (Level + 1)) return;
 	const TArray<FTransform>& P = GetMesh()->GetComponentSpaceTransforms(); if (P.Num() != SourceBones) return;
 	Rig.Rechne([&P](int I) { return In(P[I].GetLocation()); }, [&P](int I) { return In(P[I].GetRotation()); }, !bLies && !GetMesh()->IsSimulatingPhysics());
 	const FTransform Space = GetMesh()->GetComponentTransform();
@@ -372,14 +386,14 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	}
 	if (!bLies && !bDown && !bRiding && Now - FlinchAt < .9f) calloway::griff::Getroffen(Rig, Now - FlinchAt, FlinchForce, FlinchSide, Planted);
 	// Haende: Gelenk und Handflaeche leben mit. Wer etwas haelt, haelt es still.
-	if (!bFar && !bLies && !bDown && !bRiding)
+	if (Level < 2 && !bLies && !bDown && !bRiding)
 	{
 		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, Hold, bShade ? 1.f : 0.f), LeftBusy = FMath::Max(Busy, Sore);
 		calloway::griff::Lebe(Rig, HandLife, DeltaSeconds, Now, Seed, (1. - FMath::Min(1.f, RightBusy * 1.5f)) * Play.Handfrei(true), (1. - FMath::Min(1.f, LeftBusy * 1.5f)) * Play.Handfrei(false));
 	}
 	else HandLife.bDa = false;
 	// Gesicht: nur in der Naehe, von weitem sieht es niemand
-	if (!bFar && !bLies && Mimic.Da() && Cam && FVector::Dist(Cam->GetCameraLocation(), GetActorLocation()) < 1600.0)
+	if (Level < 2 && !bLies && Mimic.Da() && Cam && FVector::Dist(Cam->GetCameraLocation(), GetActorLocation()) < 1600.0)
 	{
 		calloway::szene::FGesicht Face; Face.Mund = Mouth; Face.Mund.Offen = FMath::Min(1., Mouth.Offen * (bStage ? .82 : 1.25)); /* im freien Spiel steht die Kamera weiter weg, in Szenen reicht weniger */ Face.Laune = Play.Laune; Face.Lidschlag = bDown ? 1. : SlumpNow > .15f ? FMath::Min(1.f, SlumpNow * 1.6f) : FMath::Max(Play.Lider(), calloway::szene::Blinzeln(Now, Seed)); const FPoint3 Eyes = calloway::szene::Augenspiel(Now, Seed); Face.BlickX = Eyes.X; Face.BlickY = Eyes.Y - .22 * Hold * (1.f - Ear);
 		Mimic.Lege(Rig, Face);

@@ -332,6 +332,12 @@ private:
 	UPROPERTY() TObjectPtr<UPointLightComponent> KeyLight;
 	UPROPERTY() TObjectPtr<UPointLightComponent> RimLight;
 	void FilmLight(bool bOn);
+	UPROPERTY() TObjectPtr<UPointLightComponent> FillLight;
+	/** Setzt Hauptlicht, Kantenlicht und Aufhellung um ein Gesicht. Das Hauptlicht wirft Schatten und weicht aus, wenn etwas dazwischen steht. */
+	void LightFace(const ACallowayFighter& Who, const FVector& On, const FVector& Eye);
+	/** In Szenen rechnet das Bild feiner als im freien Spiel. */
+	void FilmLook(bool bOn);
+	const AActor* LitWho = nullptr; FVector LitEye = FVector::ZeroVector; float LitSide = 1.f; bool bFilmLook = false;
 	void Meter(const FVector* Face);
 	/** Unschaerfe vor und hinter dem Gesicht. Blende 0: alles scharf. */
 	void Focus(const FVector& Eye, const FVector& On, float Blende);

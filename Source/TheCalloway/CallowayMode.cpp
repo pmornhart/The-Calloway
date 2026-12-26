@@ -28,6 +28,8 @@
 #include "Misc/Parse.h"
 #include "Sound/SoundBase.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/HitResult.h"
 #include <utility>
@@ -99,7 +101,15 @@ void ACallowayMode::BeginPlay()
 		UPointLightComponent* L = NewObject<UPointLightComponent>(Film); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Film->GetCameraComponent()); L->SetUsingAbsoluteLocation(true);
 		L->IntensityUnits = ELightUnits::Candelas; L->Intensity = Candela; L->LightColor = Color.ToFColor(true); L->AttenuationRadius = 480.f; L->SourceRadius = 18.f; L->CastShadows = false; L->VolumetricScatteringIntensity = 0.f; L->SetVisibility(false); L->RegisterComponent(); return L;
 	};
-	KeyLight = Light(FLinearColor(1.f, .87f, .74f), 9.f); RimLight = Light(FLinearColor(.36f, .56f, 1.f), 11.f);
+	KeyLight = Light(FLinearColor(1.f, .87f, .74f), 9.f); RimLight = Light(FLinearColor(.36f, .56f, 1.f), 11.f); FillLight = Light(FLinearColor(1.f, .93f, .86f), 1.f);
+	KeyLight->SourceRadius = 26.f; KeyLight->SoftSourceRadius = 14.f; FillLight->SourceRadius = 7.f;
+	{	// Diese Kamera sieht man nur in Szenen und im Menue: feineres Licht, saubere Spiegelungen, weniger Farbsaum, etwas schaerfer
+		FPostProcessSettings& P = Film->GetCameraComponent()->PostProcessSettings;
+		P.bOverride_LumenFinalGatherQuality = true; P.LumenFinalGatherQuality = 2.f; P.bOverride_LumenReflectionQuality = true; P.LumenReflectionQuality = 2.f;
+		P.bOverride_LumenSceneLightingQuality = true; P.LumenSceneLightingQuality = 1.6f; P.bOverride_LumenSceneDetail = true; P.LumenSceneDetail = 2.f;
+		P.bOverride_Sharpen = true; P.Sharpen = .45f; P.bOverride_SceneFringeIntensity = true; P.SceneFringeIntensity = .08f; P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = .16f;
+		P.bOverride_ColorContrast = true; P.ColorContrast = FVector4(1.05f, 1.05f, 1.05f, 1.f); P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(1.02f, 1.02f, 1.02f, 1.f);
+	}
 	Beam = SpawnProp(TEXT("Cylinder"), TEXT("M_Ziel"), Start, FVector(2.6f, 2.6f, 1.1f));
 	if (Beam) Beam->SetActorHiddenInGame(true); // erst ein Auftrag zeigt den Ring am Boden, nie das Menue
 	Boss->GetCharacterMovement()->JumpZVelocity = 470.f; Boss->GetCharacterMovement()->AirControl = .3f;
@@ -382,13 +392,40 @@ void ACallowayMode::Meter(const FVector* Face)
 	if (OwnCar && OwnCar != Car) OwnCar->Shade(*Face);
 	float Lux = City->LuxAt(*Face);
 	const auto Add = [&Lux, Face](const UPointLightComponent* L) { if (L && L->IsVisible()) Lux += ACallowayCity::LampLux(*L, *Face); };
-	Add(KeyLight); for (const UPointLightComponent* L : RoomLights) Add(L);
+	Add(KeyLight); Add(FillLight); for (const UPointLightComponent* L : RoomLights) Add(L);
 	for (const UPointLightComponent* L : ReelLamps) Add(L);
 	// Haut wirft rund 14 % als Leuchtdichte zurueck und soll im Bild bei etwa 0,3 liegen
 	const FVector Usual = City->Exposure(); const float Need = FMath::Log2(FMath::Max(.01f, FMath::Pow(2.f, static_cast<float>(Usual.Z)) * Lux * .143f / (1.2f * .30f)));
 	P.AutoExposureMinBrightness = FMath::Clamp(Need, static_cast<float>(Usual.X), 5.f); P.AutoExposureMaxBrightness = FMath::Max(static_cast<float>(Usual.Y), P.AutoExposureMinBrightness + .1f); P.AutoExposureSpeedUp = P.AutoExposureSpeedDown = 8.f;
 }
-void ACallowayMode::FilmLight(bool bOn) { for (UPointLightComponent* L : {KeyLight.Get(), RimLight.Get()}) if (L) L->SetVisibility(bOn); }
+void ACallowayMode::FilmLight(bool bOn) { for (UPointLightComponent* L : {KeyLight.Get(), RimLight.Get(), FillLight.Get()}) if (L) L->SetVisibility(bOn); }
+void ACallowayMode::LightFace(const ACallowayFighter& Who, const FVector& On, const FVector& Eye)
+{
+	const FVector To = (Eye - On).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To); const auto Key = [&](float Side) { return On + To * 165.f + Across * (125.f * Side) + FVector(0, 0, 58); };
+	if (LitWho != &Who || FVector::DistSquared(LitEye, Eye) > 90. * 90.)
+	{	// Nur beim Schnitt neu entscheiden, sonst springt das Licht mitten im Bild
+		const auto Clear = [&](const FVector& At)
+		{
+			FCollisionQueryParams Q; Q.AddIgnoredActor(&Who); FHitResult Hit; if (GetWorld()->LineTraceSingleByObjectType(Hit, On + (At - On).GetSafeNormal() * 24., At, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) return false;
+			for (TActorIterator<ACallowayFighter> It(GetWorld()); It; ++It) if (*It != &Who && !It->IsHidden())
+			{
+				const FVector H = It->HeadPoint(), D = At - On; const double T = FMath::Clamp(FVector::DotProduct(H - On, D) / D.SizeSquared(), 0., 1.); if (FVector::DistSquared2D(On + D * T, H) < 42. * 42.) return false;
+			}
+			return true;
+		};
+		if (!Clear(Key(LitSide)) && Clear(Key(-LitSide))) LitSide = -LitSide;
+		KeyLight->SetCastShadows(Clear(Key(LitSide)));
+	}
+	LitWho = &Who; LitEye = Eye;
+	KeyLight->SetWorldLocation(Key(LitSide)); RimLight->SetWorldLocation(On - To * 135.f - Across * (95.f * LitSide) + FVector(0, 0, 70));
+	FillLight->SetWorldLocation(On + To * 150.f - Across * (60.f * LitSide) + FVector(0, 0, 22)); // tief und schwach: hellt die Schattenseite auf und gibt den Augen einen Lichtpunkt
+}
+void ACallowayMode::FilmLook(bool bOn)
+{
+	if (bOn == bFilmLook) return;
+	bFilmLook = bOn; const auto Set = [](const TCHAR* Name, float Value) { if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name)) V->Set(Value, ECVF_SetByCode); };
+	Set(TEXT("r.DynamicRes.MinScreenPercentage"), bOn ? 88.f : 62.f); Set(TEXT("r.DynamicRes.FrameTimeBudget"), bOn ? 16.f : 14.5f);
+}
 void ACallowayMode::FrameMenu()
 {
 	const FVector B = Boss->GetActorLocation(); const float T = GetWorld()->GetTimeSeconds();
@@ -402,10 +439,9 @@ void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, c
 	FVector To0 = Target; float Wide = Fov; EaseShot(At, To0, Wide);
 	Focus(At, To0, 0.f); Film->SetActorLocationAndRotation(At, (To0 - At).Rotation()); Film->GetCameraComponent()->SetFieldOfView(Wide); PC->SetViewTarget(Film);
 	const ACallowayFighter* Who = Cast<const ACallowayFighter>(About); FilmLight(Who && !bFree); if (!Who || !KeyLight || !RimLight) { Meter(nullptr); return; }
-	const FVector On = Who->HeadPoint() - FVector(0, 0, 14), To = (At - On).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To);
-	KeyLight->SetWorldLocation(On + To * 165.f + Across * 125.f + FVector(0, 0, 44)); RimLight->SetWorldLocation(On - To * 135.f - Across * 95.f + FVector(0, 0, 70));
+	const FVector On = Who->HeadPoint() - FVector(0, 0, 14); LightFace(*Who, On, At);
 	if (bInRoom) { KeyLight->SetIntensity(3.6f); RimLight->SetIntensity(4.5f); RimLight->SetLightColor(FLinearColor(1.f, .74f, .50f)); }
-	const FVector Skin = Who->HeadPoint(); Meter(bFree ? nullptr : &Skin);
+	FillLight->SetIntensity(KeyLight->Intensity * .16f); const FVector Skin = Who->HeadPoint(); Meter(bFree ? nullptr : &Skin);
 }
 void ACallowayMode::Frame()
 {
@@ -1082,7 +1118,7 @@ void ACallowayMode::UpdateWalkers()
 	}
 	// So voll wie moeglich: rundherum bis 80 m, im Wagen vor allem voraus
 	const bool bFast = bDriving && FMath::Abs(Car->Speed) > 600.f; if (Walkers.Num() >= FMath::RoundToInt32(84.f * Crowd) || Now < NextWalker || (bDriving && FMath::Abs(Car->Speed) > 1700.f) || Now < PanicUntil) return;
-	NextWalker = Now + .05f; const float Head = FMath::DegreesToRadians(View()->GetActorRotation().Yaw);
+	NextWalker = Now + (FadeAlpha > .9f || Walkers.Num() < 20 ? .03f : .13f); const float Head = FMath::DegreesToRadians(View()->GetActorRotation().Yaw);
 	const float A = bFast ? Head + FMath::FRandRange(-.9f, .9f) : FMath::FRandRange(0.f, 2.f * UE_PI), D = bFast ? FMath::FRandRange(7500.f, 12000.f) : FMath::FRandRange(2600.f, 8800.f);
 	// Irgendwo entlang der Haeuserzeile, nah nur hinter der Kamera, damit niemand vor den Augen auftaucht
 	float Along = 0.f; F::FGang Gang = F::NaheZuFuss({static_cast<float>(B.X + FMath::Cos(A) * D) * .01f, static_cast<float>(B.Y + FMath::Sin(A) * D) * .01f}, FMath::RandBool(), Along, 90.f); if (Gang.Strasse < 0) return;
@@ -1422,6 +1458,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 	if (G.InPast()) G.Heat = 0.f; // in der Vorgeschichte sucht ihn noch keiner
 	FilmBars = FMath::FInterpConstantTo(FilmBars, Ui == ECallowayUi::Talk && !bCall && !bLoose && Partner ? 1.f : 0.f, DeltaSeconds, 2.2f); if (Reel || Now < CardUntil) FilmBars = 1.f;
 	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds); UpdatePhone(); UpdateFists(); UpdateBoarding(); UpdateRiders(); UpdateHouse(DeltaSeconds); UpdateShop(DeltaSeconds); UpdateCover(); UpdateWitness(); UpdateArrest(DeltaSeconds); UpdateRoom(DeltaSeconds);
+	FilmLook(Reel || (Ui == ECallowayUi::Talk && !bCall && !bLoose));
 	if (Reel) TickReel(DeltaSeconds);
 	else if (Ui == ECallowayUi::Talk)
 	{

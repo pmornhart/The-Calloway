@@ -229,8 +229,8 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 	FilmLight(Face != nullptr);
 	if (Face)
 	{
-		const FVector H = Face->HeadPoint() - FVector(0, 0, 14), To = (Eye - H).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To); const bool bDay = Heaven.Tag > .3f && Reel->Ort >= 0;
-		KeyLight->SetWorldLocation(H + To * 165.f + Across * 125.f + FVector(0, 0, 44)); RimLight->SetWorldLocation(H - To * 135.f - Across * 95.f + FVector(0, 0, 70)); KeyLight->SetIntensity(bDay ? 9.f : 3.2f); RimLight->SetIntensity(bDay ? 11.f : 4.5f); RimLight->SetLightColor(Reel->Ort >= 0 || Reel->Raum == "Kai" || Reel->Raum == "Deck" ? FLinearColor(.40f, .58f, 1.f) : FLinearColor(1.f, .74f, .50f));
+		const FVector H = Face->HeadPoint() - FVector(0, 0, 14); const bool bDay = Heaven.Tag > .3f && Reel->Ort >= 0;
+		LightFace(*Face, H, Eye); KeyLight->SetIntensity(bDay ? 9.f : 3.2f); FillLight->SetIntensity(bDay ? 1.6f : .55f); RimLight->SetIntensity(bDay ? 11.f : 4.5f); RimLight->SetLightColor(Reel->Ort >= 0 || Reel->Raum == "Kai" || Reel->Raum == "Deck" ? FLinearColor(.40f, .58f, 1.f) : FLinearColor(1.f, .74f, .50f));
 	}
 	const ACallowayFighter* Main = Face; double Far = 700.; if (!Main) for (const ACallowayFighter* X : ReelCast) if (X) { const double D = FVector::Dist(X->HeadPoint(), On); if (D < Far) { Far = D; Main = X; } }
 	const FVector Skin = Main ? Main->HeadPoint() : On; Meter(Main ? &Skin : nullptr);

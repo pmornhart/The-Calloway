@@ -245,7 +245,9 @@ TUCH_NORMALE = ZUFALL + "float nah=saturate(1.0-(length(Cam-Pos)-70.0)/170.0); i
 # Haut: Poren und feine Unebenheit aus der Naehe, Lippen glaenzen etwas mehr
 HAUT_HOEHE = ZUFALL.replace("} z;", "float pore(float2 p){ return n(p)*.55+n(p*2.3+5.1)*.30+n(p*.23+9.7)*.9; } } z;")
 HAUT_NORMALE = HAUT_HOEHE + "float nah=saturate(1.0-(length(Cam-Pos)-45.0)/230.0); if(nah<=0.0) return float3(0.0,0.0,1.0); float2 p=Uv*620.0; float a=z.pore(p); float2 g=float2(z.pore(p+float2(.35,0.0))-a,z.pore(p+float2(0.0,.35))-a); return normalize(float3(g*-.38*nah,1.0));"
-HAUT_RAU = ZUFALL + "float lippe=saturate((Bild.r-Bild.g*1.9)*5.0); return lerp(.50,.38,lippe)+(z.f(Uv*46.0)-.47)*.20+(z.n(Uv*620.0)-.5)*.06;"
+# Hautfarbe: lebende Haut ist nie gleichmaessig. Etwas mehr und weniger Blut in Flecken, Poren aus der Naehe einen Hauch dunkler.
+HAUT_FARBE = HAUT_HOEHE + "float nah=saturate(1.0-(length(Cam-Pos)-45.0)/230.0); float blut=z.f(Uv*31.0)-.47, fein=z.f(Uv*140.0+7.0)-.47; float3 c=Bild*(1.0+blut*float3(.10,-.06,-.05)+fein*.07); return c*(1.0-smoothstep(.62,.30,z.pore(Uv*620.0)/1.75)*.10*nah);"
+HAUT_RAU = ZUFALL + "float lippe=saturate((Bild.r-Bild.g*1.9)*5.0); return lerp(.47,.33,lippe)+(z.f(Uv*46.0)-.47)*.20+(z.n(Uv*620.0)-.5)*.06;"
 SCHUH = "float l=dot(Bild,float3(.30,.59,.11)); return lerp(Bild,Farbe*clamp(l/.03,.4,2.0),Stark);"
 
 # --- Beulen im Wagen. Beule1 bis 8: Laenge, Breite (cm im Wagen) und Tiefe in cm, die Hoehe ist immer die Guertellinie. Muss zu ACallowayCar::Bash passen.

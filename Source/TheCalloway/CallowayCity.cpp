@@ -744,6 +744,7 @@ void ACallowayCity::Tick(float DeltaSeconds)
 	if (!Cam) return;
 	const float T = GetWorld()->GetTimeSeconds();
 	if (T > NextLights) { NextLights = T + .12f; UpdateLights(Cam->GetCameraLocation() + Cam->GetCameraRotation().Vector() * 2500.f); }
+	if (Work && T < NextPatch) StepPatch(1.2);
 	if (T > NextPatch) { NextPatch = T + .04f; UpdatePatches(Cam->GetCameraLocation()); MendLamps(Cam->GetCameraLocation()); }
 	UpdateDebris(DeltaSeconds); UpdateSignals(); UpdateConvoy(DeltaSeconds, Cam->GetCameraLocation());
 	if (Rain) Rain->SetWorldLocation(Cam->GetCameraLocation());
@@ -802,6 +803,7 @@ void ACallowayCity::UpdatePatches(const FVector& Eye)
 	}
 	// Je Aufruf eine Kachel, die naechste zuerst. Am Anfang und nach einem Sprung alle auf einmal, da ist das Bild noch schwarz.
 	bBuilt = false; if (Tiles.Num() == 0) return;
+	if (Work) { StepPatch(bNone ? 1e9 : 1.2); if (Work) return; There.Add(Patches.Last().Cell); if (!bNone) return; }
 	for (int32 Many = bNone ? 49 : 1; Many > 0; --Many)
 	{
 		int32 Next = -1; double Best = 1e18; const auto Search = [&](const FIntVector& C, int32 Reach)
@@ -813,13 +815,17 @@ void ACallowayCity::UpdatePatches(const FVector& Eye)
 		};
 		Search(C0, 3); Search(C1, 2);
 		if (Next < 0) { bBuilt = true; return; }
-		BuildPatch(Next); There.Add(Next);
+		BuildPatch(Next); if (!bNone) return;
+		StepPatch(1e9); There.Add(Next);
 	}
 }
 /** Laedt vorab alles, was unterwegs auftaucht, und haelt es fest. Sonst stockt das Bild, wenn ein Modell zum ersten Mal gebraucht wird. */
 void ACallowayCity::Warm()
 {
 	const auto Hold = [this](UObject* O) { if (O) Warmed.Add(O); };
+	for (const TCHAR* Name : {TEXT("Lucian"), TEXT("Leib1"), TEXT("Leib2"), TEXT("LeibF"), TEXT("Gang1"), TEXT("Gang2"), TEXT("Gang3"), TEXT("Mann1"), TEXT("Mann2"), TEXT("Mann3"), TEXT("Mann4"), TEXT("Frau1"), TEXT("Frau2"), TEXT("Frau3"), TEXT("Frau4"), TEXT("Frau5")}) Hold(UCallowayInstance::Figure(FString(TEXT("SK_")) + Name));
+	for (const TCHAR* Name : {TEXT("Limousine"), TEXT("Coupe"), TEXT("Lieferwagen"), TEXT("Staatskarosse"), TEXT("Roadster"), TEXT("Polizei"), TEXT("Taxi")}) for (const TCHAR* Part : {TEXT(""), TEXT("_Tuer"), TEXT("_Tuer2")}) Hold(UCallowayInstance::Model(FString(TEXT("SM_")) + Name + Part));
+	for (const TCHAR* Name : {TEXT("SM_Rad"), TEXT("SM_Rad_Coupe"), TEXT("SM_Rad_Lieferwagen"), TEXT("SM_Rad_Staatskarosse"), TEXT("SM_Rad_Roadster"), TEXT("SM_Rad_Polizei"), TEXT("SM_Rad_Taxi"), TEXT("SM_Fahrer_Lucian"), TEXT("SM_Fahrer_Mann1"), TEXT("SM_Fahrer_Mann3"), TEXT("SM_Fahrer_Frau3"), TEXT("SM_Telefon"), TEXT("SM_Schirm"), TEXT("SM_Hut_Fedora"), TEXT("SM_Hut_Melone"), TEXT("SM_Hut_Stroh"), TEXT("SM_Hut_Zylinder")}) Hold(UCallowayInstance::Model(Name));
 	for (const FKit& K : Kits) Hold(UCallowayInstance::Model(K.Model));
 	for (const TCHAR* Name : {TEXT("SM_Leuchte"), TEXT("SM_Laterne"), TEXT("SM_Baum")}) Hold(UCallowayInstance::Model(Name));
 	for (const TCHAR* Name : {TEXT("M_Kennzeichen_Park"), TEXT("M_Dampf"), TEXT("M_Stein"), TEXT("M_Dunkel")}) Hold(UCallowayInstance::Material(Name));
@@ -832,10 +838,11 @@ void ACallowayCity::DropPatch(int32 Index)
 	Patches.RemoveAt(Index);
 }
 /** Baut eine Kachel aus. Der Zufall haengt nur an ihr, deshalb steht beim Wiederkommen alles am selben Platz. */
+struct ACallowayCity::FPatchWork { FPatch Patch; TArray<FTransform> To[KitCount], Block, Steam; int32 Next = 0; bool bAny = false; };
 void ACallowayCity::BuildPatch(int32 Tile)
 {
-	namespace Ne = calloway::netz; const int32 Cell = Tile; const FTile& Here = Tiles[Tile]; FRandomStream R(7001 + Cell * 13); FPatch Patch; Patch.Cell = Cell;
-	TArray<FTransform> To[KitCount]; TArray<FTransform> Block, Steam; const int32 First = Looses.Num();
+	Work = MakeShared<FPatchWork>(); FPatch& Patch = Work->Patch; TArray<FTransform>(&To)[KitCount] = Work->To; TArray<FTransform>&Block = Work->Block, &Steam = Work->Steam;
+	namespace Ne = calloway::netz; const int32 Cell = Tile; const FTile& Here = Tiles[Tile]; FRandomStream R(7001 + Cell * 13); Patch.Cell = Cell;
 	const auto Rims = [](int32 Car) { return Car == 0 ? static_cast<int32>(KRad) : KRadCoupe + Car - 1; }; // jeder Wagen hat eigene Felgen
 	// Wall steht an der Hauswand, Yaw zeigt nach aussen. Modelle blicken nach +X.
 	const auto Stand = [&](EKit Kit, const FTransform& Where)
@@ -935,12 +942,19 @@ void ACallowayCity::BuildPatch(int32 Tile)
 		To[KTuerLimousine + P.Car].Add(FTransform(FRotator(0, P.Yaw, 0), P.At + Turn.RotateVector(FVector(Size->AngelX, Size->AngelY, Size->AngelZ)))); To[KTuer2Limousine + P.Car].Add(FTransform(FRotator(0, P.Yaw, 0), P.At + Turn.RotateVector(FVector(Size->AngelX, -Size->AngelY, Size->AngelZ))));
 		for (const double WX : {Size->Vorn, Size->Hinten}) for (const float WY : {-74.f, 74.f}) To[Rims(P.Car)].Add(FTransform(FRotator(0, P.Yaw + (WY < 0.f ? 0.f : 180.f), 0), P.At + Turn.RotateVector(FVector(WX, WY, 37.5))));
 	}
+}
+void ACallowayCity::StepPatch(double Milli)
+{
+	const TSharedPtr<FPatchWork> Now = Work; if (!Now) return;
+	FPatch& Patch = Now->Patch; TArray<FTransform>(&To)[KitCount] = Now->To; const int32 Cell = Patch.Cell; const double End = FPlatformTime::Seconds() + Milli * .001;
+	const auto Rims = [](int32 Car) { return Car == 0 ? static_cast<int32>(KRad) : KRadCoupe + Car - 1; };
 	const auto Keep = [&](UInstancedStaticMeshComponent* Part) { if (Part) { PatchParts.Add(Part); PartCell.Add(Cell); } };
-	bool bAny = false;
-	for (int32 K = 0; K < KitCount; ++K)
+	for (; Now->Next < KitCount; ++Now->Next)
 	{
-		UInstancedStaticMeshComponent* Part = Swarm(Kits[K].Model, To[K], Kits[K].Cull, Kits[K].bShadow); Keep(Part); bAny |= Part != nullptr;
-		for (int32 I = First; I < Looses.Num(); ++I) { if (Looses[I].Kit == K) Looses[I].Part = Part; if (Looses[I].Wheel >= 0 && K == Rims(Looses[I].Kit - KLimousine)) Looses[I].Wheels = Part; if (K >= KTuerLimousine && K < KRadCoupe && Looses[I].Kit == (K - KTuerLimousine) % 4 + KLimousine) (K < KTuer2Limousine ? Looses[I].Door : Looses[I].Door2) = Part; }
+		if (FPlatformTime::Seconds() > End) return;
+		const int32 K = Now->Next; if (To[K].Num() == 0) continue;
+		UInstancedStaticMeshComponent* Part = Swarm(Kits[K].Model, To[K], Kits[K].Cull, Kits[K].bShadow); Keep(Part); Now->bAny |= Part != nullptr;
+		for (int32 I = 0; I < Looses.Num(); ++I) { if (Looses[I].Cell != Cell) continue; if (Looses[I].Kit == K) Looses[I].Part = Part; if (Looses[I].Wheel >= 0 && K == Rims(Looses[I].Kit - KLimousine)) Looses[I].Wheels = Part; if (K >= KTuerLimousine && K < KRadCoupe && Looses[I].Kit == (K - KTuerLimousine) % 4 + KLimousine) (K < KTuer2Limousine ? Looses[I].Door : Looses[I].Door2) = Part; }
 		if (Part && K >= KLimousine && K != KRad && K < KRadCoupe) if (const int32 Slot = Part->GetMaterialIndex(TEXT("Lack")); Slot >= 0) Part->SetMaterial(Slot, ParkedPaint[K > KRad ? (K - KTuerLimousine) % 4 : K - KLimousine]);
 		if (const int32 Slot = Part && K >= KLimousine && K < KRad ? Part->GetMaterialIndex(TEXT("Kennzeichen")) : -1; Slot >= 0)
 		{	// Jeder geparkte Wagen hat sein eigenes Kennzeichen. Wer ihn mitnimmt, behaelt es, siehe TakeParked
@@ -948,13 +962,14 @@ void ACallowayCity::BuildPatch(int32 Tile)
 			for (const FParked& P : Patch.Cars) if (P.Car == K - KLimousine) Part->SetCustomDataValue(N++, 0, static_cast<float>(ACallowayCar::PlateFor(P.Key)), true);
 		}
 	}
-	if (bAny)
+	if (FPlatformTime::Seconds() > End) return;
+	if (Now->bAny)
 	{
-		UInstancedStaticMeshComponent* Walls = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Walls->SetVisibility(false); Walls->AddInstances(Block, false); Keep(Walls); for (int32 I = First; I < Looses.Num(); ++I) Looses[I].Wall = Walls;
-		if (Steam.Num() > 0) { UInstancedStaticMeshComponent* Puffs = Batch(TEXT("Cylinder"), TEXT("M_Dampf"), false, false); Puffs->AddInstances(Steam, false); Keep(Puffs); }
+		UInstancedStaticMeshComponent* Walls = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Walls->SetVisibility(false); Walls->AddInstances(Now->Block, false); Keep(Walls); for (int32 I = 0; I < Looses.Num(); ++I) if (Looses[I].Cell == Cell) Looses[I].Wall = Walls;
+		if (Now->Steam.Num() > 0) { UInstancedStaticMeshComponent* Puffs = Batch(TEXT("Cylinder"), TEXT("M_Dampf"), false, false); Puffs->AddInstances(Now->Steam, false); Keep(Puffs); }
 	}
 	else Patch.Cars.Reset(); // Modelle fehlen noch: nichts da, was man mitnehmen koennte
-	Patches.Add(Patch);
+	Patches.Add(Patch); Work.Reset();
 }
 int32 ACallowayCity::FindParked(const FVector& At) const
 {
