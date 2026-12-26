@@ -676,6 +676,8 @@ private:
 	FString ChatWho, ChatText;
 	float ChatUntil = 0.f, NextOfficer = 0.f, NextBlock = 0.f, NextGood = 0.f, InWall = 0.f;
 	int32 FarShown = -1, TurnShown = -1, TurnWay = 0;
+	/** Naechste Ausfahrt auf dem Weg und Meter bis dorthin, bExit: Sie kommt vor der naechsten Kurve. */
+	FString ExitName; float ExitAt = 0.f; bool bExit = false;
 	bool bCallFree = false;
 	void UpdateNaviText();
 	void Chat(ACallowayFighter& With);

@@ -3,6 +3,17 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Neue Insel, Autobahn, 32 Läden (Spiel 0.3.0, 26.12.2026 abends, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`. Alles Ältere in dieser Datei über das gerade Raster (32×24 Felder, 56 Parks, 20 Läden) ist damit überholt.
+  - Straßennetz: `Tools/stadt_bauen.py` (mit `Tools/stadt/form.json`, `netz.py`, `haus.py`, `laden_plaetze.txt`) schreibt `Core/NetzData.inl`, danach immer `Tools/karte_bauen.py`. Zwölf Viertel mit eigenem Grundriss. Zugriff über `calloway::netz` (`Core/CallowayNetz.h`), echte Meter, mal 100 sind Zentimeter in Unreal. Türen, Läden und Orte hängen an `Adressen()`.
+  - Autobahn und Landstraßen: `Core/CallowayRing.*`. Gelände mit Bergen und Strand: `Core/CallowayLand.*`. Ufer und Wasser: `Core/CallowayBecken.*`. Verkehr und Gehwege: `Core/CallowayFluss.*`.
+  - **Der Boden ist nicht mehr überall auf Höhe 0.** Figuren immer mit `ACallowayCity::Stand` hinstellen, Höhe mit `GroundAt`, freie Stelle mit `Clearing`. Nie eine feste Zahl nehmen.
+  - Gespeicherte Stelle heißt in `Einstellungen.txt` jetzt `insel_x`, `insel_y`, `insel_z`. Die alte (`ort_x`) wird übergangen, dann beginnt Lucian vor dem Ort seiner Mission. Spielstände gelten weiter.
+  - Navi: `Core/CallowayWeiser.*` sucht den schnellsten Weg über Stadt, Autobahn und Landstraßen und nennt die Ausfahrt. Zu Fuß nie über die Autobahn. Fahrzeiten und Schwierigkeit rechnen weiter mit `netz::Weg`. Test `weiser`.
+  - Läden: 32 Stück in `Story/stadt.txt`, Aufbau der Räume in `Core/CallowayLaden.h`, Spiel in `CallowayLaden.cpp`. Hinter dem Tresen steht jemand, E öffnet das Angebot, Essen und Trinken füllt das Leben auf. Neu: Uhren und Schmuck. Häuser mit eigenem Gesicht: `Tools/orte_bauen.py` und `Tools/orte/`.
+  - Der Stadtplan im Handbuch (`Doku/Bilder/stadtplan.jpg`) entsteht aus der gemalten Karte (`Tests/core_test.cpp karte`).
+  - 36 neue Sätze der Verkäufer sind noch nicht aufgenommen und nicht freigegeben, sie laufen als Untertitel.
+  - Simulierte Spielzeit 52 h, die Geschichte mit Pflicht-Bezirken 9,1 h.
+  - **Beim ersten Bau ansehen:** Bilder pro Sekunde, Auffahrten, Übergänge zwischen Stadt und Land, Ladentüren, Höhe der Figuren am Hang, Navi außerhalb der Stadt.
 - **Hände und Trauergäste (26.12.2026 abends, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`, sonst fehlen die neuen Knochen.
   - Vorgabe von Philip: Die Handfläche darf nicht steif sein, während sich nur Finger und Arm bewegen. `Lebe` in `Core/CallowayGriff.h` läuft als letzte Schicht in `ACallowayFighter::Pose`: Das Gelenk schwingt der Bewegung nach und federt aus, die Finger folgen später. `Handfrei` in `CallowaySzene.h` sagt, ob die Hand leer ist, sonst bleibt sie genau am Gegenstand.
   - Neue Knochen `palm_ring_*` und `palm_pinky_*` in allen 16 Figuren (`Tools/handteller_bauen.py`, läuft in `menschen_bauen.py` mit). `Handteller` wölbt damit die Handfläche. `calloway_einrichten.py` löscht bei neuen Figuren jetzt Netz und Skelett zusammen, weil das alte Skelett nicht mehr passt.
@@ -20,7 +31,7 @@
   - „Update bauen“ erscheint, wenn `ProjectVersion` in `Config/DefaultGame.ini` auf main höher ist als `Paket/version.txt`. **Deshalb bei jedem Update, das gespielt werden soll, `ProjectVersion` erhöhen.**
   - `Paket.ps1` legt fehlende oder alte Inhalte zuerst an (`Inhalte-Aktuell`, Merkdatei `Saved/Inhalte-fertig.txt`), übernimmt den Spielstand und schreibt die Version. `Starten.ps1` nimmt ein Paket nur noch, wenn es neuer ist als der letzte Bau. **Das Packen selbst ist auf Windows noch nie gelaufen**, geprüft ist es nur mit einem Ersatz für Unreal. Protokoll: `Saved/Logs/Paket.log`.
   - Hauptmenü, „Mitwirkende“: Pflichtangaben von Epic, Herkunft von Figuren, Geräuschen, Schriften und Stimmen.
-  - Stimmen: 2099 von 2452 Sätzen aufgenommen. Es fehlen 192 schon freigegebene, die 70 Selbstgespräche (freigegeben) und die 91 Sätze der längeren Fahrgespräche (freigegeben).
+  - Stimmen: 2099 von 2488 Sätzen aufgenommen. Es fehlen 192 schon freigegebene, die 70 Selbstgespräche (freigegeben) und die 91 Sätze der längeren Fahrgespräche (freigegeben).
   - Längere Gespräche: Neun Mitfahrten der Hauptstory haben jetzt 92 Zeilen mehr (`Story/story.txt`, unter den `ride`-Schritten). Sie laufen nebenbei während der Fahrt, wer früher ankommt, hört den Rest noch. Bis zur Aufnahme nur als Untertitel.
 - **Apps nacheinander, Selbstgespräche, Grüße, Bänke (26.12.2026 nachts, noch nie in Unreal gebaut):**
   - Apps: Tabelle `Apps()` in `Core/CallowayHandy.cpp` (App, Mission davor, Grund), `HasApp`, `AppIsNew`, `SeeApp`. Folgt nur aus fertigen Missionen, kein neues Speicherformat. Der Punkt „Neu“ steht als `neu_…` in `Social`. Reihenfolge: Anfang Nachrichten, Karte, System; `abschied` Aufträge; `heimkehr` Radio; `schatten` Bodyguards; `kraehennest` Imperium; `suppe` Stadt; `anzug` Schneider; `lieferung` Garage; `zollamt` Schnellreise; `koffer` Hafenblick; `einladung` Immobilien. Test `apps` spielt die Geschichte durch.
