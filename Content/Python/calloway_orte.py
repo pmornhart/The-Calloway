@@ -23,7 +23,7 @@ _setze("STREIFEN", .85, Streif_Rot=(.36, .022, .022), Streif_Gruen=(.022, .13, .
 _setze(None, .85, Tuch_Rot=(.24, .012, .014), Tuch_Gruen=(.014, .070, .040), Tuch_Blau=(.012, .030, .095), Tuch_Creme=(.46, .40, .29), Tuch_Schwarz=(.010, .010, .012), Tuch_Pflaume=(.085, .014, .055), Tuch_Gold=(.36, .21, .050), Tuch_Petrol=(.010, .070, .080), Tuch_Rosa=(.42, .12, .17))
 # --- Anstrich
 _setze(None, .30, Lack_Rot=(.30, .014, .012), Lack_Gruen=(.012, .070, .038), Lack_Blau=(.014, .045, .14), Lack_Creme=(.52, .46, .34), Lack_Schwarz=(.012, .012, .013), Lack_Weiss=(.62, .61, .57), Lack_Gelb=(.62, .36, .025), Lack_Tuerkis=(.025, .24, .24), Lack_Rosa=(.56, .19, .25), Lack_Pflaume=(.070, .012, .050),
-       Lack_Orange=(.56, .15, .018), Lack_Grau=(.13, .135, .14), Lack_Petrol=(.010, .070, .085), Lack_Braun=(.080, .034, .016), Lack_Silber=(.36, .37, .39))
+       Lack_Orange=(.56, .15, .018), Lack_Grau=(.13, .135, .14), Lack_Petrol=(.010, .070, .085), Lack_Braun=(.080, .034, .016), Lack_Silber=(.36, .37, .39), Lack_Nacht=(.016, .014, .040), Kornblond=(.62, .42, .12))
 # --- Boeden und Waende innen
 _setze("DIELEN", .36, Dielen_Hell=(.22, .125, .060), Dielen_Dunkel=(.040, .020, .011), Dielen_Rot=(.12, .038, .018), Dielen_Grau=(.12, .105, .090), Dielen_Schwarz=(.014, .012, .011))
 _setze("PARKETT", .28, Parkett=(.17, .080, .034), Parkett_Dunkel=(.060, .027, .013), Parkett_Hell=(.29, .175, .085))
@@ -33,18 +33,20 @@ _setze("TERRAZZO", .22, Terrazzo=(.30, .28, .24), Terrazzo_Rot=(.21, .075, .055)
 _setze("MARMOR", .13, Marmor_Weiss=(.46, .45, .43), Marmor_Gruen=(.018, .060, .042), Marmor_Rot=(.13, .034, .028), Marmor_Schwarz=(.012, .012, .014), Marmor_Creme=(.40, .32, .21))
 _setze("TAPETE", .85, Tapete_Rose=(.32, .13, .13), Tapete_Gold=(.27, .17, .055), Tapete_Pflaume=(.075, .018, .050), Tapete_Creme=(.40, .35, .25), Tapete_Petrol=(.014, .070, .080), Tapete_Schwarz=(.016, .014, .016), Tapete_Mint=(.18, .29, .24))
 _setze("ORNAMENT", .95, Laeufer_Rot=(.16, .012, .014), Laeufer_Blau=(.018, .030, .100), Laeufer_Gruen=(.014, .060, .036), Laeufer_Pflaume=(.070, .014, .050), Laeufer_Gold=(.24, .14, .040), Laeufer_Schwarz=(.014, .012, .016))
+_setze("STERNE", .92, Sternteppich=(.020, .014, .050))
 _setze("HOLZ", .34, Nussholz=(.080, .036, .017), Eiche=(.24, .135, .062), Kirschholz=(.18, .055, .024), Mahagoni=(.095, .022, .012), Kiefer=(.36, .22, .105), Ebenholz=(.014, .010, .009), Altholz=(.095, .070, .048))
 _setze("ESTRICH", .55, Estrich=(.13, .128, .12), Estrich_Rot=(.16, .050, .036), Estrich_Gruen=(.050, .105, .080), Hofpflaster=(.075, .070, .065), Lehm=(.15, .098, .055), Saegespan=(.30, .19, .095), Sand=(.33, .24, .14))
 # --- Metall und Glas
 for n, f, r in (("Bronze", (.20, .105, .045), .36), ("Gold", (.72, .47, .15), .22), ("Kupfer_Blank", (.56, .22, .11), .22), ("Zinn", (.36, .36, .35), .34), ("Eisen", (.055, .055, .060), .46), ("Edelstahl", (.50, .51, .53), .24), ("Gruenspan", (.085, .22, .17), .55)):
     STOFF[n] = (None, f, r, 1.0 if n != "Gruenspan" else .2, None)
+_setze(None, .04, Diamant=(.62, .72, .78))
 _setze(None, .08, Dunkelglas=(.010, .014, .020), Opalglas=(.62, .60, .54))
 _setze(None, .55, Haut_Loewe=(.44, .30, .13), Gips=(.58, .56, .52), Fell=(.12, .060, .028), Fisch=(.30, .33, .36), Eis=(.46, .56, .62), Kaffeebohne=(.032, .014, .008), Gewuerz_Rot=(.36, .050, .014), Gewuerz_Gelb=(.56, .29, .020), Gewuerz_Gruen=(.12, .15, .035), Tee=(.050, .030, .014), Heu=(.36, .25, .085), Kohle=(.010, .010, .011), Moos=(.030, .060, .018), Laubwand=(.022, .070, .020))
 # --- Licht: Farbe, wenn aus, und wie stark es leuchtet
 for n, f, l in (("Neon_Rot", (1, .06, .05), (9, .35, .28)), ("Neon_Blau", (.08, .30, 1), (.35, 2.4, 10)), ("Neon_Gelb", (1, .62, .06), (8, 4.6, .4)), ("Neon_Gruen", (.10, 1, .30), (.4, 7.5, 1.7)), ("Neon_Weiss", (1, .95, .85), (7, 6.6, 5.8)), ("Neon_Pink", (1, .10, .45), (8.5, .55, 3.4)),
                 ("Neon_Tuerkis", (.08, .9, .85), (.35, 6.2, 5.8)), ("Neon_Lila", (.55, .12, 1), (3.6, .5, 9)), ("Neon_Orange", (1, .30, .04), (9, 2.3, .2)), ("Milchlicht", (1, .86, .66), (3.2, 2.5, 1.7)), ("Kaltlicht", (.80, .90, 1), (3.0, 3.6, 4.2)), ("Ladenschein", (1, .70, .40), (.95, .58, .27)),
                 ("Buntglas_Rot", (.5, .02, .02), (1.5, .06, .04)), ("Buntglas_Blau", (.02, .08, .5), (.06, .28, 1.6)), ("Buntglas_Gelb", (.6, .36, .04), (1.6, .9, .10)), ("Buntglas_Gruen", (.03, .30, .08), (.08, .9, .22)), ("Schirm_Blau", (.02, .05, .12), (.25, .8, 2.2)), ("Schirm_Gruen", (.01, .08, .03), (.10, 1.6, .45)), ("Schirm_Rosa", (.12, .02, .08), (2.0, .25, 1.1)),
-                ("Leinwand", (.8, .8, .78), (1.15, 1.25, 1.4)), ("Wasserlicht", (.02, .22, .24), (.05, .55, .60)), ("Feuer", (1, .30, .04), (11, 2.8, .25))):
+                ("Leinwand", (.8, .8, .78), (1.15, 1.25, 1.4)), ("Wasserlicht", (.02, .22, .24), (.05, .55, .60)), ("Feuer", (1, .30, .04), (11, 2.8, .25)), ("Plakatlicht", (.8, .72, .58), (1.6, 1.4, 1.05))):
     STOFF[n] = (None, f, .35, 0.0, l)
 
 STOFF["Stubenlicht"] = ("STUBE", (1, .62, .30), .4, 0.0, (1.5, .93, .45))  # bewohntes Zimmer hinter einem Fenster
@@ -52,6 +54,7 @@ STOFF["Schummerlicht"] = ("STUBE", (1, .34, .14), .4, 0.0, (.9, .26, .10))
 
 # Muster als HLSL, Vorspann FLAECHE aus calloway_shader.py: p und q in Metern, z.n und z.f Rauschen, z.h Zufall je Stein
 MUSTER = {
+    "STERNE": "float2 g=q/.55; float2 i=floor(g); float2 l=g-i-.5; float2 j=i+float2(17.0,5.0); float los=z.h(int2(i)); float lo2=z.h(int2(j)); float2 m=l-(float2(los,lo2)-.5)*.5; float w=atan2(m.y,m.x), d=length(m); float st=smoothstep(.02,-.02,d-.10-.06*cos(w*(los>.5?5.0:4.0))); float3 k=los>.66?float3(.50,.08,.30):los>.33?float3(.05,.34,.38):float3(.50,.36,.06); return lerp(Farbe*(.8+z.n(q*120.0)*.4),k,st);",
     "STUBE": "float oben=z.f(q*.9+3.0); float ding=smoothstep(.42,.62,z.n(q*float2(2.1,1.3)+11.0)); return Farbe*(.35+1.1*oben)*lerp(1.0,.38,ding);",
     "PUTZ": "float s=z.f(q*.55)*.55+z.f(float2(q.x*2.3,q.y*.28)+5.0)*.45; float fuss=(1.0-smoothstep(.0,1.0,p.z))*(1.0-step(.5,N.z)); return Farbe*(.70+s*.62+z.n(q*44.0)*.09)*lerp(1.0,.52,fuss*(.35+.65*z.n(q*2.7)));",
     "KLINKER": "float r=floor(q.y/.078); float2 g=float2(q.x/.25+r*.5,q.y/.078); float2 i=floor(g), l=g-i; float fuge=smoothstep(.0,.10,min(min(l.x,1.0-l.x)*3.2,min(l.y,1.0-l.y))); float los=z.h(int2(i)); return lerp(float3(.10,.092,.082)*(.6+z.n(q*60.0)*.5),Farbe*(.60+los*.75)*(.8+z.n(q*45.0)*.4),fuge)*(.65+z.f(q*.7)*.7);",

@@ -27,7 +27,7 @@ class Bau:
         self.id, self.b, self.t, self.vor = kennung, b, t, vor
         self.netze = {"haus": [], "innen": [], "tuer": []}
         self.moebel, self.huelle, self.hind, self.raeume, self.sitze, self.leute, self.lichter, self.tun, self.tueren, self.regale, self.aussen, self.gaenge = [], [], [], [], [], [], [], [], [], [], [], []
-        self.klang, self.hoch, self.theke, self.r = "", 0., None, random.Random(sum(ord(c) * (i + 7) for i, c in enumerate(kennung)))
+        self.dunkel, self.klang, self.hoch, self.theke, self.r = False, "", 0., None, random.Random(sum(ord(c) * (i + 7) for i, c in enumerate(kennung)))
 
 
 class Zustand: G = Bau("leer"); teil = "haus"
@@ -276,7 +276,7 @@ def spanne(p, x=None, z_=None):
     t = []
     for (a, b), (c, d) in zip(p, p[1:] + p[:1]):
         if x is not None: a, b, c, d = b, a, d, c
-        v = x if x is not None else z_
+        v = (x if x is not None else z_) + 1.7e-5  # nie genau durch eine Ecke
         if (b - v) * (d - v) < 0: t.append(a + (c - a) * (v - b) / (d - b))
     return (min(t), max(t)) if len(t) > 1 else None
 
@@ -595,6 +595,7 @@ def buesche(x0, x1, y0, y1, z0, h, s="Laubwand", saat=3):
 def raum(x0, x1, y0, y1, h, boden, wand, decke="Decke", taefel=None, w=None, offen=(), fuss="Nussholz", sims="Lack_Creme", waende="lrhv", dicht=True):
     """Begehbares Zimmer. taefel: (Hoehe, Stoff) fuer den unteren Teil der Waende. w: Vorderwand, deren Oeffnungen auch innen offen sind.
     offen: Durchgaenge (seite, von, bis, hoch, form) mit seite l, r, h, v. waende: welche gezeichnet werden. dicht: Waende sind Hindernisse"""
+    decke = {"Lack_Creme": "Putz_Creme", "Lack_Schwarz": "Putz_Schwarz", "Lack_Weiss": "Putz_Weiss"}.get(decke, decke)
     with teil("innen"):
         Z.G.raeume.append((*_kiste(x0, x1, y0, y1), h)); eck = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         if boden: flaechen([(a, b, 0) for a, b in eck], [(0, 1, 2, 3)], boden, 0, (0, 0, 1))
@@ -686,10 +687,16 @@ def moebel(name, x, y, dreh=0., z_=0., gross=1., fest=True):
         stoss(x + min(q[0] for q in p) + kn, x + max(q[0] for q in p) - kn, y + min(q[1] for q in p) + kn, y + max(q[1] for q in p) - kn, z_, z_ + m[5] * gross)
 
 
+# fertige Modelle aus Rohdaten/Modelle: halbe Breite, halbe Tiefe, Hoehe. Wagen zeigen wie alle Moebel mit der Schnauze nach -y
+FERTIG = {**{n: (.97, 2.5, 1.45) for n in ("Limousine", "Coupe", "Roadster", "Lieferwagen", "Staatskarosse", "Taxi", "Polizei")}, "Fahrrad": (.9, .3, 1.1), "Grab_Kreuz": (.5, .3, 1.3), "Grab_Rund": (.5, .3, 1.1), "Grab_Stele": (.5, .3, 1.6), "Automat": (.5, .5, 1.8), "Tonne": (.4, .4, 1.), "Bank": (.9, .4, .9), "Vitrine": (.6, .4, 1.2), "Telefon": (.5, .5, 2.3)}
+WAGEN = ("Limousine", "Coupe", "Roadster", "Lieferwagen", "Staatskarosse", "Taxi", "Polizei")
+
+
 def zeichne(name): BAUER[name]() if name in BAUER else fremd(L.TEILE[name[6:]] if name.startswith("Laden_") else Q.TEILE[name])
 
 
 def masse(name):
+    if name in FERTIG: a, b, c = FERTIG[name]; return (-a, a, -b, b, 0., c)
     if name not in MASSE:
         alt = Z.G, Z.teil, LAGE[:]; b = neu("_" + name); zeichne(name); P = np.concatenate([p.reshape(-1, 3) for p, _, _ in b.netze["haus"]]); a, c = P.min(0), P.max(0); MASSE[name] = tuple(float(q) for q in (a[0], c[0], a[1], c[1], a[2], c[2])); Z.G, Z.teil, LAGE[:] = alt
     return MASSE[name]

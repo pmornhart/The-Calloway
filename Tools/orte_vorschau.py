@@ -4,6 +4,7 @@ import bpy
 from mathutils import Matrix, Vector
 import autos_bauen as A
 import orte_teile as T
+import beute_bauen  # noqa: F401  traegt weitere Stoffe ein
 from calloway_orte import MUSTER, STOFF
 
 ORDNER = tempfile.mkdtemp(prefix="osl_"); MODELLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Rohdaten", "Modelle")
@@ -20,8 +21,8 @@ LEUCHT = {"Lampe": (13, 10, 6.5), "Schirm": (.55, 1., 1.9), "Lampenschirm": (2.6
 
 def osl(name, muster, farbe):
     c = MUSTER[muster].replace("smoothstep(", "sst("); c = c.replace("float2", "vector2").replace("float3", "color").replace("int2", "vector2").replace("int(", "(int)(").replace("(int)(i.x)", "i.x")
-    c = re.sub(r"\bz\.([hnf])\(", r"z_\1(", c); c = re.sub(r"vector2\((floor\([^()]*\)|i)\)", r"\1", c); c = re.sub(r"\b([a-z]\w*)\.yx\b", r"vector2(\1.y,\1.x)", c); c = c.replace("N.z>.5?q:vector2(q.y,q.x)", "drehq(q,N)")
-    c = re.sub(r"dot\(Farbe,color\(([^)]*)\)\)", r"((Farbe[0]+Farbe[1]+Farbe[2])/3)", c); c = re.sub(r"vector2 e=quer>.5\?([^:]*):l;", r"vector2 e=l; if(quer>.5) e=\1;", c); c = re.sub(r"color k=a>\.93\?(.*?):a>\.86\?(.*?):(color\(.*?\));", r"color k=\3; if(a>.86) k=\2; if(a>.93) k=\1;", c)
+    c = re.sub(r"\bz\.([hnf])\(", r"z_\1(", c); c = re.sub(r"vector2\((floor\([^()]*\)|i|j)\)", r"\1", c); c = re.sub(r"\b([a-z]\w*)\.yx\b", r"vector2(\1.y,\1.x)", c); c = c.replace("N.z>.5?q:vector2(q.y,q.x)", "drehq(q,N)")
+    c = re.sub(r"dot\(Farbe,color\(([^)]*)\)\)", r"((Farbe[0]+Farbe[1]+Farbe[2])/3)", c); c = re.sub(r"vector2 e=quer>.5\?([^:]*):l;", r"vector2 e=l; if(quer>.5) e=\1;", c); c = re.sub(r"color k=los>\.66\?(.*?):los>\.33\?(.*?):(color\(.*?\));", r"color k=\3; if(los>.33) k=\2; if(los>.66) k=\1;", c); c = re.sub(r"color k=a>\.93\?(.*?):a>\.86\?(.*?):(color\(.*?\));", r"color k=\3; if(a>.86) k=\2; if(a>.93) k=\1;", c)
     c = c.replace("p.z", "p[2]").replace("N.z", "N_[2]"); c = c.replace("vector2 l=min(frac(q/1.6),1.0-frac(q/1.6))", "vector2 l=min(frac(q/1.6),1.0-frac(q/1.6))")
     c = re.sub(r"(vector2|float|color) (\w+=[^;]*);", lambda m: teile_(m.group(1), m.group(2)), c); c = c.replace("return ", "C=").replace("drehq(q,N)", "drehq(q,N_)")
     q = KOPF + "vector2 drehq(vector2 q, vector n){ if(n[2]>.5) return q; return vector2(q.y,q.x); }\nshader m(output color C=0, output float H=0){ point p=P; vector N_=abs(N); vector2 q=vector2(p[0],p[2]); if(N_[2]>.5) q=vector2(p[0],p[1]); else if(N_[0]>.5) q=vector2(p[1],p[2]); color Farbe=color(%f,%f,%f); %s H=(C[0]+C[1]+C[2])/3/(max(max(Farbe[0],Farbe[1]),Farbe[2])+.02); }" % (*farbe, c)
@@ -65,9 +66,9 @@ def einrichten():
     sys.modules.setdefault("oslquery", types.SimpleNamespace(OSLQuery=lambda p: (_ for _ in ()).throw(RuntimeError())))
     bpy.ops.wm.read_factory_settings(use_empty=True); import addon_utils; addon_utils.enable("cycles")
     import cycles.osl as co; co.update_script_node = lambda *a, **k_: None
-    s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.shading_system = True; s.cycles.samples = 40; s.cycles.use_denoising = True; s.cycles.max_bounces = 5; s.cycles.transparent_max_bounces = 12; s.cycles.sample_clamp_indirect = 3; s.cycles.caustics_reflective = s.cycles.caustics_refractive = False
+    s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.shading_system = True; s.cycles.samples = int(os.environ.get("PROBEN", "40")); s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = .05; s.cycles.use_denoising = True; s.cycles.max_bounces = 5; s.cycles.transparent_max_bounces = 12; s.cycles.sample_clamp_indirect = 3; s.cycles.caustics_reflective = s.cycles.caustics_refractive = False
     s.render.threads_mode = "FIXED"; s.render.threads = int(os.environ.get("FAEDEN", "2")); s.render.resolution_x, s.render.resolution_y = 1280, 720; s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"
-    w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.030, .048, .095, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .55; A.stoff = stoff; T.A.stoff = stoff
+    w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.030, .048, .095, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 1.1; A.stoff = stoff; T.A.stoff = stoff
 
 
 def bleibt(o): o["bleibt"] = 1; return o
@@ -105,6 +106,20 @@ def setze_figur(x, y, grad):
 
 def stueck(name):
     """Gemeinsames Moebel als Netz"""
+    if name in T.FERTIG and name not in STUECKE:
+        def hol(q):
+            vor = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(W, "Rohdaten", "Modelle", f"SM_{q}.fbx")); neu = [o for o in bpy.data.objects if o not in vor]; o = next(o for o in neu if o.type == "MESH"); me = o.data; me.transform(o.matrix_world); [bpy.data.objects.remove(x) for x in neu]
+            for i, s in enumerate(me.materials): me.materials[i] = stoff(re.sub(r"\.\d+$", "", s.name).removeprefix("M_"))
+            return me
+        me = hol(name)
+        if name in T.WAGEN:
+            rad = hol("Rad"); o = [bpy.data.objects.new("w", me)] + [bpy.data.objects.new("r", rad) for _ in range(4)]
+            for i, (x, y) in enumerate(((1.6, .74), (1.6, -.74), (-1.5, .74), (-1.5, -.74))): o[i + 1].matrix_world = Matrix.Translation((x, y, .375)) @ Matrix.Rotation(0 if y > 0 else math.pi, 4, "Z")
+            for q in o: bpy.context.scene.collection.objects.link(q)
+            bpy.context.view_layer.update(); 
+            with bpy.context.temp_override(active_object=o[0], selected_editable_objects=o): bpy.ops.object.join()
+            me = o[0].data; bpy.data.objects.remove(o[0]); me.transform(Matrix.Rotation(-math.pi / 2, 4, "Z"))
+        STUECKE[name] = me
     if name not in STUECKE:
         alt = T.Z.G, T.Z.teil, T.LAGE[:]; b = T.neu("_" + name); T.zeichne(name); o = T.netz_fertig("SM_" + name, b.netze["haus"], False); me = o.data; bpy.data.objects.remove(o); STUECKE[name] = me; T.Z.G, T.Z.teil, T.LAGE[:] = alt
     return STUECKE[name]
@@ -145,14 +160,15 @@ def umfeld(g, reihe):
                 for j in range(2): x = a + v * (2 + i * 3.2); T.k(x - .6, x + .6, .20, .3, 4 + j * 2.9, 5.7 + j * 2.9, "Dunkelglas" if (i + j) % 3 else "Stubenlicht")
     for i in range(12): T.k(-50 + i * 9, -47 + i * 9, -9 - vo, -8.88 - vo, -.15, -.146, "v_Strich")
     r.append(bleibt(T.netz_fertig("v_umfeld", b.netze["haus"], False))); T.Z.G = T_alt
-    for x in (-br / 2 - 3, br / 2 + 3): r.append(lampe(x, -4 - vo, 5.6, (1, .70, .40), 420 + br * 14, .3))
-    m = bpy.data.lights.new("m", "AREA"); m.energy = 140 * max(br, 12) * .5; m.size = max(14, br); m.color = (.55, .68, 1); o = bleibt(bpy.data.objects.new("m", m)); o.location = (-br * .6, -16 - vo, 15); o.rotation_euler = (Vector((0, 4, 3)) - o.location).to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.collection.objects.link(o); r.append(o); return r
+    for x in (-br / 2 - 3, br / 2 + 3): r.append(lampe(x, -4 - vo, 5.6, (1, .70, .40), 700 + br * 26, .3))
+    m = bpy.data.lights.new("m", "AREA"); m.energy = 260 * max(br, 12) * .5; m.size = max(14, br); m.color = (.55, .68, 1); o = bleibt(bpy.data.objects.new("m", m)); o.location = (-br * .6, -16 - vo, 15); o.rotation_euler = (Vector((0, 4, 3)) - o.location).to_track_quat("-Z", "Y").to_euler(); bpy.context.scene.collection.objects.link(o); r.append(o); return r
 
 
-def kamera(von, nach, weit=24.):
+def kamera(von, nach, weit=24., gerade=False):
+    """gerade: senkrechte Linien bleiben senkrecht (Haeuser), der Ausschnitt wird geschoben"""
     c = bpy.context.scene.camera
     if not c: c = bleibt(bpy.data.objects.new("c", bpy.data.cameras.new("c"))); bpy.context.scene.collection.objects.link(c); bpy.context.scene.camera = c
-    c.data.lens = weit; c.data.clip_start = .03; c.location = von; c.rotation_euler = (Vector(nach) - Vector(von)).to_track_quat("-Z", "Y").to_euler()
+    c.data.lens = weit; c.data.clip_start = .03; c.location = von; v = Vector(nach) - Vector(von); c.data.shift_y = v.z / math.hypot(v.x, v.y) * weit / 36 if gerade else 0; nach = (nach[0], nach[1], von[2]) if gerade else nach; c.rotation_euler = (Vector(nach) - Vector(von)).to_track_quat("-Z", "Y").to_euler()
 
 
 def bild(pfad, belichtung=0.): bpy.context.scene.view_settings.exposure = belichtung; bpy.context.scene.render.filepath = pfad; bpy.ops.render.render(write_still=True)

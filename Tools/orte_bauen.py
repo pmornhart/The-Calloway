@@ -19,14 +19,18 @@ def ort(kennung, breite, tiefe, vor, reihe=False, kamera=None, innen=None, begeh
 
 
 def baue(id_):
-    o = ORTE[id_]; g = T.neu(id_, o["b"], o["t"], o["vor"]); o["f"](); return g
+    o = ORTE[id_]; g = T.neu(id_, o["b"], o["t"], o["vor"]); o["f"]()
+    for x0, x1, y0, y1, h in g.raeume:  # grosse Raeume brauchen mehr Licht: hoechstens 24 qm je Einheit, in dunklen Saelen 42
+        l = [i for i, q in enumerate(g.lichter) if x0 <= q[0] <= x1 and y0 <= q[1] <= y1]; s = sum(g.lichter[i][4] for i in l)
+        if s: m = min(3., max(1., (x1 - x0) * (y1 - y0) / (42. if g.dunkel else 24.) / s)); g.lichter = [(*q[:4], q[4] * m, *q[5:]) if i in l else q for i, q in enumerate(g.lichter)]
+    return g
 
 
 def bilder(id_, ordner):
     import orte_vorschau as V
     o = ORTE[id_]; g = baue(id_); r = V.aufbauen(g) + V.umfeld(g, o["reihe"]); b, h = o["b"], max(g.hoch, 5)
     ab = max(b * .95, h * 1.25) + 3; von, nach, weit = o["kamera"] or ((-ab * .42, -ab, 1.9), (0, 2, h * .42), 24); r += V.setze_figur(1.7 if b < 16 else 2.6, -1.6 if o["vor"] < 4 else -2.4, -70)
-    V.kamera(von, nach, weit); V.bild(f"{ordner}/{id_}_aussen.png", .35); f = []
+    V.kamera(von, nach, weit, True); V.bild(f"{ordner}/{id_}_aussen.png", .6); f = []
     if o["begehbar"] and o["innen"]:
         for i, (von, nach, weit, fig) in enumerate(o["innen"] if isinstance(o["innen"], list) else [o["innen"]]):
             f = V.setze_figur(*fig); V.kamera(von, nach, weit); V.bild(f"{ordner}/{id_}_innen{i or ''}.png", .5); V.weg(f)
@@ -35,7 +39,7 @@ def bilder(id_, ordner):
 
 def main():
     for n in sorted(os.listdir(os.path.join(W, "Tools", "orte"))):
-        if n.endswith(".py"): importlib.import_module(n[:-3])
+        if n.endswith(".py") and n != "gemeinsam.py": importlib.import_module(n[:-3])
     a = sys.argv[1:]; ordner = next((x[5:] for x in a if x.startswith("bild=")), None); nur = [x for x in a if x in ORTE] or list(ORTE)
     if ordner:
         import orte_vorschau as V
