@@ -105,7 +105,7 @@ void SCallowayUi::Construct(const FArguments& InArgs)
 		+ SOverlay::Slot().VAlign(VAlign_Top)[SNew(SBox).HeightOverride_Lambda([this]() { return FOptionalSize(Mode.IsValid() ? 118.f * Mode->Bars() : 0.f); })[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(FLinearColor::Black))]]
 		+ SOverlay::Slot().VAlign(VAlign_Bottom)[SNew(SBox).HeightOverride_Lambda([this]() { return FOptionalSize(Mode.IsValid() ? 118.f * Mode->Bars() : 0.f); })[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(FLinearColor::Black))]]
 		+ SOverlay::Slot()[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui != ECallowayUi::Menu; }, false))[Hud()]]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 54, 36)[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui == ECallowayUi::Phone || M.Ringing() || M.OnPhoneCall(); }, true))
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 54, 36)[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui == ECallowayUi::Phone || M.Ringing() || M.Dialing() || M.OnPhoneCall(); }, true))
 			// Klingeln und Telefonate klein in der Ecke, gross nur, wenn der Spieler das Telefon selbst oeffnet
 			[SNew(SDPIScaler).DPIScale_Lambda([this]() { return Mode.IsValid() && Mode->Ui != ECallowayUi::Phone ? .56f : 1.f; })[Phone()]]]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 90)[SAssignNew(ChoiceBox, SBox).WidthOverride(820).Visibility(Vis([](const ACallowayMode& M) { return M.ShowsChoices(); }, true))]
@@ -125,6 +125,7 @@ void SCallowayUi::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 0)[SNew(STextBlock).Font(Font(20)).Justification(ETextJustify::Center).AutoWrapText(true).ColorAndOpacity(Bone).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Card(false)) : FText::GetEmpty(); })]
 			]
 		]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 54, 46)[SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Dim).Visibility(EVisibility::HitTestInvisible).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->ReelHint()) : FText::GetEmpty(); })]
 		// In der Pause liegt ein Schleier ueber dem Bild, der auch alle Klicks auf das Telefon darunter abhaelt
 		+ SOverlay::Slot()[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(FSlateColor(FLinearColor(.002f, .003f, .006f, .55f))).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Paused() ? EVisibility::Visible : EVisibility::Collapsed; })]
 		+ SOverlay::Slot()[SNew(SBox).Visibility(Vis([](const ACallowayMode& M) { return M.Ui == ECallowayUi::Menu || M.Paused(); }, true))[Menu()]]
@@ -484,7 +485,7 @@ TSharedRef<SWidget> SCallowayUi::Choices()
 // ---------------------------------------------------------------- Telefon
 TSharedRef<SWidget> SCallowayUi::Phone()
 {
-	const auto Calling = [this]() { return Mode.IsValid() && ((Mode->Ringing() && Mode->Ui != ECallowayUi::Phone) || Mode->OnPhoneCall()); };
+	const auto Calling = [this]() { return Mode.IsValid() && ((Mode->Ringing() && Mode->Ui != ECallowayUi::Phone) || Mode->Dialing() || Mode->OnPhoneCall()); };
 	// Fuer die Karte liegt das Telefon quer
 	const auto Wide = [this, Calling]() { return App == EApp::Map && !Calling(); };
 	return SNew(SBox).WidthOverride_Lambda([Wide]() { return FOptionalSize(Wide() ? 1080.f : 384.f); }).HeightOverride_Lambda([Wide]() { return FOptionalSize(Wide() ? 590.f : 780.f); })
@@ -517,9 +518,9 @@ TSharedRef<SWidget> SCallowayUi::Phone()
 						SNew(SVerticalBox).Visibility_Lambda([Calling]() { return Calling() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 90, 0, 20)[SNew(SBox).WidthOverride(130).HeightOverride(130)[SNew(SBorder).BorderImage(Round(Red, 65.f)).HAlign(HAlign_Center).VAlign(VAlign_Center)[SNew(STextBlock).Font(Font(52, true)).ColorAndOpacity(Bone).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Caller().Left(1)) : FText::GetEmpty(); })]]]
 						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(24, true)).ColorAndOpacity(Bone).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Caller()) : FText::GetEmpty(); })]
-						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)[SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Dim).Text_Lambda([this]() { return FText::FromString(Mode.IsValid() && Mode->Ringing() ? TEXT("Eingehender Anruf") : TEXT("Verbunden")); })]
+						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)[SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Dim).Text_Lambda([this]() { return FText::FromString(Mode.IsValid() && Mode->Ringing() ? TEXT("Eingehender Anruf") : Mode.IsValid() && Mode->Dialing() ? TEXT("Es klingelt …") : TEXT("Verbunden")); })]
 						+ SVerticalBox::Slot().FillHeight(1).VAlign(VAlign_Bottom).HAlign(HAlign_Center).Padding(0, 0, 0, 50)
-						[SNew(SBox).WidthOverride(220).HeightOverride(62)[SNew(SButton).IsFocusable(false).ButtonStyle(Style(Green, 31.f)).HAlign(HAlign_Center).VAlign(VAlign_Center).OnClicked_Lambda([this]() { if (Mode.IsValid()) Mode->Interact(); return FReply::Handled(); })
+						[SNew(SBox).WidthOverride(220).HeightOverride(62).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Dialing() ? EVisibility::Hidden : EVisibility::SelfHitTestInvisible; })[SNew(SButton).IsFocusable(false).ButtonStyle(Style(Green, 31.f)).HAlign(HAlign_Center).VAlign(VAlign_Center).OnClicked_Lambda([this]() { if (Mode.IsValid()) Mode->Interact(); return FReply::Handled(); })
 							[SNew(STextBlock).Font(Font(16, true)).ColorAndOpacity(FLinearColor::White).Text_Lambda([this]() { return FText::FromString(FString(Mode.IsValid() && Mode->Ringing() ? TEXT("Annehmen [") : TEXT("Weiter [")) + Hot(ECallowayKey::Interact) + TEXT("]")); })]]]
 					]
 				]

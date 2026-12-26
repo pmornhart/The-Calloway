@@ -82,6 +82,12 @@ public:
 	void TakeSeat(bool bSitNow, bool bBench = false);
 	/** Harter Schnitt: steht wieder normal da, Hut auf, Stuhl weg. */
 	void CutScene();
+	/** Sitzt schon, ohne eigenen Stuhl: auf einer Kiste, im Zug, auf einem Sessel des Zimmers. */
+	void Perch() { Play.Platz(); }
+	/** Hut auf oder ab, ohne Bewegung. Eine Maske bleibt. */
+	void Headwear(bool bOn);
+	/** Traegt einen aufgespannten Regenschirm. */
+	bool bBrolly = false;
 	/** 0 steht, 1 sitzt. */
 	float Seated() const;
 	/** Wo der Kopf in der Szene ist, auch im Sitzen. */
@@ -198,6 +204,7 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Headgear;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Handset;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Chair;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Brolly;
 	UPROPERTY() TObjectPtr<UPointLightComponent> ScreenGlow;
 	calloway::figur::FUmzug Rig;
 	calloway::szene::FSpiel Play;

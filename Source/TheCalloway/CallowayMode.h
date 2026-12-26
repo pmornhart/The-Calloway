@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "Core/CallowayCore.h"
+#include "Core/CallowayFilm.h"
 #include "Core/CallowayKarte.h"
 #include "Core/CallowayLaden.h"
 #include "Core/CallowaySzene.h"
@@ -29,6 +30,10 @@ enum class ECallowayUi : uint8 { Menu, Play, Phone, Talk, Place };
 /** Zeichen ueber Zielen und Leuten, gemalt in SCallowayMarks. */
 enum class ECallowayMark : uint8 { Goal, Person, Enemy, Thing, MyCar };
 struct FCallowayMark { FVector At; ECallowayMark Kind; };
+/** Filmszenen (CallowayFilm.cpp): wo etwas gerade steht. Turn: wohin es sich dreht, Pace: wie schnell, in Grad je Sekunde. Back: so weit rueckt die Figur vom Punkt ab. */
+struct FCallowayPose { calloway::film::FPunkt Ort; float Grad = 0.f, Kipp = 0.f, Turn = 0.f, Pace = 260.f, Back = 0.f; bool bWalks = false; FVector Last = FVector::ZeroVector; };
+struct FCallowayWay { int32 Who = -1; FCallowayPose From, To; float Begin = 0.f, Long = 1.f; bool bSnap = false, bRuns = false; };
+struct FCallowaySay { calloway::FLine Line; float At = 0.f, Long = 0.f; };
 
 UCLASS()
 class ACallowayPlayer : public APlayerController
@@ -166,8 +171,15 @@ public:
 	/** Mark, die in der Kasse vor Lucian bereitliegen. */
 	int32 TillHere() const;
 	/** Titel auf schwarzem Bild nach einem Zeitsprung. */
-	FString Card(bool bTitle) const { return GetWorld()->GetTimeSeconds() < CardUntil ? (bTitle ? CardTitle : CardText) : FString(); }
+	FString Card(bool bTitle) const { return Reel ? ReelText(bTitle) : GetWorld()->GetTimeSeconds() < CardUntil ? (bTitle ? CardTitle : CardText) : FString(); }
 	bool CanTalk() const;
+	// --- Filmszenen (CallowayFilm.cpp)
+	bool InReel() const { return Reel != nullptr; }
+	void SkipReel(bool bAll);
+	FString ReelHint() const;
+	/** Lucian soll selbst jemanden anrufen. Dialing: Es klingelt gerade beim anderen. */
+	bool Dials() const;
+	bool Dialing() const;
 	bool OnPhoneCall() const { return bCall && Ui == ECallowayUi::Talk; }
 	/** Wer gerade anruft oder am Telefon ist. */
 	FString Caller() const;
@@ -333,7 +345,7 @@ private:
 	// --- Offene Stadt ---
 	UPROPERTY() TObjectPtr<ACallowayFighter> Keeper;
 	/** FadeRide unter 0: -1 aufstehen, -2 nach der Festnahme, -3 geschlafen, -4 durch eine Tuer, -5 Zeitsprung. */
-	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3, FadeDoor = -4, FadeCut = -5, FadeTest = -6;
+	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3, FadeDoor = -4, FadeCut = -5, FadeTest = -6, FadeReel = -7;
 	int32 SpotShop = -1, SpotHideout = -1, PlaceShop = -1, PlaceHideout = -1, KeeperShop = -1, Shouts = 0, SpotEstate = -1, PlaceEstate = -1;
 	FString CarKey, OutfitKey, WaypointName, RadioKey;
 	FVector Waypoint = FVector::ZeroVector;
@@ -407,6 +419,44 @@ private:
 	void TakeTill();
 	void UpdateStreetStory();
 	bool MeetTeller();
+	// --- Filmszenen, Besuch und Saetze nebenbei (CallowayFilm.cpp)
+	const calloway::film::FFilm* Reel = nullptr;
+	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> ReelCast;
+	UPROPERTY() TArray<TObjectPtr<AActor>> ReelThings;
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> ReelLamps;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> ReelSounds;
+	UPROPERTY() TObjectPtr<UAudioComponent> ReelBell;
+	UPROPERTY() TObjectPtr<AActor> ReelWalls;
+	/** Erst alle Figuren, dann die Dinge, dann die Lichter. */
+	TArray<FCallowayPose> ReelPoses;
+	TArray<FCallowayWay> ReelWays;
+	std::vector<FCallowaySay> ReelTalk;
+	FVector ReelAt = FVector::ZeroVector;
+	int32 ReelPic = -1, ReelLine = -1, ReelSky = -1; uint64 ReelDone = 0; double ReelHours = 0.; float ReelSec = 0.f, ReelLong = 0.f, ReelFrom = 0.f, DialUntil = 0.f;
+	bool bCardLater = false, bAside = false;
+	FVector ReelPoint(const calloway::film::FPunkt& P) const;
+	float ReelYaw(const calloway::film::FPunkt& P, float Grad) const;
+	int32 ReelIndex(const std::string& Short) const;
+	void ReelPlace(int32 I, float DeltaSeconds);
+	bool ReelWaits();
+	void StartReel();
+	void ReelHide(bool bHide);
+	void EndReel(bool bDone);
+	void ReelCard();
+	void NextPicture();
+	void TickReel(float DeltaSeconds);
+	FString ReelText(bool bTitle) const;
+	bool Rings() const;
+	void Dial();
+	void UpdateVisit();
+	void StartAside();
+	void ShowCard(const FString& Title, const FString& Text);
+	/** Wie SpawnNamed, aber ohne jemanden von der Strasse zu nehmen. */
+	ACallowayFighter* SpawnLike(const FString& Name, const FVector& At);
+	/** Anzug, Hut und Schuhe, die Lucian gerade traegt. */
+	void WearOutfit(ACallowayFighter& Who) const;
+	/** Ganz am Anfang hat Lucian noch keinen Hut. Den bekommt er geschenkt. */
+	bool NoHatYet() const;
 	// --- Laeden von innen (CallowayLaden.cpp)
 	/** Alles, was gerade in dem einen eingerichteten Laden steht, haengt an ShopHost. */
 	UPROPERTY() TObjectPtr<AStaticMeshActor> ShopHost;

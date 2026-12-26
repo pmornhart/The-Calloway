@@ -442,6 +442,8 @@ def modellmaterialien():
     einfach("M_Zifferblatt", (.8, .76, .66), .5, 0, (1.5, 1.35, 1.05))
     einfach("M_Anzeige", (.2, .3, .4), .3, 0, (.7, 1.3, 2.0))
     einfach("M_Decke", (.16, .145, .12), .9)
+    einfach("M_Kaistein", (.085, .085, .09), .62)
+    einfach("M_Kantenstein", (.15, .148, .14), .7)
     einfach("M_Spiegel", (.50, .50, .52), .16, 1.0)
     einfach("M_Haeuserzeile", (.010, .012, .018), .85, 0, (.0045, .006, .012))
     einfach("M_Buchrot", (.10, .014, .014), .6)
@@ -747,6 +749,6 @@ for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Pl
     if bild:  # sofort scharf, nicht erst nach und nach geladen
         setze(bild, "never_stream", True)
         EAL.save_loaded_asset(bild)
-importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Rollen", "Felge", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))
+importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Freizeichen", "Motor", "Rollen", "Felge", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))
 importiere("Stimmen", "/Game/Stimmen", nur_neue=True)
 unreal.log("Calloway: EINRICHTEN FERTIG")

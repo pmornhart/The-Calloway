@@ -61,6 +61,8 @@ struct FHideout { std::string Id, Name; int Location = 0, Price = 0; };
 struct FEndless { std::string Title; std::vector<FStep> Steps; };
 struct FEventType { std::string Id, Title; int Weight = 1, Money = 0, PerRank = 0, Respect = 0; std::vector<FStep> Steps; std::vector<std::vector<FLine>> Calls; };
 /** Strassengeschichte: beginnt, wenn man Who anspricht. Nur Text, ohne Aufnahme. Look: Figur aus Rohdaten/Modelle (Mann1, Frau3 ...). District -1 = ueberall. */
+/** Laut Story/besetzung.json. */
+bool IsWoman(const std::string& Name);
 struct FStreet { FMission Mission; std::string Who, Look; bool bWoman = false; int District = -1; };
 struct FPoliceTalk { std::vector<FLine> Shouts, Arrest, ArrestStranger, Cuffs, Warn; std::vector<std::vector<FLine>> Bribe; std::vector<FLine> Home; };
 

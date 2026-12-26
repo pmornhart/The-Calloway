@@ -442,6 +442,7 @@ def main():
     for g in gruss + ruf: liste(g, f.extend)
     o = ["// Automatisch erzeugt von Tools/story_bauen.py - nicht von Hand aendern.", "static const char* const GData[] = {"]
     o += [",".join(c(str(x)) for x in f[i:i + 8]) + "," for i in range(0, len(f), 8)] + ["};"]
+    o += ["static const char* const GWomen[] = {" + ",".join(c(n) for n, b in json.loads(lies("besetzung.json")).items() if b["geschlecht"] == "w") + "};"]
     ziel = {ROOT / "Source/TheCalloway/Core/StoryData.inl": "\n".join(o) + "\n",
             ROOT / "Story/stimmen.json": json.dumps(stimmen, ensure_ascii=False, indent=1) + "\n"}
     if "--check" in sys.argv:

@@ -149,11 +149,11 @@ void ACallowayMode::UpdateRide()
 	// Unterwegs reden: erst wenn der Wagen rollt, mit Pausen. Wer frueher ankommt, hoert den Rest noch zu Ende.
 	if (bStay || Ui == ECallowayUi::Talk) RideLines.clear();
 	if (RideAt >= static_cast<int32>(RideLines.size()) || Ui == ECallowayUi::Talk || InCombat()) return;
-	if (RideNext < 0.f) { if (!bStep && !bTalksBeside) { RideLines.clear(); return; } if ((bDriving && FMath::Abs(Car->Speed) > 350.f) || (!bDriving && Boss->GetVelocity().Size2D() > 200.0 && TargetMeters() < 220.f)) RideNext = Now + 2.f; return; }
+	if (RideNext < 0.f) { if (!bStep && !bTalksBeside && !bAside) { RideLines.clear(); return; } if ((bDriving && FMath::Abs(Car->Speed) > 350.f) || (!bDriving && Boss->GetVelocity().Size2D() > 200.0 && TargetMeters() < 220.f)) RideNext = Now + 2.f; return; }
 	if (Now < RideNext) return;
 	const calloway::FLine& L = RideLines[static_cast<size_t>(RideAt++)]; float Long = 1.6f + .06f * UStr(L.Text).Len(); if (VoicePlayer) VoicePlayer->Stop();
 	if (USoundBase* V = UCallowayInstance::Voice(L.Voice)) { VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, UCallowayInstance::Options().VoiceLevel()); Long = V->GetDuration() + .4f; }
-	Voiced(L, Long - .3f); ChatWho = UStr(L.Who); ChatText = UStr(L.Text); ChatUntil = Now + Long; RideNext = Now + Long + .55f;
+	Voiced(L, Long - .3f); ChatWho = L.Who == "Erz\303\244hler" ? FString(TEXT("Lucian")) : UStr(L.Who); ChatText = UStr(L.Text); ChatUntil = Now + Long; RideNext = Now + Long + .55f;
 }
 
 // ---------------------------------------------------------------- Zeitsprung
@@ -171,8 +171,9 @@ void ACallowayMode::FinishCut()
 	if (Boss->bDown) { Boss->Revive(); DownSince = -1.f; } LeaveBench(); WalkOut(); DropRider(); OutOfCar();
 	const FVector Door = ACallowayCity::LocationPoint(L), P = ACallowayCity::Off(Door, FVector(-120, -80, 110)); const FRotator Look = ACallowayCity::Facing(Door, -90.f);
 	Boss->TeleportTo(P, Look); PlaceTeam(P, Look.Yaw); CallCar(); Trail.Reset(); LastGood.Reset(); LastKey.Reset(); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetControlRotation(FRotator(-7, Look.Yaw, 0));
-	CardTitle = UStr(G.Mission().Title); CardText = UStr(G.Mission().Brief); CardUntil = GetWorld()->GetTimeSeconds() + 3.2f + .035f * CardText.Len(); FadeAlpha = 1.f;
+	FadeAlpha = 1.f; bCardLater = G.Step().Kind == calloway::EStep::Film; if (!bCardLater) ShowCard(UStr(G.Mission().Title), UStr(G.Mission().Brief)); // beginnt sie mit einem Film, kommt der Titel danach
 }
+void ACallowayMode::ShowCard(const FString& Title, const FString& Text) { CardTitle = Title; CardText = Text; CardUntil = GetWorld()->GetTimeSeconds() + 3.2f + .035f * Text.Len(); FadeAlpha = 1.f; }
 
 // ---------------------------------------------------------------- Kassen
 int32 ACallowayMode::TillHere() const

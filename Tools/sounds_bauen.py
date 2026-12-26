@@ -115,6 +115,7 @@ def main():
     ring = np.zeros(int(2.4 * SR))
     for i, f in enumerate((659.3, 784, 987.8, 784, 659.3, 987.8)): n = piano(f, .5, 1); a = int(i * .16 * SR); ring[a:a + len(n)] += n
     sichern("Klingeln", ring, .6)
+    x = t(3.4); sichern("Freizeichen", np.sin(2 * np.pi * 425 * x) * np.clip(np.minimum(x - 1.2, 2.2 - x) * 60, 0, 1), .22)  # Es klingelt beim anderen
     n = 14 * SR; regen = tief(hoch(R.normal(size=n), 500), 6500) * (1 + .15 * tief(R.normal(size=n), .5) * 60)
     for _ in range(1500): a = R.integers(0, n - 900); regen[a:a + 900] += R.uniform(.5, 3) * np.sin(2 * np.pi * R.uniform(900, 3800) * np.arange(900) / SR) * np.exp(-np.arange(900) / R.uniform(40, 160))
     sichern("Regen", schleife(regen, 2), .5)

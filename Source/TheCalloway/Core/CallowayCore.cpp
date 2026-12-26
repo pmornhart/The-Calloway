@@ -222,6 +222,7 @@ std::string FGame::Objective() const
 	}
 }
 
+bool IsWoman(const std::string& Name) { for (const char* X : GWomen) if (Name == X) return true; return false; }
 bool FGame::Holds(const std::string& C) const
 {
 	if (C.empty()) return true;

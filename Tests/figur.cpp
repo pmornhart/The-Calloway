@@ -110,6 +110,7 @@ int main(int Zahl, char** Arg)
 		if (H == "ziele") { const Waffe W = Ziele(U, 1., Eins({B, 1, 0}), static_cast<int>(A), 1.); for (const V& P : {W.Ort, W.Vorn, W.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
 		if (H == "schlag") Schlage(U, 1., A, B > 0, 1.);
 		if (H == "winke") Winke(U, 1., A);
+		if (H == "schirm") { Ruhestand(U, 1.); const FStock K = Beschirmt(U, 1., A); const V X = Quer({0, 1, 0}, K.Oben); for (const V& P : {K.Ort, X, K.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
 		const auto Ding = [](const char* Wort, V O1, V V1, V H1) { for (const V& P : {O1, V1, H1}) std::cout << Wort << ' ' << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; };
 		if (H == "lade")
 		{	// zeige <knochen> lade <form> <ablauf 0 bis 1>
@@ -466,7 +467,8 @@ int main(int Zahl, char** Arg)
 		for (int G = 0; G < Sz::GesteAnzahl; ++G) { Sz::FSpiel A; A.Platz(); A.Tue(Sz::GestenNamen[G]); for (int I = 0; I < 160; ++I) { A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }
 		for (int I = 0; I <= 40; ++I)
 		{
-			const double M = I / 40.; Stehe(U, *F); Greife(U, M, 0); if (Mensch(U, nullptr)) return 1; Stehe(U, *F); { const Telefon T1 = Greife(U, 1, M); if (Mensch(U, nullptr)) return 1; if (!(Hutluft1(U, T1) > .3)) { std::cerr << "Telefon steckt im Hut: " << Hutluft1(U, T1) << " cm bei " << M << '\n'; return 1; } } Stehe(U, *F); Winke(U, M, M * 3); if (Mensch(U, nullptr)) return 1;
+			const double M = I / 40.; Stehe(U, *F); { const FStock K = Beschirmt(U, M, I * .3); if (Mensch(U, nullptr)) return 1; if (M == 1.) PRUEFE(K.Ort.Y > U.Ort(Brust).Y + 14 && K.Oben.Z > .95 && std::hypot(K.Ort.X + K.Oben.X * 70 - U.Ort(Kopf).X, K.Ort.Y + K.Oben.Y * 70 - U.Ort(Kopf).Y) < 26 && K.Ort.Z + 63 > U.Ort(Kopf).Z + 18); }
+			Stehe(U, *F); Greife(U, M, 0); if (Mensch(U, nullptr)) return 1; Stehe(U, *F); { const Telefon T1 = Greife(U, 1, M); if (Mensch(U, nullptr)) return 1; if (!(Hutluft1(U, T1) > .3)) { std::cerr << "Telefon steckt im Hut: " << Hutluft1(U, T1) << " cm bei " << M << '\n'; return 1; } } Stehe(U, *F); Winke(U, M, M * 3); if (Mensch(U, nullptr)) return 1;
 			for (const bool bR : {true, false}) { Stehe(U, *F); Schlage(U, 1, M, bR, 1); if (Mensch(U, nullptr)) return 1; } for (int Form = 0; Form < 6; ++Form) { Stehe(U, *F); Ziele(U, M, {0, 1, 0}, Form, 1); if (Mensch(U, nullptr)) return 1; }
 		}
 	}

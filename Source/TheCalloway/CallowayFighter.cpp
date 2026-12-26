@@ -89,9 +89,9 @@ ACallowayFighter::ACallowayFighter()
 	Flash->LightColor = FColor(255, 190, 110); Flash->Intensity = 9000.f; Flash->AttenuationRadius = 900.f; Flash->CastShadows = false;
 	Body = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Figur"));
 	Body->SetupAttachment(GetMesh()); Body->SetCollisionProfileName(TEXT("NoCollision")); Body->SetVisibility(false); Body->SetCanEverAffectNavigation(false);
-	for (TObjectPtr<UStaticMeshComponent>* C : {&Headgear, &Handset, &Chair})
+	for (TObjectPtr<UStaticMeshComponent>* C : {&Headgear, &Handset, &Chair, &Brolly})
 	{
-		*C = CreateDefaultSubobject<UStaticMeshComponent>(C == &Headgear ? TEXT("Kopfbedeckung") : C == &Handset ? TEXT("Telefon") : TEXT("Stuhl")); (*C)->SetupAttachment(Body); (*C)->SetCollisionProfileName(TEXT("NoCollision")); (*C)->SetVisibility(false);
+		*C = CreateDefaultSubobject<UStaticMeshComponent>(C == &Headgear ? TEXT("Kopfbedeckung") : C == &Handset ? TEXT("Telefon") : C == &Chair ? TEXT("Stuhl") : TEXT("Schirm")); (*C)->SetupAttachment(Body); (*C)->SetCollisionProfileName(TEXT("NoCollision")); (*C)->SetVisibility(false);
 	}
 	MagNew = Part(TEXT("MagazinNeu")); MagOld = Part(TEXT("MagazinAlt")); MagNew->SetupAttachment(Body); MagOld->SetupAttachment(Body);
 	// Schwacher Schein des Bildschirms auf Gesicht und Hand
@@ -215,6 +215,12 @@ void ACallowayFighter::WearHat(int32 Shape, const FLinearColor& Color)
 	if (Shape != 3) if (const int32 Slot = Headgear->GetMaterialIndex(TEXT("Filz")); Slot >= 0) if (UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Filz")), this)) { D->SetVectorParameterValue(TEXT("Color"), Color); Headgear->SetMaterial(Slot, D); }
 	// Was unter dem Hut liegt, verschwindet, damit nichts durchsticht
 	ShowHair(Shape == 4); // eine Maske deckt nur das Gesicht
+}
+void ACallowayFighter::Headwear(bool bOn)
+{
+	if (!bFigure || (Headgear->IsVisible() && HatShape == 4)) return;
+	bWearsHat = bOn; if (bOn) { if (!Headgear->IsVisible()) WearHat(0, FLinearColor(.013f, .012f, .012f)); return; }
+	Headgear->SetVisibility(false); ShowHair(true);
 }
 /** Unter einem niedrigen Dach passt kein Hut auf den Kopf. Er liegt waehrend der Fahrt auf der Rueckbank. */
 void ACallowayFighter::StowHat()
@@ -343,6 +349,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		if (Play.Zug > 0.) { Gun->SetVisibility(Scene.bWaffeDa); if (Scene.bWaffeDa) Gun->SetRelativeTransform(Placed(Scene.Pistole.Ort, Scene.Pistole.Vorn, Scene.Pistole.Oben)); }
 		if (Chair->IsVisible()) Chair->SetRelativeTransform(Placed({0, Scene.Stuhl, 0}, {0, 1, 0}, {0, 0, 1}));
 	}
+	const bool bShade = bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f; if (bShade && !Brolly->GetStaticMesh()) Brolly->SetStaticMesh(UCallowayInstance::Model(TEXT("SM_Schirm"))); Brolly->SetVisibility(bShade);
+	if (bShade) { const calloway::griff::FStock K = calloway::griff::Beschirmt(Rig, 1., Now + Seed * 9.); Brolly->SetRelativeTransform(Placed(K.Ort, calloway::griff::Quer({0, 1, 0}, K.Oben), K.Oben)); }
 	// Das Telefon zuletzt: Erst wenn er wirklich sitzt oder steht, ist klar, wo Kopf und Hand sind. Sonst schwebt es in der Luft.
 	if (Hold > .001f && !bRiding && Raise <= .001f)
 	{

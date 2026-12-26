@@ -426,6 +426,16 @@ template <class TSkelett> void Winke(TSkelett& S, double Menge, double Zeit)
 	const V Vorn{0, 1, 0}, Oben{0, 0, 1}, R{-1, 0, 0}; const double W = .30 * std::sin(Zeit * 9.); const V F = Eins(Oben + R * (.12 + W) + Vorn * .10);
 	S.Drehe(Kopf, Um(Vorn, .05 * Menge)); ArmZu(S, {true}, S.Ort(Oberarm) + R * (13. + 7. * W) + Vorn * 21. + Oben * 13., R * .7 - Oben * 1., F, Kreuz(Vorn, F), Menge); Finger(S, {true}, .10, .06, Menge);
 }
+/** Aufgespannter Regenschirm in der rechten Faust. Ort: wo die Faust den Stock haelt, Oben: wohin der Stock zeigt. */
+struct FStock { V Ort, Oben; };
+template <class TSkelett> FStock Beschirmt(TSkelett& S, double Menge, double Zeit)
+{
+	const V Vorn{0, 1, 0}, Oben{0, 0, 1}, R{-1, 0, 0}; const double Wind = .02 * std::sin(Zeit * .9) + .008 * std::sin(Zeit * 2.3);
+	const V Stock = Eins(Oben - Vorn * (.17 + Wind) - R * (.10 - Wind)), Faust = S.Ort(Kopf) + R * 11. + Vorn * 23. - Oben * 41., F = Quer(Vorn - R * .45, Stock), N = Arm{true}.Flaeche(F, Stock);
+	ArmZu(S, {true}, Faust - F * 7.8 - N * 2.6, R * .55 - Oben * 1. - Vorn * .3, F, Stock, Menge); Finger(S, {true}, .86, .84, Menge);
+	// Der Stock folgt der Hand, sonst schwebt er neben der Faust, solange sie noch unterwegs ist
+	const V F1 = Eins(S.Ort(Mittel1) - S.Ort(Hand)), T1 = Quer(S.Ort(Zeige1) - S.Ort(Klein1), F1); return {S.Ort(Hand) + F1 * 7.8 + Arm{true}.Flaeche(F1, T1) * 2.6, Eins(Misch(T1, Stock, .5))};
+}
 /** Weg durch feste Punkte. Zu jedem Zeitpunkt gibt es einen Ort, dazwischen geht es weich weiter. */
 template <class TWert> struct Marke { double Wann; TWert Wert; };
 template <class TWert, size_t Zahl> TWert Bahn(const Marke<TWert> (&M)[Zahl], double T)
