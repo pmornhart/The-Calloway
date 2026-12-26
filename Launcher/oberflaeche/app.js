@@ -167,6 +167,7 @@
     if (lage === 'neu_bauen') verweise.push(h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
     if (lage === 'update_da') verweise.push(h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
     if (lage === 'update_da' && z.neuigkeiten && z.neuigkeiten.length) verweise.push(h('button.textknopf', { onclick: () => neuigkeit(0) }, T.verweis.wasIstNeu));
+    if (lage === 'nichts_da' && !z.werkstatt) verweise.push(h('button.textknopf', { onclick: tue(() => go().SelbstBauen()) }, T.verweis.selbstBauen));
     if (lage === 'nichts_da') verweise.push(h('button.textknopf', { onclick: tue(() => go().Suche()) }, T.verweis.nochmalSuchen));
     return h('div.stand', { 'data-ton': lage === 'bereit' ? 'gut' : null },
       h('p.stand-titel', null, lage === 'bereit' ? bild('haken') : null, titel),

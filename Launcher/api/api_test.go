@@ -1,6 +1,7 @@
 package api
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -397,18 +398,22 @@ func TestEigenesSpiel(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("braucht ein nachgebautes powershell.exe")
 	}
-	pr := t.TempDir()
+	pr := filepath.Join(t.TempDir(), "Bau")
+	alt := t.TempDir()
 	p := neu(t)
-	p.schreibe(filepath.Join(pr, "TheCalloway.uproject"), nil)
-	p.schreibe(filepath.Join(pr, "Skripte", "Calloway.ps1"), nil)
+	p.schreibe(filepath.Join(alt, "TheCalloway.uproject"), nil)
+	p.schreibe(filepath.Join(alt, "Skripte", "Calloway.ps1"), nil)
 	quelle := func(v string) {
 		p.schreibe(filepath.Join(p.lager, "raw", "main", "Config", "DefaultGame.ini"), []byte("[x]\r\nProjectVersion="+v+"\r\n"))
 	}
 	quelle("0.2.0")
 	d := t.TempDir()
 	q := p.a.Quelle
+	// Einstellungen von 0.2.0: Der alte Ordner darf ruhig noch da sein, benutzt wird er nicht mehr.
+	b0, _ := json.Marshal(Einstellungen{Projekt: alt})
+	p.schreibe(filepath.Join(d, "daten", "einstellungen.json"), b0)
 	a, err := Neu(Aufbau{Version: "1.0.0", Daten: filepath.Join(d, "daten"), SpielOrdner: filepath.Join(d, "Spiel"),
-		Vorschlaege: []string{filepath.Join(d, "nichts"), pr}, Quelle: q, Umgebung: p.f, NetzPause: time.Hour})
+		Bauordner: pr, Quelle: q, Umgebung: p.f, NetzPause: time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -429,8 +434,35 @@ func TestEigenesSpiel(t *testing.T) {
 		}
 		t.Fatalf("Lage %q statt %q", a.z.Lage, soll)
 	}
+	if a.Einstellung().Projekt != pr {
+		t.Fatalf("baut noch in %q", a.Einstellung().Projekt)
+	}
 	a.Suche()
 	lage("bauen")
+	archiv := func(namen ...string) {
+		var b bytes.Buffer
+		z := zip.NewWriter(&b)
+		for _, n := range namen {
+			w, _ := z.Create(n)
+			_, _ = w.Write([]byte("x"))
+		}
+		_ = z.Close()
+		p.schreibe(filepath.Join(p.lager, "archive", "refs", "heads", "main.zip"), b.Bytes())
+	}
+	for _, namen := range [][]string{{"spiel-main/liesmich.txt"}, {"spiel-main/TheCalloway.uproject", "spiel-main/Skripte/Calloway.ps1", "spiel-main/../../boese.txt"}} {
+		archiv(namen...)
+		if err := a.WerkstattStart("bauen", Ausgabe{}); err != nil {
+			t.Fatal(err)
+		}
+		if e := <-p.f.ende; e.Ok || e.Text == "" {
+			t.Fatalf("schlechtes Archiv angenommen: %+v", e)
+		}
+		p.wartWerkstatt()
+		if _, err := os.Stat(pr); err == nil {
+			t.Fatal("halber Ordner blieb liegen")
+		}
+	}
+	archiv("spiel-main/", "spiel-main/TheCalloway.uproject", "spiel-main/Skripte/Calloway.ps1", "spiel-main/Rohdaten/a.txt")
 
 	// powershell.exe nachbauen: merkt sich die Skripte und legt mit Paket.ps1 ein Spiel ab
 	bin := t.TempDir()
@@ -452,7 +484,7 @@ case "$5" in *Paket.ps1) mkdir -p Paket/Windows; printf '#!/bin/sh\ntouch "`+pr+
 	if a.z.Fehler.Art != "bau" {
 		t.Fatal(a.z.Fehler.Art)
 	}
-	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Update.ps1\n" {
+	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Paket.ps1\n" {
 		t.Fatalf("nach dem Fehler weitergemacht: %s", b)
 	}
 	ps("0.2.0", "0")

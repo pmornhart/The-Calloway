@@ -35,13 +35,14 @@ type Umgebung interface {
 // Aufbau sind die Vorgaben beim Start.
 type Aufbau struct {
 	Version      string
-	Programm     string   // Pfad der eigenen .exe, leer = kein Selbst-Update
-	Daten        string   // Ordner für Einstellungen, Sicherungen und Protokolle
-	Spielstaende string   // Ordner, in den das Spiel speichert
-	SpielOrdner  string   // Vorschlag für die Installation
-	Projekt      string   // Ordner mit dem Quellcode, leer = nur Spielen
-	Vorschlaege  []string // übliche Orte für den Quellcode, falls noch keiner bekannt ist
-	Quelle       string   // Adresse des GitHub-Repos
+	Programm     string // Pfad der eigenen .exe, leer = kein Selbst-Update
+	Daten        string // Ordner für Einstellungen, Sicherungen und Protokolle
+	Spielstaende string // Ordner, in den das Spiel speichert
+	SpielOrdner  string // Vorschlag für die Installation
+	Projekt      string // Ordner mit dem Quellcode, leer = nur Spielen
+	Bauordner    string // eigener Ordner zum Selbstbauen, der Launcher füllt ihn selbst
+	Unreal       bool   // eine Unreal Engine ist da, also lässt sich das Spiel hier bauen
+	Quelle       string // Adresse des GitHub-Repos
 	Umgebung     Umgebung
 	Uhr          func() time.Time
 	NetzPause    time.Duration // Abstand der Versuche ohne Internet, 0 = 15 s
@@ -55,6 +56,7 @@ type Einstellungen struct {
 	BeimStart       string `json:"beimStart"` // verkleinern, offen, schliessen
 	Bewegung        bool   `json:"bewegung"`
 	Projekt         string `json:"projekt"`
+	ProjektGewaehlt bool   `json:"projektGewaehlt"` // von Hand gewählt, sonst gilt der eigene Bauordner
 	LauncherVersuch string `json:"launcherVersuch"`
 	LauncherZuletzt string `json:"launcherZuletzt"`
 }
@@ -131,13 +133,14 @@ func Neu(a Aufbau) (*Api, error) {
 	if a.Projekt != "" {
 		x.e.Projekt = a.Projekt
 	}
-	if x.e.Projekt != "" && !IstProjekt(x.e.Projekt) {
-		x.e.Projekt = ""
-	}
-	for _, o := range a.Vorschlaege {
-		if x.e.Projekt == "" && IstProjekt(o) {
-			x.e.Projekt = o
+	// Bis 0.2.0 baute der Launcher in einem Ordner, den jemand von Hand angelegt hatte. Jetzt nimmt er seinen eigenen, der alte darf weg.
+	if a.Projekt == "" && a.Bauordner != "" && !(x.e.ProjektGewaehlt && IstProjekt(x.e.Projekt)) {
+		if x.e.Projekt != "" || a.Unreal || IstProjekt(a.Bauordner) {
+			x.e.Projekt, x.e.ProjektGewaehlt = a.Bauordner, false
 		}
+	}
+	if x.e.Projekt != "" && x.e.Projekt != a.Bauordner && !IstProjekt(x.e.Projekt) {
+		x.e.Projekt = ""
 	}
 	q.Tempo(int64(x.e.Tempo) << 20)
 	x.z = Zustand{Lage: "suchen", Launcher: a.Version, Rest: -1, Rate: -1}

@@ -97,11 +97,11 @@ Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.
 
 ![Der Launcher](Doku/Bilder/launcher.jpg)
 
-**So kommst du zum Spiel:** `The-Calloway-Setup.exe` von der [Seite mit den Versionen](https://github.com/pmornhart/the-calloway/releases/latest) laden und doppelt anklicken. Das Setup holt den Launcher und startet ihn, im Launcher klickst du auf den großen Knopf. Liegt der Quellcode auf dem PC, heißt er „Spiel bauen“ und danach „Spielen“, sonst „Installieren“. Beide zeigen Prozent, Menge, Tempo und Restzeit.
+**So kommst du zum Spiel:** `The-Calloway-Setup.exe` von der [Seite mit den Versionen](https://github.com/pmornhart/the-calloway/releases/latest) laden und doppelt anklicken. Das Setup holt den Launcher und startet ihn, im Launcher klickst du auf den großen Knopf. Ist Unreal auf dem PC, heißt er „Spiel bauen“ und danach „Spielen“, sonst „Installieren“. Den Quellcode holt der Launcher selbst in einen eigenen Ordner. Beide zeigen Prozent, Menge, Tempo und Restzeit.
 
 ![Das Setup](Doku/Bilder/setup.jpg)
 
-Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänderten Teile eines Updates, sichert vorher den Spielstand und startet das Spiel. Mit dem Quellcode auf dem PC holt er mit einem Klick den neuesten Stand, baut das fertige Spiel und startet es. Einzelne Schritte gibt es in der Werkstatt. Setup und Launcher sind nicht signiert, Windows fragt deshalb beim ersten Start nach. Ohne Quellcode installieren lässt es sich, sobald die erste gebaute Version veröffentlicht ist.
+Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänderten Teile eines Updates, sichert vorher den Spielstand und startet das Spiel. Mit Unreal auf dem PC holt er mit einem Klick den neuesten Stand, baut das fertige Spiel und startet es. Einzelne Schritte gibt es in der Werkstatt. Setup und Launcher sind nicht signiert, Windows fragt deshalb beim ersten Start nach. Ohne Unreal installieren lässt es sich, sobald die erste gebaute Version veröffentlicht ist.
 
 ## Bedienung
 

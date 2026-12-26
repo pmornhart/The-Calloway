@@ -43,7 +43,7 @@
       kein_netz:        { knopf: 'Nochmal versuchen',  titel: 'Kein Internet.',                           text: 'Es geht von selbst weiter, sobald die Verbindung wieder da ist. Nächster Versuch in {sekunden} Sekunden.' },
       nichts_da:        { knopf: 'Noch nicht da',      titel: 'Das Spiel ist noch nicht erschienen.',     text: 'Sobald die erste Version fertig ist, kannst du sie hier laden.' },
       nichts_da_werkstatt: { text: 'Die erste Version veröffentlichst du in der Werkstatt.' },
-      bauen:            { knopf: 'Spiel bauen',        titel: 'Ein Klick, dann baut dein PC das Spiel.',  text: 'Das dauert beim ersten Mal eine Stunde oder länger. Danach steht hier „Spielen“.' },
+      bauen:            { knopf: 'Spiel bauen',        titel: 'Ein Klick, dann baut dein PC das Spiel.',  text: 'Der Launcher holt alles selbst. Beim ersten Mal dauert das eine Stunde oder länger, danach steht hier „Spielen“.' },
       neu_bauen:        { knopf: 'Update bauen',       titel: 'Version {neueste} ist da.',                text: 'Der PC holt sie und baut sie. Dein Spielstand bleibt erhalten.' },
       baut:             { knopf: 'Baut …',             titel: 'Dein PC baut das Spiel' },
       entfernen:        { knopf: 'Entfernt …',         titel: 'Das Spiel wird entfernt',                  text: 'Deine Spielstände bleiben.' },
@@ -61,6 +61,7 @@
       wasIstNeu: 'Was ist neu?',
       hilfe: 'Was kann ich tun?',
       nochmalSuchen: 'Nochmal suchen',
+      selbstBauen: 'Selbst bauen (braucht Unreal Engine)',
       trotzdemSpielen: 'Mit der alten Version spielen',
       zurWerkstatt: 'Zur Werkstatt',
       protokoll: 'Protokoll ansehen'

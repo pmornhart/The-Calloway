@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -115,13 +116,10 @@ func main() {
 	}
 
 	projekt := args["--projekt"]
-	if projekt == "" && api.IstProjekt(filepath.Dir(eigenesProgramm())) {
-		projekt = filepath.Dir(eigenesProgramm())
-	}
 	f := &fenster{}
 	steuerung, err := api.Neu(api.Aufbau{Version: Version, Programm: exe, Daten: lokal("TheCallowayLauncher"),
 		Spielstaende: lokal("TheCalloway", "Saved", "SaveGames"), SpielOrdner: lokal("Programs", "TheCalloway", "Spiel"),
-		Projekt: projekt, Vorschlaege: quellcodeOrte(), Quelle: quelle, Umgebung: f})
+		Projekt: projekt, Bauordner: bauordner(), Unreal: unrealDa(), Quelle: quelle, Umgebung: f})
 	if err != nil {
 		stirb(err)
 	}
@@ -151,18 +149,40 @@ func main() {
 	}
 }
 
-// quellcodeOrte nennt übliche Ordner für den Quellcode, damit ihn niemand suchen muss.
-func quellcodeOrte() []string {
-	var orte []string
-	for l := 'C'; l <= 'Z'; l++ {
-		orte = append(orte, string(l)+`:\Projekte\the-calloway`)
+// bauordner ist der Platz, an dem der Launcher das Spiel selbst baut. Unreal verträgt keine langen Pfade
+// und keine Sonderzeichen, dann weicht er auf einen kurzen Ordner auf demselben Laufwerk aus.
+func bauordner() string {
+	o := lokal("CallowayBau")
+	glatt := len(o) <= 60
+	for _, r := range o {
+		glatt = glatt && r > ' ' && r < 127
 	}
+	if l := filepath.VolumeName(o); !glatt && l != "" {
+		return l + `\CallowayBau`
+	}
+	return o
+}
+
+// unrealDa sucht eine Unreal Engine an denselben Stellen wie Skripte/Calloway.ps1.
+func unrealDa() bool {
+	if b, err := os.ReadFile(filepath.Join(os.Getenv("ProgramData"), "Epic", "UnrealEngineLauncher", "LauncherInstalled.dat")); err == nil && strings.Contains(string(b), `"UE_5.`) {
+		return true
+	}
+	var orte []string
 	if h, err := os.UserHomeDir(); err == nil {
-		for _, o := range []string{"Documents", "Downloads", "Desktop"} {
-			orte = append(orte, filepath.Join(h, o, "the-calloway"), filepath.Join(h, o, "the-calloway-main"))
+		orte = append(orte, filepath.Join(h, "Epic Games"))
+	}
+	for l := 'C'; l <= 'Z'; l++ {
+		for _, o := range []string{`Epic Games`, `Program Files\Epic Games`, `Unreal Engine`} {
+			orte = append(orte, string(l)+`:\`+o)
 		}
 	}
-	return orte
+	for _, o := range orte {
+		if t, _ := filepath.Glob(filepath.Join(o, "UE_5*", "Engine", "Build", "Build.version")); len(t) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // zieheEin kopiert den Launcher aus dem Download-Ordner an seinen festen Platz und legt Verknüpfungen an.

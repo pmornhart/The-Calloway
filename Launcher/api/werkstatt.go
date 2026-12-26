@@ -101,7 +101,7 @@ func (x *Api) WaehleProjekt() (bool, error) {
 	if !IstProjekt(o) {
 		return false, errors.New("In diesem Ordner liegt kein Quellcode von The Calloway.")
 	}
-	x.aendere(func(e *Einstellungen) { e.Projekt = o })
+	x.aendere(func(e *Einstellungen) { e.Projekt, e.ProjektGewaehlt = o, true })
 	x.setze(func(*Zustand) {})
 	return true, nil
 }
@@ -159,7 +159,17 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 	go func() {
 		var err error
 		code := 0
-		if istSkript {
+		if istSkript && !IstProjekt(p) {
+			if x.eigenerBau() {
+				err = x.holeQuellcode(ctx, p)
+			} else {
+				err = errors.New("Der Quellcode-Ordner ist nicht mehr da.")
+			}
+			if schritt == "update" || schritt == "bauen" { // frisch geholt ist schon der neueste Stand
+				liste = map[string][]string{"update": {"Einrichten.ps1"}, "bauen": {"Paket.ps1"}}[schritt]
+			}
+		}
+		if err == nil && istSkript {
 			for _, skript := range liste {
 				code, err = prozess.Laufe(ctx, prozess.Befehl{Programm: "powershell.exe",
 					Args:   []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(p, "Skripte", skript)},
@@ -168,7 +178,7 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 					break
 				}
 			}
-		} else {
+		} else if err == nil {
 			err = x.veroeffentliche(ctx, a)
 		}
 		e := WerkstattEnde{Schritt: schritt, Ok: err == nil && code == 0, Abgebrochen: ctx.Err() != nil}

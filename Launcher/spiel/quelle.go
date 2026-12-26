@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -150,6 +151,16 @@ func (q *Quelle) Bereich(ctx context.Context, v Verweis, ab, n int64, fortschrit
 	})
 }
 
+// Archiv lädt den Quellcode von main als ZIP in eine Datei. Die Größe nennt GitHub nicht, ein Bereich geht auch nicht.
+func (q *Quelle) Archiv(ctx context.Context, datei string, grenze int64, fortschritt func(int64)) error {
+	d, err := os.Create(datei)
+	if err != nil {
+		return err
+	}
+	_, err = q.abruf(ctx, q.Basis+"/archive/refs/heads/main.zip", 0, -1, grenze, d, fortschritt)
+	return errors.Join(err, d.Close())
+}
+
 // mitVersuchen wiederholt bei Aussetzern. hoechstens 0 heißt: so oft wie eingestellt.
 func (q *Quelle) mitVersuchen(ctx context.Context, hoechstens int, f func() ([]byte, error)) ([]byte, error) {
 	versuche, warten := q.Versuche, q.Warten
@@ -179,6 +190,11 @@ func (q *Quelle) mitVersuchen(ctx context.Context, hoechstens int, f func() ([]b
 }
 
 func (q *Quelle) einmal(ctx context.Context, adresse string, ab, n, grenze int64, fortschritt func(int64)) ([]byte, error) {
+	return q.abruf(ctx, adresse, ab, n, grenze, nil, fortschritt)
+}
+
+// abruf holt eine Adresse: nach w, oder ohne w als Rückgabe.
+func (q *Quelle) abruf(ctx context.Context, adresse string, ab, n, grenze int64, w io.Writer, fortschritt func(int64)) ([]byte, error) {
 	ctx, abbrechen := context.WithCancel(ctx)
 	defer abbrechen()
 	stille := q.Stille
@@ -219,15 +235,20 @@ func (q *Quelle) einmal(ctx context.Context, adresse string, ab, n, grenze int64
 	if n >= 0 {
 		aus = make([]byte, 0, n)
 	}
+	menge := int64(0)
 	puffer := make([]byte, 64<<10)
 	for {
 		uhr.Reset(stille)
 		k, err := antwort.Body.Read(puffer)
 		if k > 0 {
-			if int64(len(aus)+k) > grenze {
+			if menge += int64(k); menge > grenze {
 				return nil, fmt.Errorf("%w: Antwort zu groß", ErrServer)
 			}
-			aus = append(aus, puffer[:k]...)
+			if w == nil {
+				aus = append(aus, puffer[:k]...)
+			} else if _, err := w.Write(puffer[:k]); err != nil {
+				return nil, err
+			}
 			if fortschritt != nil {
 				fortschritt(int64(k))
 			}

@@ -172,17 +172,20 @@ Launcher
 Das Setup holt den neuesten Launcher von GitHub, prüft ihn und startet ihn. Der Launcher legt sich
 ins Startmenü, das Setup brauchst du danach nicht mehr. Du bekommst es hier:
 https://github.com/pmornhart/the-calloway/releases/latest
-Liegt der Quellcode-Ordner auf dem PC (z. B. C:\Projekte\the-calloway), findet ihn der Launcher von selbst:
+Der Launcher holt sich alles selbst. Einen eigenen Projektordner brauchst du nicht mehr. Ist Unreal auf dem PC, geht es so:
     "Spiel bauen"     holt den neuesten Stand und baut das fertige Spiel. Beim ersten Mal eine Stunde oder länger,
-                      der PC muss so lange an bleiben. Dein Spielstand wird übernommen.
+                      der PC muss so lange an bleiben. Gebaut wird im Ordner CallowayBau unter AppData\Local,
+                      halte dafür gut 60 GB frei. Unreal und Visual Studio müssen installiert bleiben.
     "Spielen"         steht danach auf dem großen Knopf.
     "Update bauen"    erscheint, wenn es eine neue Version gibt. "Ohne Update spielen" geht trotzdem.
     Mehr, "Neu bauen" holt auch kleine Änderungen, für die es noch keine neue Nummer gibt.
 Klappt der Bau nicht: "Protokoll ansehen", dort auf "Kopieren" und an Claude schicken.
-Ohne Quellcode steht dort "Installieren". Das klappt, sobald eine Spielversion veröffentlicht ist. Setup und Launcher zeigen beim Laden
+Ohne Unreal steht dort "Installieren". Das klappt, sobald eine Spielversion veröffentlicht ist. Setup und Launcher zeigen beim Laden
 Prozent, Menge, Tempo und Restzeit, der Launcher ab einer Minute auch die Uhrzeit, zu der es fertig ist.
 Pause geht jederzeit, danach lädt er an derselben Stelle weiter.
-Liegt der Quellcode woanders, dort Launcher.bat doppelklicken, dann kennt der Launcher den Ordner.
+Der alte Ordner (z. B. C:\Projekte\the-calloway) wird nicht mehr benutzt. Lösche ihn erst, wenn das Spiel aus dem Launcher einmal
+gelaufen ist. Spielstände von Starten.bat liegen darin und gehen dann mit weg.
+Wer selbst am Quellcode arbeitet: Launcher.bat im eigenen Ordner öffnet den Launcher mit genau diesem Ordner.
 
 Im Launcher gibt es zwei Seiten:
 Spielen: lädt das fertige Spiel, holt Updates von selbst, startet das Spiel. Vor jedem Update
