@@ -27,13 +27,16 @@ def fenster():
 
 def daten():
     with tempfile.TemporaryDirectory() as t:
-        teile = ["Core", "Stadt", "Handy", "Wetter", "Stadtbild", "Karte", "Lage", "Bruecke"]
+        teile = ["Core", "Stadt", "Handy", "Wetter", "Stadtbild", "Karte", "Lage", "Bruecke", "Ring", "Kap"]
         laeufe = [subprocess.Popen(["g++", "-std=c++20", "-O1", "-I" + KERN, "-c", os.path.join(KERN, f"Calloway{n}.cpp"), "-o", f"{t}/{n}.o"]) for n in teile]
         laeufe.append(subprocess.Popen(["g++", "-std=c++20", "-O1", "-I" + KERN, "-c", os.path.join(WURZEL, "Tests", "stadtbild_test.cpp"), "-o", f"{t}/test.o"]))
         if any(p.wait() for p in laeufe):
             sys.exit("Spielkern laesst sich nicht uebersetzen")
         subprocess.check_call(["g++"] + [f"{t}/{n}.o" for n in teile + ["test"]] + ["-o", f"{t}/lage"])
-        return json.loads(subprocess.check_output([f"{t}/lage", "lage"]))
+        d = json.loads(subprocess.check_output([f"{t}/lage", "lage"]))
+        d["teile"] += d["kapteile"]
+        d["uferbaeume"] += d["kapbaeume"]
+        return d
 
 
 class Blatt:
@@ -102,10 +105,14 @@ def rang(s):
 
 def masken(d, b):
     m = {}
-    b.ufer = d["kueste"]
+    b.ufer, b.kap = d["kueste"], d["kapkueste"]
     i, z = b.neu()
     z.polygon(b.p(d["kueste"]), fill=255)
+    z.polygon(b.p(d["kapkueste"]), fill=255)
     m["land"] = b.fertig(i)
+    i, z = b.neu()
+    z.polygon(b.p(d["kapkueste"]), fill=255)
+    m["kap"] = b.fertig(i)
     i, z = b.neu()
     for s in d["strassen"]:
         b.zug(z, s["p"], 17.0, 255)
@@ -249,6 +256,63 @@ def baeume(d, b):
     return b.fertig(bild), b.fertig(sch)
 
 
+def relief(d, b):
+    """Licht und Schatten der Huegel auf Kap Halden: 1 ist eben, dazu die Hoehe von 0 bis 1."""
+    g = d["gelaende"]
+    h = np.array(g["h"], np.float32).reshape(g["ny"], g["nx"])
+    y, x = np.gradient(h, g["zelle"])
+    licht = np.clip(1 + (x * .7 + y * .7) * 1.5, .35, 1.9)
+    x0, y0 = b.ox + (np.arange(b.kante) + .5) * 2 / b.f, b.oy + (np.arange(b.kante) + .5) * 2 / b.f
+
+    def gross(a, fuell):
+        fx, fy = np.clip((x0 - g["x"]) / g["zelle"], 0, g["nx"] - 1.001), np.clip((y0 - g["y"]) / g["zelle"], 0, g["ny"] - 1.001)
+        ix, iy = fx.astype(int), fy.astype(int)
+        tx, ty = (fx - ix)[None, :], (fy - iy)[:, None]
+        r = (a[iy][:, ix] * (1 - tx) + a[iy][:, ix + 1] * tx) * (1 - ty) + (a[iy + 1][:, ix] * (1 - tx) + a[iy + 1][:, ix + 1] * tx) * ty
+        aussen = (y0 < g["y"]) | (y0 > g["y"] + g["zelle"] * (g["ny"] - 1))
+        r[aussen] = fuell
+        return r.astype(np.float32)
+    return gross(licht, 1.0), np.clip(gross(h, 0.0) / 52.0, 0, 1)
+
+
+def bahnen(d, b, arten, rand=0.0, dx=0.0, dy=0.0, hoehe=False):
+    """Fahrbahnen als Maske, Stueck fuer Stueck aus ihren Schnitten. Mit hoehe wandert der Schatten mit der Hoehe der Fahrbahn."""
+    i, z = b.neu()
+    for w in d["bahnen"]:
+        if w["art"] not in arten:
+            continue
+        for a, c in zip(w["p"], w["p"][1:]):
+            q = []
+            for s, k in ((a, -1), (a, 1), (c, 1), (c, -1)):
+                weit = (s[3] if k < 0 else s[4]) + rand
+                v = s[2] * .75 if hoehe else 0.0
+                q.append((s[0] + s[5] * weit * k + dx * v, s[1] + s[6] * weit * k + dy * v))
+            z.polygon(b.p(q), fill=255)
+    return b.fertig(i)
+
+
+def striche(d, b, breite):
+    """Mittelwand und Spurlinien des Rings, Lampen darauf."""
+    i, z = b.neu()
+    l, zl = b.neu()
+    for w in d["bahnen"]:
+        if w["art"] == 0:
+            b.zug(z, [(s[0], s[1]) for s in w["p"]], breite, 255)
+        if w["art"] in (0, 1, 3):
+            for s in w["p"][::9 if w["art"] == 0 else 14]:
+                for k in (-1, 1) if w["art"] != 1 else (1,):
+                    weit = (s[3] if k < 0 else s[4]) - .6
+                    (x, y), = b.p([(s[0] + s[5] * weit * k, s[1] + s[6] * weit * k)])
+                    r = 1.5 * b.f
+                    zl.ellipse((x - r, y - r, x + r, y + r), fill=255)
+        if w["art"] == 4:
+            for s in w["p"][::18]:
+                (x, y), = b.p([(s[0] + s[5] * (s[4] + .8), s[1] + s[6] * (s[4] + .8))])
+                r = 1.3 * b.f
+                zl.ellipse((x - r, y - r, x + r, y + r), fill=255)
+    return b.fertig(i), b.fertig(l)
+
+
 def laternen(d, b):
     i, z = b.neu()
     for s in d["strassen"]:
@@ -291,6 +355,12 @@ def stadt(d, mx, my, meter):
     misch(bild, farbe("f0c987"), np.clip(b.weich(land, 3.0) * 2, 0, 1) * (1 - land) * .30)  # Licht der Kaikante auf dem Wasser
     misch(bild, farbe("4a463f") * (.86 + .28 * fein[..., None]), land)
     misch(bild, farbe("2a5236") * (.7 + .6 * grob[..., None]), m["wiese"])
+    licht, hoch = relief(d, b)
+    innen = np.clip(b.weich(m["kap"], 9) * 2 - 1, 0, 1) ** .6
+    wiese = farbe("2b5637") * (1 - hoch[..., None]) + farbe("6b7450") * hoch[..., None]
+    misch(bild, (farbe("8d7f62") * (1 - innen[..., None]) + wiese * innen[..., None]) * (.75 + .5 * grob[..., None]) * licht[..., None], m["kap"])
+    misch(bild, farbe("8a7a58"), bahnen(d, b, (2, 4), 1.0) * .9)
+    misch(bild, farbe("5d564a"), bahnen(d, b, (2, 4)) * .8)
     misch(bild, farbe("6a5f50"), m["strasse"])
     misch(bild, farbe("86714f"), m["rang1"])
     misch(bild, farbe("b08a48"), m["rang2"])
@@ -304,9 +374,17 @@ def stadt(d, mx, my, meter):
     misch(bild, daecher * (.92 + .16 * fein[..., None]), ist)
     da = np.clip(krone * 4, 0, 1)
     misch(bild, farbe("5fa866") * krone[..., None], da)
+    # Hochstrasse: langer Schatten, helle Betonkante, dunkler Asphalt, goldene Mitte
+    oben = bahnen(d, b, (0, 1, 3), .5)
+    misch(bild, farbe("05070b"), np.clip(b.weich(bahnen(d, b, (0, 1, 3), .5, .72, .70, True), 1.0), 0, 1) * (1 - oben) * .62)
+    misch(bild, farbe("f2cf8c"), oben)
+    misch(bild, farbe("8a7347") * (.92 + .16 * fein[..., None]), bahnen(d, b, (0, 1, 3), -.7))
+    mitte, ringlicht = striche(d, b, 1.8)
+    misch(bild, farbe("f0c069"), mitte * .9)
+    bild += farbe("ffb45e") * (np.clip(b.weich(ringlicht, 7) * 5.0, 0, .8) * .42 * np.clip(oben + .35, 0, 1))[..., None] + farbe("ffe2b0") * (ringlicht * .7)[..., None]
     l = laternen(d, b)
     schein = b.weich(l, 9) * 5.5 + b.weich(l, 26) * 5.0
-    offen = 1 - ist * .72
+    offen = (1 - ist * .72) * (1 - oben)
     bild += farbe("ffb45e") * (schein * offen * land * .26)[..., None] + farbe("ffdca8") * (l * m["strasse"] * .55)[..., None]
     rand = np.clip(b.weich(land, 1.3) * 2 - land * 2, 0, 1) + np.clip(land * 2 - b.weich(land, 2.2) * 2, 0, 1) * land
     misch(bild, farbe("d8b36a"), np.clip(rand, 0, 1) * .75)
@@ -316,12 +394,13 @@ def stadt(d, mx, my, meter):
 def zierde(b):
     """Gradnetz, Windrose und Schriftzug auf dem Wasser, wie auf einem alten Seekartenstich."""
     i, z = b.neu()
-    for n in range(-2000, 2001, 400):
-        for q in ([(n, -2000), (n, 2000)], [(-2000, n), (2000, n)]):
+    for n in range(-2000, 2401, 400):
+        for q in ([(n, -2000), (n, 2400)], [(-2000, n), (2000, n)]):
             p = b.p(q)
             z.line(p, fill=22, width=2)
     land, zl = b.neu()
     zl.polygon(b.p(b.ufer), fill=255)
+    zl.polygon(b.p(b.kap), fill=255)
     i.paste(0, mask=land)
     (x, y), = b.p([(1455, 1045)])  # Beides liegt so, dass die Uebersicht im Telefon es ganz zeigt
     r = 165 * b.f
@@ -355,6 +434,9 @@ def plan(d, mx, my, meter):
     bild = wasser(b, land, farbe("060d15"), farbe("133243"), farbe("c79a4b") * .22, 11)
     misch(bild, farbe("171b23"), land)
     misch(bild, farbe("1c3a2a"), m["wiese"])
+    licht, hoch = relief(d, b)
+    misch(bild, (farbe("1c3a2a") * (1 - hoch[..., None]) + farbe("55603f") * hoch[..., None]) * licht[..., None], m["kap"])
+    misch(bild, farbe("a88246"), bahnen(d, b, (2, 4), 1.2) * .9)
     toene = ["3a2a22", "3a2030", "1f3040", "2b2d36", "33301f", "3b2a14", "1c3634", "33261f", "2c2440", "30211d", "22331f", "20304a"]
     i = Image.new("RGB", (b.gross, b.gross))
     z = ImageDraw.Draw(i)
@@ -376,8 +458,13 @@ def plan(d, mx, my, meter):
     schein = b.weich(m["rang2"], 14)
     bild += farbe("e8a849") * (schein * land * .20)[..., None]
     misch(bild, farbe("d9ac58"), m["rang2"] * .85)
+    oben = bahnen(d, b, (0, 1, 3), 1.6)
+    misch(bild, farbe("04060a"), b.weich(oben, 7) * .55)
+    misch(bild, farbe("f3cd85"), oben)
+    misch(bild, farbe("8a5a26"), striche(d, b, 5.0)[0] * .85)
     i, z = b.neu()
     b.zug(z, d["kueste"] + d["kueste"][:1], 5.0, 255)
+    b.zug(z, d["kapkueste"] + d["kapkueste"][:1], 5.0, 255)
     linie = b.fertig(i)
     bild += farbe("e2b661") * (b.weich(linie, 12) * .35)[..., None]
     misch(bild, farbe("f0cc82"), linie * .95)

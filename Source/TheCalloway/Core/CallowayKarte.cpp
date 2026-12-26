@@ -1,5 +1,6 @@
 #include "CallowayKarte.h"
 #include "CallowayBruecke.h"
+#include "CallowayKap.h"
 #include "CallowayLage.h"
 #include <algorithm>
 #include <cmath>
@@ -56,7 +57,7 @@ float WegMeter(const std::vector<FPoint>& Weg)
 
 void Einpassen(FKartenblick& B)
 {
-	B.Mass = std::clamp(B.Mass, B.Hoehe / 2560.f, 1.6f); const float X = kBildMeter * .5f - B.Breite * .5f / B.Mass, Y = kBildMeter * .5f - B.Hoehe * .5f / B.Mass;
+	B.Mass = std::clamp(B.Mass, B.Hoehe / kUebersicht, 1.6f); const float X = kBildMeter * .5f - B.Breite * .5f / B.Mass, Y = kBildMeter * .5f - B.Hoehe * .5f / B.Mass;
 	B.Mitte = {std::clamp(B.Mitte.X, kBildX - std::max(X, 0.f), kBildX + std::max(X, 0.f)), std::clamp(B.Mitte.Y, kBildY - std::max(Y, 0.f), kBildY + std::max(Y, 0.f))};
 }
 FPoint Aufgedeckt(const FKartenblick& B, float X, float Y)
@@ -112,6 +113,14 @@ std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 			const float Hoch = Schnitt ? (static_cast<float>(Z) - .5f) * Gross * 1.3f : 0.f;
 			for (const FPoint& V : {FPoint{1.2f, 1.2f}, FPoint{-1.2f, 0.f}, FPoint{0.f, -1.2f}, FPoint{0.f, 1.6f}}) Aus.push_back({EArt::Text, Q.X + V.X, Q.Y + Hoch + V.Y, 0.f, 0.f, Gross, 0.f, 0x05070BD0u, Zeile[Z]});
 			Aus.push_back({EArt::Text, Q.X, Q.Y + Hoch, 0.f, 0.f, Gross, 0.f, F, Zeile[Z]});
+		}
+	}
+	if (B.bNamen)
+	{
+		const FPoint Q = M.Bild({40.f, 1590.f}); const float Gross = bNah ? 13.f : B.Mass > .2f ? 11.f : 7.f; if (M.Sichtbar(Q, 90.f))
+		{
+			for (const FPoint& V : {FPoint{1.2f, 1.2f}, FPoint{-1.2f, 0.f}, FPoint{0.f, -1.2f}, FPoint{0.f, 1.6f}}) Aus.push_back({EArt::Text, Q.X + V.X, Q.Y + V.Y, 0.f, 0.f, Gross, 0.f, 0x05070BD0u, "KAP HALDEN"});
+			Aus.push_back({EArt::Text, Q.X, Q.Y, 0.f, 0.f, Gross, 0.f, 0xE9DCC4E6u, "KAP HALDEN"});
 		}
 	}
 	if (B.bZiel)

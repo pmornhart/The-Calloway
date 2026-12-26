@@ -1,8 +1,10 @@
 // Prueft Wetter, Hausformen und Stadtplan ohne Unreal. Mit Angabe schreibt es Vorschaudaten:
 // welt <Stunde> <0-4> | haeuser | karte <handy|navi|nah> <datei.svg> [x y blick]
 #include "CallowayBruecke.h"
+#include "CallowayKap.h"
 #include "CallowayKarte.h"
 #include "CallowayLage.h"
+#include "CallowayRing.h"
 #include "CallowayStadtbild.h"
 #include "CallowayWetter.h"
 #include <cmath>
@@ -151,7 +153,13 @@ static void Lagedaten()
 	for (const FTeil& T : Alle) if (T.W > 160.f && T.D > 160.f) { std::printf("%s{\"f\":%d,\"z\":%.0f,\"h\":%.0f,\"a\":%d,\"p\":", bErst ? "" : ",", static_cast<int>(T.Form), static_cast<double>(T.Z), static_cast<double>(T.H), T.Art); Kasten(T.X * .01f, T.Y * .01f, T.W * .01f, T.D * .01f, T.Dreh); std::printf("}"); bErst = false; }
 	std::printf("],\"piers\":["); bErst = true; for (const FPier& P : Piers()) { std::printf("%s", bErst ? "" : ","); Punkte({Biegung(P.Fuss).Ort, Biegung(P.Kopf).Ort}); bErst = false; }
 	std::printf("],\"wiesen\":["); bErst = true; for (size_t I = 0; I < Ufer().size(); ++I) { const FUfer& P = Ufer()[I]; const FUfer& Q = Ufer()[(I + 1) % Ufer().size()]; if (!P.bWiese || !Q.bWiese) continue; std::printf("%s", bErst ? "" : ","); Punkte({P.Wiese0, P.Wiese1, Q.Wiese1, Q.Wiese0}); bErst = false; }
-	std::printf("],\"uferbaeume\":["); bErst = true; for (const FBaum& T : Uferbaeume()) { std::printf("%s[%.1f,%.1f,%.2f]", bErst ? "" : ",", static_cast<double>(T.X), static_cast<double>(T.Y), static_cast<double>(T.Gross)); bErst = false; }
+	std::printf("],\"uferbaeume\":["); bErst = true; for (const FBaum& T : Uferbaeume()) if (!ring::ImWeg({T.X, T.Y}, 2.5f)) { std::printf("%s[%.1f,%.1f,%.2f]", bErst ? "" : ",", static_cast<double>(T.X), static_cast<double>(T.Y), static_cast<double>(T.Gross)); bErst = false; }
+	// Ring und Kap Halden: Kueste, Fahrbahnen als Schnitte, Gelaendehoehen, Haeuser und Baeume, alles schon in echten Metern
+	std::printf("],\"kapkueste\":"); Punkte(kap::Kueste()); std::printf(",\"bahnen\":["); bErst = true;
+	for (const ring::FBahn& W : ring::Bahnen()) { std::printf("%s{\"art\":%d,\"p\":[", bErst ? "" : ",", static_cast<int>(W.Art)); bErst = false; for (size_t I = 0; I < W.P.size(); ++I) { const ring::FSchnitt& X = W.P[I]; std::printf("%s[%.2f,%.2f,%.2f,%.2f,%.2f,%.4f,%.4f]", I ? "," : "", static_cast<double>(X.M.X), static_cast<double>(X.M.Y), static_cast<double>(X.Z), static_cast<double>(X.L), static_cast<double>(X.Re), static_cast<double>(X.R.X), static_cast<double>(X.R.Y)); } std::printf("]}"); }
+	const kap::FGitter& H = kap::Gitter(); std::printf("],\"gelaende\":{\"nx\":%d,\"ny\":%d,\"x\":%.1f,\"y\":%.1f,\"zelle\":%.1f,\"h\":[", H.NX, H.NY, static_cast<double>(H.X0), static_cast<double>(H.Y0), static_cast<double>(kap::kZelle)); for (size_t I = 0; I < H.H.size(); ++I) std::printf("%s%.1f", I ? "," : "", static_cast<double>(H.H[I]));
+	std::printf("]},\"kapteile\":["); bErst = true; for (const FTeil& T : kap::Bauten()) if (T.W > 160.f && T.D > 160.f) { float Z = 0.f; kap::Boden({T.X * .01f, T.Y * .01f}, Z); std::vector<FPoint> P; const float C = std::cos(T.Dreh * .0174533f), S = std::sin(T.Dreh * .0174533f); for (const auto& E : {FPoint{-1, -1}, FPoint{1, -1}, FPoint{1, 1}, FPoint{-1, 1}}) { const float A = E.X * T.W * .005f, B = E.Y * T.D * .005f; P.push_back({T.X * .01f + A * C - B * S, T.Y * .01f + A * S + B * C}); } std::printf("%s{\"f\":%d,\"z\":%.0f,\"h\":%.0f,\"a\":%d,\"p\":", bErst ? "" : ",", static_cast<int>(T.Form), static_cast<double>(T.Z - Z * 100.f), static_cast<double>(T.H), T.Art); Punkte(P); std::printf("}"); bErst = false; }
+	std::printf("],\"kapbaeume\":["); bErst = true; for (const FBaum& T : kap::Baeume()) { std::printf("%s[%.1f,%.1f,%.2f]", bErst ? "" : ",", static_cast<double>(T.X), static_cast<double>(T.Y), static_cast<double>(T.Gross)); bErst = false; }
 	std::printf("]}\n");
 }
 /** Alles fuer die Vorschau der Bruecke und des anderen Ufers (Tests/ferne_ansehen.py): Dreiecke mit 17 Zahlen je Ecke. Stoff: 0 Haus drueben, 1 Wasser, 2 Stahl, 3 Fahrbahn, 4 Beton, 5 Lampe, 6 Rotlicht, 7 Bake, 8 dunkles Metall, 9 Dach, 10 Boden, 11 Gelaender. */
