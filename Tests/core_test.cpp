@@ -1,4 +1,4 @@
-// Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, balance, zeit; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
+// Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, neustart, balance, zeit, ruhe, strasse; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
 #include "CallowayCore.h"
 #include <cmath>
 #include <cstdio>
@@ -25,14 +25,19 @@ static void Shopping(FGame& G);
 
 static void PlayStep(FGame& G, int Choice, FClock* C = nullptr)
 {
+	if (G.Resting()) PRUEFE(G.EndRest());
 	const FStep S = G.Step(); const std::string Mission = G.Mission().Id; const int I = G.StepIndex, J = G.SideJobs; int Guard = 0;
 	PRUEFE(!G.Objective().empty()); PRUEFE(S.Kind != EStep::Free);
 	if (C)
 	{
-		C->Say(G.VisibleLines(S.Lines)); if (!S.Choices.empty()) { C->Talk += 5; C->Say(S.Choices[static_cast<size_t>(Choice) % S.Choices.size()].Reply); }
+		const double Before = C->Talk; C->Say(G.VisibleLines(S.Lines)); if (S.Kind == EStep::Ride) { C->Drive += C->Talk - Before; C->Talk = Before; }
+		if (!S.Choices.empty()) { C->Talk += 5; C->Say(S.Choices[static_cast<size_t>(Choice) % S.Choices.size()].Reply); }
 		switch (S.Kind)
 		{
 		case EStep::Goto: case EStep::Race: C->Go(S.Location); break;
+		case EStep::Ride: { const double Said = C->Drive; double Spoken = 0; for (const FLine& X : S.Lines) Spoken += 1.4 + .055 * static_cast<double>(X.Text.size()); C->Drive -= Spoken; const double From = C->Drive; C->Go(S.Location); C->Drive = From + std::max(C->Drive - From, Spoken); PRUEFE(C->Drive >= Said - .001); break; }   // Reden und Fahren zugleich
+		case EStep::Enter: C->Other += 6; break;
+		case EStep::Sit: C->Other += S.Amount * .5; break;   // die Haelfte steht frueher auf
 		case EStep::Fight: { bool W = false; double T = 0; ::Fight(G, GRng, W, S.Amount, &T); C->Fight += std::max(T, 1.1 * G.EnemyCount(S.Amount)) + 5; break; }
 		case EStep::Defend: C->Fight += S.Amount; break;
 		case EStep::Watch: C->Other += S.Amount + 6; break;
@@ -46,7 +51,9 @@ static void PlayStep(FGame& G, int Choice, FClock* C = nullptr)
 		PRUEFE(++Guard < 5000);
 		switch (S.Kind)
 		{
-		case EStep::Goto: PRUEFE(!G.OnArrived((S.Location + 1) % kLocations)); PRUEFE(G.OnArrived(S.Location)); break;
+		case EStep::Goto: case EStep::Ride: PRUEFE(!G.OnEnter(S.Location) && !G.SkipSit()); PRUEFE(!G.OnArrived((S.Location + 1) % kLocations)); PRUEFE(G.OnArrived(S.Location)); break;
+		case EStep::Enter: PRUEFE(!G.OnArrived(S.Location) && !G.OnEnter((S.Location + 1) % kLocations) && !G.Inside()); PRUEFE(G.OnEnter(S.Location)); break;
+		case EStep::Sit: PRUEFE(G.TimeLeft > 0.f && !G.OnTalkDone(-1)); if (Guard > 6) PRUEFE(G.SkipSit()); else G.OnTick(1.f); break;
 		case EStep::Race: PRUEFE(G.TimeLeft > 30.f); G.OnTick(1.f); if (Guard > 5) PRUEFE(G.OnArrived(S.Location)); break;
 		case EStep::Fight: G.OnKill(); break;
 		case EStep::Collect: G.OnCollect(); break;
@@ -54,6 +61,7 @@ static void PlayStep(FGame& G, int Choice, FClock* C = nullptr)
 		default: PRUEFE(G.OnTalkDone(S.Choices.empty() ? -1 : Choice % static_cast<int>(S.Choices.size())));
 		}
 	}
+	if (G.Resting()) PRUEFE(G.EndRest());   // die Atempause prueft TestCalm
 }
 /** Spielt den aktuellen Auftrag oder die aktuelle Story-Mission komplett. */
 static void PlayMission(FGame& G, int Choice, FClock* C = nullptr) { const std::string Id = G.Mission().Id; const int J = G.SideJobs; while (G.Mission().Id == Id && G.SideJobs == J) PlayStep(G, Choice, C); }
@@ -133,6 +141,8 @@ static void TestWorld()
 			if (GRng() % 9 == 0) { FGame L; const std::string A = G.Save(); PRUEFE(L.Load(A)); PRUEFE(L.Save() == A); }
 			if (GRng() % 25 == 0) { const int A = G.StoryStep, B = G.Active; const std::string Id = B == -1 ? G.Mission().Id : ""; const int St = G.StepIndex; if (!Open.empty() && G.StartJob(Open[GRng() % Open.size()]) && B == -1) { PRUEFE(G.StoryStep == St); if (GRng() % 2) { PRUEFE(G.LeaveJob()); PRUEFE(G.StepIndex == St && G.Mission().Id == Id); } } else PRUEFE(B == -1 || G.StoryStep == A); }
 			if (GRng() % 25 == 0) G.LeaveJob();
+			if (G.Resting()) G.EndRest();
+			if (GRng() % 20 == 0) { const int St = G.StepIndex; const std::string Id = G.Mission().Id; if (G.StartStreet(static_cast<int>(GRng() % Streets().size()))) { while (G.Active == -4) PlayStep(G, static_cast<int>(GRng() % 6)); PRUEFE(G.StepIndex == St && G.Mission().Id == Id); } }
 			if (GRng() % 40 == 0) G.StartEndless();
 			if (GRng() % 6 == 0) { const int P = static_cast<int>(GRng() % kPages); const bool Had = G.Pages.count(P) != 0; PRUEFE(G.OnPage(P) != Had); }
 			if (G.Step().Kind == EStep::Free) { if (Open.empty()) { for (int L = 0; L < kLocations; ++L) if (!G.Businesses.count(L)) { G.Money += 50000; G.UpgradeBusiness(L); } if (G.OpenJobs().empty() && !G.StartEndless()) PRUEFE(false); } else PRUEFE(G.StartJob(Open[GRng() % Open.size()])); if (G.Step().Kind == EStep::Free) continue; }
@@ -244,6 +254,15 @@ static void TestCity()
 		G.OnCrime(ECrime::Transporter); G.OnPolice(.1f, true, false); PRUEFE(G.EnterHideout(FindHideout("reiher")) && G.Wanted() == 2); G.OnPolice(.1f, false, false); PRUEFE(G.EnterHideout(FindHideout("reiher")) && G.Wanted() == 0);
 	}
 	{ FGame G = Rich; PRUEFE(!G.CanBribe()); G.OnCrime(ECrime::Transporter); PRUEFE(G.CanBribe()); FGame Neu; Neu.OnCrime(ECrime::Transporter); PRUEFE(Neu.Wanted() == 2 && !Neu.CanBribe()); }
+	// Autohaus: Preis wie beim einfachen Kauf, Farbe bleibt am Wagen, auch nach dem Speichern
+	for (int S = 0; S < static_cast<int>(Shops().size()); ++S) for (int I : Shops()[static_cast<size_t>(S)].Goods)
+	{
+		const FGood& X = Goods()[static_cast<size_t>(I)]; FGame A; if (!A.ShopOpen(S)) continue;
+		if (X.Kind != EGood::Wagen) { A.Money = 10000000; PRUEFE(!A.BuyCar(S, I, 0x101010) && A.Money == 10000000); continue; }
+		A.Money = A.Price(S, I) - 1; PRUEFE(!A.BuyCar(S, I, 0x123456) && !A.Owns(X.Id)); A.Money += 1; FGame B = A;
+		PRUEFE(A.BuyCar(S, I, 0x123456) && A.Money == 0 && A.Owns(X.Id) && A.Car == X.Ref && A.CarColor() == 0x123456); FGame C; PRUEFE(C.Load(A.Save()) && C.CarColor() == 0x123456 && C.Car == A.Car);
+		PRUEFE(B.BuyCar(S, I, Cars()[static_cast<size_t>(FindCar(X.Ref))].Color) && B.Paint.count(B.Car) == 0 && B.Money == 0); PRUEFE(!A.BuyCar(S, I, 1));
+	}
 	for (const auto* List : {&Missions(), &Jobs()}) for (const FMission& M : *List) for (const FStep& S : M.Steps) if (S.Kind == EStep::Fight || S.Kind == EStep::Defend) PRUEFE(S.Amount > 0);
 	{
 		FGame G = Rich; int Fights = 0; for (std::vector<int> Open = G.OpenJobs(); !Open.empty(); Open = G.OpenJobs()) for (int J : Open) { if (G.Money < 50000) G.Money += 1000000; if (!G.StartJob(J)) continue; const std::string Id = G.Mission().Id; while (G.Mission().Id == Id) { const EStep K = G.Step().Kind; if (K == EStep::Fight || K == EStep::Defend || K == EStep::Race || K == EStep::Watch || K == EStep::Chase) { ++Fights; PRUEFE(!G.PoliceOn()); G.Heat = 0; G.OnTick(1.f); G.OnShot(true); G.OnCrime(ECrime::Transporter); PRUEFE(G.Heat == 0.f); } PlayStep(G, 0); } }
@@ -273,20 +292,36 @@ static void TestCity()
 /** Echte Staende aus der Zeit vor der offenen Stadt (CALLOWAY 2). Sie muessen fuer immer ladbar bleiben. */
 static void TestOldSaves()
 {
+	// Die .soll-Dateien zaehlen in der alten Liste, vor der Vorgeschichte. Reihenfolge und Kennungen von damals bleiben fuer immer gueltig.
+	const std::vector<std::string> Then = {"heimkehr", "schatten", "kraehennest", "suppe", "anzug", "falk", "lieferung", "zollamt", "koffer", "saal", "einladung", "scharfschuetzin", "auktion", "boxen", "richter", "reederin", "buergermeister", "drucker", "einkaufen", "ball", "katerfruehstueck", "verrat", "bruder", "grab", "stromausfall", "bruecken", "letzte_nacht", "turm", "espresso"};
+	const auto Now = [&](int Old) { if (Old == static_cast<int>(Then.size())) return static_cast<int>(Missions().size()); for (size_t I = 0; I < Missions().size(); ++I) if (Missions()[I].Id == Then[static_cast<size_t>(Old)]) return static_cast<int>(I); return -1; };
+	for (size_t I = 1; I <= Then.size(); ++I) PRUEFE(Now(static_cast<int>(I - 1)) >= 0 && Now(static_cast<int>(I)) > Now(static_cast<int>(I - 1)));
+	// Mitten in jeder Mission gespeichert, in Format 4: Jeder alte Schritt fuehrt an eine gueltige Stelle, nie zurueck und nie in die naechste Mission.
+	const std::vector<int> Steps = {4, 4, 5, 9, 8, 4, 5, 7, 7, 4, 4, 4, 7, 7, 8, 8, 8, 8, 8, 9, 6, 4, 4, 9, 8, 9, 8, 7, 4};
+	for (size_t M = 0; M < Then.size(); ++M)
+	{
+		FGame G; while (G.Mission().Id != Then[M]) { if (G.StoryLocked()) { G.StartJob(NextWar(G)); while (G.Active != -1) PlayStep(G, 0); } else PlayStep(G, 0); }
+		int Last = -1; const std::string Now5 = G.Save(), Key = "\n" + Then[M] + " 0 story 0\n"; PRUEFE(Now5.find(Key) != std::string::npos);
+		for (int St = 0; St < Steps[M]; ++St)
+		{
+			std::string X = Now5; X.replace(X.find(Key), Key.size(), "\n" + Then[M] + " " + std::to_string(St) + " story " + std::to_string(St) + "\n"); X.replace(0, 10, "CALLOWAY 4"); X.replace(X.find("KASSEN "), std::string::npos, "ENDE\n");
+			FGame L; PRUEFE(L.Load(X)); PRUEFE(L.Mission().Id == Then[M] && L.StepIndex >= Last && L.StoryStep == L.StepIndex); if (St == 0) PRUEFE(L.StepIndex == 0); Last = L.StepIndex; const std::string Id = L.Mission().Id; PlayMission(L, 1); PRUEFE(L.Mission().Id != Id);
+		}
+	}
 	int N = 0;
 	for (const char* Name : {"neu", "auftrag", "endlos", "storyende", "posteingang", "alles"})
 	{
 		const std::string P = std::string("Tests/staende/v2_") + Name; std::ifstream A(P + ".sav", std::ios::binary), B(P + ".soll"); std::stringstream D; D << A.rdbuf(); PRUEFE(A.good() || !D.str().empty());
 		long long Money = 0; int R = 0, Mi = 0, St = 0, Act = 0, Step = 0; size_t Do = 0, Pa = 0, Bu = 0, Gu = 0, In = 0; PRUEFE(static_cast<bool>(B >> Money >> R >> Mi >> St >> Do >> Pa >> Bu >> Gu >> In >> Act >> Step));
 		FGame G; PRUEFE(G.Load(D.str())); if (Act == -2) { Act = -1; Step = St; }
-		PRUEFE(G.Money == Money && G.Respect == R && G.MissionIndex == Mi && G.StoryStep == St && G.Done.size() == Do && G.Pages.size() == Pa && G.Businesses.size() == Bu && G.Guards.size() == Gu && G.Inbox.size() == In && G.Active == Act && G.StepIndex == Step);
+		PRUEFE(G.Money == Money && G.Respect == R && G.MissionIndex == Now(Mi) && G.StoryStep == St && G.Done.size() == Do && G.Pages.size() == Pa && G.Businesses.size() == Bu && G.Guards.size() == Gu && G.Inbox.size() == In && G.Active == Act && G.StepIndex == Step);
 		PRUEFE(G.Gun().Id == "pistole" && G.CanShoot() && G.Car == "halden6" && G.Home == "reiher"); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Save() == G.Save()); ++N;
 	}
 	for (const char* Name : {"neu", "laeden", "storyende"})
 	{
 		const std::string P = std::string("Tests/staende/v3_") + Name; std::ifstream A(P + ".sav", std::ios::binary), B(P + ".soll"); std::stringstream D; D << A.rdbuf();
 		long long Money = 0; int R = 0, Mi = 0, St = 0, Act = 0, Step = 0; size_t Do = 0, Pa = 0, Bu = 0, Gu = 0, In = 0; PRUEFE(static_cast<bool>(B >> Money >> R >> Mi >> St >> Do >> Pa >> Bu >> Gu >> In >> Act >> Step));
-		FGame G; PRUEFE(G.Load(D.str())); PRUEFE(G.Money == Money && G.Respect == R && G.MissionIndex == Mi && G.StoryStep == St && G.Done.size() == Do && G.Pages.size() == Pa && G.Businesses.size() == Bu && G.Guards.size() == Gu && G.Inbox.size() == In && G.Active == Act && G.StepIndex == Step);
+		FGame G; PRUEFE(G.Load(D.str())); PRUEFE(G.Money == Money && G.Respect == R && G.MissionIndex == Now(Mi) && G.StoryStep == St && G.Done.size() == Do && G.Pages.size() == Pa && G.Businesses.size() == Bu && G.Guards.size() == Gu && G.Inbox.size() == In && G.Active == Act && G.StepIndex == Step);
 		PRUEFE(G.Radio == "halden" && G.Property.empty() && G.Answers.empty() && G.Social.empty()); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Save() == G.Save()); ++N;
 	}
 	std::printf("Alte Spielstaende: %d von 9 geladen\n", N);
@@ -322,22 +357,116 @@ static void TestPhone()
 	}
 	PRUEFE(Own == 8); PRUEFE(!End.SetRadio("gibtsnicht") && End.SetRadio("samt") && End.SetRadio("") && End.Radio.empty());
 	// Miete macht nie Schulden, Kaufen im Kreis bringt nie Geld
-	FGame P; P.Money = 100; const int Villa = FindEstate("villa"); PRUEFE(P.RentEstate(Villa) && !P.RentEstate(Villa)); for (int I = 0; I < 700; ++I) P.OnTick(1.f); PRUEFE(P.Money >= 0 && P.Evenings == 1 && P.Holds(Villa)); PRUEFE(P.EnterEstate(Villa) && P.Home == "villa"); PRUEFE(P.LeaveEstate(Villa) && P.Home == "reiher");
+	FGame P; P.Money = 100; const int Villa = FindEstate("villa"); PRUEFE(P.RentEstate(Villa) && !P.RentEstate(Villa)); for (int I = 0; I < 7000; ++I) P.OnTick(1.f); PRUEFE(P.Evenings == 0); P.Work(11.f); PRUEFE(P.Money >= 0 && P.Evenings == 1 && P.Holds(Villa)); PRUEFE(P.EnterEstate(Villa) && P.Home == "villa"); PRUEFE(P.LeaveEstate(Villa) && P.Home == "reiher");
 	for (int I = 0; I < static_cast<int>(Estates().size()); ++I) { FGame X; X.Money = 1000000; const int64_t M = X.Money; int64_t Paid = 0; while (X.ShareCost(I) > 0) { Paid += X.ShareCost(I); PRUEFE(X.BuyShare(I)); } PRUEFE(Paid == Estates()[static_cast<size_t>(I)].Price && !X.BuyShare(I)); const int Ruf = X.Respect; PRUEFE(X.LeaveEstate(I) && X.Money < M); while (X.ShareCost(I) > 0) X.BuyShare(I); PRUEFE(X.Respect == Ruf); }
 	// Clubs: Pacht und Anteile lohnen sich immer, im Schnitt genau so viel wie angezeigt
 	for (int I = 0; I < static_cast<int>(Estates().size()); ++I) if (Estates()[static_cast<size_t>(I)].Club) for (int Share = 0; Share <= 4; ++Share)
 	{
 		FGame X; X.Money = 10000000; if (Share == 0) X.RentEstate(I); for (int K = 0; K < Share; ++K) X.BuyShare(I);
-		const int Say = X.EveningBalance(); PRUEFE(Say > 0); const int64_t M = X.Money; int64_t Last = M; for (int E = 0; E < 62; ++E) { for (int T = 0; T < static_cast<int>(kEveningSeconds); ++T) X.OnTick(1.f); X.Notices.clear(); PRUEFE(X.Money > Last); Last = X.Money; }
+		const int Say = X.EveningBalance(); PRUEFE(Say > 0); const int64_t M = X.Money; int64_t Last = M; for (int E = 0; E < 62; ++E) { for (int T = 0; T < 10; ++T) X.Work(kEveningSeconds / 600.f); X.Notices.clear(); PRUEFE(X.Money > Last); Last = X.Money; }
 		const double Mean = static_cast<double>(X.Money - M) / 62.0; PRUEFE(std::fabs(Mean / Say - 1.0) < .02); PRUEFE(X.Party(I) && !X.Party(I)); PRUEFE(X.UpgradeClub(I) && X.EveningBalance() > Say);
 	}
 	// Immer gleich leicht: nichts davon macht staerker. Und alles uebersteht das Speichern.
 	G.Money = 50000000; Phoning(G); PRUEFE(G.BossStats().Health == Boss.Health && G.BossStats().Damage == Boss.Damage && G.EnemyStats().Health == Enemy.Health && G.EnemyStats().Damage == Enemy.Damage);
-	End.Money = 50000000; Phoning(End); for (int I = 0; I < 900; ++I) End.OnTick(1.f);
+	End.Money = 50000000; Phoning(End); for (int I = 0; I < 15; ++I) End.Work(1.f);
 	FGame L; PRUEFE(L.Load(End.Save())); PRUEFE(L.Save() == End.Save() && L.Property.size() == End.Property.size() && L.Radio == "neon" && L.Home == End.Home && L.Followers() == End.Followers());
 	std::printf("Handy: %zu Chats, %zu Beitraege, %zu Sender, %zu Wohnungen und Clubs\n", Chats().size(), Posts().size(), Stations().size(), Estates().size());
 }
 /** Daten fuer den Stadtplan im Handbuch: Bezirke, Orte, Laeden, Verstecke. */
+/** Mission neu starten: Nach dem Neubeginn steht alles wie vor der ersten Antwort, auch nach Speichern und Laden mittendrin. */
+static void TestRestart()
+{
+	FGame G; std::mt19937 R(11); int Times = 0; PRUEFE(G.CanRestart());
+	const auto Mix = [&] {
+		const std::string Id = G.Mission().Id; const int A = G.Active; const std::set<std::string> F = G.Flags; const int Re = G.Respect, Lo = G.Loyalty, Fa = G.Falk; const int64_t M = G.Money;
+		const int Steps = 1 + static_cast<int>(R() % 7);
+		for (int K = 0; K < Steps && G.Mission().Id == Id; ++K)
+		{
+			PlayStep(G, static_cast<int>(R() % 6)); if (G.Mission().Id != Id) break;
+			if (R() % 3 == 0) { const std::string S = G.Save(), N = G.SaveStart(); FGame L; PRUEFE(L.Load(S)); PRUEFE(L.LoadStart(N)); PRUEFE(!FGame().LoadStart(N)); PRUEFE(!L.LoadStart(N.substr(0, N.size() / 2))); PRUEFE(!L.LoadStart("")); G = L; }
+		}
+		if (G.Mission().Id != Id) return;
+		PRUEFE(G.RestartMission()); ++Times; PRUEFE(G.Mission().Id == Id && G.Active == A && G.Progress == 0 && G.Holds(G.Step().Cond));
+		PRUEFE(G.Flags == F && G.Respect == Re && G.Loyalty == Lo && G.Falk == Fa); PRUEFE(G.Money >= M);
+		FGame L; PRUEFE(L.Load(G.Save())); };
+	int Guard = 0;
+	while (!G.StoryDone())
+	{
+		PRUEFE(++Guard < 5000);
+		if (G.StoryLocked()) { PRUEFE(!G.CanRestart()); const std::string S = G.Save(); PRUEFE(!G.RestartMission()); PRUEFE(G.Save() == S); PRUEFE(G.StartJob(NextWar(G))); }
+		const std::string Id = G.Mission().Id; Mix(); if (G.Mission().Id == Id) PlayMission(G, static_cast<int>(R() % 6));
+	}
+	// Ein Auftrag dazwischen darf den Merkzettel der Geschichte nicht anfassen
+	FGame H; H.Money = 1000; std::string At = H.Mission().Id; int Lo = H.Loyalty, Re = H.Respect, Fa = H.Falk; bool bChecked = false;
+	while (!bChecked)
+	{
+		if (H.StoryLocked()) { PRUEFE(H.StartJob(NextWar(H))); PlayMission(H, 0); continue; }
+		if (H.Mission().Id != At) { At = H.Mission().Id; Lo = H.Loyalty; Re = H.Respect; Fa = H.Falk; }
+		const bool bAsked = !H.Step().Choices.empty(); PlayStep(H, 0); if (!bAsked || H.Mission().Id != At || H.OpenJobs().empty()) continue;
+		const int J = H.OpenJobs().front(), L = H.Loyalty, X = H.Respect; PRUEFE(L != Lo || X != Re || H.Falk != Fa || H.Money != 0);
+		PRUEFE(H.StartJob(J)); PlayStep(H, 0); if (H.Active == J) { PRUEFE(H.RestartMission()); PRUEFE(H.Loyalty == L && H.Respect == X); PRUEFE(H.LeaveJob()); PRUEFE(H.RestartMission()); PRUEFE(H.Loyalty == Lo && H.Respect == Re && H.Falk == Fa); bChecked = true; }
+	}
+	PRUEFE(!G.CanRestart()); std::printf("Neustart: %d Missionen mittendrin von vorn begonnen, nichts doppelt\n", Times); PRUEFE(Times > 60);
+}
+/** Ruhe und Geld: Atempausen, hineingehen, hinsetzen, mitfahren. Nichtstun bringt nichts, Betrieb fuellt die Kassen. */
+static void TestCalm()
+{
+	// Aufbau: Die ersten beiden Missionen sind friedlich, jede hat Abwechslung, die Vorgeschichte laeuft als Schnitt durch
+	const auto Rough = [](EStep K) { return K == EStep::Fight || K == EStep::Defend || K == EStep::Chase; };
+	std::map<EStep, int> Calm; int Peaceful = 0, Links = 0;
+	for (size_t I = 0; I < Missions().size(); ++I)
+	{
+		const FMission& M = Missions()[I]; std::set<EStep> Kinds; bool bRough = false;
+		for (const FStep& S : M.Steps) { ++Calm[S.Kind]; bRough |= Rough(S.Kind); if (S.Kind != EStep::Goto && S.Kind != EStep::Fight) Kinds.insert(S.Kind); if (S.Kind == EStep::Enter || S.Kind == EStep::Ride) PRUEFE(S.Location >= 0); if (S.Kind == EStep::Sit) PRUEFE(S.Amount >= 10 && S.Amount <= 60); if (S.Kind == EStep::Ride) PRUEFE(!S.Who.empty() && !S.Lines.empty() && S.Choices.empty()); }
+		if (I < 2) PRUEFE(!bRough && M.Rest == 0); else PRUEFE(M.Rest >= 60 && M.Rest <= 180);
+		PRUEFE(Kinds.size() >= 2); Peaceful += !bRough; Links += !M.Sms.empty() || M.Rest == 0;
+	}
+	PRUEFE(Calm[EStep::Enter] >= 15 && Calm[EStep::Sit] >= 12 && Calm[EStep::Ride] >= 10 && Links == static_cast<int>(Missions().size()));
+	// Zwoelf Jahre vorher gibt es nur die Geschichte: keine Auftraege, Angebote, Strassengeschichten oder Beitraege. Gesperrt wird die Story dort nie.
+	{ FGame G; while (G.InPast()) { PRUEFE(G.OpenJobs().empty() && !G.CanStreet() && !G.StoryLocked() && !G.Resting() && G.Businesses.empty()); for (int I = 0; I < static_cast<int>(Posts().size()); ++I) PRUEFE(!G.PostVisible(I)); if (G.Step().Kind == EStep::Goto) for (int I = 0; I < 2000; ++I) PRUEFE(!G.OnRoam(1.f, true, I % kLocations)); PlayStep(G, 0); } PRUEFE(G.Mission().Id == "heimkehr" && G.PostVisible(0)); PlayMission(G, 0); PRUEFE(!G.OpenJobs().empty()); }
+	// Zimmer: wer hineingeht, landet beim richtigen Gespraech
+	{ FGame G; while (G.Step().Kind != EStep::Enter) { PRUEFE(!G.Inside() && G.RoomPerson().empty()); PlayStep(G, 0); } PRUEFE(!G.Inside() && G.RoomPerson() == "Elias Thorn"); PlayStep(G, 0); PRUEFE(G.Inside() && G.Step().Kind == EStep::Sit && G.RoomPerson() == "Elias Thorn"); const int L = G.MissionLocation(); PRUEFE(Locations()[static_cast<size_t>(L)].Id == "konditorei"); G.OnTick(1.f, false); PRUEFE(G.TimeLeft == 25.f); G.OnTick(1.f); PRUEFE(G.TimeLeft == 24.f && G.SkipSit() && !G.SkipSit()); PlayStep(G, 0); PRUEFE(!G.Inside() && G.RoomPerson().empty()); }
+	// Atempause: freies Spiel, laeuft ab oder endet auf Wunsch, Auftraege gehen, der Spielstand vergisst sie
+	FGame G; while (G.Mission().Id != "schatten") PlayStep(G, 0); while (G.StepIndex + 1 < static_cast<int>(G.Mission().Steps.size())) PlayStep(G, 0); PRUEFE(G.SkipSit()); PRUEFE(G.Resting() && G.Step().Kind == EStep::Free && !G.CanRestart() && !G.StoryLocked() && G.MissionLocation() < 0 && G.RestLeft() == 120.f && !G.Objective().empty() && G.CanStreet());
+	{ FGame A = G; int T = 0; while (A.Resting()) { A.OnTick(1.f); PRUEFE(++T <= 120); } PRUEFE(T == 120 && A.Step().Kind == EStep::Call && A.Mission().Id == "kraehennest" && !A.EndRest()); }
+	{ FGame A = G; PRUEFE(A.EndRest() && A.Mission().Id == "kraehennest" && A.RestLeft() == 0.f); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(!L.Resting() && L.Mission().Id == "kraehennest"); PRUEFE(L.Save() == G.Save()); }
+	{ FGame A = G; PRUEFE(!A.OpenJobs().empty() && A.StartJob(A.OpenJobs().front()) && !A.Resting()); A.OnTick(1.f); PRUEFE(A.LeaveJob() && A.Resting() && A.RestLeft() == 120.f && A.EndRest() && A.StepIndex == 0); }
+	// Kassen: Herumstehen bringt nichts, Pendeln zwischen zwei Ecken auch nicht, Wege und Missionen schon
+	const int R = 0; PRUEFE(G.Businesses.count(R) && G.TillCap(R) > 0 && G.TillCap(59) == 0); G.Collect(R); const int64_t M = G.Money; { FGame A = G; const std::string Before = A.Save(); for (int I = 0; I < 36000; ++I) { A.OnTick(1.f); A.OnRoam(1.f, false, 0); } PRUEFE(A.Money == M && A.TillTotal() == G.TillTotal() && A.TillTotal() <= 7); }
+	for (int I = 0; I < 5; ++I) G.OnRoam(1.f, true, I);
+	const int Had = G.TillTotal();
+	for (int I = 0; I < 500; ++I) G.OnRoam(1.f, true, 3 + I % 2);
+	PRUEFE(G.TillTotal() == Had);
+	for (int I = 0; I < 5000; ++I) G.OnRoam(1.f, true, I % kLocations);
+	PRUEFE(G.TillAt(R) == G.TillCap(R) && G.Money == M);
+	{ FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.TillAt(R) == G.TillAt(R) && L.Save() == G.Save()); }
+	const int Got = G.TillAt(R); PRUEFE(G.Collect(R) == Got && G.Money == M + Got && G.TillAt(R) == 0 && G.Collect(R) == 0 && G.Collect(59) == 0 && G.Collect(-1) == 0);
+	// Ganzer Bezirk: ein Weg reicht
+	while (!G.OwnsDistrict(0)) { G.StartJob(NextWar(G)); while (G.Active != -1) PlayStep(G, 0); } G.Money = 100000; for (int L = 0; L < 5; ++L) G.UpgradeBusiness(L); G.Work(60.f); int Sum = 0; for (int L = 0; L < 5; ++L) Sum += G.TillCap(L); const int All = G.TillTotal(); PRUEFE(G.Collect(4) == Sum && G.TillTotal() == All - Sum);
+	std::printf("Ruhe: %d von %zu Story-Missionen ohne Kampf, %d mal hineingehen, %d mal hinsetzen, %d Mitfahrten, kein Geld fuers Herumstehen\n", Peaceful, Missions().size(), Calm[EStep::Enter], Calm[EStep::Sit], Calm[EStep::Ride]);
+}
+/** Strassengeschichten und Saetze der Passanten: nur Text, einmal je Stand, die Hauptgeschichte wartet genau dort. */
+static void TestStreets()
+{
+	PRUEFE(Streets().size() >= 12); std::set<std::string> Who; int Said = 0; for (int M = 0; M < 3; ++M) { PRUEFE(Greetings(M).size() >= 12); Said += static_cast<int>(Greetings(M).size()); for (const std::string& X : Greetings(M)) PRUEFE(!X.empty() && Who.insert(X).second); }
+	PRUEFE(&Greetings(-1) == &Greetings(0) && &Greetings(9) == &Greetings(2));
+	for (size_t I = 0; I < Streets().size(); ++I)
+	{
+		const FStreet& S = Streets()[I]; PRUEFE(Who.insert(S.Who).second && !S.Look.empty() && S.District >= -1 && S.District < kDistricts && S.Mission.Steps.size() >= 2 && S.Mission.Steps.size() <= 4 && S.Mission.Steps[0].Kind == EStep::Talk && S.Mission.Steps[0].Who == S.Who); PRUEFE(S.Mission.Money <= 250);
+		bool bWork = false; for (const FStep& X : S.Mission.Steps) { bWork |= X.Kind == EStep::Collect || X.Kind == EStep::Race || X.Kind == EStep::Fight; for (const FLine& L : X.Lines) PRUEFE(L.Voice.empty()); for (const FChoice& C : X.Choices) { PRUEFE(C.Voice.empty() && C.Money <= 0); for (const FLine& L : C.Reply) PRUEFE(L.Voice.empty()); } } PRUEFE(bWork || S.Mission.Money == 0);
+	}
+	FGame G; PRUEFE(!G.CanStreet() && !G.StartStreet(0)); while (G.Mission().Id != "heimkehr") PlayStep(G, 0); while (G.Step().Kind != EStep::Goto) PlayStep(G, 0); PRUEFE(G.CanStreet() && !G.StreetOpen(-1) && !G.StreetOpen(99)); const float Done = G.Completion(); const int St = G.StepIndex;
+	for (int I = 0; I < static_cast<int>(Streets().size()); ++I) for (int Pass = 0; Pass < 2; ++Pass)
+	{
+		PRUEFE(G.StreetOpen(I) && G.StartStreet(I) && G.Active == -4 && !G.CanStreet() && G.Step().Who == Streets()[static_cast<size_t>(I)].Who); PRUEFE(G.CanRestart()); PlayStep(G, Pass);
+		if (Pass == 0) { FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Active == -1 && L.StepIndex == St && L.StreetOpen(I)); PRUEFE(G.Active == -4 && G.LeaveJob() && G.StreetOpen(I) && G.StepIndex == St); continue; }
+		while (G.Active == -4) PlayStep(G, Pass);
+		PRUEFE(!G.StreetOpen(I) && !G.StartStreet(I) && G.Mission().Id == "heimkehr" && G.StepIndex == St);
+	}
+	PRUEFE(G.Met.size() == Streets().size() && G.Completion() == Done); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Met == G.Met && L.Save() == G.Save());
+	PRUEFE(CrimeHeat(ECrime::Angefahren) > CrimeHeat(ECrime::Schlag) && CrimeHeat(ECrime::Angefahren) < CrimeHeat(ECrime::Diebstahl));
+	std::printf("Strasse: %zu kleine Geschichten, %d Saetze von Passanten\n", Streets().size(), Said);
+}
 static void PrintMap()
 {
 	for (int Y = 0; Y < kCellsY; ++Y) { std::printf("feld"); for (int X = 0; X < kCellsX; ++X) std::printf(" %d", DistrictAt(X, Y)); std::printf("\n"); }
@@ -354,7 +483,7 @@ static void TestSave()
 	FGame G = S; G.Money = 500000; for (int I = 0; I < 8; ++I) G.HireGuard(); for (int P = 0; P < 40; ++P) G.OnPage(P); PRUEFE(G.StartJob(G.OpenJobs().front())); G.Money = 5000000; Shopping(G); PRUEFE(G.NextGun()); G.Quiet = true; G.Events = 12; Phoning(G);
 	const std::string Good = G.Save(); FGame Keep = S; const std::string Before = Keep.Save();
 	for (size_t I = 0; I + 1 < Good.size() - 1; I += 3) { PRUEFE(!Keep.Load(Good.substr(0, I))); PRUEFE(Keep.Save() == Before); }
-	for (int I = 0; I < 12000; ++I) { std::string X = Good; X[R() % X.size()] = static_cast<char>(R() % 256); FGame L; if (L.Load(X)) { L.Objective(); L.IncomePerMinute(); L.RankTitle(); L.OpenJobs(); L.ShotStats(); L.OnShot(); L.NextGun(); L.OnTick(1.f); L.CarType(); L.Style(); L.Collection(); L.Followers(); L.EveningBalance(); Phoning(L); L.OnTick(700.f); Shopping(L); } }
+	for (int I = 0; I < 12000; ++I) { std::string X = Good; X[R() % X.size()] = static_cast<char>(R() % 256); FGame L; if (L.Load(X)) { L.Objective(); L.IncomePerMinute(); L.RankTitle(); L.OpenJobs(); L.ShotStats(); L.OnShot(); L.NextGun(); L.OnTick(1.f); L.CarType(); L.Style(); L.Collection(); L.Followers(); L.EveningBalance(); Phoning(L); L.OnTick(700.f); L.Work(30.f); for (int Q = 0; Q < kLocations; ++Q) L.Collect(Q); Shopping(L); } }
 	std::printf("Speichern: jeder Schritt ladbar, kaputte Daten werden abgelehnt\n");
 }
 static void TestBalance()
@@ -377,8 +506,8 @@ static void TestBalance()
 static void TestTime()
 {
 	// Reine Spielzeit: ein zuegiger Spieler, der jeden Weg direkt faehrt, nie stirbt, nie sucht und nie in Menues verweilt.
-	FGame G; FClock C; double Mark = 0; const char* Name[] = {"Hauptstory", "Bezirkskriege", "Einzelauftraege", "Bodyguard-Geschichten", "Geschaefte", "Kopfgelder", "Kurierfahrten", "Grosse Coups", "Strassenrennen", "Kampfabende"}; double Part[kJobKinds] = {}; double StoryOnly = 0;
-	const auto Run = [&](int Kind) { Mark = C.Hours(); const double Before = Mark; PlayMission(G, 0, &C); Part[Kind] += C.Hours() - Before; G.OnTick(1.f); G.Money += static_cast<int64_t>(G.IncomePerMinute() * (C.Hours() - Before) * 60.0);
+	FGame G; FClock C; double Mark = 0; const char* Name[] = {"Hauptstory", "Bezirkskriege", "Einzelauftraege", "Bodyguard-Geschichten", "Geschaefte", "Kopfgelder", "Kurierfahrten", "Grosse Coups", "Strassenrennen", "Kampfabende", "Bekannte"}; double Part[kJobKinds] = {}; double StoryOnly = 0; int Rounds = 0;
+	const auto Run = [&](int Kind) { Mark = C.Hours(); const double Before = Mark; PlayMission(G, 0, &C); Part[Kind] += C.Hours() - Before; G.OnTick(1.f); if (++Rounds % 4 == 0) for (int L = 0; L < kLocations; ++L) G.Collect(L);   // alle paar Missionen eine Runde durch die Laeden, ohne Fahrzeit gerechnet
 		for (int I = 0; I < 40; ++I) { G.HireGuard(); G.UpgradeWeapon(); G.UpgradeVest(); int Best = -1; for (int L = 0; L < kLocations; ++L) if (G.BusinessCost(L) > 0 && (Best < 0 || G.BusinessCost(L) < G.BusinessCost(Best))) Best = L; if (Best < 0 || !G.UpgradeBusiness(Best)) break; } };
 	double MaxedAt = -1; int Loops = 0;
 	while (G.StepIndex >= 0 && ++Loops < 2000)
@@ -393,7 +522,7 @@ static void TestTime()
 	for (int I = 0; I < kJobKinds; ++I) std::printf("  %-24s %5.1f h\n", Name[I], Part[I]);
 	std::printf("  %-24s %5.1f h\n  %-24s %5.1f h\n", "120 Buchseiten", PagesTime, "GESAMT", C.Hours() + PagesTime);
 	std::printf("  Nur der Story nach (mit noetigen Bezirken): %.1f h. Fahren %.1f h, Kampf %.1f h, Gespraeche %.1f h, Rest %.1f h\n", StoryOnly, C.Drive / 3600, C.Fight / 3600, C.Talk / 3600, C.Other / 3600);
-	std::printf("  Respekt %d, Rang %d, Geld %lld, Einnahmen %d/min, Waffe Stufe %d, voll nach %.1f h\n", G.Respect, G.Rank(), static_cast<long long>(G.Money), G.IncomePerMinute(), G.Weapon, MaxedAt);
+	std::printf("  Respekt %d, Rang %d, Geld %lld, volle Kassen %d, Waffe Stufe %d, voll nach %.1f h\n", G.Respect, G.Rank(), static_cast<long long>(G.Money), [&] { int N = 0; for (int L = 0; L < kLocations; ++L) N += G.TillCap(L); return N; }(), G.Weapon, MaxedAt);
 	PRUEFE(C.Hours() + PagesTime >= 40.0);
 }
 int main(int N, char** A)
@@ -406,7 +535,10 @@ int main(int N, char** A)
 	if (T == "alles" || T == "handy") TestPhone();
 	if (T == "alles" || T.rfind("waffe", 0) == 0) TestGuns(T.size() > 5 && T != "alles" ? T[5] - '0' : -1);
 	if (T == "alles" || T == "speichern") TestSave();
+	if (T == "alles" || T == "neustart") TestRestart();
 	if (T == "alles" || T == "balance") TestBalance();
 	if (T == "alles" || T == "zeit") TestTime();
+	if (T == "alles" || T == "ruhe") TestCalm();
+	if (T == "alles" || T == "strasse") TestStreets();
 	std::printf("OK (%s): %d Pruefungen\n", T.c_str(), GChecks);
 }

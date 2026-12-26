@@ -16,7 +16,12 @@ bool UCallowayInstance::HasSave() const { return IFileManager::Get().FileExists(
 
 bool UCallowayInstance::LoadGame()
 {
-	const auto Read = [this](const FString& Path) { FString Data; return FFileHelper::LoadFileToString(Data, *Path) && Game.Load(std::string(TCHAR_TO_UTF8(*Data))); };
+	const auto Read = [this](const FString& Path)
+	{
+		FString Data, Start; if (!FFileHelper::LoadFileToString(Data, *Path) || !Game.Load(std::string(TCHAR_TO_UTF8(*Data)))) return false;
+		if (FFileHelper::LoadFileToString(Start, *SavePath(TEXT("Calloway_mission")))) Game.LoadStart(std::string(TCHAR_TO_UTF8(*Start))); // Merkzettel fuer „Mission neu starten“, passt nur zum selben Stand
+		return true;
+	};
 	IFileManager& Files = IFileManager::Get(); const FString Last = SavePath(TEXT("Calloway_vorher"));
 	// Ein Stand, der sich laden laesst, wird gleich gesichert. Laesst er sich nicht laden, bleibt er liegen, und die letzte Sicherung springt ein.
 	if (Read(SavePath())) { Files.Copy(*Last, *SavePath(), true, true); return true; }
@@ -36,32 +41,75 @@ bool UCallowayInstance::SwapOldSave() const
 
 // ---------------------------------------------------------------- Einstellungen
 static FString CallowayOptionsPath() { return FPaths::ProjectSavedDir() / TEXT("SaveGames") / TEXT("Einstellungen.txt"); }
+const TArray<FCallowayAction>& CallowayActions()
+{
+	static const TArray<FCallowayAction> A = {
+		{TEXT("vor"), TEXT("Vorwärts, Gas"), EKeys::W}, {TEXT("zurueck"), TEXT("Rückwärts"), EKeys::S}, {TEXT("links"), TEXT("Links"), EKeys::A}, {TEXT("rechts"), TEXT("Rechts"), EKeys::D},
+		{TEXT("rennen"), TEXT("Sprinten"), EKeys::LeftShift}, {TEXT("zielen"), TEXT("Zielen"), EKeys::RightMouseButton}, {TEXT("schiessen"), TEXT("Schießen"), EKeys::LeftMouseButton}, {TEXT("schlagen"), TEXT("Zuschlagen"), EKeys::V},
+		{TEXT("nachladen"), TEXT("Nachladen"), EKeys::R}, {TEXT("waffe"), TEXT("Nächste Waffe"), EKeys::Q}, {TEXT("sprechen"), TEXT("Ansprechen, abheben, betreten"), EKeys::E}, {TEXT("wagen"), TEXT("Ein- und aussteigen"), EKeys::F},
+		{TEXT("rufen"), TEXT("Wagen rufen, im Wagen: freisetzen"), EKeys::C}, {TEXT("bremse"), TEXT("Springen, im Wagen Handbremse"), EKeys::SpaceBar}, {TEXT("telefon"), TEXT("Telefon"), EKeys::Tab}, {TEXT("speichern"), TEXT("Speichern"), EKeys::F5}};
+	return A;
+}
+FString CallowayKeyName(const FKey& Key)
+{
+	static const TArray<TPair<FKey, const TCHAR*>> Names = {
+		{EKeys::SpaceBar, TEXT("Leertaste")}, {EKeys::LeftShift, TEXT("Umschalt links")}, {EKeys::RightShift, TEXT("Umschalt rechts")}, {EKeys::LeftControl, TEXT("Strg links")}, {EKeys::RightControl, TEXT("Strg rechts")}, {EKeys::LeftAlt, TEXT("Alt")}, {EKeys::RightAlt, TEXT("Alt Gr")},
+		{EKeys::Tab, TEXT("Tab")}, {EKeys::Enter, TEXT("Eingabe")}, {EKeys::BackSpace, TEXT("Rücktaste")}, {EKeys::CapsLock, TEXT("Feststelltaste")}, {EKeys::Up, TEXT("Pfeil hoch")}, {EKeys::Down, TEXT("Pfeil runter")}, {EKeys::Left, TEXT("Pfeil links")}, {EKeys::Right, TEXT("Pfeil rechts")},
+		{EKeys::Insert, TEXT("Einfg")}, {EKeys::Delete, TEXT("Entf")}, {EKeys::Home, TEXT("Pos1")}, {EKeys::End, TEXT("Ende")}, {EKeys::PageUp, TEXT("Bild hoch")}, {EKeys::PageDown, TEXT("Bild runter")},
+		{EKeys::LeftMouseButton, TEXT("Linke Maustaste")}, {EKeys::RightMouseButton, TEXT("Rechte Maustaste")}, {EKeys::MiddleMouseButton, TEXT("Mausrad drücken")}, {EKeys::ThumbMouseButton, TEXT("Maustaste 4")}, {EKeys::ThumbMouseButton2, TEXT("Maustaste 5")}};
+	for (const TPair<FKey, const TCHAR*>& N : Names) if (N.Key == Key) return N.Value;
+	return Key.GetDisplayName().ToString();
+}
+bool FCallowayOptions::Uses(const FKey& K) const { for (const FKey& X : Keys) if (X == K) return true; return false; }
+FString FCallowayOptions::Bind(ECallowayKey A, const FKey& K)
+{
+	FKey& Mine = Keys[static_cast<int32>(A)]; FString Other;
+	for (int32 I = 0; I < CallowayActions().Num(); ++I) if (I != static_cast<int32>(A) && Keys[I] == K) { Keys[I] = Mine; Other = CallowayActions()[I].Name; }
+	Mine = K; return Other;
+}
+void FCallowayOptions::ResetKeys() { for (int32 I = 0; I < CallowayActions().Num(); ++I) Keys[I] = CallowayActions()[I].Start; }
+
 FCallowayOptions& UCallowayInstance::Options()
 {
 	static FCallowayOptions O; static bool bRead = false; if (bRead) return O;
-	bRead = true; FString Data; if (!FFileHelper::LoadFileToString(Data, *CallowayOptionsPath())) return O;
-	std::istringstream In{std::string(TCHAR_TO_UTF8(*Data))}; std::string Key; int32 Value = 0;
-	while (In >> Key >> Value)
+	bRead = true; O.ResetKeys(); FString Data; if (!FFileHelper::LoadFileToString(Data, *CallowayOptionsPath())) return O;
+	std::istringstream In{std::string(TCHAR_TO_UTF8(*Data))}; std::string Row;
+	while (std::getline(In, Row))
 	{
+		// Je Zeile ein Wort und ein Wert. Unbekanntes wird uebergangen, damit alte und neue Dateien passen.
+		if (!Row.empty() && Row.back() == '\r') Row.pop_back();
+		const size_t Gap = Row.find(' '); if (Gap == std::string::npos) continue;
+		const std::string Key = Row.substr(0, Gap), Word = Row.substr(Gap + 1); const int32 Value = FCString::Atoi(*UStr(Word));
+		if (Key == "ausgabe") { O.Output = UStr(Word); continue; }
+		if (Key.rfind("taste_", 0) == 0)
+		{
+			const FString Id = UStr(Key.substr(6)); const FKey K{FName(*UStr(Word))};
+			if (K.IsValid()) for (int32 I = 0; I < CallowayActions().Num(); ++I) if (Id == CallowayActions()[I].Id) O.Bind(static_cast<ECallowayKey>(I), K);
+			continue;
+		}
+		if (Key == "untertitel") O.bSubtitles = Value != 0; else if (Key == "helligkeit") O.Bright = FMath::Clamp(Value, 70, 140); else
 		if (Key == "gesamt") O.Master = FMath::Clamp(Value, 0, 100); else if (Key == "stimmen") O.Voices = FMath::Clamp(Value, 0, 100); else if (Key == "musik") O.Music = FMath::Clamp(Value, 0, 100);
 		else if (Key == "stadt") O.World = FMath::Clamp(Value, 0, 100); else if (Key == "maus") O.Mouse = FMath::Clamp(Value, 20, 300); else if (Key == "umkehren") O.bInvert = Value != 0; else if (Key == "uhr") O.Clock = FMath::Clamp(Value, 1305, 500000000);
+		else if (Key == "ort_x") { O.PlaceX = Value; O.bPlace = true; } else if (Key == "ort_y") O.PlaceY = Value; else if (Key == "ort_blick") O.PlaceYaw = Value;
 	}
 	return O;
 }
 void UCallowayInstance::SaveOptions()
 {
 	const FCallowayOptions& O = Options();
-	FFileHelper::SaveStringToFile(FString::Printf(TEXT("gesamt %d\nstimmen %d\nmusik %d\nstadt %d\nmaus %d\numkehren %d\nuhr %d\n"), O.Master, O.Voices, O.Music, O.World, O.Mouse, O.bInvert ? 1 : 0, O.Clock), *CallowayOptionsPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	FString Out = FString::Printf(TEXT("gesamt %d\nstimmen %d\nmusik %d\nstadt %d\nmaus %d\numkehren %d\nuhr %d\nuntertitel %d\nhelligkeit %d\n"), O.Master, O.Voices, O.Music, O.World, O.Mouse, O.bInvert ? 1 : 0, O.Clock, O.bSubtitles ? 1 : 0, O.Bright);
+	if (O.bPlace) Out = Out + FString::Printf(TEXT("ort_x %d\nort_y %d\nort_blick %d\n"), O.PlaceX, O.PlaceY, O.PlaceYaw);
+	if (!O.Output.IsEmpty()) Out = Out + TEXT("ausgabe ") + O.Output + TEXT("\n");
+	for (int32 I = 0; I < CallowayActions().Num(); ++I) if (O.Keys[I] != CallowayActions()[I].Start) Out = Out + TEXT("taste_") + CallowayActions()[I].Id + TEXT(" ") + O.Keys[I].GetFName().ToString() + TEXT("\n");
+	FFileHelper::SaveStringToFile(Out, *CallowayOptionsPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }
 
-void UCallowayInstance::SaveGame() const
+bool UCallowayInstance::SaveGame() const
 {
 	// Erst daneben schreiben, dann tauschen: Ein Absturz beim Speichern zerstoert so nie den alten Stand.
 	const FString Tmp = SavePath() + TEXT(".neu");
-	if (FFileHelper::SaveStringToFile(UStr(Game.Save()), *Tmp, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
-	{
-		IFileManager::Get().Move(*SavePath(), *Tmp, true, true);
-	}
+	if (!FFileHelper::SaveStringToFile(UStr(Game.Save()), *Tmp, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) || !IFileManager::Get().Move(*SavePath(), *Tmp, true, true)) return false;
+	FFileHelper::SaveStringToFile(UStr(Game.SaveStart()), *SavePath(TEXT("Calloway_mission")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM); return true;
 }
 
 template <class T> static T* CallowayLoad(const FString& Folder, const FString& Name)

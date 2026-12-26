@@ -28,6 +28,12 @@ Nachladen.ogg               von nioczkus                https://freesound.org/s/
 Kasse.ogg                   von Zott820                 https://freesound.org/s/209578/
 Sirene.ogg                  von MultiMax2121            https://freesound.org/s/156869/
 Ladentuer.ogg               von 3bagbrew                https://freesound.org/s/57743/
+Crash.ogg                   von magnuswaker             https://freesound.org/s/592388/
+Blech.ogg                   von dslrguide               https://freesound.org/s/321482/
+Kiste.ogg                   von Bertsz                  https://freesound.org/s/500902/
+Scherben.ogg                von unfa                    https://freesound.org/s/221528/
+Tuer_auf.ogg                von nmscher                 https://freesound.org/s/86229/
+Wasser.ogg                  von DrinkingPeter           https://freesound.org/s/684884/
 
 Schlag.ogg                  gemischt aus Wagentuer.ogg und Schritt3.ogg (siehe oben)
 

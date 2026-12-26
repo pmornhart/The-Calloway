@@ -26,7 +26,7 @@ sys.exit(schlecht > 0)
 PY
 # Unreal legt mehrere Dateien zu einer zusammen (Unity Build). Gleiche Namen in zwei Dateien fallen erst dann auf.
 ls $Q/Core/*.cpp $Q/Calloway*.cpp | sed "s|.*|#include \"$PWD/&\"|" >"$T/CallowayAlles.cpp"
-P=(); for f in "$T/CallowayAlles.cpp" $Q/Calloway{Car,City,Fighter,Fotos,Instance,Mode,Ui}.cpp; do
+P=(); for f in "$T/CallowayAlles.cpp" $Q/Calloway*.cpp; do
 	clang++ -std=c++20 -fsyntax-only -ferror-limit=40 -Wall -Wextra -Wshadow-all -Wno-undefined-inline -Wno-undefined-internal -Wno-undefined-var-template -Wno-overloaded-virtual -Wno-unused-parameter -Wno-invalid-utf8 -Wno-mismatched-tags -Werror -I"$T" -ITests/ue_attrappe -I$Q -I$Q/Core "$f" >"$T/$(basename "$f").log" 2>&1 & P+=($!)
 done
-R=0; for p in "${P[@]}"; do wait "$p" || R=1; done; cat "$T"/*.log; [[ $R == 0 ]] && echo "OK: 7 Unreal-Dateien geprueft, einzeln und zusammengelegt (gegen Attrappe, nicht gegen Unreal)"; exit $R
+R=0; for p in "${P[@]}"; do wait "$p" || R=1; done; cat "$T"/*.log; [[ $R == 0 ]] && echo "OK: $(ls $Q/Calloway*.cpp | wc -l) Unreal-Dateien geprueft, einzeln und zusammengelegt (gegen Attrappe, nicht gegen Unreal)"; exit $R

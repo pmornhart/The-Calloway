@@ -1,0 +1,78 @@
+// Prueft Fahren, Unfaelle und Truemmer ohne Unreal.
+#include "CallowayFahrt.h"
+#include "CallowayNavi.h"
+#include "CallowayAmpel.h"
+#include <cstdio>
+#include <cstdlib>
+using namespace calloway::fahrt;
+#define PRUEFE(X) do { if (!(X)) { std::printf("FEHLER Zeile %d: %s\n", __LINE__, #X); std::exit(1); } } while (0)
+static double Energie(const FWagen& W) { return .5 * W.Masse * Punkt(W.Tempo, W.Tempo) + .5 * W.Traege() * W.Drall * W.Drall; }
+int main()
+{
+	const double DT = 1. / 60; FPedal Voll; Voll.Gas = 1;
+	{	// Anfahren, Spitze, Bremsen
+		FWagen W; for (int I = 0; I < 60 * 12; ++I) Fahre(W, Voll, DT);
+		PRUEFE(W.Fahrt() > 2100 && W.Fahrt() <= 2201 && std::abs(W.Ort.Y) < 1);
+		FPedal B; B.bBremse = true; const double Von = W.Ort.X; int N = 0;
+		while (W.Fahrt() > 1 && ++N < 600) Fahre(W, B, DT);
+		PRUEFE(N < 60 * 2.2 && W.Ort.X - Von < 2300);
+	}
+	{	// Kurve: dreht in die richtige Richtung, rutscht wenig. Mit Handbremse bricht das Heck deutlich staerker aus.
+		double Rutsch[2] = {0, 0}; for (const int H : {0, 1}) { FWagen W; W.Tempo = {1500, 0}; FPedal P; P.Gas = 1; P.Lenk = 1; P.bBremse = H; for (int I = 0; I < 40; ++I) { Fahre(W, P, DT); Rutsch[H] = std::max(Rutsch[H], std::abs(W.Rutscht())); } PRUEFE(W.Yaw > .3 && W.Ort.Y > 0); } PRUEFE(Rutsch[0] < 420 && Rutsch[1] > Rutsch[0] * 1.5);
+	}
+	{	// Frontal gegen die Mauer: bleibt fast stehen, prallt etwas zurueck, dreht sich nicht. Schraeg: wird herumgerissen und faehrt weiter.
+		FWagen W; W.Tempo = {1800, 0}; const double Wucht = Stoss(W, Kante(W, {-1, 0}), {-1, 0}); PRUEFE(Wucht > 1800 && W.Tempo.X < 0 && W.Tempo.X > -500 && std::abs(W.Drall) < .01);
+		FWagen S; S.Yaw = .35; S.Tempo = S.Vorn() * 1800; const double Vorher = Energie(S), Leicht = Stoss(S, Kante(S, {0, -1}), {0, -1}); PRUEFE(Leicht < Wucht * .5 && S.Drall < -.3 && S.Tempo.X > 1200 && Energie(S) < Vorher);
+	}
+	{	// Seitlich gerammt: der andere wird weggeschoben und dreht sich, Schwung bleibt erhalten, Energie nimmt ab
+		FWagen A, B; A.Tempo = {1600, 0}; B.Ort = {320, -120}; B.Yaw = 1.5707963; FKontakt K = Beruehrt(A, B); PRUEFE(K.bDa && K.Tief > 0 && K.N.X < -.9);
+		const V2 P0 = A.Tempo * A.Masse + B.Tempo * B.Masse; const double E0 = Energie(A) + Energie(B); PRUEFE(Stoss(A, B, K.Wo, K.N) > 300); const V2 P1 = A.Tempo * A.Masse + B.Tempo * B.Masse;
+		PRUEFE(Lang(P1 - P0) < 1 && Energie(A) + Energie(B) < E0 && B.Tempo.X > 400 && std::abs(B.Drall) > .3 && A.Tempo.X < 1200);
+		for (int I = 0; I < 60 * 5; ++I) Rolle(B, DT);
+		PRUEFE(Lang(B.Tempo) < 1 && std::abs(B.Drall) < .001 && B.Ort.X > 380);
+	}
+	{	// Laterne: haelt den Wagen nicht auf, bremst ihn aber spuerbar. Ein Mensch bremst kaum.
+		FWagen W; W.Tempo = {1500, 0}; const FKontakt K = Beruehrt(W, {245, 60}, 15); PRUEFE(K.bDa && K.N.X < -.9); Stoss(W, K.Wo, K.N, 190); PRUEFE(W.Tempo.X > 1150 && W.Tempo.X < 1450);
+		FWagen M; M.Tempo = {1500, 0}; Stoss(M, {236, 0}, {-1, 0}, 78); PRUEFE(M.Tempo.X > 1390); PRUEFE(!Beruehrt(W, {300, 0}, 15).bDa && Beruehrt(W, {0, 0}, 15).bDa);
+	}
+	{	// Bordstein: Der Wagen hebt sich, schwingt nach und beruhigt sich
+		FFeder F; double Mehr = 0; for (int I = 0; I < 240; ++I) { const double H[4] = {16, I > 12 ? 16. : 0., I > 20 ? 16. : 0., 16}; F.Schritt(H, 312, 148, 0, 0, DT); Mehr = std::max(Mehr, F.Hoch); } PRUEFE(Mehr > 16.2 && Mehr < 24 && std::abs(F.Hoch - 16) < .1 && std::abs(F.Nick) < .001 && std::abs(F.Roll) < .001);
+	}
+	for (const auto& [Halb, Masse] : {std::pair<V3, double>{{14, 14, 290}, 190}, {{16, 16, 36}, 90}, {{30, 30, 45}, 25}, {{30, 85, 45}, 60}, {{3, 5, 1}, .2}}) for (int Fall = 0; Fall < 12; ++Fall)
+	{	// Truemmer: fliegen, fallen um, sinken nie ein und bleiben flach liegen
+		FKoerper K; K.Halb = Halb; K.Masse = Masse; K.Ort = {0, 0, Halb.Z}; const double W = Fall * .5236, Stark = 500 + 120 * Fall; K.Schlag({-std::cos(W) * Halb.X, -std::sin(W) * Halb.Y, std::min(50., Halb.Z)}, V3{std::cos(W), std::sin(W), .15} * (Stark * Masse));
+		double Zeit = 0, Tiefst = 0; while (!K.bLiegt && Zeit < 20) { K.Schritt(DT); Zeit += DT; for (int E = 0; E < 8; ++E) Tiefst = std::min(Tiefst, (K.Ort + Dreh(K.Lage, {E & 1 ? Halb.X : -Halb.X, E & 2 ? Halb.Y : -Halb.Y, E & 4 ? Halb.Z : -Halb.Z})).Z); }
+		const V3 O = Dreh(K.Lage, {0, 0, 1}), S = Dreh(K.Lage, {1, 0, 0}), T = Dreh(K.Lage, {0, 1, 0}); const double Flach = std::max({std::abs(O.Z), std::abs(S.Z), std::abs(T.Z)});
+		if (!(K.bLiegt && Tiefst > -14 && Flach > .985)) std::printf("Halb %.0f/%.0f/%.0f Fall %d: liegt %d Zeit %.1f tief %.1f flach %.3f v %.1f w %.2f\n", Halb.X, Halb.Y, Halb.Z, Fall, K.bLiegt, Zeit, Tiefst, Flach, std::sqrt(Punkt(K.Tempo, K.Tempo)), std::sqrt(Punkt(K.Drall, K.Drall)));
+		PRUEFE(K.bLiegt && Tiefst > -14 && Flach > .985);
+		if (Halb.Z > 200) PRUEFE(std::abs(O.Z) < .2);
+	}
+	{	// Navi: Die Zahl springt nicht. Beim gleichmaessigen Fahren faellt sie nur, und nie oefter als alle paar Meter
+		using namespace calloway::navi; int Zahl = -1, Wechsel = 0; for (float M = 1500; M > 0; M -= .3f) { const int Neu = Ruhig(M, Zahl); if (Zahl >= 0) { PRUEFE(Neu <= Zahl); Wechsel += Neu != Zahl; } Zahl = Neu; } PRUEFE(Zahl == 0 && Wechsel < 40);
+		Zahl = Ruhig(200, -1); for (int I = 0; I < 50; ++I) PRUEFE(Ruhig(I % 2 ? 188.f : 209.f, Zahl) == Zahl); // Zittern aendert nichts
+		PRUEFE(Text(1200) == "1,2 km" && Text(450) == "450 m" && Text(0).empty());
+		// Karte: y nach unten. Nach Osten, dann nach Sueden = rechts. Sanfter Bogen = keine Kurve
+		FAnsage A = Ansage({{0, 0}, {100, 0}, {100, 80}}); PRUEFE(A.Art == 1 && std::abs(A.Nach - 100) < 6); A = Ansage({{0, 0}, {60, 0}, {60, -80}}); PRUEFE(A.Art == -1 && std::abs(A.Nach - 60) < 6);
+		std::vector<calloway::FPoint> Bogen; for (int I = 0; I < 60; ++I) { const float W = static_cast<float>(I) * .025f; Bogen.push_back({250.f * std::sin(W), 250.f - 250.f * std::cos(W)}); } PRUEFE(Ansage(Bogen).Art == 0 && Ansage({}).Art == 0);
+		A = Ansage({{0, 0}, {40, 0}, {40, 80}, {120, 80}}); PRUEFE(A.Art == 1 && A.Nach < 50); // die erste Kurve zaehlt
+	}
+	{	// Ampel: nie beide Richtungen frei, jede kommt gleich lang dran, nach Gruen kommt immer Gelb. Der Verkehr steht bei Rot weich an der Linie.
+		using namespace calloway::ampel; int Frei[2] = {0, 0}; EBild Alt = Bild(0, 0);
+		for (int I = 0; I < 6000; ++I) { const double T = I * .01; const EBild A = Bild(T, 0), B = Bild(T, 1); PRUEFE(A == EBild::Rot || B == EBild::Rot); Frei[0] += A == EBild::Gruen; Frei[1] += B == EBild::Gruen; if (A != Alt) PRUEFE(static_cast<int>(A) == (static_cast<int>(Alt) + 1) % 4); Alt = A; }
+		PRUEFE(std::abs(Frei[0] - Frei[1]) < 5 && Gruppe(4, 7, true) != Gruppe(4, 7, false) && Gruppe(4, 7, true) != Gruppe(5, 7, true));
+		int Durch = 0, Steht = 0;
+		for (int S = 0; S < 300; ++S)
+		{
+			double Rest = 6000, V = 1000, Zeit = S * .1, Hart = 0;
+			for (int I = 0; I < 60 * 60 && Rest > -2500; ++I, Zeit += DT)
+			{
+				const EBild B = Bild(Zeit, 0); const bool bHalt = Haelt(B, Rest, V); const double Ziel = bHalt ? std::min(1000., Tempo(std::max(0., Rest))) : 1000., Neu = V > Ziel ? std::max(Ziel, V - 2200 * DT) : std::min(Ziel, V + 700 * DT), Weg = Neu * DT;
+				Hart = std::max(Hart, (V - Neu) / DT); if (B == EBild::Rot) PRUEFE(!(Rest >= 0 && Rest - Weg < -20)); // niemand faehrt bei Rot ueber die Linie
+				V = Neu; Rest -= Weg; Steht += V < 1;
+			}
+			PRUEFE(Rest <= -2500 && Hart <= 2201); ++Durch;
+		}
+		PRUEFE(Durch == 300 && Steht > 0);
+	}
+	std::puts("OK (fahrt): Fahren, Bremsen, Rutschen, Mauer, Zusammenstoss, Laterne, Bordstein und Truemmer geprueft"); return 0;
+}

@@ -38,13 +38,58 @@ static bool Laengen(const FUmzug& U, bool bHuefte = false)
 	return true;
 }
 static void Stehe(FUmzug& U, const std::vector<FKnochen>& P) { U.Rechne([&](int I) { return P[static_cast<size_t>(I)].Ort; }, [&](int I) { return P[static_cast<size_t>(I)].Dreh; }); }
+/** Puppe wie die von Unreal: In der Grundhaltung stehen Beine und Zehen schon um Aus nach aussen gedreht. */
+static std::vector<FKnochen> Puppe(std::vector<FKnochen> P, double Aus)
+{
+	for (const char* S : {"_l", "_r"})
+	{
+		std::vector<bool> Drin(P.size()); V M; const Q R = Um({0, 0, 1}, S[1] == 'l' ? -Aus : Aus);
+		for (size_t I = 0; I < P.size(); ++I) { if (P[I].Name == std::string("thigh") + S) { Drin[I] = true; M = P[I].Ort; } else if (P[I].Eltern >= 0 && Drin[static_cast<size_t>(P[I].Eltern)]) Drin[I] = true; if (Drin[I]) { P[I].Ort = M + Dreh(R, P[I].Ort - M); P[I].Dreh = R * P[I].Dreh; } }
+	}
+	return P;
+}
+/** Die Puppe wartet: Beine breit, Knie weich, Zehen noch weiter aussen. Gang > 0: Sie geht oder rennt, die Beine schwingen gerade nach vorn. */
+static void Warte(const std::vector<FKnochen>& P, double Aus, double Gang, double Zeit, std::vector<V>& O, std::vector<Q>& D)
+{
+	O.resize(P.size()); D.resize(P.size());
+	for (size_t I = 0; I < P.size(); ++I)
+	{
+		const int E = P[I].Eltern; const std::string& N = P[I].Name; if (E < 0) { O[I] = P[I].Ort; D[I] = P[I].Dreh; continue; }
+		const Q Mit = D[static_cast<size_t>(E)] * Zurueck(P[static_cast<size_t>(E)].Dreh); O[I] = O[static_cast<size_t>(E)] + Dreh(Mit, P[I].Ort - P[static_cast<size_t>(E)].Ort); Q R; const bool bL = N.back() == 'l'; const double S = std::sin(Zeit + (bL ? 3.14159 : 0)), W = bL ? -1. : 1.;
+		if (Gang <= 0) { const V Achse = Dreh(Um({0, 0, 1}, (Aus + .15) * W), {1, 0, 0}); if (N.rfind("thigh", 0) == 0) R = Um(Achse, .16) * Um({0, 0, 1}, .15 * W); else if (N.rfind("calf", 0) == 0) R = Um(Achse, -.30); else if (N.rfind("foot", 0) == 0) R = Um(Achse, .14); if (N == "pelvis") O[I].Z -= 1.5; }
+		else { if (N.rfind("thigh", 0) == 0) R = Um({1, 0, 0}, (.15 + .55 * S) * Gang) * Um({0, 0, 1}, -Aus * W); else if (N.rfind("calf", 0) == 0) R = Um({1, 0, 0}, -Gang * (.25 + .9 * std::max(0., std::cos(Zeit + (bL ? 3.14159 : 0))))); else if (N.rfind("upperarm", 0) == 0) R = Um({1, 0, 0}, -.4 * S * Gang); }
+		D[I] = R * Mit * P[I].Dreh;
+	}
+}
+/** Beine wie bei einem Menschen: Das Knie zeigt dorthin, wohin der Fuss zeigt, kein X-Bein, kein O-Bein, das Knie geht nie nach hinten durch. */
+// Wie weit Telefon und Finger der rechten Hand vom Hut auf dem Kopf weg sind. Negativ: Etwas steckt im Filz.
+static double Hutluft1(const FUmzug& U, const Telefon& T)
+{
+	const Q Lage = U.Seit(Kopf) * Um({0, 1, 0}, -.05) * Um({-1, 0, 0}, -.13), Heim = Zurueck(Lage); const V Ort = U.Ort(Kopf) + Dreh(U.Seit(Kopf), {0, 1.1, 7.6}), E = Kreuz(T.Oben, T.Schirm); double M = 99; const auto Zu = [&](V P) { return hut::Abstand(Dreh(Heim, P - Ort)); };
+	for (int I = -4; I <= 4; ++I) for (int J = -8; J <= 8; ++J) for (const double K : {-.4, .4}) M = std::min(M, Zu(T.Mitte + E * (I * .9) + T.Oben * (J * .925) + T.Schirm * K));
+	for (const EKnochen B : {Zeige2, Mittel2, Ring2, Klein2}) for (int K = 0; K <= 4; ++K) { const V A = U.Ort(B), C = U.Ort(static_cast<EKnochen>(B + 1)); M = std::min(M, Zu(Misch(A, C + (C - A) * .85, K / 4.)) - .7); }
+	return M;
+}
+static int Beine(const FUmzug& U, double AussenMin, double AussenMax, double BeugMax, double Seit = 2.2, double Rolle = 24)
+{
+	for (const bool bR : {true, false})
+	{
+		const auto K = [bR](EKnochen X) { return bR ? X : static_cast<EKnochen>(X - Schenkel + SchenkelL); }; const V H = U.Ort(K(Schenkel)), Kn = U.Ort(K(Wade)), F = U.Ort(K(Fuss)), Z = U.Ort(K(Zehen)); const double Aus = Fussaussen(U, bR) * 57.2958;
+		const V Bein1 = Eins(F - H), Zeh = Quer({Z.X - F.X, Z.Y - F.Y, std::hypot(Z.X - F.X, Z.Y - F.Y) > .75 * Lang(Z - F) ? 0. : Z.Z - F.Z}, Bein1), Vor = Kn - H - Bein1 * Punkt(Kn - H, Bein1), Neben = Kreuz(Bein1, Zeh); const double Beug = 57.2958 * std::acos(std::clamp(Punkt(Eins(Kn - H), Eins(F - Kn)), -1., 1.));
+		const auto Roll = [&](EKnochen X, V A) { A = Eins(A); return 57.2958 * std::acos(std::clamp(Punkt(Quer(Dreh(U.Seit(K(X)), {0, 1, 0}), A), Quer(Beug > 25 ? Vor : Z - F, A)), -1., 1.)); };
+		if (Aus < AussenMin || Aus > AussenMax || Beug > BeugMax || Punkt(Vor, Zeh) < -.6 || std::abs(Punkt(Vor, Neben)) > std::max(Seit, .3 * Punkt(Vor, Zeh)) || Roll(Schenkel, Kn - H) > Rolle || Roll(Wade, F - Kn) > Rolle)
+		{ std::cerr << (bR ? "rechtes" : "linkes") << " Bein krumm: Zehen " << Aus << " Grad aussen, Knie " << Beug << " Grad, vor " << Punkt(Vor, Zeh) << " cm, seitlich " << Punkt(Vor, Neben) << " cm, Rolle " << Roll(Schenkel, Kn - H) << " und " << Roll(Wade, F - Kn) << '\n'; return 1; }
+	}
+	return 0;
+}
 
 int main(int Zahl, char** Arg)
 {
 	const std::string Ort = "Tests/figur/"; const auto Lucian = Lies(Ort + "Lucian.knochen"), Mann = Lies(Ort + "Mann1.knochen");
 	if (Zahl > 3 && std::string(Arg[1]) == "zeige")
 	{
-		const auto F = Lies(Arg[2]); FUmzug U; U.Baue(F, F); Stehe(U, F); const std::string H = Arg[3]; const double A = Zahl > 4 ? std::atof(Arg[4]) : 1, B = Zahl > 5 ? std::atof(Arg[5]) : 0;
+		const auto F = Lies(Arg[2]); FUmzug U; const std::string H = Arg[3]; const double A = Zahl > 4 ? std::atof(Arg[4]) : 1, B = Zahl > 5 ? std::atof(Arg[5]) : 0; U.Baue(F, F); Stehe(U, F);
+		if (H == "warte" || H == "gang") { const auto P = Puppe(F, .2); std::vector<V> O1; std::vector<Q> D1; Warte(P, .2, H == "gang" ? A : 0., B, O1, D1); U.Baue(P, F); U.Rechne([&](int I) { return O1[static_cast<size_t>(I)]; }, [&](int I) { return D1[static_cast<size_t>(I)]; }); if (H == "warte") Ruhestand(U, A); }
 		// Arme wie im Stand haengen lassen
 		for (const bool bR : {true, false}) { const Arm X{bR}; const V S = U.Ort(X.Knochen(Oberarm)); ArmZu(U, X, S + X.Aussen() * 9. + V{0, 6, -49}, {0, -1, 0}, {0, .1, -1}, {0, 1, 0}, 1.); Finger(U, X, .3, .22, 1.); }
 		if (H == "ruhe" || H == "verletzt" || H == "treffer" || H == "schlag") Ruhestand(U, H == "schlag" ? 0. : 1.);
@@ -53,6 +98,25 @@ int main(int Zahl, char** Arg)
 		if (H == "ziele") { const Waffe W = Ziele(U, 1., Eins({B, 1, 0}), static_cast<int>(A), 1.); for (const V& P : {W.Ort, W.Vorn, W.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
 		if (H == "schlag") Schlage(U, 1., A, B > 0, 1.);
 		if (H == "winke") Winke(U, 1., A);
+		const auto Ding = [](const char* Wort, V O1, V V1, V H1) { for (const V& P : {O1, V1, H1}) std::cout << Wort << ' ' << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; };
+		if (H == "lade")
+		{	// zeige <knochen> lade <form> <ablauf 0 bis 1>
+			Ruhestand(U, 1.); const FLaden W = Lade(U, 1., {0, 1, 0}, static_cast<int>(A), B, 1.); std::cout << "form " << A << "\nmagmass " << W.Mass.X << ' ' << W.Mass.Y << ' ' << W.Mass.Z << '\n'; Ding("waffe", W.W.Ort, W.W.Vorn, W.W.Oben); if (W.bNeu) Ding("magazin", W.Neu.Ort, W.Neu.Vorn, W.Neu.Oben); if (W.bAlt) Ding("altes", W.Alt.Ort, W.Alt.Vorn, W.Alt.Oben);
+		}
+		if (H == "luft") InDerLuft(U, 1., A, B);
+		if (H == "lande") { Ruhestand(U, 1.); Landung(U, A, 1.); }
+		if (H == "steig" || H == "steuer" || H == "mitfahrt")
+		{	// steig <ablauf 0 bis 1> <1 = rechte Tuer>, steuer <lenk> <telefon 0, 1 vor dem gesicht, 2 am ohr>, mitfahrt <0>
+			FSitz P; if ((H == "steig" && B > 0) || H == "mitfahrt") { P.bLinks = P.bLenkt = false; P.Griff.X *= -1; P.Angel.X *= -1; } Ruhestand(U, 1.); const double Offen = H == "steig" ? Tuer(A) : 0; if (H == "steig") Einsteigen(U, A, P);
+			else { const Telefon T = AmSteuer(U, P, A, B > 0 ? 1. : 0., B > 1 ? 1. : 0.); if (B > 0) Ding("handy", T.Mitte, T.Schirm, T.Oben); }
+			const V Mi = Tuerpunkt(P, Offen, .5, 0., -20.); Ding("tuer", Mi, Eins(P.Angel - P.Griff).Y > 0 ? Eins(Tuerpunkt(P, Offen, 0., 0., 0.) - Tuerpunkt(P, Offen, 1., 0., 0.)) : V{0, 1, 0}, {0, 0, 1}); if (P.bLenkt) Ding("lenkrad", P.Lenkrad, P.Neig, {0, .4, .9}); std::cout << "sitz " << P.Huefte.X << ' ' << P.Huefte.Y << ' ' << P.Huefte.Z - 10 << '\n';
+		}
+		if (H == "schuss" || H == "beischuss")
+		{	// schuss <winkel in grad, links positiv> <heben 0 bis 1>[.f = form], beischuss: der Mitfahrer rechts
+			FSitz P; if (H == "beischuss") { P.bLinks = P.bLenkt = false; P.Griff.X *= -1; P.Angel.X *= -1; } Ruhestand(U, 1.); const V Ri{std::sin(A / 57.2958), std::cos(A / 57.2958), 0}; const int Form = B > 1 ? 4 : 0;
+			const Waffe W = AmSteuerZiele(U, P, 0., Ri, SchussHand(P, Ri), std::min(1., B), Form); std::cout << "form " << Form << '\n'; Ding("waffe", W.Ort, W.Vorn, W.Oben);
+			const double s = P.bLinks ? 1 : -1; Ding("tuer", {P.Angel.X, P.Griff.Y + 40, P.Kante - 45}, {0, 1, 0}, {0, 0, 1}); (void)s; if (P.bLenkt) Ding("lenkrad", P.Lenkrad, P.Neig, {0, .4, .9}); std::cout << "sitz " << P.Huefte.X << ' ' << P.Huefte.Y << ' ' << P.Huefte.Z - 10 << '\n';
+		}
 		if (H == "verletzt") Verletzt(U, 1., A);
 		if (H == "szene")
 		{	// zeige <knochen> szene <sekunden> <regie,regie,...> [kennung einer aufnahme] [ab welcher sekunde sie laeuft]
@@ -119,20 +183,24 @@ int main(int Zahl, char** Arg)
 		for (int I = 0; I < 30; ++I) { Stehe(U, P); Winke(U, 1., I * .1); PRUEFE(Laengen(U) && U.Ort(Mittel3).Z > U.Ort(Oberarm).Z + 20); }
 	}
 	namespace Sz = calloway::szene;
+	// Hand am Hut: Kein Finger und kein Daumen geht durch den Filz, im Griff liegen sie wirklich an, und sie bewegen sich dabei
+	struct FHand { double Tief = 99, Fern = 0, Weg = 0; };
+	const auto Pruefhand = [](FUmzug& U, const Sz::FAuftritt& E) { FHand H; const Q Heim = Zurueck(E.Hut.Lage); for (int I = 0; I < 5; ++I) { const EKnochen B = static_cast<EKnochen>(I < 4 ? ZeigeL1 + 3 * I : DaumenL1), B2 = static_cast<EKnochen>(B + 1), B3 = static_cast<EKnochen>(B + 2); const V P1 = U.Ort(B), P2 = U.Ort(B2), P3 = U.Ort(B3), P4 = P3 + U.Spitze(B2, B3) * (Lang(P3 - P2) * .88); double M = 99; for (int K = 0; K <= 6; ++K) for (const V& P : {Misch(P1, P2, K / 6.), Misch(P2, P3, K / 6.), Misch(P3, P4, K / 6.)}) M = std::min(M, hut::Abstand(Dreh(Heim, P - E.Hut.Ort))); H.Tief = std::min(H.Tief, M); if (I != 3) H.Fern = std::max(H.Fern, M); H.Weg += Punkt(Eins(P2 - P1), Eins(P4 - P3)); } return H; };
 	for (const auto* F : {&Lucian, &Mann})
 	{	// Szene im Stehen: Hut ab und wieder auf. Die Waffe bleibt weg, auch wenn die Regie sie verlangt: Auf der Strasse bedroht er niemanden.
 		FUmzug U; PRUEFE(U.Baue(*F, *F)); Sz::FMimik Mimik; Mimik.Baue(U); PRUEFE(Mimik.Da()); const double Takt = 1. / 60; V HutAlt, HandAlt, LinksAlt;
 		{
-			Sz::FSpiel A; for (int I = 0; I < 60 * 14; ++I)
+			Sz::FSpiel A; double Eng = 99, Weit1 = -99; for (int I = 0; I < 60 * 14; ++I)
 			{
 				if (I == 60) PRUEFE(A.Tue("hut_waffe"));
 				if (I == 60 * 6) PRUEFE(A.Tue("hut_zeigt"));
 				if (I == 60 * 9) { PRUEFE(!A.Ruhig() && A.Barhaupt()); A.Ende(); }
 				A.Weiter(Takt, .4 + .4 * std::sin(I * Takt * 9)); Stehe(U, *F); const Sz::FAuftritt E = Sz::Spiele(U, A, Sz::FHutsitz(), I * Takt, .3); PRUEFE(Laengen(U) && !E.bWaffeDa && A.Sitz <= 0);
 				if (I) PRUEFE(Lang(E.Hut.Ort - HutAlt) < 3.2 && Lang(U.Ort(Hand) - HandAlt) < 3.6 && Lang(U.Ort(HandL) - LinksAlt) < 3.6);
+				{ const FHand H = Pruefhand(U, E); if (A.Hut > 0) PRUEFE(H.Tief > .25); if (A.Hut > .36) PRUEFE(H.Fern < 1.5); if (A.Hut > .2 && A.Hut < .36) { Eng = std::min(Eng, H.Weg); Weit1 = std::max(Weit1, H.Weg); } }
 				HutAlt = E.Hut.Ort; HandAlt = U.Ort(Hand); LinksAlt = U.Ort(HandL); if (I == 30) PRUEFE(Lang(E.Hut.Ort - U.Ort(Kopf)) < 14); if (A.Hut > .4) PRUEFE(Lang(E.Hut.Ort - (U.Ort(MittelL1) + U.Ort(HandL)) * .5) < 24);
 			}
-			PRUEFE(A.Ruhig() && !A.Barhaupt() && !A.Tue("gibtesnicht"));
+			PRUEFE(A.Ruhig() && !A.Barhaupt() && !A.Tue("gibtesnicht")); PRUEFE(Weit1 - Eng > .5); // die Finger schliessen sich sichtbar
 		}
 		{	// Am Tisch: hinsetzen, Hut ab, Waffe hinlegen, Hut darueber, zeigen, wieder zudecken, alles zurueck, aufstehen
 			Sz::FSpiel A; Sz::FAuftritt Alt; bool bLag = false, bGezeigt = false; Stehe(U, *F); const V FussVor = U.Ort(Fuss), FussVorL = U.Ort(FussL);
@@ -146,6 +214,7 @@ int main(int Zahl, char** Arg)
 				if (I == 60 * 32) A.Ende();
 				const Sz::FSpiel Vor1 = A; A.Weiter(Takt, .4); Stehe(U, *F); const Sz::FAuftritt E = Sz::Spiele(U, A, Sz::FHutsitz(), I * Takt, .3); PRUEFE(Laengen(U));
 				if (I) PRUEFE(Lang(E.Hut.Ort - Alt.Hut.Ort) < 3.4 && Lang(U.Ort(Hand) - HandAlt) < 3.8 && Lang(U.Ort(HandL) - LinksAlt) < 3.8 && std::abs(E.Stuhl - Alt.Stuhl) < .5);
+				if (A.GriffL > 0) { const FHand H = Pruefhand(U, E); PRUEFE(H.Tief > -.2); /* die Haut gibt in einzelnen Bildern bis 2 mm nach */ if (A.GriffL >= 1 && A.Ab > 0 && A.Ab < 1) PRUEFE(H.Fern < 1.7); }
 				if (E.bWaffeDa && Alt.bWaffeDa) PRUEFE(Lang(E.Pistole.Ort - Alt.Pistole.Ort) < 3.8);
 				// Ohne Hand bewegt sich nichts, und nichts liegt im Tisch
 				if (A.GriffL <= 0 && A.Ab >= 1) PRUEFE(Lang(E.Hut.Ort - Alt.Hut.Ort) < .02 || Vor1.GriffL > 0);
@@ -194,6 +263,102 @@ int main(int Zahl, char** Arg)
 			Stehe(U, *F); const double Breit = std::abs(U.Ort(Fuss).X - U.Ort(FussL).X), Hoch = U.Ort(FussL).Z; Ruhestand(U, 1.); PRUEFE(Laengen(U) && std::abs(U.Ort(FussL).Z - Hoch) < .6 && std::abs(U.Ort(Fuss).X - U.Ort(FussL).X) < std::max(16., Breit * .7)); if (Mensch(U, nullptr)) return 1;
 			Getroffen(U, I * Takt, 1., 1., 1.); PRUEFE(Laengen(U) && std::abs(U.Ort(FussL).Z - Hoch) < 1.5); if (I) PRUEFE(Lang(U.Ort(Kopf) - Alt) < 5); Alt = U.Ort(Kopf); if (Mensch(U, nullptr)) return 1;
 		}
+		{	// Beine: aus einer breiten Puppe mit Zehen nach aussen wird ein gerader Stand. Auch im Uebergang, im Laufen, im Anschlag, beim Boxen und beim Treffer wird kein Bein krumm.
+			const auto P = Puppe(*F, .2); FUmzug W; PRUEFE(W.Baue(P, *F)); V KnieAlt; const auto Stand1 = [&] { Warte(P, .2, 0, 0, O, D); W.Rechne(OV, DV); };
+			for (int I = 0; I <= 40; ++I) { Stand1(); Ruhestand(W, I / 40.); PRUEFE(Laengen(W)); if (Beine(W, 3, 25, 30)) return 1; if (I) PRUEFE(Lang(W.Ort(Wade) - KnieAlt) < .8); KnieAlt = W.Ort(Wade); }
+			if (Beine(W, 5, 16, 14)) return 1;
+			{ const V H = W.Ort(SchenkelL), K = W.Ort(WadeL), T = W.Ort(FussL); PRUEFE(57.3 * std::acos(Punkt(Eins(K - H), Eins(T - K))) < 9); PRUEFE(std::abs(T.Z - (*F)[static_cast<size_t>(W.Knochen(FussL))].Ort.Z) < 1.); }
+			for (const double Gang : {.6, 1., 1.3}) for (int I = 0; I < 60; ++I) { Warte(P, .2, Gang, I * .11, O, D); W.Rechne(OV, DV); if (Beine(W, -181, 181, 125, 9.)) return 1; }
+			for (int I = 0; I <= 40; ++I)
+			{
+				const double M = I / 40.; for (int Form = 0; Form < 6; ++Form) { Stand1(); Ruhestand(W, 1.); Ziele(W, M, {0, 1, 0}, Form, 1.); if (Beine(W, -4, 40, 45)) return 1; }
+				for (const bool bR : {true, false}) { Stand1(); Ruhestand(W, 1.); Schlage(W, 1., M, bR, 1.); if (Beine(W, -4, 40, 62)) return 1; }
+				Stand1(); Ruhestand(W, 1.); Getroffen(W, M * .9, 1., 1., 1.); if (Beine(W, 3, 18, 40)) return 1;
+				Stand1(); Ruhestand(W, 1.); Sz::Setze(W, M); PRUEFE(Laengen(W)); if (Beine(W, 3, 25, 115)) return 1;
+			}
+		}
+		// Nachladen: jede Waffe, im Stehen und im Laufen. Nichts springt, die linke Hand war wirklich an der Huefte, das neue Magazin sitzt am Ende in der Waffe, die Finger bewegen sich.
+		for (int Form = 0; Form < 6; ++Form) for (const bool bGeht : {false, true})
+		{
+			V LinksAlt, RechtsAlt, OrtAlt; double Hueft = 99, Zu = -9, Auf1 = 9, Passt = 99; bool bNeu = false, bAlt = false; constexpr int Bilder = 90; for (int I = 0; I <= Bilder; ++I)
+			{
+				const double T = I / double(Bilder); if (bGeht) { Bewege(*F, I * .05, O, D); U.Rechne(OV, DV); } else { Stehe(U, *F); Ruhestand(U, 1.); }
+				const FLaden X = Lade(U, 1., {0, 1, 0}, Form, T, bGeht ? 0. : 1.); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) { std::cerr << "beim Nachladen, Form " << Form << ", T " << T << '\n'; return 1; } if (!bGeht && Beine(U, -4, 40, 45)) return 1;
+				if (I && !(Lang(U.Ort(HandL) - LinksAlt) < 10 && Lang(U.Ort(Hand) - RechtsAlt) < 5 && Lang(X.W.Ort - OrtAlt) < 5.5)) { std::cerr << "Sprung beim Nachladen, Form " << Form << ", T " << T << ": " << Lang(U.Ort(HandL) - LinksAlt) << ' ' << Lang(U.Ort(Hand) - RechtsAlt) << ' ' << Lang(X.W.Ort - OrtAlt) << '\n'; return 1; }
+				LinksAlt = U.Ort(HandL); RechtsAlt = U.Ort(Hand); OrtAlt = X.W.Ort; Hueft = std::min(Hueft, Lang(U.Ort(HandL) - U.Ort(SchenkelL))); const double Z = Punkt(Eins(U.Ort(MittelL2) - U.Ort(MittelL1)), Eins(U.Ort(MittelL3) - U.Ort(MittelL2))); Zu = std::max(Zu, Z); Auf1 = std::min(Auf1, Z);
+				bNeu |= X.bNeu; bAlt |= X.bAlt; if (X.bNeu) { PRUEFE(Lang(X.Neu.Ort - U.Ort(HandL)) < 26); if (T > .68 && T < .70) Passt = Lang(X.Neu.Ort - U.Ort(HandL)); }
+				if (X.bAlt) PRUEFE(X.Alt.Ort.Z > 1.);
+			}
+			if (!(bNeu && Passt < 24 && Hueft < 24 && Zu - Auf1 > .25 && bAlt == (Form == 0 || Form == 4 || Form == 5))) { std::cerr << "Nachladen Form " << Form << ": Huefte " << Hueft << " cm, Finger " << Zu - Auf1 << ", Magazin " << Passt << '\n'; return 1; }
+		}
+		// Springen, fallen, landen: Beine und Arme bleiben menschlich, beim Aufsetzen bleiben die Fuesse am Boden
+		for (int I = 0; I <= 60; ++I)
+		{
+			Bewege(*F, I * .1, O, D); U.Rechne(OV, DV); InDerLuft(U, std::min(1., I / 12.), 1. - I / 30., I * Takt); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1; if (I >= 12 && Beine(U, 3, 16, 95)) return 1;
+			Stehe(U, *F); Ruhestand(U, 1.); const V L0 = U.Ort(FussL), R0 = U.Ort(Fuss); Landung(U, I * .01, 1.); PRUEFE(Laengen(U) && Lang(U.Ort(FussL) - L0) < .5 && Lang(U.Ort(Fuss) - R0) < .5); if (Mensch(U, nullptr) || Beine(U, 3, 18, 90)) return 1;
+		}
+		// Wagen: einsteigen links und rechts, am Steuer lenken, dabei telefonieren. Die Hand ist am Griff, wenn die Tuer aufgeht, und innen an der Tuer, wenn sie zugeht.
+		for (const bool bLinks : {true, false}) for (const double Hoch : {52., 62., 72.})
+		{
+			FSitz P; P.bLinks = P.bLenkt = bLinks; P.Huefte.Z = Hoch; P.Lenkrad.Z = Hoch + 32; P.Boden = Hoch - 34; if (!bLinks) { P.Griff.X *= -1; P.Angel.X *= -1; } V Alt1[6]; const EKnochen Teile[6] = {Hand, HandL, Kopf, Fuss, FussL, Becken}; double TuerAlt = 0;
+			for (int I = 0; I <= 150; ++I)
+			{
+				const double T = I / 150.; Stehe(U, *F); Ruhestand(U, 1.); Einsteigen(U, T, P); PRUEFE(Laengen(U)); if (Mensch(U, nullptr) || Beine(U, -181, 181, 140, 11., 35.)) { std::cerr << "beim Einsteigen " << (bLinks ? "links" : "rechts") << ", Sitz " << Hoch << ", T " << T << '\n'; return 1; }
+				for (int K = 0; K < 6; ++K) { const V X = U.Ort(Teile[K]); if (I && Lang(X - Alt1[K]) > (K == 3 || K == 4 ? 10. : 7.5)) { std::cerr << "Sprung beim Einsteigen " << T << ' ' << Namen[Teile[K]] << ' ' << Lang(X - Alt1[K]) << " cm\n"; return 1; } Alt1[K] = X; }
+				const double Auf1 = Tuer(T); PRUEFE(std::abs(Auf1 - TuerAlt) < .12); TuerAlt = Auf1; const V Faust = (U.Ort(bLinks ? HandL : Hand) + U.Ort(bLinks ? MittelL2 : Mittel2)) * .5;
+				const double Ab = Lang(Faust - Tuerpunkt(P, Auf1, 1., 0., 0.)), An = Lang(Faust - Tuerpunkt(P, Auf1, .78, 7., -6.)); if ((T > .11 && T < .24 && Ab > 12) || (T > .78 && T < .885 && An > 14)) { std::cerr << "Hand nicht an der Tuer: T " << T << ", aussen " << Ab << " cm, innen " << An << " cm, Sitz " << Hoch << '\n'; return 1; }
+			}
+			V Ende = U.Ort(HandL); Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, 0.); PRUEFE(Lang(U.Ort(HandL) - Ende) < 1.);
+			for (int I = 0; I <= 40; ++I) for (const double Ohr : {0., 1.})
+			{
+				const double L = I / 20. - 1.; Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, L, 0., 0.); if (Mensch(U, nullptr) || Beine(U, 3, 12, 100)) { std::cerr << "am Steuer, Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; }
+				if (bLinks) for (const bool bR : {true, false}) { const Arm A{bR}; const V M = (U.Ort(A.Knochen(Mittel2)) + U.Ort(A.Knochen(Mittel1))) * .5; const double Weg1 = std::abs(Lang(M - P.Lenkrad) - P.Kranz); if (Weg1 > 6) { std::cerr << "Hand nicht am Lenkrad: " << Weg1 << " cm bei Lenk " << L << '\n'; return 1; } }
+				const double M = std::min(1., I / 20.); Stehe(U, *F); Ruhestand(U, 1.); const Telefon X = AmSteuer(U, P, L, M, Ohr); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) { std::cerr << "am Steuer mit Telefon " << M << ", Ohr " << Ohr << ", Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; } if (M >= 1) PRUEFE(Hutluft1(U, X) > .3); if (M >= 1 && Ohr > 0) PRUEFE(Lang(X.Mitte - U.Ort(Kopf)) < 14 && (!bLinks || std::abs(Lang((U.Ort(MittelL2) + U.Ort(MittelL1)) * .5 - P.Lenkrad) - P.Kranz) < 6));
+			}
+		}
+		// Hut ab und wieder auf: Die ganze Hand arbeitet mit. Das Gelenk beugt und streckt sich deutlich, der Unterarm dreht mit, die Hand geht einen Bogen, nichts springt.
+		for (const bool bTisch : {false, true})
+		{
+			namespace Sz = calloway::szene; Sz::FSpiel A; if (bTisch) A.Platz(); double Min[2] = {999, 999}, Max[2] = {-999, -999}, Alt1[2] = {}, Weg1 = 0, Rolle1 = 999, Rolle2 = -999; V Von1, Alt2, Lage0; bool bKahl = false;
+			for (int I = 0; I < 480; ++I)
+			{
+				if (I % 240 == 0) A.Tue(I ? "hut_auf" : "hut_ab");
+				A.Weiter(1 / 60., 0); Stehe(U, *F); const Sz::FAuftritt E1 = Sz::Spiele(U, A, {}, I / 60., .3); const int T = I / 240;
+				// Der Schopf erscheint genau dann, wenn der Hut sich hebt: vorher steckt er im Filz, spaeter fehlt der halbe Kopf
+				const V Lage1 = Dreh(Zurueck(U.Seit(Kopf)), E1.Hut.Ort - U.Ort(Kopf)); if (I == 0) { Lage0 = Lage1; bKahl = false; }
+				if (A.Barhaupt() != bKahl) { bKahl = !bKahl; const double Hub = Lang(Lage1 - Lage0); if (std::getenv("HUTWERTE")) std::cerr << "Schopf " << bKahl << " bei " << I / 60. << " s, Hut " << Hub << " cm gehoben\n"; if (Hub < .8 || Hub > 5.) { std::cerr << "Hut, " << (bTisch ? "Tisch" : "stehend") << ": Schopf wechselt bei " << Hub << " cm\n"; return 1; } }
+				const V S1 = U.Ort(OberarmL), E = U.Ort(UnterarmL), H = U.Ort(HandL), Un = Eins(H - E), Fi = Eins(U.Ort(MittelL1) - H), Da = Quer(U.Ort(ZeigeL1) - U.Ort(KleinL1), Fi), N = Kreuz(Da, Fi), Beuge = Quer(S1 - E, Un), Da1 = Quer(Da, Un);
+				const double Beug = 57.2958 * std::atan2(-Punkt(Un, N), Punkt(Un, Fi)), Roll = 57.2958 * std::atan2(Punkt(Kreuz(Beuge, Da1), Un), Punkt(Beuge, Da1)); Min[T] = std::min(Min[T], Beug); Max[T] = std::max(Max[T], Beug); Rolle1 = std::min(Rolle1, Roll); Rolle2 = std::max(Rolle2, Roll);
+				if (I && (std::abs(Beug - Alt1[0]) > 9 || Lang(H - Alt2) > 6.)) { std::cerr << "Hut, " << (bTisch ? "Tisch" : "stehend") << ": Sprung bei " << I / 60. << " s, Gelenk " << Beug - Alt1[0] << " Grad, Hand " << Lang(H - Alt2) << " cm\n"; return 1; }
+				if (I == 0) Von1 = H;
+				Weg1 = std::max(Weg1, Lang(H - Von1)); Alt1[0] = Beug; Alt2 = H;
+			}
+			for (const int T : {0, 1}) if (Max[T] - Min[T] < 35 || Rolle2 - Rolle1 < 35) { std::cerr << "Hut, " << (bTisch ? "Tisch" : "stehend") << ": steifes Gelenk, nur " << Max[T] - Min[T] << " Grad, Unterarm " << Rolle2 - Rolle1 << '\n'; return 1; }
+			if (std::getenv("HUTWERTE")) std::cerr << (bTisch ? "Tisch" : "stehend") << ": Gelenk " << Min[0] << " bis " << Max[0] << ", zurueck " << Min[1] << " bis " << Max[1] << ", Unterarm " << Rolle1 << " bis " << Rolle2 << ", Weg " << Weg1 << '\n';
+		}
+		// Schiessen aus dem Wagen: Die Waffe zeigt ins Ziel, der Arm bleibt im Fenster ueber der Tuer und unter dem Dach, die andere Hand am Lenkrad. Kein Sprung beim Heben und Schwenken.
+		for (const bool bLenkt : {true, false}) for (const bool bLinks : {true, false}) for (const double Hoch : {52., 62.}) for (const int Form : {0, 4})
+		{
+			if (bLenkt && Form == 4) continue;
+			FSitz P; P.bLinks = bLinks; P.bLenkt = bLenkt; const double s = bLinks ? 1. : -1., Tief = 62. - Hoch; P.Huefte.Z = Hoch; P.Lenkrad.Z -= Tief; P.Kante -= Tief; P.Dach -= Tief; if (!bLinks) { P.Griff.X *= -1; P.Angel.X *= -1; }
+			for (const double Neig : {-.25, 0., .3}) for (int Seite : {1, -1})
+			{
+				const auto Richt = [&](double W) { return V{std::sin(W) * s * std::cos(Neig), std::cos(W) * std::cos(Neig), std::sin(Neig)}; };
+				const auto Pruef = [&](double W, double An, V* Alt1, bool bErst) -> int
+				{
+					Stehe(U, *F); Ruhestand(U, 1.); const Waffe G = AmSteuerZiele(U, P, .3 * std::sin(W * 3), Richt(W), Seite, An, Form); const auto Wo = [&](const char* Was, double X) { std::cerr << "Schuss aus dem Wagen: " << Was << ' ' << X << ", Winkel " << W * 57.2958 << ", An " << An << ", Hand " << Seite << ", links " << bLinks << ", lenkt " << bLenkt << ", Form " << Form << ", Neigung " << Neig << ", Sitz " << Hoch << '\n'; return 1; };
+					PRUEFE(Laengen(U)); if (Mensch(U, bLenkt || Form == 4 ? nullptr : &G)) return Wo("Koerper", 0); const Arm A{Seite < 0}, B{Seite >= 0};
+					if (An >= 1 && W < 1.8) { const double Ab = 57.2958 * std::acos(std::clamp(Punkt(G.Vorn, Richt(W)), -1., 1.)); if (Ab > 9) return Wo("zielt daneben, Grad", Ab); }
+					const V SH = U.Ort(A.Knochen(Oberarm)), EL = U.Ort(A.Knochen(Unterarm)), HA = U.Ort(A.Knochen(Hand)); const V Von2[4] = {SH, EL, HA, G.Ort}, Bis2[4] = {EL, HA, G.Ort, G.Ort + G.Vorn * 16.};
+					for (int T = 0; T < 4; ++T) for (int K = 0; K <= 8; ++K) { const V X = Misch(Von2[T], Bis2[T], K / 8.); if (X.X * s > 51 && (X.Z < P.Kante + 3.5 || X.Z > P.Dach - 4)) return Wo("durch Tuer oder Dach, Hoehe", X.Z); }
+					if (!bLenkt && An >= 1) { const double Ab = Lang((U.Ort(B.Knochen(Mittel1)) + U.Ort(B.Knochen(Mittel2))) * .5 - (Form == 4 ? G.Ort + G.Vorn * std::clamp(Punkt(U.Ort(B.Knochen(Mittel1)) - G.Ort, G.Vorn), 15., 29.) - G.Oben * 4.4 : G.Ort - G.Oben * 4.5)); if (Ab > (Form == 4 ? 12 : 9)) return Wo("zweite Hand nicht an der Waffe, cm", Ab); }
+					if (bLenkt) { const V M = (U.Ort(B.Knochen(Mittel2)) + U.Ort(B.Knochen(Mittel1))) * .5; const double Weg1 = std::abs(Lang(M - P.Lenkrad) - P.Kranz); if (Weg1 > 6) return Wo("Hand nicht am Lenkrad", Weg1); }
+					const V Orte1[3] = {EL, HA, G.Ort + G.Vorn * 12.}; for (int K = 0; K < 3; ++K) { if (!bErst && Lang(Orte1[K] - Alt1[K]) > (K == 2 ? 12. : 10.)) return Wo(K == 0 ? "Sprung Ellbogen" : K == 1 ? "Sprung Hand" : "Sprung Muendung", Lang(Orte1[K] - Alt1[K])); Alt1[K] = Orte1[K]; }
+					return 0;
+				};
+				V Alt1[3]; bool bErst = true; for (int I = -30; I <= 38; ++I) { const double W = I * .05; if (SchussHand(P, Richt(W), Seite) != Seite) { bErst = true; continue; } if (Pruef(W, 1., Alt1, bErst)) return 1; bErst = false; if (I % 6 == 0) { V Alt2[3]; for (int K = 0; K <= 30; ++K) if (Pruef(W, K / 30., Alt2, K == 0)) return 1; } }
+			}
+		}
 		// Verletzt: der Arm wird im Stehen und Laufen angewinkelt geschont, kein Sprung beim Ein- und Ausblenden
 		for (const bool bGeht : {false, true})
 		{
@@ -210,7 +375,7 @@ int main(int Zahl, char** Arg)
 		for (int G = 0; G < Sz::GesteAnzahl; ++G) { Sz::FSpiel A; A.Platz(); A.Tue(Sz::GestenNamen[G]); for (int I = 0; I < 160; ++I) { A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }
 		for (int I = 0; I <= 40; ++I)
 		{
-			const double M = I / 40.; Stehe(U, *F); Greife(U, M, 0); if (Mensch(U, nullptr)) return 1; Stehe(U, *F); Greife(U, 1, M); if (Mensch(U, nullptr)) return 1; Stehe(U, *F); Winke(U, M, M * 3); if (Mensch(U, nullptr)) return 1;
+			const double M = I / 40.; Stehe(U, *F); Greife(U, M, 0); if (Mensch(U, nullptr)) return 1; Stehe(U, *F); { const Telefon T1 = Greife(U, 1, M); if (Mensch(U, nullptr)) return 1; if (!(Hutluft1(U, T1) > .3)) { std::cerr << "Telefon steckt im Hut: " << Hutluft1(U, T1) << " cm bei " << M << '\n'; return 1; } } Stehe(U, *F); Winke(U, M, M * 3); if (Mensch(U, nullptr)) return 1;
 			for (const bool bR : {true, false}) { Stehe(U, *F); Schlage(U, 1, M, bR, 1); if (Mensch(U, nullptr)) return 1; } for (int Form = 0; Form < 6; ++Form) { Stehe(U, *F); Ziele(U, M, {0, 1, 0}, Form, 1); if (Mensch(U, nullptr)) return 1; }
 		}
 	}

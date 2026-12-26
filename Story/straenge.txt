@@ -1,0 +1,195 @@
+# Bekannte mit eigenen Geschichten. Sie rufen an, wenn du sie kennst, und laufen neben der Hauptstory her: meist ruhig, oft ohne Kampf.
+# Aufbau wie story.txt, dazu ein sechstes Feld: nach welcher Mission es losgeht (mehrere mit Leerzeichen).   Nach Aenderungen: python Tools/story_bauen.py
+
+# --- Paula: Nachts im Taxi ---
+@mission paula_1 | Nachtschicht | 400 | 8 | Paulas Rücken streikt. Jemand muss heute Nacht Taxi fahren. | schatten
+call Taxifahrerin Paula
+Taxifahrerin Paula: Mein Rücken streikt. Fährst du heute eine Runde Taxi für mich?
+Lucian: Ich habe keine Lizenz.
+Taxifahrerin Paula: Du hast auch keinen Puls, laut Zeitung.
+goto taxi | Hol den ersten Fahrgast an der Taxizentrale ab
+ride Sängerin Dalia | club | Bring Dalia zum Club Karmesin
+Sängerin Dalia: Der andere Fahrer trug nie einen Hut.
+Lucian: Der andere Fahrer trug Sandalen.
+Sängerin Dalia: Stimmt. Sie dürfen öfter kommen.
+goto taxi | Bring den Schlüssel zurück
+sms Taxifahrerin Paula: Dalia hat angerufen. Sie will nur noch den Mann mit Hut. Danke dir. Der Lohn liegt im Handschuhfach.
+
+@mission paula_2 | Der stille Fahrgast | 500 | 10 | Jeden Monat fährt derselbe Mann dieselbe Strecke. Heute sollst du ihn fahren. | paula_1
+goto bahnhof | Hol Paulas Stammgast am Bahnhof ab
+ride Uhrmacher Zeisig | kapelle | Bring Zeisig zur Alten Kapelle. Kein Grund zur Eile
+Uhrmacher Zeisig: Hier haben wir geheiratet. Vor fünfzig Jahren, auf die Minute.
+Lucian: Wartet sie auf Sie?
+Uhrmacher Zeisig: Seit acht Jahren. Sie war immer die Geduldigere.
+sit 30 | Setz dich auf die Treppe und warte auf ihn
+ride Uhrmacher Zeisig | uhrmacher | Bring Zeisig nach Hause
+Uhrmacher Zeisig: Sie haben nicht auf die Uhr gesehen. Das merkt einer wie ich.
+sms Taxifahrerin Paula: Für die Fahrt nehme ich nie Geld von ihm. Du bekommst deins trotzdem.
+
+@mission paula_3 | Freie Fahrt | 900 | 15 | Eine neue Firma nimmt Paula die Kunden weg. Mit unfairen Mitteln. | paula_2
+call Taxifahrerin Paula
+Taxifahrerin Paula: Die Neuen zerstechen uns die Reifen. Mir und den anderen.
+Lucian: Wo schlafen deren Wagen?
+goto garage | Fahr zur Tiefgarage Mitte
+watch 30 | Sieh dir an, wer hier nachts arbeitet
+collect 4 | Nimm die Zündschlüssel mit. Alle vier
+goto taxi | Bring Paula die Schlüssel
+talk Taxifahrerin Paula | Sprich mit Paula
+Taxifahrerin Paula: Vier Schlüssel. Und keiner hat geschrien?
+? Sie haben geschlafen. Gib sie morgen zurück. | loyal=5
+> Taxifahrerin Paula: Übermorgen. Einen Tag sollen sie laufen.
+? Welche Schlüssel? | respect=5
+> Taxifahrerin Paula: Steig ein. Ich fahre dich heim.
+ride Taxifahrerin Paula | reiher | Fahrt zusammen nach Hause
+Taxifahrerin Paula: Für dich ist das Taxi ab heute frei. Lebenslang. Bei dir also zweimal.
+
+# --- Isaak: Dinge, ueber die er nicht redet ---
+@mission isaak_1 | Angeln | 0 | 10 | Isaak hat heute frei. Er möchte, dass du auch einmal freihast. | kraehennest
+call Isaak Brandt
+Isaak Brandt: Angeln. Heute.
+Lucian: Du angelst?
+Isaak Brandt: Nein. Ich sitze am Wasser. Mit Angel.
+goto reiher | Hol Isaak am Reiher ab
+ride Isaak Brandt | bootsverleih | Fahr mit Isaak ans Wasser
+Lucian: Was hast du zwölf Jahre lang gemacht?
+Isaak Brandt: Kisten. Mara am Sonntag. Dein Grab gegossen.
+Lucian: Da wächst doch gar nichts.
+Isaak Brandt: Eben.
+sit 45 | Sitz mit Isaak am Wasser. Heute beißt nichts
+sms Isaak Brandt: Guter Tag. Kein Fisch.
+
+@mission isaak_2 | Sechzehn Kerzen | 300 | 12 | Isaak braucht einen Kuchen. Er will nicht sagen, für wen. | isaak_1
+call Isaak Brandt
+Isaak Brandt: Ich brauche einen Kuchen. Rosa.
+Lucian: Für wen?
+Isaak Brandt: Rosa.
+goto konditorei | Hol den Kuchen in der Konditorei Amsel
+collect 1 | Nimm den Kuchen. Vorsichtig
+race gestuet | Bring den Kuchen zum Gestüt, bevor die Feier anfängt
+talk Isaak Brandt | Sprich mit Isaak
+Isaak Brandt: Meine Nichte. Sechzehn. Sie weiß nicht, was ich arbeite.
+? Dann bin ich heute dein Kollege aus dem Lager. | loyal=10
+> Isaak Brandt: Mit Hut. Glaubt sie nie.
+? Geh rein. Ich warte im Wagen. | loyal=5 respect=5
+> Isaak Brandt: Nein. Du isst Kuchen.
+sit 30 | Bleib noch. Jemand hat dir ein Stück mit Rose gegeben
+sms Isaak Brandt: Sie fragt, wann der Mann vom Lager wiederkommt.
+
+# --- Jakob Reuter: Der Journalist, der dich aufhalten koennte ---
+@mission reuter_1 | Seite drei | 600 | 12 | Ein Journalist will beweisen, dass du lebst. Er hat ein Foto. | saal
+call Journalist Jakob Reuter
+Journalist Jakob Reuter: Ich habe ein Foto von einem Toten mit Hut. Was sagen Sie dazu?
+Lucian: Dass man über Tote nur Gutes schreibt.
+goto verlag | Fahr zum Verlagshaus Abendblatt
+watch 25 | Warte, bis Reuter Feierabend macht
+talk Journalist Jakob Reuter | Sprich mit Reuter
+Journalist Jakob Reuter: Wenn mir etwas passiert, druckt mein Chef das Bild.
+Lucian: Junger Mann, Ihr Chef schuldet mir seinen Schnurrbart.
+? Halten Sie das Bild zurück. Ich gebe Ihnen ein besseres. | loyal=5
+> Journalist Jakob Reuter: Besser als ein lebender Toter?
+> Lucian: Ein toter Lebender. Er nennt sich der Archivar.
+? Drucken Sie es. Aber nehmen Sie meine gute Seite. | respect=10
+> Journalist Jakob Reuter: Sie haben gar keine Angst, oder?
+sms Journalist Jakob Reuter: Das Bild bleibt in der Schublade. Vorerst. Ich fange an zu suchen.
+
+@mission reuter_2 | Das Archiv im Keller | 1000 | 15 | Reuter hat etwas gefunden. Es liegt im Museum, und das hat nachts geschlossen. | reuter_1
+goto verlag | Hol Reuter am Verlagshaus ab
+ride Journalist Jakob Reuter | museum | Fahr mit Reuter zum Stadtmuseum
+Journalist Jakob Reuter: Der Archivar kauft alte Zeitungen. Nur einen einzigen Jahrgang.
+Lucian: Lassen Sie mich raten. Das Jahr, in dem ich gestorben bin.
+Journalist Jakob Reuter: Und jemand hat überall dieselbe Todesanzeige ausgeschnitten. Nicht Ihre.
+watch 25 | Warte, bis der Nachtwächter seine Runde dreht
+collect 3 | Hol die drei Zeitungsbände
+goto verlag | Bring Reuter zurück in die Redaktion
+sms Journalist Jakob Reuter: In allen drei Bänden fehlt dieselbe Ecke. Als hätte sich jemand für sein eigenes Begräbnis geschämt.
+
+# --- Vivienne: Alte Rechnungen ---
+@mission vivienne_1 | Tisch für zwei | 0 | 12 | Vivienne lädt zum Essen ein. Ohne Leibwächter, ohne Karten, ohne Hintergedanken. Sagt sie. | einladung
+call Vivienne Morel
+Vivienne Morel: Heute Abend, Grandhotel. Zieh dir etwas an, das nicht nach Hafen riecht.
+goto grandhotel | Fahr zum Grandhotel Halden
+enter grandhotel | Geh hinein
+sit 30 | Setz dich. Sie kommt genau elf Minuten zu spät
+talk Vivienne Morel | Iss mit Vivienne zu Abend
+Vivienne Morel: Ich habe dich damals gewarnt. Warum hast du nie gefragt, von wem ich es wusste?
+Lucian: Weil ich die Antwort nicht wollte.
+Vivienne Morel: Es war ein Brief. Schöne Schrift. Unterschrieben hat ihn keiner.
+? Du hast mir das Leben gerettet. | loyal=10
+> Vivienne Morel: Ich weiß. Das Essen zahlst trotzdem du.
+? Hast du den Brief noch? | respect=10
+> Vivienne Morel: Natürlich. Ich werfe nur Männer weg.
+sms Vivienne Morel: Der Nachtisch war das Beste. Du warst knapp dahinter.
+
+@mission vivienne_2 | Der geschuldete Walzer | 0 | 15 | Ein Walzer steht noch offen. Vivienne vergisst keine Schulden, die ihr Freude machen. | katerfruehstueck
+call Vivienne Morel
+Vivienne Morel: Du schuldest mir einen Tanz. Ich nehme keine Zinsen. Noch nicht.
+Lucian: Wo?
+Vivienne Morel: Wo uns keiner zusieht.
+goto casino | Hol Vivienne am Meridian ab
+ride Vivienne Morel | leuchtturm | Fahr mit Vivienne zum Leuchtturm
+Vivienne Morel: Vor zwölf Jahren wollte ich mit dir auf dieses Schiff.
+Lucian: Das hast du nie gesagt.
+Vivienne Morel: Du warst tot. Das erschwert Gespräche.
+talk Vivienne Morel | Tanz mit Vivienne
+Vivienne Morel: Hier ist keine Musik, Lucian.
+? Dann zähle ich leise mit. | loyal=15
+> Vivienne Morel: Eins, zwei, drei. Und du führst immer noch zu früh.
+? Das Meer reicht. | loyal=10 respect=5
+> Vivienne Morel: Dann hör auf zu reden.
+sit 40 | Bleib noch. Das Licht kommt alle elf Sekunden vorbei
+sms Vivienne Morel: Schuld beglichen. Leider.
+
+@mission reuter_3 | Die Titelseite | 1200 | 20 | Reuter kennt jetzt die ganze Wahrheit. Er weiß nur nicht, was er damit machen soll. | reuter_2 stromausfall
+call Journalist Jakob Reuter
+Journalist Jakob Reuter: Die fehlende Anzeige war die von Elias Thorn. Ich habe alles aufgeschrieben. Auch Sie.
+Lucian: Und jetzt?
+Journalist Jakob Reuter: Jetzt steht ein Auto vor meinem Haus.
+race verlag | Hol Reuter ab, bevor es andere tun
+ride Journalist Jakob Reuter | tonstudio | Bring Reuter in Sicherheit
+Journalist Jakob Reuter: Sie sind darin nicht der Held. Nur dass Sie es wissen.
+Lucian: Gut. Der Hut passt nicht zu Helden.
+talk Journalist Jakob Reuter | Sprich mit Reuter
+Journalist Jakob Reuter: Soll ich es drucken?
+? Drucken Sie es. Nach dem Regen. | respect=15 falk=10
+> Journalist Jakob Reuter: Es regnet hier immer.
+> Lucian: Eben.
+? Schreiben Sie lieber über Anselms Suppe. | loyal=15
+> Journalist Jakob Reuter: Seite drei?
+> Lucian: Seite eins.
+sms Journalist Jakob Reuter: Mein Chef hat sich den Schnurrbart abrasiert. Er sagt, jetzt sei er Ihnen nichts mehr schuldig.
+
+# --- Noor: Wer von oben sieht, sieht mehr ---
+@mission noor_1 | Aussicht | 500 | 12 | Noor will dir etwas zeigen. Es hat nichts mit Schießen zu tun. | scharfschuetzin
+goto sternwarte | Triff Noor an der Sternwarte
+sit 30 | Setz dich zu Noor aufs Dach
+talk Noor Adler | Sprich mit Noor
+Noor Adler: Von hier oben sieht die Stadt aus, als könnte ihr keiner etwas tun.
+Lucian: Wer hat dir das Schießen beigebracht?
+Noor Adler: Meine Mutter. Auf dem Jahrmarkt. Ich wollte den großen Bären.
+? Und? Hast du ihn bekommen? | loyal=10
+> Noor Adler: Alle vier. Danach durften wir nicht mehr hin.
+? Falls du Isaak meinst: Der gehört Mara. | loyal=5 respect=5
+> Noor Adler: Er hört das. Er hört alles.
+ride Noor Adler | fischmarkt | Fahr mit Noor frühstücken
+Noor Adler: Rechts wohnt ein Mann, der jeden Morgen seinen Pflanzen vorliest.
+Lucian: Was liest er?
+Noor Adler: Krimis.
+sms Noor Adler: Die Pflanzen wissen jetzt, wer es war.
+
+# --- Kaethe: Der Anker ---
+@mission kaethe_1 | Zurück an Absender | 800 | 15 | Käthe hat dir einmal einen Anker geschickt. Sie braucht ihn wieder. Sofort. | reederin
+call Käthe Onken
+Käthe Onken: Der Anker von damals. Hast du den noch? Meine Möwe liegt sonst morgen in Dänemark.
+Lucian: Du willst dein Geschenk zurück?
+Käthe Onken: Leihen, Landratte.
+goto lagerhaus | Hol den Anker aus dem Lagerhaus Neun
+collect 1 | Lade den Anker ein. Isaak hebt, du zeigst
+race werft | Bring Käthe den Anker, bevor die Flut kommt
+talk Käthe Onken | Sprich mit Käthe Onken
+Käthe Onken: Du hast ihn poliert.
+? Er stand neben meinem Bett. | loyal=10
+> Käthe Onken: Das erklärt, warum du nie verheiratet warst.
+? Das kostet dich eine Hafenrundfahrt. | respect=10
+> Käthe Onken: Du wirst seekrank. Ich freue mich darauf.
+sit 30 | Setz dich auf die Kaimauer und sieh zu, wie sie auslaufen
+sms Käthe Onken: Möwe liegt fest. Du bist jetzt offiziell keine Landratte mehr. Nur noch eine Ratte.

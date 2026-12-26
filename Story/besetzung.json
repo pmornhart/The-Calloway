@@ -468,5 +468,19 @@
   "geschlecht": "m",
   "alter": 41,
   "stimme": "l7usswZdmcZbkoGVuEhI"
+ },
+ "Der Archivar": {
+  "geschlecht": "m",
+  "alter": 72,
+  "stimme": "Lx8FLpMdqPr5gyGNDtNf"
+ },
+ "Kriminalrat Dorn": {
+  "geschlecht": "m",
+  "alter": 59, "stimme": "Lpl4mdZ3QP3R1V6iShDZ"
+ },
+ "Unbekannte Nummer": {
+  "geschlecht": "m",
+  "alter": 72,
+  "stimme": "Lx8FLpMdqPr5gyGNDtNf"
  }
 }

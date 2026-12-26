@@ -1,7 +1,10 @@
-// Alle Autos: Lucians Wagen, der Verkehr und die Fluchtwagen. Die Stadt ist eben, deshalb genuegt eine einfache, verlaessliche Fahrphysik.
+// Alle Autos: Lucians Wagen, der Verkehr und die Fluchtwagen. Gefahren, gerutscht und gekracht wird nach Core/CallowayFahrt.h.
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Core/CallowayFahrt.h"
+#include "Core/CallowayAmpel.h"
+#include "Core/CallowayGlas.h"
 #include "CallowayCar.generated.h"
 
 class UAudioComponent;
@@ -23,6 +26,8 @@ public:
 
 	/** Baut den Wagen auf, nur einmal je Wagen rufen. Form wie im Spielkern: 0 Limousine, 1 Coupe, 2 Roadster, 3 Lieferwagen, 4 Staatskarosse. */
 	void Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form = 0, bool bInPolice = false);
+	/** Anderer Lack auf demselben Wagen. */
+	void Recolor(const FLinearColor& Color);
 	/** Hoechsttempo in cm/s, Anzug und Lenkung in Prozent des Startwagens. */
 	void Tune(float InTop, int32 AccelPercent, int32 TurnPercent) { Top = InTop; Accel = 10.5f * AccelPercent; Steering = .92f * TurnPercent; }
 	/** Eingaben -1 bis 1. Wirkt bis zum naechsten Aufruf. */
@@ -40,14 +45,44 @@ public:
 	void TakeOver();
 	bool IsMine() const { return bMine; }
 	bool IsPolice() const { return bPolice; }
+	/** Wen der Wagen gerade erwischt hat, dazu Richtung und Tempo. Der Spielmodus liest und leert das. */
+	struct FStruck { TWeakObjectPtr<AActor> Who; FVector Way; float Pace; };
+	TArray<FStruck> Struck;
+	/** Festgefahren? Setzt den Wagen dicht daneben frei. false: nirgends Platz. */
+	bool Free();
+	/** Ein Schuss auf dem Weg durch den Wagen: Scheiben bekommen Loecher und fallen heraus, Blech bekommt Einschuesse. true: getroffen. */
+	bool Pierce(const FVector& From, const FVector& To);
+	/** Scheibe an dieser Seite einschlagen, um hinauszuschiessen. Art wie in calloway::glas::FScheibe. */
+	void BreakPane(int32 Art, const FVector& Outward);
+	/** Aufbau des Modells, daran haengen die sichtbaren Insassen. nullptr: nur einfache Formen, dann bleibt jeder unsichtbar. */
+	class USceneComponent* Cabin() const;
+	/** Platz am Steuer oder daneben, im Raum von Cabin. */
+	struct FCarPlace Place(bool bDriver) const;
+	/** Fahrertuer, 0 zu bis 1 ganz offen. */
+	void SwingDoor(float Open);
+	/** Ist neben der Fahrertuer Platz zum Aussteigen? */
+	bool DoorFree() const;
+	/** Alles wieder heil. */
+	void Repair();
+	/** 0 heil, 1 Schrott. Nur Aussehen, der Wagen faehrt immer. */
+	float Damage() const { return FMath::Min(1.f, Wear / 9000.f); }
+	/** Sofort stehen bleiben, auch nach dem Umsetzen. */
+	void Halt();
 	/** Zuletzt hart gerammter Wagen, der Spielmodus liest und leert das. */
 	TWeakObjectPtr<ACallowayCar> Rammed;
+	/** Weg bis zur Haltelinie in cm, wenn die Ampel dort Halt sagt, sonst -1. Streifen im Einsatz und Fluechtende fahren durch. */
+	double RedAhead() const;
+	int32 Heading() const { return Dir; }
 	void StopRoaming() { bRoams = false; Drive(0, 0, true); }
 
 	float Speed = 0.f, Cruise = 0.f;
+	/** Faktor auf das Reisetempo, groesser als 1 auf der Flucht. */
+	float Hurry = 1.f;
 	/** Vom Spielmodus gesetzt: Vor dem Wagen steht etwas. */
 	bool bBlocked = false;
 	float StuckTime = 0.f, PatienceUntil = 0.f;
+	/** Steht an der roten Ampel oder in der Schlange davor: ruhig bleiben, nicht draengeln. */
+	bool bAtLight = false, bQueued = false;
 	UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 
@@ -70,6 +105,36 @@ private:
 	/** Motor oder Sirene an- und ausblenden, nur beim Wechsel. */
 	void SwitchEngine(bool bOn, float FadeSeconds);
 	void Roll(float DeltaSeconds);
+	// --- Fahrphysik
+	calloway::fahrt::FWagen Body;
+	calloway::fahrt::FFeder Spring;
+	float Wear = 0.f, DazedUntil = 0.f, NextCrash = 0.f, NextForget = 0.f, JamAhead = 0.f, JamBack = 0.f, Shake = 0.f, ShakeAt = 0.f;
+	/** Beulen: Ort im Wagen und Tiefe in cm. */
+	TArray<FVector4> Dents;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Skin;
+	/** Je Material in Skin: Ursprung seines Bauteils im Wagen (Tuer: das Scharnier). */
+	TArray<FVector> SkinFrom;
+	/** Scheiben des Modells. Pane ist das Material mit den Loechern, erst nach dem ersten Treffer da. */
+	TArray<calloway::glas::FScheibe> Panes;
+	TArray<calloway::glas::FZustand> PaneState;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> PaneSkin;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Holes;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Door;
+	FVector Hinge = FVector::ZeroVector;
+	/** Masse des Modells, nullptr: keine bekannt. */
+	const calloway::glas::FWagenmass* Measure = nullptr;
+	int32 NextHole = 0;
+	float NextGlass = 0.f;
+	void Deform();
+	void HitPane(int32 Index, const FVector& Local, double Weight, const FVector& Flight);
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Smoke;
+	class ACallowayCity* Town() const;
+	void Adopt();
+	void Settle(float DeltaSeconds);
+	void Shift(FVector Want);
+	bool Bump(const struct FHitResult& Hit, const FVector& N);
+	void Shoved(float Force, const FVector& At, const FVector& From);
+	void Bash(float Force, const FVector& At, const FVector& Inward);
 	void Roam(float DeltaSeconds);
 	// --- Echtes Modell (Rohdaten/Modelle). Fehlt es, baut Paint den Wagen aus einfachen Formen.
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Shell;

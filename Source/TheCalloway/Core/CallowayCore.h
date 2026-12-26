@@ -10,9 +10,11 @@
 
 namespace calloway
 {
-enum class EStep { Goto, Talk, Call, Fight, Collect, Defend, Race, Watch, Chase, Free };
-enum class EJob { Story, Krieg, Auftrag, Treue, Geschaeft, Kopfgeld, Kurier, Coup, Rennen, Ring };
-constexpr int kJobKinds = 10;
+/** Ruhige Schritte: Enter = zur Tuer gehen und hineingehen (OnEnter). Sit = hinsetzen und durchatmen, Amount Sekunden (OnTick, jederzeit SkipSit).
+ *  Ride = Who steigt mit ein, Lines laufen waehrend der Fahrt, fertig bei Ankunft an Location (OnArrived). */
+enum class EStep { Goto, Talk, Call, Fight, Collect, Defend, Race, Watch, Chase, Enter, Sit, Ride, Free };
+enum class EJob { Story, Krieg, Auftrag, Treue, Geschaeft, Kopfgeld, Kurier, Coup, Rennen, Ring, Strang };
+constexpr int kJobKinds = 11;
 enum class EGuard { Leibwaechter, Scharfschuetze, Schlaeger, Sanitaeter };
 constexpr int kLocations = 60, kDistricts = 12;
 constexpr int kCellsX = 32, kCellsY = 24;   // Stadtraster, je Bezirk 8 x 8 Blocks
@@ -20,11 +22,15 @@ constexpr float kCellMeters = 80.f;
 constexpr int kPagesPerDistrict = 10, kPages = kDistricts * kPagesPerDistrict;
 constexpr int kMaxLevel = 50, kMaxBusiness = 10, kMaxGuards = 10;
 constexpr float kChaseSeconds = 6.f;         // so lange muss man am Fluchtwagen dranbleiben
+constexpr int kRestSeconds = 120;            // Atempause nach einer Story-Mission, bevor das Telefon wieder klingelt
+constexpr float kTillMinutes = 20.f;         // so viel Betrieb macht eine Kasse voll
 
 struct FLine { std::string Cond, Who, Text, Voice; };
 struct FChoice { std::string Text, Voice; int Money = 0, Respect = 0, Loyalty = 0, Falk = 0; std::string Flag; std::vector<FLine> Reply; };
 struct FStep { EStep Kind = EStep::Free; std::string Cond, Goal; int Location = -1, Amount = 0, Gang = 0; std::string Who; std::vector<FLine> Lines; std::vector<FChoice> Choices; };
-struct FMission { std::string Id, Title, Brief; int Chapter = 0, Money = 0, Respect = 0; std::vector<FStep> Steps; std::vector<FLine> Sms; std::vector<int> Own; std::string GuardName; int GuardClass = 0; int Kind = 0, District = -1; std::string After, Friend; int Place = -1; };
+struct FMission { std::string Id, Title, Brief; int Chapter = 0, Money = 0, Respect = 0; std::vector<FStep> Steps; std::vector<FLine> Sms; std::vector<int> Own; std::string GuardName; int GuardClass = 0; int Kind = 0, District = -1; std::string After, Friend; int Place = -1;
+	/** Pause danach in Sekunden, 0 = Schnitt: direkt weiter mit Schwarzblende. Start: hier steht Lucian zu Beginn, -1 = wo er gerade ist. */
+	int Rest = kRestSeconds, Start = -1; };
 struct FLocation { std::string Id, Name; int CellX = 0, CellY = 0; std::string Business; int Price = 0, Income = 0, District = 0; };
 struct FDistrict { std::string Id, Name, Gang, Chief, Find; };
 /** Versteckte Buchseite: Block und Versatz vom Blockmittelpunkt in Metern. */
@@ -36,7 +42,7 @@ struct FFighterStats { float Health, Damage, Interval; };
 // --- Offene Stadt: Tabellen aus Story/stadt.txt ---
 enum class EGood { Waffe, Munition, Anzug, Hut, Schuhe, Essen, Wagen, Dienst, Lack };
 enum class EShop { Schuhe, Herren, Hut, Barbier, Waffen, Auto, Essen, Kiosk, Apotheke, Blumen };
-enum class ECrime { Schuss, SchussNaheStreife, StreifeGerammt, Transporter, Schlag, Diebstahl };
+enum class ECrime { Schuss, SchussNaheStreife, StreifeGerammt, Transporter, Schlag, Diebstahl, Angefahren };
 constexpr int kCarry = 3, kMaxWanted = 3;
 constexpr float kHeatPerLevel = 100.f, kArrestSeconds = 5.f, kOfferSeconds = 20.f;
 /** Hits: so viele Treffer braucht jeder Gegner, auf jeder Stufe. Form nur fuers Aussehen. */
@@ -48,6 +54,8 @@ struct FShop { std::string Id, Name, Sign; EShop Kind = EShop::Kiosk; int Locati
 struct FHideout { std::string Id, Name; int Location = 0, Price = 0; };
 struct FEndless { std::string Title; std::vector<FStep> Steps; };
 struct FEventType { std::string Id, Title; int Weight = 1, Money = 0, PerRank = 0, Respect = 0; std::vector<FStep> Steps; std::vector<std::vector<FLine>> Calls; };
+/** Strassengeschichte: beginnt, wenn man Who anspricht. Nur Text, ohne Aufnahme. Look: Figur aus Rohdaten/Modelle (Mann1, Frau3 ...). District -1 = ueberall. */
+struct FStreet { FMission Mission; std::string Who, Look; bool bWoman = false; int District = -1; };
 struct FPoliceTalk { std::vector<FLine> Shouts, Arrest; std::vector<std::vector<FLine>> Bribe; std::vector<FLine> Home; };
 
 // --- Telefon: Tabellen aus Story/handy.txt ---
@@ -75,6 +83,10 @@ const std::vector<FHideout>& Hideouts();
 const std::vector<FEndless>& EndlessTypes();
 const std::vector<FEventType>& EventTypes();
 const FPoliceTalk& PoliceTalk();
+/** Kleine Geschichten von der Strasse, aus Story/strasse.txt. */
+const std::vector<FStreet>& Streets();
+/** Kurze Saetze von Passanten: 0 freundlich, 1 aengstlich, 2 frech. Nur Text. */
+const std::vector<std::string>& Greetings(int Mood);
 const std::vector<FChat>& Chats();
 const std::vector<FPost>& Posts();
 const std::vector<FStation>& Stations();
@@ -83,6 +95,7 @@ int FindEstate(const std::string& Id);
 int CrimeHeat(ECrime Crime);
 /** Index zur Kennung, -1 wenn es sie nicht gibt. */
 int FindGood(const std::string& Id);
+int FindShop(const std::string& Id);
 int FindWeapon(const std::string& Id);
 int FindCar(const std::string& Id);
 int FindHideout(const std::string& Id);
@@ -122,7 +135,7 @@ public:
 
 	// --- Fortschritt ---
 	int MissionIndex = 0, StepIndex = 0, Progress = 0, SideJobs = 0;
-	int Active = -1;                     // -1 Story, -2 endloser Auftrag, -3 Zufallsereignis, sonst Index in Jobs()
+	int Active = -1;                     // -1 Story, -2 endloser Auftrag, -3 Zufallsereignis, -4 Strassengeschichte, sonst Index in Jobs()
 	int StoryStep = 0;                   // wo die Story wartet, waehrend ein Auftrag laeuft
 	std::set<std::string> Done;          // erledigte Jobs, per Kennung: haelt auch nach einem Update
 	std::set<int> Pages;
@@ -134,14 +147,35 @@ public:
 	bool OwnsDistrict(int District) const;
 	/** So viele Bezirke braucht das naechste Kapitel. */
 	int DistrictsNeeded() const;
+	/** Atempause zwischen zwei Story-Missionen. Mission() ist so lange das freie Spiel, nichts klingelt. Wird nicht gespeichert. */
+	/** Kapitel 1, zwoelf Jahre vorher: nur die Geschichte, keine Auftraege, Ereignisse, Strassengeschichten oder Beitraege. */
+	bool InPast() const { return !StoryDone() && Missions()[static_cast<size_t>(MissionIndex)].Chapter == 1; }
+	bool Resting() const { return Active == -1 && RestTime > 0.f && !StoryDone() && !StoryLocked(); }
+	float RestLeft() const { return Resting() ? RestTime : 0.f; }
+	/** Geschichte sofort weiterspielen, statt auf den Anruf zu warten. */
+	bool EndRest();
 	bool StoryLocked() const { return !StoryDone() && DistrictsOwned() < DistrictsNeeded(); }
 	bool JobOpen(int Job) const;
 	std::vector<int> OpenJobs() const;
 	bool StartJob(int Job);
 	/** Endloser Auftrag, sobald nichts anderes mehr offen ist. */
 	bool StartEndless();
+	/** Strassengeschichten: Darf man gerade jemanden dafuer ansprechen? Nur im freien Spiel oder auf dem Weg, nie gesucht. */
+	bool CanStreet() const;
+	/** Noch nicht erlebt. */
+	bool StreetOpen(int Street) const;
+	/** Beginnt mit dem Gespraech (Talk). Danach geht die Geschichte dort weiter, wo sie war. */
+	bool StartStreet(int Street);
+	std::set<std::string> Met;           // erlebte Strassengeschichten
 	/** Auftrag abbrechen und zur Story zurueck. Kostet nichts. */
 	bool LeaveJob();
+	/** Laeuft gerade eine Mission, die sich von vorn beginnen laesst? Im freien Spiel nicht. */
+	bool CanRestart() const { return Mission().Id != "frei"; }
+	/** Mission von vorn: nimmt zurueck, was die Antworten darin bewirkt haben. Alles andere bleibt. */
+	bool RestartMission();
+	/** Merkzettel dazu neben dem Spielstand. Passt er nicht genau zum Stand, liefert das Lesen false und aendert nichts. */
+	std::string SaveStart() const;
+	bool LoadStart(const std::string& Data);
 	/** Fertig in Prozent: Story, Jobs und Buchseiten. Die Stadt zaehlt in Collection(). */
 	float Completion() const;
 	/** Aktuelle Mission: Story, gewaehlter Auftrag oder freies Spiel. */
@@ -154,6 +188,13 @@ public:
 
 	// --- Ereignisse aus der Spielwelt ---
 	bool OnArrived(int Location);
+	/** Schritt Enter: Der Boss geht am Ziel durch die Tuer. */
+	bool OnEnter(int Location);
+	/** Schritt Sit: aufstehen, bevor die Zeit um ist. */
+	bool SkipSit();
+	/** Drinnen seit dem letzten Enter dieser Mission. RoomPerson: Wessen Zimmer (RaeumeData) dazugehoert, leer = keines. */
+	bool Inside() const;
+	std::string RoomPerson() const;
 	bool OnKill();
 	bool OnCollect();
 	/** Active: Der Boss ist nah genug fuer Verteidigen, Beschatten oder Verfolgen. */
@@ -169,7 +210,16 @@ public:
 	std::string RankTitle() const;
 	int MaxActiveGuards() const;
 	int ActiveGuards() const;
+	/** Was alle Geschaefte je Minute Betrieb einspielen. Es landet in den Kassen, nie direkt beim Boss. */
 	int IncomePerMinute() const;
+	/** Betrieb: fuellt Kassen und Abendabrechnung. Kommt aus Missionen und aus Wegen durch die Stadt, nie aus Herumstehen. */
+	void Work(float Minutes);
+	int TillAt(int Location) const;
+	/** Voll nach einem guten Abend, danach kommt nichts mehr dazu. 0 = gehoert dir nicht. */
+	int TillCap(int Location) const;
+	int TillTotal() const;
+	/** Persoenlich abholen. Gehoert der ganze Bezirk dir, liegt hier alles aus dem Bezirk bereit. Liefert den Betrag, 0 = nichts da. */
+	int Collect(int Location);
 	/** Hoechste Ausbaustufe: 4, dazu 2 je erledigter Mission dieses Geschaefts. */
 	int BusinessCap(int Location) const;
 	int BusinessCost(int Location) const;
@@ -200,6 +250,8 @@ public:
 	int Price(int Shop, int Good) const;
 	bool CanBuy(int Shop, int Good) const;
 	bool Buy(int Shop, int Good);
+	/** Wagen gleich in der gewuenschten Farbe kaufen, der Lack ist im Preis drin. */
+	bool BuyCar(int Shop, int Good, int Color);
 	/** Erster Besuch: true, dann spricht der Wirt die Begruessung. */
 	bool VisitShop(int Shop);
 	/** Sammlung in Prozent: Waren, Verstecke und Ereignisarten. */
@@ -300,12 +352,17 @@ public:
 	bool Load(const std::string& Data);
 
 private:
+	/** Was die Antworten der laufenden Mission bewirkt haben: [0] Geschichte, [1] Auftrag. */
+	struct FEffect { int64_t Money = 0; int Respect = 0, Loyalty = 0, Falk = 0; };
+	FEffect Effect[2];
 	void Switch(int To, int AtStep);
 	mutable FMission Side;
 	mutable int SideBuilt = -1;
-	float IncomeCarry = 0.f;
+	std::map<int, float> Tills;          // Ort -> Mark in der Kasse
+	int LastPlace[3] = {-1, -1, -1};
+	float RestTime = 0.f;
 	FMission Event;
-	int EventType = 0, NearPlace = 0, Mag[kCarry] = {12, 0, 0};
+	int Street = 0, EventType = 0, NearPlace = 0, Mag[kCarry] = {12, 0, 0};
 	float ReloadTime = 0.f, ShotQuiet = 0.f, RoamClock = 0.f, OfferLeft = 0.f, Grace = 0.f, Caught = 0.f;
 	bool bSeenLast = false, bCooled = false;
 	void ShakeOff();

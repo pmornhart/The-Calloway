@@ -1,0 +1,184 @@
+# Geschichten von der Straße: Du sprichst jemanden an, und es geht los. Nur zum Lesen, nichts davon wird gesprochen.
+# Aufbau wie story.txt, dazu drei Felder: Wer | Aussehen (Figur aus Rohdaten/Modelle) | Bezirk (- = überall). Jede beginnt mit talk.
+# gruss STIMMUNG | Satz      Was Leute sagen, wenn man sie anspricht: freundlich, aengstlich, frech
+# Lohn nur für echte Arbeit, und nie viel. Nach Änderungen: python3 Tools/story_bauen.py
+
+@mission schirm | Der Schirm | 0 | 3 | Eine alte Dame steht im Regen und wartet auf einen Bus, der nicht kommt. | Frau Alberts | Frau5 | altstadt
+talk Frau Alberts | Sprich mit Frau Alberts
+Frau Alberts: Junger Mann, der Bus kommt nicht. Und mein Kater wartet auf seine Tabletten.
+Lucian: Dann fahren wir zum Kater.
+ride Frau Alberts | apotheke | Bring Frau Alberts zur Löwenapotheke
+Frau Alberts: Sie sehen aus wie dieser Verbrecher aus der Zeitung.
+Lucian: Das höre ich öfter.
+Frau Alberts: Der hatte aber freundlichere Augen.
+sms Frau Alberts: Kater Bismarck geht es besser. Er lässt grüßen. Auf seine Art.
+
+@mission schach | Matt in drei | 0 | 4 | Ein Mann spielt Schach gegen sich selbst. Er verliert. | Herr Tomasz | Mann3 | galerie
+talk Herr Tomasz | Sprich mit Herrn Tomasz
+Herr Tomasz: Setzen Sie sich. Ich brauche jemanden, der schlechter spielt als ich.
+Lucian: Da sind Sie bei mir falsch.
+Herr Tomasz: Das sagen alle. Dann ziehen sie den Springer.
+sit 25 | Spiel eine Partie mit Herrn Tomasz
+talk Herr Tomasz | Beende die Partie
+Herr Tomasz: Matt in drei Zügen. Sehen Sie es?
+? Ja. Aber die Suppe Ihrer Frau wird kalt. | loyal=3
+> Herr Tomasz: Sie haben mich gewinnen lassen. Kommen Sie wieder.
+? Matt in zwei. | respect=3
+> Herr Tomasz: Tatsächlich. Unverschämt. Kommen Sie wieder.
+
+@mission geige | Die Geige | 150 | 5 | Eine Musikerin hat ihr Instrument im Taxi liegen lassen. Ihr Konzert beginnt gleich. | Studentin Nele | Frau1 | oper
+talk Studentin Nele | Sprich mit Nele
+Studentin Nele: Meine Geige! Sie liegt im Taxi. Ich spiele in einer halben Stunde vor!
+Lucian: Welche Nummer hatte der Wagen?
+Studentin Nele: Eine Sieben. Vielleicht eine Eins. Ich habe geweint.
+race taxi | Hol die Geige aus der Taxizentrale
+collect 1 | Nimm den Geigenkasten
+race oper | Bring die Geige zur Staatsoper
+sms Studentin Nele: Sie haben mich genommen! Ich habe gesagt, mein Onkel habe mich gefahren. Ist das in Ordnung?
+
+@mission schutzgeld | Die falschen Krähen | 250 | 8 | Drei Halbstarke kassieren Schutzgeld. In deinem Namen. | Bäcker Yilmaz | Mann2 | theater
+talk Bäcker Yilmaz | Sprich mit Bäcker Yilmaz
+Bäcker Yilmaz: Ich habe Ihren Leuten diese Woche schon zweimal bezahlt, Herr Calloway!
+Lucian: Meine Leute zahlen für ihre Brötchen. Wie sahen sie aus?
+Bäcker Yilmaz: Jung. Laut. Einer hatte seinen Hut verkehrt herum auf.
+goto kino | Such die drei am Lichtspielhaus Astoria
+fight 2 kraehen | Bring ihnen Manieren bei
+collect 1 | Nimm die Kasse des Bäckers mit
+sms Bäcker Yilmaz: Alles wieder da. Sie bekommen ab jetzt den Rand vom Blech. Das ist das Beste.
+
+@mission brief | Der Liebesbrief | 0 | 4 | Ein junger Mann hat einen Brief geschrieben. Abgeben traut er sich nicht. | Lehrling Finn | Mann1 | speicher
+talk Lehrling Finn | Sprich mit Finn
+Lehrling Finn: Können Sie den für mich abgeben? Sie sehen aus, als hätten Sie vor nichts Angst.
+Lucian: Vor Briefen schon. Ich habe da schlechte Erfahrungen.
+? Komm mit. Ich fahre, du gibst ihn ab. | loyal=3
+> Lehrling Finn: Und wenn sie Nein sagt?
+> Lucian: Dann weißt du es. Das ist mehr, als die meisten haben.
+? Gib her. Aber schreib das nächste Mal weniger Kommas. | respect=2
+> Lehrling Finn: Sie haben ihn gelesen?!
+goto kaffee | Fahr zur Kaffeerösterei, dort arbeitet sie
+sms Lehrling Finn: Sie hat Ja gesagt!!! Zum Kaffee. Das reicht erst mal.
+
+@mission hund | Bruno ist weg | 80 | 4 | Ein Hund ist ausgebüxt. Sein Herrchen auch fast. | Rentner Hoppe | Mann4 | villen
+talk Rentner Hoppe | Sprich mit Herrn Hoppe
+Rentner Hoppe: Bruno! Haben Sie einen Dackel gesehen? Klein, dick, sehr schlechte Laune.
+Lucian: Wo läuft er hin, wenn er schlechte Laune hat?
+Rentner Hoppe: Zum Friedhof. Da liegen die Knochen.
+goto friedhof | Such Bruno am Nordfriedhof
+collect 1 | Locke Bruno mit einer Wurst an
+sms Rentner Hoppe: Bruno schläft. Er knurrt im Schlaf Ihren Namen. Ich glaube, er mag Sie.
+
+@mission wette | Einmal um den Hafen | 200 | 6 | Ein Mann mit einem sehr lauten Wagen hält dich für einen Rentner. | Raser Kai | Mann1 | hafen
+talk Raser Kai | Sprich mit Kai
+Raser Kai: Schicker Hut, Opa. Fährt das Ding auch?
+Lucian: Nur geradeaus. In Kurven denkt es nach.
+Raser Kai: Bis zum Leuchtturm. Wer verliert, zahlt.
+race leuchtturm | Sei vor Kai am Leuchtturm
+sms Raser Kai: Okay. Respekt. Das Geld liegt unter dem Scheibenwischer. Sagen Sie es bitte keinem.
+
+@mission foto | Ein Bild mit dem Boss | 0 | 3 | Ein Mädchen hält dir ihr Handy vor die Nase. Sie hat Follower, sagt sie. | Schülerin Emmi | Frau1 | -
+talk Schülerin Emmi | Sprich mit Emmi
+Schülerin Emmi: Sind Sie der echte Calloway? Meine Freundinnen glauben mir nie!
+Lucian: Deine Freundinnen sind klug.
+? Ein Bild. Aber ohne Blitz. | respect=2
+> Schülerin Emmi: Sie haben geblinzelt. Egal, das wirkt gefährlich.
+? Mach lieber eins von der Brücke dort. | loyal=2
+> Schülerin Emmi: Oh. Die ist wirklich schön. Die sehe ich jeden Tag.
+sit 15 | Halt still, bis das Bild etwas geworden ist
+sms Schülerin Emmi: 312 Herzen!!! Mein Mathelehrer grüßt mich jetzt.
+
+@mission miete | Der Eintreiber | 200 | 7 | Eine Mutter soll morgen aus der Wohnung. Der Vermieter hat neue Freunde. | Frau Demirci | Frau3 | kanal
+talk Frau Demirci | Sprich mit Frau Demirci
+Frau Demirci: Er sagt, die Miete war zu spät. Aber ich habe die Quittung, sehen Sie?
+Lucian: Eine sehr ordentliche Quittung. Wo sitzt der Herr?
+Frau Demirci: In der Spielhalle. Er ist nie allein.
+goto spielhalle | Fahr zur Spielhalle Komet
+fight 3 saal | Seine Freunde wollen nicht verhandeln
+collect 1 | Nimm den unterschriebenen Mietvertrag mit
+sms Frau Demirci: Er hat sich entschuldigt. Schriftlich. Mit Blumen. Was haben Sie dem erzählt?
+
+@mission nachtschicht | Kaffee für die Nachtschicht | 100 | 4 | Im Kesselwerk ist der Automat kaputt. Die Stimmung auch. | Schichtleiterin Birte | Frau2 | kessel
+talk Schichtleiterin Birte | Sprich mit Birte
+Schichtleiterin Birte: Vierzig Leute, kein Kaffee. In einer Stunde habe ich hier eine Revolution.
+Lucian: Revolutionen sind schlecht fürs Geschäft.
+goto tankstelle | Hol Kaffee an der Tankstelle Ost
+collect 4 | Lade vier Kannen ein
+race stahlwerk | Bring den Kaffee ins Stahlwerk, solange er heiß ist
+sms Schichtleiterin Birte: Revolution verschoben. Die Jungs wollen Sie zum Betriebsrat wählen.
+
+@mission koch | Das geheime Rezept | 0 | 4 | Ein Koch weint. Es sind nicht die Zwiebeln. | Koch Severin | Mann4 | bahnhof
+talk Koch Severin | Sprich mit Severin
+Koch Severin: Heute kommt ein Kritiker. Und meine Suppe schmeckt nach Montag.
+Lucian: Ich kenne einen Mann, der von Suppe etwas versteht.
+goto kiosk | Frag Anselm am Kiosk am Brunnen
+sit 20 | Warte, bis Anselm alles aufgeschrieben hat
+goto hotel | Bring Severin den Zettel ins Hotel Terminus
+sms Koch Severin: Pfeffer. Es war nur Pfeffer. Der Kritiker hat dreimal nachgenommen.
+
+@mission spieler | Die letzte Runde | 0 | 6 | Ein Mann steht vor dem Casino und zählt sein Kleingeld. Zum dritten Mal. | Buchhalter Ernst | Mann2 | casino
+talk Buchhalter Ernst | Sprich mit Ernst
+Buchhalter Ernst: Noch eine Runde, dann habe ich alles zurück. Ich habe es ausgerechnet!
+Lucian: Mir gehört so ein Haus. Wissen Sie, wer da gewinnt?
+Buchhalter Ernst: Das Haus.
+? Steigen Sie ein. Ich fahre Sie heim. | loyal=4
+> Buchhalter Ernst: Meine Frau glaubt, ich mache Überstunden.
+> Lucian: Dann waren das heute die letzten.
+? Kaufen Sie Ihrer Frau davon Blumen. | money=-50 respect=4
+> Buchhalter Ernst: Das sind aber nur vier Mark.
+> Lucian: Jetzt sind es vierundfünfzig.
+ride Buchhalter Ernst | schleuse | Bring Ernst nach Hause ins Kanalviertel
+Buchhalter Ernst: Warum helfen Sie mir? Sie sind doch der Böse.
+Lucian: Das ist Teilzeit.
+sms Buchhalter Ernst: 30 Tage ohne Casino. Ich zähle jetzt Vögel. Es gewinnt immer die Möwe.
+
+@mission bank | Eine Bank am Fenster | 0 | 4 | Ein Mann im teuren Anzug sitzt auf dem Boden vor der Bank. Er hat gerade gekündigt. | Doktor Linus | Mann3 | turm
+talk Doktor Linus | Sprich mit Linus
+Doktor Linus: Zwanzig Jahre im siebzehnten Stock. Wissen Sie, was ich dort gesehen habe? Regen.
+Lucian: Hier unten ist er nasser. Dafür echt.
+sit 20 | Setz dich einen Moment dazu
+talk Doktor Linus | Verabschiede dich von Linus
+Doktor Linus: Was macht man denn, wenn man nichts mehr machen muss?
+? Eine Bar auf. Kleiner Laden, guter Espresso. | loyal=3
+> Doktor Linus: Das klingt, als hätten Sie es versucht.
+? Schlafen. Dann frühstücken. Dann sehen Sie weiter. | respect=3
+> Doktor Linus: Frühstücken. Großer Gott. Das habe ich ganz vergessen.
+
+gruss freundlich | Guten Abend, Herr Calloway. Schöner Hut.
+gruss freundlich | Meine Mutter sagt, Sie sind ein anständiger Gauner.
+gruss freundlich | Grüßen Sie Mara von mir!
+gruss freundlich | Seit Sie zurück sind, grüßen die Leute wieder.
+gruss freundlich | Der Espresso im Reiher ist der beste der Stadt.
+gruss freundlich | Passen Sie auf sich auf, ja? Es ist glatt.
+gruss freundlich | Sie haben meinem Bruder mal geholfen. Danke.
+gruss freundlich | Wenn Sie etwas brauchen: Ich habe nichts gesehen.
+gruss freundlich | Na, auch noch unterwegs?
+gruss freundlich | Mein Hund mag Sie. Der mag sonst keinen.
+gruss freundlich | Regen soll gesund sein. Sagt mein Friseur.
+gruss freundlich | Sie sehen gar nicht tot aus. Steht Ihnen gut.
+gruss freundlich | Anselm sagt, die Suppe war gestern wieder hervorragend.
+gruss aengstlich | Ich habe schon bezahlt! Glaube ich.
+gruss aengstlich | Oh. Sie. Ich wollte gerade die Straßenseite wechseln.
+gruss aengstlich | Bitte, ich habe zwei Kinder und eine Schildkröte.
+gruss aengstlich | Ich kenne Sie nicht. Ich habe Sie nie gesehen. Schönen Abend!
+gruss aengstlich | War ich zu laut? Ich kann leiser gehen.
+gruss aengstlich | Das Auto da gehört mir nicht. Nehmen Sie es ruhig.
+gruss aengstlich | Sind Sie es wirklich? Ich war auf Ihrer Beerdigung.
+gruss aengstlich | Mein Chef schuldet Ihnen Geld, nicht ich!
+gruss aengstlich | Ist etwas passiert? Passiert gleich etwas?
+gruss aengstlich | Ich rede nicht mit der Polizei. Nur damit Sie das wissen.
+gruss aengstlich | Schöner Abend. Nicht? Doch! Ganz wie Sie meinen.
+gruss aengstlich | Nehmen Sie den Schirm. Bitte. Behalten Sie ihn.
+gruss aengstlich | Ich muss weiter. Dringend. Irgendwohin.
+gruss frech | Ach, der Tote. Schon wieder auf den Beinen?
+gruss frech | Ohne Hut erkennt Sie doch kein Mensch.
+gruss frech | Haben Sie keine Stadt zu regieren?
+gruss frech | Machen Sie ein Foto, das hält länger.
+gruss frech | Für einen Verbrecherboss stehen Sie ganz schön im Weg.
+gruss frech | Mein Opa trägt denselben Mantel. Zum Angeln.
+gruss frech | Autogramme gebe ich nur vormittags.
+gruss frech | Was gucken Sie so? Ich zahle Steuern.
+gruss frech | In echt sind Sie kleiner.
+gruss frech | Sie parken übrigens im Halteverbot. Wie immer.
+gruss frech | Der Kriminalrat war freundlicher. Und der ist nie freundlich.
+gruss frech | Wissen Sie, wie spät es ist? Zeit für ein neues Hobby.
+gruss frech | Buh! Na? Wer hat jetzt Angst?
+gruss frech | Mich können Sie nicht erpressen. Ich habe nichts.

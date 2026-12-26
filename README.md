@@ -32,20 +32,26 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Skyline:** Jeder Bezirk baut anders, von Villen mit Ziegeldach bis zu Türmen mit Stufen, Kuppeln und Kupferspitzen, dahinter das andere Ufer.
 - **Gebogene Stadt:** Straßen, Häuser und Küste schwingen, statt auf einem Raster zu liegen. Dazu 56 Parks mit Springbrunnen, Denkmälern und Bäumen, Uferpromenade und Piers.
 - **Karte:** Gemalter Stadtplan im Telefon zum Ziehen und Zoomen, ein Klick setzt das Ziel. Im Wagen ein Navi unten links, das sich mitdreht.
-- **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut mit gekämmten Frisuren, sieben Wagen im Stil der Dreißiger mit Fahrer und drehenden Rädern. Passanten grüßen, reden und telefonieren.
+- **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut mit gekämmten Frisuren, sieben moderne Wagen im Stil von 2015 mit eigenen Marken, Fahrer und drehenden Rädern. Passanten gehen in Paaren und Gruppen, joggen, grüßen, reden und telefonieren.
+- **Fahren mit Folgen:** Blech verbeult an der Stelle des Aufpralls, Laternen, Hydranten und Tonnen fallen um, Scherben und Kisten fliegen. Auf Gehwegen und durch Parks geht es auch. Wer festsitzt, kommt mit einer Taste frei.
+- **Scheiben und Schüsse:** Autoscheiben bekommen Löcher und Risse und fallen heraus. Kugeln gehen durch den Wagen durch, und aus dem fahrenden Wagen schießen du und deine Leibwächter auch.
+- **Autohaus:** Die Wagen stehen vor der Tür. Herumgehen, Farbe aussuchen, kostenlos Probe fahren, kaufen.
+- **Polizei zu Fuß:** Beamte steigen aus, laufen hinterher und nehmen fest. Bei der höchsten Stufe steht eine Straßensperre. Geschossen wird nie.
+- **Ruhige Momente:** Lucian geht durch Türen, setzt sich, fährt mit Leuten herum, die dabei erzählen. Zwischen den Missionen ist freie Zeit, wer nicht warten will, macht am Telefon sofort weiter.
+- **Geschichten von der Straße:** Leute mit goldenem Zeichen haben etwas zu erzählen. Ansprechen, und es geht los.
 - **Nasse Straßen:** Kopfsteinpflaster, geflickter Asphalt mit Rinne, Gehwegplatten und Pfützen, in denen sich die Lichter spiegeln.
 - **Faust und fremde Wagen:** Zuschlagen mit V, Getroffene zucken zusammen und schonen danach eine Weile den Arm, mit F in haltende oder geparkte Wagen steigen. Die Polizei merkt sich das.
-- **Hauptgeschichte:** 29 Missionen in 8 Kapiteln, drei Enden, 1665 Zeilen Dialog von 94 Figuren.
-- **Story-Szenen im Spiel:** Die Figuren sprechen mit Mundbewegung und Mimik, Viele Gespräche spielen in eigenen Zimmern: Bar, Salon, Theater, Halle und Penthouse. Lucian setzt sich, legt die Waffe auf den Tisch und den Hut darüber. Alle bewegen sich wie echte Menschen: Kein Arm geht durch den Körper, kein Gelenk knickt falsch. Mit Filmkamera, Tiefenunschärfe und Kinobalken, alles live im Spiel.
+- **Hauptgeschichte:** 31 Missionen in 9 Kapiteln mit spielbarer Vorgeschichte, drei Enden, über 1850 Zeilen Dialog.
+- **Story-Szenen im Spiel:** Die Figuren sprechen mit Mundbewegung und Mimik. Viele Gespräche spielen in eigenen Zimmern: Bar, Salon, Theater, Halle und Penthouse. Lucian setzt sich, legt die Waffe auf den Tisch und den Hut darüber. Alle bewegen sich wie echte Menschen: Kein Arm geht durch den Körper, kein Gelenk knickt falsch. Mit Filmkamera, Tiefenunschärfe und Kinobalken, alles live im Spiel.
 - **Freies Spiel:** 20 Läden (Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen), 6 gleich starke Waffen, 8 Wagen, 12 Verstecke, Polizei mit drei Fahndungsstufen und überraschende Anrufe unterwegs. Während der Geschichte und danach.
-- **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen, Einkommen läuft weiter, während du spielst.
+- **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen. Geld kommt nur durch Arbeit: Die Kassen füllen sich, wenn du unterwegs bist und Aufträge erledigst, und du holst die Einnahmen selbst ab.
 - **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
 - **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.
 - **Telefon:** Chats mit Antworten zum Aussuchen, das Netzwerk „Hafenblick“ (Beiträge mit Bildern ansehen, Herzen, kommentieren, selbst posten), Radio mit fünf Sendern, Aufträge, Imperium, Karte, Schnellreise, Hilfe.
-- **Wohnungen und Clubs:** 8 Wohnungen zum Mieten oder Kaufen, 6 Clubs zum Pachten oder in Vierteln kaufen. Jeden Abend (zehn Spielminuten) gibt es deinen Anteil am Gewinn. Miete macht nie Schulden.
+- **Wohnungen und Clubs:** 8 Wohnungen zum Mieten oder Kaufen, 6 Clubs zum Pachten oder in Vierteln kaufen. Der Abend vergeht mit deinen Aufträgen und Wegen, danach gibt es deinen Anteil am Gewinn. Fürs Herumstehen gibt es nichts. Miete macht nie Schulden.
 - **Klang:** Echte Aufnahmen für Regen, Verkehr, Hafen, Bahnhof, Schritte, Motoren und Donner. Jeder Bezirk klingt anders.
 - **Immer gleich leicht:** Kein Schwierigkeitsanstieg. Stirbst du, geht es am selben Punkt weiter.
-- **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 41,9 Stunden (Geschichte mit Pflicht-Bezirken: 7,3).
+- **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 43,0 Stunden (Geschichte mit Pflicht-Bezirken: 7,7).
 
 ![Das Telefon mit Chats, Hafenblick, Radio und Immobilien (nachgebaute Vorschau, keine Spielaufnahme)](Doku/Bilder/handy.jpg)
 
@@ -65,7 +71,7 @@ Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.
 |---|---|
 | `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Modelle, Materialien und Sounds an |
 | `Starten.bat` | startet das Spiel |
-| `Fotos.bat` | baut neu, fotografiert 35 Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
+| `Fotos.bat` | baut neu, fotografiert 48 Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
 | `Launcher.bat` | holt und öffnet den Launcher |
 | `Menschen.bat` | (freiwillig) legt die 12 Hauptfiguren als MetaHumans an, mit fertigen Gesichtern von Epic (Unreal 5.8+, Epic-Anmeldung) |
 | `Stimmen.bat` | lässt alle Zeilen von ElevenLabs sprechen |
@@ -87,15 +93,15 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 | Taste | Aktion | Taste | Aktion |
 |---|---|---|---|
 | W A S D | laufen, fahren | Maus | umsehen |
-| Umschalt | rennen | Leertaste | im Gespräch weiter, im Wagen bremsen |
-| Linke Maus | schießen | Rechte Maus | zielen |
-| E | reden, Laden, Wohnung oder Versteck betreten | F | ein- und aussteigen, auch in fremde Wagen |
-| C | eigenen Wagen rufen | Tab | Telefon |
+| Umschalt | sprinten | Leertaste | springen, im Wagen Handbremse, im Gespräch weiter |
+| Linke Maus | schießen, auch im Wagen | Rechte Maus | zielen, auch im Wagen |
+| E | ansprechen, abheben, betreten, hinsetzen, Einnahmen abholen | F | ein- und aussteigen, auch in fremde Wagen |
+| C | eigenen Wagen rufen, im Wagen: freisetzen | Tab | Telefon |
 | R | nachladen | Q | nächste Waffe |
 | 1 2 3 | Antwort wählen | F5 | speichern |
 | V | zuschlagen | Esc | Pause mit Einstellungen |
 
-Einstellungen gibt es im Hauptmenü und im Telefon unter „System“: Lautstärke (gesamt, Stimmen, Musik, Stadt), Maustempo, Grafik, Fenster oder Vollbild. Ein neues Spiel fragt erst nach und legt den alten Stand zur Seite, von dort lässt er sich zurückholen.
+**Esc** hält das Spiel an: weiter, speichern, Mission neu starten, Einstellungen, zum Hauptmenü, beenden. Einstellungen gibt es auch im Hauptmenü und im Telefon unter „System“: Lautstärke (gesamt, Stimmen, Musik, Stadt), Tonausgabe (Lautsprecher oder Kopfhörer), Bild, Maus und jede Taste einzeln. Ein Mikrofon braucht das Spiel nicht, deshalb gibt es dafür keine Einstellung. Ein neues Spiel fragt erst nach und legt den alten Stand zur Seite, von dort lässt er sich zurückholen.
 
 ## Update
 

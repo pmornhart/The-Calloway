@@ -11,6 +11,8 @@
 #   Alles ohne Zimmer spielt draussen am Treffpunkt.
 # Pruefen und bauen: python3 Tools/szenen_bauen.py
 
+raum | lehrling | Elias Thorn | Salon | sitzt
+raum | abschied | Mara Voss | Bar | leer
 raum | heimkehr | Mara Voss | Bar | sitzt
 raum | kraehennest | Rocco Krahl | Theater | steht
 raum | anzug | Meister Falter | Salon | sitzt
@@ -19,16 +21,39 @@ raum | koffer | Herr Pfennig | Halle | steht
 raum | saal | Viktor Saal | Halle | sitzt
 raum | einladung | Vivienne Morel | Bar | sitzt
 raum | auktion | Cordula Weiss | Salon | leer
+raum | boxen | Emil Kranich | Halle | leer
 raum | richter | Richter Benning | Halle | sitzt
 raum | buergermeister | Bürgermeister Wendt | Salon | sitzt
+raum | drucker | Clara Blei | Halle | leer
 raum | einkaufen | Meister Falter | Salon | sitzt
 raum | ball | Vivienne Morel | Theater | leer
+raum | ball | Der Archivar | Theater | leer
 raum | katerfruehstueck | Mara Voss | Halle | sitzt
 raum | verrat | Mara Voss | Bar | sitzt
 raum | bruder | Jonas Voss | Theater | leer
 raum | letzte_nacht | Isaak Brandt | Bar | sitzt
 raum | turm | Elias Thorn | Turm | sitzt
 raum | espresso | Mara Voss | Bar | sitzt
+raum | vivienne_1 | Vivienne Morel | Salon | sitzt
+
+lehrling | Ich werde alt. | P:ruhig P:gefaltet L:hut_ab | totale
+lehrling | Du wirst hundert. | L:schmunzeln L:schraeg | nah
+lehrling | Merk dir eins, Junge. | P:zeig P:ernst P:vor | gross
+lehrling | Dann verliere ich lieber | L:gerade L:laecheln | schulter
+lehrling | Da verlierst du nie. | P:arme_runter P:traurig P:schmunzeln@1.5 | gross
+lehrling | Wen hast du denn verloren? | L:vor L:ernst | nah
+lehrling | Iss deinen Kuchen. | P:mitte P:arme_runter P:laecheln | gross
+
+abschied | Ein schwerer Sarg war das. | P:hand P:ernst | paar
+abschied | Er hatte immer die Taschen voll. | L:hut_ab L:traurig | gross
+abschied | Der Tresor steht offen. | P:zeig P:angst L:ernst | totale
+abschied | Verbrannt. Frag mich das | L:ernst L:kinn | gross
+abschied | Und du? | P:arme_runter P:traurig P:vor | nah
+abschied | Ich auch. Ab heute Nacht | L:arme_runter L:ruhig | nah
+abschied | Und halt mir eine Rede. | L:schmunzeln L:schraeg | schulter
+abschied | Ich werde schamlos lügen. | P:traurig P:schmunzeln@0.8 | gross
+abschied | Pass auf den Reiher auf. | L:hut_auf L:ernst | tief
+abschied | Geh, bevor ich dich festbinde. | P:zorn P:traurig@1 | gross
 
 heimkehr | Sieh dich um. | P:beide P:ernst L:hut_ab@1.2 | totale
 heimkehr | In Lissabon kannte ich | L:schmunzeln L:schraeg | nah
@@ -277,3 +302,82 @@ espresso | In Lissabon kanntest du doch | P:schraeg P:ruhig | nah
 espresso | Er hat eine Bar aufgemacht. | L:laecheln | gross
 espresso | Lucian. Das warst du. | P:gerade P:laecheln | gross
 espresso | Trink aus, Mara. Die Stadt | L:hut_auf@0.8 L:laecheln | paar
+
+koffer | Ein toter Mann mit einem | P:ernst P:schraeg | totale
+koffer | Ich hatte Sie mir größer | L:schmunzeln L:hutgruss | nah
+koffer | Ich Sie stiller. | P:gerade P:zeig P:ernst | gross
+koffer | Dann trinken wir vorher | L:hand L:laecheln | schulter
+koffer | Nur mit Leuten, die ich | P:arme_runter P:schmunzeln | nah
+koffer | Stellen Sie sich hinten an. | L:manschette L:schmunzeln | tief
+koffer | Ich stehe schon ganz vorn. | P:arme_runter P:vor P:zorn | gross
+
+richter | Das Mädchen fährt mit mir. | P:zeig P:ernst | paar
+richter | Dann haben wir heute | L:ruhig L:hutgruss | nah
+richter | Einmal. Und kein zweites Mal. | P:arme_runter P:zorn | gross
+
+ball | Sie tanzen gut. | P:ruhig P:gefaltet L:ernst | paar
+ball | Kennen wir uns? | L:schraeg L:kinn | nah
+ball | Besser, als Ihnen lieb ist. | P:traurig P:mitte L:arme_runter@1 | gross
+
+bruecken | Falk hat mir die Seite gezeigt. | P:traurig P:arme_runter | totale
+bruecken | Sie können mich verhaften. | L:beide L:ruhig | nah
+bruecken | Eine Nacht, Calloway. | P:ernst P:hand | gross
+bruecken | Schöne Aussicht, Herr Kriminalrat. | L:arme_runter L:hutgruss L:schmunzeln | schulter
+bruecken | Gehen Sie, bevor ich mich | P:arme_runter P:ernst | nah
+bruecken | Und morgen? | L:arme_runter L:ernst | nah
+bruecken | Morgen fange ich von vorn an. | P:arme_runter P:traurig P:ruhig@1.5 | gross
+
+paula_3 | Vier Schlüssel. | P:staunen P:beide | paar
+paula_3 | Sie haben geschlafen. | L:schmunzeln | nah
+paula_3 | Übermorgen. Einen Tag | P:arme_runter P:schmunzeln P:zeig | nah
+paula_3 | Welche Schlüssel? | L:achseln L:ruhig | gross
+paula_3 | Steig ein. Ich fahre dich heim. | P:hand P:laecheln | paar
+
+isaak_2 | Meine Nichte. Sechzehn. | P:ernst P:schmunzeln@1 | paar
+isaak_2 | Dann bin ich heute dein Kollege | L:laecheln L:hand | nah
+isaak_2 | Mit Hut. Glaubt sie nie. | P:schmunzeln P:schraeg L:arme_runter | gross
+isaak_2 | Geh rein. Ich warte im Wagen. | L:ruhig | nah
+isaak_2 | Nein. Du isst Kuchen. | P:zeig P:ernst | schulter
+
+reuter_1 | Wenn mir etwas passiert | P:angst P:zurueck | paar
+reuter_1 | Junger Mann, Ihr Chef | L:schmunzeln L:schraeg | nah
+reuter_1 | Halten Sie das Bild zurück. | L:gerade L:ernst L:hand | nah
+reuter_1 | Besser als ein lebender Toter? | P:staunen P:mitte L:arme_runter | schulter
+reuter_1 | Ein toter Lebender. | L:schmunzeln | gross
+reuter_1 | Drucken Sie es. Aber | L:kinn L:schmunzeln | gross
+reuter_1 | Sie haben gar keine Angst | P:staunen L:arme_runter | nah
+
+vivienne_1 | Ich habe dich damals gewarnt. | P:ernst P:vor L:hut_ab | paar
+vivienne_1 | Weil ich die Antwort nicht | L:traurig | gross
+vivienne_1 | Es war ein Brief. | P:gefaltet P:ernst | nah
+vivienne_1 | Du hast mir das Leben gerettet. | L:laecheln L:vor | nah
+vivienne_1 | Ich weiß. Das Essen zahlst | P:arme_runter P:schmunzeln | gross
+vivienne_1 | Hast du den Brief noch? | L:ernst L:schraeg | nah
+vivienne_1 | Natürlich. Ich werfe nur | P:arme_runter P:schmunzeln P:achseln | gross
+
+vivienne_2 | Hier ist keine Musik, Lucian. | P:laecheln P:traurig@1.5 | totale
+vivienne_2 | Dann zähle ich leise mit. | L:laecheln L:hand | nah
+vivienne_2 | Eins, zwei, drei. | P:schmunzeln L:arme_runter | gross
+vivienne_2 | Das Meer reicht. | L:ruhig | paar
+vivienne_2 | Dann hör auf zu reden. | P:laecheln | gross
+
+reuter_3 | Soll ich es drucken? | P:ernst P:vor | paar
+reuter_3 | Drucken Sie es. Nach dem Regen. | L:ruhig | nah
+reuter_3 | Es regnet hier immer. | P:achseln P:staunen | schulter
+reuter_3 | Schreiben Sie lieber über | L:laecheln L:hand | nah
+reuter_3 | Seite drei? | P:staunen L:arme_runter | nah
+reuter_3 | Seite eins. | L:laecheln | gross
+
+noor_1 | Von hier oben sieht die Stadt | P:ruhig | totale
+noor_1 | Wer hat dir das Schießen | L:schraeg | nah
+noor_1 | Meine Mutter. Auf dem Jahrmarkt. | P:laecheln | gross
+noor_1 | Und? Hast du ihn bekommen? | L:schmunzeln | nah
+noor_1 | Alle vier. Danach | P:schmunzeln | nah
+noor_1 | Falls du Isaak meinst | L:laecheln | nah
+noor_1 | Er hört das. Er hört alles. | P:laecheln P:zeig | schulter
+
+kaethe_1 | Du hast ihn poliert. | P:staunen | paar
+kaethe_1 | Er stand neben meinem Bett. | L:ruhig | gross
+kaethe_1 | Das erklärt, warum du nie | P:laecheln P:zeig | nah
+kaethe_1 | Das kostet dich eine | L:schmunzeln L:hand | nah
+kaethe_1 | Du wirst seekrank. | P:schmunzeln P:schraeg L:arme_runter | gross

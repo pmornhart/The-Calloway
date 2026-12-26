@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
+#include "AudioMixerBlueprintLibrary.h"
 #include "Core/CallowayCore.h"
 #include "Core/CallowayKarte.h"
 #include "Core/CallowaySzene.h"
@@ -21,6 +22,9 @@ class UCallowayInstance;
 class USoundBase;
 
 enum class ECallowayUi : uint8 { Menu, Play, Phone, Talk, Place };
+/** Zeichen ueber Zielen und Leuten, gemalt in SCallowayMarks. */
+enum class ECallowayMark : uint8 { Goal, Person, Enemy, Thing, MyCar };
+struct FCallowayMark { FVector At; ECallowayMark Kind; };
 
 UCLASS()
 class ACallowayPlayer : public APlayerController
@@ -29,12 +33,18 @@ class ACallowayPlayer : public APlayerController
 public:
 	ACallowayPlayer() { bShouldPerformFullTickWhenPaused = true; } // sonst liesse sich die Pause nicht mehr beenden
 	virtual void PlayerTick(float DeltaTime) override;
+	/** Zielt gerade ueber Kimme und Korn, dann ist auch im Wagen das Fadenkreuz da. */
+	bool Aims() const { return Zoom > .4f; }
 private:
 	void MouseMove(float& X, float& Y) const;
-	float Zoom = 0.f;
+	float Zoom = 0.f, Haste = 0.f;
+	bool bPadRun = false;
+	void Wander(class ACallowayMode& Mode, ACallowayFighter& Boss, float DeltaTime);
 	void Walk(ACallowayFighter& Boss, float DeltaTime);
 	void Drive(ACallowayCar& Car, float DeltaTime);
 	float LookIdle = 0.f;
+	/** Zielen und schiessen, zu Fuss wie im Wagen. Cone in Grad: Zielhilfe. */
+	bool Fire(ACallowayMode& Mode, ACallowayFighter& Boss, float Cone);
 	/** Beim Oeffnen des Telefons schwenkt die Kamera nach schraeg vorn, danach zurueck. */
 	bool bPhoneLook = false;
 	FRotator LookBefore = FRotator::ZeroRotator;
@@ -55,6 +65,13 @@ public:
 	calloway::FGame& Game() const;
 	UCallowayInstance& Instance() const;
 	ACallowayFighter* GetBoss() const { return Boss; }
+	ACallowayCity* GetCity() const { return City; }
+	/** Weg eines Schusses: loechert Scheiben und Blech aller Wagen, durch die er geht. Shooter schiesst gegebenenfalls von innen. */
+	void Bullet(const FVector& From, const FVector& To, ACallowayFighter* Shooter);
+	/** Die Scheibe zwischen den Insassen und dem Ziel einschlagen. */
+	void SmashOut(const FVector& Target);
+	/** Ein geparkter Wagen, der gerammt wurde und jetzt frei herumsteht. */
+	void KeepParked(ACallowayCar* In) { Parked.Add(In); }
 	const TArray<TObjectPtr<ACallowayFighter>>& GetGuards() const { return Guards; }
 	const TArray<TObjectPtr<ACallowayFighter>>& GetEnemies() const { return Enemies; }
 
@@ -64,7 +81,24 @@ public:
 	void Quit();
 	void SetUi(ECallowayUi In);
 	void TogglePhone();
+	/** Escape: schliesst Telefon oder Laden, sonst haelt es das Spiel an und zeigt das Pausemenue. Auch mitten im Gespraech. */
 	void PauseGame();
+	/** Kurze Meldung oben im Bild. */
+	void Say(const FString& Text, float Seconds = 3.f);
+	void SetPause(bool bOn);
+	bool Paused() const { return bPause; }
+	/** Laufende Mission von vorn, am selben Ort wie beim ersten Mal. */
+	void RestartMission();
+	/** Speichert und geht zurueck ins Hauptmenue, ohne das Programm zu beenden. */
+	void ToMenu();
+	/** Tonausgaben, die Windows kennt. Kommen kurz nach AskDevices(). */
+	const TArray<FAudioOutputDeviceInfo>& Devices() const { return Outputs; }
+	void AskDevices();
+	/** Leere Kennung: die Ausgabe, die in Windows eingestellt ist. */
+	void UseDevice(const FString& Id);
+	void ApplyBrightness() const;
+	/** Pfeile und Eingabe oder Steuerkreuz und A in allen Menues, dazu das Warten auf eine neue Taste. */
+	void MenuKeys(const APlayerController& PC);
 	/** Nach dem Verstellen der Lautstaerke, auch waehrend das Spiel steht. */
 	void SoundCheck();
 	/** Holt den Stand zurueck, den ein neues Spiel zur Seite gelegt hat. */
@@ -75,8 +109,10 @@ public:
 	/** Schnellreise, nur zu eigenen Geschaeften. */
 	void Ride(int32 Location);
 	void CallCar();
-	void EnterOrLeaveCar();
+	/** bAtOnce: harter Schnitt ohne Bewegung, fuer Zeitspruenge und Szenen. Sonst sieht man ihn einsteigen und aussteigen. */
+	void EnterOrLeaveCar(bool bAtOnce = true);
 	bool Driving() const { return bDriving; }
+	bool Aims() const;
 	bool CanEnterCar() const;
 	/** Steht ein fremder Wagen griffbereit, den man sich nehmen kann? */
 	bool CanStealCar() const;
@@ -89,6 +125,26 @@ public:
 	bool TakesPhotos() const { return bPhotos; }
 	bool InCombat() const { return Enemies.Num() > 0; }
 	bool Ringing() const;
+	/** Alles, was gerade markiert gehoert. */
+	void Marks(TArray<FCallowayMark>& Out) const;
+	/** Navi in Worten: „In 80 m rechts“, dazu die ruhig gerundete Entfernung zum Ziel. */
+	FString TurnText() const;
+	FString FarText() const;
+	int32 Turn() const { return TurnWay; }
+	/** Wer in Reichweite steht und sich ansprechen laesst. */
+	ACallowayFighter* Chatter() const;
+	/** Im Gespraech am Telefon darf man weiterfahren oder weitergehen. Dann bleibt die normale Kamera. */
+	void FreeCall();
+	bool CallIsFree() const { return bCallFree; }
+	void Unstick();
+	// --- Ruhige Schritte (CallowayInside.cpp)
+	/** Sitzt im Zimmer oder auf der Bank. Dann dreht die Maus nur die Kamera. */
+	bool Sits() const { return bStay || bBench; }
+	void LookAround(float Yaw);
+	/** Mark, die in der Kasse vor Lucian bereitliegen. */
+	int32 TillHere() const;
+	/** Titel auf schwarzem Bild nach einem Zeitsprung. */
+	FString Card(bool bTitle) const { return GetWorld()->GetTimeSeconds() < CardUntil ? (bTitle ? CardTitle : CardText) : FString(); }
 	bool CanTalk() const;
 	bool OnPhoneCall() const { return bCall && Ui == ECallowayUi::Talk; }
 	/** Wer gerade anruft oder am Telefon ist. */
@@ -97,6 +153,18 @@ public:
 	int32 NearShop() const { return SpotShop; }
 	int32 NearHideout() const { return SpotHideout; }
 	/** Offenes Menue: der Laden oder das Versteck, sonst -1. */
+	// --- Autohaus (CallowayAutohaus.cpp)
+	/** Welcher Ausstellungswagen gerade angesehen wird: Ware in calloway::Goods(), -1 ohne. */
+	int32 ShownCar() const { return Ui == ECallowayUi::Place && ShowPick >= 0 && ShowPick < ShowGoods.Num() ? ShowGoods[ShowPick] : -1; }
+	int32 ShownColor() const { return ShowColor; }
+	/** Zu diesem Wagen gehen. false: Er steht nicht da. */
+	bool ShowCar(int32 Good);
+	void ShowPaint(int32 Color);
+	void LeaveCarView();
+	void BuyShown();
+	void TestDrive();
+	/** Restzeit der Probefahrt in Sekunden, 0 ohne. */
+	float TestLeft() const;
 	int32 OpenShop() const { return Ui == ECallowayUi::Place ? PlaceShop : -1; }
 	int32 OpenHideout() const { return Ui == ECallowayUi::Place ? PlaceHideout : -1; }
 	int32 OpenEstate() const { return Ui == ECallowayUi::Place ? PlaceEstate : -1; }
@@ -121,7 +189,8 @@ public:
 	float TargetMeters() const;
 	int32 BossCell() const;
 	void Blip(const TCHAR* Name) const;
-	void Save() const;
+	/** false, wenn die Datei nicht geschrieben werden konnte. */
+	bool Save() const;
 	/** Uhrzeit und Wetter im Spiel. */
 	FString Clock() const;
 	FString Sky() const;
@@ -131,6 +200,17 @@ public:
 	float RouteMeters() const { return Road.empty() ? -1.f : calloway::WegMeter(Road); }
 
 private:
+	bool bPause = false;
+	UPROPERTY() TArray<FAudioOutputDeviceInfo> Outputs;
+	UFUNCTION() void GotDevices(const TArray<FAudioOutputDeviceInfo>& In);
+	UFUNCTION() void DeviceDone(const FSwapAudioOutputResult& Result);
+	/** Wo eine Mission begonnen hat, je Mission. Fehlt der Ort (Spielstand mittendrin geladen), bleibt Lucian beim Neustart stehen. */
+	TMap<FString, FVector> MissionFrom;
+	FString MissionKey() const;
+	/** Maus und Tasten passend zu dem, was gerade offen ist. */
+	void SyncInput();
+	/** Bricht ein Gespraech ab, ohne dass es zaehlt. */
+	void DropTalk();
 	UPROPERTY() TObjectPtr<ACallowayFighter> Boss;
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Guards;
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Enemies;
@@ -194,14 +274,15 @@ private:
 	int32 LineIndex = 0, Chosen = -1, FadeRide = -1;
 	FString LastKey;
 	TArray<FIntVector> WalkerGoals; // Block x, Block y, Ecke
+	TArray<float> WalkerSide;       // Abstand zur Mitte des Gehwegs, damit Paare nebeneinander gehen
 	float LineTime = 0.f, LineLength = 0.f, NextSpawn = 0.f, ToastUntil = 0.f, FadeAlpha = 0.f, DownSince = -1.f, NextNavi = 0.f, NextPages = 0.f, NextLife = 0.f, PanicUntil = 0.f;
 	bool bCall = false, bChoosing = false, bFadeOut = false, bDriving = false, bPartnerIsGuard = false;
 	FString ToastText;
 	TArray<FVector> Trail;
 	// --- Offene Stadt ---
 	UPROPERTY() TObjectPtr<ACallowayFighter> Keeper;
-	/** FadeRide unter 0: -1 aufstehen, -2 nach der Festnahme, -3 geschlafen. */
-	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3;
+	/** FadeRide unter 0: -1 aufstehen, -2 nach der Festnahme, -3 geschlafen, -4 durch eine Tuer, -5 Zeitsprung. */
+	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3, FadeDoor = -4, FadeCut = -5, FadeTest = -6;
 	int32 SpotShop = -1, SpotHideout = -1, PlaceShop = -1, PlaceHideout = -1, KeeperShop = -1, Shouts = 0, SpotEstate = -1, PlaceEstate = -1;
 	FString CarKey, OutfitKey, WaypointName, RadioKey;
 	FVector Waypoint = FVector::ZeroVector;
@@ -231,12 +312,79 @@ private:
 	void UpdateNavi();
 	void SpawnRunner();
 	bool StepActive() const;
-	void Say(const FString& Text, float Seconds = 3.f);
 	AActor* View() const;
 	void PlaceTeam(const FVector& At, float Yaw);
 	void UpdateFade(float DeltaSeconds);
 	void SpawnEnemy(int32 Gang, const FVector& Around);
 	void ClearStep();
+	// --- Ruhige Schritte (CallowayInside.cpp)
+	UPROPERTY() TObjectPtr<ACallowayFighter> Rider;
+	UPROPERTY() TObjectPtr<ACallowayFighter> Teller;
+	std::vector<calloway::FLine> RideLines;
+	FString CardTitle, CardText;
+	int32 LastDoor = -1, RideAt = 0, CutDone = -1, TellerStory = -1;
+	float RoomYaw = 0.f, RoomLook = 0.f, RideNext = -1.f, CardUntil = 0.f, NextStreet = 0.f, TellerFrom = 45.f;
+	bool bStay = false, bBench = false;
+	const calloway::szene::FRaum& RoomFor() const;
+	void WalkIn();
+	void SettleIn();
+	void WalkOut();
+	void Invite(const FString& Name, const FVector& At);
+	ACallowayFighter* SpawnNamed(const FString& Name, const FVector& At);
+	void FrameRoom(float DeltaSeconds);
+	void FrameBench(float DeltaSeconds);
+	bool CanRest() const;
+	void SitDown();
+	void GetUp();
+	void LeaveBench();
+	void ResetCalm();
+	void StartRide();
+	void DropRider();
+	void UpdateRide();
+	bool CutTo();
+	void FinishCut();
+	void TakeTill();
+	void UpdateStreetStory();
+	bool MeetTeller();
+	// --- Strasse (CallowayStreet.cpp)
+	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Officers;
+	TArray<FVector> LastGood;
+	FString ChatWho, ChatText;
+	float ChatUntil = 0.f, NextOfficer = 0.f, NextBlock = 0.f, NextGood = 0.f, InWall = 0.f;
+	int32 FarShown = -1, TurnShown = -1, TurnWay = 0;
+	bool bCallFree = false;
+	void UpdateNaviText();
+	void Chat(ACallowayFighter& With);
+	void UpdateStruck();
+	bool UpdateOfficers(const TArray<ACallowayCar*>& Patrols, int32 Hunters);
+	void Roadblock();
+	/** Ausstellungswagen vor dem Autohaus, solange man in der Naehe ist. */
+	UPROPERTY() TArray<TObjectPtr<ACallowayCar>> Show;
+	TArray<int32> ShowGoods;
+	int32 ShowShop = -1, ShowPick = -1, ShowColor = -1, TestGood = -1;
+	float ShowTurn = 0.f, TestUntil = 0.f;
+	bool bTest = false;
+	FTransform TestSpot;
+	void SyncShow(int32 Shop);
+	int32 CarAtHand() const;
+	void FrameShow(float DeltaSeconds);
+	void UpdateTest();
+	void EndTest();
+	/** Einsteigen, ohne zu fragen. */
+	void GetIn();
+	/** Raus aus dem Wagen, auch mitten im Einsteigen. */
+	void OutOfCar();
+	void StepBeside();
+	void SeatNext(ACallowayFighter& Who);
+	void UpdateBoarding();
+	bool bBoards = false;
+	float DoorWas = 0.f;
+	/** Leibwaechter schiessen auch aus dem fahrenden Wagen. */
+	void ShootFromCar();
+	/** So lange flieht der Verkehr vor Schuessen. */
+	float FleeUntil = 0.f;
+	void UpdateStuck(float DeltaSeconds);
+	void SetOnStreet(const FVector& Near);
 	/** Verkehrswagen in Griffweite, der steht oder langsam rollt. Streifen und Fluchtwagen zaehlen nicht. */
 	ACallowayCar* CarToSteal() const;
 	void StealCar(ACallowayCar& Prey);

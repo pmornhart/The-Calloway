@@ -29,11 +29,11 @@ FIGUREN = {
     "Mann2": (dict(HERREN, age=.6, rasse=dict(african=1, caucasian=0)), "young_african_male", "kraus", ["toigo_suit_with_jacket_and_bowtie", "shoes02"], {"head-oval": .3}, SCHWARZ, None),
     "Mann3": (dict(HERREN, age=.7, weight=.72, height=.5), "middleage_caucasian_male", "zurueck", ["toigo_male_suit_3", "shoes01"], {"head-round": .5}, BRAUN, (1.9, 1.5, 1.1)),
     "Mann4": (dict(HERREN, age=.75, height=.46, rasse=dict(asian=1, caucasian=0)), "middleage_asian_male", "scheitel", ["male_casualsuit05", "shoes01"], {}, SCHWARZ, (.8, .72, .6)),
-    "Frau1": (dict(DAMEN), "young_caucasian_female", "wellen", ["female_elegantsuit01", "shoes04"], {"head-oval": .5}, BRAUN, None),
-    "Frau2": (dict(DAMEN, rasse=dict(african=1, caucasian=0)), "young_african_female", "wellen", ["toigo_female_suit", "toigo_ankle_boots_female"], {}, SCHWARZ, (1.3, .95, .85)),
+    "Frau1": (dict(DAMEN), "young_caucasian_female", "wellen", ["female_casualsuit01", "toigo_flats"], {"head-oval": .5}, BRAUN, None),
+    "Frau2": (dict(DAMEN, rasse=dict(african=1, caucasian=0)), "young_african_female", "wellen", ["toigo_female_double-breasted_suit", "toigo_ankle_boots_female"], {}, SCHWARZ, (.42, .62, .58)),
     "Frau3": (dict(DAMEN, age=.72, weight=.55), "middleage_caucasian_female", "dutt", ["toigo_female_suit_2", "toigo_flats"], {}, ROT, (.62, .2, .24)),
-    "Frau4": (dict(DAMEN, age=.5, height=.58), "young_caucasian_female2", "wellen", ["toigo_female_suit", "toigo_ankle_boots_female"], {"head-oval": .3}, BLOND, (.75, 1.05, 1.25)),
-    "Frau5": (dict(DAMEN, age=.9, weight=.58, height=.44), "old_asian_female", "dutt", ["female_elegantsuit01", "toigo_flats"], {}, GRAUHAAR, (1.1, 1.0, .8)),
+    "Frau4": (dict(DAMEN, age=.5, height=.58), "young_caucasian_female2", "wellen", ["toigo_female_suit_2", "toigo_ankle_boots_female"], {"head-oval": .3}, BLOND, (.36, .42, .52)),
+    "Frau5": (dict(DAMEN, age=.9, weight=.58, height=.44), "old_asian_female", "dutt", ["toigo_female_suit_2", "toigo_flats"], {}, GRAUHAAR, (.95, .78, .58)),
 }
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -92,8 +92,10 @@ def baue(name):
         i = farbbild(teile["Stoff"].data.materials[0]); p = np.empty(len(i.pixels), np.float32); i.pixels.foreach_get(p); p = p.reshape(-1, 4); c = p[:, :3]
         xy = np.indices((i.size[1], i.size[0])).reshape(2, -1) // 24; feld = xy[0] * 4096 + xy[1]; satt = (c.max(1) - c.min(1) > .18).astype(np.float32); _, nr = np.unique(feld, return_inverse=True); krawatte = (np.bincount(nr, satt) / np.bincount(nr) > .30)[nr]
         h = c @ np.array((.3, .59, .11), np.float32); c[krawatte] = np.clip(np.array((.42, .055, .09), np.float32) * (.55 + .7 * h[krawatte])[:, None], 0, 1); i.pixels.foreach_set(p.ravel()); i.update()
+    if name == "Frau1": schlicht(teile["Stoff"], rig, (.105, .02, .03))
     if ton: faerbe(teile["Stoff"], ton, .85, mal=True)
     achseln([teile["Stoff"]], rig)
+    schoesse(teile["Stoff"], rig)
     if (q := aermel(teile["Stoff"], rig, b)): teile["Manschetten"] = q
     if koerper["gender"] and kleider[0] not in ("male_worksuit01", "male_casualsuit05"): schultern(teile["Stoff"], rig)  # duenne Arbeitskleidung liegt schon an, da kaeme Haut durch
     return b, rig, teile
@@ -199,6 +201,50 @@ def achseln(stoffe, rig, nur=None):
                 viele = sorted(g[h].items(), key=lambda x: -x[1])[:8]; summe = sum(x for _, x in viele)
                 for x in [x.group for x in me.vertices[i].groups]: o.vertex_groups[x].remove([i])
                 for k, x in viele: o.vertex_groups[k].add([i], x / summe, "REPLACE")
+
+
+def schlicht(o, rig, farbe):
+    """Oberteil ohne Aufdruck: alles ueber dem Hosenbund einfarbig, im Bild eingefaerbt."""
+    from PIL import Image, ImageDraw
+    i = farbbild(o.data.materials[0]); b, h = i.size; maske = Image.new("L", (b, h)); stift = ImageDraw.Draw(maske); uv = o.data.uv_layers.active.data
+    # Hose und Oberteil sind getrennte Stuecke: das Stueck, dessen Mitte ueber der Huefte liegt, ist das Oberteil
+    vater = list(range(len(o.data.vertices)))
+    def wurzel(v):
+        while vater[v] != v: vater[v] = vater[vater[v]]; v = vater[v]
+        return v
+    for e in o.data.edges: vater[wurzel(e.vertices[0])] = wurzel(e.vertices[1])
+    hoehe = {}; bund = (rig.matrix_world @ rig.pose.bones["pelvis"].head).z + .05
+    for v in o.data.vertices: hoehe.setdefault(wurzel(v.index), []).append((o.matrix_world @ v.co).z)
+    oben = {k for k, z in hoehe.items() if sum(z) / len(z) > bund}
+    for p in o.data.polygons:
+        if wurzel(p.vertices[0]) in oben: ecken = [(uv[l].uv.x * b, uv[l].uv.y * h) for l in p.loop_indices]; stift.polygon(ecken, fill=255, outline=255); stift.line(ecken + ecken[:1], fill=255, width=5)
+    w = np.empty(b * h * 4, np.float32); i.pixels.foreach_get(w); w = w.reshape(h, b, 4); m = np.asarray(maske) > 0; w[m, :3] = np.array(farbe, np.float32) ** (1 / 2.2); i.pixels.foreach_set(w.ravel()); i.update()
+
+
+def schoesse(o, rig, breit=.10, oben=.05, voll=.92):
+    """Unterer Teil des Sakkos: Von der Huefte bis zum Saum folgt er rundherum gleich stark den Beinen, links und rechts gehen ueber die Mitte weich ineinander ueber.
+    In der Vorlage springen die Gewichte vorn in der Mitte, beim Gehen riss der Saum dort auf."""
+    M = o.matrix_world; me = o.data; g = o.vertex_groups; mitte = rig.matrix_world @ rig.pose.bones["pelvis"].head; bein = {q.index for q in g if q.name.startswith("thigh") or q.name.startswith("calf")}
+    welt = [M @ v.co for v in me.vertices]; nachbar = [[] for _ in welt]; naht = {}; gesehen = [False] * len(welt)
+    for e in me.edges: a, b = e.vertices; nachbar[a].append(b); nachbar[b].append(a)
+    for i, p in enumerate(welt): naht.setdefault(tuple(round(c, 4) for c in p), []).append(i)
+    for start in range(len(welt)):
+        if gesehen[start]: continue
+        teil, offen = [], [start]; gesehen[start] = True
+        while offen:
+            v = offen.pop(); teil.append(v)
+            for u in nachbar[v] + naht[tuple(round(c, 4) for c in welt[v])]:
+                if not gesehen[u]: gesehen[u] = True; offen.append(u)
+        tief, hoch = min(welt[v].z for v in teil) - mitte.z, max(welt[v].z for v in teil) - mitte.z
+        if hoch < .30 or not -.45 < tief < -.02: continue  # nur Teile von der Brust bis unter die Huefte, keine Hose und kein Kleid
+        print("SCHOSS", o.name, len(teil), round(tief, 3), round(hoch, 3))
+        for v in teil:
+            w = {q.group: q.weight for q in me.vertices[v].groups if q.weight > 0}; q = min(1, max(0, (mitte.z + oben - welt[v].z) / (oben - tief))); stark = voll * q * q * (3 - 2 * q)
+            if stark < 1e-4 and not bein & set(w): continue
+            rest = {i: x for i, x in w.items() if i not in bein} or {g["pelvis"].index: 1.}; summe = sum(rest.values()); t = min(1, max(0, .5 + (welt[v].x - mitte.x) / (2 * breit))); t = t * t * (3 - 2 * t)
+            for i in bein & set(w): g[i].remove([v])
+            for i, x in rest.items(): g[i].add([v], x / summe * (1 - stark), "REPLACE")
+            if stark > 1e-4: g["thigh_l"].add([v], stark * t, "REPLACE"); g["thigh_r"].add([v], stark * (1 - t), "REPLACE")
 
 
 def aermel(o, rig, haut):

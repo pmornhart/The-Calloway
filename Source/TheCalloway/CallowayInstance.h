@@ -2,6 +2,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
+#include "InputCoreTypes.h"
 #include "Core/CallowayCore.h"
 #include "CallowayInstance.generated.h"
 
@@ -13,17 +14,42 @@ class UStaticMesh;
 
 inline FString UStr(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
+/** Alles, was sich auf eine andere Taste legen laesst. Reihenfolge wie in CallowayActions(). */
+enum class ECallowayKey : uint8 { Forward, Back, Left, Right, Run, Aim, Fire, Strike, Reload, NextGun, Interact, Car, CallCar, Brake, Phone, Save, Count };
+/** Kennung in Einstellungen.txt, Name im Menue, Taste am Anfang. */
+struct FCallowayAction { const TCHAR* Id; const TCHAR* Name; FKey Start; };
+const TArray<FCallowayAction>& CallowayActions();
+/** Deutscher Name einer Taste. */
+FString CallowayKeyName(const FKey& Key);
+
 /** Was der Spieler einstellt. Liegt neben dem Spielstand und bleibt bei Updates erhalten. Werte in Prozent. */
 struct FCallowayOptions
 {
 	int32 Master = 100, Voices = 100, Music = 100, World = 100, Mouse = 100;
-	bool bInvert = false;
+	bool bInvert = false, bSubtitles = true;
+	/** Helligkeit des Bildes in Prozent. */
+	int32 Bright = 100;
+	/** Kennung des Geraets, aus dem der Ton kommt. Leer: was in Windows eingestellt ist. */
+	FString Output;
+	FKey Keys[static_cast<int32>(ECallowayKey::Count)];
+	const FKey& Key(ECallowayKey A) const { return Keys[static_cast<int32>(A)]; }
+	FString KeyName(ECallowayKey A) const { return CallowayKeyName(Key(A)); }
+	bool Uses(const FKey& K) const;
+	/** Legt eine Taste fest. Gehoert sie schon zu etwas anderem, tauschen die beiden, so bleibt nie etwas ohne Taste. Liefert den Namen des anderen. */
+	FString Bind(ECallowayKey A, const FKey& K);
+	void ResetKeys();
 	/** Spieluhr in Minuten seit Mitternacht des ersten Tages. Steht hier und nicht im Spielstand, damit alte Staende gueltig bleiben. */
 	int32 Clock = 1305;
+	/** Wo Lucian beim Speichern stand (Zentimeter). Beim Fortsetzen steht er wieder dort. */
+	int32 PlaceX = 0, PlaceY = 0, PlaceYaw = 0;
+	bool bPlace = false;
 	float VoiceLevel() const { return Master * Voices * .0001f; }
 	float MusicLevel() const { return Master * Music * .0001f; }
 	float WorldLevel() const { return Master * World * .0001f; }
 };
+
+/** Farbe aus einer Zahl der Form 0xRRGGBB. */
+inline FLinearColor CallowayRgb(int32 C) { return FLinearColor(FColor(static_cast<uint8>((C >> 16) & 255), static_cast<uint8>((C >> 8) & 255), static_cast<uint8>(C & 255))); }
 
 UCLASS()
 class UCallowayInstance : public UGameInstance
@@ -38,7 +64,8 @@ public:
 	/** Tauscht den alten Stand mit dem jetzigen. Es geht nie einer verloren. */
 	bool SwapOldSave() const;
 	bool LoadGame();
-	void SaveGame() const;
+	/** false, wenn die Datei nicht geschrieben werden konnte. */
+	bool SaveGame() const;
 	void NewGame() { Game = calloway::FGame(); }
 
 	/** Material aus /Game/Calloway; fehlt es, das graue Grundmaterial der Engine. */

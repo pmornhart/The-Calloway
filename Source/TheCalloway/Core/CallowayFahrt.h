@@ -1,0 +1,165 @@
+// Fahren und Unfaelle: Wagen als starre Koerper mit Gewicht, Reifen, Drehung und Stoessen, dazu Truemmer, die fallen, abprallen und liegen bleiben.
+// Ohne Unreal, geprueft in Tests/fahrt_test.cpp. Masse in Zentimetern, Sekunden und Kilogramm, Winkel im Bogenmass, X vorn, Y rechts, Z oben.
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace calloway::fahrt
+{
+struct V2 { double X = 0, Y = 0; };
+inline V2 operator+(V2 A, V2 B) { return {A.X + B.X, A.Y + B.Y}; }
+inline V2 operator-(V2 A, V2 B) { return {A.X - B.X, A.Y - B.Y}; }
+inline V2 operator*(V2 A, double S) { return {A.X * S, A.Y * S}; }
+inline double Punkt(V2 A, V2 B) { return A.X * B.X + A.Y * B.Y; }
+inline double Kreuz(V2 A, V2 B) { return A.X * B.Y - A.Y * B.X; }
+inline double Lang(V2 A) { return std::sqrt(Punkt(A, A)); }
+inline V2 Eins(V2 A) { const double L = Lang(A); return L > 1e-9 ? A * (1 / L) : V2{1, 0}; }
+/** Geschwindigkeit durch Drehung W an der Stelle R. */
+inline V2 Dreht(double W, V2 R) { return {-W * R.Y, W * R.X}; }
+inline double Naeher(double Ist, double Soll, double Schritt) { return Ist + std::clamp(Soll - Ist, -Schritt, Schritt); }
+
+struct FWagen
+{
+	V2 Ort, Tempo;
+	double Yaw = 0, Drall = 0; // Blick und Drehgeschwindigkeit
+	double HalbL = 236, HalbB = 92, Masse = 1500;
+	V2 Vorn() const { return {std::cos(Yaw), std::sin(Yaw)}; }
+	V2 Rechts() const { return {-std::sin(Yaw), std::cos(Yaw)}; }
+	double Traege() const { return Masse * (HalbL * HalbL + HalbB * HalbB) / 3; }
+	double Fahrt() const { return Punkt(Tempo, Vorn()); }
+	double Rutscht() const { return Punkt(Tempo, Rechts()); }
+	std::array<V2, 4> Ecken() const { const V2 F = Vorn() * HalbL, R = Rechts() * HalbB; return {Ort + F - R, Ort + F + R, Ort - F + R, Ort - F - R}; }
+};
+
+/** Was der Fahrer will. Spitze in cm/s, Anzug in cm/s^2, Wende in Grad je Sekunde. */
+struct FPedal { double Gas = 0, Lenk = 0; bool bBremse = false; double Spitze = 2200, Anzug = 1050, Wende = 92, Haftung = 1; };
+
+/** Ein Schritt Fahren: Motor, Bremse, Reifen. Die Reifen halten nur bis zu einer Grenze, danach rutscht der Wagen. Die Handbremse laesst das Heck ausbrechen. */
+inline void Fahre(FWagen& W, const FPedal& P, double DT)
+{
+	double Vor = W.Fahrt(), Seit = W.Rutscht(); const double Anteil = std::min(1., std::abs(Vor) / P.Spitze);
+	if (P.bBremse) Vor = Naeher(Vor, 0, 1500 * P.Haftung * DT);
+	else if (P.Gas * Vor < 0) Vor += P.Gas * 2400 * P.Haftung * DT;
+	else if (std::abs(P.Gas) > .01) { const double Neu = Vor + P.Gas * P.Anzug * (1 - Anteil * .75) * DT; Vor = std::abs(Neu) < std::abs(Vor) ? Neu : std::clamp(Neu, std::min(Vor, -700.), std::max(Vor, P.Spitze)); }
+	else Vor = Naeher(Vor, 0, 420 * DT);
+	if (std::abs(Vor) > P.Spitze) Vor = Naeher(Vor, Vor > 0 ? P.Spitze : -P.Spitze, 900 * DT);
+	// Seitenfuehrung: erst haften die Reifen, dann rutschen sie
+	Seit = Naeher(Seit, 0, (P.bBremse ? 620 : 1750) * P.Haftung * DT);
+	const double Griff = std::min(1., std::abs(Vor) / 500) * (1 - .5 * Anteil) * (P.bBremse ? 1.45 : 1), Soll = P.Lenk * P.Wende * 3.14159265358979 / 180 * Griff * (Vor < 0 ? -1 : 1);
+	const double Wild = std::max(0., std::abs(W.Drall) - 1.8); // nach einem Schlag dreht er sich erst einmal weiter
+	W.Drall = Naeher(W.Drall, Soll, (Wild > 0 ? 3.4 : 9.) * P.Haftung * DT);
+	W.Tempo = W.Vorn() * Vor + W.Rechts() * Seit; if (Lang(W.Tempo) < 2 && std::abs(P.Gas) < .01) W.Tempo = {};
+	W.Yaw += W.Drall * DT; W.Ort = W.Ort + W.Tempo * DT;
+}
+/** Ohne Fahrer oder nach einem Unfall: rutscht und dreht sich, bis die Reifen ihn festhalten. */
+inline void Rolle(FWagen& W, double DT)
+{
+	const double Vor = Naeher(W.Fahrt(), 0, 780 * DT), Seit = Naeher(W.Rutscht(), 0, 980 * DT); W.Drall = Naeher(W.Drall, 0, 3.0 * DT);
+	W.Tempo = W.Vorn() * Vor + W.Rechts() * Seit; W.Yaw += W.Drall * DT; W.Ort = W.Ort + W.Tempo * DT;
+}
+
+/** Stoss an Stelle Wo gegen etwas Schweres oder Leichtes. N zeigt vom Hindernis zum Wagen, Tempo2 und Masse2 gehoeren dem Hindernis (Masse2 0: steht unverrueckbar). Rueckgabe: Wucht als Tempoaenderung in cm/s. */
+inline double Stoss(FWagen& A, V2 Wo, V2 N, double Masse2 = 0, V2 Tempo2 = {}, double Prall = .18, double Reib = .35)
+{
+	const V2 R = Wo - A.Ort; const double Nah = Punkt(A.Tempo + Dreht(A.Drall, R) - Tempo2, N); if (Nah >= 0) return 0;
+	const double RN = Kreuz(R, N), Leicht2 = Masse2 > 0 ? 1 / Masse2 : 0, K = 1 / A.Masse + RN * RN / A.Traege() + Leicht2, J = -(1 + Prall) * Nah / K;
+	const V2 T{-N.Y, N.X}; const double RT = Kreuz(R, T), KT = 1 / A.Masse + RT * RT / A.Traege() + Leicht2;
+	A.Tempo = A.Tempo + N * (J / A.Masse); A.Drall += RN * J / A.Traege();
+	const double Quer = Punkt(A.Tempo + Dreht(A.Drall, R) - Tempo2, T), JT = std::clamp(-Quer / KT, -Reib * J, Reib * J); A.Tempo = A.Tempo + T * (JT / A.Masse); A.Drall += RT * JT / A.Traege();
+	return J / A.Masse;
+}
+/** Zwei Wagen. N zeigt von B nach A. */
+inline double Stoss(FWagen& A, FWagen& B, V2 Wo, V2 N, double Prall = .16, double Reib = .35)
+{
+	const V2 RA = Wo - A.Ort, RB = Wo - B.Ort; const auto Rel = [&] { return A.Tempo + Dreht(A.Drall, RA) - B.Tempo - Dreht(B.Drall, RB); }; const double Nah = Punkt(Rel(), N); if (Nah >= 0) return 0;
+	const auto Wehr = [&](V2 D) { const double X = Kreuz(RA, D), Y = Kreuz(RB, D); return 1 / A.Masse + 1 / B.Masse + X * X / A.Traege() + Y * Y / B.Traege(); };
+	const auto Gib = [&](V2 J) { A.Tempo = A.Tempo + J * (1 / A.Masse); A.Drall += Kreuz(RA, J) / A.Traege(); B.Tempo = B.Tempo - J * (1 / B.Masse); B.Drall -= Kreuz(RB, J) / B.Traege(); };
+	const double J = -(1 + Prall) * Nah / Wehr(N); Gib(N * J); const V2 T{-N.Y, N.X}; Gib(T * std::clamp(-Punkt(Rel(), T) / Wehr(T), -Reib * J, Reib * J));
+	return J / std::min(A.Masse, B.Masse);
+}
+
+/** Beruehrung: N zeigt zum ersten Wagen, Tief ist die Ueberschneidung. */
+struct FKontakt { bool bDa = false; V2 N, Wo; double Tief = 0; };
+/** Kasten gegen Kasten. */
+inline FKontakt Beruehrt(const FWagen& A, const FWagen& B)
+{
+	FKontakt K; const V2 D = A.Ort - B.Ort, Achsen[4] = {A.Vorn(), A.Rechts(), B.Vorn(), B.Rechts()}; double Best = 1e9;
+	const auto Weite = [](const FWagen& W, V2 X) { return std::abs(Punkt(W.Vorn(), X)) * W.HalbL + std::abs(Punkt(W.Rechts(), X)) * W.HalbB; };
+	for (const V2& X : Achsen) { const double Tief = Weite(A, X) + Weite(B, X) - std::abs(Punkt(D, X)); if (Tief <= 0) return K; if (Tief < Best) { Best = Tief; K.N = Punkt(D, X) < 0 ? X * -1 : X; } }
+	// Beruehrpunkt: Mitte aller Ecken, die im anderen stecken
+	const auto Innen = [](const FWagen& W, V2 P) { const V2 R = P - W.Ort; return std::abs(Punkt(R, W.Vorn())) <= W.HalbL + 1 && std::abs(Punkt(R, W.Rechts())) <= W.HalbB + 1; };
+	V2 Summe; int Zahl = 0; for (const V2& P : A.Ecken()) if (Innen(B, P)) { Summe = Summe + P; ++Zahl; } for (const V2& P : B.Ecken()) if (Innen(A, P)) { Summe = Summe + P; ++Zahl; }
+	K.Wo = Zahl ? Summe * (1. / Zahl) : A.Ort - K.N * (Weite(A, K.N) - Best / 2); K.bDa = true; K.Tief = Best; return K;
+}
+/** Kasten gegen etwas Rundes: Laterne, Baum, Mensch. */
+inline FKontakt Beruehrt(const FWagen& A, V2 Mitte, double Radius)
+{
+	FKontakt K; const V2 R = Mitte - A.Ort, F = A.Vorn(), S = A.Rechts(); const double X = Punkt(R, F), Y = Punkt(R, S), CX = std::clamp(X, -A.HalbL, A.HalbL), CY = std::clamp(Y, -A.HalbB, A.HalbB); const V2 Rand = A.Ort + F * CX + S * CY, Weg = Rand - Mitte; const double L = Lang(Weg);
+	if (L >= Radius) return K;
+	K.bDa = true; if (L > 1e-6) { K.N = Weg * (1 / L); K.Wo = Rand; K.Tief = Radius - L; return K; }
+	const double TX = A.HalbL - std::abs(X), TY = A.HalbB - std::abs(Y); K.N = TX < TY ? F * (X > 0 ? -1. : 1.) : S * (Y > 0 ? -1. : 1.); K.Tief = std::min(TX, TY) + Radius; K.Wo = Mitte; return K;
+}
+/** Wo der Wagen eine Wand beruehrt, deren Richtung N bekannt ist: die vorderste Ecke, bei flachem Aufprall die Mitte der Kante. */
+inline V2 Kante(const FWagen& A, V2 N)
+{
+	V2 Summe; double Best = 1e9, Teil = 0; for (const V2& P : A.Ecken()) Best = std::min(Best, Punkt(P, N));
+	for (const V2& P : A.Ecken()) { const double G = std::max(0., 1 - (Punkt(P, N) - Best) / 26); Summe = Summe + P * G; Teil += G; } return Summe * (1 / Teil);
+}
+
+/** Federung: Hoehe und Neigung folgen dem Boden unter den vier Raedern und schwingen kurz nach. */
+struct FFeder
+{
+	double Hoch = 0, Nick = 0, Roll = 0, VH = 0, VN = 0, VR = 0;
+	/** Boden: vorn links, vorn rechts, hinten links, hinten rechts. Achse: Abstand der Achsen, Spur: Abstand der Raeder. */
+	void Schritt(const double (&Boden)[4], double Achse, double Spur, double Nicken, double Neigen, double DT)
+	{
+		const double H = (Boden[0] + Boden[1] + Boden[2] + Boden[3]) / 4, N = std::atan2((Boden[0] + Boden[1] - Boden[2] - Boden[3]) / 2, Achse) + Nicken, R = std::atan2((Boden[0] + Boden[2] - Boden[1] - Boden[3]) / 2, Spur) + Neigen;
+		const auto Zieh = [DT](double& X, double& V, double Soll, double K, double D) { const int Teile = 1 + static_cast<int>(DT / .012); const double S = DT / Teile; for (int I = 0; I < Teile; ++I) { V += (K * (Soll - X) - D * V) * S; X += V * S; } };
+		Zieh(Hoch, VH, H, 210, 17); Zieh(Nick, VN, N, 130, 11); Zieh(Roll, VR, R, 120, 10);
+	}
+};
+
+// ------------------------------------------------------------ Truemmer
+struct V3 { double X = 0, Y = 0, Z = 0; };
+inline V3 operator+(V3 A, V3 B) { return {A.X + B.X, A.Y + B.Y, A.Z + B.Z}; }
+inline V3 operator-(V3 A, V3 B) { return {A.X - B.X, A.Y - B.Y, A.Z - B.Z}; }
+inline V3 operator*(V3 A, double S) { return {A.X * S, A.Y * S, A.Z * S}; }
+inline double Punkt(V3 A, V3 B) { return A.X * B.X + A.Y * B.Y + A.Z * B.Z; }
+inline V3 Kreuz(V3 A, V3 B) { return {A.Y * B.Z - A.Z * B.Y, A.Z * B.X - A.X * B.Z, A.X * B.Y - A.Y * B.X}; }
+struct Q4 { double X = 0, Y = 0, Z = 0, W = 1; };
+inline Q4 Mal(Q4 A, Q4 B) { return {A.W * B.X + A.X * B.W + A.Y * B.Z - A.Z * B.Y, A.W * B.Y - A.X * B.Z + A.Y * B.W + A.Z * B.X, A.W * B.Z + A.X * B.Y - A.Y * B.X + A.Z * B.W, A.W * B.W - A.X * B.X - A.Y * B.Y - A.Z * B.Z}; }
+inline V3 Dreh(Q4 Q, V3 P) { const V3 U{Q.X, Q.Y, Q.Z}, T = Kreuz(U, P) * 2.; return P + T * Q.W + Kreuz(U, T); }
+
+/** Fester Quader, der faellt, prallt, kippt und liegen bleibt: Laterne, Hydrant, Tonne, Bank, Splitter. */
+struct FKoerper
+{
+	V3 Ort, Tempo, Drall; Q4 Lage; V3 Halb{20, 20, 40}; double Masse = 60, Ruhe = 0; bool bLiegt = false;
+	V3 Leicht(V3 P) const { const V3 L = Dreh({-Lage.X, -Lage.Y, -Lage.Z, Lage.W}, P); const double M = Masse / 3; return Dreh(Lage, {L.X / (M * (Halb.Y * Halb.Y + Halb.Z * Halb.Z)), L.Y / (M * (Halb.X * Halb.X + Halb.Z * Halb.Z)), L.Z / (M * (Halb.X * Halb.X + Halb.Y * Halb.Y))}); }
+	/** Schlag J (kg cm/s) an der Stelle Wo. */
+	void Schlag(V3 Wo, V3 J) { Druck(Wo, J); bLiegt = false; Ruhe = 0; }
+	void Druck(V3 Wo, V3 J) { Tempo = Tempo + J * (1 / Masse); Drall = Drall + Leicht(Kreuz(Wo - Ort, J)); }
+	void Schritt(double DT, double Boden = 0)
+	{
+		if (bLiegt) return;
+		const int Teile = 1 + static_cast<int>(DT / .006); const double S = DT / Teile; bool bUnten = false; int Ecken = 0;
+		for (int I = 0; I < Teile; ++I)
+		{
+			Tempo.Z -= 981 * S; Ecken = 0; for (int E = 0; E < 8; ++E) Ecken += Ort.Z + Dreh(Lage, {E & 1 ? Halb.X : -Halb.X, E & 2 ? Halb.Y : -Halb.Y, E & 4 ? Halb.Z : -Halb.Z}).Z < Boden + 1.2;
+			for (int Runde = 0; Runde < 4; ++Runde) for (int E = 0; E < 8; ++E)
+			{
+				const V3 R = Dreh(Lage, {E & 1 ? Halb.X : -Halb.X, E & 2 ? Halb.Y : -Halb.Y, E & 4 ? Halb.Z : -Halb.Z}); const double Tief = Boden - (Ort.Z + R.Z); if (Tief < 0) continue;
+				bUnten = true; const V3 P = Ort + R, VP = Tempo + Kreuz(Drall, R); const double Ab = VP.Z, Prall = Ab < -130 ? .32 : 0, Soll = -Prall * Ab + std::min(60., std::max(0., Tief - .4) * 8); if (Ab >= Soll) continue;
+				const double KN = 1 / Masse + Punkt(Kreuz(Leicht(Kreuz(R, {0, 0, 1})), R), {0, 0, 1}), J = (Soll - Ab) / KN; Druck(P, {0, 0, J});
+				const V3 VQ = Tempo + Kreuz(Drall, R); const double Quer = std::sqrt(VQ.X * VQ.X + VQ.Y * VQ.Y); if (Quer < 1e-6) continue;
+				const V3 T{VQ.X / Quer, VQ.Y / Quer, 0}; const double KT = 1 / Masse + Punkt(Kreuz(Leicht(Kreuz(R, T)), R), T); Druck(P, T * -std::min(Quer / KT, .55 * J));
+			}
+			Ort = Ort + Tempo * S; const double W = std::sqrt(Punkt(Drall, Drall)); if (W > 1e-9) { const double H = std::min(W, 30.) * S / 2, G = std::sin(H) / W; Lage = Mal({Drall.X * G, Drall.Y * G, Drall.Z * G, std::cos(H)}, Lage); const double L = std::sqrt(Lage.X * Lage.X + Lage.Y * Lage.Y + Lage.Z * Lage.Z + Lage.W * Lage.W); Lage = {Lage.X / L, Lage.Y / L, Lage.Z / L, Lage.W / L}; }
+		}
+		const double Halt = std::max(0., 1 - (bUnten ? 1.6 : .08) * DT); Drall = Drall * Halt; if (bUnten) Tempo = Tempo * std::max(0., 1 - .5 * DT);
+		Ruhe = bUnten && Punkt(Tempo, Tempo) < 260 && Punkt(Drall, Drall) < .16 ? Ruhe + DT : 0;
+		if (Ruhe > .5 && Ecken < 3) { Drall = Drall + Dreh(Lage, {.5, .4, 0}); Ruhe = 0; } // balanciert auf einer Kante: kippt um
+		bLiegt = Ruhe > .5;
+	}
+};
+}

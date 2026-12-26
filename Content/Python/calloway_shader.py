@@ -121,6 +121,8 @@ float3 bild=lerp(hinten*(1.0-.45*schatten),ware.rgb,ware.a); float2 k=smoothstep
 
 # --- Leuchtschild: R = Roehre, G = Schein auf dem Blech, B = Blech
 SCHILD_LICHT = "float3 b=Texture2DSample(Bild,BildSampler,UvA).rgb; float heiss=smoothstep(.55,1.0,b.r); float3 fa=Ton*Ton; return (lerp(fa,float3(1.0,1.0,1.0),heiss*.35)*b.r*7.0+fa*b.g*.9)*UvB.y;"
+# Acht Plakate in einem Bild (Tools/plakate_malen.py). Uv.x zaehlt die Felder weiter, Los wuerfelt je Stueck den Anfang.
+PLAKAT = "float n=floor(Uv.x)+floor(Los*7.99); n-=8.0*floor(n/8.0); float zeile=floor(n/4.0); float2 q=float2((n-zeile*4.0+frac(Uv.x))*.25,(zeile+saturate(Uv.y))*.5); return Texture2DSample(Bild,BildSampler,q).rgb*Stark;"
 SCHILD_BLECH = "return Texture2DSample(Bild,BildSampler,UvA).bbb*float3(.10,.11,.13);"
 
 # --- Himmel: eine Kuppel um die Kamera. Zenit und Horizont, Sonne, Mond, Wolken und Sterne kommen aus Core/CallowayWetter.cpp.
@@ -163,6 +165,9 @@ float breit=max(L==0?.016:.03,fwidth(x)*.75); float faden=smoothstep(breit,0.0,a
 return faden*zug*step(.30,s)*(L==0?.26:(L==1?.34:.38))*smoothstep(2.0,1.0,abs(d.z)/max(r,1.0))*step(z.h(int2(int(c),L*13+5)),.25+Menge*.75)*(.35+Menge*.65);
 """
 
+# --- Ziel am Boden: niedriger Ring aus weichem Licht. Die Hoehe zaehlt ab der Strasse, die Deckel des Zylinders bleiben leer.
+ZIEL = "float seite=smoothstep(.5,.2,abs(normalize(Nrm).z)); float h=saturate(Pos.z/115.0); float saum=pow(1.0-h,2.6), kante=smoothstep(.22,.12,h); return float3(1.0,.56,.16)*seite*(saum*.42+kante*.7)*(.86+.14*sin(T*1.4));"
+
 # --- Figuren: Stoff umfaerben, ohne Hemd, Krawatte und Knoepfe zu treffen. Stark 0 = Bild unveraendert.
 TUCH = "float l=dot(Bild,float3(.30,.59,.11)), hoch=max(Bild.r,max(Bild.g,Bild.b)), tief=min(Bild.r,min(Bild.g,Bild.b)); float tuch=smoothstep(.17,.10,l)*smoothstep(.78,.55,(hoch-tief)/max(hoch,.001)); return lerp(Bild,Farbe*clamp(l/.035,.35,2.2),Stark*tuch);"
 # Wolle: feiner Flaum am Rand der Figur, damit der Anzug nicht wie Plastik glaenzt
@@ -174,6 +179,32 @@ HAUT_HOEHE = ZUFALL.replace("} z;", "float pore(float2 p){ return n(p)*.55+n(p*2
 HAUT_NORMALE = HAUT_HOEHE + "float nah=saturate(1.0-(length(Cam-Pos)-45.0)/230.0); if(nah<=0.0) return float3(0.0,0.0,1.0); float2 p=Uv*620.0; float a=z.pore(p); float2 g=float2(z.pore(p+float2(.35,0.0))-a,z.pore(p+float2(0.0,.35))-a); return normalize(float3(g*-.38*nah,1.0));"
 HAUT_RAU = ZUFALL + "float lippe=saturate((Bild.r-Bild.g*1.9)*5.0); return lerp(.50,.38,lippe)+(z.f(Uv*46.0)-.47)*.20+(z.n(Uv*620.0)-.5)*.06;"
 SCHUH = "float l=dot(Bild,float3(.30,.59,.11)); return lerp(Bild,Farbe*clamp(l/.03,.4,2.0),Stark);"
+
+# --- Beulen im Wagen. Beule1 bis 8: Laenge, Breite (cm im Wagen) und Tiefe in cm, die Hoehe ist immer die Guertellinie. Muss zu ACallowayCar::Bash passen.
+# Lo ist der Punkt im Wagen. Ergebnis: Verschiebung im Wagen (xyz) und wie stark der Punkt getroffen ist (w).
+BEULEN_KERN = """float3 b[8]={Beule1,Beule2,Beule3,Beule4,Beule5,Beule6,Beule7,Beule8}; float3 weg=float3(0.0,0.0,0.0); float wucht=0.0;
+for(int i=0;i<8;i++){ float tief=b[i].z; if(tief<.5) continue; float3 d=Lo-float3(b[i].xy,58.0); d.z*=.55; float r=length(d)/(46.0+tief*1.9); if(r>=1.0) continue;
+float k=1.0-r*r; k=k*k*(3.0-2.0*k); float2 lage=abs(b[i].xy)/float2(235.0,92.0); float quer=smoothstep(-.12,.12,lage.y-lage.x); float3 rein=normalize(float3(-sign(b[i].x)*(1.0-quer)*1.0001,-sign(b[i].y)*quer*1.0001,-.06));
+float falte=sin(Lo.y*.082+Lo.z*.045+b[i].x)*sin(Lo.x*.071-Lo.z*.093+b[i].y)+.28*sin(Lo.y*.19-Lo.z*.12+Lo.x*.16+b[i].y); weg+=rein*tief*lerp(1.0,.62,quer)*k*(.84+.26*falte); weg.z+=tief*.20*k*(falte+.25)*smoothstep(45.0,85.0,Lo.z)*(1.0-quer); wucht=max(wucht,k*saturate(tief/16.0)); }
+"""
+# Vor den Raedern gibt das Blech kaum nach, sonst steckt der Reifen in der Stossstange.
+BEULEN_WEG = BEULEN_KERN + "float frei=max(smoothstep(46.0,84.0,abs(abs(Lo.x)-157.0)),smoothstep(66.0,40.0,abs(Lo.y))); weg*=lerp(.12,1.0,frei); float lang=length(weg); return lang>30.0?weg*30.0/lang:weg;"
+# Geknicktes Blech: Dort zaehlt die Flaeche selbst statt der weichen Normale, und der Lack ist zerkratzt.
+BEULEN_NORMALE = BEULEN_KERN + "float3 f=cross(ddx(Pos),ddy(Pos)); float l=length(f); if(l<1e-6||wucht<=.02) return normalize(Nrm); f/=l; if(dot(f,Nrm)<0.0) f=-f; return normalize(lerp(normalize(Nrm),f,saturate(wucht*.75)));"
+BEULEN_FARBE = BEULEN_KERN + "float strich=sin(Lo.x*1.9+Lo.z*4.3)*sin(Lo.x*.7-Lo.z*2.9+Lo.y*3.1); float kratz=smoothstep(.35,.75,strich)*smoothstep(.25,.75,wucht); return lerp(Farbe*(1.0-.35*wucht),float3(.16,.16,.165),kratz*.8);"
+BEULEN_LICHT = BEULEN_KERN + "return Farbe*(1.0-smoothstep(.12,.4,wucht));"
+BEULEN_RAU = BEULEN_KERN + "return lerp(Rau,.55,saturate(wucht*1.1));"
+
+# --- Autoglas mit Einschuessen: Loch1 bis 6 in cm im Bauteil, unbenutzte liegen weit weg. Seite 0 = Front und Heck, 1 = Seitenscheiben. Weg 1 = herausgefallen, Zacken bleiben am Rahmen.
+# Ergebnis: Deckkraft (x), Helligkeit der Risse (y)
+GLAS_BRUCH = ZUFALL + """float3 l[6]={Loch1,Loch2,Loch3,Loch4,Loch5,Loch6}; float2 p=Seite>.5?float2(Lo.x,Lo.z*1.05):float2(Lo.y,Lo.z*1.7-Lo.x*.55); float riss=0.0, offen=0.0, matt=0.0;
+for(int i=0;i<6;i++){ if(l[i].z<-900.0) continue; float2 m=Seite>.5?float2(l[i].x,l[i].z*1.05):float2(l[i].y,l[i].z*1.7-l[i].x*.55); float2 d=p-m; float r=length(d), eigen=z.h(int2(int(l[i].x*7.0)+3000,int(l[i].z*7.0+l[i].y*3.0)+3000)); if(r>62.0) continue;
+float w=atan2(d.y,d.x)/6.2831853+.5+(z.n(float2(r*.16,eigen*50.0))-.5)*.035; float zahl=11.0+floor(eigen*5.0), s=w*zahl+eigen, nr=floor(s), los=z.h(int2(int(nr)+40,int(eigen*900.0)));
+float quer=(.5-abs(frac(s)-.5))*6.2831853*r/zahl, fein=max(.16,fwidth(p.x)+fwidth(p.y)); riss=max(riss,smoothstep(fein+.12,fein*.35,quer)*step(r,16.0+los*44.0)*(1.0-r/75.0));
+float ring=r*(1.0+(z.h(int2(int(nr)+90,int(eigen*700.0)))-.5)*.20); float k=min(abs(ring-4.2),min(abs(ring-8.6-eigen*3.0),abs(ring-17.0-eigen*6.0))); riss=max(riss,smoothstep(fein+.10,fein*.3,k)*step(.28,z.h(int2(int(nr),int(floor(ring*.13))+int(eigen*500.0)))));
+offen=max(offen,step(r,.85+.35*los)); matt=max(matt,exp(-r*.42)); }
+float2 mitte=Seite>.5?float2(MitteS.x,MitteS.z*1.05):float2(MitteS.y,MitteS.z*1.7-MitteS.x*.55); float2 halb=Seite>.5?float2(HalbS.x,HalbS.z*1.05):float2(HalbS.y,HalbS.z*1.7+HalbS.x*.55); float2 e=halb-abs(p-mitte); float rand=min(e.x,e.y); float zacke=abs(frac((p.x+p.y*.6)*.11+z.n(p*.05)*2.0)-.5)*2.0;
+if(Weg>.5&&rand>1.2+zacke*zacke*8.5) return float2(0.0,0.0); if(offen>.5) return float2(0.0,0.0); float hell=saturate(riss*.9+matt*.75); return float2(max(.42,hell),hell);"""
 
 # --- Glas: von vorn klar, am Rand dicht und hell
 GLAS_DICHTE = "float k=1.0-saturate(abs(dot(normalize(Nrm),normalize(Cam-Pos)))); return lerp(Mitte,Rand,pow(k,2.2));"

@@ -34,7 +34,11 @@ public:
 			Quelle[I] = S; Q Lage; const std::string Kurz = N.size() > 2 ? N.substr(0, N.size() - 2) : N, Seite = N.size() > 2 ? N.substr(N.size() - 2) : "";
 			const auto Richtung = [&](const std::string& Kind, V& Eigen, V& Fremd) { const int A = Find(F, Kind), B = Find(P, Kind); if (A < 0 || B < 0) return false; Eigen = Z[static_cast<size_t>(A)].Ort - Z[I].Ort; Fremd = Puppe[static_cast<size_t>(B)].Ort - Puppe[static_cast<size_t>(S)].Ort; return Lang(Eigen) > .1 && Lang(Fremd) > .1; };
 			V A1, B1, A2, B2; const char* Kind = Kurz == "upperarm" ? "lowerarm" : Kurz == "lowerarm" ? "hand" : Kurz == "thigh" ? "calf" : Kurz == "calf" ? "foot" : nullptr;
-			if (Kind) { if (Richtung(Kind + Seite, A1, B1)) Lage = calloway::griff::Von(A1, B1); }
+			// Beine: Die Puppe steht in ihrer Grundhaltung mit den Zehen anders als unsere Figur. Knie und Fuss drehen um genau diesen Unterschied mit, sonst zeigen sie nach innen.
+			const auto Zeh = [&](V& Eigen, V& Fremd) { const int A = Find(F, "foot" + Seite), B = Find(F, "ball" + Seite), C = Find(P, "foot" + Seite), D = Find(P, "ball" + Seite); if (A < 0 || B < 0 || C < 0 || D < 0) return false; Eigen = Z[static_cast<size_t>(B)].Ort - Z[static_cast<size_t>(A)].Ort; Fremd = Puppe[static_cast<size_t>(D)].Ort - Puppe[static_cast<size_t>(C)].Ort; Eigen.Z = Fremd.Z = 0; return Lang(Eigen) > 1. && Lang(Fremd) > 1.; };
+			if (Kurz == "thigh" || Kurz == "calf") { if (Richtung(Kind + Seite, A1, B1)) Lage = Zeh(A2, B2) ? Paar(A1, Quer(A2, Eins(A1)), B1, Quer(B2, Eins(B1))) : calloway::griff::Von(A1, B1); }
+			else if (Kurz == "foot" || Kurz == "ball") { if (Zeh(A2, B2)) Lage = calloway::griff::Von(A2, B2); }
+			else if (Kind) { if (Richtung(Kind + Seite, A1, B1)) Lage = calloway::griff::Von(A1, B1); }
 			else if (Kurz == "hand")
 			{
 				const int Z1 = Find(F, "index_01" + Seite), Z4 = Find(F, "pinky_01" + Seite), P1 = Find(P, "index_01" + Seite), P4 = Find(P, "pinky_01" + Seite);

@@ -6,18 +6,19 @@ waffe pistole | Pistole | 3 | 240 | 12 | 660 | 0 | 0 | 0 | 0 | 15 | 0
 waffe revolver | Revolver | 2 | 430 | 6 | 820 | 36 | 60 | 180 | 800 | 15 | 1
 waffe flinte | Doppelflinte | 1 | 1260 | 2 | 1100 | 20 | 80 | 60 | 1500 | 15 | 2
 waffe karabiner | Karabiner | 1 | 1260 | 5 | 1100 | 25 | 90 | 75 | 4000 | 15 | 3
-waffe trommel | Trommel-MP | 9 | 70 | 32 | 360 | 160 | 200 | 480 | 9000 | 15 | 4
+waffe trommel | Kompakt-MP | 9 | 70 | 32 | 360 | 160 | 200 | 480 | 9000 | 15 | 4
 waffe fluester | Flüsterpistole | 4 | 160 | 8 | 460 | 48 | 120 | 144 | 6000 | 0 | 5
 
 # wagen Kennung | Name | Preis | Form | Farbe | Spitze km/h | Anzug % | Lenkung % | Auftreten
+# Formen seit 2015: limousine = große Limousine, coupe = sportliche Limousine, lieferwagen = Kompaktwagen, staatskarosse = Sportwagen mit Heckmotor, roadster = flacher Supersportwagen. Marken und Namen sind erfunden.
 wagen halden6 | Halden Sechs | 0 | limousine | 12,12,16 | 79 | 100 | 100 | 0
-wagen lastesel | Lastesel | 2500 | lieferwagen | 92,84,66 | 72 | 90 | 90 | 1
-wagen hafenwolf | Hafenwolf | 4000 | lieferwagen | 38,62,70 | 74 | 92 | 92 | 1
-wagen kormoran | Kormoran | 9000 | coupe | 24,58,44 | 79 | 100 | 104 | 2
-wagen funke | Jos Funke | 12000 | roadster | 168,74,20 | 76 | 100 | 108 | 2
-wagen moewe | Möwe | 20000 | roadster | 226,222,208 | 79 | 100 | 110 | 3
-wagen nachtfalter | Nachtfalter | 45000 | coupe | 58,20,62 | 79 | 100 | 106 | 4
-wagen baronesse | Baronesse | 90000 | staatskarosse | 74,8,14 | 77 | 95 | 96 | 5
+wagen lastesel | Lüttje Eins | 2500 | lieferwagen | 92,84,66 | 72 | 90 | 90 | 1
+wagen hafenwolf | Lüttje Wolf | 4000 | lieferwagen | 38,62,70 | 74 | 92 | 92 | 1
+wagen kormoran | Kormoran Vier | 9000 | coupe | 24,58,44 | 79 | 100 | 104 | 2
+wagen funke | Kormoran Funke | 12000 | coupe | 168,74,20 | 76 | 100 | 108 | 2
+wagen moewe | Möwe Neun | 20000 | staatskarosse | 226,222,208 | 79 | 100 | 110 | 3
+wagen nachtfalter | Möwe Nachtfalter | 45000 | staatskarosse | 58,20,62 | 79 | 100 | 106 | 4
+wagen baronesse | Stilett Baronesse | 90000 | roadster | 74,8,14 | 77 | 95 | 96 | 5
 
 # ware Kennung | Name | Art | Preis | Auftreten | Farbe
 ware strassenanzug | Straßenanzug, grau | anzug | 300 | 1 | 84,86,92
@@ -144,7 +145,7 @@ laden buechsenmacher | Büchsenmacherei Korn | JAGDBEDARF | waffen | 29,12 | Bü
 hallo Hier wird nicht herumgefuchtelt. Mündung zum Boden, Stimme auch. // Sie sind der erste Mensch heute, der mir einen vernünftigen Befehl gibt.
 kauf Pflegen Sie sie. Eine schmutzige Waffe ist wie ein schmutziges Wort: Sie kommt im falschen Moment.
 waren revolver flinte karabiner trommel fluester revolver_munition flinte_munition karabiner_munition trommel_munition fluester_munition
-laden autohaus | Autohaus Halden | AUTOMOBILE | auto | 22,12 | Autohändlerin Gloria
+laden autohaus | Autohaus Halden | NEUWAGEN | auto | 22,12 | Autohändlerin Gloria
 hallo Sie suchen keinen Wagen. Sie suchen einen Auftritt. // Und ich dachte, ich suche vier Räder und eine Hupe.
 kauf Sie müssen nicht schnell fahren. Es reicht, wenn alle zusehen.
 waren kormoran moewe nachtfalter baronesse
@@ -182,6 +183,7 @@ vergehen gerammt | 30
 vergehen transporter | 150
 vergehen schlag | 12
 vergehen diebstahl | 45
+vergehen angefahren | 18
 
 # ruf: aus dem Streifenwagen. festnahme und freikauf: Zeile // Antwort
 ruf Halt! Polizei!

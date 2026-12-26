@@ -10,6 +10,7 @@ namespace calloway
 {
 template <class T> static int IndexOf(const std::vector<T>& In, const std::string& Id) { for (size_t I = 0; I < In.size(); ++I) if (In[I].Id == Id) return static_cast<int>(I); return -1; }
 int FindGood(const std::string& Id) { return IndexOf(Goods(), Id); }
+int FindShop(const std::string& Id) { return IndexOf(Shops(), Id); }
 int FindWeapon(const std::string& Id) { return IndexOf(Weapons(), Id); }
 int FindCar(const std::string& Id) { return IndexOf(Cars(), Id); }
 int FindHideout(const std::string& Id) { return IndexOf(Hideouts(), Id); }
@@ -42,6 +43,12 @@ bool FGame::CanBuy(int S, int I) const
 	if (G.Kind == EGood::Lack && CarColor() == G.Color) return false;
 	if (G.Kind == EGood::Munition) { const auto A = Ammo.find(G.Ref); if (!Owns(G.Ref) || (A != Ammo.end() && A->second >= Weapons()[static_cast<size_t>(FindWeapon(G.Ref))].MaxAmmo)) return false; }
 	return Money >= Price(S, I);
+}
+bool FGame::BuyCar(int S, int I, int Color)
+{
+	if (I < 0 || I >= static_cast<int>(Goods().size()) || Goods()[static_cast<size_t>(I)].Kind != EGood::Wagen || !Buy(S, I)) return false;
+	if (Color != CarType().Color) Paint[Car] = Color;
+	return true;
 }
 bool FGame::Buy(int S, int I)
 {
@@ -160,7 +167,7 @@ bool FGame::SetCarry(int Slot, const std::string& Id)
 
 // --- Polizei ---
 int FGame::Wanted() const { return std::min(kMaxWanted, static_cast<int>(std::ceil(Heat / kHeatPerLevel))); }
-bool FGame::PoliceOn() const { const EStep K = Step().Kind; return !Fighting(K) && K != EStep::Race && K != EStep::Watch; }
+bool FGame::PoliceOn() const { const EStep K = Step().Kind; return !Fighting(K) && K != EStep::Race && K != EStep::Watch && K != EStep::Sit; }
 void FGame::OnCrime(ECrime C) { if (!PoliceOn()) return; Heat = std::min(kMaxWanted * kHeatPerLevel, Heat + static_cast<float>(CrimeHeat(C))); Grace = 5.f; }
 /** Umziehen, Rasur, Lack oder Wagenwechsel ohne Zeugen: eine Stufe weniger, einmal je Fahndung. */
 void FGame::ShakeOff() { if (Heat <= 0.f || bSeenLast || bCooled) return; bCooled = true; Heat = std::max(0.f, Heat - kHeatPerLevel); if (Heat <= 0.f) bCooled = false; }
@@ -173,7 +180,7 @@ bool FGame::OnPolice(float S, bool bSeen, bool bClose)
 	if (Caught < kArrestSeconds) return false;
 	const int64_t Fine = std::min<int64_t>(Money, BribeCost() / 2); Money -= Fine; Heat = 0.f; Caught = 0.f; bCooled = false;
 	Notices.push_back({"Festgenommen und wieder frei", "Geldbu\303\237e: " + std::to_string(Fine) + " Mark"});
-	if (Active == -3) LeaveJob();
+	if (Active <= -3) LeaveJob();
 	return true;
 }
 int FGame::BribeCost() const { return static_cast<int>(static_cast<int64_t>(Wanted()) * (300 + 200 * Rank()) * (200 - Falk) / 200); }
@@ -184,7 +191,9 @@ bool FGame::Bribe() { if (!CanBribe() || !Pay(BribeCost())) return false; Heat =
 bool FGame::OnRoam(float S, bool bDriving, int Near)
 {
 	S = std::clamp(S, 0.f, 1.f); if (Near >= 0 && Near < kLocations) NearPlace = Near;
-	const EStep K = Step().Kind; const bool bFree = Active == -1 && (K == EStep::Free || K == EStep::Goto || K == EStep::Talk) && Wanted() == 0 && !Quiet;
+	// Unterwegs sein heisst Betrieb. Wer herumsteht oder zwischen zwei Ecken pendelt, verdient nichts.
+	if (Near >= 0 && Near < kLocations && std::find(std::begin(LastPlace), std::end(LastPlace), Near) == std::end(LastPlace)) { if (LastPlace[2] >= 0) Work(.3f); LastPlace[0] = LastPlace[1]; LastPlace[1] = LastPlace[2]; LastPlace[2] = Near; }
+	const EStep K = Step().Kind; const bool bFree = Active == -1 && !InPast() && (K == EStep::Free || K == EStep::Goto || K == EStep::Talk) && Wanted() == 0 && !Quiet;
 	if (OfferLeft > 0.f) { OfferLeft -= S; if (!bFree || OfferLeft <= 0.f) DropOffer(); return false; }
 	if (!bFree || !bDriving) return false;
 	RoamClock += S;

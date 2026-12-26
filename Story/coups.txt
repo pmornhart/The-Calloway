@@ -45,7 +45,7 @@ coup oper | Die stille Arie | Baronin Tessen | Notenblätter | oper | juwelier |
 1 Baronin Tessen: In der dritten Pause wechseln heute Diamanten den Besitzer. In meiner Loge. Ohne mich! // Lucian: Das Letzte trifft Sie am meisten. // Baronin Tessen: Selbstverständlich. Finden Sie heraus, wer die Unverschämtheit besitzt.
 2 Baronin Tessen: Die Steine stecken in einem Geigenkasten. Es gibt heute Abend sechzehn Geigen. // Lucian: Dann brauchen wir sechzehn Kästen. // Baronin Tessen: Und jemanden, der spielen kann. // Lucian: Isaak hat früher Triangel gespielt. // Baronin Tessen: Der Himmel steh uns bei.
 3 Baronin Tessen: Die Sängerin hält den letzten Ton elf Sekunden. In dieser Zeit hört niemand etwas. // Lucian: Elf Sekunden. Das ist viel Zeit für wenig Lärm. // Baronin Tessen: Und danach? // Lucian: Danach wird es sehr viel Lärm für wenig Zeit.
-sms Baronin Tessen: Die Diamanten schmücken nun das Dach des Waisenhauses. In Form von Ziegeln. Bravo.
+sms Baronin Tessen: Die Diamanten schmücken nun das Dach des Kinderheims. In Form von Ziegeln. Bravo.
 coup kessel | Der kalte Ofen | Hanno Kessel | Sprengkapseln | stahlwerk | kraftwerk | schrottplatz
 1 Hanno Kessel: Ofen drei ist seit zwanzig Jahren aus. Trotzdem ist er warm. // Lucian: Jemand heizt heimlich. // Hanno Kessel: Jemand schmilzt da Waffen um. Nachts. Mit meinem Koks.
 2 Hanno Kessel: Wenn wir den Strom kappen, wird alles hart. Dann sitzen sie auf vierzig Tonnen Beweis. // Lucian: Das nenne ich eine belastende Lage. // Hanno Kessel: Volta hilft. Aber vorher müssen die Kapseln weg, sonst fliegt uns der Schornstein um die Ohren.

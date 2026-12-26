@@ -28,7 +28,7 @@ bool FGame::AnswerChat(int I, int R)
 int FGame::ChatsWaiting() const { int N = 0; for (int I = 0; I < static_cast<int>(Chats().size()); ++I) N += ChatOpen(I) && !Answers.count(Chats()[static_cast<size_t>(I)].Id); return N; }
 
 // --- Hafenblick ---
-bool FGame::PostVisible(int I) const { if (!Valid(Posts(), I)) return false; const FPost& P = Posts()[static_cast<size_t>(I)]; return P.Own ? Social.count("post_" + P.Id) != 0 : Finished(P.After); }
+bool FGame::PostVisible(int I) const { if (!Valid(Posts(), I) || InPast()) return false; const FPost& P = Posts()[static_cast<size_t>(I)]; return P.Own ? Social.count("post_" + P.Id) != 0 : Finished(P.After); }
 bool FGame::CanPublish(int I) const { if (!Valid(Posts(), I)) return false; const FPost& P = Posts()[static_cast<size_t>(I)]; return P.Own && !Social.count("post_" + P.Id) && (Finished(P.After) || Owns(P.After)); }
 bool FGame::Publish(int I) { if (!CanPublish(I)) return false; Social.insert("post_" + Posts()[static_cast<size_t>(I)].Id); Respect += 1; return true; }
 bool FGame::Like(int I) { if (!PostVisible(I) || Posts()[static_cast<size_t>(I)].Own) return false; const std::string K = "herz_" + Posts()[static_cast<size_t>(I)].Id; if (!Social.insert(K).second) Social.erase(K); return true; }

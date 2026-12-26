@@ -18,6 +18,19 @@ enum class ECallowayRole : uint8 { Boss, Guard, Enemy, Civilian };
 /** Was die Figur mit ihrem Telefon macht. */
 enum class ECallowayPhone : uint8 { Away, Look, Ear };
 
+/** Ein Platz im Wagen. Alle Orte in cm im Raum des Bauteils, an dem die Figur haengt: X vorn, Y rechts, Z oben. Ground ist die Hoehe der Strasse in diesem Raum, die anderen Hoehen zaehlen ab der Strasse. */
+struct FCarPlace
+{
+	/** Hueftgelenk im Sitzen, Mitte des Lenkrads, Tuergriff aussen, Drehachse der Tuer. */
+	FVector Hip = FVector(0, -36, 62), Wheel = FVector(45, -36, 94), Handle = FVector(-14, -94, 90), Hinge = FVector(66, -92, 90);
+	/** Unter- und Oberkante des Seitenfensters, Wagenboden, halbe Laenge des Wagens, Tuerwinkel in Grad, Radius des Lenkrads. */
+	float Sill = 98.f, Roof = 150.f, Floor = 26.f, HalfLength = 245.f, DoorAngle = 60.f, Rim = 18.5f, Ground = 0.f;
+	/** Sitzt am Steuer. Sonst Mitfahrer. Links oder rechts ergibt sich aus Hip. */
+	bool bSteers = true;
+};
+/** Was die Figur gerade mit dem Wagen macht. */
+enum class ECallowayRide : uint8 { None, Walk, In, Sits, Out };
+
 UCLASS()
 class ACallowayFighter : public ACharacter
 {
@@ -44,8 +57,8 @@ public:
 	void Flinch(float Force, float Side);
 	/** Einmal true, wenn die Faust gerade ankommt. */
 	bool FistLands();
-	/** Ein Passant geht zu Boden, steht nach ein paar Sekunden wieder auf und laeuft weg. Ihm passiert nichts Schlimmes. */
-	void KnockDown(const FVector& Way);
+	/** Ein Passant geht zu Boden, steht nach ein paar Sekunden wieder auf und laeuft weg. Ihm passiert nichts Schlimmes. Wucht: 1 ein Stoss, 2 bis 3 ein Wagen in voller Fahrt. */
+	void KnockDown(const FVector& Way, float Wucht = 1.f);
 	/** Bleibt kurz stehen, schaut zu diesem Punkt und winkt, wenn bWave. */
 	void Greet(const FVector& To, float Seconds, bool bWave);
 	/** Hebt die Waffe, ohne zu schiessen. */
@@ -57,8 +70,8 @@ public:
 	/** Bewegt den Mund zur Aufnahme. Gibt es noch keine, liest der Mund den Text mit. */
 	void Talk(const std::string& VoiceId, const std::string& Text, float Seconds);
 	void Hush() { TalkUntil = 0.f; }
-	/** Stellt einen Stuhl hinter die Figur. bSitNow: Sie sitzt schon darauf. */
-	void TakeSeat(bool bSitNow);
+	/** Stellt einen Stuhl oder eine Parkbank hinter die Figur. bSitNow: Sie sitzt schon darauf. */
+	void TakeSeat(bool bSitNow, bool bBench = false);
 	/** Harter Schnitt: steht wieder normal da, Hut auf, Stuhl weg. */
 	void CutScene();
 	/** 0 steht, 1 sitzt. */
@@ -70,12 +83,35 @@ public:
 	/** Kleidung in dieser Farbe. Stark 0 laesst den Stoff, wie er ist. */
 	void Dye(const FLinearColor& Color, float Strength);
 	void Revive(bool bSore = false);
-	/** Sitzt im Wagen: unsichtbar, unverwundbar und am Wagen befestigt. nullptr = steigt aus. */
+	/** Sitzt unsichtbar im Wagen, unverwundbar und daran befestigt. nullptr steigt sofort aus, auch aus einem sichtbaren Platz. */
 	void Ride(AActor* Car);
 	bool IsRiding() const { return bRiding; }
+
+	// --- Wagen, die Figur bleibt sichtbar
+	/** Geht zur Tuer, oeffnet sie, steigt ein und zieht sie zu. On: Bauteil des Wagens, an dem die Figur dann haengt. Seconds zaehlt ab der Tuer. */
+	void EnterCar(USceneComponent* On, const FCarPlace& Place, float Seconds = 2.2f);
+	/** Steigt aus demselben Platz wieder aus und steht danach neben der Tuer. */
+	void LeaveCar(float Seconds = 2.2f);
+	/** Sitzt sofort, ohne Einsteigen. */
+	void SitInCar(USceneComponent* On, const FCarPlace& Place);
+	/** Wie weit die Tuer dieses Platzes gerade offen ist, 0 zu bis 1 ganz offen. */
+	float DoorOpen() const;
+	ECallowayRide RideStage() const { return RideNow; }
+	/** Ist gerade auf dem Weg hinein oder hinaus. */
+	bool IsBoarding() const { return RideNow != ECallowayRide::None && RideNow != ECallowayRide::Sits; }
+	/** Jeden Frame: Lenkrad von -1 links bis 1 rechts. */
+	void Steer(float Value) { SteerWish = FMath::Clamp(Value, -1.f, 1.f); }
+	/** Jeden Frame: zielt im Sitzen aus dem Wagen auf diesen Punkt. Ohne Aufruf sinkt der Arm von selbst. */
+	void AimFromCar(const FVector& Point, bool bAim);
+	/** Die Muendung der Waffe in der Welt. */
+	FVector Muzzle() const;
+	/** Laedt sichtbar nach. Seconds ist die Zeit aus dem Spielkern, am Kampf aendert das nichts. */
+	void PlayReload(float Seconds);
+	/** Ist Blut zu sehen? */
+	static bool ShowBlood();
 	bool IsKnockedDown() const { return bLies; }
 	bool HasFigure() const { return bFigure; }
-	/** Das Telefon wandert von selbst in die Hand, vor das Gesicht oder ans Ohr. Mit Waffe, im Wagen und beim Rennen bleibt es weg. */
+	/** Das Telefon wandert von selbst in die Hand, vor das Gesicht oder ans Ohr. Mit Waffe und beim Rennen bleibt es weg. Am Steuer lenkt solange die linke Hand allein. */
 	ECallowayPhone Phone = ECallowayPhone::Away;
 	/** 0 bis 1: wie weit das Telefon schon oben ist, fuer die Kamera. */
 	float PhoneUp() const { return PhoneHold; }
@@ -148,5 +184,30 @@ private:
 	void WearHat(int32 Shape, const FLinearColor& Color);
 	void Pose(float DeltaSeconds);
 	void StandUp();
+	/** Merkt sich die Haltung in der Welt. Loosen gibt sie weich frei, auch wenn die Figur dazwischen umgesetzt wurde. */
+	FTransform Freeze();
+	void Loosen(const FTransform& Pelvis, float Seconds);
+	float BlendTime = 1.1f;
+	// Wagen
+	ECallowayRide RideNow = ECallowayRide::None; FCarPlace RidePlace; calloway::griff::FSitz RideSeat;
+	TWeakObjectPtr<USceneComponent> RideOn;
+	float RideAt = 0.f, RideTime = 2.2f, WalkEnd = 0.f, SteerWish = 0.f, SteerNow = 0.f, CarAim = 0.f, CarAimUntil = -9.f;
+	int32 CarSide = 0; bool bRoundCar = false; FVector CarPoint = FVector::ZeroVector, CarWay = FVector::ZeroVector;
+	void TakePlace(USceneComponent* On);
+	void StepRide(float DeltaSeconds);
+	void PoseInCar(float DeltaSeconds, float Hold, float Ear);
+	void StepOut();
+	// Nachladen
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> MagNew;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> MagOld;
+	float ReloadAt = -1.f, ReloadTime = 1.f; int32 MagShape = -1;
+	void ShowMags(const calloway::griff::FLaden& L);
+	// Sprung
+	float AirSince = -1.f, AirHold = 0.f, FallPace = 0.f, LandAt = -9.f, LandForce = 0.f;
+	// Blut: ein paar Tropfen in der Luft, kleine Flecken am Boden, ein Fleck im Stoff
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Drops;
+	TArray<FVector> DropAt, DropWay; float SprayAt = -9.f, StainHold = 0.f;
+	void Bleed(const FVector& Way, bool bFalls);
+	void StepBlood(float DeltaSeconds);
 	static int32 PickFigure(ECallowayRole InPart, const FString& InName, bool bWoman);
 };

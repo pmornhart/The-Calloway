@@ -2,6 +2,7 @@ Modelle für The Calloway
 
 Autos und Requisiten (SM_...)
     Selbst gebaut mit Tools/autos_bauen.py und Tools/requisiten_bauen.py. Keine fremden Vorlagen, keine echten Marken.
+    Die Wagen (2015) sind eigene Entwürfe mit erfundenen Namen und Zeichen. Zu jedem gehört die Fahrertür als eigenes Modell (SM_<Wagen>_Tuer).
     Das Laub der Bäume (Rohdaten/Texturen/T_Laub.png) malt Tools/laub_malen.py.
 
 Menschen (SK_..., T_..., SM_Fahrer_...)

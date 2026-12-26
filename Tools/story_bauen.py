@@ -10,12 +10,13 @@ PHASEN = [("Erste Spur", "g:1 w:30 f:6 c:2 g:2 f:5"), ("Der Kurier", "g:2 h f:5 
 GANGS = ["kraehen", "saal", "maskierte"]
 BANDEN = ["Krähen", "Saal-Syndikat", "Maskierte"]
 KLASSEN = ["leibwaechter", "scharfschuetze", "schlaeger", "sanitaeter"]
-ARTEN = ["Goto", "Talk", "Call", "Fight", "Collect", "Defend", "Race", "Watch", "Chase"]  # Reihenfolge wie EStep
+ARTEN = ["Goto", "Talk", "Call", "Fight", "Collect", "Defend", "Race", "Watch", "Chase", "Enter", "Sit", "Ride"]  # Reihenfolge wie EStep
 EFF = ["money", "respect", "loyal", "falk"]
 
 def fehler(nr, text): sys.exit(f"story.txt Zeile {nr}: {text}")
 
-def parse(text):
+def parse(text, mehr=0):
+    """mehr: so viele Felder haben @mission-Zeilen zusaetzlich (Straenge: nach; Strasse: Wer, Aussehen, Bezirk)."""
     kapitel, missionen, mission, schritt, wahl = [], [], None, None, None
     for nr, roh in enumerate(text.splitlines(), 1):
         z = roh.strip()
@@ -27,8 +28,8 @@ def parse(text):
         if z.startswith("@chapter"):
             kapitel.append((t[1], int(t[2]))); continue
         if z.startswith("@mission"):
-            if len(t) != 5: fehler(nr, "Mission braucht 5 Felder")
-            mission = dict(id=t[0].split()[1], titel=t[1], geld=int(t[2]), respekt=int(t[3]), kurz=t[4], kapitel=len(kapitel), schritte=[], sms=[], own=[], guard=None)
+            if len(t) != 5 + mehr: fehler(nr, f"Mission braucht {5 + mehr} Felder")
+            mission = dict(id=t[0].split()[1], titel=t[1], geld=int(t[2]), respekt=int(t[3]), kurz=t[4], kapitel=len(kapitel), schritte=[], sms=[], own=[], guard=None, mehr=t[5:])
             missionen.append(mission); schritt = wahl = None; continue
         if mission is None: fehler(nr, "Text vor der ersten Mission")
         w = t[0].split()
@@ -41,6 +42,15 @@ def parse(text):
         elif w[0] == "race" and len(w) == 2:
             if w[1] not in ORTE: fehler(nr, f"Ort {w[1]} unbekannt")
             schritt = neu("Race", ort=ORTE.index(w[1])); wahl = None
+        elif w[0] == "enter" and len(w) == 2:
+            if w[1] not in ORTE: fehler(nr, f"Ort {w[1]} unbekannt")
+            schritt = neu("Enter", ort=ORTE.index(w[1])); wahl = None
+        elif w[0] == "sit" and len(w) == 2: schritt = neu("Sit", n=int(w[1])); wahl = None
+        elif w[0] == "ride" and len(t) == 3:
+            if t[1] not in ORTE: fehler(nr, f"Ort {t[1]} unbekannt")
+            ziel = t[2]; schritt = neu("Ride", wer=t[0].split(" ", 1)[1], ort=ORTE.index(t[1])); wahl = None
+        elif w[0] == "rest" and len(w) == 2: mission["pause"] = int(w[1])
+        elif w[0] == "start" and len(w) == 2: mission["start"] = ORTE.index(w[1])
         elif w[0] == "watch" and len(w) == 2: schritt = neu("Watch", n=int(w[1])); wahl = None
         elif w[0] == "chase" and len(w) == 2: schritt = neu("Chase", gang=GANGS.index(w[1])); wahl = None
         elif w[0] in ("talk", "call"): schritt = neu(w[0].title(), wer=t[0].split(" ", 1)[1]); wahl = None
@@ -67,7 +77,7 @@ def parse(text):
                 if not wahl: fehler(nr, "Reaktion ohne Antwort")
                 wahl["zeilen"].append(l)
             else:
-                if not schritt or schritt["art"] not in ("Talk", "Call"): fehler(nr, "Dialog ohne Gespräch")
+                if not schritt or schritt["art"] not in ("Talk", "Call", "Ride"): fehler(nr, "Dialog ohne Gespräch")
                 schritt["zeilen"].append(l)
     return kapitel, missionen
 
@@ -229,7 +239,7 @@ def freizeit(text, bezirke, orte):
 GUT = ["waffe", "munition", "anzug", "hut", "schuhe", "essen", "wagen", "dienst", "lack"]  # Reihenfolge wie EGood
 LADEN = ["schuhe", "herren", "hut", "barbier", "waffen", "auto", "essen", "kiosk", "apotheke", "blumen"]  # wie EShop
 WAGENFORM = ["limousine", "coupe", "roadster", "lieferwagen", "staatskarosse"]
-VERGEHEN = ["schuss", "schuss_nah", "gerammt", "transporter", "schlag", "diebstahl"]  # wie ECrime
+VERGEHEN = ["schuss", "schuss_nah", "gerammt", "transporter", "schlag", "diebstahl", "angefahren"]  # wie ECrime
 PLATZ = {"$eigen": -2, "$nah": -3, "$fern": -4, "$fern2": -5, "$ort": -6, "$ort2": -7, "$ort3": -8}  # setzt der Kern ein
 
 def stadt(text, orte):
@@ -331,15 +341,33 @@ def vo_id(wer, text): return "VO_" + hashlib.sha1(f"{wer}|{text}".encode(), used
 
 def c(s): return '"' + "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "".join(f"\\{b:03o}" for b in ch.encode()) for ch in s) + '"'
 
+STIMMUNG = ["freundlich", "aengstlich", "frech"]
+def strassen(text, bezirke):
+    """Strassengeschichten und Saetze der Passanten. Wird gelesen, nie gesprochen, steht deshalb nicht in stimmen.json."""
+    gruss, rest = [[] for _ in STIMMUNG], []
+    for roh in text.splitlines():
+        if roh.startswith("gruss "): s, satz = [x.strip() for x in roh[6:].split("|")]; gruss[STIMMUNG.index(s)].append(satz); roh = ""
+        rest.append(roh)
+    missionen = parse("\n".join(rest), 3)[1]
+    for m in missionen:
+        wer, _, wo = m["mehr"]; m.update(id="strasse_" + m["id"], art=2, bezirk=-1 if wo == "-" else bezirke.index(wo), nach="", freund="", kapitel=0)
+        if m["schritte"][0]["art"] != "Talk" or m["schritte"][0]["wer"] != wer: sys.exit(f"strasse.txt: {m['id']} muss mit talk {wer} beginnen")
+    if len({m["id"] for m in missionen}) != len(missionen): sys.exit("strasse.txt: Kennung doppelt")
+    return missionen, gruss
+
 def main():
     lies = lambda n: (ROOT / "Story" / n).read_text(encoding="utf-8")
     bezirke = welt(lies("welt.txt")); ORTE.extend(o["id"] for b in bezirke for o in b["orte"])
     kapitel, missionen = parse(lies("story.txt"))
     jobs, orte = krieg(bezirke); jobs += auftraege(lies("auftraege.txt"), bezirke, orte) + geschaefte(lies("geschaefte.txt"), bezirke, orte) + extra(lies("extra.txt"), bezirke, orte) + coups(lies("coups.txt"), bezirke, orte) + freizeit(lies("freizeit.txt"), bezirke, orte)  # nosec B610 - eigene Funktion extra(), kein Datenbankzugriff
     for m in missionen: m.update(art=0, bezirk=-1, nach="", freund="")
+    straenge = parse(lies("straenge.txt"), 1)[1]
+    for m in straenge: m.update(art=10, bezirk=-1, nach=m["mehr"][0], freund="", kapitel=0)
+    jobs += straenge
+    strasse, gruss = strassen(lies("strasse.txt"), [b["id"] for b in bezirke])
     ids = [m["id"] for m in missionen + jobs]
     if len(set(ids)) != len(ids) or len(set(ORTE)) != 60: sys.exit("doppelte Kennung")
-    if schlecht := [j["id"] for j in jobs if j["nach"] and j["nach"] not in ids]: sys.exit(f"Vorgaenger fehlt: {schlecht}")
+    if schlecht := [j["id"] for j in jobs if any(x not in ids for x in j["nach"].split())]: sys.exit(f"Vorgaenger fehlt: {schlecht}")
     welt_neu = stadt(lies("stadt.txt"), orte)
     tel = handy(lies("handy.txt"), missionen, welt_neu, {(o["x"], o["y"]) for o in orte.values()} | {(l["x"], l["y"]) for l in welt_neu["laden"]})
     stimmen = []
@@ -359,12 +387,12 @@ def main():
     f = []
     def liste(xs, schreib): f.append(len(xs)); [schreib(x) for x in xs]
     line = lambda l: f.extend([l["bed"], l["wer"], l["text"], l.get("vo", "")])
-    def wahl(w): f.extend([w["text"], w["vo"], *(w[k] for k in EFF), w["flag"]]); liste(w["zeilen"], line)
+    def wahl(w): f.extend([w["text"], w.get("vo", ""), *(w[k] for k in EFF), w["flag"]]); liste(w["zeilen"], line)
     def schritt(s): f.extend([ARTEN.index(s["art"]), s["bed"], s["ziel"], s["ort"], s["n"], s["gang"], s["wer"]]); liste(s["zeilen"], line); liste(s["wahl"], wahl)
     def mission(m):
         g = m["guard"] or ("", 0)
         f.extend([m["id"], m["titel"], m["kurz"], m.get("kapitel", 0), m["geld"], m["respekt"]]); liste(m["schritte"], schritt); liste(m["sms"], line); liste(m["own"], f.append)
-        f.extend([g[0], g[1], m["art"], m["bezirk"], m["nach"], m["freund"], m.get("ort", -1)])
+        f.extend([g[0], g[1], m["art"], m["bezirk"], m["nach"], m["freund"], m.get("ort", -1), m.get("pause", 120), m.get("start", -1)])
     liste(kapitel, f.extend)
     liste(bezirke, lambda b: f.extend([b["id"], b["name"], b["bande"], b["chef"], b["seite"]]))
     liste([o for b in bezirke for o in b["orte"]], lambda o: f.extend([o["id"], o["name"], o["x"], o["y"], o["art"], o["preis"], o["geld"], o["bezirk"]]))
@@ -380,6 +408,9 @@ def main():
     def chat(x): f.extend([x["id"], x["wer"], x["nach"], x["text"]]); liste(x["wahl"], f.extend)
     def beitrag(x): f.extend([x["id"], x["wer"], x["nach"], x["herz"], x["bild"], x["text"], x["antwort"], x["mein"]]); zeilen(x["komm"])
     liste(tel["chat"], chat); liste(tel["beitrag"], beitrag); liste(tel["sender"], f.extend); liste(tel["wohnung"] + tel["club"], f.extend)
+    def strassenszene(m): mission(m); f.extend([m["mehr"][0], m["mehr"][1], m["bezirk"]])
+    liste(strasse, strassenszene)
+    for g in gruss: liste(g, f.append)
     o = ["// Automatisch erzeugt von Tools/story_bauen.py - nicht von Hand aendern.", "static const char* const GData[] = {"]
     o += [",".join(c(str(x)) for x in f[i:i + 8]) + "," for i in range(0, len(f), 8)] + ["};"]
     ziel = {ROOT / "Source/TheCalloway/Core/StoryData.inl": "\n".join(o) + "\n",

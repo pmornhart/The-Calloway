@@ -108,23 +108,70 @@ class Mat:
         unreal.log(f"Calloway: Material {self.name} fertig")
 
 
-F1, F3, F4 = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3, unreal.CustomMaterialOutputType.CMOT_FLOAT4
+F1, F2, F3, F4 = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT2, unreal.CustomMaterialOutputType.CMOT_FLOAT3, unreal.CustomMaterialOutputType.CMOT_FLOAT4
 
 
-def einfach(name, farbe, rau, metall=0.0, leucht=None, regler=False):
-    """regler: Das Spiel darf die Helligkeit ueber den Wert Hell aendern (Bremslicht, Blaulicht)."""
+def einfach(name, farbe, rau, metall=0.0, leucht=None, regler=False, blech=False):
+    """regler: Das Spiel darf die Helligkeit ueber den Wert Hell aendern (Bremslicht, Blaulicht). blech: M_Beule_<Fach> dazu, die verformbare Fassung fuer Wagen."""
+    if blech:
+        einfach(name, farbe, rau, metall, leucht, regler)
+        name = "M_Beule_" + name[2:]
     m = Mat(name)
-    m.an(P.MP_BASE_COLOR, m.farbe(*farbe, param="Color"))
+    ton = m.farbe(*farbe, param="Color")
+    m.an(P.MP_BASE_COLOR, ton)
     m.an(P.MP_ROUGHNESS, m.zahl(rau))
     m.an(P.MP_METALLIC, m.zahl(metall))
+    licht = None
     if leucht and regler:
-        mal = m.node("Multiply")
+        licht = mal = m.node("Multiply")
         MEL.connect_material_expressions(m.farbe(*leucht), "", mal, "A")
         MEL.connect_material_expressions(m.node("ScalarParameter", parameter_name="Hell", default_value=1.0), "", mal, "B")
         m.an(P.MP_EMISSIVE_COLOR, mal)
     elif leucht:
-        m.an(P.MP_EMISSIVE_COLOR, m.farbe(*leucht))
+        licht = m.farbe(*leucht)
+        m.an(P.MP_EMISSIVE_COLOR, licht)
+    if blech:
+        beulen(m, ton, rau, licht)
     m.fertig()
+
+
+BEULEN = [f"Beule{i}" for i in range(1, 9)]
+
+
+def beulen(m, farbe=None, rau=None, leucht=None):
+    try:
+        _beulen(m, farbe, rau, leucht)
+    except Exception as fehler:  # ohne Beulen faehrt der Wagen trotzdem
+        unreal.log_error(f"Calloway: {m.name}: keine Beulen ({fehler})")
+
+
+def _beulen(m, farbe, rau, leucht):
+    """Macht das Blech verformbar. Das Spiel nimmt diese Fassung erst nach dem ersten Unfall, heile Wagen kosten nichts extra."""
+    def lokal():
+        n = m.node("TransformPosition", transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+        lage_ = m.node("WorldPosition")
+        setze(lage_, "world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+        MEL.connect_material_expressions(lage_, "", n, "")
+        return m.kurz(n)
+    ein = {k: m.farbe(0, 0, 0, param=k) for k in BEULEN}
+    ort = lokal()
+    hin = m.node("Transform", transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    MEL.connect_material_expressions(m.hlsl(S.BEULEN_WEG, F3, Lo=ort, **ein), "", hin, "")
+    m.an(P.MP_WORLD_POSITION_OFFSET, hin)
+    if farbe:
+        setze(m.m, "tangent_space_normal", False)
+        m.an(P.MP_NORMAL, m.hlsl(S.BEULEN_NORMALE, F3, Lo=ort, Pos=m.weltposition(), Nrm=m.node("VertexNormalWS"), **ein))
+        m.an(P.MP_BASE_COLOR, m.hlsl(S.BEULEN_FARBE, F3, Lo=ort, Farbe=farbe, **ein))
+        m.an(P.MP_ROUGHNESS, m.hlsl(S.BEULEN_RAU, F1, Lo=ort, Rau=m.zahl(rau), **ein))
+    if leucht:  # eingedrueckte Lampen gehen aus
+        m.an(P.MP_EMISSIVE_COLOR, m.hlsl(S.BEULEN_LICHT, F3, Lo=ort, Farbe=leucht, **ein))
+    if not farbe:  # Glas: Einschuesse und Risse, siehe Core/CallowayGlas.h
+        loecher = {f"Loch{i}": m.node("VectorParameter", parameter_name=f"Loch{i}", default_value=unreal.LinearColor(0, 0, -9999, 1)) for i in range(1, 7)}
+        werte = {k: m.node("ScalarParameter", parameter_name=k, default_value=0.0) for k in ("Seite", "Weg")}
+        bruch = m.hlsl(S.GLAS_BRUCH, F2, Lo=ort, MitteS=m.farbe(0, 0, 110, param="MitteS"), HalbS=m.farbe(100, 100, 40, param="HalbS"), **werte, **loecher)
+        m.an(P.MP_OPACITY, m.hlsl("return Bruch.x;", F1, Bruch=bruch))
+        m.an(P.MP_BASE_COLOR, m.hlsl("return lerp(float3(.006,.008,.011),float3(.62,.68,.70),Bruch.y);", F3, Bruch=bruch))
+        m.an(P.MP_ROUGHNESS, m.hlsl("return lerp(.05,.45,Bruch.y);", F1, Bruch=bruch))
 
 
 def lage(m, block):
@@ -255,17 +302,21 @@ def materialien():
     stoff.an(P.MP_ROUGHNESS, stoff.zahl(.82))
     stoff.fertig()
 
-    for name in ("M_Regen", "M_Lichtstrahl"):
+    # Ziel am Boden: niedriger Ring, unten golden, nach oben weich auslaufend, atmet langsam. Kein Flackern.
+    ziel = Mat("M_Ziel")
+    setze(ziel.m, "blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    setze(ziel.m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    setze(ziel.m, "two_sided", True)
+    ziel.an(P.MP_EMISSIVE_COLOR, ziel.hlsl(S.ZIEL, F3, Pos=ziel.weltposition(), Nrm=ziel.node("VertexNormalWS"), T=ziel.node("Time")))
+    ziel.fertig()
+
+    for name in ("M_Regen",):
         m = Mat(name)
         setze(m.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
         setze(m.m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
         setze(m.m, "two_sided", True)
-        if name == "M_Regen":
-            m.an(P.MP_EMISSIVE_COLOR, m.farbe(.58, .70, .90))
-            m.an(P.MP_OPACITY, m.hlsl(S.REGEN, F1, Pos=m.weltposition(), Cam=m.kamera(), T=m.node("Time"), Menge=m.regler("Menge", .75)))
-        else:
-            m.an(P.MP_EMISSIVE_COLOR, m.farbe(3.0, .16, .22))
-            m.an(P.MP_OPACITY, m.zahl(.10))
+        m.an(P.MP_EMISSIVE_COLOR, m.farbe(.58, .70, .90))
+        m.an(P.MP_OPACITY, m.hlsl(S.REGEN, F1, Pos=m.weltposition(), Cam=m.kamera(), T=m.node("Time"), Menge=m.regler("Menge", .75)))
         m.fertig()
 
     laden = Mat("M_Auslage")
@@ -304,13 +355,18 @@ FACH = {"Haut": "Haut", "Scheitel": "Haut", "Augen": "Augen", "Haarkarte": "Haar
 
 def modellmaterialien():
     """Stoffe der eigenen Modelle. Der Name nach M_ ist der Name des Faches im Modell (Tools/autos_bauen.py, requisiten_bauen.py, menschen_bauen.py)."""
-    einfach("M_Lack", (.012, .012, .016), .13, .25)
-    einfach("M_Lack2", (.004, .004, .006), .13, .25)
-    einfach("M_Chrom", (.62, .62, .64), .12, 1.0)
+    einfach("M_Lack", (.012, .012, .016), .13, .25, blech=True)
+    einfach("M_Lack2", (.004, .004, .006), .13, .25, blech=True)
+    einfach("M_Chrom", (.62, .62, .64), .12, 1.0, blech=True)
+    # Wagen von 2015: schwarzer Glanz (Lampen, Fensterrahmen), Leichtmetall, Tagfahrlicht, Kennzeichen
+    einfach("M_Glanz", (.004, .004, .005), .07, .1, blech=True)
+    einfach("M_Felge", (.34, .34, .36), .26, 1.0)
+    einfach("M_Led", (1, 1, 1), .2, 0, (8, 9, 10.5), True, blech=True)
+    einfach("M_Kennzeichen", (.55, .55, .53), .4, blech=True)
     einfach("M_Gummi", (.010, .010, .011), .75)
     einfach("M_Weisswand", (.50, .48, .43), .6)
     einfach("M_Leder", (.085, .028, .014), .45)
-    einfach("M_Dunkel", (.010, .010, .012), .4)
+    einfach("M_Dunkel", (.010, .010, .012), .4, blech=True)
     einfach("M_Holz", (.13, .055, .020), .45)
     einfach("M_Innen", (.115, .092, .070), .92)
     einfach("M_Filz", (.016, .015, .015), .92)
@@ -322,10 +378,10 @@ def modellmaterialien():
     einfach("M_Papier", (.50, .46, .38), .9)
     einfach("M_Markise", (.22, .018, .022), .8)
     einfach("M_Geruest", (.020, .020, .022), .55, .6)
-    einfach("M_Lampe", (1, .8, .55), .3, 0, (13, 10, 6.5), True)
-    einfach("M_Ruecklicht", (.25, .004, .004), .3, 0, (2.2, .03, .03), True)
-    einfach("M_Blaulicht", (.01, .04, .25), .2, 0, (.5, 2.2, 12), True)
-    einfach("M_Taxischild", (.9, .6, .2), .4, 0, (4.5, 2.7, .8))
+    einfach("M_Lampe", (1, .8, .55), .3, 0, (13, 10, 6.5), True, blech=True)
+    einfach("M_Ruecklicht", (.25, .004, .004), .3, 0, (2.2, .03, .03), True, blech=True)
+    einfach("M_Blaulicht", (.01, .04, .25), .2, 0, (.5, 2.2, 12), True, blech=True)
+    einfach("M_Taxischild", (.9, .6, .2), .4, 0, (4.5, 2.7, .8), blech=True)
     einfach("M_Schirm", (.02, .03, .06), .15, 0, (.55, 1.0, 1.9))
 
     # Innenraeume der Story-Szenen: Muster gerechnet, Farbe je Material
@@ -360,13 +416,29 @@ def modellmaterialien():
         kristall.an(P.MP_EMISSIVE_COLOR, kristall.hlsl(S.GLAS_GLANZ, F3, Farbe=kristall.farbe(r, g, b), Leucht=kristall.zahl(leucht), **blick))
         kristall.fertig()
 
-    glas = Mat("M_Scheibe")
-    setze(glas.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-    setze(glas.m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
-    glas.an(P.MP_BASE_COLOR, glas.farbe(.006, .008, .011))
-    glas.an(P.MP_ROUGHNESS, glas.zahl(.05))
-    glas.an(P.MP_OPACITY, glas.zahl(.42))
-    glas.fertig()
+    for name in ("M_Scheibe", "M_ScheibeVorn", "M_ScheibeHinten", "M_ScheibeTuer", "M_ScheibeLinksHinten", "M_ScheibeRechts", "M_ScheibeRechtsHinten", "M_Beule_Scheibe"):
+        glas = Mat(name)
+        setze(glas.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+        setze(glas.m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+        glas.an(P.MP_BASE_COLOR, glas.farbe(.006, .008, .011))
+        glas.an(P.MP_ROUGHNESS, glas.zahl(.05))
+        glas.an(P.MP_OPACITY, glas.zahl(.42))
+        if "Beule" in name:
+            beulen(glas)
+        glas.fertig()
+
+    # Strassensachen von 2015
+    einfach("M_Alu", (.30, .31, .33), .38, .9)
+    einfach("M_Blauschild", (.01, .05, .32), .35)
+    einfach("M_Laternenlicht", (1, .85, .62), .3, 0, (13, 10.2, 7), True)
+    for name, ton in (("M_Ampelrot", (14, .35, .12)), ("M_Ampelgelb", (13, 6.2, .3)), ("M_Ampelgruen", (.4, 11, 4.2))):
+        einfach(name, tuple(.02 + .004 * k for k in ton), .25, 0, ton, True)
+    plakat = Mat("M_Plakat")
+    blatt, uv0, los = plakat.bild("T_Plakate"), plakat.uv(0), plakat.node("PerInstanceRandom")
+    plakat.an(P.MP_BASE_COLOR, plakat.hlsl(S.PLAKAT, F3, Bild=blatt, Uv=uv0, Los=los, Stark=plakat.zahl(.25)))
+    plakat.an(P.MP_EMISSIVE_COLOR, plakat.hlsl(S.PLAKAT, F3, Bild=blatt, Uv=uv0, Los=los, Stark=plakat.zahl(1.5)))
+    plakat.an(P.MP_ROUGHNESS, plakat.zahl(.12))
+    plakat.fertig()
 
     leer = Mat("M_Unsichtbar")
     setze(leer.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -515,6 +587,8 @@ def belege(pfad, neu):
     for i, f in enumerate(faecher):
         fach = str(f.get_editor_property("material_slot_name"))
         kurz = fach[2:] if fach.startswith("F_") else fach
+        if fach.startswith("Scheibe"):  # jede Wagenscheibe hat ihr eigenes Fach (ScheibeVorn, ScheibeTuer ...), alle sehen gleich aus
+            fach = "Scheibe"
         m = hautkleid(figur, FACH[kurz]) if figur and kurz in FACH else unreal.load_asset(f"{ZIEL}/M_{fach}") if EAL.does_asset_exist(f"{ZIEL}/M_{fach}") else None
         if not m:
             unbekannt.append(fach)

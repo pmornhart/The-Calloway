@@ -190,7 +190,7 @@ vor Isaak Brandt: Safran im Wagen. Man riecht ihn. // Lucian: Isaak, ich wusste 
 vor Noor Adler: Die alte Teehändlerin zahlt an Karg. Sie hat mir trotzdem Tee geschenkt. // Lucian: Solche Leute halten eine Stadt zusammen.
 vor Isaak Brandt: Lagerhaus. Safran bis unter die Decke. // Lucian: Dann bitte niemand niesen.
 vor Mara Voss: Selma Karg hat dir eine Einladung zum Essen geschickt. Der Kellner war bewaffnet. // Lucian: Wer beim Essen schießt, hat schlecht gewürzt.
-vor Noor Adler: Ein Lastträger will reden. Sein Rücken ist kaputt, sein Herz nicht. // Lucian: Bring ihm einen Stuhl mit. Einen guten.
+vor Noor Adler: Ein Lagerarbeiter will reden. Sein Rücken ist kaputt, sein Herz nicht. // Lucian: Bring ihm einen Stuhl mit. Einen guten.
 vor Isaak Brandt: Karg macht das Brückenhaus dicht. Keiner kommt rein. // Lucian: Eine geschlossene Tür ist nur ein sehr zurückhaltendes Ja.
 ende Selma Karg: Setz dich, Calloway. Du isst doch. Alle guten Leute essen.
 ende Lucian: Riecht das nach Safran oder nach einer Falle?
@@ -260,7 +260,7 @@ ort gestuet | Gestüt Morgenrot | Gestüt | 15000 | 190
 ort weinkeller | Weinkeller am Hang | Weinhandel | 13800 | 178
 ort friedhof | Nordfriedhof | Gärtnerei | 9000 | 126
 vor Vivienne Morel: Auf dem Villenhügel erpresst jeder jeden. Sie nennen es Nachbarschaftshilfe. // Lucian: In meiner Kindheit hat man sich noch Eier geliehen.
-vor Isaak Brandt: Erpresserbriefe werden mit der Milch geliefert. // Lucian: Dann halten wir den Milchmann an. Freundlich.
+vor Isaak Brandt: Erpresserbriefe werden mit der Pizza geliefert. // Lucian: Dann halten wir den Pizzaboten an. Freundlich.
 vor Mara Voss: Der alte Winzer soll seinen Weinberg abgeben. Wegen eines Fotos von 1950. // Lucian: Wenn man in dem Alter noch erpressbar ist, hat man gelebt.
 vor Noor Adler: Das Archiv mit den Fotos liegt in der Sternwarte. // Lucian: Sie schauen in die Sterne und fotografieren die Nachbarn. Typisch.
 vor Vivienne Morel: Adalbert von Rhoden hat jetzt auch ein Foto von dir. Du bist darauf am Leben. // Lucian: Skandalös. Bitte gleich zwei Abzüge.
@@ -290,7 +290,7 @@ vor Noor Adler: Wertpapiere in der Tiefgarage. Drei Etagen voll. // Lucian: So t
 vor Mara Voss: Doktor Stahl hat dich wertlos geschrieben. Wörtlich. Es steht in der Zeitung. // Lucian: Kaufen, wenn alle verkaufen. Alte Regel.
 vor Helene Falk: Stahls Buchhalterin kann nicht mehr schlafen. Sie will zu Ihnen. Warum immer zu Ihnen? // Lucian: Ich habe Kekse.
 vor Isaak Brandt: Stahl. Penthouse der Bank. Alle Wachen. // Lucian: Dann ist heute Hauptversammlung.
-ende Doktor Stahl: Sie sind ein Relikt, Calloway. Heute raubt man mit dem Taschenrechner.
+ende Doktor Stahl: Sie sind ein Relikt, Calloway. Heute raubt man mit dem Laptop.
 ende Lucian: Und trotzdem stehen Sie hier und schwitzen, und ich nicht.
 ende Doktor Stahl: Achttausend Familien haben mir ihr Geld gegeben. Es ist weg. Ich habe es selbst nicht verstanden.
 ? Dann zahlen wir es zurück. Jede einzelne Mark. | loyal=25 money=-3000

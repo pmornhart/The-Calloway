@@ -15,6 +15,7 @@ struct FStoryReader
 	std::vector<std::string> Chapters; std::vector<int> Need; std::vector<FDistrict> Districts; std::vector<FLocation> Locations; std::vector<FMission> Missions, Jobs;
 	std::vector<FWeapon> Weapons; std::vector<FCarType> Cars; std::vector<FGood> Goods; std::vector<FShop> Shops; std::vector<FHideout> Hideouts; std::vector<int> Crimes; std::vector<FEndless> Endless; std::vector<FEventType> Events; FPoliceTalk Police;
 	std::vector<FChat> Chats; std::vector<FPost> Posts; std::vector<FStation> Stations; std::vector<FEstate> Estates;
+	std::vector<FStreet> Streets; std::vector<std::string> Greetings[3];
 	std::string S() { return GData[At++]; }
 	int N() { return std::atoi(GData[At++]); }
 	template <class F> void List(F&& Read) { for (int I = N(); I > 0; --I) Read(); }
@@ -33,7 +34,7 @@ struct FStoryReader
 	{
 		FMission M; M.Id = S(); M.Title = S(); M.Brief = S(); M.Chapter = N(); M.Money = N(); M.Respect = N();
 		List([&] { M.Steps.push_back(Step()); }); List([&] { M.Sms.push_back(Line()); }); List([&] { M.Own.push_back(N()); });
-		M.GuardName = S(); M.GuardClass = N(); M.Kind = N(); M.District = N(); M.After = S(); M.Friend = S(); M.Place = N(); return M;
+		M.GuardName = S(); M.GuardClass = N(); M.Kind = N(); M.District = N(); M.After = S(); M.Friend = S(); M.Place = N(); M.Rest = N(); M.Start = N(); return M;
 	}
 	FStoryReader()
 	{
@@ -56,6 +57,8 @@ struct FStoryReader
 		List([&] { FPost X; X.Id = S(); X.Who = S(); X.After = S(); X.Likes = N(); X.Picture = S(); X.Text = S(); X.Reply = S(); X.Own = N() != 0; Lines(X.Comments); Posts.push_back(X); });
 		List([&] { FStation X; X.Id = S(); X.Name = S(); X.Host = S(); X.Sound = S(); X.Text = S(); Stations.push_back(X); });
 		List([&] { FEstate X; X.Id = S(); X.Name = S(); X.Club = N() != 0; X.CellX = N(); X.CellY = N(); X.Price = N(); X.Rent = N(); X.Profit = N(); X.Text = S(); Estates.push_back(X); });
+		List([&] { FStreet X; X.Mission = Mission(); X.Who = S(); X.Look = S(); X.bWoman = X.Look.rfind("Frau", 0) == 0; X.District = N(); Streets.push_back(X); });
+		for (auto& G : Greetings) List([&] { G.push_back(S()); });
 	}
 };
 static const FStoryReader GStory;
@@ -83,6 +86,8 @@ const std::vector<FPost>& Posts() { return GStory.Posts; }
 const std::vector<FStation>& Stations() { return GStory.Stations; }
 const std::vector<FEstate>& Estates() { return GStory.Estates; }
 const FPoliceTalk& PoliceTalk() { return GStory.Police; }
+const std::vector<FStreet>& Streets() { return GStory.Streets; }
+const std::vector<std::string>& Greetings(int M) { return GStory.Greetings[std::clamp(M, 0, 2)]; }
 int CrimeHeat(ECrime C) { return GStory.Crimes[static_cast<size_t>(C)]; }
 int DistrictAt(int X, int Y)
 {
@@ -174,13 +179,15 @@ const FMission& FGame::Mission() const
 {
 	if (Active >= 0) return GJobs[static_cast<size_t>(Active)];
 	if (Active == -3) return Event;
+	if (Active == -4) return GStory.Streets[static_cast<size_t>(Street)].Mission;
 	if (Active == -1)
 	{
-		if (!StoryDone() && !StoryLocked()) return GMissions[static_cast<size_t>(MissionIndex)];
+		if (!StoryDone() && !StoryLocked() && RestTime <= 0.f) return GMissions[static_cast<size_t>(MissionIndex)];
 		static const auto Roam = [](const char* Title, const char* Brief, const char* Goal) { FMission M{"frei", Title, Brief, 0, 0, 0, {}, {}, {}, "", 0, 0, -1, "", "", -1}; M.Steps.push_back({EStep::Free, "", Goal, -1, 0, 0, "", {}, {}}); return M; };
 		static const FMission Wait = Roam("Freies Spiel", "Das n\303\244chste Kapitel beginnt, sobald dir genug Bezirke geh\303\266ren.", "W\303\244hle im Telefon einen Auftrag");
 		static const FMission End = Roam("Port Halden geh\303\266rt dir", "Die Geschichte ist erz\303\244hlt. Die Stadt hat trotzdem noch zu tun f\303\274r dich.", "W\303\244hle im Telefon einen Auftrag");
-		return StoryDone() ? End : Wait;
+		static const FMission Breath = Roam("Durchatmen", "Die Geschichte wartet auf dich. Fahr herum, iss etwas, hol deine Einnahmen ab.", "Lass dir Zeit. Das Telefon meldet sich von selbst.");
+		return StoryDone() ? End : StoryLocked() ? Wait : Breath;
 	}
 	if (SideBuilt != SideJobs)
 	{
@@ -207,7 +214,7 @@ std::string FGame::Objective() const
 	case EStep::Call: return "Geh ans Telefon: " + S.Who;
 	case EStep::Fight: return S.Goal + " (" + std::to_string(Progress) + "/" + std::to_string(EnemyCount(S.Amount)) + ")";
 	case EStep::Collect: return S.Goal + " (" + std::to_string(Progress) + "/" + std::to_string(S.Amount) + ")";
-	case EStep::Defend: case EStep::Race: case EStep::Watch: case EStep::Chase: return S.Goal + " (" + std::to_string(static_cast<int>(std::ceil(TimeLeft))) + " s)";
+	case EStep::Defend: case EStep::Race: case EStep::Watch: case EStep::Chase: case EStep::Sit: return S.Goal + " (" + std::to_string(static_cast<int>(std::ceil(TimeLeft))) + " s)";
 	case EStep::Free: return StoryLocked() ? "Erobere Bezirke: " + std::to_string(DistrictsOwned()) + " von " + std::to_string(DistrictsNeeded()) : S.Goal;
 	default: return S.Goal;
 	}
@@ -231,7 +238,7 @@ void FGame::EnterStep()
 	if (StepIndex >= static_cast<int>(Mission().Steps.size())) { FinishMission(); return; }
 	Progress = 0;
 	const FStep& S = Step();
-	TimeLeft = S.Kind == EStep::Defend || S.Kind == EStep::Watch ? static_cast<float>(S.Amount) : S.Kind == EStep::Chase ? kChaseSeconds : 0.f;
+	TimeLeft = S.Kind == EStep::Defend || S.Kind == EStep::Watch || S.Kind == EStep::Sit ? static_cast<float>(S.Amount) : S.Kind == EStep::Chase ? kChaseSeconds : 0.f;
 	if (S.Kind == EStep::Race)
 	{
 		// Grosszuegige Uhr: 32 km/h reichen, ein Auto faehrt mehr als doppelt so schnell.
@@ -243,11 +250,11 @@ void FGame::Advance() { ++StepIndex; EnterStep(); }
 
 void FGame::FinishMission()
 {
-	const FMission M = Mission();
+	const FMission M = Mission(); const float Minutes = Active == -1 ? 6.f : Active <= -3 ? 2.f : 4.f;
 	Money += M.Money; Respect += M.Respect;
 	Notices.push_back({"Mission erf\303\274llt: " + M.Title, "+" + std::to_string(M.Money) + " Mark, +" + std::to_string(M.Respect) + " Respekt"});
 	for (int L : M.Own) if (Businesses.emplace(L, 1).second)
-		Notices.push_back({"Neues Revier: " + Locations()[static_cast<size_t>(L)].Name, "+" + std::to_string(Locations()[static_cast<size_t>(L)].Income) + " Mark pro Minute"});
+		Notices.push_back({"Neues Revier: " + Locations()[static_cast<size_t>(L)].Name, "Die Kasse f\303\274llt sich, w\303\244hrend du unterwegs bist. Hol sie pers\303\266nlich ab."});
 	if (!M.GuardName.empty() && std::none_of(Guards.begin(), Guards.end(), [&](const FGuard& G) { return G.Name == M.GuardName; }))
 	{
 		Guards.push_back({M.GuardName, static_cast<EGuard>(M.GuardClass), std::max(1, Rank()), ActiveGuards() < MaxActiveGuards()});
@@ -264,13 +271,15 @@ void FGame::FinishMission()
 		Active = -1; StepIndex = StoryStep;
 	}
 	else if (Active == -2) { ++SideJobs; Active = -1; StepIndex = StoryStep; }
+	else if (Active == -4) { Met.insert(M.Id); Active = -1; StepIndex = StoryStep; }
 	else if (Active == -3)
 	{
 		// Der Geldtransporter hat ein Nachspiel: abhaengen oder freikaufen.
 		const std::string& Id = EventTypes()[static_cast<size_t>(EventType)].Id; Owned.insert("ereignis_" + Id); Active = -1; StepIndex = StoryStep;
 		if (Id == "transporter") { Heat = std::max(Heat, static_cast<float>(CrimeHeat(ECrime::Transporter))); Grace = 5.f; }
 	}
-	else { ++MissionIndex; StepIndex = StoryStep = 0; }
+	else { ++MissionIndex; StepIndex = StoryStep = 0; Effect[0] = {}; RestTime = static_cast<float>(M.Rest); }
+	Work(Minutes);
 	EnterStep();
 }
 
@@ -287,12 +296,38 @@ bool FGame::JobOpen(int J) const
 {
 	if (J < 0 || J >= static_cast<int>(GJobs.size())) return false;
 	const FMission& M = GJobs[static_cast<size_t>(J)];
-	return !Done.count(M.Id) && Finished(M.After) && (M.Place < 0 || Businesses.count(M.Place)) && (M.Friend.empty() || std::any_of(Guards.begin(), Guards.end(), [&](const FGuard& G) { return G.Name == M.Friend; }));
+	if (InPast() || Done.count(M.Id)) return false;
+	std::istringstream Needs(M.After); for (std::string X; Needs >> X;) if (!Finished(X)) return false;
+	return (M.Place < 0 || Businesses.count(M.Place)) && (M.Friend.empty() || std::any_of(Guards.begin(), Guards.end(), [&](const FGuard& G) { return G.Name == M.Friend; }));
 }
 std::vector<int> FGame::OpenJobs() const { std::vector<int> R; for (int J = 0; J < static_cast<int>(GJobs.size()); ++J) if (JobOpen(J)) R.push_back(J); return R; }
-void FGame::Switch(int To, int AtStep) { if (Active == -1) StoryStep = StepIndex; Active = To; StepIndex = AtStep; EnterStep(); }
+void FGame::Switch(int To, int AtStep) { if (Active == -1) StoryStep = StepIndex; Active = To; StepIndex = AtStep; Effect[1] = {}; EnterStep(); }
 bool FGame::StartJob(int J) { if (J == Active || !JobOpen(J)) return false; Switch(J, 0); return true; }
+bool FGame::CanStreet() const { const EStep K = Step().Kind; return Active == -1 && !InPast() && (K == EStep::Free || K == EStep::Goto) && Wanted() == 0 && !Offered(); }
+bool FGame::StreetOpen(int I) const { return I >= 0 && I < static_cast<int>(GStory.Streets.size()) && !Met.count(GStory.Streets[static_cast<size_t>(I)].Mission.Id); }
+bool FGame::StartStreet(int I) { if (!CanStreet() || !StreetOpen(I)) return false; Street = I; Switch(-4, 0); return true; }
 bool FGame::StartEndless() { if (Active == -2 || DistrictsOwned() == 0) return false; Switch(-2, 0); return true; }
+bool FGame::RestartMission()
+{
+	if (!CanRestart()) return false;
+	FEffect& E = Effect[Active == -1 ? 0 : 1];
+	Money = std::max<int64_t>(0, Money - E.Money); Respect = std::max(0, Respect - E.Respect); Loyalty = std::clamp(Loyalty - E.Loyalty, 0, 200); Falk = std::clamp(Falk - E.Falk, -100, 100); E = {};
+	for (const FStep& S : Mission().Steps) for (const FChoice& C : S.Choices) if (!C.Flag.empty()) Flags.erase(C.Flag);
+	StepIndex = 0; EnterStep(); return true;
+}
+static uint64_t Print(const std::string& In) { uint64_t H = 1469598103934665603ull; for (const char C : In) H = (H ^ static_cast<unsigned char>(C)) * 1099511628211ull; return H; }
+std::string FGame::SaveStart() const
+{
+	std::ostringstream O; O << "MISSION 1 " << Print(Save()); for (const FEffect& E : Effect) O << ' ' << E.Money << ' ' << E.Respect << ' ' << E.Loyalty << ' ' << E.Falk;
+	O << '\n'; return O.str();
+}
+bool FGame::LoadStart(const std::string& Data)
+{
+	std::istringstream I(Data); std::string Magic; int Ver = 0; uint64_t H = 0; FEffect E[2];
+	if (!(I >> Magic >> Ver >> H) || Magic != "MISSION" || Ver != 1 || H != Print(Save())) return false;
+	for (FEffect& X : E) if (!(I >> X.Money >> X.Respect >> X.Loyalty >> X.Falk)) return false;
+	Effect[0] = E[0]; Effect[1] = E[1]; return true;
+}
 bool FGame::LeaveJob() { if (Active == -1) return false; Switch(-1, StoryStep); return true; }
 float FGame::Completion() const { return 100.f * static_cast<float>(MissionIndex + static_cast<int>(Done.size() + Pages.size())) / static_cast<float>(static_cast<int>(GMissions.size() + GJobs.size()) + kPages); }
 bool FGame::OnPage(int I)
@@ -306,7 +341,26 @@ bool FGame::OnPage(int I)
 	return true;
 }
 
-bool FGame::OnArrived(int L) { if ((Step().Kind != EStep::Goto && Step().Kind != EStep::Race) || Step().Location != L) return false; Advance(); return true; }
+bool FGame::EndRest() { if (!Resting()) return false; RestTime = 0.f; EnterStep(); return true; }
+bool FGame::OnArrived(int L) { if ((Step().Kind != EStep::Goto && Step().Kind != EStep::Race && Step().Kind != EStep::Ride) || Step().Location != L) return false; Advance(); return true; }
+bool FGame::OnEnter(int L) { if (Step().Kind != EStep::Enter || Step().Location != L) return false; Advance(); return true; }
+bool FGame::SkipSit() { if (Step().Kind != EStep::Sit) return false; Advance(); return true; }
+/** Alles, was nur auf der Strasse geht, fuehrt wieder nach draussen. */
+static bool Outdoors(EStep K) { return K != EStep::Enter && K != EStep::Sit && K != EStep::Talk && K != EStep::Call; }
+bool FGame::Inside() const
+{
+	const auto& S = Mission().Steps; if (Outdoors(Step().Kind)) return false;
+	for (int I = StepIndex - 1; I >= 0; --I) { const EStep K = S[static_cast<size_t>(I)].Kind; if (K == EStep::Enter) return true; if (Outdoors(K)) return false; }
+	return false;
+}
+std::string FGame::RoomPerson() const
+{
+	const auto& S = Mission().Steps; if (Step().Kind != EStep::Enter && !Inside()) return "";
+	const auto Talks = [&](size_t I) { return S[I].Kind == EStep::Talk && Holds(S[I].Cond); };
+	for (size_t I = static_cast<size_t>(StepIndex); I < S.size() && !Outdoors(S[I].Kind); ++I) if (Talks(I)) return S[I].Who;
+	for (int I = StepIndex; I >= 0; --I) if (Talks(static_cast<size_t>(I))) return S[static_cast<size_t>(I)].Who;
+	return "";
+}
 bool FGame::OnKill()
 {
 	Money += 20 + 10 * Rank();
@@ -318,9 +372,14 @@ bool FGame::OnCollect() { if (Step().Kind != EStep::Collect) return false; if (+
 bool FGame::OnTick(float S, bool bActive)
 {
 	S = std::clamp(S, 0.f, 1.f);
-	IncomeCarry += static_cast<float>(IncomePerMinute()) * S / 60.f;
-	const int Whole = static_cast<int>(IncomeCarry); Money += Whole; IncomeCarry -= static_cast<float>(Whole);
-	TickGun(S); TickEvening(S);
+	TickGun(S);
+	if (Resting())
+	{
+		if ((RestTime -= S) > 0.f) return false;
+		RestTime = 0.f; EnterStep();
+		if (Step().Kind != EStep::Call) Notices.push_back({"Die Geschichte geht weiter", Mission().Title});
+		return false;
+	}
 	const EStep K = Step().Kind;
 	if (!bActive) return false;
 	if (K == EStep::Race)
@@ -328,7 +387,7 @@ bool FGame::OnTick(float S, bool bActive)
 		TimeLeft -= S; if (TimeLeft > 0.f) return false;
 		Notices.push_back({"Zu sp\303\244t", "Kein Problem: Die Uhr beginnt von vorn."}); EnterStep(); return false;
 	}
-	if (K != EStep::Defend && K != EStep::Watch && K != EStep::Chase) return false;
+	if (K != EStep::Defend && K != EStep::Watch && K != EStep::Chase && K != EStep::Sit) return false;
 	TimeLeft -= S;
 	if (TimeLeft > 0.f) return false;
 	Advance(); return true;
@@ -341,8 +400,10 @@ bool FGame::OnTalkDone(int C)
 	{
 		if (C < 0 || C >= static_cast<int>(Ch.size())) return false;
 		const FChoice& X = Ch[static_cast<size_t>(C)];
+		const int64_t M = Money; const int L = Loyalty, F = Falk;
 		Money = std::max<int64_t>(0, Money + X.Money); Respect += X.Respect;
 		Loyalty = std::clamp(Loyalty + X.Loyalty, 0, 200); Falk = std::clamp(Falk + X.Falk, -100, 100);
+		FEffect& E = Effect[Active == -1 ? 0 : 1]; E.Money += Money - M; E.Respect += X.Respect; E.Loyalty += Loyalty - L; E.Falk += Falk - F;
 		if (!X.Flag.empty()) Flags.insert(X.Flag);
 	}
 	Advance(); return true;
@@ -361,6 +422,23 @@ std::string FGame::RankTitle() const
 int FGame::MaxActiveGuards() const { return std::min(4, 1 + Rank() / 2); }
 int FGame::ActiveGuards() const { return static_cast<int>(std::count_if(Guards.begin(), Guards.end(), [](const FGuard& G) { return G.Active; })); }
 int FGame::IncomePerMinute() const { int S = 0; for (const auto& B : Businesses) S += Locations()[static_cast<size_t>(B.first)].Income * B.second; return S; }
+void FGame::Work(float Minutes)
+{
+	Minutes = std::clamp(Minutes, 0.f, 60.f);
+	for (const auto& B : Businesses) { float& T = Tills[B.first]; const float Cap = static_cast<float>(TillCap(B.first)); T = std::min(Cap, T + Cap * Minutes / kTillMinutes); }
+	TickEvening(Minutes * 60.f);
+}
+int FGame::TillAt(int L) const { const auto T = Tills.find(L); return T == Tills.end() ? 0 : static_cast<int>(T->second); }
+int FGame::TillCap(int L) const { const auto B = Businesses.find(L); return B == Businesses.end() ? 0 : (100 + static_cast<int>(kTillMinutes) * GLocations[static_cast<size_t>(L)].Income) * B->second; }
+int FGame::TillTotal() const { int N = 0; for (const auto& T : Tills) N += static_cast<int>(T.second); return N; }
+int FGame::Collect(int L)
+{
+	if (!Businesses.count(L)) return 0;
+	const int D = GLocations[static_cast<size_t>(L)].District; const bool bAll = OwnsDistrict(D); int N = 0;
+	for (auto& T : Tills) if (T.first == L || (bAll && GLocations[static_cast<size_t>(T.first)].District == D)) { const int M = static_cast<int>(T.second); N += M; T.second -= static_cast<float>(M); }
+	if (N <= 0) return 0;
+	Money += N; Notices.push_back({"Einnahmen abgeholt: +" + std::to_string(N) + " Mark", bAll ? "Alles aus dem Bezirk " + GDistricts[static_cast<size_t>(D)].Name : GLocations[static_cast<size_t>(L)].Name}); return N;
+}
 bool FGame::Pay(int C) { if (C <= 0 || Money < C) return false; Money -= C; return true; }
 int FGame::BusinessCap(int L) const { int C = 4; for (const char* N : {"_1", "_2", "_3"}) C += 2 * static_cast<int>(Done.count("laden_" + GLocations[static_cast<size_t>(L)].Id + N)); return std::min(C, kMaxBusiness); }
 int FGame::BusinessCost(int L) const { const auto I = Businesses.find(L); const FLocation& X = GLocations[static_cast<size_t>(L)]; if (I == Businesses.end()) return OwnsDistrict(X.District) ? X.Price : 0; return I->second >= BusinessCap(L) ? 0 : X.Price * I->second; }
@@ -405,22 +483,40 @@ std::string FGame::Save() const
 {
 	const auto Id = [](const std::vector<FMission>& In, int I) { return I >= 0 && I < static_cast<int>(In.size()) ? In[static_cast<size_t>(I)].Id : std::string("ENDE"); };
 	std::ostringstream O;
-	O << "CALLOWAY 4\n" << Money << ' ' << Respect << ' ' << Loyalty << ' ' << Falk << ' ' << Weapon << ' ' << Vest << ' ' << SideJobs << '\n';
-	O << Id(GMissions, MissionIndex) << ' ' << StoryStep << ' ' << (Active == -1 || Active == -3 ? "story" : Active == -2 ? "endlos" : Id(GJobs, Active)) << ' ' << (Active == -3 ? StoryStep : StepIndex) << '\n';   // ein laufendes Ereignis wird nicht gespeichert
+	O << "CALLOWAY 5\n" << Money << ' ' << Respect << ' ' << Loyalty << ' ' << Falk << ' ' << Weapon << ' ' << Vest << ' ' << SideJobs << '\n';
+	O << Id(GMissions, MissionIndex) << ' ' << StoryStep << ' ' << (Active == -1 || Active <= -3 ? "story" : Active == -2 ? "endlos" : Id(GJobs, Active)) << ' ' << (Active <= -3 ? StoryStep : StepIndex) << '\n';   // ein laufendes Ereignis und eine Strassengeschichte werden nicht gespeichert
 	O << Flags.size(); for (const auto& F : Flags) O << ' ' << F; O << '\n';
 	O << Done.size(); for (const auto& D : Done) O << ' ' << D; O << '\n';
 	O << Pages.size(); for (int P : Pages) O << ' ' << P; O << '\n';
 	O << Businesses.size(); for (const auto& B : Businesses) O << ' ' << GLocations[static_cast<size_t>(B.first)].Id << ' ' << B.second; O << '\n';
 	O << Guards.size() << '\n'; for (const auto& G : Guards) O << static_cast<int>(G.Class) << ' ' << G.Level << ' ' << G.Active << ' ' << G.Name << '\n';
 	O << Inbox.size() << '\n'; for (const auto& S : Inbox) O << S.Read << '\t' << S.Who << '\t' << S.Text << '\n';
-	SaveCity(O); SavePhone(O); O << "ENDE\n";
+	SaveCity(O); SavePhone(O);
+	int Full = 0; for (const auto& T : Tills) Full += T.second >= 1.f;
+	O << "KASSEN " << Full; for (const auto& T : Tills) if (T.second >= 1.f) O << ' ' << GLocations[static_cast<size_t>(T.first)].Id << ' ' << static_cast<int>(T.second);
+	O << "\nMENSCHEN " << Met.size(); for (const std::string& X : Met) O << ' ' << X;
+	O << "\nENDE\n";
 	return O.str();
+}
+/** Bis Format 4 hatten viele Story-Missionen andere Schritte. Je alter Schritt der, an dem es heute weitergeht. Kommen spaeter wieder Schritte dazu: neues Format, neue Tabelle. */
+static int NewStep(const std::string& Mission, int Old)
+{
+	static const std::map<std::string, std::vector<int>> Map = {
+		{"heimkehr", {0, 1, 3, 5}}, {"schatten", {0, 1, 3, 4}}, {"kraehennest", {0, 1, 2, 3, 5}}, {"suppe", {0, 1, 2, 3, 4, 5, 5, 6, 7}},
+		{"anzug", {0, 1, 3, 4, 5, 5, 6, 7}}, {"falk", {0, 1, 3, 4}}, {"einladung", {0, 1, 4, 5}}, {"scharfschuetzin", {0, 1, 3, 4}},
+		{"auktion", {0, 1, 3, 5, 6, 7, 8}}, {"boxen", {0, 1, 3, 4, 5, 6, 6}}, {"richter", {0, 1, 3, 4, 5, 6, 7, 8}}, {"reederin", {0, 1, 2, 3, 3, 4, 5, 6}},
+		{"buergermeister", {0, 1, 2, 3, 5, 6, 7, 7}}, {"drucker", {0, 1, 2, 4, 5, 6, 7, 8}}, {"einkaufen", {0, 1, 2, 3, 4, 6, 7, 8}}, {"ball", {0, 1, 3, 5, 6, 7, 8, 8, 9}},
+		{"katerfruehstueck", {0, 1, 2, 3, 4, 7}}, {"verrat", {0, 1, 2, 4}}, {"bruder", {0, 1, 2, 4}}, {"grab", {0, 1, 2, 3, 4, 6, 7, 8, 9}},
+		{"bruecken", {0, 1, 3, 4, 5, 6, 6, 7, 8}}, {"letzte_nacht", {0, 2, 3, 4, 5, 6, 7, 8}}, {"turm", {0, 1, 2, 3, 4, 5, 7}}, {"espresso", {0, 1, 2, 4}},
+	};
+	const auto M = Map.find(Mission); if (M == Map.end() || Old < 0) return Old;
+	return Old < static_cast<int>(M->second.size()) ? M->second[static_cast<size_t>(Old)] : -1;
 }
 bool FGame::Load(const std::string& Data)
 {
 	const auto Find = [](const auto& In, const std::string& Id) { for (size_t K = 0; K < In.size(); ++K) if (In[K].Id == Id) return static_cast<int>(K); return -1; };
 	std::istringstream I(Data); std::string Magic, Rest, Story, Job; int Ver = 0; FGame G; size_t N = 0;
-	if (!(I >> Magic >> Ver) || Magic != "CALLOWAY" || Ver < 2 || Ver > 4) return false;
+	if (!(I >> Magic >> Ver) || Magic != "CALLOWAY" || Ver < 2 || Ver > 5) return false;
 	if (!(I >> G.Money >> G.Respect >> G.Loyalty >> G.Falk >> G.Weapon >> G.Vest >> G.SideJobs >> Story >> G.StoryStep >> Job >> G.StepIndex)) return false;
 	if (G.Money < 0 || G.Weapon < 1 || G.Weapon > kMaxLevel || G.Vest < 1 || G.Vest > kMaxLevel || G.SideJobs < 0 || G.SideJobs > 1000000) return false;
 	G.MissionIndex = Story == "ENDE" ? static_cast<int>(GMissions.size()) : Find(GMissions, Story);
@@ -441,8 +537,16 @@ bool FGame::Load(const std::string& Data)
 	while (N--) { if (!std::getline(I, Rest)) return false; const size_t A = Rest.find('\t'), B = A == std::string::npos ? A : Rest.find('\t', A + 1); if (B == std::string::npos) return false; G.Inbox.push_back({Rest.substr(A + 1, B - A - 1), Rest.substr(B + 1), Rest[0] == '1'}); }
 	if (Ver >= 3 && !G.LoadCity(I)) return false;
 	if (Ver >= 4 && !G.LoadPhone(I)) return false;
+	if (Ver >= 5)
+	{
+		if (!(I >> Rest >> N) || Rest != "KASSEN" || N > static_cast<size_t>(kLocations)) return false;
+		while (N--) { int V = 0; if (!(I >> Rest >> V) || V < 1) return false; const int L = Find(GLocations, Rest); if (L < 0 || !G.Businesses.count(L)) return false; G.Tills[L] = static_cast<float>(std::min(V, G.TillCap(L))); }
+		if (!(I >> Rest >> N) || Rest != "MENSCHEN" || N > 1000) return false;
+		while (N--) { if (!(I >> Rest)) return false; G.Met.insert(Rest); }
+	}
 	if (!(I >> Magic) || Magic != "ENDE") return false;
 	G.CheckHome();
+	if (Ver < 5 && !G.StoryDone()) { G.StoryStep = NewStep(Story, G.StoryStep); if (G.Active == -1) G.StepIndex = NewStep(Story, G.StepIndex); }
 	if (Ver == 2 && G.Active == -2) { G.Active = -1; G.StepIndex = G.StoryStep; }   // die endlosen Auftraege sind jetzt andere
 	if (G.Active >= 0 && !G.JobOpen(G.Active)) return false;
 	if (G.StoryStep < 0 || (!G.StoryDone() && G.StoryStep >= static_cast<int>(GMissions[static_cast<size_t>(G.MissionIndex)].Steps.size()))) return false;

@@ -60,7 +60,7 @@ sie Für die Samstagsausgabe: Stimmt es, dass Sie die halbe Stadt gekauft haben?
 ? Kein Kommentar. | respect=1
 > Dann schreibe ich: zwei Drittel.
 ? Schreiben Sie, ich sei Gastwirt. | falk=1
-> Das glaubt mir nicht einmal der Setzer.
+> Das glaubt mir nicht einmal der Praktikant.
 ? Nur die schönere Hälfte. | respect=3
 > Danke. Das ist die Überschrift.
 chat kaethe_boot | Käthe Onken | reederin
@@ -114,7 +114,7 @@ antwort Die zweite war besser.
 beitrag delle | Isaak Brandt | schatten | 41 | Ein Kotflügel | Repariert.
 kommentar Mechanikerin Jo: Das ist Klebeband, Isaak.
 antwort Mit Liebe repariert.
-beitrag brock_streife | Wachtmeister Brock | kraehennest | 63 | Selbstbild im Streifenwagen | Ruhige Nacht heute. Endlich mal kein Mann mit Hut.
+beitrag brock_streife | Wachtmeister Brock | kraehennest | 63 | Selfie im Streifenwagen | Ruhige Nacht heute. Endlich mal kein Mann mit Hut.
 kommentar Helene Falk: Drehen Sie sich um.
 antwort Sie sahen sehr konzentriert aus, Wachtmeister.
 beitrag falter_anzug | Meister Falter | anzug | 508 | Schaufenster der Schneiderei | Ein guter Anzug fragt nicht, wohin es geht. Er kommt einfach mit.

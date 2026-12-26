@@ -1,6 +1,7 @@
 ﻿#include "CallowayFighter.h"
 #include "AIController.h"
 #include "CallowayInstance.h"
+#include "CallowayMode.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -12,6 +13,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -47,6 +49,19 @@ namespace
 		}
 		return R;
 	}
+	/** Vom Griff bis zur Muendung, gemessen an den Modellen. */
+	constexpr float Barrel[] = {17.5f, 23.5f, 75.f, 71.f, 45.5f, 33.5f};
+	/** Kurze Waffen gehen im Wagen. Am Steuer bleibt nur eine Hand, deshalb dort keine Maschinenpistole. */
+	bool FitsInCar(int32 Form, bool bSteers) { return Form == 0 || Form == 1 || Form == 5 || (Form == 4 && !bSteers); }
+	/** Der Platz im Raum der Figur: vorn +Y, links +X. */
+	calloway::griff::FSitz SeatOf(const FCarPlace& P)
+	{
+		const auto To = [&P](const FVector& X) { return FPoint3{P.Hip.Y - X.Y, X.X - P.Hip.X, X.Z}; };
+		calloway::griff::FSitz S; S.Huefte = To(P.Hip); S.Lenkrad = To(P.Wheel); S.Griff = To(P.Handle); S.Angel = To(P.Hinge); S.Kante = P.Sill; S.Dach = P.Roof; S.Boden = P.Floor; S.Kranz = P.Rim; S.Auf = FMath::DegreesToRadians(P.DoorAngle); S.bLinks = P.Hip.Y < 0.0; S.bLenkt = P.bSteers; return S;
+	}
+	/** Alle Flecken der Stadt zusammen. Der aelteste verschwindet zuerst. */
+	TArray<TWeakObjectPtr<AStaticMeshActor>>& BloodSpots() { static TArray<TWeakObjectPtr<AStaticMeshActor>> All; return All; }
+	constexpr int32 MaxSpots = 24, DropCount = 7;
 	/** Baut Lage und Drehung aus einer Vorn- und einer Oben-Achse. */
 	FTransform Placed(const FPoint3& At, const FPoint3& Front, const FPoint3& Up) { return FTransform(FRotationMatrix::MakeFromXZ(Out(Front), Out(Up)).ToQuat(), Out(At)); }
 }
@@ -61,7 +76,7 @@ ACallowayFighter::ACallowayFighter()
 	bUseControllerRotationYaw = false;
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	Move->bOrientRotationToMovement = true; Move->RotationRate = FRotator(0, 620, 0);
-	Move->MaxWalkSpeed = 430.f; Move->BrakingDecelerationWalking = 1800.f; Move->bRunPhysicsWithNoController = true; Move->GetNavAgentPropertiesRef().bCanCrouch = true;
+	Move->MaxWalkSpeed = 430.f; Move->BrakingDecelerationWalking = 1800.f; Move->bRunPhysicsWithNoController = true; Move->JumpZVelocity = 420.f; Move->AirControl = .3f; Move->GetNavAgentPropertiesRef().bCanCrouch = true;
 	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
 	Arm->SetupAttachment(RootComponent); Arm->TargetArmLength = 330.f; Arm->SocketOffset = FVector(0, 62, 46);
 	Arm->bUsePawnControlRotation = true; Arm->bEnableCameraLag = true; Arm->CameraLagSpeed = 14.f; Arm->ProbeSize = 14.f;
@@ -78,6 +93,7 @@ ACallowayFighter::ACallowayFighter()
 	{
 		*C = CreateDefaultSubobject<UStaticMeshComponent>(C == &Headgear ? TEXT("Kopfbedeckung") : C == &Handset ? TEXT("Telefon") : TEXT("Stuhl")); (*C)->SetupAttachment(Body); (*C)->SetCollisionProfileName(TEXT("NoCollision")); (*C)->SetVisibility(false);
 	}
+	MagNew = Part(TEXT("MagazinNeu")); MagOld = Part(TEXT("MagazinAlt")); MagNew->SetupAttachment(Body); MagOld->SetupAttachment(Body);
 	// Schwacher Schein des Bildschirms auf Gesicht und Hand
 	ScreenGlow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Bildschirmlicht"));
 	ScreenGlow->SetupAttachment(Body); ScreenGlow->SetVisibility(false); ScreenGlow->IntensityUnits = ELightUnits::Candelas; ScreenGlow->Intensity = .16f; ScreenGlow->LightColor = FColor(165, 195, 255); ScreenGlow->AttenuationRadius = 110.f; ScreenGlow->CastShadows = false;
@@ -127,7 +143,8 @@ void ACallowayFighter::Setup(ECallowayRole InRole, const calloway::FFighterStats
 	{
 		Gun->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform); SetGun(0);
 		Tint(Tracer, TEXT("Cube"), FLinearColor(1.f, .7f, .3f), TEXT("M_LampeWarm")); Tracer->SetVisibility(false);
-		if (bHat) WearHat(bWoman ? 1 : FMath::FRand() < .72f || Kind == ECallowayRole::Boss ? 0 : 1, FLinearColor(.013f, .012f, .012f));
+		if (InName == TEXT("Der Archivar")) WearHat(4, FLinearColor(.42f, .36f, .27f));
+		else if (bHat) WearHat(bWoman ? 1 : FMath::FRand() < .72f || Kind == ECallowayRole::Boss ? 0 : 1, FLinearColor(.013f, .012f, .012f));
 		return;
 	}
 	bMetaHuman = WearMetaHuman(Kind == ECallowayRole::Boss ? TEXT("Lucian Calloway") : InName);
@@ -159,7 +176,7 @@ int32 ACallowayFighter::PickFigure(ECallowayRole InPart, const FString& InName, 
 {
 	struct FCast { const TCHAR* Name; const TCHAR* Figure; };
 	static const FCast Cast0[] = {{TEXT("Isaak Brandt"), TEXT("Leib1")}, {TEXT("Mara Voss"), TEXT("Frau4")}, {TEXT("Noor Adler"), TEXT("LeibF")}, {TEXT("Helene Falk"), TEXT("Frau2")}, {TEXT("Vivienne Morel"), TEXT("Frau3")}, {TEXT("Rocco Krahl"), TEXT("Gang3")}, {TEXT("Viktor Saal"), TEXT("Mann2")},
-		{TEXT("Jonas Voss"), TEXT("Mann1")}, {TEXT("Elias Thorn"), TEXT("Mann3")}, {TEXT("Tilda Rahn"), TEXT("LeibF")}, {TEXT("Yara Demir"), TEXT("Frau5")}, {TEXT("Lotte Prinz"), TEXT("Frau1")}, {TEXT("Ada Stern"), TEXT("Frau2")}};
+		{TEXT("Jonas Voss"), TEXT("Mann1")}, {TEXT("Elias Thorn"), TEXT("Mann3")}, {TEXT("Der Archivar"), TEXT("Mann3")}, {TEXT("Kriminalrat Dorn"), TEXT("Mann4")}, {TEXT("Tilda Rahn"), TEXT("LeibF")}, {TEXT("Yara Demir"), TEXT("Frau5")}, {TEXT("Lotte Prinz"), TEXT("Frau1")}, {TEXT("Ada Stern"), TEXT("Frau2")}};
 	for (const FCast& C : Cast0) if (InName == C.Name) for (int32 I = 0; I < FigureCount; ++I) if (FString(Figures[I].Name) == C.Figure) return I;
 	for (int32 I = 0; I < FigureCount; ++I) if (InName == Figures[I].Name) return I;
 	uint32 Sum = 7; for (const TCHAR C : InName) Sum = Sum * 31u + static_cast<uint32>(C); // Wer einen Namen hat, sieht immer gleich aus
@@ -191,12 +208,12 @@ bool ACallowayFighter::WearFigure(int32 Index)
 }
 void ACallowayFighter::WearHat(int32 Shape, const FLinearColor& Color)
 {
-	static const TCHAR* const Names[] = {TEXT("SM_Hut_Fedora"), TEXT("SM_Hut_Melone"), TEXT("SM_Hut_Zylinder"), TEXT("SM_Hut_Stroh")};
-	UStaticMesh* M = UCallowayInstance::Model(Names[FMath::Clamp(Shape, 0, 3)]); if (!M || !bFigure) return;
+	static const TCHAR* const Names[] = {TEXT("SM_Hut_Fedora"), TEXT("SM_Hut_Melone"), TEXT("SM_Hut_Zylinder"), TEXT("SM_Hut_Stroh"), TEXT("SM_Maske_Eule")};
+	UStaticMesh* M = UCallowayInstance::Model(Names[FMath::Clamp(Shape, 0, 4)]); if (!M || !bFigure) return;
 	Headgear->SetStaticMesh(M); Headgear->SetVisibility(true); HatShape = Shape;
 	if (Shape != 3) if (const int32 Slot = Headgear->GetMaterialIndex(TEXT("Filz")); Slot >= 0) if (UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Filz")), this)) { D->SetVectorParameterValue(TEXT("Color"), Color); Headgear->SetMaterial(Slot, D); }
 	// Was unter dem Hut liegt, verschwindet, damit nichts durchsticht
-	ShowHair(false);
+	ShowHair(Shape == 4); // eine Maske deckt nur das Gesicht
 }
 /** Unter dem Hut ist der Schopf unsichtbar. Nimmt die Figur den Hut ab, kommt er zurueck. */
 void ACallowayFighter::ShowHair(bool bShow)
@@ -215,9 +232,9 @@ void ACallowayFighter::Stage(bool bOn)
 	bStage = bOn; if (bOn) return;
 	Play.Ende(); Hush();
 }
-void ACallowayFighter::TakeSeat(bool bSitNow)
+void ACallowayFighter::TakeSeat(bool bSitNow, bool bBench)
 {
-	UStaticMesh* M = bFigure ? UCallowayInstance::Model(TEXT("SM_Stuhl")) : nullptr; if (!M) return;
+	UStaticMesh* M = bFigure ? UCallowayInstance::Model(bBench ? TEXT("SM_Bank") : TEXT("SM_Stuhl")) : nullptr; if (!M) return;
 	Chair->SetStaticMesh(M); Chair->SetVisibility(true); if (bSitNow) Play.Platz();
 }
 void ACallowayFighter::CutScene()
@@ -232,7 +249,7 @@ FVector ACallowayFighter::HeadPoint() const
 }
 void ACallowayFighter::Act(const std::string& Word)
 {
-	const bool bProp = Word.rfind("hut", 0) == 0 || Word.rfind("waffe", 0) == 0; if (bProp && (!bFigure || !Headgear->IsVisible())) return;
+	const bool bProp = Word.rfind("hut", 0) == 0 || Word.rfind("waffe", 0) == 0; if (bProp && (!bFigure || !Headgear->IsVisible() || HatShape == 4)) return;
 	if ((Word == "hut_waffe" || Word == "hut_zeigt") && Play.bSitz && GunForm > 0) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
 	Play.Tue(Word);
 }
@@ -246,39 +263,51 @@ void ACallowayFighter::Dye(const FLinearColor& Color, float Strength)
 /** Uebertraegt die Bewegung des unsichtbaren Skeletts auf die Figur und legt Telefon, Waffe, Schlag oder Gruss darueber. */
 void ACallowayFighter::Pose(float DeltaSeconds)
 {
-	if (!bFigure || bRiding) return;
+	if (!bFigure || (bRiding && RideNow == ECallowayRide::None)) return;
 	const float Now = GetWorld()->GetTimeSeconds(), Pace = static_cast<float>(GetVelocity().Size2D());
-	const bool bFree = !bDown && !bLies && Now >= CombatUntil && Now - PunchAt > PunchTime;
+	const bool bFree = !bDown && !bLies && (Now >= CombatUntil || bRiding) && Now - PunchAt > PunchTime;
 	const auto Ease = [DeltaSeconds](float& What, float To, float Seconds) { What = FMath::FInterpConstantTo(What, To, DeltaSeconds, 1.f / Seconds); return What * What * (3.f - 2.f * What); };
-	const float Hold = Ease(PhoneHold, bFree && Pace < 480.f && Phone != ECallowayPhone::Away ? 1.f : 0.f, .42f), Ear = Ease(PhoneEar, Phone == ECallowayPhone::Ear ? 1.f : 0.f, .55f);
-	const float Raise = Ease(GunHold, !bDown && !bLies && Now < CombatUntil && Kind != ECallowayRole::Civilian ? 1.f : 0.f, .22f), Guard = Ease(GuardHold, !bDown && !bLies && Now >= CombatUntil && Now - PunchAt < PunchTime + .9f ? 1.f : 0.f, Now - PunchAt < PunchTime ? .13f : .35f), Wave = Ease(WaveHold, bFree && Now < WaveUntil ? 1.f : 0.f, .35f);
+	const float Hold = Ease(PhoneHold, bFree && Pace < 480.f && Phone != ECallowayPhone::Away && (!bRiding || (RideNow == ECallowayRide::Sits && CarAim <= .001f)) ? 1.f : 0.f, .42f), Ear = Ease(PhoneEar, Phone == ECallowayPhone::Ear ? 1.f : 0.f, .55f);
+	const float Raise = Ease(GunHold, !bDown && !bLies && !bRiding && Now < CombatUntil && Kind != ECallowayRole::Civilian ? 1.f : 0.f, .22f), Guard = Ease(GuardHold, !bDown && !bLies && !bRiding && Now >= CombatUntil && Now - PunchAt < PunchTime + .9f ? 1.f : 0.f, Now - PunchAt < PunchTime ? .13f : .35f), Wave = Ease(WaveHold, bFree && !bRiding && Now < WaveUntil ? 1.f : 0.f, .35f);
 	const float Planted = Ease(StandHold, Pace < 60.f && !GetCharacterMovement()->IsFalling() ? 1.f : 0.f, .20f); // nur im Stehen stellen sich die Beine mit auf
+	// Sprung: erst nach einem Moment, sonst zuckt die Figur an jedem Bordstein
+	const bool bAirborne = !bDown && !bLies && !bRiding && GetCharacterMovement()->IsFalling(); const float Climb = static_cast<float>(GetVelocity().Z);
+	if (bAirborne) { if (AirSince < 0.f) AirSince = Now; FallPace = FMath::Max(0.f, -Climb); }
+	else if (AirSince >= 0.f) { if (Now - AirSince > .22f) { LandAt = Now; LandForce = FMath::Clamp((FallPace - 150.f) / 650.f, .15f, 1.f) * (Pace > 300.f ? .6f : 1.f); } AirSince = -1.f; FallPace = 0.f; }
+	const float Air = Ease(AirHold, bAirborne && (Climb > 150.f || Now - AirSince > .12f) ? 1.f : 0.f, .14f);
 	const bool bTalking = Now < TalkUntil; const calloway::szene::FMund Mouth = !bTalking ? calloway::szene::FMund() : TalkLips ? calloway::szene::MundAus(TalkLips, Now - TalkFrom) : calloway::szene::MundAusText(TalkText, Now - TalkFrom, FMath::Max(.3f, TalkUntil - TalkFrom - .35f));
 	if (Raise > .001f || bDown || bLies) { Play = calloway::szene::FSpiel(); } else Play.Weiter(DeltaSeconds, Mouth.Offen);
-	if (GunBefore >= 0 && Play.Zug <= 0. && !Play.bWaffe) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
-	const bool bActing = Raise <= .001f && !bDown && !bLies && (bStage || !Play.Ruhig());
-	Handset->SetVisibility(PhoneHold > .12f); ScreenGlow->SetVisibility(PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Zug <= 0.) Gun->SetVisibility(GunHold > .25f);
-	if (Headgear->IsVisible()) ShowHair(Play.Barhaupt());
+	if (GunBefore >= 0 && Play.Zug <= 0. && !Play.bWaffe && !bRiding) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
+	const bool bActing = Raise <= .001f && !bDown && !bLies && !bRiding && (bStage || !Play.Ruhig());
+	const bool bSettled = !bRiding || RideNow == ECallowayRide::Sits; Handset->SetVisibility(bSettled && PhoneHold > .12f); ScreenGlow->SetVisibility(bSettled && PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Zug <= 0.) Gun->SetVisibility((!bRiding && GunHold > .25f) || CarAim > .22f);
+	if (Headgear->IsVisible()) ShowHair(HatShape == 4 || Play.Barhaupt());
 	// In der Ferne reicht jede dritte Pose
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const bool bFar = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) > 6000.0;
 	if (bFar && ++SkipPose % 3) return;
 	const TArray<FTransform>& P = GetMesh()->GetComponentSpaceTransforms(); if (P.Num() != SourceBones) return;
 	Rig.Rechne([&P](int I) { return In(P[I].GetLocation()); }, [&P](int I) { return In(P[I].GetRotation()); }, !bLies && !GetMesh()->IsSimulatingPhysics());
 	const FTransform Space = GetMesh()->GetComponentTransform();
-	if (!bLies && !bDown) calloway::griff::Ruhestand(Rig, Planted);
+	if (!bLies && !bDown) calloway::griff::Ruhestand(Rig, bRiding ? 1.f : Planted);
+	if (bRiding) PoseInCar(DeltaSeconds, Hold, Ear);
+	if (Air > .001f) calloway::griff::InDerLuft(Rig, Air, Climb / 420.f, Now);
+	if (!bRiding && !bLies && !bDown && Now - LandAt < calloway::griff::LandeZeit) calloway::griff::Landung(Rig, Now - LandAt, LandForce);
 	const float Sore = Ease(HurtHold, bFree && !bActing && Now < HurtUntil ? 1.f : 0.f, .7f) * (1.f - Raise) * (1.f - Guard) * (1.f - Hold) * (1.f - Wave);
 	if (Sore > .001f) calloway::griff::Verletzt(Rig, Sore, Now); // schont den Arm, bis er sich erholt hat
 	if (Raise > .001f)
 	{
 		const FPoint3 Way = calloway::griff::Eins(In(Space.InverseTransformVectorNoScale(AimPoint - Body->GetComponentLocation() - FVector(0, 0, 140))));
-		const calloway::griff::Waffe W = calloway::griff::Ziele(Rig, Raise, Way, GunForm, Planted); Gun->SetRelativeTransform(Placed(W.Ort, W.Vorn, W.Oben));
+		calloway::griff::Waffe W;
+		if (ReloadAt >= 0.f) { const calloway::griff::FLaden L = calloway::griff::Lade(Rig, Raise, Way, GunForm, FMath::Min(1.f, (Now - ReloadAt) / ReloadTime), Planted, ReloadTime); W = L.W; ShowMags(L); }
+		else W = calloway::griff::Ziele(Rig, Raise, Way, GunForm, Planted);
+		Gun->SetRelativeTransform(Placed(W.Ort, W.Vorn, W.Oben));
 	}
-	else if (Hold > .001f)
+	else if (Hold > .001f && !bRiding)
 	{
 		const calloway::griff::Telefon T = calloway::griff::Greife(Rig, Hold, Ear); Handset->SetRelativeTransform(Placed(T.Mitte, T.Schirm, T.Oben)); ScreenGlow->SetRelativeLocation(Out(T.Mitte + T.Schirm * 7.));
 	}
 	else if (Wave > .001f) calloway::griff::Winke(Rig, Wave, Now);
 	if (Guard > .001f && Raise <= .001f) calloway::griff::Schlage(Rig, Guard, FMath::Min(1.f, (Now - PunchAt) / PunchTime), bPunchRight, Planted, Now, PunchReach);
+	if (ReloadAt >= 0.f && (Now - ReloadAt >= ReloadTime || Raise <= .001f)) { ReloadAt = -1.f; ShowMags({}); }
 	calloway::szene::FAuftritt Scene;
 	if (bActing)
 	{
@@ -286,7 +315,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		if (Play.Zug > 0.) { Gun->SetVisibility(Scene.bWaffeDa); if (Scene.bWaffeDa) Gun->SetRelativeTransform(Placed(Scene.Pistole.Ort, Scene.Pistole.Vorn, Scene.Pistole.Oben)); }
 		if (Chair->IsVisible()) Chair->SetRelativeTransform(Placed({0, Scene.Stuhl, 0}, {0, 1, 0}, {0, 0, 1}));
 	}
-	if (!bLies && !bDown && Now - FlinchAt < .9f) calloway::griff::Getroffen(Rig, Now - FlinchAt, FlinchForce, FlinchSide, Planted);
+	if (!bLies && !bDown && !bRiding && Now - FlinchAt < .9f) calloway::griff::Getroffen(Rig, Now - FlinchAt, FlinchForce, FlinchSide, Planted);
 	// Gesicht: nur in der Naehe, von weitem sieht es niemand
 	if (!bFar && !bLies && Mimic.Da() && Cam && FVector::Dist(Cam->GetCameraLocation(), GetActorLocation()) < 1600.0)
 	{
@@ -294,7 +323,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		Mimic.Lege(Rig, Face);
 	}
 	const std::vector<calloway::figur::FKnochen>& Rest = Rig.Grund(); TArray<FTransform>& To = Body->BoneSpaceTransforms; TArray<FTransform> All; All.Reserve(To.Num());
-	const float Up01 = Now - UpSince; const bool bBlend = Up01 < 1.1f && GetUpFrom.Num() == To.Num(); const float Mix01 = FMath::Clamp(Up01 / 1.1f, 0.f, 1.f), Mix = Mix01 * Mix01 * (3.f - 2.f * Mix01);
+	const float Up01 = Now - UpSince; const bool bBlend = Up01 < BlendTime && GetUpFrom.Num() == To.Num(); const float Mix01 = FMath::Clamp(Up01 / BlendTime, 0.f, 1.f), Mix = Mix01 * Mix01 * (3.f - 2.f * Mix01);
 	for (int32 I = 0; I < To.Num(); ++I)
 	{
 		const size_t N = static_cast<size_t>(I); All.Add(FTransform(Out(Rig.Drehs[N]), Out(Rig.Orte[N]), BoneScale[I]));
@@ -327,32 +356,46 @@ bool ACallowayFighter::FistLands()
 	if (!bPunchOpen || GetWorld()->GetTimeSeconds() - PunchAt < PunchTime * .36f) return false;
 	bPunchOpen = false; return true;
 }
-void ACallowayFighter::KnockDown(const FVector& Way)
+void ACallowayFighter::KnockDown(const FVector& Way, float Wucht)
 {
 	if (bDown || bLies || bRiding) return;
+	Wucht = FMath::Clamp(Wucht, .4f, 3.2f); RideNow = ECallowayRide::None; const float Lift = 60.f + 130.f * FMath::Max(0.f, Wucht - 1.f);
 	const float Now = GetWorld()->GetTimeSeconds(); GetCharacterMovement()->StopMovementImmediately(); bPanic = true; bTalksWalking = false; FearUntil = Now + 12.f; Phone = ECallowayPhone::Away; WaveUntil = HoldUntil = 0.f;
-	if (!GetMesh()->GetPhysicsAsset()) { LaunchCharacter(Way * 260.f + FVector(0, 0, 120), true, true); return; }
-	bLies = true; UpAt = Now + FMath::FRandRange(2.6f, 3.8f); GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); GetCharacterMovement()->DisableMovement();
-	GetMesh()->SetCollisionProfileName(TEXT("Ragdoll")); GetMesh()->SetSimulatePhysics(true); GetMesh()->AddImpulse(Way * 260.f + FVector(0, 0, 60), TEXT("spine_03"), true);
+	if (!GetMesh()->GetPhysicsAsset()) { LaunchCharacter(Way * 260.f * Wucht + FVector(0, 0, 60.f + Lift), true, true); return; }
+	bLies = true; UpAt = Now + FMath::FRandRange(2.6f, 3.8f) + .7f * FMath::Max(0.f, Wucht - 1.f); GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); GetCharacterMovement()->DisableMovement();
+	GetMesh()->SetCollisionProfileName(TEXT("Ragdoll")); GetMesh()->SetSimulatePhysics(true); GetMesh()->AddImpulse(Way * 260.f * Wucht + FVector(0, 0, Lift), TEXT("spine_03"), true);
+	// Ein Wagen trifft unten an den Beinen: Huefte und Beine fliegen mit, der Koerper dreht sich ueber die Haube
+	if (Wucht > 1.3f) { GetMesh()->AddImpulse(Way * 300.f * Wucht + FVector(0, 0, Lift * 1.2f), TEXT("pelvis"), true); for (const TCHAR* Leg : {TEXT("thigh_l"), TEXT("thigh_r")}) GetMesh()->AddImpulse(Way * 330.f * Wucht + FVector(0, 0, Lift * .7f), Leg, true); }
+}
+FTransform ACallowayFighter::Freeze()
+{
+	GetUpFrom.Reset(); if (!bFigure) return FTransform();
+	for (const FTransform& T : Body->BoneSpaceTransforms) GetUpFrom.Add(T);
+	return Body->GetSocketTransform(TEXT("pelvis"));
+}
+void ACallowayFighter::Loosen(const FTransform& Pelvis, float Seconds)
+{
+	const int32 Bone = bFigure ? Body->GetBoneIndex(TEXT("pelvis")) : -1; UpSince = GetWorld()->GetTimeSeconds(); BlendTime = Seconds; if (Bone < 0) return;
+	FTransform Root; for (int32 E = Rig.Grund()[static_cast<size_t>(Bone)].Eltern; E >= 0; E = Rig.Grund()[static_cast<size_t>(E)].Eltern) Root = Root * Body->BoneSpaceTransforms[E];
+	GetUpFrom[Bone] = Pelvis.GetRelativeTransform(Root * Body->GetComponentTransform());
 }
 /** Aus dem Liegen weich in die normale Bewegung zurueck. */
 void ACallowayFighter::StandUp()
 {
-	const FVector Hip = GetMesh()->GetSocketLocation(TEXT("pelvis")); GetUpFrom.Reset(); FTransform World; const int32 Bone = bFigure ? Body->GetBoneIndex(TEXT("pelvis")) : -1;
-	if (bFigure) { for (const FTransform& T : Body->BoneSpaceTransforms) GetUpFrom.Add(T); if (Bone >= 0) World = Body->GetSocketTransform(TEXT("pelvis")); }
+	const FVector Hip = GetMesh()->GetSocketLocation(TEXT("pelvis")); const FTransform World = Freeze();
 	GetMesh()->SetSimulatePhysics(false); GetMesh()->SetCollisionProfileName(TEXT("CharacterMesh"));
 	SetActorLocation(FVector(Hip.X, Hip.Y, FMath::Max(Hip.Z, 0.0) + 100.0)); GetMesh()->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -92), FRotator(0, -90, 0)); GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-	if (Bone >= 0) { const int32 Up = Rig.Grund()[static_cast<size_t>(Bone)].Eltern; FTransform Root; for (int32 E = Up; E >= 0; E = Rig.Grund()[static_cast<size_t>(E)].Eltern) Root = Root * Body->BoneSpaceTransforms[E]; GetUpFrom[Bone] = World.GetRelativeTransform(Root * Body->GetComponentTransform()); }
-	bLies = false; UpSince = GetWorld()->GetTimeSeconds(); HoldUntil = UpSince + 1.f; HurtUntil = UpSince + 14.f;
+	Loosen(World, 1.1f); bLies = false; HoldUntil = UpSince + 1.f; HurtUntil = UpSince + 14.f;
 }
 void ACallowayFighter::Greet(const FVector& To, float Seconds, bool bWave) { const float Now = GetWorld()->GetTimeSeconds(); GreetPoint = To; HoldUntil = Now + Seconds; if (bWave) WaveUntil = Now + Seconds - .4f; }
 void ACallowayFighter::AimAt(const FVector& Point) { if (bDown || bRiding) return; AimPoint = Point; CombatUntil = FMath::Max(CombatUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + .35f); }
 
 void ACallowayFighter::Ride(AActor* Car)
 {
+	if (RideNow == ECallowayRide::Walk) RideNow = ECallowayRide::None;
 	if (bRiding == (Car != nullptr)) return;
-	bRiding = Car != nullptr; SetActorHiddenInGame(bRiding); if (MetaHuman) MetaHuman->SetActorHiddenInGame(bRiding);
+	bRiding = Car != nullptr; RideNow = ECallowayRide::None; CarAim = 0.f; SetActorHiddenInGame(bRiding); if (MetaHuman) MetaHuman->SetActorHiddenInGame(bRiding);
 	GetCharacterMovement()->StopMovementImmediately();
 	if (bRiding)
 	{
@@ -360,6 +403,164 @@ void ACallowayFighter::Ride(AActor* Car)
 		SetActorEnableCollision(false); GetCharacterMovement()->DisableMovement(); AttachToActor(Car, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	}
 	else { DetachFromActor(FDetachmentTransformRules::KeepWorldTransform); SetActorRotation(FRotator(0, GetActorRotation().Yaw, 0)); SetActorEnableCollision(true); GetCharacterMovement()->SetMovementMode(MOVE_Walking); }
+}
+// ---------------------------------------------------------------- Im Wagen, sichtbar
+/** Haengt die Figur an ihren Platz. Die Haltung geht weich ueber. */
+void ACallowayFighter::TakePlace(USceneComponent* On)
+{
+	if (bDown || bLies) Revive();
+	const FTransform World = Freeze(); bRiding = true; RideOn = On; SetActorHiddenInGame(false); GetCharacterMovement()->StopMovementImmediately(); GetCharacterMovement()->DisableMovement(); SetActorEnableCollision(false);
+	Play.Ende(); CarAim = SteerNow = 0.f; CarSide = 0; ReloadAt = -1.f; ShowMags({});
+	AttachToComponent(On, FAttachmentTransformRules::SnapToTargetNotIncludingScale); RootComponent->SetRelativeLocationAndRotation(FVector(RidePlace.Hip.X, RidePlace.Hip.Y, RidePlace.Ground + 92.f), FRotator::ZeroRotator);
+	Loosen(World, .40f);
+}
+void ACallowayFighter::EnterCar(USceneComponent* On, const FCarPlace& Place, float Seconds)
+{
+	if (!On || bRiding) return;
+	if (!bFigure) { Ride(On->GetOwner()); return; }
+	RidePlace = Place; RideSeat = SeatOf(Place); RideOn = On; RideTime = FMath::Max(.6f, Seconds); RideAt = 0.f; RideNow = ECallowayRide::Walk;
+	// Von der anderen Seite geht es um den Wagen herum
+	const FVector Me = On->GetComponentTransform().InverseTransformPosition(GetActorLocation()); const double Side = Place.Hip.Y < 0.0 ? -1.0 : 1.0; bRoundCar = Me.Y * Side < 60.0;
+	WalkEnd = GetWorld()->GetTimeSeconds() + FMath::Clamp(static_cast<float>(FVector::Dist2D(Me, Place.Handle)) / 300.f + (bRoundCar ? 2.2f : .6f), .6f, 5.f);
+}
+void ACallowayFighter::SitInCar(USceneComponent* On, const FCarPlace& Place)
+{
+	if (!On) return;
+	if (!bFigure) { Ride(On->GetOwner()); return; }
+	if (bRiding) Ride(nullptr);
+	RidePlace = Place; RideSeat = SeatOf(Place); TakePlace(On); GetUpFrom.Reset(); RideAt = 1.f; RideNow = ECallowayRide::Sits;
+}
+void ACallowayFighter::LeaveCar(float Seconds)
+{
+	if (RideNow == ECallowayRide::Walk) { RideNow = ECallowayRide::None; return; }
+	if (RideNow == ECallowayRide::None) { Ride(nullptr); return; }
+	if (RideNow == ECallowayRide::Out) return;
+	RideTime = FMath::Max(.6f, Seconds); const FTransform World = Freeze(); Loosen(World, .25f); RideNow = ECallowayRide::Out; CarAim = 0.f; Phone = ECallowayPhone::Away;
+}
+float ACallowayFighter::DoorOpen() const { return RideNow == ECallowayRide::In || RideNow == ECallowayRide::Out ? static_cast<float>(calloway::griff::Tuer(RideAt)) : 0.f; }
+/** Steht wieder auf der Strasse, genau dort, wo die Bewegung aufhoert. */
+void ACallowayFighter::StepOut()
+{
+	const FTransform World = Freeze(), Space = GetMesh()->GetComponentTransform(); const FVector Spot = Space.TransformPosition(Out(calloway::griff::Einstieg(RideSeat))) + FVector(0, 0, 94), Outward = GetActorRightVector() * (RideSeat.bLinks ? -1.0 : 1.0);
+	const FRotator Face(0, GetActorRotation().Yaw + FMath::RadiansToDegrees(static_cast<float>(calloway::griff::Einstiegsdrehung(RideSeat))), 0); Ride(nullptr);
+	bool bStands = false; for (const double Step : {0.0, 18.0, 40.0, 70.0}) if (TeleportTo(Spot + Outward * Step, Face)) { bStands = true; break; }
+	if (!bStands) SetActorLocationAndRotation(Spot + Outward * 20.0, Face);
+	Loosen(World, .35f);
+}
+/** Weg zur Tuer, dann laeuft die Bewegung ab. */
+void ACallowayFighter::StepRide(float DeltaSeconds)
+{
+	if (RideNow == ECallowayRide::None) return;
+	USceneComponent* On = RideOn.Get(); if (!On || bDown) { if (bRiding) Ride(nullptr); RideNow = ECallowayRide::None; return; }
+	if (RideNow == ECallowayRide::Walk)
+	{
+		const FTransform& Space = On->GetComponentTransform(); const FVector Me = Space.InverseTransformPosition(GetActorLocation()); const double Side = RideSeat.bLinks ? -1.0 : 1.0;
+		const calloway::griff::V St = calloway::griff::Einstieg(RideSeat); const FVector Door(RidePlace.Hip.X + St.Y, RidePlace.Hip.Y - St.X, 0);
+		if (bRoundCar && Me.Y * Side > 60.0) bRoundCar = false;
+		const double End = (Me.X < 0.0 ? -1.0 : 1.0) * (RidePlace.HalfLength + 75.0); // erst vor oder hinter den Wagen, dann hinueber
+		const FVector Goal = !bRoundCar ? Door : FMath::Abs(Me.X) < RidePlace.HalfLength + 45.0 ? FVector(End, Me.Y, 0) : FVector(End, Side * 130.0, 0); const FVector To = Goal - FVector(Me.X, Me.Y, 0);
+		if ((!bRoundCar && To.Size2D() < 34.0) || GetWorld()->GetTimeSeconds() > WalkEnd) { TakePlace(On); RideAt = 0.f; RideNow = ECallowayRide::In; return; }
+		GetCharacterMovement()->bOrientRotationToMovement = true; GetCharacterMovement()->MaxWalkSpeed = To.Size2D() > 260.0 ? 430.f : 230.f; AddMovementInput((Space.TransformPosition(Goal) - Space.TransformPosition(FVector(Me.X, Me.Y, 0))).GetSafeNormal2D(), 1.f, true); return;
+	}
+	const float Before = DoorOpen();
+	if (RideNow == ECallowayRide::In) { RideAt = FMath::Min(1.f, RideAt + DeltaSeconds / RideTime); if (RideAt >= 1.f) RideNow = ECallowayRide::Sits; }
+	else if (RideNow == ECallowayRide::Out) RideAt = FMath::Max(0.f, RideAt - DeltaSeconds / RideTime);
+	const float After = DoorOpen(); const FVector At = On->GetComponentTransform().TransformPosition(RidePlace.Handle);
+	if (Before <= .02f && After > .02f) UCallowayInstance::SoundAt(this, TEXT("Tuer_auf"), At, .7f, 3000.f);
+	if (Before > .02f && After <= .02f) UCallowayInstance::SoundAt(this, TEXT("Wagentuer"), At, .8f, 4000.f);
+	if (RideNow == ECallowayRide::Out && RideAt <= 0.f) StepOut();
+}
+void ACallowayFighter::AimFromCar(const FVector& Point, bool bAim)
+{
+	if (!bAim || RideNow != ECallowayRide::Sits) return;
+	CarPoint = Point; CarAimUntil = FMath::Max(CarAimUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + .15f);
+}
+FVector ACallowayFighter::Muzzle() const { return Gun->GetComponentTransform().TransformPosition(FVector(Barrel[GunForm], 0, 3.5)); }
+void ACallowayFighter::PoseInCar(float DeltaSeconds, float Hold, float Ear)
+{
+	const float Now = GetWorld()->GetTimeSeconds(); SteerNow = FMath::FInterpTo(SteerNow, SteerWish, DeltaSeconds, 7.f);
+	if (RideNow != ECallowayRide::Sits) { calloway::griff::Einsteigen(Rig, RideAt, RideSeat); return; }
+	// Zielen: die Richtung folgt weich. Wechselt die Hand, sinkt erst die eine, dann hebt sich die andere.
+	const FTransform Space = GetMesh()->GetComponentTransform(); const FVector Chest = Space.TransformPosition(FVector(0, 0, RideSeat.Huefte.Z + 48.));
+	FVector Wish = Space.InverseTransformVectorNoScale(CarPoint - Chest).GetSafeNormal(); bool bAims = Now < CarAimUntil && !Wish.IsZero();
+	if (bAims)
+	{
+		CarWay = CarAim <= .02f ? Wish : FMath::VInterpTo(CarWay, Wish, DeltaSeconds, 11.f).GetSafeNormal(); if (CarWay.IsZero()) CarWay = Wish;
+		const int32 Want = calloway::griff::SchussHand(RideSeat, In(Wish), CarSide); if (CarSide == 0 || CarAim <= .02f) CarSide = Want; else if (Want != CarSide) bAims = false;
+		if (GunBefore >= 0 && CarAim <= .02f && FitsInCar(GunBefore, RideSeat.bLenkt)) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
+		if (!FitsInCar(GunForm, RideSeat.bLenkt)) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // lange Waffen passen nicht durchs Fenster, dafuer hat jeder eine Pistole
+	}
+	CarAim = FMath::FInterpConstantTo(CarAim, bAims ? 1.f : 0.f, DeltaSeconds, 1.f / .45f);
+	if (CarAim > .001f)
+	{
+		const calloway::griff::Waffe W = calloway::griff::AmSteuerZiele(Rig, RideSeat, SteerNow, In(CarWay), CarSide, CarAim, GunForm, Now); Gun->SetRelativeTransform(Placed(W.Ort, W.Vorn, W.Oben)); return;
+	}
+	const calloway::griff::Telefon T = calloway::griff::AmSteuer(Rig, RideSeat, SteerNow, Hold, Ear, Now);
+	if (Hold > .001f) { Handset->SetRelativeTransform(Placed(T.Mitte, T.Schirm, T.Oben)); ScreenGlow->SetRelativeLocation(Out(T.Mitte + T.Schirm * 7.)); }
+}
+
+// ---------------------------------------------------------------- Nachladen
+void ACallowayFighter::PlayReload(float Seconds)
+{
+	if (!bFigure || bDown || bLies || bRiding || Kind == ECallowayRole::Civilian) return;
+	const float Now = GetWorld()->GetTimeSeconds(); ReloadAt = Now; ReloadTime = FMath::Max(Seconds, .95f); // kuerzer ist mit blossem Auge nicht zu sehen. Der naechste Schuss bricht die Bewegung ab
+	if (GunHold <= .05f) AimPoint = GetActorLocation() + GetActorForwardVector() * 900.f;
+	CombatUntil = FMath::Max(CombatUntil, Now + ReloadTime + .25f);
+}
+void ACallowayFighter::ShowMags(const calloway::griff::FLaden& L)
+{
+	if ((L.bNeu || L.bAlt) && MagShape != (L.bRund ? 1 : 0)) { MagShape = L.bRund ? 1 : 0; for (UStaticMeshComponent* M : {MagNew.Get(), MagOld.Get()}) Tint(M, L.bRund ? TEXT("Cylinder") : TEXT("Cube"), FLinearColor(.030f, .030f, .033f), TEXT("M_Metall")); }
+	const auto Put = [&L](UStaticMeshComponent* M, bool bShow, const calloway::griff::Waffe& W)
+	{
+		M->SetVisibility(bShow); if (!bShow) return;
+		// Der Zylinder steht in Unreal aufrecht, die Trommel liegt laengs
+		if (L.bRund) M->SetRelativeTransform(FTransform(FRotationMatrix::MakeFromXZ(Out(W.Oben), Out(W.Vorn)).ToQuat(), Out(W.Ort), FVector(L.Mass.Z, L.Mass.Y, L.Mass.X) * .01));
+		else M->SetRelativeTransform(FTransform(FRotationMatrix::MakeFromXZ(Out(W.Vorn), Out(W.Oben)).ToQuat(), Out(W.Ort), Out(L.Mass) * .01));
+	};
+	Put(MagNew, L.bNeu, L.Neu); Put(MagOld, L.bAlt, L.Alt);
+}
+
+// ---------------------------------------------------------------- Blut, sparsam
+bool ACallowayFighter::ShowBlood() { return true; }
+void ACallowayFighter::Bleed(const FVector& Way, bool bFalls)
+{
+	if (!ShowBlood() || !bFigure) return;
+	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); if (!Cam || FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) > 4000.0) return;
+	UMaterialInterface* Red = UCallowayInstance::Material(TEXT("M_Blut")); static const bool bOwn = FPackageName::DoesPackageExist(TEXT("/Game/Calloway/M_Blut"));
+	if (!bOwn) if (UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Stoff")), this)) { M->SetVectorParameterValue(TEXT("Color"), FLinearColor(.055f, .002f, .002f)); Red = M; } // bis es das Material gibt
+	// Feiner Spruehnebel: ein paar Tropfen, ein Drittel Sekunde lang
+	const FVector Chest = GetActorLocation() + FVector(0, 0, 32) + Way * 12.; SprayAt = GetWorld()->GetTimeSeconds(); DropAt.Reset(); DropWay.Reset();
+	for (int32 I = 0; I < DropCount; ++I)
+	{
+		if (I >= Drops.Num()) { UStaticMeshComponent* D = NewObject<UStaticMeshComponent>(this); D->SetupAttachment(RootComponent); D->SetStaticMesh(UCallowayInstance::Shape(TEXT("Sphere"))); D->SetCollisionProfileName(TEXT("NoCollision")); D->SetCastShadow(false); D->SetUsingAbsoluteLocation(true); D->SetUsingAbsoluteRotation(true); D->SetUsingAbsoluteScale(true); D->RegisterComponent(); Drops.Add(D); }
+		DropAt.Add(Chest); DropWay.Add(Way * FMath::FRandRange(60.f, 190.f) + FVector(FMath::FRandRange(-70.f, 70.f), FMath::FRandRange(-70.f, 70.f), FMath::FRandRange(-10.f, 120.f)));
+		Drops[I]->SetMaterial(0, Red); Drops[I]->SetWorldLocation(Chest); Drops[I]->SetWorldScale3D(FVector(FMath::FRandRange(.006f, .016f))); Drops[I]->SetVisibility(true);
+	}
+	StainHold = 1.f;
+	// Kleine Flecken am Boden, hoechstens ein paar Dutzend in der ganzen Stadt
+	TArray<TWeakObjectPtr<AStaticMeshActor>>& All = BloodSpots(); const int32 Number = bFalls ? 3 : 1;
+	for (int32 I = 0; I < Number; ++I)
+	{
+		const FVector Over = GetActorLocation() + Way * FMath::FRandRange(15.f, 70.f) + FVector(FMath::FRandRange(-28.f, 28.f), FMath::FRandRange(-28.f, 28.f), 0);
+		FHitResult Hit; if (!GetWorld()->LineTraceSingleByObjectType(Hit, Over, Over - FVector(0, 0, 220), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams()) || Hit.Normal.Z < .8) continue;
+		AStaticMeshActor* Spot = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Hit.ImpactPoint + FVector(0, 0, .15 + .05 * I), FRotator(0, FMath::FRandRange(0.f, 360.f), 0)); if (!Spot) continue;
+		UStaticMeshComponent* M = Spot->GetStaticMeshComponent(); M->SetMobility(EComponentMobility::Movable); M->SetStaticMesh(UCallowayInstance::Shape(TEXT("Cylinder"))); M->SetMaterial(0, Red); M->SetCollisionProfileName(TEXT("NoCollision")); M->SetCastShadow(false);
+		const float Wide = FMath::FRandRange(.035f, .09f) * (bFalls && I == 0 ? 2.f : 1.f); M->SetWorldScale3D(FVector(Wide, Wide * FMath::FRandRange(.6f, .95f), .001f)); Spot->SetLifeSpan(FMath::FRandRange(22.f, 34.f)); All.Add(Spot);
+	}
+	while (All.Num() > MaxSpots) { if (AStaticMeshActor* Old = All[0].Get()) Old->Destroy(); All.RemoveAt(0); }
+}
+/** Tropfen fallen, der Fleck im Stoff trocknet und verblasst. */
+void ACallowayFighter::StepBlood(float DeltaSeconds)
+{
+	if (DropAt.Num() > 0)
+	{
+		const bool bOver = GetWorld()->GetTimeSeconds() - SprayAt > .34f;
+		for (int32 I = 0; I < DropAt.Num(); ++I) { DropWay[I] = DropWay[I] + FVector(0, 0, -700.0 * DeltaSeconds); DropAt[I] = DropAt[I] + DropWay[I] * DeltaSeconds; if (bOver) Drops[I]->SetVisibility(false); else Drops[I]->SetWorldLocation(DropAt[I]); }
+		if (bOver) { DropAt.Reset(); DropWay.Reset(); }
+	}
+	if (StainHold <= 0.f) return;
+	StainHold = FMath::Max(0.f, StainHold - DeltaSeconds / 45.f); const int32 Slot = bFigure ? Body->GetMaterialIndex(TEXT("Stoff")) : -1;
+	if (Slot >= 0) if (UMaterialInstanceDynamic* M = Body->CreateDynamicMaterialInstance(Slot)) M->SetScalarParameterValue(TEXT("Blut"), FMath::Min(1.f, StainHold * 1.6f));
 }
 void ACallowayFighter::Destroyed() { if (MetaHuman) MetaHuman->Destroy(); Super::Destroyed(); }
 
@@ -394,6 +595,7 @@ void ACallowayFighter::SetGun(int32 Form)
 	{
 		const int32 Want = FMath::Clamp(Form, 0, 5); if (GunBefore >= 0) { GunBefore = Want; return; }
 		if (bGunReady && Want == GunForm) return;
+		ReloadAt = -1.f; ShowMags({}); // andere Waffe, anderes Magazin
 		if (UStaticMesh* M = UCallowayInstance::Model(GunNames[Want])) { Gun->SetStaticMesh(M); Gun->SetRelativeScale3D(FVector(1.)); }
 		GunForm = Want; bGunReady = true; return;
 	}
@@ -419,13 +621,23 @@ void ACallowayFighter::SetOutfit(const FLinearColor& Suit, const FLinearColor& H
 bool ACallowayFighter::Shoot(const FVector& Aim, ACallowayFighter* Victim)
 {
 	const float Now = GetWorld()->GetTimeSeconds();
-	if (bDown || bRiding || bLies || Now < NextShot) return false;
-	NextShot = (Now - NextShot < .1f ? NextShot : Now) + Stats.Interval; FlashOff = Now + .05f; CombatUntil = Now + 4.f; AimPoint = Aim;
-	const FVector From = GetActorLocation() + GetActorForwardVector() * 70.f + FVector(0, 0, 45), Way = Aim - From;
+	if (bDown || bLies || Now < NextShot || (bRiding && (IsBoarding() || (Kind != ECallowayRole::Boss && Kind != ECallowayRole::Guard)))) return false;
+	NextShot = (Now - NextShot < .1f ? NextShot : Now) + Stats.Interval; FlashOff = Now + .05f; if (!bRiding) CombatUntil = Now + 4.f; AimPoint = Aim;
+	if (ReloadAt >= 0.f) { const FTransform World = Freeze(); ReloadAt = -1.f; ShowMags({}); Loosen(World, .16f); }
+	FVector From = GetActorLocation() + GetActorForwardVector() * 70.f + FVector(0, 0, 45);
+	if (bRiding)
+	{
+		// Aus der Waffe in der Hand. Ist sie noch nicht oben oder die Figur unsichtbar, von der Seite des Wagens aus, zu der geschossen wird
+		if (RideNow == ECallowayRide::Sits) { CarPoint = Aim; CarAimUntil = Now + .9f; }
+		From = CarAim > .75f ? Muzzle() : GetActorLocation() + (Aim - GetActorLocation()).GetSafeNormal2D() * (RideNow == ECallowayRide::Sits ? 62. : 95.) + FVector(0, 0, RideNow == ECallowayRide::Sits ? 22. : 42.);
+	}
+	else if (bFigure && GunHold > .85f) From = Muzzle();
+	const FVector Way = Aim - From; Flash->SetWorldLocation(From + Way.GetSafeNormal() * 8.);
 	Tracer->SetWorldLocationAndRotation(From + Way * .5f, Way.Rotation()); Tracer->SetWorldScale3D(FVector(Way.Size() / 100.f, .012f, .012f));
 	Tracer->SetVisibility(true); Flash->SetVisibility(GunForm != 5);
 	UCallowayInstance::SoundAt(this, GunForm == 5 ? TEXT("Plopp") : GunForm == 2 || GunForm == 3 ? TEXT("Flinte") : TEXT("Schuss"), From, Kind == ECallowayRole::Boss ? .9f : .7f, GunForm == 5 ? 3000.f : 16000.f, FMath::FRandRange(.94f, 1.06f));
-	if (Victim) Victim->Hurt(Stats.Damage);
+	if (Victim) { if (!Victim->bRiding && !Victim->bDown && Victim->Kind != ECallowayRole::Civilian) Victim->Bleed(Way.GetSafeNormal2D(), Victim->Health <= Stats.Damage); Victim->Hurt(Stats.Damage); }
+	if (ACallowayMode* Mode = GetWorld()->GetAuthGameMode<ACallowayMode>()) Mode->Bullet(From, Aim, this);
 	return true;
 }
 
@@ -453,7 +665,7 @@ void ACallowayFighter::Tick(float DeltaSeconds)
 	if (!bDressed && GetGameTimeSinceCreation() > .15f) Dress();
 	if (FlashOff > 0.f && Now > FlashOff) { FlashOff = 0.f; Tracer->SetVisibility(false); Flash->SetVisibility(false); }
 	if (bLies && Now > UpAt) StandUp();
-	Pose(DeltaSeconds);
+	StepRide(DeltaSeconds); Pose(DeltaSeconds); StepBlood(DeltaSeconds);
 	const bool bArmed = Now < CombatUntil && !bDown && Kind != ECallowayRole::Civilian;
 	if (!bFigure) Gun->SetVisibility(bArmed);
 	if (bArmed && !bFigure)
@@ -473,7 +685,7 @@ void ACallowayFighter::Tick(float DeltaSeconds)
 		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 		if (Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) < 1800.0) UCallowayInstance::SoundAt(this, FString::Printf(TEXT("Schritt%d"), LastStep), GetActorLocation() - FVector(0, 0, 85), Kind == ECallowayRole::Boss ? .55f : .4f, 1800.f, FMath::FRandRange(.92f, 1.06f));
 	}
-	if (Kind == ECallowayRole::Guard || Kind == ECallowayRole::Enemy || bWalks) Think(DeltaSeconds);
+	if (RideNow == ECallowayRide::None && (Kind == ECallowayRole::Guard || Kind == ECallowayRole::Enemy || bWalks)) Think(DeltaSeconds);
 }
 
 void ACallowayFighter::Think(float DeltaSeconds)

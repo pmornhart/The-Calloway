@@ -108,12 +108,12 @@ struct FSpiel
 	double Ab = 0, Deck = 0, Zug = 0, Griff = 0, GriffL = 0;
 	void Weiter(double Sekunden, double Laut)
 	{
-		Hut = Lauf(Hut, bHut && !bSitz && Sitz <= 0 ? 1 : 0, Sekunden / 1.9);
+		Hut = Lauf(Hut, bHut && !bSitz && Sitz <= 0 ? 1 : 0, Sekunden / 2.8);
 		const bool bLeer = Ab <= 0 && Zug <= 0 && GriffL <= 0; Sitz = Lauf(Sitz, (bSitz && Hut <= 0) || !bLeer ? 1 : 0, Sekunden / 1.5);
 		// Eins nach dem anderen, wie bei einem Menschen: hingreifen, bewegen, loslassen
 		const bool bDa = bSitz && Sitz >= 1; const double AbSoll = (bDa && bHut) || Zug > 0 || Deck > 0 ? 1 : 0, ZugSoll = bDa && bWaffe && Ab >= 1 ? 1 : 0, DeckSoll = ZugSoll > 0 && Zug >= 1 && Griff <= 0 && !bZeigt ? 1 : 0;
 		const bool bHutLos = (Ab != AbSoll && Deck <= 0) || Deck != DeckSoll, bZugLos = Zug != ZugSoll && Deck <= 0;
-		GriffL = Lauf(GriffL, bHutLos || (Ab > 0 && Ab < 1) || (Deck > 0 && Deck < 1) ? 1 : 0, Sekunden / (Ab <= 0 ? .95 : .6));
+		GriffL = Lauf(GriffL, bHutLos || (Ab > 0 && Ab < 1) || (Deck > 0 && Deck < 1) ? 1 : 0, Sekunden / (Ab <= 0 ? 1.35 : .95));
 		if (GriffL >= 1) { if (Deck != DeckSoll) Deck = Lauf(Deck, DeckSoll, Sekunden / 1.); else if (Deck <= 0) Ab = Lauf(Ab, AbSoll, Sekunden / 1.7); }
 		if (Zug <= 0) Griff = 1; else Griff = Lauf(Griff, Zug < 1 || bZugLos ? 1 : 0, Sekunden / .45);
 		if (Griff >= 1 && Deck <= 0) Zug = Lauf(Zug, ZugSoll, Sekunden / 2.5);
@@ -126,7 +126,7 @@ struct FSpiel
 	void Ende() { bHut = bWaffe = bZeigt = bSitz = false; Geste = Keine; ZielLaune = {}; ZielNeig = ZielVor = 0; }
 	bool Ruhig() const { if (Hut > 0 || Sitz > 0 || Neig != 0 || Vor != 0) return false; for (const double M : Mengen) if (M > 0) return false; return true; }
 	/** Ist der Hut vom Kopf? Dann sieht man das Haar. */
-	bool Barhaupt() const { return Hut > .50 || Ab > .11; }
+	bool Barhaupt() const { return Hut > .42 || Ab > .07; }
 	/** Ein Wort der Regie. false: unbekannt. */
 	bool Tue(const std::string& Was)
 	{
@@ -183,10 +183,22 @@ inline std::vector<std::string> VonSelbst(const std::string& Text)
 /** Wie der Hut auf dem Kopf sitzt: Abstand vom Kopfknochen in der Grundhaltung. */
 struct FHutsitz { V Ort{0, 1.1, 7.6}; };
 struct FHutlage { V Ort; Q Lage; }; // Mitte der Krempe; Lage gegen "vorn = +Y, oben = +Z"
+/** Hier fassen die Finger den Hut: an der Krempe vorn, leicht links von der Stirn (Winkel ab vorn). Nie oben an der Krone. */
+constexpr double GriffWinkel = .70, KopfKipp = .75, KopfSchraeg = .42, KopfRoll = .30;
+/** Wo die Hand sein muss, um die Krempe zu fassen: Handgelenk, Richtung der Finger, Richtung zum Zeigefinger. Kipp: wie steil die Finger von unten kommen (am Kopf) oder flach (am Tisch). Schraeg: wie weit die Hand am Rand entlang zeigt, so bleibt das Gelenk gerade. Roll: dreht den Unterarm um die Finger. */
+struct FKrempgriff { V Gelenk, F, T; };
+inline FKrempgriff Krempgriff(const FHutlage& H, double Ballen, double Kipp, double Schraeg = .18, double Roll = 0)
+{
+	const V Hoch = Dreh(H.Lage, {0, 0, 1}), Rand = H.Ort + Dreh(H.Lage, hut::Punkt1(GriffWinkel, 1.)), Rein = Quer(Dreh(H.Lage, hut::Punkt1(GriffWinkel, 0.) - hut::Punkt1(GriffWinkel, 1.)), Hoch), Seit = Kreuz(Hoch, Rein);
+	const V F = Eins(Rein * std::cos(Kipp) + Hoch * std::sin(Kipp) + Seit * -Schraeg), N = Dreh(Um(F, Roll), Quer(Hoch * -1., F)); // Handflaeche nach unten zum Filz
+	return {Rand - Rein * 4.5 + Hoch * 1.5 - F * Ballen, F, Kreuz(F, N)}; // die Knoechel bleiben ausserhalb des Randes und knapp darueber
+}
+/** Kippt eine Hand im Gelenk, ohne den Arm zu bewegen: Beug in Bogenmass, plus zur Handflaeche hin, minus nach hinten. T bleibt gleich, denn darum dreht das Gelenk. */
+inline V Geknickt(V F, V T, double Beug) { return Eins(F * std::cos(Beug) + Kreuz(T, F) * std::sin(Beug)); }
+/** Huegel von A ueber den Gipfel G bis E, ueberall weich. */
+inline double Huegel(double X, double A, double G, double E) { return Weich((X - A) / (G - A)) * (1 - Weich((X - G) / (E - G))); }
 struct FAuftritt { FHutlage Hut; Waffe Pistole; bool bWaffeDa = false; double Stuhl = -31; }; // Stuhl: wie weit der Stuhl hinter der Figur steht
 /** Masse der Tischszene in cm, gesehen von einer Figur aus. Die beiden stehen 2 * Mitte auseinander, der runde Tisch genau dazwischen (SM_Tisch und SM_Stuhl in Tools/requisiten_bauen.py). */
-/** Hier fassen die Finger den Hut: an der Krempe vorn, leicht links von der Stirn (Winkel ab vorn). Nie oben an der Krone. */
-constexpr double GriffWinkel = .58;
 namespace tisch { constexpr double Mitte = 60, Radius = 42, Hoch = 74, Sitzflaeche = 46; }
 
 /** Setzt die Figur auf den Stuhl. Die Fuesse bleiben am Boden, der Rumpf geht beim Hinsetzen nach vorn, wie bei jedem Menschen. Gibt den Platz des Stuhls zurueck. */
@@ -194,7 +206,7 @@ template <class TSkelett> double Setze(TSkelett& S, double Sitz)
 {
 	const double M = Weich(Sitz), Bogen = std::sin(3.14159265358979 * std::clamp(Sitz, 0., 1.)); const V L0 = S.Ort(FussL), R0 = S.Ort(Fuss); const double Huefte = (S.Ort(Schenkel).Z + S.Ort(SchenkelL).Z) * .5;
 	S.Schiebe(V{0, -14. * M - 7. * Bogen, (tisch::Sitzflaeche + 9. - Huefte) * M}); const Q B = Um({-1, 0, 0}, .10 * Bogen - .04 * M); S.Drehe(Becken, B); S.Drehe(Bauch, Um({-1, 0, 0}, .30 * Bogen)); S.Drehe(Kopf, Um({-1, 0, 0}, -.22 * Bogen));
-	BeinZu(S, false, L0 + (V{12.5, 9., L0.Z} - L0) * M, B, .16 * M, 0.); BeinZu(S, true, R0 + (V{-13.5, 5., R0.Z} - R0) * M, B, -.20 * M, 0.); return -31. + 9. * M;
+	BeinZu(S, false, L0 + (V{12.5, 9., L0.Z} - L0) * M, B, .16, 0., M); BeinZu(S, true, R0 + (V{-13.5, 5., R0.Z} - R0) * M, B, .20, 0., M); return -31. + 9. * M;
 }
 /** Haelt eine Hand ueber der Tischplatte: Was darin oder darunter laege, kommt nach oben. */
 inline V UeberTisch(V P, double Sitz, double Frei = 4.5)
@@ -217,18 +229,20 @@ template <class TSkelett> void AmTisch(TSkelett& S, const FSpiel& A, const FHutl
 		const double T = Weich(A.Ab), D = Weich(A.Deck); const V Ziel = Misch(Neben, Drauf, D) + Oben * (13. * std::sin(3.14159265358979 * D));
 		E.Hut.Ort = Bogen(Auf.Ort, Auf.Ort + Oben * 15. + Vorn * 13., Ziel + Oben * 38. + Vorn * 4., Ziel, T); E.Hut.Lage = Anteil(Um(Oben, -2.1 + .3 * D) * Zurueck(Auf.Lage), Weich((T - .10) / .80)) * Auf.Lage; // die Krempe vorn zeigt danach nach links, zur Hand
 	}
-	const double L1 = std::max(Weich(A.GriffL), 0.);
-	if (L1 > 0)
-	{	// Die Linke fasst die Krempe vorn: Finger oben auf dem Rand, Daumen darunter. Am Kopf kommt die Hand von unten, am Tisch von oben. Kommt das Handgelenk nicht mit, geht der Hut mit der Hand.
-		const double Unten1 = Weich((A.Ab - .25) / .6); const V Dort = Dreh(E.Hut.Lage, Vorn * std::cos(GriffWinkel) - R * std::sin(GriffWinkel)), Hoch = Dreh(E.Hut.Lage, Oben);
-		const V F = Eins(Dort * -.90 + Hoch * (.50 - .66 * Unten1)), N = Quer(Hoch * -1., F), T = Kreuz(F, N); // links: T x F zeigt aus der Handflaeche
-		const double Ballen = Lang(S.Ort(MittelL1) - S.Ort(HandL)); const V Rand = E.Hut.Ort + Dort * 13.4 + Hoch * .6, Griff1 = Rand - F * (Ballen + 2.6) - N * (.8 + .8 * Unten1) + (Dort * 9. + Oben * (-5. + 35. * Weich(A.Ab))) * (1 - L1);
-		ArmZu(S, Li, Griff1, Misch(R * -.70 - Oben * .95 + Vorn * .30, R * -.90 - Oben * .7 - Vorn * .2, Weich(A.Ab)), F, T, L1); Finger(S, Li, .22 + .16 * L1, .30, L1);
+	if (A.GriffL > 0)
+	{	// Die Linke fasst die Krempe: erst hin, dann schliessen sich die Finger. Beim Loslassen umgekehrt. Kommt das Handgelenk nicht mit, geht der Hut mit der Hand.
+		const double L1 = Weich(A.GriffL / .66), Schluss = std::clamp((A.GriffL - .58) / .42, 0., 1.), Unten1 = Weich((A.Ab - .15) / .7), Ballen = Lang(S.Ort(MittelL1) - S.Ort(HandL)); const FKrempgriff K = Krempgriff(E.Hut, Ballen, Zwischen(KopfKipp, .10, Unten1), Zwischen(KopfSchraeg, .18, Unten1), Zwischen(KopfRoll, 0., Unten1));
+		const V Aus = Eins(E.Hut.Ort - K.Gelenk) * -1., Griff1 = K.Gelenk + (Aus * 8.5 + Oben * Zwischen(-13., 9., Unten1)) * (1 - L1), F = K.F, T = Quer(K.T, K.F);
+		// Das Gelenk arbeitet mit: haengt beim Hinlangen, klappt vor der Krempe auf, laesst die Finger beim Heben und Senken nachlaufen
+		const double Beug = Zwischen(1.05, .55, Unten1) * Huegel(A.GriffL, 0., .30, .52) - Zwischen(.50, .08, Unten1) * Huegel(A.GriffL, .30, .56, .86) - .22 * Huegel(A.Ab, 0., .18, .5) - .34 * Huegel(A.Ab, .18, .42, .74);
+		S.Drehe(SchluesselL, Um(Vorn, -.16 * Huegel(A.GriffL, 0., .5, 1.5) * (1 - Unten1)));
+		ArmZu(S, Li, Griff1, Misch(R * -1. - Oben * .45 + Vorn * .10, R * -.95 - Oben * .55 - Vorn * .2, Unten1), Geknickt(F, T, Beug), T, L1);
 		if (A.GriffL >= 1 || (A.Ab > 0 && A.Ab < 1))
 		{
-			const V F1 = Eins(S.Ort(MittelL1) - S.Ort(HandL)); const Q Mit = Paar(F, Quer(T, F), F1, Quer(S.Ort(ZeigeL1) - S.Ort(KleinL1), F1)); const double Fest = Weich(A.Ab / .10) * (1 - Weich((A.Ab - .90) / .10) * (1 - Weich(A.Deck / .1) * (1 - Weich((A.Deck - .9) / .1)))); const Q M1 = Anteil(Mit, Fest);
+			const V F1 = Eins(S.Ort(MittelL1) - S.Ort(HandL)); const Q Mit = Paar(F, T, F1, Quer(S.Ort(ZeigeL1) - S.Ort(KleinL1), F1)); const double Fest = Weich(A.Ab / .10) * (1 - Weich((A.Ab - .90) / .10) * (1 - Weich(A.Deck / .1) * (1 - Weich((A.Deck - .9) / .1)))); const Q M1 = Anteil(Mit, Fest);
 			E.Hut.Ort = E.Hut.Ort + (S.Ort(HandL) + Dreh(M1, E.Hut.Ort - Griff1) - E.Hut.Ort) * Fest; E.Hut.Lage = M1 * E.Hut.Lage;
 		}
+		Finger(S, Li, .30, .22, L1); KrempeFassen(S, Li, E.Hut.Ort, E.Hut.Lage, Schluss, Weich((A.GriffL - .28) / .30), std::sin(Zeit * 2.1));
 	}
 	if (A.Zug > 0)
 	{	// Unter das linke Revers ins Schulterholster, nach rechts vorn heraus, flach auf den Tisch
@@ -253,12 +267,13 @@ template <class TSkelett> void AmTisch(TSkelett& S, const FSpiel& A, const FHutl
 template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const FHutsitz& Sitz, double Zeit, double Samen)
 {
 	const V Vorn{0, 1, 0}, Oben{0, 0, 1}, R{-1, 0, 0}; const Arm Re{true}, Li{false};
-	FAuftritt E; if (A.Sitz > 0) E.Stuhl = Setze(S, A.Sitz); const double H = Weich(A.Hut), Tisch1 = Weich(A.Sitz), Greif = Weich(A.Hut / .34), Trag = Weich((A.Hut - .32) / .68), Atem = std::sin(Zeit * 1.45 + Samen * 5);
+	FAuftritt E; if (A.Sitz > 0) E.Stuhl = Setze(S, A.Sitz); const double H = Weich(A.Hut), Tisch1 = Weich(A.Sitz), Greif = Weich(A.Hut / .22), Trag = Weich((A.Hut - .32) / .68), Atem = std::sin(Zeit * 1.45 + Samen * 5);
 	// Atmen, leichtes Pendeln, beim Sprechen geht der Kopf mit
 	const double Nick = .055 * A.Betont + .012 * std::sin(Zeit * .83 + Samen * 9), Wend = .035 * std::sin(Zeit * .47 + Samen * 4) + .03 * A.Betont * std::sin(Zeit * 2.1 + Samen);
 	// Zum Hut oder zur Waffe beugt man sich vor
 	const double Beug = .20 * std::max(Weich(A.GriffL) * Weich(A.Ab / .6), A.Zug > 0 ? Weich(A.Griff) * Weich((A.Zug - .35) / .4) : 0.); S.Drehe(Bauch, Um(R, .075 * A.Vor + .008 * Atem + Beug)); S.Drehe(Brust, Um(R, .06 * A.Vor - .012 * Atem) * Um(Oben, .025 * std::sin(Zeit * .39 + Samen)));
-	const Q KopfHin = Um(Oben, Wend) * Um(Vorn, -A.Neig) * Um(R, Nick - .10 * A.Vor + .16 * Greif * (1 - Trag) + .035 * A.Laune.Zorn); S.Drehe(Hals, Anteil(KopfHin, .4)); S.Drehe(Kopf, Anteil(KopfHin, .6));
+	const double Entgegen = std::max(Greif * (1 - Trag), Weich(A.GriffL / .5) * (1 - Weich(A.Ab / .35))); // der Kopf neigt sich der Hand am Hut entgegen
+	const Q KopfHin = Um(Oben, Wend) * Um(Vorn, .08 * Entgegen - A.Neig) * Um(R, Nick - .10 * A.Vor + .17 * Entgegen + .035 * A.Laune.Zorn); S.Drehe(Hals, Anteil(KopfHin, .4)); S.Drehe(Kopf, Anteil(KopfHin, .6));
 	const double Zuck = Weich(A.Mengen[Achseln]); if (Zuck > 0) { S.Drehe(Schluessel, Um(Vorn, .20 * Zuck)); S.Drehe(SchluesselL, Um(Vorn, -.20 * Zuck)); }
 	const auto Kopfraum = [&S](V P) { return S.Ort(Kopf) + Dreh(S.Seit(Kopf), P); }; const V Rumpf = (S.Ort(Oberarm) + S.Ort(OberarmL)) * .5; const double Gross = Lang(S.Ort(Unterarm) - S.Ort(Oberarm)) / 28.;
 	const auto Am = [&](double Rechts1, double Vor1, double Hoch1) { return Rumpf + (R * Rechts1 + Vorn * Vor1 + Oben * Hoch1) * Gross; };
@@ -295,24 +310,25 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 		const V L = S.Ort(HandL); Arm1(Re, L + R * 13.5 + Vorn * 3.2 + Oben * 1.5, R * .9 - Vorn * .4, R * -.72 - Oben * .66 + Vorn * .10, Oben * .62 - R * .7 + Vorn * .1, M); Finger(S, Re, .50, .46, M);
 	}
 
-	// Hut: von seinem Platz auf dem Kopf im Bogen vor den Bauch, die Krone zeigt nach vorn
+	// Hut: von seinem Platz auf dem Kopf im Bogen vor den Bauch
 	const Q Kopf1 = S.Seit(Kopf), Setz = Um(Vorn, -.05) * Um(R, -.13); const FHutlage Oben1{Kopfraum(Sitz.Ort), Kopf1 * Setz};
-	const V Halte = Am(3.5, 43.5, -32.5), Krone = Eins(Vorn * .93 + Oben * .34), Naht = Quer(R * -.91 - Oben * .41, Krone);
-	const Q Unten = Um(Krone, GriffWinkel - 1.02) * Paar(Oben, Vorn, Krone, Naht); // Krone nach vorn, die linke Hand haelt ihn an der Krempe
 	E.Hut = Oben1;
-	if (Trag > 0)
-	{
-		const V P0 = Oben1.Ort, P1 = P0 + Oben * 13. + Vorn * 7. - R * 5., P2 = Am(-16., 43., -8.), P3 = Halte; const double T = Trag, U = 1 - T;
-		E.Hut.Ort = P0 * (U * U * U) + P1 * (3 * U * U * T) + P2 * (3 * U * T * T) + P3 * (T * T * T); E.Hut.Lage = Anteil(Unten * Zurueck(Oben1.Lage), Weich((T - .12) / .80)) * Oben1.Lage;
-	}
 	if (H > 0)
-	{	// Die Hand fasst die Krempe vorn, der Daumen darunter. Danach bewegt sie sich genau mit dem Hut.
-		const V Dort = Dreh(E.Hut.Lage, Vorn * std::cos(GriffWinkel) - R * std::sin(GriffWinkel)), Hoch = Dreh(E.Hut.Lage, Oben), F = Eins(Dort * -.90 + Hoch * (.52 - .10 * Trag)), N = Quer(Hoch * -1., F), T = Kreuz(F, N);
-		const double Ballen = Lang(S.Ort(MittelL1) - S.Ort(HandL)); const V Rand = E.Hut.Ort + Dort * (13.2 + .8 * Trag) + Hoch * .6, Pol = Misch(R * -.70 - Oben * .95 + Vorn * .30, R * -.75 - Oben * .8 - Vorn * .5, Trag);
-		const V Griff = Rand - F * (Ballen + 2.6) - N * (.6 + 1.1 * Trag); ArmZu(S, Li, Griff, Pol, F, T, Greif); Finger(S, Li, .22 + .16 * Greif, .30, Greif);
-		// Kommt das Handgelenk nicht ganz so weit, geht der Hut mit der Hand. Er schwebt nie daneben.
-		const double Fest = Weich(Trag / .12); const V F1 = Eins(S.Ort(MittelL1) - S.Ort(HandL)); const Q Mit = Anteil(Paar(F, Quer(T, F), F1, Quer(S.Ort(ZeigeL1) - S.Ort(KleinL1), F1)), Fest);
-		E.Hut.Ort = Griff + (S.Ort(HandL) - Griff) * Fest + Dreh(Mit, E.Hut.Ort - Griff); E.Hut.Lage = Mit * E.Hut.Lage;
+	{	/* Eine Bewegung aus dem ganzen Arm, eins nach dem anderen: Schulter, Ellbogen, Hand, Finger.
+		   Die Hand kommt locker von vorn unten und haengt dabei, klappt vor der Krempe nach hinten, fasst zu, rollt mit dem Hut nach vorn und sinkt im Bogen vor den Bauch. Danach federt das Gelenk aus. */
+		const double X = A.Hut, Schluss = std::clamp((X - .20) / .15, 0., 1.), Ballen = Lang(S.Ort(MittelL1) - S.Ort(HandL)), Heran = Weich((X - .05) / .21), Dreh1 = Weich((Trag - .08) / .84);
+		S.Drehe(SchluesselL, Um(Vorn, -.17 * Huegel(X, 0., .16, .80)) * Um(Oben, .10 * Huegel(X, 0., .20, .85)));
+		const FKrempgriff K = Krempgriff(Oben1, Ballen, KopfKipp, KopfSchraeg, KopfRoll); const V T0 = Quer(K.T, K.F);
+		// Wohin die Hand geht: ueber den Kopf hinaus, zur Seite und vor den Bauch
+		const V P0 = K.Gelenk, P1 = P0 + Oben * 13. + Vorn * 9. - R * 3., P2 = Am(-33., 39., -6.), P3 = Am(-21., 27., -33. + .25 * Atem); const double T = Trag, U = 1 - T;
+		const V Ort = P0 * (U * U * U) + P1 * (3 * U * U * T) + P2 * (3 * U * T * T) + P3 * (T * T * T) + (Eins(V{K.Gelenk.X - Oben1.Ort.X, K.Gelenk.Y - Oben1.Ort.Y, 0}) * 9. - Oben * 13.) * (1 - Heran);
+		const V F1 = Eins(R * .84 + Vorn * .50 - Oben * .22), T1 = Quer(Oben * .92 + Vorn * .38, F1); const Q Weg = Anteil(Paar(K.F, T0, F1, T1), Dreh1); V Fh = Dreh(Weg, K.F); const V Th = Dreh(Weg, T0);
+		Fh = Geknickt(Fh, Th, 1.05 * Huegel(X, 0., .10, .235) - .55 * Huegel(X, .13, .235, .335) - .30 * Huegel(Trag, .0, .20, .62) + .20 * Huegel(Trag, .55, .80, 1.));
+		ArmZu(S, Li, Ort, Misch(R * -1. - Oben * .45 + Vorn * .10, R * -.85 - Oben * .7 - Vorn * .4, Trag), Fh, Th, Greif);
+		// Der Hut haengt fest an der Hand, so wie sie ihn auf dem Kopf gefasst hat. Er schwebt nie daneben.
+		const double Fest = Weich(Trag / .12); const V F2 = Eins(S.Ort(MittelL1) - S.Ort(HandL)); const Q Mit = Anteil(Paar(K.F, T0, F2, Quer(S.Ort(ZeigeL1) - S.Ort(KleinL1), F2)), Fest);
+		E.Hut.Ort = K.Gelenk + (S.Ort(HandL) - K.Gelenk) * Fest + Dreh(Mit, Oben1.Ort - K.Gelenk); E.Hut.Lage = Mit * Oben1.Lage;
+		Finger(S, Li, .30, .22, Greif); KrempeFassen(S, Li, E.Hut.Ort, E.Hut.Lage, Schluss, Weich((X - .10) / .12), std::sin(Zeit * 2.1)); // unterwegs ist die Hand locker, erst vor dem Hut oeffnet sie sich
 	}
 	if (A.Sitz > 0) AmTisch(S, A, Oben1, Zeit, E);
 	return E;

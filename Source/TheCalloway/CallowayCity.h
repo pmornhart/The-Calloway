@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Core/CallowayCore.h"
+#include "Core/CallowayFahrt.h"
+#include "Core/CallowayAmpel.h"
 #include "Core/CallowayStadtbild.h"
 #include "Core/CallowayWetter.h"
 #include "CallowayCity.generated.h"
@@ -17,6 +19,8 @@ class UPrimitiveComponent;
 class UPointLightComponent;
 class UPostProcessComponent;
 class UProceduralMeshComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
 
 UCLASS()
 class ACallowayCity : public AActor
@@ -43,6 +47,8 @@ public:
 	static FRotator Facing(const FVector& World, float Yaw);
 	/** Vom Plan in die Stadt. bScale: waechst mit der Stadt mit (Mauern), sonst bleibt die Groesse (Laternen, Wagen). */
 	static FTransform Bent(const FTransform& Plan, bool bScale);
+	/** Steht an dieser Kreuzung (Linien des Plans) eine Ampel? Nur wo beide Strassen Asphalt haben. */
+	static bool HasSignal(int32 NodeX, int32 NodeY);
 	/** Treffpunkt eines Ortes: auf der Strasse vor dem Gebaeude. */
 	static FVector LocationPoint(int32 Location);
 	static FVector CellCenter(int32 X, int32 Y);
@@ -61,7 +67,17 @@ public:
 	/** Steht hier ein geparkter Wagen? */
 	bool NearParked(const FVector& At) const { return FindParked(At) >= 0; }
 	/** Nimmt den geparkten Wagen aus der Kulisse, damit ein echter seinen Platz bekommt. */
+	/** Wo der geparkte Wagen bei At steht, ohne ihn wegzunehmen. */
+	bool ParkedAt(const FVector& At, FTransform& Where) const;
 	bool TakeParked(const FVector& At, FTransform& Where, int32& Form, FLinearColor& Color);
+	/** Ein Wagen kracht in dieses Hindernis. Gibt es nach, fliegt es davon, Rueckgabe ist sein Gewicht in kg. 0: steht fest. -1: geparkter Wagen, bitte TakeParked. */
+	float Smash(const UPrimitiveComponent* Part, int32 Item, const FVector& Where, const FVector& Velocity);
+	/** Splitter: Glas und Lack fliegen vom Aufprall weg. */
+	void Shards(const FVector& At, const FVector& Velocity, int32 Many);
+	/** Schiebt liegende Truemmer vor dem Wagen her. */
+	void Kick(calloway::fahrt::FWagen& By);
+	/** Hoehe von Strasse, Gehweg oder Wiese an dieser Stelle. */
+	static float GroundAt(const UWorld* In, const FVector& At, const AActor* Ignore = nullptr);
 
 private:
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Moon;
@@ -111,7 +127,7 @@ private:
 	void Storefront(const FVector& Foot, float Side, float Width, int32 Kind, UInstancedStaticMeshComponent* Frame, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Brass);
 	// --- Feine Teile: Fensterrahmen, Eingaenge, Feuertreppen, Markisen, Baenke, Hydranten, Parkwagen. Sie stehen nur rund um die Kamera.
 	/** Reihenfolge wie Kits in CallowayCity.cpp. */
-	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KLisene, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KZelle, KKisten, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KitCount };
+	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KLisene, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KVitrine, KKisten, KHaltestelle, KLitfass, KFahrrad, KAutomat, KAmpel, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KitCount };
 	struct FHouse { FVector At; float W, D, H; int32 Art; float Side; bool bShop, bVilla, bPlace; float Roof; bool bFlat; float Step; };
 	TArray<FHouse> Houses;
 	TArray<int32> FirstHouse; // je Feld, dazu das Ende
@@ -127,6 +143,22 @@ private:
 	void BuildPatch(int32 X, int32 Y);
 	void DropPatch(int32 Index);
 	int32 FindParked(const FVector& At) const;
+	// --- Was nachgibt: Laternen (Cell -1) und alles auf dem Gehweg. Wand ist das unsichtbare Hindernis dazu.
+	struct FLoose { int32 Kit = -1, Cell = -1; UInstancedStaticMeshComponent* Part = nullptr; int32 Index = -1; UInstancedStaticMeshComponent* Wall = nullptr; int32 WallIndex = -1; FTransform Where, WallAt; int32 Spot = -1; UInstancedStaticMeshComponent* Wheels = nullptr; int32 Wheel = -1; float Candela = 0.f; bool bGone = false; };
+	struct FMast { int32 Post, Spot; FTransform At; };
+	TArray<FLoose> Looses;
+	void Vanish(FLoose& L);
+	void MendLamps(const FVector& Eye);
+	/** Lichter der Ampeln: je Gruppe Rot, Gelb, Gruen. */
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Signals;
+	int32 SignalNow[2] = {-1, -1};
+	void UpdateSignals();
+	struct FDebris { calloway::fahrt::FKoerper Body; float Until = 0.f; bool bWater = false; };
+	TArray<FDebris> Debris;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> DebrisParts;
+	FDebris* AddDebris(UStaticMesh* Form, const FTransform& Foot, const FVector& Half, float Mass, float Seconds);
+	void PlaceDebris(int32 Index);
+	void UpdateDebris(float DeltaSeconds);
 	/** Viele gleiche Modelle auf einmal. nullptr, wenn das Modell fehlt. */
 	UInstancedStaticMeshComponent* Swarm(const TCHAR* Model, const TArray<FTransform>& Where, float Cull, bool bShadow);
 	void Limousine(const FVector& At, UInstancedStaticMeshComponent* Paint, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Glow);

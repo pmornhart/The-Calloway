@@ -29,24 +29,29 @@ Bilder aus dem Spiel
 --------------------
     Fotos.bat          doppelklicken
 
-Das baut neu, öffnet das Spiel im Fenster, fotografiert 35 Szenen und schließt sich von selbst. Bitte so lange
+Das baut neu, öffnet das Spiel im Fenster, fotografiert 48 Szenen und schließt sich von selbst. Bitte so lange
 nicht ins Fenster klicken. Die Bilder liegen danach in Saved\Fotos, der Spielstand bleibt unberührt.
 Dort liegt auch Fotos-fuer-Claude.zip: alle Bilder und das Protokoll in einer kleinen Datei zum Verschicken.
 
 Steuerung
 ---------
 W A S D            laufen / fahren          Maus             umsehen
-Umschalt           rennen                   Leertaste        im Gespräch weiter, im Wagen bremsen
-Linke Maustaste    schießen                 Rechte Maustaste zielen
-E                  reden, Laden betreten    F                ein- und aussteigen, auch in fremde Wagen
-C                  eigenen Wagen rufen      Tab              Telefon (Aufträge, Imperium, Karte, Hilfe)
+Umschalt           sprinten                 Leertaste        springen, im Wagen Handbremse
+Linke Maustaste    schießen                 Rechte Maustaste zielen, beides auch im Wagen
+E                  ansprechen, abheben, betreten, hinsetzen, Einnahmen abholen
+F                  ein- und aussteigen, auch in fremde Wagen (auf dem Weg zur Tür noch einmal F: doch nicht)
+C                  Wagen rufen, freisetzen  Tab              Telefon (Aufträge, Imperium, Karte, Hilfe)
 R                  nachladen                Q                nächste Waffe
 V                  zuschlagen               Rechte Taste     am Gamepad oben (RB): zuschlagen
 1 2 3              Antwort im Gespräch      F5               speichern
-Esc                Pause mit Einstellungen
+Esc                Pause: speichern, Mission neu starten, Einstellungen, beenden
+Alle Tasten lassen sich unter Einstellungen, Tasten ändern.
+Linker Stick       am Gamepad drücken: sprinten, A springt
+LB und R3          am Gamepad im Wagen: zielen und schießen
 Ein Gamepad geht auch, nur in den Menüs brauchst du die Maus. In Gesprächen antwortest du mit A, B und Y.
 
-Einstellungen         im Hauptmenü oder mit Esc: Lautstärke, Stimmen, Musik, Stadt, Maustempo, Grafik, Fenster
+Einstellungen         im Hauptmenü oder mit Esc: Ton, Tonausgabe, Bild, Maus und Tasten
+Mikrofon              braucht das Spiel nicht, deshalb gibt es dafür keine Einstellung
 Neues Spiel           fragt erst nach. Den alten Stand holst du im Hauptmenü unter Einstellungen zurück
 Beschädigter Stand    Das Spiel nimmt von selbst die letzte Sicherung und sagt dir Bescheid
 
@@ -54,16 +59,17 @@ Worum es geht
 -------------
 Du bist Lucian Calloway und kommst nach zwölf Jahren zurück nach Port Halden.
 Du holst dir die Stadt zurück: 12 Bezirke, 60 Geschäfte, 10 Leibwächter mit eigener Geschichte.
-Die Hauptgeschichte hat 29 Missionen in 8 Kapiteln und drei Enden.
+Die Hauptgeschichte hat 31 Missionen in 9 Kapiteln, beginnt mit einer Vorgeschichte und hat drei Enden.
 Daneben: Aufträge, Kopfgelder, Kurierfahrten, 12 große Coups, Straßenrennen, Kampfabende.
 Die Schwierigkeit bleibt immer gleich leicht. Stirbst du, geht es am selben Punkt weiter.
 
 Offene Stadt
 ------------
-Vom ersten Moment an kannst du machen, was du willst. Die Geschichte wartet auf dich, auch danach geht es weiter.
+Nach der kurzen Vorgeschichte kannst du machen, was du willst. Die Geschichte wartet auf dich, auch danach geht es weiter.
 
 Läden              20 Stück: Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen, Barbier, Blumen und mehr
 Waffen             6 Stück, alle gleich stark. Sie unterscheiden sich in Klang, Tempo und Magazin
+Autohaus           Die Wagen stehen vor der Tür. Hingehen, E drücken, Farbe wählen, Probe fahren, kaufen
 Garage             8 Wagen, neuer Lack in der Werkstatt. Wählen im Telefon unter "Garage"
 Kleidung           8 Anzüge, 6 Hüte, 8 Paar Schuhe. Du siehst sie an Lucian
 Verstecke          12 Stück, eins je Bezirk: schlafen, umziehen, Waffen und Wagen wählen
@@ -103,7 +109,7 @@ Immobilien         8 Wohnungen und 6 Clubs, mit Navi zur Tür
 
 Wohnung: mieten oder kaufen. Drinnen schläfst, speicherst und verschwindest du wie in einem Versteck.
 Club: pachten (ganzer Gewinn, aber jeden Abend Pacht) oder in Vierteln kaufen (dein Anteil am Gewinn).
-Ein Abend dauert zehn Minuten Spielzeit. Kannst du die Miete nicht zahlen, erlässt dir der Vermieter den Rest.
+Ein Abend vergeht durch Aufträge und Wege, nicht durch Herumstehen. Kannst du die Miete nicht zahlen, erlässt dir der Vermieter den Rest.
 
 Launcher
 --------

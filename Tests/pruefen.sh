@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
 # Baut den Spielkern und laesst alle Pruefungen gleichzeitig laufen. Mit --streng zusaetzlich mit Speicherpruefung.
-set -euo pipefail
+# Jede Pruefung laeuft zu Ende, auch wenn eine andere scheitert. Am Ende steht, welche gescheitert sind.
+set -uo pipefail
 cd "$(dirname "$0")/.."; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-python3 Tools/story_bauen.py --check
-python3 Tools/regie_pruefen.py
-python3 Tests/stimmen_test.py
-python3 Tools/szenen_bauen.py --check
-python3 Tools/lippen_bauen.py pruefe
 F=(-std=c++20 -O1 -Wall -Wextra -Wshadow -Wconversion -Werror -ISource/TheCalloway/Core); [[ "${1:-}" == --streng ]] && F+=(-g "-fsanitize=address,undefined" -fno-sanitize-recover=all)
-g++ "${F[@]}" -c Source/TheCalloway/Core/CallowayCore.cpp -o "$T/kern.o" & A=$!
-g++ "${F[@]}" -c Source/TheCalloway/Core/CallowayStadt.cpp -o "$T/stadt.o" & B=$!
-g++ "${F[@]}" -c Source/TheCalloway/Core/CallowayHandy.cpp -o "$T/handy.o" & C=$!
-g++ "${F[@]}" Tests/figur.cpp -o "$T/figur" & D=$!
-N=(); for n in Wetter Stadtbild Karte Lage; do g++ "${F[@]}" -c "Source/TheCalloway/Core/Calloway$n.cpp" -o "$T/$n.o" & N+=($!); done; g++ "${F[@]}" -c Tests/stadtbild_test.cpp -o "$T/bildtest.o" & N+=($!)
-g++ "${F[@]}" -c Tests/core_test.cpp -o "$T/test.o"; wait $A; wait $B; wait $C; wait $D; "$T/figur"; g++ "${F[@]}" "$T/kern.o" "$T/stadt.o" "$T/handy.o" "$T/test.o" -o "$T/test"
-for i in "${N[@]}"; do wait "$i"; done; g++ "${F[@]}" "$T"/{kern,stadt,handy,Wetter,Stadtbild,Karte,Lage,bildtest}.o -o "$T/bildtest"; "$T/bildtest"
-L=(story welt stadt handy waffe{0..5} speichern balance zeit); P=(); for t in "${L[@]}"; do "$T/test" $t >"$T/$t.log" 2>&1 & P+=($!); done
-R=0; for i in "${P[@]}"; do wait "$i" || R=1; done; for t in "${L[@]}"; do cat "$T/$t.log"; done; exit $R
+P=(); N=(); los() { local n="$1"; shift; ("$@") >"$T/$n.log" 2>&1 & P+=($!); N+=("$n"); }
+einzeln() { g++ "${F[@]}" "Tests/$1.cpp" -o "$T/$1" && "$T/$1"; }
+los story_daten python3 Tools/story_bauen.py --check
+los regie python3 Tools/regie_pruefen.py
+los stimmen python3 Tests/stimmen_test.py
+los szenen python3 Tools/szenen_bauen.py --check
+los lippen python3 Tools/lippen_bauen.py pruefe
+for t in figur fahrt_test glas_test; do los "$t" einzeln "$t"; done
+O=(); for n in Core Stadt Handy Wetter Stadtbild Karte Lage; do g++ "${F[@]}" -c "Source/TheCalloway/Core/Calloway$n.cpp" -o "$T/$n.o" & O+=($!); done
+for n in core stadtbild; do g++ "${F[@]}" -c "Tests/${n}_test.cpp" -o "$T/${n}_test.o" & O+=($!); done
+R=0; for i in "${O[@]}"; do wait "$i" || R=1; done
+if [[ $R == 0 ]] && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,core_test}.o -o "$T/test" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Wetter,Stadtbild,Karte,Lage,stadtbild_test}.o -o "$T/bildtest"; then
+	los stadtbild "$T/bildtest"
+	for t in story welt stadt handy waffe{0..5} speichern neustart balance zeit ruhe strasse; do los "$t" "$T/test" "$t"; done
+else R=1; echo "FEHLER: Spielkern baut nicht"; fi
+W=(); for i in "${!P[@]}"; do wait "${P[$i]}" || { R=1; W+=("${N[$i]}"); }; done
+for n in "${N[@]}"; do cat "$T/$n.log"; done
+[[ $R == 0 ]] && echo "OK: alle ${#N[@]} Pruefungen bestanden" || echo "GESCHEITERT: ${W[*]:-Bau}"; exit $R
