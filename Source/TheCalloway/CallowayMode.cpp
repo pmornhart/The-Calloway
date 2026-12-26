@@ -275,11 +275,11 @@ void ACallowayMode::BeginLine()
 ACallowayFighter* ACallowayMode::SpeakerHere() const
 {
 	if (Lines.empty()) return nullptr;
-	const FString Name = UStr(Lines[static_cast<size_t>(LineIndex)].Who); if (Name == TEXT("Lucian")) return bDriving ? nullptr : Boss.Get();
+	const FString Name = UStr(Lines[static_cast<size_t>(LineIndex)].Who); if (Name == TEXT("Lucian")) return bDriving && Boss->RideStage() != ECallowayRide::Sits ? nullptr : Boss.Get();
 	if (bCall) return nullptr;
 	if (Partner && Partner->DisplayName == Name) return Partner;
 	if (Keeper && Keeper->DisplayName == Name) return Keeper;
-	for (ACallowayFighter* G : Guards) if (G && G->DisplayName == Name && !G->IsRiding()) return G;
+	for (ACallowayFighter* G : Guards) if (G && G->DisplayName == Name && (!G->IsRiding() || G->RideStage() == ECallowayRide::Sits)) return G;
 	return nullptr;
 }
 /** Stellt beide auf Armlaenge gegenueber und schaltet das Schauspiel ein. Danach setzt Lucian den Hut von selbst wieder auf. */
@@ -441,7 +441,7 @@ void ACallowayMode::FrameCall()
 void ACallowayMode::FreeCall()
 {
 	if (bCallFree || !OnPhoneCall() || Sits()) return;
-	bCallFree = true; FilmLight(false); Boss->Stage(false); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetControlRotation(FRotator(-8, Boss->GetActorRotation().Yaw, 0)); PC->SetViewTargetWithBlend(View(), .45f); }
+	bCallFree = true; FilmLight(false); Boss->Stage(false, false); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetControlRotation(FRotator(-8, Boss->GetActorRotation().Yaw, 0)); PC->SetViewTargetWithBlend(View(), .45f); }
 }
 void ACallowayMode::NextLine()
 {
@@ -482,7 +482,9 @@ void ACallowayMode::Mutter(const calloway::FLine& L)
 	if (Ui == ECallowayUi::Talk) return;
 	Say(UStr(L.Who) + TEXT(":\n") + UStr(L.Text), 4.f);
 	if (VoicePlayer) VoicePlayer->Stop();
-	if (USoundBase* V = UCallowayInstance::Voice(L.Voice)) VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, UCallowayInstance::Options().VoiceLevel());
+	float Long = 1.2f + .055f * static_cast<float>(L.Text.size());
+	if (USoundBase* V = UCallowayInstance::Voice(L.Voice)) { VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, UCallowayInstance::Options().VoiceLevel()); Long = V->GetDuration(); }
+	Voiced(L, Long);
 }
 FString ACallowayMode::Speaker() const { return Ui == ECallowayUi::Talk && !bChoosing && !Lines.empty() ? UStr(Lines[static_cast<size_t>(LineIndex)].Who) : Ui == ECallowayUi::Play && GetWorld()->GetTimeSeconds() < ChatUntil ? ChatWho : FString(); }
 FString ACallowayMode::Subtitle() const { return Ui == ECallowayUi::Talk && !bChoosing && !Lines.empty() ? UStr(Lines[static_cast<size_t>(LineIndex)].Text) : Ui == ECallowayUi::Play && GetWorld()->GetTimeSeconds() < ChatUntil ? ChatText : FString(); }

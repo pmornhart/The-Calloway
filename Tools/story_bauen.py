@@ -346,7 +346,7 @@ STIMMUNG = ["freundlich", "aengstlich", "frech"]
 ANLASS = ["rempler", "folgt1", "folgt2", "folgt3", "hupe", "angst", "klau", "schlag"]  # Reihenfolge wie ERuf in CallowayCore.h
 PASSANTEN = ["Passant A", "Passant B", "Passantin A", "Passantin B"]
 def strassen(text, bezirke):
-    """Strassengeschichten (nur zum Lesen) und Saetze der Passanten. Die haben vier Stimmen: Gruesse spricht je eine davon, Rufe sprechen alle."""
+    """Strassengeschichten und Saetze der Passanten. Die haben vier Stimmen: Gruesse spricht je eine davon, Rufe sprechen alle."""
     gruss, ruf, rest = [[] for _ in STIMMUNG], [[] for _ in ANLASS], []
     for roh in text.splitlines():
         if roh.startswith("gruss "): s, satz = [x.strip() for x in roh[6:].split("|")]; gruss[STIMMUNG.index(s)].append(satz); roh = ""
@@ -383,6 +383,9 @@ def main():
         l["vo"] = vo_id(l["wer"], l["text"])
         if l["vo"] not in {s["id"] for s in stimmen}: stimmen.append(dict(id=l["vo"], sprecher=l["wer"], text=l["text"], mission="stadt"))
     if (n := sum(len(s["text"]) for s in stimmen[alt:])) > 12000: sys.exit(f"stadt.txt: {n} Zeichen Sprechtext, hoechstens 12000")
+    for m, l in alle_zeilen(strasse):  # kleine Geschichten von der Strasse
+        wer = l.get("wer", "Lucian"); l["vo"] = vo_id(wer, l["text"])
+        if l["vo"] not in {s["id"] for s in stimmen}: stimmen.append(dict(id=l["vo"], sprecher=wer, text=l["text"], mission=m["id"]))
     def passant(wer, text): stimmen.append(dict(id=vo_id(wer, text), sprecher=wer, text=text, mission="passanten")); return stimmen[-1]["id"]
     gruss = [[(text, k % 4, passant(PASSANTEN[k % 4], text)) for k, text in enumerate(g)] for g in gruss]
     ruf = [[(text, *(passant(wer, text) for wer in PASSANTEN)) for text in g] for g in ruf]

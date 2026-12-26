@@ -242,10 +242,10 @@ void ACallowayFighter::ShowHair(bool bShow)
 		++N;
 	}
 }
-void ACallowayFighter::Stage(bool bOn)
+void ACallowayFighter::Stage(bool bOn, bool bSilent)
 {
 	bStage = bOn; if (bOn) return;
-	Play.Ende(); Hush();
+	Play.Ende(); if (bSilent) Hush();
 }
 void ACallowayFighter::TakeSeat(bool bSitNow, bool bBench)
 {
@@ -269,6 +269,7 @@ void ACallowayFighter::Act(const std::string& Word)
 	Play.Tue(Word);
 }
 void ACallowayFighter::Talk(const std::string& VoiceId, const std::string& Text, float Seconds) { TalkLips = calloway::szene::Lippen(VoiceId); TalkText = Text; TalkFrom = GetWorld()->GetTimeSeconds(); TalkUntil = TalkFrom + Seconds; }
+void ACallowayFighter::Listen(float Seconds) { ListenFrom = GetWorld()->GetTimeSeconds(); ListenUntil = ListenFrom + Seconds; }
 FVector ACallowayFighter::HatPoint() const { return Headgear->IsVisible() ? Headgear->GetComponentLocation() : GetActorLocation() + FVector(0, 0, 80); }
 void ACallowayFighter::Dye(const FLinearColor& Color, float Strength)
 {
@@ -291,7 +292,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	else if (AirSince >= 0.f) { if (Now - AirSince > .22f) { LandAt = Now; LandForce = FMath::Clamp((FallPace - 150.f) / 650.f, .15f, 1.f) * (Pace > 300.f ? .6f : 1.f); } AirSince = -1.f; FallPace = 0.f; }
 	const float Air = Ease(AirHold, bAirborne && (Climb > 150.f || Now - AirSince > .12f) ? 1.f : 0.f, .14f);
 	const bool bTalking = Now < TalkUntil; const calloway::szene::FMund Mouth = !bTalking ? calloway::szene::FMund() : TalkLips ? calloway::szene::MundAus(TalkLips, Now - TalkFrom) : calloway::szene::MundAusText(TalkText, Now - TalkFrom, FMath::Max(.3f, TalkUntil - TalkFrom - .35f));
-	if (Raise > .001f || bDown || bLies) { Play = calloway::szene::FSpiel(); } else Play.Weiter(DeltaSeconds, Mouth.Offen);
+	if (Raise > .001f || bDown || bLies) { Play = calloway::szene::FSpiel(); } else { Play.bRechteVoll = Phone != ECallowayPhone::Away || PhoneHold > .001f; Play.Weiter(DeltaSeconds, Mouth.Offen); }
 	if (GunBefore >= 0 && Play.Zug <= 0. && !Play.bWaffe && !bRiding) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
 	const bool bActing = Raise <= .001f && !bDown && !bLies && !bRiding && (bStage || !Play.Ruhig());
 	const bool bSettled = !bRiding || RideNow == ECallowayRide::Sits; Handset->SetVisibility(bSettled && PhoneHold > .12f); ScreenGlow->SetVisibility(bSettled && PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Zug <= 0.) Gun->SetVisibility((!bRiding && GunHold > .25f) || CarAim > .22f);
@@ -318,11 +319,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		else W = calloway::griff::Ziele(Rig, Raise, Way, GunForm, Planted);
 		Gun->SetRelativeTransform(Placed(W.Ort, W.Vorn, W.Oben));
 	}
-	else if (Hold > .001f && !bRiding)
-	{
-		const calloway::griff::Telefon T = calloway::griff::Greife(Rig, Hold, Ear); Handset->SetRelativeTransform(Placed(T.Mitte, T.Schirm, T.Oben)); ScreenGlow->SetRelativeLocation(Out(T.Mitte + T.Schirm * 7.));
-	}
-	else if (Wave > .001f) calloway::griff::Winke(Rig, Wave, Now);
+	else if (Wave > .001f && Hold <= .001f) calloway::griff::Winke(Rig, Wave, Now);
 	if (Guard > .001f && Raise <= .001f) calloway::griff::Schlage(Rig, Guard, FMath::Min(1.f, (Now - PunchAt) / PunchTime), bPunchRight, Planted, Now, PunchReach);
 	if (ReloadAt >= 0.f && (Now - ReloadAt >= ReloadTime || Raise <= .001f)) { ReloadAt = -1.f; ShowMags({}); }
 	calloway::szene::FAuftritt Scene;
@@ -332,11 +329,16 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		if (Play.Zug > 0.) { Gun->SetVisibility(Scene.bWaffeDa); if (Scene.bWaffeDa) Gun->SetRelativeTransform(Placed(Scene.Pistole.Ort, Scene.Pistole.Vorn, Scene.Pistole.Oben)); }
 		if (Chair->IsVisible()) Chair->SetRelativeTransform(Placed({0, Scene.Stuhl, 0}, {0, 1, 0}, {0, 0, 1}));
 	}
+	// Das Telefon zuletzt: Erst wenn er wirklich sitzt oder steht, ist klar, wo Kopf und Hand sind. Sonst schwebt es in der Luft.
+	if (Hold > .001f && !bRiding && Raise <= .001f)
+	{
+		const calloway::griff::Telefon T = calloway::griff::Greife(Rig, Hold, Ear); Handset->SetRelativeTransform(Placed(T.Mitte, T.Schirm, T.Oben)); ScreenGlow->SetRelativeLocation(Out(T.Mitte + T.Schirm * 7.));
+	}
 	if (!bLies && !bDown && !bRiding && Now - FlinchAt < .9f) calloway::griff::Getroffen(Rig, Now - FlinchAt, FlinchForce, FlinchSide, Planted);
 	// Gesicht: nur in der Naehe, von weitem sieht es niemand
 	if (!bFar && !bLies && Mimic.Da() && Cam && FVector::Dist(Cam->GetCameraLocation(), GetActorLocation()) < 1600.0)
 	{
-		calloway::szene::FGesicht Face; Face.Mund = Mouth; Face.Laune = Play.Laune; Face.Lidschlag = bDown ? 1. : calloway::szene::Blinzeln(Now, Seed); const FPoint3 Eyes = calloway::szene::Augenspiel(Now, Seed); Face.BlickX = Eyes.X; Face.BlickY = Eyes.Y - .22 * Hold * (1.f - Ear);
+		calloway::szene::FGesicht Face; Face.Mund = Mouth; Face.Mund.Offen = FMath::Min(1., Mouth.Offen * 1.25); /* im Spiel steht die Kamera weiter weg */ Face.Laune = Play.Laune; Face.Lidschlag = bDown ? 1. : calloway::szene::Blinzeln(Now, Seed); const FPoint3 Eyes = calloway::szene::Augenspiel(Now, Seed); Face.BlickX = Eyes.X; Face.BlickY = Eyes.Y - .22 * Hold * (1.f - Ear);
 		Mimic.Lege(Rig, Face);
 	}
 	const std::vector<calloway::figur::FKnochen>& Rest = Rig.Grund(); TArray<FTransform>& To = Body->BoneSpaceTransforms; TArray<FTransform> All; All.Reserve(To.Num());
@@ -510,6 +512,10 @@ void ACallowayFighter::PoseInCar(float DeltaSeconds, float Hold, float Ear)
 	}
 	const calloway::griff::Telefon T = calloway::griff::AmSteuer(Rig, RideSeat, SteerNow, Hold, Ear, Now);
 	if (Hold > .001f) { Handset->SetRelativeTransform(Placed(T.Mitte, T.Schirm, T.Oben)); ScreenGlow->SetRelativeLocation(Out(T.Mitte + T.Schirm * 7.)); }
+	// Unterhaltung: Wer spricht, redet mit Kopf und Hand, der andere schaut hinueber. Am Steuer geht der Blick nach einem Moment wieder auf die Strasse.
+	const bool bSpeaks = Now < TalkUntil, bHears = !bSpeaks && Now < ListenUntil; const float Since = Now - (bSpeaks ? TalkFrom : ListenFrom); const bool bRoad = RideSeat.bLenkt && FMath::Fmod(Since, 4.2f) > 1.5f;
+	TalkHold = FMath::FInterpConstantTo(TalkHold, bSpeaks ? 1.f : 0.f, DeltaSeconds, 1.f / .5f); TurnHold = FMath::FInterpConstantTo(TurnHold, (bSpeaks || bHears) && !bRoad && Hold <= .001f ? 1.f : 0.f, DeltaSeconds, 1.f / .6f);
+	const auto Soft = [](float X) { return X * X * (3.f - 2.f * X); }; if (TalkHold > .001f || TurnHold > .001f) calloway::griff::RedeImWagen(Rig, RideSeat, Soft(TurnHold), Soft(TalkHold), Now, Hold <= .001f);
 }
 
 // ---------------------------------------------------------------- Nachladen

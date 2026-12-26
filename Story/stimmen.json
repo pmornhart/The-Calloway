@@ -11148,6 +11148,384 @@
   "mission": "stadt"
  },
  {
+  "id": "VO_84a8d1a336",
+  "sprecher": "Frau Alberts",
+  "text": "Junger Mann, der Bus kommt nicht. Und mein Kater wartet auf seine Tabletten.",
+  "mission": "strasse_schirm"
+ },
+ {
+  "id": "VO_2ad2e22a9c",
+  "sprecher": "Lucian",
+  "text": "Dann fahren wir zum Kater.",
+  "mission": "strasse_schirm"
+ },
+ {
+  "id": "VO_7a2cc17bd9",
+  "sprecher": "Frau Alberts",
+  "text": "Sie sehen aus wie dieser Verbrecher aus der Zeitung.",
+  "mission": "strasse_schirm"
+ },
+ {
+  "id": "VO_193da60a62",
+  "sprecher": "Lucian",
+  "text": "Das höre ich öfter.",
+  "mission": "strasse_schirm"
+ },
+ {
+  "id": "VO_1523ba5a85",
+  "sprecher": "Frau Alberts",
+  "text": "Der hatte aber freundlichere Augen.",
+  "mission": "strasse_schirm"
+ },
+ {
+  "id": "VO_c198182a8d",
+  "sprecher": "Herr Tomasz",
+  "text": "Setzen Sie sich. Ich brauche jemanden, der schlechter spielt als ich.",
+  "mission": "strasse_schach"
+ },
+ {
+  "id": "VO_077d8c1362",
+  "sprecher": "Lucian",
+  "text": "Da sind Sie bei mir falsch.",
+  "mission": "strasse_schach"
+ },
+ {
+  "id": "VO_f440cd9b5e",
+  "sprecher": "Herr Tomasz",
+  "text": "Das sagen alle. Dann ziehen sie den Springer.",
+  "mission": "strasse_schach"
+ },
+ {
+  "id": "VO_4c48405c36",
+  "sprecher": "Herr Tomasz",
+  "text": "Matt in drei Zügen. Sehen Sie es?",
+  "mission": "strasse_schach"
+ },
+ {
+  "id": "VO_1233f6de28",
+  "sprecher": "Lucian",
+  "text": "Ja. Aber die Suppe Ihrer Frau wird kalt.",
+  "mission": "strasse_schach"
+ },
+ {
+  "id": "VO_3248108fd4",
+  "sprecher": "Herr Tomasz",
+  "text": "Sie haben mich gewinnen lassen. Kommen Sie wieder.",
+  "mission": "strasse_schach"
+ },
+ {
+  "id": "VO_5d11de83f3",
+  "sprecher": "Lucian",
+  "text": "Matt in zwei.",
+  "mission": "strasse_schach"
+ },
+ {
+  "id": "VO_d3122cde75",
+  "sprecher": "Herr Tomasz",
+  "text": "Tatsächlich. Unverschämt. Kommen Sie wieder.",
+  "mission": "strasse_schach"
+ },
+ {
+  "id": "VO_dce92eda27",
+  "sprecher": "Studentin Nele",
+  "text": "Meine Geige! Sie liegt im Taxi. Ich spiele in einer halben Stunde vor!",
+  "mission": "strasse_geige"
+ },
+ {
+  "id": "VO_c7dcf73630",
+  "sprecher": "Lucian",
+  "text": "Welche Nummer hatte der Wagen?",
+  "mission": "strasse_geige"
+ },
+ {
+  "id": "VO_7186d3231b",
+  "sprecher": "Studentin Nele",
+  "text": "Eine Sieben. Vielleicht eine Eins. Ich habe geweint.",
+  "mission": "strasse_geige"
+ },
+ {
+  "id": "VO_b27000b508",
+  "sprecher": "Bäcker Yilmaz",
+  "text": "Ich habe Ihren Leuten diese Woche schon zweimal bezahlt, Herr Calloway!",
+  "mission": "strasse_schutzgeld"
+ },
+ {
+  "id": "VO_ec9bd1aa36",
+  "sprecher": "Lucian",
+  "text": "Meine Leute zahlen für ihre Brötchen. Wie sahen sie aus?",
+  "mission": "strasse_schutzgeld"
+ },
+ {
+  "id": "VO_f236d2e29c",
+  "sprecher": "Bäcker Yilmaz",
+  "text": "Jung. Laut. Einer hatte seinen Hut verkehrt herum auf.",
+  "mission": "strasse_schutzgeld"
+ },
+ {
+  "id": "VO_8811598481",
+  "sprecher": "Lehrling Finn",
+  "text": "Können Sie den für mich abgeben? Sie sehen aus, als hätten Sie vor nichts Angst.",
+  "mission": "strasse_brief"
+ },
+ {
+  "id": "VO_847d4a25ac",
+  "sprecher": "Lucian",
+  "text": "Vor Briefen schon. Ich habe da schlechte Erfahrungen.",
+  "mission": "strasse_brief"
+ },
+ {
+  "id": "VO_42057093e6",
+  "sprecher": "Lucian",
+  "text": "Komm mit. Ich fahre, du gibst ihn ab.",
+  "mission": "strasse_brief"
+ },
+ {
+  "id": "VO_88c460cab2",
+  "sprecher": "Lehrling Finn",
+  "text": "Und wenn sie Nein sagt?",
+  "mission": "strasse_brief"
+ },
+ {
+  "id": "VO_6e9c4ba279",
+  "sprecher": "Lucian",
+  "text": "Dann weißt du es. Das ist mehr, als die meisten haben.",
+  "mission": "strasse_brief"
+ },
+ {
+  "id": "VO_a32f328c9d",
+  "sprecher": "Lucian",
+  "text": "Gib her. Aber schreib das nächste Mal weniger Kommas.",
+  "mission": "strasse_brief"
+ },
+ {
+  "id": "VO_0e5d9465aa",
+  "sprecher": "Lehrling Finn",
+  "text": "Sie haben ihn gelesen?!",
+  "mission": "strasse_brief"
+ },
+ {
+  "id": "VO_e61d7b19d1",
+  "sprecher": "Rentner Hoppe",
+  "text": "Bruno! Haben Sie einen Dackel gesehen? Klein, dick, sehr schlechte Laune.",
+  "mission": "strasse_hund"
+ },
+ {
+  "id": "VO_c435fb714c",
+  "sprecher": "Lucian",
+  "text": "Wo läuft er hin, wenn er schlechte Laune hat?",
+  "mission": "strasse_hund"
+ },
+ {
+  "id": "VO_02cfc1f6f1",
+  "sprecher": "Rentner Hoppe",
+  "text": "Zum Friedhof. Da liegen die Knochen.",
+  "mission": "strasse_hund"
+ },
+ {
+  "id": "VO_a3822aac6a",
+  "sprecher": "Raser Kai",
+  "text": "Schicker Hut, Opa. Fährt das Ding auch?",
+  "mission": "strasse_wette"
+ },
+ {
+  "id": "VO_827dda78b8",
+  "sprecher": "Lucian",
+  "text": "Nur geradeaus. In Kurven denkt es nach.",
+  "mission": "strasse_wette"
+ },
+ {
+  "id": "VO_3e1cbf8741",
+  "sprecher": "Raser Kai",
+  "text": "Bis zum Leuchtturm. Wer verliert, zahlt.",
+  "mission": "strasse_wette"
+ },
+ {
+  "id": "VO_2e089599f8",
+  "sprecher": "Schülerin Emmi",
+  "text": "Sind Sie der echte Calloway? Meine Freundinnen glauben mir nie!",
+  "mission": "strasse_foto"
+ },
+ {
+  "id": "VO_d3c801d8c4",
+  "sprecher": "Lucian",
+  "text": "Deine Freundinnen sind klug.",
+  "mission": "strasse_foto"
+ },
+ {
+  "id": "VO_ad1d708ff4",
+  "sprecher": "Lucian",
+  "text": "Ein Bild. Aber ohne Blitz.",
+  "mission": "strasse_foto"
+ },
+ {
+  "id": "VO_ad64f3049f",
+  "sprecher": "Schülerin Emmi",
+  "text": "Sie haben geblinzelt. Egal, das wirkt gefährlich.",
+  "mission": "strasse_foto"
+ },
+ {
+  "id": "VO_3d225af4f7",
+  "sprecher": "Lucian",
+  "text": "Mach lieber eins von der Brücke dort.",
+  "mission": "strasse_foto"
+ },
+ {
+  "id": "VO_8ae1f00a9f",
+  "sprecher": "Schülerin Emmi",
+  "text": "Oh. Die ist wirklich schön. Die sehe ich jeden Tag.",
+  "mission": "strasse_foto"
+ },
+ {
+  "id": "VO_8e0dd545cd",
+  "sprecher": "Frau Demirci",
+  "text": "Er sagt, die Miete war zu spät. Aber ich habe die Quittung, sehen Sie?",
+  "mission": "strasse_miete"
+ },
+ {
+  "id": "VO_ee40958666",
+  "sprecher": "Lucian",
+  "text": "Eine sehr ordentliche Quittung. Wo sitzt der Herr?",
+  "mission": "strasse_miete"
+ },
+ {
+  "id": "VO_b755436f98",
+  "sprecher": "Frau Demirci",
+  "text": "In der Spielhalle. Er ist nie allein.",
+  "mission": "strasse_miete"
+ },
+ {
+  "id": "VO_c814ab215c",
+  "sprecher": "Schichtleiterin Birte",
+  "text": "Vierzig Leute, kein Kaffee. In einer Stunde habe ich hier eine Revolution.",
+  "mission": "strasse_nachtschicht"
+ },
+ {
+  "id": "VO_d257ad50b5",
+  "sprecher": "Lucian",
+  "text": "Revolutionen sind schlecht fürs Geschäft.",
+  "mission": "strasse_nachtschicht"
+ },
+ {
+  "id": "VO_7a745a4bbf",
+  "sprecher": "Koch Severin",
+  "text": "Heute kommt ein Kritiker. Und meine Suppe schmeckt nach Montag.",
+  "mission": "strasse_koch"
+ },
+ {
+  "id": "VO_eb8861a831",
+  "sprecher": "Lucian",
+  "text": "Ich kenne einen Mann, der von Suppe etwas versteht.",
+  "mission": "strasse_koch"
+ },
+ {
+  "id": "VO_2c5734c59d",
+  "sprecher": "Buchhalter Ernst",
+  "text": "Noch eine Runde, dann habe ich alles zurück. Ich habe es ausgerechnet!",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_fb01108304",
+  "sprecher": "Lucian",
+  "text": "Mir gehört so ein Haus. Wissen Sie, wer da gewinnt?",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_f860ed762b",
+  "sprecher": "Buchhalter Ernst",
+  "text": "Das Haus.",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_dfc9cd2fef",
+  "sprecher": "Lucian",
+  "text": "Steigen Sie ein. Ich fahre Sie heim.",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_18c8cfdd81",
+  "sprecher": "Buchhalter Ernst",
+  "text": "Meine Frau glaubt, ich mache Überstunden.",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_8c3edd3cbe",
+  "sprecher": "Lucian",
+  "text": "Dann waren das heute die letzten.",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_5cabd47881",
+  "sprecher": "Lucian",
+  "text": "Kaufen Sie Ihrer Frau davon Blumen.",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_997765b077",
+  "sprecher": "Buchhalter Ernst",
+  "text": "Das sind aber nur vier Mark.",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_bd551f1280",
+  "sprecher": "Lucian",
+  "text": "Jetzt sind es vierundfünfzig.",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_2b866db6fd",
+  "sprecher": "Buchhalter Ernst",
+  "text": "Warum helfen Sie mir? Sie sind doch der Böse.",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_59306578c6",
+  "sprecher": "Lucian",
+  "text": "Das ist Teilzeit.",
+  "mission": "strasse_spieler"
+ },
+ {
+  "id": "VO_004b28b78a",
+  "sprecher": "Doktor Linus",
+  "text": "Zwanzig Jahre im siebzehnten Stock. Wissen Sie, was ich dort gesehen habe? Regen.",
+  "mission": "strasse_bank"
+ },
+ {
+  "id": "VO_0c35e84f31",
+  "sprecher": "Lucian",
+  "text": "Hier unten ist er nasser. Dafür echt.",
+  "mission": "strasse_bank"
+ },
+ {
+  "id": "VO_79239d3a50",
+  "sprecher": "Doktor Linus",
+  "text": "Was macht man denn, wenn man nichts mehr machen muss?",
+  "mission": "strasse_bank"
+ },
+ {
+  "id": "VO_ce291f41f6",
+  "sprecher": "Lucian",
+  "text": "Eine Bar auf. Kleiner Laden, guter Espresso.",
+  "mission": "strasse_bank"
+ },
+ {
+  "id": "VO_f0fbaf1e4b",
+  "sprecher": "Doktor Linus",
+  "text": "Das klingt, als hätten Sie es versucht.",
+  "mission": "strasse_bank"
+ },
+ {
+  "id": "VO_cd4be33302",
+  "sprecher": "Lucian",
+  "text": "Schlafen. Dann frühstücken. Dann sehen Sie weiter.",
+  "mission": "strasse_bank"
+ },
+ {
+  "id": "VO_bd59198540",
+  "sprecher": "Doktor Linus",
+  "text": "Frühstücken. Großer Gott. Das habe ich ganz vergessen.",
+  "mission": "strasse_bank"
+ },
+ {
   "id": "VO_0c7fcc0386",
   "sprecher": "Passant A",
   "text": "Guten Abend, Herr Calloway. Schöner Hut.",

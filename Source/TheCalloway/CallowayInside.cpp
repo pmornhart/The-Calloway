@@ -129,6 +129,13 @@ void ACallowayMode::DropRider()
 	const FVector Spot = ACallowayCity::ToPlan(W->GetActorLocation()); W->bWalks = true; W->WalkPace = 150.f; Walkers.Add(W); WalkerSide.Add(0.f);
 	WalkerGoals.Add(FIntVector(FMath::Clamp(FMath::FloorToInt32(Spot.X / ACallowayCity::CellSize + ACallowayCity::CellsX * .5f), 0, ACallowayCity::CellsX - 1), FMath::Clamp(FMath::FloorToInt32(Spot.Y / ACallowayCity::CellSize + ACallowayCity::CellsY * .5f), 0, ACallowayCity::CellsY - 1), 0));
 }
+void ACallowayMode::Voiced(const calloway::FLine& L, float Seconds)
+{
+	const FString Name = UStr(L.Who); TArray<ACallowayFighter*> All; All.Add(Boss); All.Add(Rider); All.Add(Partner); All.Add(Keeper); for (ACallowayFighter* G : Guards) All.Add(G);
+	ACallowayFighter* Who = nullptr; for (ACallowayFighter* F : All) if (F && !Who && (F == Boss ? Name == TEXT("Lucian") : F->DisplayName == Name)) Who = F;
+	if (!Who) return;
+	Who->Talk(L.Voice, L.Text, Seconds); for (ACallowayFighter* F : All) if (F && F != Who) { F->Hush(); F->Listen(Seconds + 1.f); }
+}
 void ACallowayMode::UpdateRide()
 {
 	const float Now = GetWorld()->GetTimeSeconds(); const bool bStep = Game().Step().Kind == calloway::EStep::Ride;
@@ -146,7 +153,7 @@ void ACallowayMode::UpdateRide()
 	if (Now < RideNext) return;
 	const calloway::FLine& L = RideLines[static_cast<size_t>(RideAt++)]; float Long = 1.6f + .06f * UStr(L.Text).Len(); if (VoicePlayer) VoicePlayer->Stop();
 	if (USoundBase* V = UCallowayInstance::Voice(L.Voice)) { VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, UCallowayInstance::Options().VoiceLevel()); Long = V->GetDuration() + .4f; }
-	ChatWho = UStr(L.Who); ChatText = UStr(L.Text); ChatUntil = Now + Long; RideNext = Now + Long + .55f;
+	Voiced(L, Long - .3f); ChatWho = UStr(L.Who); ChatText = UStr(L.Text); ChatUntil = Now + Long; RideNext = Now + Long + .55f;
 }
 
 // ---------------------------------------------------------------- Zeitsprung

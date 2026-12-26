@@ -559,8 +559,19 @@ template <class TSkelett> void SitzHand(TSkelett& S, const FSitz& P, bool bRecht
 /** Sitzt am Steuer oder daneben. Lenk -1 bis 1. Telefon 0 bis 1 hebt das Handy mit der rechten Hand, Ohr 0 vor dem Gesicht, 1 am Ohr. Die linke lenkt dann allein. */
 template <class TSkelett> Telefon AmSteuer(TSkelett& S, const FSitz& P, double Lenk, double Telefon1 = 0, double Ohr = 1, double Zeit = 0)
 {
-	FHaltung H = ImSitz(P); H.Beug += .008 * std::sin(Zeit * 1.5); H.Seit = -.05 * Lenk; KoerperZu(S, H); S.Drehe(Kopf, Um({0, 0, 1}, -.16 * Lenk + .02 * std::sin(Zeit * .4)));
+	FHaltung H = ImSitz(P); H.Beug += .008 * std::sin(Zeit * 1.5); H.Seit = -.05 * Lenk; KoerperZu(S, H); S.Drehe(Kopf, Um({0, 0, 1}, 0.16 * Lenk + .02 * std::sin(Zeit * .4)));
 	SitzHand(S, P, false, Lenk, 1.); SitzHand(S, P, true, Lenk, 1.); return Telefon1 > 0 ? Greife(S, std::min(1., Telefon1 / .6), Ohr * Glatt((Telefon1 - .5) / .5)) : Telefon{};
+}
+/** Unterhaltung im Sitzen, nach AmSteuer. Hin 0 bis 1: schaut zum anderen hinueber. Rede 0 bis 1: spricht selbst, nickt mit und redet mit der inneren Hand. Wer lenkt, laesst beide Haende am Lenkrad und schaut nur kurz hinueber. */
+template <class TSkelett> void RedeImWagen(TSkelett& S, const FSitz& P, double Hin, double Rede, double Zeit, bool bHandFrei = true)
+{
+	const double s = P.bLinks ? 1. : -1.; const double Blick = Hin * (P.bLenkt ? .30 : .44), Nick = Rede * (.045 * std::sin(Zeit * 2.3) + .03 * std::sin(Zeit * 3.9 + 1.)), Neige = Rede * .05 * std::sin(Zeit * 1.3 + .6);
+	const auto Kopfdreh = [&](double M) { return Um({0, 0, 1}, s * Blick * M) * Um({-1, 0, 0}, Nick * M) * Um({0, 1, 0}, Neige * M); }; S.Drehe(Hals, Kopfdreh(.4)); S.Drehe(Kopf, Kopfdreh(.6));
+	if (P.bLenkt || !bHandFrei || Rede <= 0) return;
+	const bool bRechts = P.bLinks; const Arm A{bRechts}; const V Aus = A.Aussen(), Vorn{0, 1, 0}, Oben{0, 0, 1}; // die Hand zur Wagenmitte hin, da ist Platz
+	const double Takt = .5 + .5 * std::sin(Zeit * 2.3 - .5), Auf = Rede * Glatt(std::min(1., .55 + .45 * std::sin(Zeit * .8)));
+	const V Schoss = Misch(S.Ort(bRechts ? Schenkel : SchenkelL), S.Ort(bRechts ? Wade : WadeL), .42);
+	ArmZu(S, A, Schoss + Oben * (17. + 3.5 * Takt) + Vorn * 2. + Aus * (1. + 2. * Takt), Aus * .8 - Vorn * .6 - Oben * .5, Vorn * .88 - Aus * .16 + Oben * .34, Oben * .84 - Aus * .5 - Vorn * .2, Auf); Finger(S, A, .22 + .12 * Takt, .16, Auf);
 }
 /** Zum eigenen Fenster hin positiv, 0 ist geradeaus. */
 inline double Schusswinkel(const FSitz& P, V Richtung) { return std::atan2(Richtung.X * (P.bLinks ? 1. : -1.), Richtung.Y); }

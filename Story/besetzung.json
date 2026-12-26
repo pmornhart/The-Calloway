@@ -503,5 +503,70 @@
   "geschlecht": "w",
   "alter": 51,
   "stimme": "CoFoB7a7PXA8RBsMHbua"
+ },
+ "Frau Alberts": {
+  "geschlecht": "w",
+  "alter": 78,
+  "stimme": "gDQfVolj9RbmXgumLcOq"
+ },
+ "Herr Tomasz": {
+  "geschlecht": "m",
+  "alter": 62,
+  "stimme": "xTKpeAf5MDgnOmAFEywI"
+ },
+ "Studentin Nele": {
+  "geschlecht": "w",
+  "alter": 23,
+  "stimme": "8pVdES9f9x71wHWeQsgz"
+ },
+ "Bäcker Yilmaz": {
+  "geschlecht": "m",
+  "alter": 44,
+  "stimme": "ACMp1hg7ZfMxI58VUD5N"
+ },
+ "Lehrling Finn": {
+  "geschlecht": "m",
+  "alter": 19,
+  "stimme": "1RqQZf1DSt04oYSqaxNK"
+ },
+ "Rentner Hoppe": {
+  "geschlecht": "m",
+  "alter": 73,
+  "stimme": "uVKHymY7OYMd6OailpG5"
+ },
+ "Raser Kai": {
+  "geschlecht": "m",
+  "alter": 26,
+  "stimme": "JuAR5aASfomx0YTiNRiF"
+ },
+ "Schülerin Emmi": {
+  "geschlecht": "w",
+  "alter": 17,
+  "stimme": "Hd5gIq4mVkoFXV4qmsRZ"
+ },
+ "Frau Demirci": {
+  "geschlecht": "w",
+  "alter": 37,
+  "stimme": "lXDrVXQgT1lmdco6ryhE"
+ },
+ "Schichtleiterin Birte": {
+  "geschlecht": "w",
+  "alter": 50,
+  "stimme": "J2pDWBc4LN4AHYCPxbNu"
+ },
+ "Koch Severin": {
+  "geschlecht": "m",
+  "alter": 46,
+  "stimme": "BxuobKJ1M56iBQ4gzwkN"
+ },
+ "Buchhalter Ernst": {
+  "geschlecht": "m",
+  "alter": 52,
+  "stimme": "DXnPgGs5huxMEWkm71e9"
+ },
+ "Doktor Linus": {
+  "geschlecht": "m",
+  "alter": 39,
+  "stimme": "Seca2SXp7hIZ3wdrjhWc"
  }
 }

@@ -67,12 +67,15 @@ public:
 	/** Hebt die Waffe, ohne zu schiessen. */
 	void AimAt(const FVector& Point);
 	/** Szene an oder aus. In der Szene atmet, blinzelt und spielt die Figur, danach setzt sie den Hut von selbst wieder auf. */
-	void Stage(bool bOn);
+	/** bSilent: Mit dem Schauspiel endet auch der Satz. false, wenn er weiterredet, etwa beim Losgehen mit dem Telefon am Ohr. */
+	void Stage(bool bOn, bool bSilent = true);
 	/** Ein Wort der Regie, siehe Story/szenen.txt. Wer keinen Hut traegt, laesst Hut und Waffe aus. */
 	void Act(const std::string& Word);
 	/** Bewegt den Mund zur Aufnahme. Gibt es noch keine, liest der Mund den Text mit. */
 	void Talk(const std::string& VoiceId, const std::string& Text, float Seconds);
 	void Hush() { TalkUntil = 0.f; }
+	/** Hoert zu: schaut im Wagen zu dem hinueber, der spricht. */
+	void Listen(float Seconds);
 	/** Stellt einen Stuhl oder eine Parkbank hinter die Figur. bSitNow: Sie sitzt schon darauf. */
 	void TakeSeat(bool bSitNow, bool bBench = false);
 	/** Harter Schnitt: steht wieder normal da, Hut auf, Stuhl weg. */
@@ -178,7 +181,7 @@ private:
 	calloway::figur::FUmzug Rig;
 	calloway::szene::FSpiel Play;
 	calloway::szene::FMimik Mimic;
-	const char* TalkLips = nullptr; std::string TalkText; float TalkFrom = 0.f, TalkUntil = 0.f; double Seed = 0.;
+	const char* TalkLips = nullptr; std::string TalkText; float TalkFrom = 0.f, TalkUntil = 0.f, ListenFrom = 0.f, ListenUntil = 0.f, TalkHold = 0.f, TurnHold = 0.f; double Seed = 0.;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> HairBefore;
 	UPROPERTY() TObjectPtr<UMaterialInterface> BeardSkin;
 	int32 GunBefore = -1;

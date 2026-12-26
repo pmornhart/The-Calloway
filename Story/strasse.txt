@@ -1,4 +1,4 @@
-# Geschichten von der Straße: Du sprichst jemanden an, und es geht los. Die Geschichten sind nur zum Lesen.
+# Geschichten von der Straße: Du sprichst jemanden an, und es geht los. Auch sie werden gesprochen, wer welche Stimme hat, steht in besetzung.json.
 # Aufbau wie story.txt, dazu drei Felder: Wer | Aussehen (Figur aus Rohdaten/Modelle) | Bezirk (- = überall). Jede beginnt mit talk.
 # gruss STIMMUNG | Satz      Was Leute sagen, wenn man sie anspricht: freundlich, aengstlich, frech. Jeden Satz spricht eine der vier Passantenstimmen.
 # ruf ANLASS | Satz         Was Leute von sich aus rufen, von allen vier Stimmen gesprochen: rempler, folgt1 bis folgt3 (man läuft ihnen nach), hupe, angst, klau, schlag

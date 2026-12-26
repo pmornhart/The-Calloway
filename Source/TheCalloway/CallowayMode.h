@@ -349,6 +349,8 @@ private:
 	void ResetCalm();
 	void StartRide();
 	void DropRider();
+	/** Sucht unter allen, die dabei sind, wer so heisst, und laesst ihn sprechen. Die anderen hoeren zu. */
+	void Voiced(const calloway::FLine& L, float Seconds);
 	void UpdateRide();
 	bool CutTo();
 	void FinishCut();

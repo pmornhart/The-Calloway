@@ -455,7 +455,7 @@ static void TestStreets()
 	for (size_t I = 0; I < Streets().size(); ++I)
 	{
 		const FStreet& S = Streets()[I]; PRUEFE(Who.insert(S.Who).second && !S.Look.empty() && S.District >= -1 && S.District < kDistricts && S.Mission.Steps.size() >= 2 && S.Mission.Steps.size() <= 4 && S.Mission.Steps[0].Kind == EStep::Talk && S.Mission.Steps[0].Who == S.Who); PRUEFE(S.Mission.Money <= 250);
-		bool bWork = false; for (const FStep& X : S.Mission.Steps) { bWork |= X.Kind == EStep::Collect || X.Kind == EStep::Race || X.Kind == EStep::Fight; for (const FLine& L : X.Lines) PRUEFE(L.Voice.empty()); for (const FChoice& C : X.Choices) { PRUEFE(C.Voice.empty() && C.Money <= 0); for (const FLine& L : C.Reply) PRUEFE(L.Voice.empty()); } } PRUEFE(bWork || S.Mission.Money == 0);
+		bool bWork = false; for (const FStep& X : S.Mission.Steps) { bWork |= X.Kind == EStep::Collect || X.Kind == EStep::Race || X.Kind == EStep::Fight; for (const FLine& L : X.Lines) PRUEFE(L.Voice.rfind("VO_", 0) == 0); for (const FChoice& C : X.Choices) { PRUEFE(C.Voice.rfind("VO_", 0) == 0 && C.Money <= 0); for (const FLine& L : C.Reply) PRUEFE(L.Voice.rfind("VO_", 0) == 0); } } PRUEFE(bWork || S.Mission.Money == 0);
 	}
 	FGame G; PRUEFE(!G.CanStreet() && !G.StartStreet(0)); while (G.Mission().Id != "heimkehr") PlayStep(G, 0); while (G.Step().Kind != EStep::Goto) PlayStep(G, 0); PRUEFE(G.CanStreet() && !G.StreetOpen(-1) && !G.StreetOpen(99)); const float Done = G.Completion(); const int St = G.StepIndex;
 	for (int I = 0; I < static_cast<int>(Streets().size()); ++I) for (int Pass = 0; Pass < 2; ++Pass)

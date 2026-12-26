@@ -224,7 +224,14 @@ int main(int Zahl, char** Arg)
 				A.Weiter(Takt, .4); Stehe(U, *F); Aufrecht(U, 1.); const Sz::FAuftritt E = Sz::Spiele(U, A, Sz::FHutsitz(), I * Takt, .3); PRUEFE(Laengen(U));
 				if (I) PRUEFE(Lang(E.Hut.Ort - Alt.Hut.Ort) < 3.6 && Lang(U.Ort(Hand) - H1) < 3.8 && Lang(U.Ort(HandL) - H2) < 3.8);
 				if (A.GriffL > 0) { const FHand H = Pruefhand(U, E); PRUEFE(H.Tief > -.32); if (A.GriffL >= 1 && A.Ab > 0) PRUEFE(H.Fern < 1.7); }
-				if (I == 60 * 12) { const V Bein = Misch(U.Ort(SchenkelL), U.Ort(WadeL), .95); PRUEFE(A.Barhaupt() && A.GriffL >= 1 && Lang(E.Hut.Ort - Bein) < 14 && E.Hut.Ort.Z > Bein.Z + 7 && Lang(U.Ort(HandL) - E.Hut.Ort) < 30 && Punkt(Eins(U.Ort(HandL) - U.Ort(UnterarmL)), Eins(U.Ort(MittelL1) - U.Ort(HandL))) > .85); }
+				if (I == 60 * 12)
+				{	// Der Hut liegt mitten auf beiden Beinen, beide Haende halten hinten die Krempe, spiegelbildlich und mit geradem Gelenk
+					const V Bein = (Misch(U.Ort(SchenkelL), U.Ort(WadeL), .8) + Misch(U.Ort(Schenkel), U.Ort(Wade), .8)) * .5; PRUEFE(A.Barhaupt() && A.GriffL >= 1 && A.GriffR >= 1 && Lang(E.Hut.Ort - Bein) < 16 && E.Hut.Ort.Z > Bein.Z + 10);
+					const V LH = U.Ort(HandL), RH = U.Ort(Hand); PRUEFE(std::abs(LH.X + RH.X) < 6 && std::abs(LH.Y - RH.Y) < 5 && Lang(LH - E.Hut.Ort) < 32 && Lang(RH - E.Hut.Ort) < 32); PRUEFE(Punkt(Eins(LH - U.Ort(UnterarmL)), Eins(U.Ort(MittelL1) - LH)) > .7 && Punkt(Eins(RH - U.Ort(Unterarm)), Eins(U.Ort(Mittel1) - RH)) > .7);
+					for (const EKnochen B : {Zeige3, Mittel3, Ring3}) { const double M = hut::Abstand(Dreh(Zurueck(E.Hut.Lage), U.Ort(B) - E.Hut.Ort)); PRUEFE(M > .3 && M < 3.); }
+				}
+				if (I == 60 * 12) A.bRechteVoll = true; // jetzt klingelt es: Die Rechte laesst los und nimmt das Telefon ans Ohr, die Linke haelt den Hut
+				if (I == 60 * 13 + 30) { PRUEFE(A.GriffR <= 0 && A.GriffL >= 1); FUmzug Vor = U; const Telefon T = Greife(U, 1., 1.); PRUEFE(Laengen(U) && Lang(T.Mitte - U.Ort(Kopf)) < 14.5 && Lang(U.Ort(Hand) - T.Mitte) < 18.5 && Lang(U.Ort(HandL) - E.Hut.Ort) < 32); U = Vor; }
 				Alt = E; H1 = U.Ort(Hand); H2 = U.Ort(HandL);
 			}
 			PRUEFE(!A.Barhaupt() && A.Ruhig());
@@ -360,6 +367,15 @@ int main(int Zahl, char** Arg)
 				const double L = I / 20. - 1.; Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, L, 0., 0.); if (Mensch(U, nullptr) || Beine(U, 3, 12, 100)) { std::cerr << "am Steuer, Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; }
 				if (bLinks) for (const bool bR : {true, false}) { const Arm A{bR}; const V M = (U.Ort(A.Knochen(Mittel2)) + U.Ort(A.Knochen(Mittel1))) * .5; const double Weg1 = std::abs(Lang(M - P.Lenkrad) - P.Kranz); if (Weg1 > 6) { std::cerr << "Hand nicht am Lenkrad: " << Weg1 << " cm bei Lenk " << L << '\n'; return 1; } }
 				const double M = std::min(1., I / 20.); Stehe(U, *F); Ruhestand(U, 1.); const Telefon X = AmSteuer(U, P, L, M, Ohr); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) { std::cerr << "am Steuer mit Telefon " << M << ", Ohr " << Ohr << ", Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; } if (M >= 1 && P.Himmel - P.Huefte.Z >= 100.) PRUEFE(Hutluft1(U, X) > .3); /* darunter liegt der Hut auf der Rueckbank, siehe StowHat */ if (M >= 1 && Ohr > 0) PRUEFE(Lang(X.Mitte - U.Ort(Kopf)) < 14.5 && (!bLinks || std::abs(Lang((U.Ort(MittelL2) + U.Ort(MittelL1)) * .5 - P.Lenkrad) - P.Kranz) < 6));
+			}
+			// Unterhaltung im Wagen: Kopf geht zum anderen hinueber, die Hand redet mit, nichts greift durch, nichts springt
+			V AltH; for (int I = 0; I <= 600; ++I)
+			{
+				const double T = I / 60., M = std::min(1., T); Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, 0.); const V Vorher = Dreh(U.Seit(Kopf), {0, 1, 0}); RedeImWagen(U, P, M, M, T); PRUEFE(Laengen(U));
+				if (Mensch(U, nullptr) || Beine(U, 3, 12, 100)) { std::cerr << "redet im Wagen: T " << T << (bLinks ? " links" : " rechts") << ", Sitz " << Hoch << '\n'; return 1; }
+				const auto Innen = Arm{bLinks}.Knochen(Hand); const double Zu = (Dreh(U.Seit(Kopf), {0, 1, 0}).X - Vorher.X) * (U.Ort(Innen).X - U.Ort(Kopf).X > 0 ? 1. : -1.); if (M >= 1 && Zu < .2) { std::cerr << "schaut im Wagen vom anderen weg: " << Zu << (bLinks ? " links" : " rechts") << '\n'; return 1; }
+				const V H1 = U.Ort(Innen); if (I && Lang(H1 - AltH) > 1.2) { std::cerr << "Hand springt beim Reden: " << Lang(H1 - AltH) << " cm\n"; return 1; } AltH = H1;
+				if (!bLinks) for (const auto K : {Mittel2, MittelL2}) if (U.Ort(K).Z > U.Ort(calloway::figur::Kopf).Z - 12.) { std::cerr << "Hand zu hoch beim Reden\n"; return 1; }
 			}
 		}
 		// Hut ab und wieder auf: Die ganze Hand arbeitet mit. Das Gelenk beugt und streckt sich deutlich, der Unterarm dreht mit, die Hand geht einen Bogen, nichts springt.
