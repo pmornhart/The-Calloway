@@ -89,7 +89,7 @@ void ACallowayMode::StartReel()
 	{
 		const FString Name = UStr(R.Name); const bool bLucian = Name == TEXT("Lucian"); ACallowayFighter* X = SpawnLike(R.Look.empty() ? Name : UStr(R.Look), ReelAt); X->DisplayName = Name; X->SetActorEnableCollision(false);
 		UCharacterMovementComponent* Move = X->GetCharacterMovement(); Move->SetMovementMode(MOVE_Flying); Move->bOrientRotationToMovement = false; // im Film gibt es keinen Boden unter den Fuessen, die Hoehe kommt aus der Szene
-		if (bLucian) { WearOutfit(*X); X->Shave(R.Jung); } if (Name == TEXT("Der Archivar")) X->WearHat(4, FLinearColor(.42f, .36f, .27f)); else X->Headwear(R.Hut); X->Stage(true); X->bBrolly = R.Haltung == 3; if (R.Haltung == 1) X->TakeSeat(true); else if (R.Haltung == 2) X->Perch();
+		if (bLucian) { WearOutfit(*X); X->Shave(R.Jung); } if (Name == TEXT("Der Archivar")) X->WearHat(4, FLinearColor(.42f, .36f, .27f)); else X->Headwear(R.Hut); X->Stage(true); X->bBrolly = R.Haltung == 3; X->Mourn(R.Trauer); if (R.Haltung == 1) X->TakeSeat(true); else if (R.Haltung == 2) X->Perch();
 		ReelCast.Add(X); FCallowayPose P; P.Ort = R.Ort; P.Grad = P.Turn = R.Grad; P.Back = R.Haltung == 2 ? -22.f : 0.f; ReelPoses.Add(P); // wer hockt, sitzt genau auf dem angegebenen Punkt
 	}
 	for (const Fi::FDing& D : F->Dinge)

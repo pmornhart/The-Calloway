@@ -191,6 +191,7 @@ von Epic, eigene Größe, Frisur, Bart und Haarfarbe. Wie weit es ist, steht in 
 ganz unten steht ENDE. Danach Unreal schließen. Bricht es ab, einfach nochmal starten, Fertiges bleibt.
 Anzüge sind bei Unreal nicht dabei. Deshalb nimmt das Spiel zuerst die eigenen Figuren mit Anzug und Hut,
 die Einrichten.bat mitbringt. MetaHumans springen nur ein, wenn die eigenen fehlen. Du brauchst den Schritt also nicht.
+Seit dem 26.12. abends haben alle Figuren Knochen in der Handfläche: Hand und Gelenk bewegen sich mit. Dafür einmal Einrichten.bat starten.
 Anderes Gesicht: in Unreal unter Personen\_Vorlagen die Figur doppelt anklicken, ändern, speichern,
 den Ordner Personen\<Name> löschen und Menschen.bat nochmal starten.
 
@@ -198,7 +199,7 @@ Stimmen (ElevenLabs)
 --------------------
     Stimmen.bat        doppelklicken
 
-2099 von 2361 Sätzen sind aufgenommen und liegen dabei (Rohdaten\Stimmen), der Rest folgt.
+2099 von 2452 Sätzen sind aufgenommen und liegen dabei (Rohdaten\Stimmen), der Rest folgt.
 Einrichten.bat holt sie ins Spiel. Stimmen.bat brauchst du nur, wenn später neue Sätze dazukommen.
 Das Skript fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
 12 Zeilen an, es nimmt nur auf, was noch fehlt. Danach Einrichten.bat starten.

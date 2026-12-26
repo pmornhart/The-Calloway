@@ -564,7 +564,7 @@ def modellmaterialien():
         else:
             unreal.log_error(f"Calloway: Bild T_Lucian_{fach} fehlt")
         if fach in ("Stoff", "Schuhe"):
-            dazu = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS"), Uv=m.uv(0), Leib=m.kurz(m.node("ActorPositionWS")), Blut=m.node("ScalarParameter", parameter_name="Blut", default_value=0.0)) if fach == "Stoff" else {}
+            dazu = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS"), Uv=m.uv(0), Leib=m.kurz(m.node("ActorPositionWS")), Blut=m.node("ScalarParameter", parameter_name="Blut", default_value=0.0), Trauer=m.node("ScalarParameter", parameter_name="Trauer", default_value=0.0)) if fach == "Stoff" else {}
             m.an(P.MP_BASE_COLOR, m.hlsl(S.TUCH_WOLLE if fach == "Stoff" else S.SCHUH, F3, Bild=bild, Farbe=m.farbe(*((.03, .03, .035) if fach == "Stoff" else (.026, .013, .008)), "Farbe"), Stark=m.node("ScalarParameter", parameter_name="Stark", default_value=0.0 if fach == "Stoff" else .85), **dazu))
         else:
             m.an(P.MP_BASE_COLOR, bild, "RGB")
@@ -608,8 +608,11 @@ def modelle():
     faellig = [f for f, s in summe.items() if alt.get(f) != s or not fertig(f)]
     for f in faellig:
         name = os.path.splitext(f)[0]
-        if name.startswith("SK_") and EAL.does_asset_exist(f"{ziel}/{name}") and not EAL.does_asset_exist(f"{ziel}/{name}_Skeleton"):
-            EAL.delete_asset(f"{ziel}/{name}")
+        if name.startswith("SK_") and f.endswith(".fbx"):
+            # Neue Knochen passen nicht zum alten Skelett: Netz und Skelett zusammen neu holen
+            for alt_teil in (f"{ziel}/{name}", f"{ziel}/{name}_Skeleton"):
+                if EAL.does_asset_exist(alt_teil):
+                    EAL.delete_asset(alt_teil)
     unreal.log(f"Calloway: {len(faellig)} von {len(summe)} Modelldateien sind neu")
     # Der alte FBX-Weg behaelt Fachnamen und Knochen genau so, wie sie in der Datei stehen
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")

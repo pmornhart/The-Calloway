@@ -45,6 +45,7 @@ inline const char* const Namen[Anzahl] = {"neck_01", "head", "upperarm_r", "lowe
 	"upperarm_l", "lowerarm_l", "hand_l", "thumb_01_l", "thumb_02_l", "thumb_03_l", "index_01_l", "index_02_l", "index_03_l", "middle_01_l", "middle_02_l", "middle_03_l", "ring_01_l", "ring_02_l", "ring_03_l", "pinky_01_l", "pinky_02_l", "pinky_03_l", "spine_03",
 	"pelvis", "spine_01", "clavicle_r", "clavicle_l", "thigh_r", "calf_r", "foot_r", "ball_r", "thigh_l", "calf_l", "foot_l", "ball_l"};
 
+inline const char* const TellerNamen[4] = {"palm_ring_r", "palm_pinky_r", "palm_ring_l", "palm_pinky_l"};
 /** Einer der beiden Arme. Knochen(Oberarm) ist rechts Oberarm und links OberarmL. */
 struct Arm { bool bRechts = true; EKnochen Knochen(EKnochen K) const { return bRechts ? K : static_cast<EKnochen>(K - Oberarm + OberarmL); } V Aussen() const { return {bRechts ? -1. : 1., 0, 0}; } V Flaeche(V F, V T) const { return bRechts ? Kreuz(F, T) : Kreuz(T, F); } };
 
@@ -425,6 +426,65 @@ template <class TSkelett> void Winke(TSkelett& S, double Menge, double Zeit)
 {
 	const V Vorn{0, 1, 0}, Oben{0, 0, 1}, R{-1, 0, 0}; const double W = .30 * std::sin(Zeit * 9.); const V F = Eins(Oben + R * (.12 + W) + Vorn * .10);
 	S.Drehe(Kopf, Um(Vorn, .05 * Menge)); ArmZu(S, {true}, S.Ort(Oberarm) + R * (13. + 7. * W) + Vorn * 21. + Oben * 13., R * .7 - Oben * 1., F, Kreuz(Vorn, F), Menge); Finger(S, {true}, .10, .06, Menge);
+}
+/**
+ * Woelbt die Handflaeche: Ring- und kleiner Finger ziehen ihren Teil der Hand nach innen, wie die Mittelhandknochen bei einem echten Menschen. Hohl 1 = hohle Hand, negativ = flach gestreckt.
+ * Die Knochen beginnen im Handgelenk, deshalb bleiben alle Laengen gleich. Figuren ohne diese Knochen bleiben, wie sie sind.
+ */
+template <class TSkelett> void Handteller(TSkelett& S, Arm X, double Hohl)
+{
+	if (S.Teller(X.bRechts, 0) < 0 || S.Teller(X.bRechts, 1) < 0) return;
+	const V M = S.Ort(X.Knochen(Hand)), F = Eins(S.Ort(X.Knochen(Mittel1)) - M), D = Quer(S.Ort(X.Knochen(Zeige1)) - S.Ort(X.Knochen(Klein1)), F), N = X.Flaeche(F, D);
+	for (int I = 0; I < 2; ++I)
+	{
+		const double W = std::clamp(Hohl, -.35, 1.) * (I ? .26 : .13); const Q R = Von(F, F * std::cos(W) + N * std::sin(W)); S.DreheNr(S.Teller(X.bRechts, I), R);
+		const EKnochen B1 = X.Knochen(I ? Klein1 : Ring1); const V Weg = M + Dreh(R, S.Ort(B1) - M) - S.Ort(B1); for (int K = 0; K < 3; ++K) S.SchiebeNr(S.Knochen(static_cast<EKnochen>(B1 + K)), Weg); S.Drehe(B1, R);
+	}
+}
+/**
+ * Lebendige Haende: Die Handflaeche ist kein Brett am Unterarm. Das Gelenk schwingt der Bewegung nach, federt aus, haengt locker und atmet mit, die Finger laufen noch etwas spaeter hinterher.
+ * Kommt ganz zuletzt ueber jede Haltung. Frei: 1 = die Hand ist leer, 0 = sie haelt etwas oder liegt auf, dann bleibt sie genau dort, wo sie zufasst.
+ */
+struct FHandleben { struct FHandweg { V Alt, Tempo; double Knick = 0, KnickV = 0, Seit = 0, SeitV = 0, Fern = 0, Frei = 0; }; FHandweg Weg[2]; bool bDa = false; };
+template <class TSkelett> void Lebe(TSkelett& S, FHandleben& H, double Sekunden, double Zeit, double Samen, double FreiR, double FreiL)
+{
+	const Q Zum = Zurueck(S.Seit(Brust)); Sekunden = std::clamp(Sekunden, 0., .1); const bool bNeu = !H.bDa || Sekunden <= 0; H.bDa = true;
+	for (const bool bR : {true, false})
+	{
+		const Arm X{bR}; FHandleben::FHandweg& W = H.Weg[bR ? 0 : 1]; const V HandO = S.Ort(X.Knochen(Hand)), Ell = S.Ort(X.Knochen(Unterarm)), Lokal = Dreh(Zum, HandO - S.Ort(Brust)); const double Soll = std::clamp(bR ? FreiR : FreiL, 0., 1.);
+		if (bNeu) { W = {}; W.Alt = Lokal; W.Frei = Soll; }
+		W.Frei += (Soll - W.Frei) * std::min(1., Sekunden * 7);
+		if (Sekunden > 1e-5) { V T = (Lokal - W.Alt) * (1 / Sekunden); if (Lang(T) > 260) T = Eins(T) * 260.; W.Tempo = W.Tempo + (T - W.Tempo) * std::min(1., Sekunden * 14); } W.Alt = Lokal;
+		const V F = Eins(S.Ort(X.Knochen(Mittel1)) - HandO), D = Quer(S.Ort(X.Knochen(Zeige1)) - S.Ort(X.Knochen(Klein1)), F), N = X.Flaeche(F, D), U = Eins(HandO - Ell), Fahrt = Dreh(S.Seit(Brust), W.Tempo);
+		// Die Finger bleiben hinter der Bewegung zurueck. Dazu haengt eine lockere Hand etwas durch, am meisten bei waagerechtem Unterarm.
+		const double P = Zeit + Samen * 7 + (bR ? 0 : 2.3), Flach = std::sqrt(std::max(0., 1 - U.Z * U.Z)), Haengt = std::clamp(-N.Z, -1., 1.) * Flach * .20 + .07;
+		const double KSoll = std::clamp(-Punkt(Fahrt, N) * .0085, -.62, .62) + Haengt + .045 * std::sin(P * .71) + .025 * std::sin(P * 1.63 + 1), SSoll = std::clamp(-Punkt(Fahrt, D) * .0042, -.26, .26) + .03 * std::sin(P * .53 + 2);
+		const int Schritte = 1 + static_cast<int>(Sekunden / .012); const double Dt = Sekunden / Schritte; if (bNeu) { W.Knick = KSoll; W.Seit = SSoll; W.Fern = KSoll; }
+		for (int I = 0; I < Schritte; ++I) { W.KnickV += ((KSoll - W.Knick) * 210. - W.KnickV * 15.) * Dt; W.Knick += W.KnickV * Dt; W.SeitV += ((SSoll - W.Seit) * 190. - W.SeitV * 17.) * Dt; W.Seit += W.SeitV * Dt; W.Fern += (W.Knick - W.Fern) * std::min(1., Dt * 9); }
+		const double M = Glatt(W.Frei); if (M <= 1e-3) continue;
+		const double K = std::clamp(W.Knick, -.75, .75) * M, Q1 = std::clamp(W.Seit, -.3, .3) * M; V Neu = Eins(F * std::cos(K) + N * std::sin(K)); Neu = Eins(Neu * std::cos(Q1) + D * std::sin(Q1));
+		const double Vorher = std::acos(std::clamp(Punkt(F, U), -1., 1.)); Neu = Gelenkig(Neu, U, 1., std::max(1.01, Vorher)); S.Drehe(X.Knochen(Hand), Von(F, Neu));
+		// Finger: ziehen nach und kruemmen sich einzeln, nie alle gleich
+		const V F2 = Eins(S.Ort(X.Knochen(Mittel1)) - HandO), D2 = Quer(S.Ort(X.Knochen(Zeige1)) - S.Ort(X.Knochen(Klein1)), F2);
+		double Krumm1 = 0;
+		for (int I = 0; I < 4; ++I)
+		{
+			const EKnochen B1 = X.Knochen(static_cast<EKnochen>(Zeige1 + I * 3)), B2 = static_cast<EKnochen>(B1 + 1); const V R1 = Eins(S.Ort(B2) - S.Ort(B1));
+			const double Rest = std::acos(std::clamp(Punkt(R1, F2), -1., 1.)), A = std::clamp((W.Fern * .55 + (.03 + .015 * I) * std::sin(P * (.61 + .07 * I) + I * 1.3)) * M, -std::min(.30, Rest), std::max(0., std::min(.35, 1.2 - Rest)));
+			Krumm1 += Rest * .25; for (const EKnochen B : {B1, B2}) { const V R2 = Eins(S.Ort(static_cast<EKnochen>(B + 1)) - S.Ort(B)), H2 = X.Flaeche(R2, Quer(D2, R2)); S.Drehe(B, Von(R2, R2 * std::cos(A * (B == B1 ? .7 : .5)) + H2 * std::sin(A * (B == B1 ? .7 : .5)))); }
+		}
+		Handteller(S, X, (std::min(1., Krumm1 / .75) * .75 + W.Fern * .7 + .10 * std::sin(P * .47)) * M);
+	}
+}
+/** Haende vor dem Koerper uebereinander, die rechte liegt auf der linken: so steht man am Grab. */
+template <class TSkelett> void Andacht(TSkelett& S, double Menge)
+{
+	const V Vorn{0, 1, 0}, Oben{0, 0, 1}; const V Mitte = (S.Ort(Oberarm) + S.Ort(OberarmL)) * .5, Schoss = Mitte - Oben * 54. + Vorn * 17.;
+	for (const bool bR : {false, true})
+	{
+		const Arm X{bR}; const V A = X.Aussen(), F = Eins(A * -.62 - Oben * .78 + Vorn * .06); // Finger zeigen schraeg nach unten zur Mitte
+		ArmZu(S, X, Schoss + A * 6.5 + Vorn * (bR ? 3.4 : 0.) + Oben * 5., A * .9 - Vorn * .35 - Oben * .2, F, Quer(Oben * .7 - A * .3 + Vorn * .25, F), Menge); Finger(S, X, bR ? .34 : .28, .25, Menge);
+	}
 }
 /** Aufgespannter Regenschirm in der rechten Faust. Ort: wo die Faust den Stock haelt, Oben: wohin der Stock zeigt. */
 struct FStock { V Ort, Oben; };

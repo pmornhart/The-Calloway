@@ -110,6 +110,7 @@ int main(int Zahl, char** Arg)
 		if (H == "ziele") { const Waffe W = Ziele(U, 1., Eins({B, 1, 0}), static_cast<int>(A), 1.); for (const V& P : {W.Ort, W.Vorn, W.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
 		if (H == "schlag") Schlage(U, 1., A, B > 0, 1.);
 		if (H == "winke") Winke(U, 1., A);
+		if (H == "andacht") { Ruhestand(U, 1.); Andacht(U, 1.); }
 		if (H == "schirm") { Ruhestand(U, 1.); const FStock K = Beschirmt(U, 1., A); const V X = Quer({0, 1, 0}, K.Oben); for (const V& P : {K.Ort, X, K.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
 		const auto Ding = [](const char* Wort, V O1, V V1, V H1) { for (const V& P : {O1, V1, H1}) std::cout << Wort << ' ' << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; };
 		if (H == "lade")
@@ -301,6 +302,17 @@ int main(int Zahl, char** Arg)
 	for (const auto* F : {&Lucian, &Mann})
 	{
 		FUmzug U; PRUEFE(U.Baue(*F, *F)); const double Takt = 1. / 60;
+		// Die Handflaeche ist kein Brett: Bei freien Gesten arbeitet das Gelenk sichtbar mit, ohne Ruck und in den Grenzen eines Menschen. Greift die Hand, bleibt sie ruhig.
+		for (int G = 0; G < Sz::GesteAnzahl; ++G) for (const double Bild : {1. / 30, 1. / 60, 1. / 120})
+		{
+			Sz::FSpiel A; FHandleben L; double Klein = 9, Viel = -9, Ruck = 0; V Vorher; const int N = static_cast<int>(7 / Bild);
+			for (int I = 0; I < N; ++I)
+			{
+				const double T = I * Bild; if (I == static_cast<int>(.5 / Bild)) A.Tue(Sz::GestenNamen[G]); if (I == static_cast<int>(5 / Bild)) A.Ende(); A.Weiter(Bild, .4 + .4 * std::sin(T * 9)); Stehe(U, *F); Sz::Spiele(U, A, {}, T, .3); Lebe(U, L, Bild, T, .3, A.Handfrei(true), A.Handfrei(false)); if (Mensch(U, nullptr)) return 1; PRUEFE(Laengen(U));
+				const V H1 = Eins(U.Ort(Mittel1) - U.Ort(Hand)), U1 = Eins(U.Ort(Hand) - U.Ort(Unterarm)), D1 = Quer(U.Ort(Zeige1) - U.Ort(Klein1), H1); const double W = std::asin(std::clamp(Punkt(U1, Arm{true}.Flaeche(H1, D1)), -1., 1.)); Klein = std::min(Klein, W); Viel = std::max(Viel, W); if (I) Ruck = std::max(Ruck, Lang(H1 - Vorher) / Bild); Vorher = H1;
+			}
+			PRUEFE(Ruck < 16); if (G == Sz::OffeneHand || G == Sz::BeideHaende || G == Sz::Zeigen) PRUEFE(Viel - Klein > .35);
+		}
 		for (int G = 0; G < Sz::GesteAnzahl; ++G) { Sz::FSpiel A; A.Tue(Sz::GestenNamen[G]); for (int I = 0; I < 300; ++I) { if (I == 200) A.Ende(); A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }
 		// Entspannter Stand und Treffer: Fuesse bleiben am Boden, nichts springt, die Beine stehen enger als vorher
 		V Alt; for (int I = 0; I <= 60; ++I)
@@ -477,6 +489,7 @@ int main(int Zahl, char** Arg)
 		for (int I = 0; I <= 40; ++I)
 		{
 			const double M = I / 40.; Stehe(U, *F); { const FStock K = Beschirmt(U, M, I * .3); if (Mensch(U, nullptr)) return 1; if (M == 1.) PRUEFE(K.Ort.Y > U.Ort(Brust).Y + 14 && K.Oben.Z > .95 && std::hypot(K.Ort.X + K.Oben.X * 70 - U.Ort(Kopf).X, K.Ort.Y + K.Oben.Y * 70 - U.Ort(Kopf).Y) < 26 && K.Ort.Z + 63 > U.Ort(Kopf).Z + 18); }
+			Stehe(U, *F); Andacht(U, M); if (Mensch(U, nullptr)) return 1;
 			Stehe(U, *F); Greife(U, M, 0); if (Mensch(U, nullptr)) return 1; Stehe(U, *F); { const Telefon T1 = Greife(U, 1, M); if (Mensch(U, nullptr)) return 1; if (!(Hutluft1(U, T1) > .3)) { std::cerr << "Telefon steckt im Hut: " << Hutluft1(U, T1) << " cm bei " << M << '\n'; return 1; } } Stehe(U, *F); Winke(U, M, M * 3); if (Mensch(U, nullptr)) return 1;
 			for (const bool bR : {true, false}) { Stehe(U, *F); Schlage(U, 1, M, bR, 1); if (Mensch(U, nullptr)) return 1; } for (int Form = 0; Form < 6; ++Form) { Stehe(U, *F); Ziele(U, M, {0, 1, 0}, Form, 1); if (Mensch(U, nullptr)) return 1; }
 		}
@@ -492,6 +505,10 @@ int main(int Zahl, char** Arg)
 			if (const char* L = Sz::Lippen(R.Kennung)) { ++Mit; double Max = 0; for (double Zeit = 0; Zeit < 25; Zeit += .04) { const Sz::FMund M = Sz::MundAus(L, Zeit); PRUEFE(M.Offen >= 0 && M.Offen <= 1.01); Max = std::max(Max, M.Offen); } PRUEFE(Max > .3 && Sz::MundAus(L, 1e4).Offen < .01); }
 		}
 		PRUEFE(Mit > 100 && !Sz::Regie("VO_gibtesnicht") && !Sz::Lippen("VO_gibtesnicht"));
+		static const Sz::FLippen Toene[] = {
+#include "LippenData.inl"
+		};
+		PRUEFE(Sz::Tonfaktor("VO_gibtesnicht") == 1.f); for (const Sz::FLippen& L : Toene) PRUEFE(L.Laut >= .45f && L.Laut <= 3.2f && Sz::Tonfaktor(L.Kennung) == L.Laut);
 		double Max = 0; for (double Zeit = 0; Zeit < 3; Zeit += .02) Max = std::max(Max, Sz::MundAusText("Das ist mein Hafen.", Zeit, 3).Offen); PRUEFE(Max > .3 && Sz::MundAusText("Aha.", 9, 3).Offen < .01);
 		for (const char* Satz : {"Wer sind Sie?", "Raus hier!", "Ja.", "Port Halden gehört niemandem, und genau deshalb werde ich es mir jetzt nehmen."}) for (const std::string& W : Sz::VonSelbst(Satz)) { Sz::FSpiel T; PRUEFE(T.Tue(W)); }
 	}

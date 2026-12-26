@@ -8,7 +8,8 @@
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
-#include "Sound/SoundBase.h"
+#include "Sound/SoundWave.h"
+#include "Core/CallowaySzene.h"
 #include <sstream>
 
 FString UCallowayInstance::SavePath(const TCHAR* Name) { return FPaths::ProjectSavedDir() / TEXT("SaveGames") / (FString(Name) + TEXT(".sav")); }
@@ -144,4 +145,9 @@ float UCallowayInstance::VoiceAt(AActor* Owner, const std::string& Id, float Rea
 	C->RegisterComponent(); C->SetRelativeLocation(FVector(0, 0, 70)); C->SetVolumeMultiplier(Options().VoiceLevel()); C->SetPitchMultiplier(Pitch); C->Play(); return V->GetDuration() / FMath::Max(.5f, Pitch);
 }
 UTexture2D* UCallowayInstance::Photo(const FString& Name) { return CallowayLoad<UTexture2D>(TEXT("/Game/Bilder/"), Name); }
-USoundBase* UCallowayInstance::Voice(const std::string& Id) { return Id.empty() ? nullptr : CallowayLoad<USoundBase>(TEXT("/Game/Stimmen/"), UStr(Id)); }
+USoundBase* UCallowayInstance::Voice(const std::string& Id)
+{
+	USoundBase* S = Id.empty() ? nullptr : CallowayLoad<USoundBase>(TEXT("/Game/Stimmen/"), UStr(Id));
+	if (USoundWave* W = Cast<USoundWave>(S)) W->Volume = calloway::szene::Tonfaktor(Id); // alle sprechen etwa gleich laut, die Aufnahme selbst bleibt unveraendert
+	return S;
+}

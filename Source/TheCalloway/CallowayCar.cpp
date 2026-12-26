@@ -55,8 +55,9 @@ UStaticMeshComponent* ACallowayCar::Part(const TCHAR* Shape, const TCHAR* Materi
 namespace
 {
 	/** Form wie im Spielkern, dazu Streife und Taxi. Gewicht in kg, alle anderen Masse stehen in Core/WagenData.inl. */
-	struct FModel { const TCHAR* Name; double Mass; };
-	const FModel Models[] = {{TEXT("SM_Limousine"), 1950}, {TEXT("SM_Coupe"), 1700}, {TEXT("SM_Roadster"), 1450}, {TEXT("SM_Lieferwagen"), 1300}, {TEXT("SM_Staatskarosse"), 1480}, {TEXT("SM_Polizei"), 2250}, {TEXT("SM_Taxi"), 1700}};
+	struct FModel { const TCHAR* Name; double Mass; const TCHAR* Rim; };
+	const FModel Models[] = {{TEXT("SM_Limousine"), 1950, TEXT("SM_Rad")}, {TEXT("SM_Coupe"), 1700, TEXT("SM_Rad_Coupe")}, {TEXT("SM_Roadster"), 1450, TEXT("SM_Rad_Roadster")}, {TEXT("SM_Lieferwagen"), 1300, TEXT("SM_Rad_Lieferwagen")},
+		{TEXT("SM_Staatskarosse"), 1480, TEXT("SM_Rad_Staatskarosse")}, {TEXT("SM_Polizei"), 2250, TEXT("SM_Rad_Polizei")}, {TEXT("SM_Taxi"), 1700, TEXT("SM_Rad_Taxi")}};
 	constexpr float WheelRadius = 37.5f, AxleGround = -75.f; // Rumpfmitte liegt 75 cm ueber der Strasse
 }
 UStaticMeshComponent* ACallowayCar::Attach(const TCHAR* Model, USceneComponent* To, const FVector& At)
@@ -80,7 +81,8 @@ bool ACallowayCar::BuildModel(const FLinearColor& Color, int32 Form)
 	if (bPolice) if (UMaterialInstanceDynamic* Lack2 = Own(Shell, TEXT("Lack2"))) Lack2->SetVectorParameterValue(TEXT("Color"), FLinearColor(.55f, .55f, .53f));
 	BrakeGlow = Own(Shell, TEXT("Ruecklicht")); BlueGlow = bPolice ? Own(Shell, TEXT("Blaulicht")) : nullptr; BlinkGlow[0] = Own(Shell, TEXT("BlinkerL")); BlinkGlow[1] = Own(Shell, TEXT("BlinkerR"));
 	const calloway::glas::FWagenmass* Size = calloway::glas::Finde(TCHAR_TO_UTF8(M.Name));
-	for (const float X : {Size ? static_cast<float>(Size->Vorn) : 160.f, Size ? static_cast<float>(Size->Hinten) : -150.f}) for (const float Y : {-74.f, 74.f}) if (UStaticMeshComponent* W = Attach(TEXT("SM_Rad"), Shell, FVector(X, Y, WheelRadius))) { W->SetRelativeRotation(FRotator(0, Y < 0.f ? 0 : 180, 0)); Wheels.Add(W); }
+	const TCHAR* Rims = UCallowayInstance::Model(M.Rim) ? M.Rim : TEXT("SM_Rad"); // jeder Wagen hat eigene Felgen, fehlen sie noch, die der Limousine
+	for (const float X : {Size ? static_cast<float>(Size->Vorn) : 160.f, Size ? static_cast<float>(Size->Hinten) : -150.f}) for (const float Y : {-74.f, 74.f}) if (UStaticMeshComponent* W = Attach(Rims, Shell, FVector(X, Y, WheelRadius))) { W->SetRelativeRotation(FRotator(0, Y < 0.f ? 0 : 180, 0)); Wheels.Add(W); }
 	const FVector Half = UCallowayInstance::Model(M.Name)->GetBoundingBox().GetExtent();
 	if (Size)
 	{

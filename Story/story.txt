@@ -55,6 +55,15 @@ Anselm: Und was willst du dafür?
 Lucian: Dass du trocken bleibst.
 ride Elias Thorn | konditorei | Fahr mit Elias weiter zur Konditorei Amsel
 Erzähler: Ich hätte es aufschreiben müssen. Einen Schirm, für den Zeitungsmann. Ich habe es gelassen.
+Elias Thorn: Stell dir vor, an der Ampel stehen ein Bankdirektor und ein Fischer. Wen grüßt du zuerst?
+Lucian: Den Fischer. Der Direktor merkt es sich auch so.
+Elias Thorn: Falsch. Beide. Und bei beiden fragst du nach der Mutter.
+Lucian: Und wenn die Mutter tot ist?
+Elias Thorn: Dann sagst du, dass es dir leidtut. Das vergisst erst recht keiner.
+Lucian: Hast du je etwas ohne Hintergedanken getan?
+Elias Thorn: Einmal. Da habe ich einem Dieb ein Paar Schuhe gekauft.
+Lucian: Und?
+Elias Thorn: Das war mein bestes Geschäft.
 enter konditorei | Geh mit Elias hinein
 talk Elias Thorn | Setz dich zu Elias
 Elias Thorn: Lies mir vor.
@@ -204,6 +213,19 @@ Isaak Brandt: Der Wagen ist neu.
 Lucian: Geliehen.
 Isaak Brandt: Weiß der Besitzer das?
 Lucian: Er wird es erfahren.
+Isaak Brandt: Du fährst langsamer als früher.
+Lucian: Früher hat man auf uns geschossen.
+Isaak Brandt: Vorhin auch.
+Lucian: Mara sagt, du hast mein Grab gegossen. Jeden Monat.
+Isaak Brandt: Da standen Tomaten.
+Lucian: Du hast auf meinem Grab Tomaten gezogen?
+Isaak Brandt: Gute Erde.
+Lucian: In Port Halden scheint doch nie die Sonne.
+Isaak Brandt: Einmal waren es drei.
+Lucian: Hast du nie daran gedacht, wegzugehen?
+Isaak Brandt: Doch.
+Lucian: Und warum bist du geblieben?
+Isaak Brandt: Du hättest mich nicht gefunden.
 enter reiher | Bring Isaak hinein zu Mara
 sit 20 | Setz dich zu den beiden an den Tisch. Keiner muss etwas sagen
 Mara Voss: Hast du Hunger?
@@ -342,6 +364,18 @@ ride Helene Falk | theater | Bring Falk ungesehen weg
 Helene Falk: Mein Chef heißt Dorn. Kriminalrat Dorn. Ihr Foto hängt an seiner Wand.
 Lucian: Hoffentlich das gute.
 Helene Falk: Er glaubt nicht an Bündnisse. Er glaubt an Zellen.
+Lucian: Und woran glauben Sie?
+Helene Falk: An Beweise. Und an meinen Wecker.
+Lucian: Sie hätten mich einfach festnehmen können.
+Helene Falk: Dann sitzt ein Toter in der Zelle, und Saal sitzt im Grandhotel. Das ist ein schlechter Tausch.
+Lucian: Sie rechnen wie eine Kauffrau.
+Helene Falk: Mein Vater hatte einen Laden am Hafen. Er hat jeden Monat bezahlt. Erst an die einen, dann an die anderen.
+Lucian: Auch an mich?
+Helene Falk: Nein. Nur deshalb dürfen Sie noch fahren.
+Lucian: Und wo ist der Laden heute?
+Helene Falk: Da parkt Saal seine Lastwagen.
+Lucian: Dann ist es keine Ermittlung. Dann ist es eine offene Rechnung.
+Helene Falk: Es ist eine Ermittlung. Schauen Sie auf die Straße.
 sms Helene Falk: Danke für vorhin. Das bleibt unter uns. Der Kuchen war trocken.
 sms Helene Falk: Dorn war gerade in meinem Büro. Fahren Sie die nächsten Tage langsam.
 
@@ -370,6 +404,15 @@ Lucian: Jeder Gefallen, den mir diese Stadt je schuldete. Richter, Reeder, zwei 
 ride Mara Voss | reiher | Bring Mara nach Hause
 Mara Voss: Zwölf Jahre dachte ich, es sei Asche.
 Lucian: Ich auch. An guten Tagen.
+Mara Voss: Und an schlechten?
+Lucian: An schlechten habe ich mich gefragt, wer gerade darin blättert.
+Mara Voss: Stehe ich drin?
+Lucian: Nein.
+Mara Voss: Warum nicht?
+Lucian: Weil ich dir etwas schulde. Das Buch geht nur in die andere Richtung.
+Mara Voss: Und was genau schuldest du mir?
+Lucian: Eine Grabrede. Und zwölf Jahre Miete.
+Mara Voss: Mit Zinsen.
 Mara Voss: Wer wusste, wo der Schlüssel hing?
 Lucian: Vier Leute. Und einer davon ist tot.
 Erzähler: Elias, Mara, Isaak und ich. Elias ist tot, Isaak lügt nie, und Mara … Mara hätte mir einen Zettel hingelegt.
@@ -510,6 +553,18 @@ ride Noor Adler | reiher | Fahr mit Noor in den Reiher. Mara hat Suppe gekocht, 
 Noor Adler: Du sitzt falsch. Vom dritten Stock aus bist du ein Geschenk.
 Lucian: Und wie sitzt man richtig?
 Noor Adler: Hinten. Hinter Isaak.
+Lucian: Und wer fährt dann?
+Noor Adler: Jemand, der weniger Feinde hat.
+Lucian: Dann fährt in dieser Stadt bald keiner mehr.
+Noor Adler: Du redest viel für ein Ziel.
+Lucian: Ehemaliges Ziel. Was machst du, wenn du nicht auf Dächern liegst?
+Noor Adler: Stricken.
+Lucian: Stricken.
+Noor Adler: Auf Dächern ist es kalt. Drei Nächte sind ein Ärmel.
+Lucian: Dann habe ich dich einen Pullover gekostet.
+Noor Adler: Den anderen Ärmel. Und das Honorar.
+Lucian: Mara hat Wolle. Kistenweise.
+Noor Adler: Dann bleibe ich länger.
 enter reiher | Geh mit Noor hinein, die Suppe wird kalt | Anselm
 sit 25 | Setz dich zu Noor und Anselm und iss eine Suppe
 guard Noor Adler | scharfschuetze
@@ -619,6 +674,16 @@ ride Käthe Onken | kuehlhaus | Fahr mit Käthe zum Kühlhaus Nord
 Käthe Onken: Fahr nicht wie ein Buchhalter.
 Lucian: Ich fahre wie ein Mann mit einer Dame im Wagen.
 Käthe Onken: Wo siehst du hier eine Dame?
+Lucian: Neben mir. Sie riecht nach Teer und hat einen Händedruck wie ein Schraubstock.
+Käthe Onken: Das ist das Netteste, was mir dieses Jahr einer gesagt hat.
+Lucian: Wie viele Schiffe hast du noch?
+Käthe Onken: Neun. Acht davon schwimmen.
+Lucian: Und das neunte?
+Käthe Onken: Das heißt Elias. Es sinkt seit zwanzig Jahren und geht einfach nicht unter.
+Lucian: Das hätte ihm gefallen.
+Käthe Onken: Er wollte nie Zinsen, der alte Fuchs. Das hat mir immer Angst gemacht.
+Lucian: Er nannte das großzügig.
+Käthe Onken: Großzügig ist, wer es vergisst. Der hat nie etwas vergessen. Und jetzt fahr schneller.
 fight 8 maskierte | Sie klauen Käthes Papiere. Räum das Kühlhaus
 Käthe Onken: Das sind meine, ihr Quallen!
 collect 3 | Sichere Käthes Schiffspapiere
@@ -816,6 +881,15 @@ Lucian: Drei Leute haben mir an dem Tag die Hand gegeben, und keiner hat gefragt
 ride Jonas Voss | reiher | Bring Jonas nach Hause
 Jonas Voss: Er hat mir jeden Abend Suppe gebracht. Danach wollte er Klavier hören.
 Lucian: Er war immer ein guter Gastgeber.
+Lucian: Was hast du für ihn gespielt?
+Jonas Voss: Einen Walzer. Immer denselben. Wenn ich mich verspielt habe, hat er mitgezählt.
+Lucian: Eins, zwei, drei. Mit dem Löffel an der Tasse.
+Jonas Voss: Woher wissen Sie das?
+Lucian: So hat er mir das Tanzen beigebracht. Mein Partner war ein Besen.
+Jonas Voss: War er damals auch schon so? So freundlich, dass man friert?
+Lucian: Ich dachte immer, es zieht.
+Jonas Voss: Hat Mara nach mir gesucht?
+Lucian: Sie hat etwas viel Dümmeres getan. Frag sie selbst. Und sei nett zu ihr.
 Jonas Voss: Er sagt, Sie fehlen ihm.
 [mara_vergeben] sms Mara Voss: Jonas ist hier. Er spielt gerade. Ich höre einfach zu. Danke.
 [!mara_vergeben] sms Mara Voss: Er ist zu Hause. Danke. M.
@@ -879,6 +953,14 @@ ride Helene Falk | postamt | Fahr Falk zurück zur Wache
 Helene Falk: Ich habe eine Ihrer Seiten gefunden. Dorn steht darauf. Seit zwölf Jahren.
 Lucian: Dann hat er mich nie gejagt. Er wurde geschickt.
 Helene Falk: Und ich habe ihm zehn Jahre lang den Kaffee gebracht.
+Lucian: Mit Zucker?
+Helene Falk: Zwei Stück. Und zum Geburtstag Kuchen.
+Lucian: Was machen Sie jetzt mit der Seite?
+Helene Falk: Das Richtige. Ich weiß nur noch nicht, was das ist.
+Lucian: Das ist der schwierige Teil an dem Beruf.
+Helene Falk: An Ihrem oder an meinem?
+Lucian: Ich dachte, den Unterschied erklären Sie mir.
+Helene Falk: Vor ein paar Wochen hätte ich das noch gekonnt.
 own kraftwerk
 sms Anselm: Hier war es zwei Stunden dunkel. Die Suppe kam trotzdem. Danke, Junge.
 
@@ -997,6 +1079,16 @@ Anselm: Den kannst du zurückhaben.
 Lucian: Behalt ihn. Es regnet wieder. Irgendwann.
 ride Anselm | reiher | Nimm Anselm mit nach Hause, in den Reiher
 Anselm: Ist hier noch frei?
+Lucian: Für dich immer.
+Anselm: Ich bin ewig nicht Auto gefahren. Riecht das immer so?
+Lucian: Das ist Leder.
+Anselm: Ach so. Ich dachte, das bist du.
+Lucian: Wer passt auf den Kiosk auf?
+Anselm: Keiner. Da hängt ein Schild: Nehmt euch was, zahlt morgen.
+Lucian: Und wenn morgen keiner zahlt?
+Anselm: Dann hatten sie es nötig.
+Lucian: Weißt du, dass ich zwölf Jahre gebraucht habe, um das zu lernen?
+Anselm: Hättest halt öfter Zeitung gekauft.
 enter reiher | Geh hinein | Anselm, Isaak Brandt, Vivienne Morel, Käthe Onken, Emil Kranich, Meister Falter, Jonas Voss, Noor Adler
 film tafel
 talk Mara Voss | Setz dich an den Tresen

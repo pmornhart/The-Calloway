@@ -93,7 +93,9 @@ public:
 	/** 0 Fedora, 1 Melone, 2 Zylinder, 3 Stroh, 4 Eulenmaske. */
 	void WearHat(int32 Shape, const FLinearColor& Color);
 	/** Traegt einen aufgespannten Regenschirm. */
-	bool bBrolly = false;
+	bool bBrolly = false, bMourns = false; float FoldHold = 1.f;
+	/** Schwarz am Grab: dunkelt den Stoff, das Hemd bleibt hell. */
+	void Mourn(bool bOn);
 	/** 0 steht, 1 sitzt. */
 	float Seated() const;
 	/** Wo der Kopf in der Szene ist, auch im Sitzen. */
@@ -216,6 +218,7 @@ private:
 	UPROPERTY() TObjectPtr<UPointLightComponent> ScreenGlow;
 	calloway::figur::FUmzug Rig;
 	calloway::szene::FSpiel Play;
+	calloway::griff::FHandleben HandLife;
 	calloway::szene::FMimik Mimic;
 	const char* TalkLips = nullptr; std::string TalkText; float TalkFrom = 0.f, TalkUntil = 0.f, ListenFrom = 0.f, ListenUntil = 0.f, TalkHold = 0.f, TurnHold = 0.f; double Seed = 0.;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> HairBefore;

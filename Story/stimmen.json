@@ -162,6 +162,60 @@
   "mission": "lehrling"
  },
  {
+  "id": "VO_00857932ae",
+  "sprecher": "Elias Thorn",
+  "text": "Stell dir vor, an der Ampel stehen ein Bankdirektor und ein Fischer. Wen grüßt du zuerst?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_0c6912079a",
+  "sprecher": "Lucian",
+  "text": "Den Fischer. Der Direktor merkt es sich auch so.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_c6c3be3123",
+  "sprecher": "Elias Thorn",
+  "text": "Falsch. Beide. Und bei beiden fragst du nach der Mutter.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_dfff1cacfd",
+  "sprecher": "Lucian",
+  "text": "Und wenn die Mutter tot ist?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_971299d261",
+  "sprecher": "Elias Thorn",
+  "text": "Dann sagst du, dass es dir leidtut. Das vergisst erst recht keiner.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_57a087c525",
+  "sprecher": "Lucian",
+  "text": "Hast du je etwas ohne Hintergedanken getan?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_c68ef90108",
+  "sprecher": "Elias Thorn",
+  "text": "Einmal. Da habe ich einem Dieb ein Paar Schuhe gekauft.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_d3eb4b196f",
+  "sprecher": "Lucian",
+  "text": "Und?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_8e07de6bdc",
+  "sprecher": "Elias Thorn",
+  "text": "Das war mein bestes Geschäft.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_5bcd51ae8b",
   "sprecher": "Elias Thorn",
   "text": "Lies mir vor.",
@@ -804,6 +858,84 @@
   "mission": "schatten"
  },
  {
+  "id": "VO_b18943da31",
+  "sprecher": "Isaak Brandt",
+  "text": "Du fährst langsamer als früher.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_a1c3cc4859",
+  "sprecher": "Lucian",
+  "text": "Früher hat man auf uns geschossen.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_e2b21ef35d",
+  "sprecher": "Isaak Brandt",
+  "text": "Vorhin auch.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_744222c6ea",
+  "sprecher": "Lucian",
+  "text": "Mara sagt, du hast mein Grab gegossen. Jeden Monat.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_afe54645cb",
+  "sprecher": "Isaak Brandt",
+  "text": "Da standen Tomaten.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_31d156c890",
+  "sprecher": "Lucian",
+  "text": "Du hast auf meinem Grab Tomaten gezogen?",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_24cf5c4a69",
+  "sprecher": "Isaak Brandt",
+  "text": "Gute Erde.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_268af67ff6",
+  "sprecher": "Lucian",
+  "text": "In Port Halden scheint doch nie die Sonne.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_5bf2fb6fdd",
+  "sprecher": "Isaak Brandt",
+  "text": "Einmal waren es drei.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_b78e21835f",
+  "sprecher": "Lucian",
+  "text": "Hast du nie daran gedacht, wegzugehen?",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_c0610b46a4",
+  "sprecher": "Isaak Brandt",
+  "text": "Doch.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_5e369bea0a",
+  "sprecher": "Lucian",
+  "text": "Und warum bist du geblieben?",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_32a67a5f81",
+  "sprecher": "Isaak Brandt",
+  "text": "Du hättest mich nicht gefunden.",
+  "mission": "schatten"
+ },
+ {
   "id": "VO_735b844c1c",
   "sprecher": "Mara Voss",
   "text": "Hast du Hunger?",
@@ -1284,6 +1416,78 @@
   "mission": "falk"
  },
  {
+  "id": "VO_95b276af37",
+  "sprecher": "Lucian",
+  "text": "Und woran glauben Sie?",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_990a6153e6",
+  "sprecher": "Helene Falk",
+  "text": "An Beweise. Und an meinen Wecker.",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_883bb8d4b8",
+  "sprecher": "Lucian",
+  "text": "Sie hätten mich einfach festnehmen können.",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_92e94d9445",
+  "sprecher": "Helene Falk",
+  "text": "Dann sitzt ein Toter in der Zelle, und Saal sitzt im Grandhotel. Das ist ein schlechter Tausch.",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_9548ee3bb9",
+  "sprecher": "Lucian",
+  "text": "Sie rechnen wie eine Kauffrau.",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_c5ce0b03ef",
+  "sprecher": "Helene Falk",
+  "text": "Mein Vater hatte einen Laden am Hafen. Er hat jeden Monat bezahlt. Erst an die einen, dann an die anderen.",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_c9a9d28d07",
+  "sprecher": "Lucian",
+  "text": "Auch an mich?",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_9ea7d5d987",
+  "sprecher": "Helene Falk",
+  "text": "Nein. Nur deshalb dürfen Sie noch fahren.",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_db2786e6e7",
+  "sprecher": "Lucian",
+  "text": "Und wo ist der Laden heute?",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_6055a42cf2",
+  "sprecher": "Helene Falk",
+  "text": "Da parkt Saal seine Lastwagen.",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_28d9e5446f",
+  "sprecher": "Lucian",
+  "text": "Dann ist es keine Ermittlung. Dann ist es eine offene Rechnung.",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_eb88033d65",
+  "sprecher": "Helene Falk",
+  "text": "Es ist eine Ermittlung. Schauen Sie auf die Straße.",
+  "mission": "falk"
+ },
+ {
   "id": "VO_6c52eb4686",
   "sprecher": "Mara Voss",
   "text": "Heute Nacht landet Saals Ware am Hafen. Drei Kisten, keine Papiere.",
@@ -1377,6 +1581,60 @@
   "id": "VO_5176886a1c",
   "sprecher": "Lucian",
   "text": "Ich auch. An guten Tagen.",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_1e019291c2",
+  "sprecher": "Mara Voss",
+  "text": "Und an schlechten?",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_2dd8bf6cd0",
+  "sprecher": "Lucian",
+  "text": "An schlechten habe ich mich gefragt, wer gerade darin blättert.",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_b00ba3ee56",
+  "sprecher": "Mara Voss",
+  "text": "Stehe ich drin?",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_1c6fe22f8d",
+  "sprecher": "Lucian",
+  "text": "Nein.",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_da73218234",
+  "sprecher": "Mara Voss",
+  "text": "Warum nicht?",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_210949244c",
+  "sprecher": "Lucian",
+  "text": "Weil ich dir etwas schulde. Das Buch geht nur in die andere Richtung.",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_e4f1d739d1",
+  "sprecher": "Mara Voss",
+  "text": "Und was genau schuldest du mir?",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_bc2a92cc93",
+  "sprecher": "Lucian",
+  "text": "Eine Grabrede. Und zwölf Jahre Miete.",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_6318fda46d",
+  "sprecher": "Mara Voss",
+  "text": "Mit Zinsen.",
   "mission": "lieferung"
  },
  {
@@ -1872,6 +2130,78 @@
   "mission": "scharfschuetzin"
  },
  {
+  "id": "VO_8be12330a8",
+  "sprecher": "Lucian",
+  "text": "Und wer fährt dann?",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_543c4287ff",
+  "sprecher": "Noor Adler",
+  "text": "Jemand, der weniger Feinde hat.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_8aaa082d78",
+  "sprecher": "Lucian",
+  "text": "Dann fährt in dieser Stadt bald keiner mehr.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_f4f7b1befb",
+  "sprecher": "Noor Adler",
+  "text": "Du redest viel für ein Ziel.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_f312f8c7f6",
+  "sprecher": "Lucian",
+  "text": "Ehemaliges Ziel. Was machst du, wenn du nicht auf Dächern liegst?",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_37163f0987",
+  "sprecher": "Noor Adler",
+  "text": "Stricken.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_fe9669d6e6",
+  "sprecher": "Lucian",
+  "text": "Stricken.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_3bd0da84ec",
+  "sprecher": "Noor Adler",
+  "text": "Auf Dächern ist es kalt. Drei Nächte sind ein Ärmel.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_61d8828ffa",
+  "sprecher": "Lucian",
+  "text": "Dann habe ich dich einen Pullover gekostet.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_12b7d6238f",
+  "sprecher": "Noor Adler",
+  "text": "Den anderen Ärmel. Und das Honorar.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_d075a02d28",
+  "sprecher": "Lucian",
+  "text": "Mara hat Wolle. Kistenweise.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_988dc1bf57",
+  "sprecher": "Noor Adler",
+  "text": "Dann bleibe ich länger.",
+  "mission": "scharfschuetzin"
+ },
+ {
   "id": "VO_4c9e7587c1",
   "sprecher": "Vivienne Morel",
   "text": "Ich mag dich nicht, Lucian. Aber den Archivar mag ich noch weniger.",
@@ -2199,6 +2529,66 @@
   "id": "VO_cb9b742dc3",
   "sprecher": "Käthe Onken",
   "text": "Wo siehst du hier eine Dame?",
+  "mission": "reederin"
+ },
+ {
+  "id": "VO_bf82f2d4c0",
+  "sprecher": "Lucian",
+  "text": "Neben mir. Sie riecht nach Teer und hat einen Händedruck wie ein Schraubstock.",
+  "mission": "reederin"
+ },
+ {
+  "id": "VO_5d1d5b21e0",
+  "sprecher": "Käthe Onken",
+  "text": "Das ist das Netteste, was mir dieses Jahr einer gesagt hat.",
+  "mission": "reederin"
+ },
+ {
+  "id": "VO_60ec1f163c",
+  "sprecher": "Lucian",
+  "text": "Wie viele Schiffe hast du noch?",
+  "mission": "reederin"
+ },
+ {
+  "id": "VO_7bfc3ec1c4",
+  "sprecher": "Käthe Onken",
+  "text": "Neun. Acht davon schwimmen.",
+  "mission": "reederin"
+ },
+ {
+  "id": "VO_242bb24c9f",
+  "sprecher": "Lucian",
+  "text": "Und das neunte?",
+  "mission": "reederin"
+ },
+ {
+  "id": "VO_d92ebfe997",
+  "sprecher": "Käthe Onken",
+  "text": "Das heißt Elias. Es sinkt seit zwanzig Jahren und geht einfach nicht unter.",
+  "mission": "reederin"
+ },
+ {
+  "id": "VO_aeb6ead5f9",
+  "sprecher": "Lucian",
+  "text": "Das hätte ihm gefallen.",
+  "mission": "reederin"
+ },
+ {
+  "id": "VO_9eac543bdd",
+  "sprecher": "Käthe Onken",
+  "text": "Er wollte nie Zinsen, der alte Fuchs. Das hat mir immer Angst gemacht.",
+  "mission": "reederin"
+ },
+ {
+  "id": "VO_bd0f32f1d0",
+  "sprecher": "Lucian",
+  "text": "Er nannte das großzügig.",
+  "mission": "reederin"
+ },
+ {
+  "id": "VO_e6440ecc49",
+  "sprecher": "Käthe Onken",
+  "text": "Großzügig ist, wer es vergisst. Der hat nie etwas vergessen. Und jetzt fahr schneller.",
   "mission": "reederin"
  },
  {
@@ -2814,6 +3204,60 @@
   "mission": "bruder"
  },
  {
+  "id": "VO_03716ac4f6",
+  "sprecher": "Lucian",
+  "text": "Was hast du für ihn gespielt?",
+  "mission": "bruder"
+ },
+ {
+  "id": "VO_e84b04496a",
+  "sprecher": "Jonas Voss",
+  "text": "Einen Walzer. Immer denselben. Wenn ich mich verspielt habe, hat er mitgezählt.",
+  "mission": "bruder"
+ },
+ {
+  "id": "VO_75bf66a7da",
+  "sprecher": "Lucian",
+  "text": "Eins, zwei, drei. Mit dem Löffel an der Tasse.",
+  "mission": "bruder"
+ },
+ {
+  "id": "VO_f8748cab9c",
+  "sprecher": "Jonas Voss",
+  "text": "Woher wissen Sie das?",
+  "mission": "bruder"
+ },
+ {
+  "id": "VO_0b121eea97",
+  "sprecher": "Lucian",
+  "text": "So hat er mir das Tanzen beigebracht. Mein Partner war ein Besen.",
+  "mission": "bruder"
+ },
+ {
+  "id": "VO_5b398fd43a",
+  "sprecher": "Jonas Voss",
+  "text": "War er damals auch schon so? So freundlich, dass man friert?",
+  "mission": "bruder"
+ },
+ {
+  "id": "VO_cc520b7e39",
+  "sprecher": "Lucian",
+  "text": "Ich dachte immer, es zieht.",
+  "mission": "bruder"
+ },
+ {
+  "id": "VO_dd8b839603",
+  "sprecher": "Jonas Voss",
+  "text": "Hat Mara nach mir gesucht?",
+  "mission": "bruder"
+ },
+ {
+  "id": "VO_731c4ca27f",
+  "sprecher": "Lucian",
+  "text": "Sie hat etwas viel Dümmeres getan. Frag sie selbst. Und sei nett zu ihr.",
+  "mission": "bruder"
+ },
+ {
   "id": "VO_a21fa79bb6",
   "sprecher": "Jonas Voss",
   "text": "Er sagt, Sie fehlen ihm.",
@@ -3009,6 +3453,54 @@
   "id": "VO_b83e7f394b",
   "sprecher": "Helene Falk",
   "text": "Und ich habe ihm zehn Jahre lang den Kaffee gebracht.",
+  "mission": "stromausfall"
+ },
+ {
+  "id": "VO_5dafc68787",
+  "sprecher": "Lucian",
+  "text": "Mit Zucker?",
+  "mission": "stromausfall"
+ },
+ {
+  "id": "VO_e8b32b7560",
+  "sprecher": "Helene Falk",
+  "text": "Zwei Stück. Und zum Geburtstag Kuchen.",
+  "mission": "stromausfall"
+ },
+ {
+  "id": "VO_eb91127f07",
+  "sprecher": "Lucian",
+  "text": "Was machen Sie jetzt mit der Seite?",
+  "mission": "stromausfall"
+ },
+ {
+  "id": "VO_027e7c8304",
+  "sprecher": "Helene Falk",
+  "text": "Das Richtige. Ich weiß nur noch nicht, was das ist.",
+  "mission": "stromausfall"
+ },
+ {
+  "id": "VO_8199c5dfd8",
+  "sprecher": "Lucian",
+  "text": "Das ist der schwierige Teil an dem Beruf.",
+  "mission": "stromausfall"
+ },
+ {
+  "id": "VO_9b35c6e83c",
+  "sprecher": "Helene Falk",
+  "text": "An Ihrem oder an meinem?",
+  "mission": "stromausfall"
+ },
+ {
+  "id": "VO_04af9c756b",
+  "sprecher": "Lucian",
+  "text": "Ich dachte, den Unterschied erklären Sie mir.",
+  "mission": "stromausfall"
+ },
+ {
+  "id": "VO_74c0489b85",
+  "sprecher": "Helene Falk",
+  "text": "Vor ein paar Wochen hätte ich das noch gekonnt.",
   "mission": "stromausfall"
  },
  {
@@ -3423,6 +3915,66 @@
   "id": "VO_66b2fe3fbb",
   "sprecher": "Anselm",
   "text": "Ist hier noch frei?",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_b77b637f17",
+  "sprecher": "Lucian",
+  "text": "Für dich immer.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_3ec67968ed",
+  "sprecher": "Anselm",
+  "text": "Ich bin ewig nicht Auto gefahren. Riecht das immer so?",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_5d32b7c3c0",
+  "sprecher": "Lucian",
+  "text": "Das ist Leder.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_9c4aecb110",
+  "sprecher": "Anselm",
+  "text": "Ach so. Ich dachte, das bist du.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_acc2b7c58b",
+  "sprecher": "Lucian",
+  "text": "Wer passt auf den Kiosk auf?",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_ec6221faaa",
+  "sprecher": "Anselm",
+  "text": "Keiner. Da hängt ein Schild: Nehmt euch was, zahlt morgen.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_be42831abe",
+  "sprecher": "Lucian",
+  "text": "Und wenn morgen keiner zahlt?",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_43ab0b9302",
+  "sprecher": "Anselm",
+  "text": "Dann hatten sie es nötig.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_2f54e092ff",
+  "sprecher": "Lucian",
+  "text": "Weißt du, dass ich zwölf Jahre gebraucht habe, um das zu lernen?",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_67d213b20d",
+  "sprecher": "Anselm",
+  "text": "Hättest halt öfter Zeitung gekauft.",
   "mission": "espresso"
  },
  {
@@ -10047,12 +10599,6 @@
   "id": "VO_aef97b7cd8",
   "sprecher": "Egon Trautmann",
   "text": "Die Weiche ist gestellt. Ich habe zum ersten Mal in meinem Leben etwas Verbotenes getan.",
-  "mission": "coup_bahnhof_3"
- },
- {
-  "id": "VO_d3eb4b196f",
-  "sprecher": "Lucian",
-  "text": "Und?",
   "mission": "coup_bahnhof_3"
  },
  {
