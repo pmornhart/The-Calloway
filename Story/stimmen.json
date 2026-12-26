@@ -1200,6 +1200,18 @@
   "mission": "suppe"
  },
  {
+  "id": "VO_7ff33d6bca",
+  "sprecher": "Lucian",
+  "text": "Schmeckt sie?",
+  "mission": "suppe"
+ },
+ {
+  "id": "VO_ab93bfc9f5",
+  "sprecher": "Anselm",
+  "text": "Frag mich nach dem zweiten Teller.",
+  "mission": "suppe"
+ },
+ {
   "id": "VO_7dc65e6a71",
   "sprecher": "Unbekannte Nummer",
   "text": "Guten Abend, Herr Calloway. Für einen Toten haben Sie einen gesunden Appetit.",
@@ -1299,6 +1311,24 @@
   "id": "VO_2dd6783809",
   "sprecher": "Meister Falter",
   "text": "Seit zwölf Jahren warte ich auf diese Frage. Vergessen wir es.",
+  "mission": "anzug"
+ },
+ {
+  "id": "VO_503d52ee65",
+  "sprecher": "Meister Falter",
+  "text": "Stillhalten, Herr Calloway. Die Naht sieht alles.",
+  "mission": "anzug"
+ },
+ {
+  "id": "VO_9c638d3e28",
+  "sprecher": "Lucian",
+  "text": "Ich sitze doch.",
+  "mission": "anzug"
+ },
+ {
+  "id": "VO_59904fc38a",
+  "sprecher": "Meister Falter",
+  "text": "Sie sitzen wie jemand, der gleich aufsteht.",
   "mission": "anzug"
  },
  {
@@ -2199,6 +2229,18 @@
   "id": "VO_988dc1bf57",
   "sprecher": "Noor Adler",
   "text": "Dann bleibe ich länger.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_5ae109f67e",
+  "sprecher": "Anselm",
+  "text": "Sie sind also die mit den guten Augen. Und die Suppe?",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_76ad97b3bd",
+  "sprecher": "Noor Adler",
+  "text": "Trifft.",
   "mission": "scharfschuetzin"
  },
  {
@@ -3663,6 +3705,18 @@
   "id": "VO_5f608a041a",
   "sprecher": "Isaak Brandt",
   "text": "Du hast noch nie gewartet, bis ich zahle.",
+  "mission": "letzte_nacht"
+ },
+ {
+  "id": "VO_36251de0b4",
+  "sprecher": "Mara Voss",
+  "text": "Heute hält keiner eine Rede. Versprochen?",
+  "mission": "letzte_nacht"
+ },
+ {
+  "id": "VO_d87d354c76",
+  "sprecher": "Isaak Brandt",
+  "text": "Ich bestimmt nicht.",
   "mission": "letzte_nacht"
  },
  {

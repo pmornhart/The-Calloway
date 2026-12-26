@@ -41,8 +41,8 @@ struct FCallowayPose { calloway::film::FPunkt Ort; float Grad = 0.f, Kipp = 0.f,
 struct FCallowayWay { int32 Who = -1; FCallowayPose From, To; float Begin = 0.f, Long = 1.f; bool bSnap = false, bRuns = false; };
 struct FCallowaySay { calloway::FLine Line; float At = 0.f, Long = 0.f; };
 /** Zimmer: wohin die naechste Blende fuehrt und was die Taste E gerade taete. */
-enum class ECallowayHouse : uint8 { Raus, Hoch, Runter, Besuch, Schlaf };
-enum class ECallowayRoomAct : uint8 { Nichts, Reden, Anruf, Aufstehen, Setzen, Bett, Treppe, Runter, Raus, Mara };
+enum class ECallowayHouse : uint8 { Raus, Hoch, Runter, Besuch, Schlaf, Buero };
+enum class ECallowayRoomAct : uint8 { Nichts, Reden, Anruf, Aufstehen, Setzen, Bett, Treppe, Runter, Raus, Mara, Buero, Gruss };
 
 UCLASS()
 class ACallowayPlayer : public APlayerController
@@ -348,7 +348,8 @@ private:
 	FTransform BossBack, PartnerBack;
 	UPROPERTY() TArray<TObjectPtr<AStaticMeshActor>> RoomProps;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> RoomLights;
-	bool EnterRoom(const calloway::szene::FRaum& In);
+	/** Location: in wessen Haus, -1 heisst dort, wo die Mission gerade ist. */
+	bool EnterRoom(const calloway::szene::FRaum& In, int32 Location = -1);
 	void LeaveRoom();
 	UPROPERTY() TObjectPtr<ACallowayCity> City;
 	UPROPERTY() TObjectPtr<ACallowayCar> Car;
@@ -519,6 +520,7 @@ private:
 	calloway::raum::FPlatz HostAt, RoomSeat;
 	std::vector<calloway::raum::FOrt> RoomPath;
 	std::vector<calloway::raum::FKasten> RoomTall;
+	std::string RoomCode; calloway::szene::FRaum RoomReal{"", "", "", 0};
 	FString HeldKey;
 	ECallowayHouse RoomTo = ECallowayHouse::Raus;
 	ECallowayRoomAct RoomThen = ECallowayRoomAct::Nichts;
@@ -527,6 +529,30 @@ private:
 	float RoomGoAt = 0.f, RoomLeft = -9.f, ShotAt = -9.f, EaseFrom = 0.f, EaseLong = 0.f, EaseFov = 78.f;
 	/** bVisit: zu Hause ohne Auftrag. bUp: oben im Zimmer. bAbove: Es ist schon aufgebaut. */
 	bool bVisit = false, bUp = false, bAbove = false, bSeated = false, bHurry = false;
+	/** bOffice: im Buero hinter der Bar. bOfficeUp: Es ist schon aufgebaut. bOwnRoom: aus dem begehbaren Reiher durch eine der beiden Tueren gekommen, dorthin geht es auch zurueck. */
+	bool bOffice = false, bOfficeUp = false, bOwnRoom = false;
+	int32 HomeLast = -1;
+	/** Er sitzt hier oben, weil die Geschichte es so will. Dann geht sie auch von hier aus weiter. */
+	bool bRestHere = false;
+	/** Nicht im Zimmer der Geschichte, sondern in einem seiner eigenen. */
+	bool Away() const { return bUp || bOffice; }
+	/** Spielt der laufende Schritt genau hier? Ist er nur kurz in seinen eigenen Zimmern, wartet die Geschichte unten. */
+	bool RoomStory() const;
+	bool OpenHome(bool bBed);
+	/** Seite: kommt ueber die Hintertreppe. */
+	void EnterFloor(bool bBed, bool bBySide);
+	/** Punkt im begehbaren Reiher vor der Tuer zum Schlafzimmer oder Buero, Blick von ihr weg. */
+	bool HomeDoor(bool bBed, FTransform& Out) const;
+	// --- Zusammensitzen (CallowayRunde.cpp)
+	float SitSince = -1.f, NextNod = 0.f; bool bSeatTalk = false;
+	TArray<ACallowayFighter*> Company() const;
+	std::vector<std::string> CompanyNames() const;
+	bool LinesLeft() const;
+	bool LinesWait() const;
+	FString SitHint(bool bSitting) const;
+	bool SitAct();
+	void UpdateCompany();
+	bool FrameTalker();
 	FVector EaseEye = FVector::ZeroVector, EaseOn = FVector::ZeroVector;
 	FVector RoomBase() const;
 	calloway::raum::FOrt RoomSpot(const AActor& Who) const;
@@ -539,6 +565,8 @@ private:
 	AStaticMeshActor* RoomProp(UStaticMesh* What, const FVector& At, float Yaw);
 	void RaiseRoom(const std::string& Name, bool bTable, const FVector& At);
 	void RaiseWalls(const std::string& Name, int32 Art, const FVector& At);
+	/** Dasselbe Zimmer im echten Haus dieses Ortes, wenn dort Platz fuer die Szene ist. */
+	const calloway::szene::FRaum& RealRoom(const calloway::szene::FRaum& In, int32 Location);
 	void SeatGuest(ACallowayFighter& Who, const calloway::raum::FPlatz& At, bool bSits);
 	void ReleaseGuest(ACallowayFighter& Who);
 	ACallowayFighter* AddGuest(const FString& Name, const calloway::raum::FPlatz& At);
@@ -553,7 +581,7 @@ private:
 	void StageRoom(bool bOn);
 	bool MaraFree() const;
 	bool CanVisit() const;
-	void VisitHouse(bool bSay);
+	void VisitHouse(bool bSay, ECallowayHouse Where = ECallowayHouse::Besuch);
 	void GoHouse(ECallowayHouse Where);
 	void HouseCut();
 	bool RoomTalks() const;
@@ -574,6 +602,7 @@ private:
 	/** Laesst die Filmkamera aus dem letzten Bild an ihren Platz fahren, statt zu springen. */
 	void EaseShot(FVector& Eye, FVector& On, float& Fov);
 	bool MeetTeller();
+	bool EatsHere() const;
 	// --- Filmszenen, Besuch und Saetze nebenbei (CallowayFilm.cpp)
 	const calloway::film::FFilm* Reel = nullptr;
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> ReelCast;

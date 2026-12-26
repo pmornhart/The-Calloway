@@ -19,7 +19,7 @@ STOFFE.update({"Meer": ((.01, .03, .04), 0, .08), "Haeuserzeile": ((.012, .014, 
 STOFFE.update({"Plakat": ((.35, .2, .12), 0, .4), "Laternenlicht": ((1, .8, .55), 0, .3), "Ampelrot": ((.8, .03, .02), 0, .3), "Ampelgelb": ((.8, .45, .02), 0, .3), "Ampelgruen": ((.03, .7, .25), 0, .3), "Blauschild": ((.01, .06, .35), 0, .4), "Alu": ((.3, .31, .33), .9, .35)})
 STOFFE.update({"Rinde": ((.045, .034, .026), 0, .9), "Laub": ((.030, .075, .022), 0, .75), "Laubkern": ((.008, .020, .007), 0, .9)})
 STOFFE.update({"Holz": ((.14, .06, .025), 0, .35), "Weisswand": ((.62, .6, .55), 0, .6), "Ziegel": ((.16, .045, .025), 0, .8), "Schiefer": ((.035, .04, .05), 0, .5), "Kupfer": ((.07, .17, .13), .2, .6), "Kronenlicht": ((1, .7, .35), 0, .5), "Fensterlicht": ((1, .66, .3), 0, .5)})
-STOFFE.update({"Kaistein": ((.085, .085, .09), 0, .62), "Kantenstein": ((.15, .148, .14), 0, .7)}); STOFFE.update({"NeonRot": ((.9, .03, .08), 0, .4), "NeonBlau": ((.05, .25, 1), 0, .4), "Wandocker": ((.15, .092, .042), 0, .85), "Leinen": ((.42, .38, .31), 0, .9), "Decke_Wolle": ((.05, .075, .06), 0, .95), "Edelholz": ((.045, .015, .007), 0, .14), "Schirmtuch": ((.007, .007, .008), 0, .42), "Erde": ((.050, .031, .018), 0, .92), "Erdschatten": ((.016, .010, .006), 0, .95), "Grube": ((.0015, .0012, .001), 0, 1.0),
+STOFFE.update({"Stadtplan": ((.36, .33, .24), 0, .7), "Kaistein": ((.085, .085, .09), 0, .62), "Kantenstein": ((.15, .148, .14), 0, .7)}); STOFFE.update({"NeonRot": ((.9, .03, .08), 0, .4), "NeonBlau": ((.05, .25, 1), 0, .4), "Wandocker": ((.15, .092, .042), 0, .85), "Leinen": ((.42, .38, .31), 0, .9), "Decke_Wolle": ((.05, .075, .06), 0, .95), "Edelholz": ((.045, .015, .007), 0, .14), "Schirmtuch": ((.007, .007, .008), 0, .42), "Erde": ((.050, .031, .018), 0, .92), "Erdschatten": ((.016, .010, .006), 0, .95), "Grube": ((.0015, .0012, .001), 0, 1.0),
                "Zuglack": ((.012, .052, .040), .1, .16), "Zierlack": ((.52, .42, .22), 0, .3), "Dachgrau": ((.055, .058, .062), .2, .5), "Zuginnen": ((.42, .36, .27), 0, .6), "Zugsitz": ((.055, .012, .016), 0, .85), "Zugboden": ((.05, .05, .052), 0, .45), "Zifferblatt": ((.9, .86, .74), 0, .5), "Anzeige": ((.35, .55, .75), 0, .3),
                "Platten": ((.07, .068, .066), 0, .25), "Backstein": ((.115, .046, .030), 0, .78), "Kantstein": ((.17, .165, .155), 0, .6), "Schotter": ((.085, .078, .070), 0, .85), "Rost": ((.075, .030, .016), .3, .75), "Planken": ((.085, .066, .048), 0, .34), "Schiffslack": ((.030, .042, .048), .1, .38), "Weisslack": ((.50, .50, .47), 0, .35), "Tauwerk": ((.22, .165, .095), 0, .9), "Rost_Container": ((.16, .040, .020), .1, .55), "Putz": ((.20, .175, .14), 0, .9)})
 
@@ -491,20 +491,20 @@ RAUM = (7.6, 6.6, 3.3)  # Laenge (Blickachse der beiden), Breite, Hoehe
 
 def raum(art):
     """Zimmer von innen: Boden bei Z = 0, Mitte im Ursprung. Die beiden sitzen auf der X-Achse, die Kamera steht meist bei +Y, deshalb ist die Wand bei -Y die schoenste."""
-    l, b, h = RAUM; a, c = l / 2, b / 2; wand, sockel, decke = {"Bar": ("Wandblau", "Taefelholz", "Decke"), "Salon": ("Tapete", "Taefelholz", "Decke"), "Theater": ("Wandrot", "Taefelholz", "Decke"), "Halle": ("Kachelwand", "Kachelgruen", "Decke"), "Turm": ("Wandblau", "Marmor", "Decke"), "Zimmer": ("Wandocker", "Taefelholz", "Putz")}[art]
+    l, b, h = RAUM; a, c = l / 2, b / 2; wand, sockel, decke = {"Bar": ("Wandblau", "Taefelholz", "Decke"), "Salon": ("Tapete", "Taefelholz", "Decke"), "Theater": ("Wandrot", "Taefelholz", "Decke"), "Halle": ("Kachelwand", "Kachelgruen", "Decke"), "Turm": ("Wandblau", "Marmor", "Decke"), "Buero": ("Tapete", "Taefelholz", "Decke"), "Zimmer": ("Wandocker", "Taefelholz", "Putz")}[art]
     kasten("Boden", (0, 0, -.05), (l + .4, b + .4, .1), {"Halle": "Kachel", "Turm": "Marmor"}.get(art, "Dielen"), 0); kasten("Decke", (0, 0, h + .05), (l + .4, b + .4, .1), decke, 0)
     fenster = art in ("Turm", "Halle")  # Fensterfront statt Rueckwand
     for s in (-1, 1): kasten("Wand", (s * (a + .06), 0, h / 2), (.12, b + .24, h), wand, 0)
     if art == "Zimmer": zimmer(); return
     kasten("Wand", (0, c + .06, h / 2), (l, .12, h), wand, 0)
-    if not fenster: kasten("Wand", (0, -c - .06, h / 2), (l, .12, h), wand, 0)
+    if not fenster and art != "Buero": kasten("Wand", (0, -c - .06, h / 2), (l, .12, h), wand, 0)
     def taefel(x0, y0, x1, y1, n):
         """Taefelung mit Feldern, Fussleiste und Abschluss zwischen zwei Ecken"""
         d = Vector((x1 - x0, y1 - y0, 0)); lang = d.length; w = math.atan2(d.y, d.x); innen = Vector((-d.y, d.x, 0)) / lang; m = Vector((x0 + x1, y0 + y1, 0)) / 2
         for z, dick, hoch in ((.55, .03, 1.1), (.08, .055, .16), (1.12, .06, .05)): kasten("Taefel", m + innen * dick / 2 + Vector((0, 0, z)), (lang, dick, hoch), sockel, .004 if hoch < .5 else 0, (0, 0, w))
         for i in range(n): kasten("Feld", Vector((x0, y0, .62)) + d * ((i + .5) / n) + innen * .035, (lang / n - .16, .02, .74), sockel, .012, (0, 0, w))
-    taefel(a, c, -a, c, 9); taefel(-a, c, -a, -c, 8); taefel(a, -c, a, c, 8)
-    if not fenster: taefel(-a, -c, a, -c, 9)
+    if art != "Buero": taefel(a, c, -a, c, 9); taefel(-a, c, -a, -c, 8); taefel(a, -c, a, c, 8)  # das Buero hat eine eigene, niedrigere
+    if not fenster and art != "Buero": taefel(-a, -c, a, -c, 9)
     for s in (-1, 1): kasten("Stuck", (s * (a - .05), 0, h - .07), (.10, b, .14), decke, .03); kasten("Stuck", (0, s * (c - .05), h - .07), (l, .10, .14), decke, .03)
     def bild(x, y, w, wx, hz):  # gerahmtes Bild an der Wand
         q = Matrix.Rotation(w, 3, "Z"); kasten("Rahmen", (x, y, 1.85), (wx + .12, .05, hz + .12), "Messing", .012, (0, 0, w)); kasten("Leinwand", Vector((x, y, 1.85)) + q @ Vector((0, .03, 0)), (wx, .01, hz), "Gemaelde", 0, (0, 0, w))
@@ -516,6 +516,7 @@ def raum(art):
             for t in (-.21, .21): kasten("Fuellung", o + q @ Vector((t, .075, z)), (.32, .02, g), "Taefelholz", .012, (0, 0, w))
         for t in (-.53, .53): kasten("Zarge", o + q @ Vector((t, .05, 1.08)), (.12, .11, 2.16), "Taefelholz", .012, (0, 0, w))
         kasten("Sturz", o + q @ Vector((0, .05, 2.20)), (1.26, .13, .14), "Taefelholz", .016, (0, 0, w)); drehteil("Knauf", [(0, .05), (.026, .042), (.03, .028), (.012, .012), (.02, 0)], o + q @ Vector((.38, .07, 1.02)), q @ Vector((0, 1, 0)), "Messing", 16)
+    if art == "Buero": buero(tuer, bild, wandlampe); return
     # Lampe ueber der Tischmitte
     rohr("Kabel", [(0, 0, h), (0, 0, 2.18)], .006, "Dunkel", weich=False); drehteil("Haengelampe", [(.03, 2.20), (.05, 2.16), (.06, 2.12), (.24, 1.98), (.25, 1.965), (.236, 1.968), (.055, 2.105), (.03, 2.12)], (0, 0, 0), (0, 0, 1), "Messing" if art != "Halle" else "Gruen", 36); drehteil("Birne", [(0, 2.10), (.03, 2.08), (.042, 2.04), (.03, 2.005), (0, 1.995)], (0, 0, 0), (0, 0, 1), "Gluehbirne", 18)
     if art not in ("Halle", "Turm"): kasten("Teppich", (0, 0, .008), (3.4, 2.5, .014), "Teppich", .004)
@@ -1070,6 +1071,139 @@ def treppe():
     drehteil("Lampe", [(0, .10), (.05, .10), (.055, .08), (.02, .06), (.02, 0)], (-3.15, y1 - .02, 2.72), (0, -1, 0), "Messing", 16); drehteil("Birne", [(0, .22), (.04, .19), (.055, .15), (.04, .11), (.015, .10)], (-3.15, y1 - .02, 2.72), (0, -1, 0), "Lampenschirm", 16)
 
 
+def tuerschild(x, y, z, w):
+    """Kleines Messingschild an einer Tuer, vorn zeigt nach +Y und dann um w gedreht"""
+    q = Matrix.Rotation(w, 3, "Z"); o = Vector((x, y, z)); kasten("Schild", o + q @ Vector((0, .012, 0)), (.26, .014, .09), "Messing", .005, (0, 0, w)); kasten("Schildfeld", o + q @ Vector((0, .021, 0)), (.22, .004, .055), "Dunkel", 0, (0, 0, w))
+    for i, b in enumerate((.030, .022, .028, .024, .030)): kasten("Schrift", o + q @ Vector((-.07 + i * .035, .025, 0)), (b * .8, .004, .026), "Messing", 0, (0, 0, w))
+
+
+def chefsessel():
+    """Hoher Ledersessel auf Rollen, blickt nach +X. Ursprung am Boden unter der Mitte der Sitzflaeche, Sitz 0,46 m hoch."""
+    kissen("Sitz", (.02, 0, .395), (.58, .56, .15), "Leder", eck=7, dicke=3.4, n=32); kasten("Schale", (-.01, 0, .315), (.50, .50, .035), "Edelholz", .012)
+    M = Matrix.Translation((-.29, 0, .44)) @ Matrix.Rotation(-.17, 4, "Y"); unten, oben = M @ Vector((0, 0, .30)), M @ Vector((.03, 0, .70))
+    kissen("Ruecken", unten, (.13, .54, .62), "Leder", (0, -.17, 0), eck=6, dicke=3.2, n=32); kissen("Kopf", oben, (.13, .46, .25), "Leder", (0, -.17, 0), eck=5, dicke=3.0, n=28); kissen("Schale", M @ Vector((-.055, 0, .40)), (.05, .52, .84), "Edelholz", (0, -.17, 0), eck=7, dicke=4, n=28)
+    for z in (.16, .32, .48):
+        for y in (-.15, 0, .15): drehteil("Knopf", [(0, .012), (.009, .009), (.012, 0)], M @ Vector((.062, y, z)), M.to_3x3() @ Vector((1, 0, 0)), "Leder", 10)
+    for s in (-1, 1): rohr("Lehne", [(-.24, s * .30, .40), (-.20, s * .325, .62), (.02, s * .33, .655), (.22, s * .325, .64), (.24, s * .31, .50), (.18, s * .28, .36)], .016, "Edelholz"); kissen("Armpolster", (.02, s * .33, .672), (.36, .075, .05), "Leder", eck=4, dicke=3, n=20)
+    drehteil("Saeule", [(.032, .30), (.032, .17), (.045, .15), (.045, .11), (0, .11)], (0, 0, 0), (0, 0, 1), "Messing", 20)
+    for i in range(5): w = math.tau * i / 5 + .3; d = Vector((math.cos(w), math.sin(w), 0)); rohr("Fuss", [Vector((0, 0, .135)), d * .16 + Vector((0, 0, .115)), d * .31 + Vector((0, 0, .075))], .019, "Edelholz"); drehteil("Rolle", [(0, .018), (.028, .016), (.030, 0), (.028, -.016), (0, -.018)], d * .31 + Vector((0, 0, .030)), d.cross(Vector((0, 0, 1))), "Dunkel", 14)
+
+
+def ledersofa(breit=2.10):
+    """Chesterfield, blickt nach +X, laengs Y. Ursprung am Boden in der Mitte."""
+    b = breit / 2; kasten("Rahmen", (0, 0, .22), (.80, breit - .10, .20), "Leder", .04)
+    for i in range(3): kissen("Sitz", (.06, (i - 1) * (breit - .42) / 3, .385), (.62, (breit - .42) / 3 - .006, .17), "Leder", eck=8, dicke=3.6, n=28)
+    kissen("Ruecken", (-.30, 0, .56), (.20, breit - .30, .46), "Leder", (0, -.10, 0), eck=8, dicke=3.4, n=32); rohr("Wulst", [(-.36, -b + .12, .745), (-.36, 0, .745), (-.36, b - .12, .745)], .078, "Leder", weich=False, fein=5)
+    for s in (-1, 1): kissen("Arm", (-.01, s * (b - .11), .46), (.76, .17, .48), "Leder", eck=8, dicke=5, n=28); rohr("Rolle", [(-.38, s * (b - .10), .70), (.0, s * (b - .10), .70), (.37, s * (b - .10), .70)], .085, "Leder", weich=False, fein=5); drehteil("Schnecke", [(0, .014), (.050, .012), (.072, .003), (.080, -.004)], (.37, s * (b - .10), .70), (1, 0, 0), "Leder", 24)
+    for z, n, v in ((.52, 8, 0), (.64, 9, .5)):
+        for i in range(n): y = (i - (n - 1) / 2) * (breit - .44) / 9; drehteil("Knopf", [(0, .012), (.010, .008), (.014, 0)], (-.196 - (z - .56) * .10, y, z), (1, 0, .1), "Leder", 10)
+    for i in range(21): drehteil("Nagel", [(0, .004), (.006, .003), (.008, 0)], (.401, (i - 10) * (breit - .24) / 20, .15), (1, 0, 0), "Messing", 6)
+    for x in (-.32, .32):
+        for s in (-1, 1): drehteil("Bein", [(.018, 0), (.030, .03), (.034, .08), (.026, .13)], (x, s * (b - .14), 0), (0, 0, 1), "Edelholz", 14)
+
+
+def tresor():
+    """Alter Geldschrank, Tuer nach +X, steht weit offen: Geldbuendel, Mappen und eine Kassette. Ursprung am Boden in der Mitte, 0,66 tief, 0,82 breit, 1,42 hoch."""
+    t, b, h = .66, .82, 1.42; d = .07
+    for x, y, z, l, q, k in ((-t / 2 + d / 2, 0, h / 2, d, b, h - .10), (0, -b / 2 + d / 2, h / 2, t, d, h - .10), (0, b / 2 - d / 2, h / 2, t, d, h - .10), (0, 0, .05 + d / 2, t, b, d), (0, 0, h - .05 - d / 2, t, b, d)): kasten("Schrank", (x, y, z), (l, q, k), "Zuglack", .012)
+    kasten("Sockel", (0, 0, .035), (t - .04, b - .04, .07), "Dunkel", .01); kasten("Kappe", (0, 0, h - .035), (t + .03, b + .03, .05), "Zuglack", .014)
+    for z in (.50, .92): kasten("Boden", (-.02, 0, z), (t - .12, b - 2 * d, .018), "Stahl", 0)
+    kasten("Innen", (-t / 2 + d + .004, 0, h / 2), (.006, b - 2 * d, h - .22), "Buchrot", 0); z1 = random.Random(8)
+    for i in range(11): x, y = .10 - .11 * (i % 2), -.24 + .085 * (i // 2); kasten("Geld", (x, y, .530 + .024 * (i % 3)), (.155, .072, .030), "Buchgruen", .003, (0, 0, z1.uniform(-.1, .1))); kasten("Band", (x, y, .530 + .024 * (i % 3)), (.030, .074, .032), "Papier", 0)
+    for i in range(6): kasten("Mappe", (.04, -.27 + i * .055, 1.075), (.30, .040, .28 - .02 * (i % 3)), ("Buchrot", "Leder", "Buchhell", "Buchgruen")[i % 4], .003)
+    kasten("Kassette", (.05, .17, .99), (.24, .20, .13), "Rot", .012); kasten("Griff", (.05, .17, 1.065), (.03, .10, .02), "Messing", .004); kasten("Karton", (.02, 0, .22), (.34, .44, .18), "Buchhell", .006)
+    M = Matrix.Translation((t / 2, -b / 2, 0)) @ Matrix.Rotation(math.radians(-100), 4, "Z"); vor = set(bpy.data.objects); m, hz = b / 2, h / 2
+    kasten("Tuer", (.045, m, hz), (.09, b, h - .14), "Zuglack", .012); kasten("Zapfenplatte", (-.018, m, hz), (.05, b - .17, h - .30), "Stahl", .008)
+    for z in (.34, .71, 1.08): drehteil("Bolzen", [(0, .055), (.018, .052), (.020, .046), (.020, 0)], (-.018, b - .085, z), (0, 1, 0), "Messing", 14)
+    for z in (.16, h - .16): kasten("Zier", (.092, m, z), (.004, b - .16, .010), "Messing", 0)
+    for y in (.08, b - .08): kasten("Zier", (.092, y, hz), (.004, .010, h - .32), "Messing", 0)
+    drehteil("Scheibe", [(0, .034), (.020, .034), (.024, .026), (.058, .022), (.066, .010), (.066, 0)], (.09, m, .92), (1, 0, 0), "Messing", 40); drehteil("Mitte", [(0, .012), (.030, .010), (.032, 0)], (.118, m, .92), (1, 0, 0), "Dunkel", 24)
+    drehteil("Nabe", [(0, .085), (.026, .080), (.030, .060), (.018, .04), (.022, 0)], (.09, m, .66), (1, 0, 0), "Messing", 24)
+    for i in range(5): w = math.tau * i / 5 + .3; e = Vector((.155, m + .13 * math.sin(w), .66 + .13 * math.cos(w))); rohr("Speiche", [(.155, m, .66), tuple(e)], .010, "Messing", weich=False); drehteil("Kugel", [(0, .020), (.016, .012), (.020, 0), (.016, -.012), (0, -.020)], e, (1, 0, 0), "Messing", 14)
+    for z in (.30, 1.12): drehteil("Angel", [(0, .16), (.022, .155), (.022, .005), (0, 0)], (.03, -.012, z - .08), (0, 0, 1), "Stahl", 14)
+    kasten("Schild", (.093, m, 1.16), (.006, .20, .07), "Messing", .003)
+    bpy.context.view_layer.update()
+    for o in set(bpy.data.objects) - vor: o.matrix_world = M @ o.matrix_world
+
+
+def buero(tuer, bild, wandlampe):
+    """Lucians Buero hinter der Bar. Aufruf nur ueber raum("Buero"). Schreibtisch vor der Wand bei -Y mit dem Stadtplan dahinter, links Tresor und Buecher, rechts Hausbar und Sessel, gegenueber das Sofa. Die Mitte bleibt frei."""
+    l, b, h = RAUM; a, c = l / 2, b / 2; fz0, fz1 = .84, 2.56; fenster = ((-2.95, -1.65), (1.65, 2.95)); yy = -c - .10
+    # Wand mit zwei Fenstern, draussen die Stadt
+    for x0, x1, z0, z1 in ((-a, -2.95, 0, h), (-1.65, 1.65, 0, h), (2.95, a, 0, h)) + tuple(q for x0, x1 in fenster for q in ((x0, x1, 0, fz0), (x0, x1, fz1, h))): kasten("Wand", ((x0 + x1) / 2, -c - .09, (z0 + z1) / 2), (x1 - x0, .18, z1 - z0), "Tapete", 0)
+    skyline(-c - .3, 1.2)
+    for x0, x1 in fenster:
+        m, w = (x0 + x1) / 2, x1 - x0
+        for x in (x0 + .03, m, x1 - .03): kasten("Rahmen", (x, yy, (fz0 + fz1) / 2), (.06, .07, fz1 - fz0), "Taefelholz", .008)
+        for z in (fz0 + .03, fz1 - .03, 2.02): kasten("Rahmen", (m, yy, z), (w, .07, .06), "Taefelholz", .008)
+        kasten("Glas_", (m, yy - .012, (fz0 + fz1) / 2), (w, .006, fz1 - fz0), "Glas", 0); kasten("Bank", (m, -c + .04, fz0 - .02), (w + .22, .22, .045), "Taefelholz", .012); kasten("Schuerze", (m, -c + .035, fz0 - .08), (w + .12, .05, .09), "Taefelholz", .010)
+        for x in (x0 - .06, x1 + .06): kasten("Futter", (x, -c + .02, (fz0 + fz1) / 2), (.12, .05, fz1 - fz0 + .20), "Taefelholz", .010)
+        kasten("Futter", (m, -c + .02, fz1 + .06), (w + .24, .05, .12), "Taefelholz", .010); rohr("Stange", [(x0 - .26, -c + .14, 2.76), (x1 + .26, -c + .14, 2.76)], .014, "Messing", weich=False)
+        for x in (x0 - .28, x1 + .28): drehteil("Endknauf", [(0, .035), (.022, .022), (.026, 0), (.014, -.018)], (x, -c + .14, 2.76), (math.copysign(1, x - m), 0, 0), "Messing", 14)
+        for p, q in ((x0 - .25, x0 + .12), (x1 - .12, x1 + .25)): stelle(lambda: vorhang(p, q, 0, 2.70), (0, -c + .14, .04))
+    # Taefelung rundum, Leisten, Stuck
+    def taefel(x0, y0, x1, y1, n):
+        d = Vector((x1 - x0, y1 - y0, 0)); lang = d.length; w = math.atan2(d.y, d.x); innen = Vector((-d.y, d.x, 0)) / lang; m = Vector((x0 + x1, y0 + y1, 0)) / 2
+        for z, dick, hoch in ((.40, .03, .80), (.08, .055, .16), (.80, .05, .05)): kasten("Taefel", m + innen * dick / 2 + Vector((0, 0, z)), (lang, dick, hoch), "Taefelholz", .004 if hoch < .5 else 0, (0, 0, w))
+        for i in range(n): kasten("Feld", Vector((x0, y0, .47)) + d * ((i + .5) / n) + innen * .035, (lang / n - .16, .02, .46), "Taefelholz", .012, (0, 0, w))
+    taefel(a, c, -a, c, 9); taefel(-a, c, -a, -c, 8); taefel(a, -c, a, c, 8); taefel(-a, -c, a, -c, 9)
+    for x in (-2.5, 0, 2.5): kasten("Balken", (x, 0, h - .07), (.16, b, .14), "Taefelholz", .014)
+    tuer(a, 1.75, math.pi / 2); tuerschild(a - .10, 1.75, 1.62, math.pi / 2); tuer(-2.75, c, math.pi); wandlampe(a - .02, .75, math.pi / 2); wandlampe(-1.62, c - .02, math.pi); wandlampe(1.98, c - .02, math.pi)
+    # Der Stadtplan hinter dem Schreibtisch, mit Nadeln und Faeden
+    mz, bx, hz = 1.86, 1.62, 1.08; kasten("Rahmen", (0, -c + .03, mz), (bx + .16, .06, hz + .16), "Edelholz", .016); kasten("Zierrand", (0, -c + .055, mz), (bx + .05, .02, hz + .05), "Messing", .006)
+    q = roh("Stadtplan", [(bx / 2, -c + .068, mz - hz / 2), (-bx / 2, -c + .068, mz - hz / 2), (-bx / 2, -c + .068, mz + hz / 2), (bx / 2, -c + .068, mz + hz / 2)], [(0, 1, 2, 3)], ["Stadtplan"], glatt=False); u = q.data.uv_layers.new(name="UVMap")
+    for i in q.data.loops: u.data[i.index].uv = ((0, .1667), (1, .1667), (1, .8333), (0, .8333))[i.vertex_index]
+    nadeln = [(-.42, .22), (.18, .30), (.46, -.08), (-.12, -.20), (.30, -.32), (-.55, -.12)]
+    for x, z in nadeln: drehteil("Nadel", [(0, .022), (.009, .018), (.011, .010), (.006, .002), (.002, 0)], (x, -c + .068, mz + z), (0, 1, 0), "Rot", 10)
+    for i, j in ((0, 3), (3, 4), (3, 1), (1, 2), (5, 3)): rohr("Faden", [(nadeln[i][0], -c + .080, mz + nadeln[i][1]), (nadeln[j][0], -c + .080, mz + nadeln[j][1])], .0018, "Rot", weich=False)
+    rohr("Bildlampe", [(0, -c + .02, mz + .70), (0, -c + .20, mz + .74), (0, -c + .24, mz + .70)], .009, "Messing"); rohr("Lampenrohr", [(-.30, -c + .24, mz + .69), (.30, -c + .24, mz + .69)], .028, "Messing", weich=False); kasten("Licht", (0, -c + .235, mz + .664), (.54, .024, .010), "Gluehbirne", 0)
+    # Schreibtisch: zwei Schraenke, Lederauflage, Platz fuer die Knie zur Wand hin
+    dy, f, hinten = -1.55, "Edelholz", -1
+    kasten("Platte", (0, dy, .765), (2.02, .94, .045), f, .014); kasten("Kante", (0, dy, .735), (1.96, .88, .022), f, .008); kasten("Leder", (0, dy - .02, .7885), (1.30, .62, .003), "Gruen", 0)
+    for s in (-1, 1):
+        kasten("Schrank", (s * .74, dy, .40), (.48, .82, .66), f, .010); kasten("Sockel", (s * .74, dy, .045), (.52, .86, .09), f, .010)
+        for i in range(3): kasten("Schub", (s * .74, dy + hinten * .415, .19 + i * .205), (.42, .018, .185), f, .006); drehteil("Griff", [(0, .022), (.014, .016), (.006, 0)], (s * .74, dy + hinten * .424, .19 + i * .205), (0, hinten, 0), "Messing", 12)
+        kasten("Fuellung", (s * .74, dy + .415, .40), (.36, .018, .50), f, .010)
+        for x in (-.245, .245): kasten("Eckleiste", (s * .74 + x, dy + .415, .40), (.034, .024, .66), f, .006)
+    kasten("Blende", (0, dy + .36, .42), (1.04, .03, .60), f, .006)
+    for x in (-.26, .26): kasten("Fuellung", (x, dy + .378, .42), (.40, .016, .44), f, .010)
+    # Darauf: Bankierlampe, Papiere, Buch, Whisky, Telefon, Aschenbecher, Feder
+    t = .790; stelle(lambda: tischlampe(True), (.66, dy + .20, t - .002), math.radians(-90)); kasten("Unterlage", (0, dy - .22, t + .002), (.56, .40, .006), "Leder", .002)
+    for x, y, w in ((.02, -.22, .06), (-.05, -.21, -.10), (.0, -.22, .0)): kasten("Papier", (x, dy + y, t + .007 + .0015 * abs(w * 10)), (.21, .297, .0015), "Papier", 0, (0, 0, w))
+    for i in range(6): kasten("Zeile", (0, dy - .13 - i * .032, t + .0092), (.15 if i % 3 else .10, .004, .0006), "Dunkel", 0)
+    rohr("Fueller", [(.14, dy - .26, t + .012), (.24, dy - .16, t + .014)], .006, "Dunkel", weich=False); kasten("Buch", (-.46, dy - .18, t + .020), (.24, .32, .038), "Leder", .006, (0, 0, .16)); kasten("Schnitt", (-.455, dy - .18, t + .020), (.236, .306, .028), "Papier", 0, (0, 0, .16)); kasten("Beschlag", (-.46, dy - .18, t + .0395), (.09, .09, .002), "Messing", 0, (0, 0, .16))
+    for i in range(3): kasten("Mappe", (-.70, dy + .16, t + .010 + i * .016), (.24, .32, .013), ("Buchhell", "Buchrot", "Buchhell")[i], .002, (0, 0, .10 * i - .12))
+    drehteil("Trinkglas", [(0, .008), (.032, .008), (.036, .082), (.0385, .082), (.0355, .001), (0, .001)], (.36, dy - .10, t), (0, 0, 1), "Glas", 22); drehteil("Whisky", [(0, .010), (.0315, .010), (.0330, .034), (0, .034)], (.36, dy - .10, t), (0, 0, 1), "Bernstein", 22)
+    drehteil("Aschenbecher", [(0, .010), (.050, .010), (.062, .032), (.072, .032), (.064, .004), (0, .002)], (-.34, dy + .20, t), (0, 0, 1), "Marmor", 28); rohr("Zigarre", [(-.36, dy + .19, t + .034), (-.26, dy + .23, t + .040)], .008, "Leder", weich=False)
+    # Sessel und Teppich
+    stelle(chefsessel, (0, -2.42, 0), math.radians(90)); kasten("Teppich", (0, -.10, .008), (3.7, 2.7, .014), "Teppich", .004); kasten("Borte", (0, -.10, .0158), (3.40, 2.40, .0012), "Zierlack", 0); kasten("Feld_", (0, -.10, .0168), (3.34, 2.34, .0012), "Teppich", 0)
+    for s in (-1, 1): kasten("Fransen", (s * 1.88, -.10, .006), (.06, 2.66, .006), "Leinen", 0)
+    # Links: Tresor in der Ecke, Buecherwand
+    stelle(tresor, (-3.42, -2.02, 0)); stelle(lambda: buecherwand(0, 0, 2.60, 2.62), (-a + .22, .62, 0), -math.pi / 2)
+    drehteil("Globusfuss", [(0, 0), (.055, 0), (.050, .012), (.012, .03), (.010, .07), (0, .07)], (-3.44, -2.06, 1.42), (0, 0, 1), "Messing", 20); drehteil("Globus", [(0, .24), (.050, .230), (.085, .195), (.098, .15), (.085, .105), (.050, .070), (0, .06)], (-3.44, -2.06, 1.42), (0, 0, 1), "Buchgruen", 28); rohr("Meridian", [(-3.44, -2.06 + .11 * math.sin(w), 1.57 + .11 * math.cos(w)) for w in (math.pi * i / 10 for i in range(11))], .005, "Messing")
+    # Rechts: Hausbar mit Karaffe, darueber ein Bild, Sessel mit Stehlampe unter dem Fenster
+    sx, sy = 3.52, -.38; kasten("Anrichte", (sx, sy, .44), (.44, 1.36, .74), f, .012); kasten("Deckplatte", (sx - .01, sy, .83), (.50, 1.44, .035), "Marmor", .010)
+    for i in (-1, 1): kasten("Tuer_", (sx - .226, sy + i * .335, .45), (.018, .62, .64), f, .010); kasten("Fuellung", (sx - .236, sy + i * .335, .45), (.014, .46, .48), f, .010); drehteil("Knopf", [(0, .024), (.014, .018), (.006, 0)], (sx - .236, sy + i * .06, .50), (-1, 0, 0), "Messing", 12)
+    kasten("Tablett", (sx - .02, sy - .30, .853), (.30, .46, .010), "Messing", .004)
+    drehteil("Karaffe", [(0, .003), (.052, .003), (.056, .02), (.054, .10), (.032, .135), (.018, .155), (.017, .195), (.023, .205), (.021, .206), (.015, .196)], (sx + .02, sy - .40, .859), (0, 0, 1), "Glas", 26); drehteil("Cognac", [(0, .006), (.049, .006), (.051, .02), (.050, .085), (0, .085)], (sx + .02, sy - .40, .859), (0, 0, 1), "Bernstein", 26); drehteil("Stopfen", [(0, .245), (.018, .238), (.022, .222), (.012, .205)], (sx + .02, sy - .40, .859), (0, 0, 1), "Glas", 18)
+    for x, y in ((-.08, -.22), (.03, -.18), (-.10, -.36)): drehteil("Glas", [(0, .008), (.030, .008), (.034, .082), (.0365, .082), (.0335, .001), (0, .001)], (sx + x, sy + y, .859), (0, 0, 1), "Glas", 20)
+    for y, r, g, s in ((.12, .036, .30, "Flaschengruen"), (.23, .038, .27, "Bernstein"), (.34, .034, .31, "Dunkel"), (.46, .040, .25, "Bernstein")): drehteil("Flasche", [(0, 0), (r, 0), (r, g * .58), (r * .4, g * .74), (r * .36, g), (0, g)], (sx + .06, sy + y, .848), (0, 0, 1), s, 18); drehteil("Etikett", [(r * 1.02, g * .16), (r * 1.02, g * .44)], (sx + .06, sy + y, .848), (0, 0, 1), "Papier", 18)
+    bild(a - .03, sy, math.pi / 2, .95, .66); stelle(ohrensessel, (2.42, -2.02, 0), math.radians(140)); stelle(stehlampe, (3.34, -2.86, 0))
+    # Gegenueber: Sofa mit niedrigem Tisch, darueber ein grosses Bild, Hutstaender an der Tuer
+    stelle(ledersofa, (.18, c - .50, 0), -math.pi / 2); bild(.18, c - .03, math.pi, 1.30, .78); kasten("Couchtisch", (.18, 1.86, .40), (1.0, .50, .035), "Marmor", .010)
+    for x in (-.44, .44):
+        for y in (-.20, .20): kasten("Bein", (.18 + x, 1.86 + y, .19), (.035, .035, .38), "Messing", .004)
+    for i in range(2): kasten("Zeitung", (.04 + i * .02, 1.86, .421 + i * .006), (.30, .22, .006), ("Papier", "Buchhell")[i], 0, (0, 0, .2 - i * .3))
+    hx, hy = 3.36, 2.86; drehteil("Staender", [(0, 1.86), (.018, 1.85), (.026, 1.82), (.016, 1.79), (.018, .30), (.030, .27), (.030, .20), (.016, .16)], (hx, hy, 0), (0, 0, 1), "Taefelholz", 14)
+    for i in range(4): w = math.tau * (i + .5) / 4; d = Vector((math.cos(w), math.sin(w), 0)); rohr("Fuss", [Vector((hx, hy, .24)) + d * .01, Vector((hx, hy, .20)) + d * .12, Vector((hx, hy, .02)) + d * .24], .014, "Taefelholz"); rohr("Haken", [Vector((hx, hy, 1.70)), Vector((hx, hy, 1.69)) + d * .10, Vector((hx, hy, 1.78)) + d * .15], .009, "Messing")
+    stelle(lambda: hut("Fedora"), (hx - .10, hy - .10, 1.77), 2.4)
+    # Leuchter: hoch genug, um darunter durchzugehen
+    rohr("Kette", [(0, .10, h - .14), (0, .10, 2.80)], .008, "Messing", weich=False); drehteil("Nabe", [(0, 2.66), (.030, 2.67), (.045, 2.71), (.030, 2.78), (.012, 2.82)], (0, .10, 0), (0, 0, 1), "Messing", 20)
+    for i in range(5):
+        w = math.tau * i / 5; d = Vector((math.cos(w), math.sin(w), 0)); p = Vector((0, .10, 0)) + d * .36; rohr("Arm", [Vector((0, .10, 2.71)) + d * .03, Vector((0, .10, 2.64)) + d * .20, p + Vector((0, 0, 2.70))], .009, "Messing")
+        drehteil("Schirm", [(.040, 2.84), (.085, 2.73), (.083, 2.73), (.038, 2.84)], p, (0, 0, 1), "Lampenschirm", 20); drehteil("Birne", [(0, 2.80), (.020, 2.78), (.024, 2.75), (.012, 2.71)], p, (0, 0, 1), "Gluehbirne", 12)
+
+
 def ohrensessel():
     """Ohrensessel aus Leder, blickt nach +X. Ursprung am Boden unter der Mitte der Sitzflaeche, Sitz 0,46 m hoch, 0,60 tief."""
     kasten("Rahmen", (-.02, 0, .235), (.66, .74, .17), "Leder", .035); kissen("Sitzkissen", (.015, 0, .385), (.64, .56, .155), "Leder", eck=7, dicke=3.4, n=32); rohr("Keder", [(.335 - .02 * abs(q) ** 3, q * .27, .385) for q in (-1, -.6, 0, .6, 1)], .006, "Taefelholz")
@@ -1203,7 +1337,10 @@ def zimmer():
     rohr("Kabel", [(.2, 0, h - .1), (.2, 0, 2.86)], .006, "Dunkel", weich=False); drehteil("Deckenlampe", [(.03, 2.88), (.05, 2.86), (.21, 2.74), (.22, 2.72), (.208, 2.72), (.05, 2.83), (.03, 2.84)], (.2, 0, 0), (0, 0, 1), "Messing", 32); drehteil("Birne", [(0, 2.83), (.03, 2.81), (.042, 2.77), (.03, 2.735), (0, 2.725)], (.2, 0, 0), (0, 0, 1), "Gluehbirne", 16)
     kasten("Teppich", (.25, -.15, .008), (3.0, 2.1, .014), "Teppich", .004)
     for y in (-1.20, .90): kasten("Fransen", (.25, y, .006), (2.96, .05, .006), "Leinen", 0)
-    kasten("Bilderrahmen", (a - .02, -.45, 1.75), (.045, 1.02, .76), "Messing", .012); kasten("Leinwand", (a - .047, -.45, 1.75), (.01, .90, .64), "Gemaelde", 0); foto(2.05, c - .012, 1.62, math.pi, .30, .38); foto(2.48, c - .012, 1.55, math.pi, .23, .29); kasten("Kalender", (2.80, c - .008, 1.60), (.20, .012, .30), "Papier", .002); kasten("Kalenderkopf", (2.80, c - .016, 1.71), (.18, .004, .07), "Buchrot", 0)
+    y = -.45; kasten("Tuer", (a - .04, y, 1.05), (.06, .82, 2.1), "Taefelholz", .01); kasten("Sturz", (a - .05, y, 2.20), (.13, 1.16, .14), "Taefelholz", .016); drehteil("Knauf", [(0, .05), (.026, .042), (.03, .028), (.012, .012), (.02, 0)], (a - .07, y - .33, 1.02), (-1, 0, 0), "Messing", 16)  # Hintertreppe ins Buero
+    for z, g in ((.55, .72), (1.52, .88)): kasten("Fuellung", (a - .075, y, z), (.02, .60, g), "Taefelholz", .012)
+    for t in (-.48, .48): kasten("Zarge", (a - .05, y + t, 1.08), (.11, .12, 2.16), "Taefelholz", .012)
+    tuerschild(a - .078, y, 1.62, math.pi / 2); foto(2.05, c - .012, 1.62, math.pi, .30, .38); foto(2.48, c - .012, 1.55, math.pi, .23, .29); kasten("Kalender", (2.80, c - .008, 1.60), (.20, .012, .30), "Papier", .002); kasten("Kalenderkopf", (2.80, c - .016, 1.71), (.18, .004, .07), "Buchrot", 0)
 
 
 def skyline(y, hoch):
@@ -1385,7 +1522,7 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Grab_Rund": lambda: grab("Rund"), "Grab_Kreuz": lambda: grab("Kreuz"), "Grab_Stele": lambda: grab("Stele"), "Zaun": zaun, "Friedhofstor": friedhofstor,
          "Fenster": fenster, "Lisene": lisene, "Brunnen": brunnen, "Denkmal": denkmal, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
          "Sarg": sarg, "SargOffen": sargoffen, "Schirm": schirm, "GrabOffen": graboffen, "Kranz": kranz, "Zug": zug, "Raum_Bahnsteig": bahnsteig, "Raum_Deck": deck, "Raum_Kai": kai,
-         "Maske_Eule": maske, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer")}}
+         "Maske_Eule": maske, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero")}}
 
 
 def bilder_merken():

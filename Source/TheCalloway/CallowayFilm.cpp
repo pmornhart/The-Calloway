@@ -71,6 +71,7 @@ void ACallowayMode::StartReel()
 	if (!F || (bRoom0 && !bEmpty && !Walls && !(Home && Home->bBegehbar && ACallowayHaeuser::Has(Home))) || !Boss->HasFigure()) { G.OnFilm(); ReelCard(); LastKey.Reset(); return; } // ohne Modelle geht die Geschichte einfach weiter
 	Reel = F; ReelPic = -1; ReelHours = Hours; ReelSky = FixedSky; ReelFrom = GetWorld()->GetTimeSeconds(); bCall = bLoose = bChoosing = false; Lines.clear(); bFadeOut = false; FadeAlpha = 1.f;
 	if (bDriving) Car->Drive(0, 0, true); else Boss->GetCharacterMovement()->StopMovementImmediately();
+	Boss->Act("wacht"); // im Film schlaeft sein Darsteller, danach ist er selbst wieder wach
 	if (RingPlayer) { RingPlayer->Stop(); RingPlayer = nullptr; } if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; }
 	SetUi(ECallowayUi::Talk);
 	if (bRoom0) { ReelAt = FVector(Boss->GetActorLocation().X, Boss->GetActorLocation().Y, ReelHigh); City->Indoors(F->Raum != "Kai" && F->Raum != "Deck" && F->Raum != "haus:penthouse"); } // am Kai und an Deck bleibt der Himmel, ganz oben sieht man ihn durch die Scheiben

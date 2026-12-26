@@ -3,6 +3,13 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.3.2: Philips Punkte vom ersten langen Test (26.12.2026 nachts, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`.
+  - **Eine Geschichte nach der anderen (Vorgabe von Philip):** `Begun()` in `CallowayCore.h`. Läuft eine Mission, beginnt kein Auftrag, kein endloser Auftrag und keine kleine Geschichte von der Straße. Die Auftrags-App sagt, was zuerst fertig werden muss.
+  - **Szenen spielen in den echten Häusern:** `Core/CallowayHausraum.*` (Raumnamen `haus:<Ort>`, `wirt:<Ort>`) sucht im Haus Platz für Tisch, Stühle, Gäste und Kamera und beantwortet dieselben Fragen wie `CallowayRaum.h`. `ACallowayHaeuser::Raise` stellt eine zweite Ausgabe des Hauses 400 m über der Stadt auf. Findet sich kein Platz oder fehlen Modelle, bleibt das alte Zimmer. Test `hausraum`.
+  - **Büro und Schlafzimmer im Blauen Reiher:** Türen „BÜRO“ und „PRIVAT“, ab `heimkehr` jederzeit außer bei Kampf, Verfolgung oder Fahndung (`OpenHome`, `HomeDoor`).
+  - **Wer sich zu jemandem setzt, redet auch:** `Core/CallowayRunde.h`, `CallowayRunde.cpp`. Aufstehen geht erst, wenn alles gesagt ist. Neue Sätze dafür sind nicht aufgenommen und nicht freigegeben.
+  - Essen am Tresen zählt für den Schritt „setzen“ (`EatsHere`). Hut geht nicht mehr durch den Kopf. Navi als Pfeile auf der Straße statt Leuchtband. Sitzhaltung neu, Belichtung in Szenen weicher.
+  - **Beim ersten Bau ansehen:** Szenen im Haus (Licht, Kamera, Höhe der Figuren, Ausgang), Türen zu Büro und Schlafzimmer.
 - **Mitfahrer steigen selbst ein und aus (Vorgabe von Philip, 26.12.2026, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`, sonst bleibt die rechte Tür fest am Wagen wie bisher.
   - Alle sieben Wagen haben auch rechts eine echte Tür: `SM_*_Tuer2`, gespiegelt aus der linken (`Tools/autos_bauen.py`). Der Wagen selbst ist jetzt auf beiden Seiten gleich ausgeschnitten, Maße unverändert. Auch bei parkenden Wagen (`KTuer2*`) und auf der Westbrücke.
   - Ablauf in `CallowayMitfahrer.cpp` (`UpdateRiders`): Vorn sitzt der Mitfahrer, sonst ein Leibwächter. Alle anderen gehen zur hinteren Tür und verschwinden erst dort. `Waits` hält den Wagen gebremst, höchstens 8 Sekunden (12, wenn jemand Neues dazukommt). In Kampf, Verfolgung, Rennen und Fahndung wartet niemand.
@@ -26,7 +33,6 @@
   - Stoffe: `Content/Python/calloway_orte.py`. Je Muster ein Grundmaterial `M_Haus_*`, die Stoffe sind Instanzen davon.
   - Zu bleiben Botschaft, Kraftwerk, Villa (privat oder gefährlich) und der Kiosk (Verkauf durchs Fenster).
   - Mengen: alle Außenhäuser zusammen 865.000 Dreiecke, höchstens 35.000 je Haus, im Mittel 15 Fächer. Innen höchstens 53.000. Fernstufen macht Unreal beim Einrichten.
-  - Die Zimmer der Geschichte sind weiter eigene Räume, nicht das begehbare Innere.
   - Tests: `orte` (Größe, Türen, Theken, Waren, Wege, Treffpunkte frei, keine zwei gleichen Fronten), `faecher` (jedes Fach hat ein Material).
   - **Beim ersten Bau ansehen:** Bilder pro Sekunde, Drehrichtung von Türen und Möbeln, Helligkeit innen, Leuchtschriften, sitzende Gäste, Waffen auf der Theke.
 - **Neue Insel, Autobahn, 32 Läden (Spiel 0.3.0, 26.12.2026 abends, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`. Alles Ältere in dieser Datei über das gerade Raster (32×24 Felder, 56 Parks, 20 Läden) ist damit überholt.

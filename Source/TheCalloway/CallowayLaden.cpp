@@ -196,11 +196,17 @@ void ACallowayMode::EnterShop()
 }
 
 // ---------------------------------------------------------------- Einkaufen
+/** Soll er sich hier zum Essen oder Ausruhen hinsetzen? */
+bool ACallowayMode::EatsHere() const { const float D = TargetMeters(); return Game().Step().Kind == calloway::EStep::Sit && !bInRoom && !bDriving && D >= 0.f && D < 30.f; }
 /** Kauft und tut alles, was dazugehoert. Auch fuer das Menue an der Theke. false: Es ging nicht. */
 bool ACallowayMode::BuyGood(int32 Shop, int32 Good)
 {
 	calloway::FGame& G = Game(); if (!G.Buy(Shop, Good)) return false;
-	if (GoodAt(Good).Kind == calloway::EGood::Essen) Boss->Health = Boss->Stats.Health;
+	if (GoodAt(Good).Kind == calloway::EGood::Essen)
+	{
+		Boss->Health = Boss->Stats.Health;
+		if (EatsHere()) { Boss->Greet(KeeperPoint(ShopNow), 1.6f, false); Say(TEXT("Das tat gut."), 2.4f); G.SkipSit(); } // auch im Stehen am Tresen gegessen zaehlt
+	}
 	if (G.PageHint >= 0) SetWaypoint(ACallowayCity::PagePoint(G.PageHint), TEXT("zur Buchseite"));
 	const calloway::FShop& S = ShopAt(Shop); if (!bThanked && !S.Thanks.empty()) { bThanked = true; if (Shop == ShopNow && bShopIn && Ui == ECallowayUi::Play) { ShopLines = {S.Thanks.front()}; ShopLine = 0; ShopTalkNext = GetWorld()->GetTimeSeconds() + .5f; } else Mutter(S.Thanks.front()); }
 	SyncCar(); SyncOutfit(); if (Shop == ShopNow) PriceTags(); return true;

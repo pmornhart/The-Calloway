@@ -15,6 +15,8 @@ using laden::FKasten; using laden::FOrt;
 constexpr float kX = 380.f, kY = 330.f, kHoch = 330.f, kMensch = laden::kMensch, kGrad = 3.14159265f / 180.f;
 /** In allen Zimmern sitzt die Tuer an derselben Stelle der +X-Wand. Davor steht, wer gerade hereinkommt, und schaut ins Zimmer. */
 constexpr FOrt kTuer{380.f, -175.f}, kDavor{312.f, -175.f};
+/** Hintertreppe zwischen Buero und Schlafzimmer: im Buero eine Tuer in der Wand hinter dem Sofa, im Schlafzimmer eine zweite in der +X-Wand. */
+constexpr FOrt kHinterBuero{-275.f, -330.f}, kHinterZimmer{380.f, 45.f};
 /** Treppe in der Bar: Antritt bei X = -90, sechs Stufen nach -X, dann verschwindet sie im Treppenhaus. Am Fuss steht, wer herunterkommt. */
 constexpr FOrt kFuss{-34.f, -278.f};
 constexpr float kAntritt = -90.f, kTritt = 25.f, kStieg = 18.5f, kTreppeInnen = -240.f;
@@ -61,6 +63,11 @@ inline std::vector<FKasten> Moebel(const std::string& Name, int Art)
 		Stell(-2.72f, -2.52f, 2.15f, 1.6f, 60.f); Stell(-3.52f, -1.52f, .46f, .44f, 60.f); Stell(-3.42f, .95f, .72f, 1.5f, 77.f); Stell(-2.8f, .89f, .55f, .45f, 90.f); Stell(2.42f, -2.2f, .84f, .84f, 110.f);
 		Stell(1.62f, -2.72f, .46f, .46f, 57.f); Stell(3.32f, -2.88f, .48f, .48f, 160.f); Stell(.6f, -3.19f, 1.15f, .15f, 58.f); Stell(-1.75f, 2.98f, 1.43f, .69f, 210.f); Stell(.55f, 3.12f, 1.5f, .36f, 180.f); Stell(3.4f, 2.86f, .48f, .48f, 180.f);
 	}
+	else if (Name == "Buero")
+	{	// Schreibtisch und Sessel, Tresor mit offener Tuer, Buecher, Hausbar, Ohrensessel, Stehlampe, Sofa mit Tisch, Hutstaender
+		Stell(0.f, -1.55f, 2.04f, .94f, 80.f); Stell(0.f, -2.44f, .66f, .70f, 116.f); Stell(-3.42f, -2.02f, .70f, .86f, 168.f); Stell(-2.65f, -2.62f, .80f, .44f, 142.f); Stell(-3.61f, .62f, .38f, 2.66f, 264.f);
+		Stell(3.52f, -.38f, .52f, 1.44f, 85.f); Stell(2.42f, -2.02f, .84f, .84f, 110.f); Stell(3.34f, -2.86f, .48f, .48f, 160.f); Stell(.18f, 2.80f, 2.14f, .86f, 82.f); Stell(.18f, 1.86f, 1.02f, .52f, 44.f); Stell(3.36f, 2.86f, .48f, .48f, 182.f);
+	}
 	if (Art < 2 && Name != "Zimmer") K.push_back(Um({0.f, 0.f}, 40.f, 74.f));
 	return K;
 }
@@ -84,6 +91,7 @@ inline FPlatz Lucian(const std::string& Name, int Art) { return Art < 2 ? kAmTis
 inline FPlatz Sitzplatz(const std::string& Name, int Art)
 {
 	if (Name == "Zimmer") { const FOrt S{242.f, 220.f}; return {Voran(S, -150.f, 18.f), -150.f, EHalt::Sitz, Voran(S, -150.f, 98.f)}; }
+	if (Name == "Buero") return {{0.f, 226.f}, -90.f, EHalt::Sitz, {76.f, 249.f}}; // sein Sessel hinter dem Schreibtisch
 	if (Art < 2) return kAmTisch;
 	if (Name == "Bar") return Hocker(90.f, -75.f);
 	if (Name == "Halle") return {{-220.f, 254.f}, -90.f, EHalt::Sitz, {-220.f, 206.f}};
@@ -103,6 +111,7 @@ inline std::vector<FPlatz> Gaeste(const std::string& Name, int Art)
 		return P;
 	}
 	if (Name == "Zimmer") return {};
+	if (Name == "Buero") return {Steht(-274.f, -95.f, 19.f), Steht(-174.f, -60.f, -161.f), Steht(222.f, 92.f, -66.f), Steht(262.f, -5.f, 112.f)};
 	return {Steht(-275.f, -165.f, 5.f), Steht(-172.f, -172.f, 176.f), Steht(262.f, 95.f, 118.f), Steht(212.f, 180.f, -60.f)};
 }
 /** Alles, wogegen man laeuft: Moebel, Stuehle, Treppe. Ohne die Menschen. */
@@ -163,6 +172,10 @@ inline FOrt Davor(const std::vector<FKasten>& K, const FPlatz& P, FOrt Von)
 	return Voran(P.Ort, P.Blick, 120.f);
 }
 inline bool AnTuer(FOrt P, float Weit = 100.f) { return Weite(P, {kX - kMensch, kTuer.Y}) < Weit; }
+/** Vor der Tuer zur Hintertreppe steht, wer dort herauskommt, und schaut ins Zimmer. Nur Buero und Schlafzimmer haben eine. */
+inline bool HatHinter(const std::string& Name) { return Name == "Buero" || Name == "Zimmer"; }
+inline FPlatz Hinter(const std::string& Name) { return Name == "Buero" ? FPlatz{{kHinterBuero.X, -262.f}, 90.f, EHalt::Steht, {kHinterBuero.X, -262.f}} : FPlatz{{312.f, kHinterZimmer.Y}, 180.f, EHalt::Steht, {312.f, kHinterZimmer.Y}}; }
+inline bool AnHinter(const std::string& Name, FOrt P, float Weit = 90.f) { return HatHinter(Name) && Weite(P, Name == "Buero" ? FOrt{kHinterBuero.X, kMensch - kY} : FOrt{kX - kMensch, kHinterZimmer.Y}) < Weit; }
 /** Steht so dicht in der Tuer, dass er hindurchgeht, wenn er weiterlaeuft. */
 inline bool InTuer(FOrt P) { return P.X > kX - kMensch - 10.f && std::abs(P.Y - kTuer.Y) < 50.f; }
 inline bool AnTreppe(FOrt P) { return Weite(P, {kAntritt + 30.f, -285.f}) < 105.f; }
