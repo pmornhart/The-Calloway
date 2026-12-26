@@ -38,6 +38,11 @@ std::vector<FPoint> Spurweg(FFahrt F, float Ab = 0.f);
 std::vector<FPoint> Bogen(FFahrt Von, FFahrt Nach);
 /** Naechste befahrbare Strasse in Blickrichtung. Ab: Meter seit ihrem Anfang, so gewaehlt, dass er nicht in der Kreuzung steht. */
 FFahrt Nahe(FPoint P, FPoint Blick, float& Ab, float Weit = 150.f);
+/** Autobahn, Rampe oder Zubringer. Schnell: die Autobahn selbst. Diese Strassen stehen hinter denen aus netz::Strassen() und gehoeren nur den Wagen. */
+bool Bahn(FFahrt F);
+bool Schnell(FFahrt F);
+/** Naechste Stelle auf der Autobahn. Ab: Meter seit dem Anfang des Stuecks. */
+FFahrt NaheBahn(FPoint P, float& Ab, float Weit = 60.f);
 /** Hoechsttempo in cm/s fuer einen Knick um Winkel (Bogenmass) auf Lang Metern Weg. */
 float Kurventempo(float Winkel, float Lang);
 

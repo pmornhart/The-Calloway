@@ -1,4 +1,5 @@
 #include "CallowayFluss.h"
+#include "CallowayRing.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -9,11 +10,63 @@ using netz::EKlasse; using netz::FStrasse; using netz::FStelle;
 namespace
 {
 constexpr float kPi = 3.14159265f;
-const FStrasse& Str(int I) { return netz::Strassen()[static_cast<size_t>(I)]; }
-const netz::FKnoten& Kno(int I) { return netz::Knoten()[static_cast<size_t>(I)]; }
 float Weite(FPoint A, FPoint B) { return std::hypot(A.X - B.X, A.Y - B.Y); }
 FPoint Rechts(FPoint V) { return {-V.Y, V.X}; }
 FPoint Plus(FPoint P, FPoint V, float L) { return {P.X + V.X * L, P.Y + V.Y * L}; }
+/** Das Strassennetz und dahinter, was nur Wagen angeht: die Richtungen der Autobahnen, Rampen und Zubringer als eigene Strassen. Deren Punkte liegen schon auf der Fahrspur. */
+struct FAlles { std::vector<FStrasse> S; std::vector<netz::FKnoten> K; std::vector<float> Quer, Ecke; int Stadt = 0; };
+const FAlles& Alles()
+{
+	static const FAlles Fertig = []
+	{
+		FAlles A; A.S = netz::Strassen(); A.K = netz::Knoten(); A.Stadt = static_cast<int>(A.S.size()); const std::vector<ring::FBahn>& B = ring::Bahnen(); const std::vector<ring::FStelle>& St = ring::Stellen(); const size_t Alt = A.K.size();
+		const auto Knoten = [&A](FPoint P) { A.K.push_back({P, {}}); return static_cast<int>(A.K.size()) - 1; };
+		const auto Strasse = [&A](int Von, int Nach, std::vector<FPoint> P, EKlasse Art, float Halb, float Quer, float Ecke)
+		{
+			std::vector<FPoint> Q; for (const FPoint& X : P) if (Q.empty() || Weite(Q.back(), X) > .4f) Q.push_back(X); if (Q.size() < 2) return;
+			FStrasse G{}; G.A = Von; G.B = Nach; G.Klasse = Art; G.Halb = Halb; G.Weg = 0.f; G.Rang = 3; G.Name = ""; G.P = Q; G.S = {0.f}; for (size_t I = 1; I < Q.size(); ++I) G.S.push_back(G.S.back() + Weite(Q[I - 1], Q[I]));
+			A.S.push_back(G); A.Quer.push_back(Quer); A.Ecke.push_back(Ecke); const int N = static_cast<int>(A.S.size()) - 1; A.K[static_cast<size_t>(Von)].Arme.push_back(N); A.K[static_cast<size_t>(Nach)].Arme.push_back(N);
+		};
+		// Zu beiden Seiten jeder Anschlussstelle: der Knoten der Stadt, wenn dort eine Strasse ankommt, sonst ein eigener
+		std::vector<int> Fuss; for (const ring::FStelle& S : St) for (const float Q : {1.f, -1.f})
+		{
+			const FPoint P = Plus(S.Ort, S.Rechts, Q * ring::kQuerstueck); int Best = -1; float D = 9.f; for (size_t K = 0; K < Alt; ++K) if (const float W = Weite(A.K[K].P, P); W < D && !A.K[K].Arme.empty()) { D = W; Best = static_cast<int>(K); }
+			Fuss.push_back(Best >= 0 ? Best : Knoten(P));
+		}
+		for (size_t I = 0; I < St.size(); ++I)
+		{
+			bool bDa = false; for (const int G : A.K[static_cast<size_t>(Fuss[I * 2])].Arme) { const FStrasse& R = A.S[static_cast<size_t>(G)]; bDa = bDa || R.A == Fuss[I * 2 + 1] || R.B == Fuss[I * 2 + 1]; }
+			if (!bDa) Strasse(Fuss[I * 2], Fuss[I * 2 + 1], {A.K[static_cast<size_t>(Fuss[I * 2])].P, St[I].Ort, A.K[static_cast<size_t>(Fuss[I * 2 + 1])].P}, EKlasse::Allee, ring::kZubringer, ring::kSpurZu, 0.f);
+		}
+		// Autobahnen: je Richtung eine Kette von Knoten, dort wo Rampen abgehen und dazukommen
+		for (int C = 0; C < ring::kAutobahnen; ++C) for (const float Seite : {1.f, -1.f})
+		{
+			struct FEreignis { float S; int Knoten; }; std::vector<FEreignis> E; const ring::FBahn& R = B[static_cast<size_t>(C)]; const float L = R.Lang();
+			const auto Lage = [&](float S) { float Q = ring::kRechts; if (!R.bRund) { const float X = std::clamp(std::min(S, L - S) / 60.f, 0.f, 1.f); Q = ring::kSpurZu + (Q - ring::kSpurZu) * X * X * (3.f - 2.f * X); } return ring::Quer(ring::Schnitt(R, R.bRund ? std::fmod(S + L, L) : S), Seite * Q); };
+			for (size_t I = 0; I < St.size(); ++I) if (St[I].Bahn == C) for (const bool bVor : {true, false})
+			{
+				const size_t N = static_cast<size_t>(ring::kAutobahnen) + I * 4 + (Seite > 0.f ? 0u : 2u) + (bVor ? 0u : 1u); std::vector<FPoint> P; for (const ring::FSchnitt& X : B[N].P) P.push_back(X.M);
+				const float Oben = bVor ? St[I].S - B[N].Lang() - ring::kZubringer : St[I].S + B[N].Lang() + ring::kZubringer; const float S = R.bRund ? std::fmod(Oben + L, L) : std::clamp(Oben, 1.f, L - 1.f); const int K = Knoten(Lage(S)); E.push_back({S, K});
+				const bool bAb = bVor == (Seite > 0.f); if (Seite < 0.f) std::reverse(P.begin(), P.end()); const int F = Fuss[I * 2 + (Seite > 0.f ? 0 : 1)]; // bAb: herunter in die Stadt
+				if (bAb) Strasse(K, F, P, EKlasse::Werk, ring::kRampe, 0.f, 3.f); else Strasse(F, K, P, EKlasse::Werk, ring::kRampe, 0.f, 3.f);
+			}
+			if (!R.bRund) for (const float S : {0.f, L}) { int F = Fuss[0]; for (const int X : Fuss) if (Weite(A.K[static_cast<size_t>(X)].P, ring::Schnitt(R, S).M) < Weite(A.K[static_cast<size_t>(F)].P, ring::Schnitt(R, S).M)) F = X; E.push_back({S, F}); }
+			std::sort(E.begin(), E.end(), [](const FEreignis& X, const FEreignis& Y) { return X.S < Y.S; }); const size_t N = E.size();
+			for (size_t I = 0; I + (R.bRund ? 0 : 1) < N; ++I)
+			{
+				const FEreignis &X = E[I], &Y = E[(I + 1) % N]; const float D = Y.S > X.S ? Y.S - X.S : Y.S - X.S + L; std::vector<FPoint> P; const int M = std::max(1, static_cast<int>(D / 6.f)); for (int J = 0; J <= M; ++J) P.push_back(Lage(X.S + D * static_cast<float>(J) / static_cast<float>(M)));
+				if (Seite > 0.f) Strasse(X.Knoten, Y.Knoten, P, EKlasse::Boulevard, ring::kRampe, 0.f, 3.f); else { std::reverse(P.begin(), P.end()); Strasse(Y.Knoten, X.Knoten, P, EKlasse::Boulevard, ring::kRampe, 0.f, 3.f); }
+			}
+		}
+		return A;
+	}();
+	return Fertig;
+}
+const FStrasse& Str(int I) { return Alles().S[static_cast<size_t>(I)]; }
+const netz::FKnoten& Kno(int I) { return Alles().K[static_cast<size_t>(I)]; }
+bool Stadt(int I) { return I < Alles().Stadt; }
+float QuerVon(int I) { return Stadt(I) ? Spur(Str(I)) : Alles().Quer[static_cast<size_t>(I - Alles().Stadt)]; }
+bool Einbahn(int I) { return !Stadt(I) && Alles().Ecke[static_cast<size_t>(I - Alles().Stadt)] > 0.f; }
 /** Ein Arm des Knotens: Strasse, ob sie hier anfaengt, Richtung hinaus, Ecke. */
 struct FArm { int Strasse; bool bAnfang; float Winkel, Ecke; int Gruppe; };
 struct FKreuzung { std::vector<FArm> Arme; std::vector<int> Reihe; bool bAmpel = false; }; // Reihe: Arme nach Winkel
@@ -24,7 +77,7 @@ const std::vector<FKreuzung>& Alle()
 {
 	static const std::vector<FKreuzung> V = []
 	{
-		std::vector<FKreuzung> A(netz::Knoten().size());
+		std::vector<FKreuzung> A(Alles().K.size());
 		for (size_t K = 0; K < A.size(); ++K)
 		{
 			FKreuzung& X = A[K]; std::vector<int> Schon;
@@ -33,23 +86,24 @@ const std::vector<FKreuzung>& Alle()
 				const bool bZweites = std::find(Schon.begin(), Schon.end(), G) != Schon.end(); Schon.push_back(G); const FStrasse& R = Str(G); const bool bAnfang = R.A == static_cast<int>(K) && !bZweites;
 				const FPoint O = Kno(static_cast<int>(K)).P, P = Stelle(R, bAnfang, std::min(9.f, R.Lang() * .5f)).P; X.Arme.push_back({G, bAnfang, std::atan2(P.Y - O.Y, P.X - O.X), 1.5f, 0});
 			}
-			for (size_t I = 0; I < X.Arme.size(); ++I) X.Reihe.push_back(static_cast<int>(I));
+			for (size_t I = 0; I < X.Arme.size(); ++I) if (Stadt(X.Arme[I].Strasse)) X.Reihe.push_back(static_cast<int>(I)); // zu Fuss nie auf die Autobahn
 			std::sort(X.Reihe.begin(), X.Reihe.end(), [&X](int P, int Q) { return X.Arme[static_cast<size_t>(P)].Winkel < X.Arme[static_cast<size_t>(Q)].Winkel; });
 			for (FArm& I : X.Arme)
 			{
-				for (const FArm& J : X.Arme) if (&I != &J && Str(J.Strasse).Klasse != EKlasse::Treppe)
+				for (const FArm& J : X.Arme) if (&I != &J && Str(J.Strasse).Klasse != EKlasse::Treppe && Str(I.Strasse).Lang() > .5f && Str(J.Strasse).Lang() > .5f)
 				{
 					const float W = std::abs(Drehung(I.Winkel - J.Winkel)); if (W > 2.6f) continue; // geht einfach weiter
 					const float Sinus = std::max(.3f, std::sin(W)); I.Ecke = std::max(I.Ecke, std::clamp((Str(J.Strasse).Halb + Str(I.Strasse).Halb * std::cos(W)) / Sinus + 1.4f, 1.5f, 17.f));
 				}
+				if (Einbahn(I.Strasse)) I.Ecke = Alles().Ecke[static_cast<size_t>(I.Strasse - Alles().Stadt)];
 				I.Ecke = std::min(I.Ecke, Str(I.Strasse).Lang() * .42f);
 			}
 		}
 		// Ampeln: nur wo grosse Strassen kreuzen und davor Platz zum Halten ist, die groessten zuerst, nie zwei dicht nebeneinander
 		struct FWahl { int K; float Wert; }; std::vector<FWahl> Wahl;
-		for (size_t K = 0; K < A.size(); ++K)
+		for (size_t K = 0; K < netz::Knoten().size(); ++K)
 		{
-			int Zahl = 0, Gross = 0, Rang = 0; bool bPlatz = true; for (const FArm& I : A[K].Arme) { const FStrasse& R = Str(I.Strasse); if (!Faehrt(R)) continue; ++Zahl; Gross += R.Rang >= 3; Rang = std::max(Rang, R.Rang); bPlatz = bPlatz && R.Lang() > 34.f; }
+			int Zahl = 0, Gross = 0, Rang = 0; bool bPlatz = true; for (const FArm& I : A[K].Arme) { const FStrasse& R = Str(I.Strasse); if (!Faehrt(R)) continue; ++Zahl; Gross += R.Rang >= 3; Rang = std::max(Rang, R.Rang); bPlatz = bPlatz && R.Lang() > 34.f && Stadt(I.Strasse); }
 			if (Zahl >= 3 && Gross >= 2 && Rang >= 4 && bPlatz) Wahl.push_back({static_cast<int>(K), static_cast<float>(Rang * 10 + Gross * 3 + Zahl)});
 		}
 		std::stable_sort(Wahl.begin(), Wahl.end(), [](const FWahl& P, const FWahl& Q) { return P.Wert > Q.Wert; }); std::vector<FPoint> Schon;
@@ -100,8 +154,8 @@ int Startarm(FFahrt F) { return Armnummer(F.bVor ? Str(F.Strasse).A : Str(F.Stra
 std::vector<FFahrt> Weiter(FFahrt F)
 {
 	std::vector<FFahrt> V; const int An = Zielarm(F); const FKreuzung& X = Kreuz(Ziel(F));
-	for (size_t I = 0; I < X.Arme.size(); ++I) if (static_cast<int>(I) != An && Faehrt(Str(X.Arme[I].Strasse))) V.push_back({X.Arme[I].Strasse, X.Arme[I].bAnfang});
-	if (V.empty()) V.push_back({F.Strasse, !F.bVor});
+	for (size_t I = 0; I < X.Arme.size(); ++I) if (static_cast<int>(I) != An && Faehrt(Str(X.Arme[I].Strasse)) && (X.Arme[I].bAnfang || !Einbahn(X.Arme[I].Strasse))) V.push_back({X.Arme[I].Strasse, X.Arme[I].bAnfang});
+	if (V.empty()) V.push_back({F.Strasse, !F.bVor}); // Einbahnstrassen enden nie so, das prueft der Test
 	return V;
 }
 bool Sackgasse(FFahrt F) { const std::vector<FFahrt> V = Weiter(F); return V.size() == 1 && V[0].Strasse == F.Strasse && V[0].bVor != F.bVor; }
@@ -114,12 +168,12 @@ int Wende(FFahrt Von, FFahrt Nach)
 std::vector<FPoint> Spurweg(FFahrt F, float Ab)
 {
 	const FStrasse& G = Auf(F); const float L = G.Lang(), Von = std::max(Ab, Ecke(F.bVor ? G.A : G.B, Startarm(F)));
-	return Parallel(G, F.bVor, Von, std::max(Von + .5f, L - Ecke(Ziel(F), Zielarm(F))), Spur(G));
+	return Parallel(G, F.bVor, Von, std::max(Von + .5f, L - Ecke(Ziel(F), Zielarm(F))), QuerVon(F.Strasse));
 }
 std::vector<FPoint> Bogen(FFahrt Von, FFahrt Nach)
 {
 	const FStrasse &G = Auf(Von), &H = Auf(Nach); const FStelle A = Stelle(G, Von.bVor, G.Lang() - Ecke(Ziel(Von), Zielarm(Von))), B = Stelle(H, Nach.bVor, Ecke(Nach.bVor ? H.A : H.B, Startarm(Nach)));
-	const FPoint P0 = Plus(A.P, Rechts(A.V), Spur(G)), P3 = Plus(B.P, Rechts(B.V), Spur(H)); const float D = Weite(P0, P3), W = std::min(2.9f, std::abs(Drehung(std::atan2(B.V.Y, B.V.X) - std::atan2(A.V.Y, A.V.X))));
+	const FPoint P0 = Plus(A.P, Rechts(A.V), QuerVon(Von.Strasse)), P3 = Plus(B.P, Rechts(B.V), QuerVon(Nach.Strasse)); const float D = Weite(P0, P3), W = std::min(2.9f, std::abs(Drehung(std::atan2(B.V.Y, B.V.X) - std::atan2(A.V.Y, A.V.X))));
 	const bool bZurueck = Von.Strasse == Nach.Strasse && Von.bVor != Nach.bVor; const float Zug = bZurueck ? 8.f : W < .05f ? D / 3.f : 4.f / 3.f * std::tan(W / 4.f) * D / (2.f * std::sin(W / 2.f)); const FPoint P1 = Plus(P0, A.V, Zug), P2 = Plus(P3, B.V, -Zug);
 	const int N = bZurueck ? 12 : std::clamp(static_cast<int>(D / 1.3f), 2, 14); std::vector<FPoint> V;
 	for (int I = 1; I <= N; ++I) { const float T = static_cast<float>(I) / static_cast<float>(N), U = 1.f - T, C0 = U * U * U, C1 = 3.f * U * U * T, C2 = 3.f * U * T * T, C3 = T * T * T; V.push_back({P0.X * C0 + P1.X * C1 + P2.X * C2 + P3.X * C3, P0.Y * C0 + P1.Y * C1 + P2.Y * C2 + P3.Y * C3}); }
@@ -130,11 +184,19 @@ FFahrt Nahe(FPoint P, FPoint Blick, float& Ab, float Weit)
 	const netz::FNah N = netz::Nah(P, Weit, true); if (N.Strasse < 0 || !Faehrt(Str(N.Strasse))) return {}; const FStrasse& G = Str(N.Strasse); const FPoint V = netz::Bei(G, N.S).V; FFahrt F{N.Strasse, V.X * Blick.X + V.Y * Blick.Y >= 0.f};
 	const float L = G.Lang(), Von = Ecke(F.bVor ? G.A : G.B, Startarm(F)), Bis = L - Ecke(Ziel(F), Zielarm(F)) - 3.f; Ab = F.bVor ? N.S : L - N.S; Ab = std::max(Von, std::min(Ab, Bis)); return F;
 }
+bool Schnell(FFahrt F) { return !Stadt(F.Strasse) && Auf(F).Klasse == EKlasse::Boulevard; }
+bool Bahn(FFahrt F) { return !Stadt(F.Strasse); }
+FFahrt NaheBahn(FPoint P, float& Ab, float Weit)
+{
+	FFahrt F; float Best = Weit; const FAlles& A = Alles(); for (size_t I = static_cast<size_t>(A.Stadt); I < A.S.size(); ++I) { if (A.S[I].Klasse != EKlasse::Boulevard) continue; const FStrasse& G = A.S[I]; for (size_t J = 1; J + 1 < G.P.size(); ++J) if (const float D = Weite(G.P[J], P); D < Best) { Best = D; F = {static_cast<int>(I), true}; Ab = G.S[J]; } }
+	return F;
+}
 float Kurventempo(float Winkel, float Lang) { const float W = std::abs(Winkel); return W < .004f ? 1e6f : std::clamp(std::sqrt(330.f * std::max(.5f, Lang) * 100.f / W), 330.f, 1e6f); }
 
 float Gehquer(const FStrasse& G, float Breite)
 {
-	if (G.Klasse == EKlasse::Gasse) return .5f + Breite * 1.4f; if (G.Klasse == EKlasse::Treppe) return .3f + Breite * .7f;
+	if (G.Klasse == EKlasse::Gasse) return .5f + Breite * 1.4f;
+	if (G.Klasse == EKlasse::Treppe) return .3f + Breite * .7f;
 	const float Von = G.Weg >= 1.9f ? 1.3f : G.Weg * .5f, Bis = std::max(Von, G.Weg - .45f); return G.Halb + Von + (Bis - Von) * Breite;
 }
 namespace
