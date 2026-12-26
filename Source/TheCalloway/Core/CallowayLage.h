@@ -59,6 +59,8 @@ struct FSitzbank { FPoint Ort; float Blick; };
 FSitzbank Bank(int Ort);
 /** Wo ein Schritt wirklich stattfindet. Meist vor der Tuer, zum Hinsetzen an der Bank und auf dem Friedhof am Grab statt vorn an der Strasse. */
 FPoint Treffpunkt(int Ort, EStep Schritt);
+/** Vor der Haustuer in der Mitte der Front, gut einen Schritt vor der Wand. Doorstep liegt viel weiter vorn am Gehweg. */
+FPoint Haustuer(int Ort);
 /** Grundflaeche des besonderen Hauses in Zentimetern ab Blockmitte. Hoch ist die uebliche Wandhoehe an dieser Stelle. */
 struct FOrtshaus { float Y, W, D, H; };
 FOrtshaus Ortshaus(const char* Ort, float Hoch);

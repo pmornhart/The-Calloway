@@ -51,6 +51,8 @@ public:
 	static bool HasSignal(int32 NodeX, int32 NodeY);
 	/** Treffpunkt eines Ortes: auf der Strasse vor dem Gebaeude. */
 	static FVector LocationPoint(int32 Location);
+	/** Direkt vor der Haustuer eines Ortes. */
+	static FVector HouseDoor(int32 Location);
 	/** Wo ein Schritt an diesem Ort stattfindet: vor der Tuer, an der Bank oder am Grab. */
 	static FVector StepPoint(int32 Location, calloway::EStep Kind);
 	/** Lage der festen Sitzbank dieses Ortes. false: sie steht gerade nicht da. */

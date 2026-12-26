@@ -56,7 +56,7 @@ void ACallowayMode::UpdatePlan()
 /** Wer laut Geschichte anruft, aber laengst neben ihm steht oder sitzt. */
 ACallowayFighter* ACallowayMode::Beside() const
 {
-	if (Game().Offered() || Game().Step().Kind != calloway::EStep::Call || !Boss) return nullptr;
+	if (Game().Offered() || Game().Step().Kind != calloway::EStep::Call || !Boss || bStay) return nullptr;
 	const FString Name = UStr(Game().Step().Who); const auto Near = [&](const ACallowayFighter* X) { return X && !X->bDown && X->DisplayName == Name && (X->IsRiding() || FVector::Dist2D(X->GetActorLocation(), Boss->GetActorLocation()) < 6000.0); };
 	if (Near(Rider)) return Rider;
 	for (ACallowayFighter* X : Guards) if (Near(X)) return X;

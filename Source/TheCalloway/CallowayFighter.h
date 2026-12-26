@@ -80,6 +80,10 @@ public:
 	void Listen(float Seconds);
 	/** Stellt einen Stuhl oder eine Parkbank hinter die Figur. bSitNow: Sie sitzt schon darauf. */
 	void TakeSeat(bool bSitNow, bool bBench = false);
+	/** Sitzt sofort, ohne eigenen Stuhl: Barhocker, Sessel, Bank. */
+	void SitNow();
+	/** Der eigene Stuhl verschwindet, im Zimmer steht dafuer wieder der echte da. */
+	void HideSeat();
 	/** Harter Schnitt: steht wieder normal da, Hut auf, Stuhl weg. */
 	void CutScene();
 	/** 0 steht, 1 sitzt. */

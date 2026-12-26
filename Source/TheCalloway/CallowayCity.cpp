@@ -116,6 +116,7 @@ FTransform ACallowayCity::Bent(const FTransform& Plan, bool bScale)
 	return FTransform(FRotator(0, L.Dreh, 0).Quaternion() * Plan.GetRotation(), FVector(L.Ort.X * 100.0, L.Ort.Y * 100.0, At.Z), Scale);
 }
 FVector ACallowayCity::CellCenter(int32 X, int32 Y) { return ToWorld(PlanCell(X, Y)); }
+FVector ACallowayCity::HouseDoor(int32 L) { return ToWorld(FromCore(calloway::Haustuer(L))); }
 FVector ACallowayCity::StepPoint(int32 L, calloway::EStep Kind) { return ToWorld(FromCore(calloway::Treffpunkt(L, Kind))); }
 FVector ACallowayCity::LocationPoint(int32 L) { return ToWorld(FromCore(calloway::Doorstep(L))); }
 FVector ACallowayCity::PagePoint(int32 I) { const calloway::FPage P = calloway::Page(I); return ToWorld(PlanCell(P.CellX, P.CellY) + FVector(P.X * 100.f, P.Y * 100.f, 0.f)); }
