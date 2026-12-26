@@ -42,6 +42,13 @@ int main()
 		int Loch = 0; FOrt Wo; if (H.Tueren.N > 0 && Zu.Kommt(Draussen, Draussen)) for (int I = 0; I < Zu.NX * Zu.NY; ++I) if (const FOrt P = Zu.Ort(I); Zu.Weit[static_cast<size_t>(I)] >= 0 && Drin(H, P, 60.f) && UnterDach(H, P)) { ++Loch; if (Wo.Y == 0.f) Wo = P; }
 		if (Loch > 6) std::printf("  Hinweis %s: %d Stellen im Haus sind auch ohne Tuer erreichbar, zum Beispiel %.0f %.0f\n", H.Id, Loch, static_cast<double>(Wo.X), static_cast<double>(Wo.Y));
 	}
+	// Wo Auftraege jemanden hinstellen, darf kein Kuebel und keine Wand stehen
+	for (int I = 0; I < kLocations; ++I)
+	{
+		const FLocation& L = Locations()[static_cast<size_t>(I)]; const FHaus* H = AufFeld(L.CellX, L.CellY); if (!H) continue;
+		const FPoint T = Tuerpunkt(*H, L.CellX, L.CellY); const auto Steht = [&](FPoint P, const char* Was) { const FOrt Q{(P.X - T.X) * 100.f, (P.Y - T.Y) * 100.f}; Pruefe(Frei(*H, Q, 30.f), L.Id + ": " + Was + " steht in etwas, bei " + std::to_string(Q.X) + " " + std::to_string(Q.Y)); };
+		Steht(Doorstep(I), "Treffpunkt"); Steht(Haustuer(I), "Haustuer"); Steht(Treffpunkt(I, EStep::Sit), "Platz an der Bank"); Steht(Treffpunkt(I, EStep::Talk), "Gespraech");
+	}
 	for (const FShop& S : Shops())
 	{
 		const FHaus* H = HausVon(S); if (!H || !H->bBegehbar || S.Kind == EShop::Auto) continue;

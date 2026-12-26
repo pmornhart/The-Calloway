@@ -166,31 +166,32 @@ void ACallowayHaeuser::Furnish(FRoom& R)
 // ---------------------------------------------------------------- Leute
 void ACallowayHaeuser::Invite(FRoom& R)
 {
-	const FHome& Home = Homes[R.Home]; const Oh::FHaus& H = *Home.House; R.bGuests = true; bool bShop = false; for (const calloway::FShop& S : calloway::Shops()) bShop = bShop || Oh::HausVon(S) == &H;
+	const FHome& Home = Homes[R.Home]; const Oh::FHaus& H = *Home.House; bool bShop = false; for (const calloway::FShop& S : calloway::Shops()) bShop = bShop || Oh::HausVon(S) == &H;
 	const auto Come = [&](const FVector& At, float Yaw, int32 Spot, bool bStaff)
 	{
-		if (R.Guests.Num() >= 8) return static_cast<ACallowayFighter*>(nullptr);
 		FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn; const int32 Nr = R.Home * 5 + Spot * 3 + (bStaff ? 1 : 0);
 		ACallowayFighter* X = GetWorld()->SpawnActor<ACallowayFighter>(ACallowayFighter::StaticClass(), Home.At.TransformPosition(At), FRotator::ZeroRotator, P); if (!X) return X;
 		X->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, bStaff ? FLinearColor(.03f, .03f, .035f) : FLinearColor::MakeFromHSV8(static_cast<uint8>(Nr * 47 % 256), 70, static_cast<uint8>(30 + Nr * 13 % 60)), false, Nr % 2 == 0, FString::Printf(TEXT("Passant %d"), 1 + Nr % 8));
 		X->SetActorRotation(FRotator(0, Home.At.GetRotation().Rotator().Yaw + Yaw, 0)); R.Guests.Add(X); R.GuestSpot.Add(Spot); return X;
 	};
 	// Erst das Personal, dann wer sitzt, dann wer nur dasteht. Wer an der Theke eines Ladens bedient, kommt von dort (UpdateSpots).
-	for (const bool bStaff : {true, false})
+	int32 Seq = 0; const auto Turn = [&]() { return Seq++ >= R.Next; };
+	if (R.Guests.Num() < 8) for (const bool bStaff : {true, false})
 	{
-		if (!bStaff) for (int32 I = 0; I < H.Sitze.N; ++I) if (H.Sitze[I].bGast)
+		if (!bStaff) for (int32 I = 0; I < H.Sitze.N; ++I) if (H.Sitze[I].bGast && Turn())
 		{
-			const Oh::FSitz& S = H.Sitze[I]; ACallowayFighter* X = Come(FVector(S.X, S.Y, 92.f + S.H - 47.f), S.Blick, 100 + I, false); if (!X) break;
-			X->GetCharacterMovement()->DisableMovement(); X->SetActorLocation(Home.At.TransformPosition(FVector(S.X, S.Y, 92.f + S.H - 47.f))); X->Stage(true); X->SitNow();
+			const Oh::FSitz& S = H.Sitze[I]; ACallowayFighter* X = Come(FVector(S.X, S.Y, 92.f + S.H - 47.f), S.Blick, 100 + I, false); R.Next = Seq; if (!X) return;
+			X->GetCharacterMovement()->DisableMovement(); X->SetActorLocation(Home.At.TransformPosition(FVector(S.X, S.Y, 92.f + S.H - 47.f))); X->Stage(true); X->SitNow(); return;
 		}
 		for (int32 I = 0; I < H.Leute.N; ++I)
 		{
-			const Oh::FMensch& M = H.Leute[I]; if (M.bPersonal != bStaff || (bShop && H.bTheke && FMath::Abs(M.X - H.Wirt.X) < 5.f && FMath::Abs(M.Y - H.Wirt.Y) < 5.f)) continue;
-			ACallowayFighter* X = Come(FVector(M.X, M.Y, M.Z + 100.f), M.Blick, I, bStaff); if (!X) break;
+			const Oh::FMensch& M = H.Leute[I]; if (M.bPersonal != bStaff || (bShop && H.bTheke && FMath::Abs(M.X - H.Wirt.X) < 5.f && FMath::Abs(M.Y - H.Wirt.Y) < 5.f) || !Turn()) continue;
+			ACallowayFighter* X = Come(FVector(M.X, M.Y, M.Z + 100.f), M.Blick, I, bStaff); R.Next = Seq; if (!X) return;
 			X->bWalks = false; const Oh::ETut T = static_cast<Oh::ETut>(M.Tut);
-			X->Act(T == Oh::ETut::Redet || T == Oh::ETut::Singt ? "beide" : T == Oh::ETut::Schaut || T == Oh::ETut::Raucht || T == Oh::ETut::Trinkt ? "kinn" : T == Oh::ETut::Arbeitet || T == Oh::ETut::Schreibt || T == Oh::ETut::Tippt || T == Oh::ETut::Spielt || T == Oh::ETut::Putzt || T == Oh::ETut::Boxt ? "vor" : T == Oh::ETut::Tanzt ? "schraeg" : "gefaltet");
+			X->Act(T == Oh::ETut::Redet || T == Oh::ETut::Singt ? "beide" : T == Oh::ETut::Schaut || T == Oh::ETut::Raucht || T == Oh::ETut::Trinkt ? "kinn" : T == Oh::ETut::Arbeitet || T == Oh::ETut::Schreibt || T == Oh::ETut::Tippt || T == Oh::ETut::Spielt || T == Oh::ETut::Putzt || T == Oh::ETut::Boxt ? "vor" : T == Oh::ETut::Tanzt ? "schraeg" : "gefaltet"); return;
 		}
 	}
+	R.bGuests = true;
 }
 void ACallowayHaeuser::Guests(FRoom& R, bool bFear)
 {
@@ -239,7 +240,7 @@ void ACallowayHaeuser::Step(float DeltaSeconds, const FVector& Eye, const TArray
 		Furnish(R); const double D = Far(R.Home, Eye); const Oh::FHaus& H = *Homes[R.Home].House; const float Fade = FMath::Clamp(static_cast<float>(1.5 - D / 3600.), 0.f, 1.f); int32 L = 0;
 		for (const Oh::FLampe& L0 : H.Lampen) if (!L0.bAussen && R.Lights.IsValidIndex(L)) { const float Want = 30.f * L0.Kraft * Fade; if (UPointLightComponent* C = R.Lights[L].Get(); C && FMath::Abs(C->Intensity - Want) > .3f) C->SetIntensity(Want); ++L; }
 		if (bGuests && !bFear && !R.bGuests && D < GuestsIn && R.Stage > R.Kinds.Num()) Invite(R);
-		if (!bGuests && R.bGuests) { for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid()) G->Destroy(); R.Guests.Reset(); R.GuestSpot.Reset(); R.bGuests = false; }
+		if (!bGuests && R.Next > 0) { for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid()) G->Destroy(); R.Guests.Reset(); R.GuestSpot.Reset(); R.bGuests = false; R.Next = 0; }
 		Guests(R, bFear); TArray<FVector> All = People; for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid() && G->bPanic) All.Add(G->GetActorLocation());
 		Swing(R, DeltaSeconds, All, bShut);
 	}
@@ -285,7 +286,7 @@ void ACallowayMode::UpdateHouse(float DeltaSeconds)
 	if (!City || !City->Homes || !Boss) return;
 	if (bHouseSeat && (Boss->bDown || InCombat() || bDriving || bInRoom || Ui == ECallowayUi::Menu || !Boss->GetPendingMovementInputVector().IsNearlyZero())) HouseRise();
 	if (bInRoom) return; // im Filmzimmer steht die Stadt still
-	TArray<FVector> People; if (!bDriving) People.Add(Boss->GetActorLocation()); for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&Officers, &Guards}) for (const ACallowayFighter* X : *List) if (X && !X->IsRiding() && !X->bDown) People.Add(X->GetActorLocation());
+	TArray<FVector> People; if (!bDriving) People.Add(Boss->GetActorLocation()); for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&Officers, &Guards, &Enemies}) for (const ACallowayFighter* X : *List) if (X && !X->IsRiding() && !X->bDown) People.Add(X->GetActorLocation());
 	if (Rider && !Rider->IsRiding()) People.Add(Rider->GetActorLocation());
 	const bool bPast = Game().InPast(), bIn = InHouse(); City->Homes->Step(DeltaSeconds, View()->GetActorLocation(), People, !bIn && (bPast || Game().Wanted() >= 2), !bPast, InCombat() || GetWorld()->GetTimeSeconds() < PanicUntil);
 	bHouseIn = bIn;

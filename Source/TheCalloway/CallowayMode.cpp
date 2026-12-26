@@ -1270,6 +1270,7 @@ void ACallowayMode::UpdateSpots()
 	const FVector B = Boss->GetActorLocation(); SpotShop = SpotHideout = SpotEstate = -1; if (bStay) return; if (Game().InPast() && !bPhotos) { SyncShow(-1); if (Keeper) { Keeper->Destroy(); Keeper = nullptr; KeeperShop = -1; } return; } // in der Vorgeschichte kennt ihn hier noch keiner
 	int32 Close = -1; double Far = 6000.0;
 	for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I) { const double D = FVector::Dist2D(ACallowayCity::ShopPoint(I), B); if (D < Far) { Far = D; Close = I; } }
+	if (bShopIn && ShopNow >= 0) Close = ShopNow; // tief in einem grossen Haus liegt sonst die Tuer des Nachbarn naeher
 	const bool bWalkIn = Close >= 0 && City && City->WalkIn(Close); if (!bDriving && Close >= 0 && Far < 330.0 && !bWalkIn) SpotShop = Close; // in echte Laeden geht man hinein
 	if (!bDriving && SpotShop < 0) for (int32 I = 0; I < static_cast<int32>(calloway::Hideouts().size()); ++I) if (FVector::Dist2D(ACallowayCity::HideoutPoint(I), B) < 330.0) SpotHideout = I;
 	if (!bDriving && SpotShop < 0 && SpotHideout < 0) for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) if (FVector::Dist2D(ACallowayCity::EstatePoint(I), B) < 330.0) SpotEstate = I;

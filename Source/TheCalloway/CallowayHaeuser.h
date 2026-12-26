@@ -43,7 +43,7 @@ private:
 	/** Ein eingerichtetes Haus. Alles darin haengt an Host und verschwindet mit ihm. */
 	struct FRoom
 	{
-		int32 Home = -1, Stage = 0; bool bGuests = false; TArray<bool> Locked; TWeakObjectPtr<AStaticMeshActor> Host; TArray<int32> Kinds; TArray<float> Swing; TArray<TWeakObjectPtr<UStaticMeshComponent>> Bolts;
+		int32 Home = -1, Stage = 0, Next = 0; bool bGuests = false; TArray<bool> Locked; TWeakObjectPtr<AStaticMeshActor> Host; TArray<int32> Kinds; TArray<float> Swing; TArray<TWeakObjectPtr<UStaticMeshComponent>> Bolts;
 		TArray<TWeakObjectPtr<UPointLightComponent>> Lights; TArray<TWeakObjectPtr<ACallowayFighter>> Guests; TArray<int32> GuestSpot; float NextTalk = 0.f; std::shared_ptr<calloway::orte::FWege> Ways;
 	};
 	static constexpr int32 RoomCount = 2;
@@ -59,6 +59,7 @@ private:
 	void Close(FRoom& R);
 	/** Ein kleines Stueck Einrichtung je Bild, damit nichts ruckelt. */
 	void Furnish(FRoom& R);
+	/** Holt je Bild einen Menschen herein, bGuests sagt, wann alle da sind. */
 	void Invite(FRoom& R);
 	void Guests(FRoom& R, bool bFear);
 	void Swing(FRoom& R, float DeltaSeconds, const TArray<FVector>& People, bool bShut);

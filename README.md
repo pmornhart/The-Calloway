@@ -41,7 +41,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Autohaus:** Die Wagen stehen vor der Tür. Herumgehen, Farbe aussuchen, kostenlos Probe fahren, kaufen.
 - **Polizei zu Fuß:** Zeugen rufen an, Beamte steigen aus, laufen hinterher und nehmen richtig fest, mit Händen auf dem Rücken. Wer sich wehrt, auf den schießen sie zurück. Bei der höchsten Stufe steht eine Straßensperre.
 - **Ducken und Deckung:** Mit Strg ducken, mit Q hinter Wagen, Mauern und Ecken. Wer beobachtet, bleibt so unentdeckt.
-- **Läden und Zimmer zum Hineingehen:** 27 Läden mit Tresen, Verkäufer und Ware, die Zimmer der Geschichte und die Bar „Blauer Reiher“ mit Treppe, eigenem Zimmer und Bett.
+- **Läden und Zimmer zum Hineingehen:** 69 von 73 Orten, Läden und Clubs sind offen, jeder mit eigenem Haus, eigenem Grundriss, Leuten darin und einer Kleinigkeit zum Tun. In 31 Läden stehen Theke, Verkäufer und Ware. Dazu die Zimmer der Geschichte und die Bar „Blauer Reiher“ mit Treppe, eigenem Zimmer und Bett.
 - **Lebendige Hände:** Das Handgelenk schwingt mit, die Handfläche wölbt sich, die Finger laufen einzeln nach. Wer etwas hält, hält es still.
 - **Filmszenen im Spiel:** 15 Szenen mit 66 Einstellungen, gespielt von den Spielfiguren. Bei der Beerdigung tragen die Gäste Schwarz und falten die Hände.
 - **Ruhige Momente:** Lucian geht durch Türen, setzt sich, fährt mit Leuten herum, die dabei erzählen. Zwischen den Missionen ist freie Zeit, wer nicht warten will, macht am Telefon sofort weiter.
@@ -85,7 +85,7 @@ Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.
 |---|---|
 | `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Modelle, Materialien und Sounds an |
 | `Starten.bat` | startet das Spiel |
-| `Fotos.bat` | baut neu, fotografiert 70 Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
+| `Fotos.bat` | baut neu, fotografiert 78 Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
 | `Launcher.bat` | holt und öffnet den Launcher |
 | `Menschen.bat` | (freiwillig) legt die 12 Hauptfiguren als MetaHumans an, mit fertigen Gesichtern von Epic (Unreal 5.8+, Epic-Anmeldung) |
 | `Stimmen.bat` | lässt alle Zeilen von ElevenLabs sprechen |

@@ -119,7 +119,7 @@ def barbier():
     tuer(W, 0, 1.2, 2.6, stil="glas", s="Lack_Rot", griff="Chrom", oben=.4); schaufenster(W, -3.6, -1.0, .8, 2.8, "fase", "Lack_Rot", 1); schaufenster(W, 1.0, 3.6, .8, 2.8, "fase", "Lack_Rot", 1); fenster(W, -2.1, 4.9, 1.4, 1.4, "rund", "Lack_Blau", (2, 2), sturz=None, bank=None); fenster(W, 2.1, 4.9, 1.4, 1.4, "rund", "Lack_Blau", (2, 2), bank=None)
     W.bau(); koerper(b, t, h, "Klinker_Weiss", kante="Lack_Rot")
     for q, s in ((.35, "Lack_Blau"), (.55, "Lack_Rot"), (3.0, "Lack_Blau"), (6.9, "Lack_Rot"), (7.1, "Lack_Blau")): [k(x0, x1, -.02, 0, q, q + .12, s) for x0, x1 in (((-b / 2, -.65), (.65, b / 2)) if q < 2.6 else ((-b / 2, b / 2),))]
-    schrift("BARBIER SCHAUM", 0, -.08, 3.55, .42, "Neon_Rot", "BungeeInline-Regular", .06)
+    k(-1.75, 1.75, -.12, 0, 3.24, 3.86, "Lack_Nacht", .03); schrift("BARBIER SCHAUM", 0, -.14, 3.55, .34, "Schrift_Weiss", "BlackOpsOne-Regular", .04)
     with lage(0, -.12, 4.85):  # Schnurrbart in Neon
         for v in (-1, 1): platte([(0, .10), (v * .25, .20), (v * .55, .12), (v * .80, .05), (v * 1.0, .28), (v * .95, -.10), (v * .6, -.20), (v * .25, -.12), (0, -.04)][::v], -.05, 0, "Lack_Schwarz"); neon([(0, .10), (v * .25, .20), (v * .55, .12), (v * .80, .05), (v * 1.0, .28), (v * .95, -.10), (v * .6, -.20), (v * .25, -.12), (0, -.04)], "Neon_Weiss", .02, -.08, True)
     for x in (-3.8, 3.8):
@@ -234,7 +234,7 @@ def konditorei():
         for i in range(19): kugel(-b / 2 + .1 + i * .61, -.18, q + .45, .14, "Lack_Weiss", sz=1.1, n=10, m=6)
     with lage(0, 3.0, h + .5):
         drehen(0, 0, 0, [(0, 0), (2.6, 0), (2.6, 1.1), (2.45, 1.2), (0, 1.2)], ["Lack_Creme", "Lack_Rosa", "Lack_Creme", "Lack_Creme"], 32); drehen(0, 0, 1.2, [(1.7, 0), (1.7, .9), (1.6, 1.0), (0, 1.0)], ["Lack_Braun", "Lack_Creme", "Lack_Creme"], 32); [kugel(2.35 * math.cos(a), 2.35 * math.sin(a), 1.32, .22, "Lack_Weiss", n=10, m=6) for a in [2 * PI * i / 16 for i in range(16)]]; kugel(0, 0, 2.85, .72, "Lack_Rot", n=22, m=14); rohr([(0, 0, 3.4), (.12, 0, 4.0), (.55, 0, 4.5)], .05, "Lack_Gruen", 6, True); birnen([(2.62 * math.cos(2 * PI * i / 16), 2.62 * math.sin(2 * PI * i / 16), .3) for i in range(17)], abstand=.4); aussenlicht(-1.5, -5.0, 2.5, "warm", 1.5)
-    T.Z.G.hoch = 13; schrift("Konditorei Amsel", 0, -.24, 3.98, .52, "Neon_Pink", "Pacifico-Regular", .06) ; kugel(3.35, -.3, 4.3, .13, "Lack_Schwarz", sx=1.5, n=10, m=6); kugel(3.55, -.3, 4.42, .08, "Lack_Schwarz", n=8, m=5); drehen(3.62, -.3, 4.42, [(.02, 0), (0, .09)], "Lack_Orange", 6, (1, 0, 0)); platte([(3.2, 4.3), (2.85, 4.2), (2.9, 4.35)], -.32, -.28, "Lack_Schwarz")
+    T.Z.G.hoch = 13; k(-2.0, 2.0, -.34, -.02, 4.12, 4.86, "Lack_Braun", .05); schrift("Konditorei Amsel", 0, -.36, 4.49, .46, "Schrift_Weiss", "Pacifico-Regular", .04) ; kugel(3.35, -.3, 4.3, .13, "Lack_Schwarz", sx=1.5, n=10, m=6); kugel(3.55, -.3, 4.42, .08, "Lack_Schwarz", n=8, m=5); drehen(3.62, -.3, 4.42, [(.02, 0), (0, .09)], "Lack_Orange", 6, (1, 0, 0)); platte([(3.2, 4.3), (2.85, 4.2), (2.9, 4.35)], -.32, -.28, "Lack_Schwarz")
     for v in (-1, 1): tisch_draussen(v * 3.4, -2.3); moebel("Buchs", v * 1.15, -.6)
     aussenlicht(0, -1.8, 4.6, "pink", .7); aussenlicht(0, -1.0, 2.8, "warm", .6); huelle(-b / 2, b / 2, 0, t, tueren=((0, 1.35),))
     raum(-5.2, 5.2, .3, 10.0, 3.6, "Schach_Rosa", "Tapete_Mint", "Lack_Creme", (.95, "Lack_Creme"), W, fuss="Lack_Weiss", sims="Gold")

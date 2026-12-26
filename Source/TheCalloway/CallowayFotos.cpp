@@ -34,14 +34,24 @@ static const FCallowayPhoto GPhotos[] = {
 	{TEXT("45_nachladen"), 2.6f, false}, {TEXT("46_einsteigen"), 1.9f, false}, {TEXT("47_telefon_am_steuer"), 3.f, false}, {TEXT("48_aus_dem_wagen"), 2.4f, false},
 	{TEXT("49_bruecke_nacht"), 5.f, false}, {TEXT("50_bruecke_tag"), 5.f, false}, {TEXT("51_fahrt_ueber_die_bruecke"), 6.f, true}, {TEXT("52_schwimmen"), 4.f, false}, {TEXT("53_wagen_im_hafen"), 3.4f, false},
 	{TEXT("54_stahlwerk"), 5.f, false}, {TEXT("55_kraftwerk"), 5.f, false}, {TEXT("56_werft"), 5.f, false}, {TEXT("57_bahnhof"), 5.f, false}, {TEXT("58_casino"), 5.f, false},
-	{TEXT("59_autobahn_tag"), 5.f, false}, {TEXT("60_autobahn_nacht"), 6.f, true}, {TEXT("61_abfahrt"), 5.f, false}, {TEXT("62_landstrasse"), 5.f, false}, {TEXT("63_konditorei"), 5.f, false}, {TEXT("64_kinotheke"), 5.f, false}, {TEXT("65_spielbar"), 5.f, false}, {TEXT("66_apotheke"), 5.f, false}, {TEXT("67_hutsalon"), 5.f, false}, {TEXT("68_uhren"), 5.f, false}, {TEXT("69_barbier"), 5.f, false}, {TEXT("70_roesterei"), 5.f, false}};
-static constexpr int32 GPhotoCount = 70;
+	{TEXT("59_autobahn_tag"), 5.f, false}, {TEXT("60_autobahn_nacht"), 6.f, true}, {TEXT("61_abfahrt"), 5.f, false}, {TEXT("62_landstrasse"), 5.f, false}, {TEXT("63_konditorei"), 5.f, false}, {TEXT("64_kinotheke"), 5.f, false}, {TEXT("65_spielbar"), 5.f, false}, {TEXT("66_apotheke"), 5.f, false}, {TEXT("67_hutsalon"), 5.f, false}, {TEXT("68_uhren"), 5.f, false}, {TEXT("69_barbier"), 5.f, false}, {TEXT("70_roesterei"), 5.f, false},
+	{TEXT("71_innen_grandhotel"), 7.f, false}, {TEXT("72_innen_kino"), 7.f, false}, {TEXT("73_innen_apotheke"), 7.f, false}, {TEXT("74_innen_hutsalon"), 7.f, false}, {TEXT("75_innen_casino"), 7.f, false}, {TEXT("76_innen_bahnhof"), 7.f, false}, {TEXT("77_innen_schwarze_moewe"), 7.f, false}, {TEXT("78_innen_sternwarte"), 7.f, false}};
+static constexpr int32 GPhotoCount = 78;
 /** Stelle an der Westbruecke: S Meter ab der Stadt, Q Meter nach rechts, Up Meter ueber der Fahrbahn. */
 static FVector PhotoBridge(float S, float Q, float Up) { const calloway::FPoint P = calloway::bruecke::Punkt(S, Q); return FVector(P.X, P.Y, calloway::bruecke::Hoehe(S) + Up) * 100.f; }
 /** Tuer eines Orts nach seinem Namen im Spielkern. */
 static FVector PhotoPlace(const char* Id) { for (int32 I = 0; I < calloway::kLocations; ++I) if (calloway::Locations()[static_cast<size_t>(I)].Id == Id) return ACallowayCity::LocationPoint(I); return FVector::ZeroVector; }
 static const char* const GPhotoShops[] = {"konditorei", "kinotheke", "spielbar", "apotheke", "hutsalon", "uhren", "barbier", "roesterei"};
 static FVector PhotoShop(const char* Id) { for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I) if (calloway::Shops()[static_cast<size_t>(I)].Id == Id) return ACallowayCity::ShopPoint(I); return ACallowayCity::ShopPoint(0); }
+/** Orte, die von innen aufgenommen werden (Core/CallowayOrte.h). */
+static const char* const GPhotoRooms[] = {"grandhotel", "kino", "apotheke", "hutsalon", "casino", "bahnhof", "schwarze_moewe", "sternwarte"};
+static const calloway::orte::FHaus& PhotoRoom(int32 I) { const calloway::orte::FHaus* H = calloway::orte::Finde(GPhotoRooms[I]); return H ? *H : calloway::orte::Haeuser().front(); }
+/** Punkt in einem dieser Haeuser: X laengs der Vorderwand, Y hinein, in Zentimetern. */
+static FVector PhotoIn(int32 I, const FVector& P)
+{
+	const calloway::orte::FHaus& H = PhotoRoom(I); FVector Door = FVector::ZeroVector; for (int32 L = 0; L < calloway::kLocations; ++L) if (calloway::Locations()[static_cast<size_t>(L)].Id == H.Id) Door = ACallowayCity::HouseDoor(L); // 1,1 m vor der Wand
+	return ACallowayCity::Off(Door, P + FVector(0, 110, 0));
+}
 /** Auf einer Autobahn, Rampe oder Landstrasse: S Meter ab ihrem Anfang, Q Meter rechts der Mitte, Up Meter ueber dem Belag. */
 static FVector PhotoLane(int32 Lane, float S, float Q, float Up) { const calloway::ring::FSchnitt X = calloway::ring::Schnitt(calloway::ring::Bahnen()[static_cast<size_t>(Lane)], S); const calloway::FPoint P = calloway::ring::Quer(X, Q); return FVector(P.X, P.Y, X.Z + Up) * 100.f; }
 /** Die laengste Landstrasse. */
@@ -218,6 +228,10 @@ void ACallowayMode::PreparePhoto()
 	}
 	case 62: case 63: case 64: case 65: case 66: case 67: case 68: case 69:
 		Force(21.8, calloway::EWetter::Regen); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(ACallowayCity::Stand(GetWorld(), ACallowayCity::Off(PhotoShop(GPhotoShops[PhotoStep - 62]), FVector(-1500, -120, 0))), FRotator::ZeroRotator); break;
+	case 70: case 71: case 72: case 73: case 74: case 75: case 76: case 77:
+	{
+		const calloway::orte::FHaus& H = PhotoRoom(PhotoStep - 70); Force(21.2, calloway::EWetter::Regen); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(PhotoIn(PhotoStep - 70, FVector(H.Kunde.X, H.Kunde.Y, 130)), FRotator::ZeroRotator); break;
+	}
 	default: break;
 	}
 }
@@ -285,6 +299,7 @@ void ACallowayMode::AimPhoto()
 	case 60: { const int32 L = PhotoRamp(); const float Long = calloway::ring::Bahnen()[static_cast<size_t>(L)].Lang(); Shot(PhotoLane(L, Long * .9f, 9.f, 5.f), PhotoLane(L, Long * .3f, 0.f, 0.f), 66.f, nullptr, true); break; }
 	case 61: { const int32 L = PhotoCountry(); Shot(PhotoLane(L, 160.f, 7.f, 5.f), PhotoLane(L, 260.f, 0.f, 0.f), 66.f, nullptr, true); break; }
 	case 62: case 63: case 64: case 65: case 66: case 67: case 68: case 69: { const FVector P = PhotoShop(GPhotoShops[PhotoStep - 62]); Shot(ACallowayCity::Off(P, FVector(760, -1050, 170)), ACallowayCity::Off(P, FVector(-60, 300, 330)), 72.f, nullptr, true); break; }
+	case 70: case 71: case 72: case 73: case 74: case 75: case 76: case 77: { const calloway::orte::FHaus& H = PhotoRoom(PhotoStep - 70); Shot(PhotoIn(PhotoStep - 70, FVector(H.Wirt.X > 0.f ? -90 : 90, 90, 195)), PhotoIn(PhotoStep - 70, FVector(H.Wirt.X, H.Wirt.Y, 140)), 80.f, nullptr, true); break; }
 	default: break;
 	}
 }

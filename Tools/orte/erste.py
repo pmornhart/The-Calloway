@@ -226,23 +226,23 @@ def apothekerschrank(x, y, b, dreh=0, s="Eiche"):
 
 @ort("hutsalon", 9, 11, 2, reihe=True, kamera=((-4.9, -10.8, 1.8), (.3, 0, 5.0), 21), innen=((-3.0, 1.3, 1.75), (1.4, 7, 1.5), 19, (1.9, 3.7, 160)))
 def hutsalon():
-    """Rosa Haus mit einem Hut als Dach: riesige Melone mit Band und Feder, Vordach wie eine Krempe"""
-    b, t, h = 8.6, 10.6, 6.9; W = Wand(-b / 2, b / 2, h, "Putz_Rose", dick=.3)
+    """Auberginefarbenes Haus mit einem Hut als Dach: riesige Melone mit Band und Feder, Vordach wie eine Krempe"""
+    b, t, h = 8.6, 10.6, 6.9; W = Wand(-b / 2, b / 2, h, "Putz_Pflaume", dick=.3)
     tuer(W, 0, 1.3, 2.7, "bogen", stil="glas", s="Lack_Schwarz", griff="Gold", oben=.6); [schaufenster(W, *q, .55, 2.95, "bogen", "Lack_Schwarz", 1) for q in ((-3.9, -1.25), (1.25, 3.9))]
     for x in (-2.6, 0, 2.6): fenster(W, x, 4.75, .95, 1.5, "bogen", "Lack_Schwarz", (2, 3), sturz="bogen", bank="Kalkstein", licht=x != 0)
-    W.bau(); koerper(b, t, h, "Putz_Rose", attika=.5, kante="Lack_Schwarz"); gesims(-b / 2, b / 2, h - .1, "Lack_Creme", "gross", .3); zahnschnitt(-b / 2, b / 2, h - .24, "Lack_Creme"); [k(v * .7, v * b / 2, -.08, 0, 0, .40, "Marmor_Schwarz", .02) for v in (-1, 1)]
+    W.bau(); koerper(b, t, h, "Putz_Pflaume", attika=.5, kante="Lack_Schwarz"); gesims(-b / 2, b / 2, h - .1, "Lack_Creme", "gross", .3); zahnschnitt(-b / 2, b / 2, h - .24, "Lack_Creme"); [k(v * .7, v * b / 2, -.08, 0, 0, .40, "Marmor_Schwarz", .02) for v in (-1, 1)]
     for x in (-3.8, 3.8): banner(x, 4.3, 6.4, .5, "Tuch_Schwarz", -.14, True, "Gold")
     n = 28; prof = [(1.0, .30), (1.35, .06), (1.75, -.04), (2.1, .02), (2.32, .22), (2.36, .24), (2.33, .15), (2.1, -.07), (1.7, -.13), (1.0, -.04)]; m = len(prof)
     with lage(0, 0, 3.45):  # Krempe als Vordach
-        w = [PI + PI * i / n for i in range(n + 1)]; T.flaechen([(r * 1.7 * math.cos(a), r * .60 * math.sin(a), c) for a in w for r, c in prof], [(i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1) for i in range(n) for j in range(m - 1)], "Tuch_Schwarz", 50); k(-1.7, 1.7, -.02, .01, -.04, .30, "Tuch_Schwarz"); rohr([(1.74 * math.cos(a), .62 * math.sin(a), .26) for a in w], .10, "Tuch_Rosa", 8); k(-1.5, 1.5, -1.0, -.9, 3.62, 3.72, "Lack_Schwarz")
-    schrift("Hutsalon Krempe", 0, -1.02, 4.02, .56, "Neon_Pink", "Lobster-Regular", .06)
+        w = [PI + PI * i / n for i in range(n + 1)]; T.flaechen([(r * 1.7 * math.cos(a), r * .60 * math.sin(a), c) for a in w for r, c in prof], [(i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1) for i in range(n) for j in range(m - 1)], "Tuch_Schwarz", 50); k(-1.7, 1.7, -.02, .01, -.04, .30, "Tuch_Schwarz"); rohr([(1.74 * math.cos(a), .62 * math.sin(a), .26) for a in w], .10, "Tuch_Creme", 8); k(-1.5, 1.5, -1.0, -.9, 3.62, 3.72, "Lack_Schwarz")
+    schrift("Hutsalon Krempe", 0, -1.02, 4.02, .56, "Schrift_Gold", "Lobster-Regular", .06)
     with lage(0, 3.0, h + .55, -8, kipp=9):  # der grosse Hut auf dem Dach
-        drehen(0, 0, 0, [(0, .02), (2.2, .02), (3.0, .10), (3.5, .42), (3.62, .60), (3.55, .62), (3.45, .50), (2.95, .22), (2.12, .20), (2.12, 1.0), (2.08, 1.9), (1.85, 2.7), (1.3, 3.2), (.6, 3.42), (0, 3.46)], "Tuch_Schwarz", 56, glatt=50); drehen(0, 0, .20, [(2.13, 0), (2.17, .02), (2.17, .72), (2.12, .74)], "Tuch_Rosa", 40); k(1.95, 2.35, -.5, .5, .30, .85, "Tuch_Rosa", .12)
+        drehen(0, 0, 0, [(0, .02), (2.2, .02), (3.0, .10), (3.5, .42), (3.62, .60), (3.55, .62), (3.45, .50), (2.95, .22), (2.12, .20), (2.12, 1.0), (2.08, 1.9), (1.85, 2.7), (1.3, 3.2), (.6, 3.42), (0, 3.46)], "Tuch_Schwarz", 56, glatt=50); drehen(0, 0, .20, [(2.13, 0), (2.17, .02), (2.17, .72), (2.12, .74)], "Tuch_Creme", 40); k(1.95, 2.35, -.5, .5, .30, .85, "Tuch_Creme", .12)
         with lage(1.6, -1.55, .5, neig=16):
             rohr([(0, 0, 0), (.25, -.1, 1.3), (.9, -.15, 2.6)], [.05, .04, .015], "Lack_Creme", 6, True)
-            for i in range(10): q = i / 9; c = .02 + .45 * q * q; platte([(c, .15 + 2.3 * q), (c + .53, .55 + 2.3 * q), (c + .26, .62 + 2.3 * q)], -.12, -.10, "Tuch_Rosa"); platte([(c, .15 + 2.3 * q), (c - .44, .60 + 2.3 * q), (c + .08, .62 + 2.3 * q)], -.12, -.10, "Tuch_Rosa")
+            for i in range(10): q = i / 9; c = .02 + .45 * q * q; platte([(c, .15 + 2.3 * q), (c + .53, .55 + 2.3 * q), (c + .26, .62 + 2.3 * q)], -.12, -.10, "Tuch_Creme"); platte([(c, .15 + 2.3 * q), (c - .44, .60 + 2.3 * q), (c + .08, .62 + 2.3 * q)], -.12, -.10, "Tuch_Creme")
     T.Z.G.hoch = 11; aussenlicht(-1.5, -3.0, 8.6, "pink", 1.6); aussenlicht(0, -2.2, 5.2, "pink", .7); aussenlicht(0, -.8, 2.9, "warm", .5); [moebel("Buchs", x, -.55) for x in (-1.05, 1.05)]; huelle(-b / 2, b / 2, 0, t, tueren=((0, 1.15),))
-    raum(-4.0, 4.0, .3, 8.2, 3.5, "Parkett_Hell", "Tapete_Rose", "Lack_Creme", (.9, "Lack_Creme"), W, fuss="Lack_Schwarz")
+    raum(-4.0, 4.0, .3, 8.2, 3.5, "Parkett_Hell", "Tapete_Creme", "Lack_Creme", (.9, "Lack_Creme"), W, fuss="Lack_Schwarz")
     with teil("innen"):
         for x in (-2.7, -.9, .9, 2.7): hutwand(x, 8.18, 1.6)
         moebel("Ladentheke", 1.2, 6.2); moebel("Kasse", 1.8, 6.25, z_=.97); moebel("Laden_Huttisch", -1.7, 4.4); spiegel(3.96, 3.6, -90); spiegel(-3.96, 5.6, 90); moebel("Sofa", -3.45, 2.6, 90); moebel("Teppich_Rund", .9, 3.1, fest=False); moebel("Kronleuchter", 0, 3.6, z_=3.5)
@@ -264,11 +264,11 @@ def hutwand(x, y, b, dreh=0, s="Lack_Creme"):
         for j, h in enumerate((.95, 1.40, 1.85, 2.28)):
             k(-b / 2, b / 2, -.36, -.05, h, h + .025, s, .005); k(-b / 2 + .05, b / 2 - .05, -.35, -.335, h - .02, h, "Lampenschirm")
             for i in range(4): q = i + j * 3 + int(abs(x) * 4) + (x > 0) * 5; hut(-b * .375 + i * b / 4, -.20, h + .03, q % 5, *HUTFARBEN[(q * 3 + j) % len(HUTFARBEN)])
-        for i in range(3): drehen(-b / 3 + i * b / 3, -.21, .55, [(0, 0), (.17, 0), (.17, .20), (.18, .20), (.18, .27), (0, .27)], ("Tuch_Rosa", "Tuch_Creme", "Tuch_Petrol")[i], 14)
+        for i in range(3): drehen(-b / 3 + i * b / 3, -.21, .55, [(0, 0), (.17, 0), (.17, .20), (.18, .20), (.18, .27), (0, .27)], ("Tuch_Creme", "Tuch_Creme", "Tuch_Petrol")[i], 14)
         auslage(0, -.30, 1.45)
 
 
-HUTFARBEN = [("Tuch_Rot", "Lack_Schwarz"), ("Tuch_Creme", "Tuch_Rot"), ("Lack_Grau", "Lack_Schwarz"), ("Tuch_Petrol", "Gold"), ("Tuch_Gold", "Tuch_Pflaume"), ("Tuch_Rosa", "Lack_Schwarz"), ("Lack_Schwarz", "Tuch_Rosa"), ("Lack_Braun", "Tuch_Creme"), ("Tuch_Gruen", "Gold"), ("Lack_Weiss", "Tuch_Blau"), ("Kornblond", "Tuch_Rot")]
+HUTFARBEN = [("Tuch_Rot", "Lack_Schwarz"), ("Tuch_Creme", "Tuch_Rot"), ("Lack_Grau", "Lack_Schwarz"), ("Tuch_Petrol", "Gold"), ("Tuch_Gold", "Tuch_Pflaume"), ("Tuch_Creme", "Lack_Schwarz"), ("Lack_Schwarz", "Tuch_Creme"), ("Lack_Braun", "Tuch_Creme"), ("Tuch_Gruen", "Gold"), ("Lack_Weiss", "Tuch_Blau"), ("Kornblond", "Tuch_Rot")]
 
 
 def hut(x, y, z_, art, s, band, g=1.):
