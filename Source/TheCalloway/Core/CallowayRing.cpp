@@ -1,5 +1,6 @@
 ﻿#include "CallowayRing.h"
 #include "CallowayNetz.h"
+#include "CallowayBecken.h"
 #include "CallowayBruecke.h"
 #include "CallowayLand.h"
 #include <algorithm>
@@ -225,9 +226,9 @@ FBau Bauen()
 	{
 		if (!Hat(St[I], Seite, bVor)) continue;
 		const FStelle& S0 = St[I]; const FBahn& Ring = G.B[static_cast<size_t>(S0.Bahn)]; FBahn B{S0.Name, EBahn::Rampe, false, static_cast<int>(I), {}, 0, kRampe}; std::vector<FSchnitt> V;
-		for (float Weg = 0.f; Weg <= kRampeLang - kZubringer + .3f; Weg += 3.f)
+		constexpr float kBis = kRampeLang - kZubringer + .6f; for (float Weg0 = 0.f; Weg0 < kBis + 2.9f; Weg0 += 3.f)
 		{
-			Weg = std::min(Weg, kRampeLang - kZubringer + .25f); const float Q = RampeQ(Weg); const FSchnitt X = Schnitt(Ring, S0.S + (bVor ? -1.f : 1.f) * (kRampeLang - Weg)); FSchnitt R{Aus3(X, Seite * Q), X.R, 0.f, RampeHoch(Weg) + (X.Z - kHoch) * (Weg < 30.f ? 1.f : 0.f), kRampe, kRampe};
+			const float Weg = std::min(Weg0, kBis), Q = RampeQ(Weg); const FSchnitt X = Schnitt(Ring, S0.S + (bVor ? -1.f : 1.f) * (kRampeLang - Weg)); FSchnitt R{Aus3(X, Seite * Q), X.R, 0.f, RampeHoch(Weg) + (X.Z - kHoch) * (Weg < 30.f ? 1.f : 0.f), kRampe, kRampe};
 			const bool bEigen = Q - kRampe >= kFrei; const float Innen = bEigen ? kRampe : Q - kHalb; const float Ende = kRampeLang - kZubringer - Weg, Mehr = Ende < 8.f ? 5.f * (1.f - Ende / 8.f) * (1.f - Ende / 8.f) : 0.f; // unten weitet sich die Einmuendung
 			(Seite > 0.f ? R.L : R.Re) = Innen + Mehr; (Seite > 0.f ? R.Re : R.L) = kRampe + Mehr; const unsigned char Zu = R.Z > .75f ? 1 : 0; (Seite > 0.f ? R.WandR : R.WandL) = Q + kRampe > kHalb + .1f ? Zu : 0; (Seite > 0.f ? R.WandL : R.WandR) = bEigen ? Zu : 0;
 			if (Q + kRampe > kHalb + .02f) V.push_back(R);
@@ -314,6 +315,12 @@ bool Finde(FPoint P, float Bis, FAuf& Aus)
 	});
 	return Aus.Bahn >= 0;
 }
+bool ImMeer(FPoint P, float Hoch)
+{
+	if (!wasser::ImWasser(P)) return false;
+	float Oben = 0.f; if (bruecke::Boden(P, Oben) && Hoch > Oben - 1.5f) return false;
+	FAuf A; return !Finde(P, Hoch + 1.5f, A) || Hoch < A.Hoch - 1.5f;
+}
 bool ImWeg(FPoint P, float Rand)
 {
 	bool bDa = false; const std::vector<FBahn>& B = Bau().B; Umher(P, Rand, [&](int C, int I)
@@ -370,7 +377,7 @@ std::vector<FNetz> Netz(ENetz Welches)
 {
 	FKiste K; for (const FBahn& B : Bau().B) for (size_t I = 0; I + 1 < B.P.size(); ++I)
 	{
-		const FSchnitt &X = B.P[I], &Y = B.P[I + 1]; const float DS = std::max(Y.S - X.S, .01f), G = -(Y.Z - X.Z) / DS; const FPoint V{X.R.Y, -X.R.X}; const float Art = B.Art == EBahn::Ring ? 0.f : B.Art == EBahn::Rampe ? 1.f : 2.f;
+		const FSchnitt &X = B.P[I], &Y = B.P[I + 1]; const float DS = std::max(Y.S - X.S, .01f), G = -(Y.Z - X.Z) / DS; const FPoint V{X.R.Y, -X.R.X}; const float Auf = X.bErde ? 0.f : (X.WandR == 0 ? .15f : 0.f) + (X.WandL == 0 ? .3f : 0.f), Art = B.Art == EBahn::Ring ? Auf : B.Art == EBahn::Rampe ? 1.f : 2.f;
 		// Flaeche laengs der Bahn von Q0, H0 nach Q1, H1. Q und H duerfen vorn und hinten verschieden sein.
 		const auto Band = [&](float QA0, float H0, float QA1, float H1, float QB0, float QB1, float NQ, float NZ, float A)
 		{

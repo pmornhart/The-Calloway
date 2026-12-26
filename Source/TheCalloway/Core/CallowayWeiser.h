@@ -11,4 +11,7 @@ namespace calloway::weiser
 struct FWeg { std::vector<FPoint> P; float Meter = 0.f, Bis = 0.f, Autobahn = 0.f; std::string Ausfahrt; };
 /** Schnellster Weg. Hoch: Hoehe, auf der man steht, damit er oben auf der Autobahn nicht die Strasse darunter nimmt. bWagen: zu Fuss geht es nie auf die Autobahn. */
 FWeg Weg(FPoint Von, float Hoch, FPoint Nach, float NachHoch, bool bWagen);
+/** Pfeile auf der Strasse, V ist die Richtung (Laenge 1). Ecken sind zum Bogen gerundet, die Pfeile drehen sich mit hinein und liegen dort dichter. Vom Ziel aus abgezaehlt, damit sie beim Fahren liegen bleiben. */
+struct FPfeil { FPoint P, V; };
+std::vector<FPfeil> Pfeile(const std::vector<FPoint>& Weg, size_t Viele);
 }

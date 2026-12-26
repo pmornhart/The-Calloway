@@ -189,6 +189,8 @@ public:
 	float News() const { return FMath::Clamp(NewsLeft / .6f, 0.f, 1.f); }
 	/** Was zu tun ist und wie weit es ist. */
 	FString GoalLine() const;
+	/** Erklaert den Schritt: was genau zu tun ist, mit den belegten Tasten. */
+	FString HowTo() const;
 	FString GoalWay() const;
 	bool Ringing() const;
 	/** Alles, was gerade markiert gehoert. */

@@ -445,6 +445,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Fresh)[Big([](ACallowayMode& M) { return M.GoalWay(); }, 17, Gold)]]
 			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Usual)[Live([](ACallowayMode& M) { return UStr(M.Game().Mission().Title); }, 13, Gold, true, true)]]
 			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Usual)[Live(Goal, 17, Bone, true, true)]]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[Live([](ACallowayMode& M) { return M.HowTo(); }, 13, FLinearColor(.62f, .60f, .56f), false, true)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)[Live([](ACallowayMode& M) { return M.Hint(); }, 12, Bone, false, true)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 9, 0, 2)
 			[
@@ -834,7 +835,7 @@ void SCallowayUi::JobsScreen(SScrollBox& List)
 	}
 	Head(TEXT("Aufträge"));
 	const calloway::FMission& Now = G.Mission(); const bool bFree = G.Step().Kind == calloway::EStep::Free;
-	Add(Row(UStr(Now.Title), UStr(Now.Brief) + TEXT("\n") + UStr(G.Objective()), TEXT(""), false, []() {}));
+	Add(Row(UStr(Now.Title), UStr(Now.Brief) + TEXT("\n\nJetzt: ") + UStr(G.Objective()) + TEXT("\n") + Mode->HowTo(), TEXT(""), false, []() {}));
 	if (G.Resting()) Add(Row(TEXT("Geschichte weiterspielen"), TEXT("Du hast gerade frei. Das Telefon klingelt von selbst wieder. Wer nicht warten will, macht hier weiter."), TEXT("Weiter"), !Mode->InCombat(), Go([this]() { Mode->Game().EndRest(); }), false));
 	if (G.Active != -1) Add(Row(TEXT("Auftrag abbrechen"), G.StoryDone() || G.StoryLocked() ? TEXT("Kostet nichts. Zurück zum freien Spiel.") : TEXT("Kostet nichts. Die Hauptgeschichte wartet genau dort, wo du warst."), TEXT("Abbrechen"), !Mode->InCombat(), Go([this]() { Mode->Game().LeaveJob(); }), false));
 	if (G.StoryLocked()) Add(Label(FString::Printf(TEXT("  Die Geschichte geht weiter, wenn dir %d Bezirke gehören. Du hast %d."), G.DistrictsNeeded(), G.DistrictsOwned()), 12, Gold));

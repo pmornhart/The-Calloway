@@ -86,6 +86,7 @@ public:
 	void SwingDoor(int32 Shop, float Open, bool bShut);
 	/** Leuchtende Pfeile auf der Strasse bis zum Ziel. Leere Liste blendet sie aus. */
 	void ShowRoute(const TArray<FVector>& Points);
+	static constexpr int32 NaviSize = 56; // zwei Schenkel je Pfeil
 	/** Steht hier ein geparkter Wagen? */
 	bool NearParked(const FVector& At) const { return FindParked(At) >= 0; }
 	/** Nimmt den geparkten Wagen aus der Kulisse, damit ein echter seinen Platz bekommt. */
@@ -165,7 +166,7 @@ private:
 	void UpdateConvoy(float DeltaSeconds, const FVector& Eye);
 	// Tausende Laternen und Schilder leuchten, aber nur die naechsten bekommen ein echtes Licht.
 	struct FSpot { FVector At; FLinearColor Color; float Candela, Radius; };
-	static constexpr int32 PoolSize = 72, NaviSize = 26;
+	static constexpr int32 PoolSize = 72;
 	TArray<FSpot> Spots;
 	TArray<int32> Lit;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Pool;

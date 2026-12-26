@@ -5,6 +5,7 @@
 #include "CallowayFighter.h"
 #include "CallowayInstance.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Core/CallowayAnleitung.h"
 #include "Core/CallowayDeckung.h"
 #include "Core/CallowayFluss.h"
 #include "Engine/StaticMeshActor.h"
@@ -365,6 +366,14 @@ FString ACallowayMode::SuspicionText() const
 FString ACallowayMode::GoalLine() const
 {
 	const calloway::FStep& S = Game().Step(); return S.Kind == calloway::EStep::Watch && !S.Goal.empty() ? UStr(S.Goal) : UStr(Game().Objective());
+}
+FString ACallowayMode::HowTo() const
+{
+	const calloway::FGame& G = Game(); const calloway::FStep& S = G.Step(); if (!PlanText().IsEmpty() || Beside()) return FString();
+	const FCallowayOptions& O = UCallowayInstance::Options(); using EK = ECallowayKey; FString Out = UStr(calloway::anleitung::Text(S, G.MissionLocation(), G.EnemyCount(S.Amount), G.Inside() || bStay, bDriving));
+	static const TPair<const TCHAR*, ECallowayKey> Keys[] = {{TEXT("{tun}"), EK::Interact}, {TEXT("{wagen}"), EK::Car}, {TEXT("{zielen}"), EK::Aim}, {TEXT("{schuss}"), EK::Fire}, {TEXT("{deckung}"), EK::Cover}, {TEXT("{ducken}"), EK::Duck}};
+	for (const TPair<const TCHAR*, ECallowayKey>& K : Keys) Out.ReplaceInline(K.Key, *(TEXT("[") + O.KeyName(K.Value) + TEXT("]")));
+	return Out;
 }
 FString ACallowayMode::GoalWay() const
 {

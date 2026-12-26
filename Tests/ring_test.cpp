@@ -1,4 +1,5 @@
 // Prueft Autobahnen, Rampen, Zubringer und Landstrassen: Steigung, freie Hoehe, Pfeiler, Waende, Laternen und Wegweiser. Ohne Unreal.
+#include "CallowayBecken.h"
 #include "CallowayBruecke.h"
 #include "CallowayLage.h"
 #include "CallowayLand.h"
@@ -85,4 +86,29 @@ static void Ausstattung()
 	size_t Flaechen = 0; for (const ring::ENetz E : {ring::ENetz::Fahrbahn, ring::ENetz::Beton, ring::ENetz::Glas, ring::ENetz::Planke}) for (const ring::FNetz& N : ring::Netz(E)) { Flaechen += N.Flaechen.size(); for (const FFlaeche& F : N.Flaechen) { const float L = F.N[0] * F.N[0] + F.N[1] * F.N[1] + F.N[2] * F.N[2]; PRUEFE(std::fabs(L - 1.f) < .01f); } }
 	PRUEFE(Flaechen < 170000); std::printf("%zu Flaechen, %zu Pfeiler, %zu Laternen, %zu Wegweiser\n", Flaechen, ring::Pfeiler().size(), ring::Laternen().size(), ring::Tafeln().size());
 }
-int main() { Verlauf(); Luft(); Hindernisse(); Ausstattung(); std::printf("OK (ring): %d Pruefungen\n", GChecks); }
+/** Philip fiel am 26.12.2026 durch eine Bruecke: Das Wasser darunter zaehlte fuer den Wagen darauf. */
+static void Bruecken()
+{
+	int Nass = 0; for (const ring::FBahn& B : ring::Bahnen()) for (float S = 0.f; S < B.Lang(); S += 4.f)
+	{
+		const ring::FSchnitt X = ring::Schnitt(B, S); for (const float T : {-.9f, -.45f, 0.f, .45f, .9f})
+		{
+			const FPoint P = ring::Quer(X, T < 0.f ? T * X.L : T * X.Re); if (!wasser::ImWasser(P)) continue; ++Nass;
+			for (const float Hoch : {X.Z, X.Z + .75f, X.Z + 1.f}) PRUEFE_BEI(!ring::ImMeer(P, Hoch), P, B.Name.c_str());
+			if (X.Z > wasser::kSpiegel + 3.f) PRUEFE_BEI(ring::ImMeer(P, wasser::kSpiegel - .1f), P, B.Name.c_str());
+		}
+	}
+	PRUEFE(Nass > 100); std::printf("%d Stellen auf Bruecken ueber Wasser: niemand faellt durch\n", Nass);
+}
+/** Jede Rampe geht unten ohne Luecke in die Querstrasse ueber. */
+static void Muendungen()
+{
+	int N = 0; for (const ring::FBahn& B : ring::Bahnen()) if (B.Art == ring::EBahn::Rampe)
+	{
+		const bool bEnde = B.P.back().Z < B.P.front().Z; const ring::FSchnitt &X = bEnde ? B.P.back() : B.P.front(), &V = bEnde ? B.P[B.P.size() - 4] : B.P[3]; const float L = Weit(X.M, V.M); const FPoint D{(X.M.X - V.M.X) / L, (X.M.Y - V.M.Y) / L};
+		for (const float Q : {-2.4f, 0.f, 2.4f}) for (float W = -6.f; W < 5.f; W += .1f) { const FPoint P = ring::Quer(X, Q), M{P.X + D.X * W, P.Y + D.Y * W}; ring::FAuf A; PRUEFE_BEI(ring::Finde(M, 1.5f, A) && std::fabs(A.Hoch - X.Z) < .1f, M, B.Name.c_str()); }
+		++N;
+	}
+	std::printf("%d Rampen enden ohne Luecke\n", N);
+}
+int main() { Bruecken(); Muendungen(); Verlauf(); Luft(); Hindernisse(); Ausstattung(); std::printf("OK (ring): %d Pruefungen\n", GChecks); }

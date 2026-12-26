@@ -5,7 +5,7 @@
 #include "CallowayFighter.h"
 #include "CallowayInstance.h"
 #include "Core/CallowayBecken.h"
-#include "Core/CallowayBruecke.h"
+#include "Core/CallowayRing.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -26,7 +26,7 @@ namespace
 /** Liegt hier Wasser unter den Fuessen? Auf der Bruecke nicht, darunter schon. */
 bool ACallowayMode::InSea(const FVector& P)
 {
-	float High = 0.f; return Wa::ImWasser(Here(P)) && !(calloway::bruecke::Boden(Here(P), High) && P.Z > High * 100.f - 150.f);
+	return calloway::ring::ImMeer(Here(P), static_cast<float>(P.Z / 100.0));
 }
 /** Wo Lucian an Land waere: er selbst oder, solange er schwimmt, die naechste Leiter. Dort warten seine Leute. */
 FVector ACallowayMode::Shore() const { return bSwims ? Ashore(LadderNear(Boss->GetActorLocation())) : Boss->GetActorLocation(); }

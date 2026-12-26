@@ -855,9 +855,9 @@ void ACallowayMode::UpdateFighters()
 	const FVector F = Boss->GetActorForwardVector(), R = Boss->GetActorRightVector();
 	for (int32 I = 0; I < Guards.Num(); ++I)
 	{
-		ACallowayFighter* G = Guards[I]; if (G == Partner || G->IsRiding()) continue; const float Dist = FVector::Dist2D(G->GetActorLocation(), B);
+		ACallowayFighter* G = Guards[I]; if (!G || G == Partner || G->IsRiding()) continue; const float Dist = FVector::Dist2D(G->GetActorLocation(), B);
 		// Nah am Boss: Formation. Weiter weg: seiner Spur nachlaufen, damit Hausecken kein Problem sind.
-		G->FollowTarget = InShop() ? GuardPost(I) : Dist < 700.f || Dist > 3500.f ? B - F * (150.f + 90.f * (I / 2)) + R * ((I % 2 ? 1.f : -1.f) * 150.f) - FVector(0, 0, 10) : Trail[FMath::Max(0, Trail.Num() - 3 - I)];
+		G->FollowTarget = InShop() ? GuardPost(I) : Trail.Num() == 0 || Dist < 700.f || Dist > 3500.f ? B - F * (150.f + 90.f * (I / 2)) + R * ((I % 2 ? 1.f : -1.f) * 150.f) - FVector(0, 0, 10) : Trail[FMath::Max(0, Trail.Num() - 3 - I)];
 		ACallowayFighter* Best = nullptr; float BestD = 2400.f;
 		for (ACallowayFighter* E : Enemies) if (E && !E->bDown && !Entering(E)) { const float D = FVector::Dist2D(E->GetActorLocation(), G->GetActorLocation()); if (D < BestD) { BestD = D; Best = E; } }
 		G->Target = Best;
@@ -1138,14 +1138,11 @@ void ACallowayMode::UpdateNavi()
 		const calloway::FPoint To{static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f}; float Tall = 0.f; if (!calloway::land::Boden(To, Tall) || calloway::netz::AufPlatte(To)) Tall = 0.f;
 		calloway::weiser::FWeg Best = calloway::weiser::Weg(From, FMath::Max(static_cast<float>(B.Z) / 100.f - .9f, 0.f), To, Tall, bDriving); Road = std::move(Best.P); ExitName = UStr(Best.Ausfahrt); ExitAt = Best.Bis;
 		const bool bNear = !Road.empty() && FVector::Dist2D(B, FVector(Road[0].X * 100.f, Road[0].Y * 100.f, 0)) < 6000.0; double High = B.Z;
-		// Vom Ziel aus abgezaehlt: So liegen die Pfeile fest auf der Strasse und rutschen nicht mit dem Wagen mit
-		float Whole = 0.f; for (size_t I = 1; I < Road.size(); ++I) Whole += FMath::Sqrt(FMath::Square(Road[I].X - Road[I - 1].X) + FMath::Square(Road[I].Y - Road[I - 1].Y)) * 100.f;
-		float Rest = 600.f + FMath::Fmod(FMath::Max(Whole - 600.f, 0.f), 900.f);
-		for (size_t I = 1; I < Road.size() && bNear && Points.Num() < 28; ++I)
+		// In Kurven folgen die Pfeile dem Bogen und drehen sich mit, siehe weiser::Pfeile
+		if (bNear) for (const calloway::weiser::FPfeil& X : calloway::weiser::Pfeile(Road, ACallowayCity::NaviSize / 2))
 		{
-			const FVector P(Road[I - 1].X * 100.f, Road[I - 1].Y * 100.f, 0), Q(Road[I].X * 100.f, Road[I].Y * 100.f, 0); const float Len = FVector::Dist2D(P, Q);
-			while (Rest < Len && Points.Num() < 28) { FVector At = P + (Q - P) * (Rest / Len); At.Z = High; High = At.Z = ACallowayCity::GroundAt(GetWorld(), At, View()); Points.Add(At); FVector Ahead = At + (Q - P).GetSafeNormal2D() * 100.; Ahead.Z = ACallowayCity::GroundAt(GetWorld(), Ahead, View()); Points.Add(Ahead); Rest += 900.f; }
-			Rest -= Len;
+			FVector At(X.P.X * 100.0, X.P.Y * 100.0, High); High = At.Z = ACallowayCity::GroundAt(GetWorld(), At, View()); Points.Add(At);
+			FVector Ahead = At + FVector(X.V.X, X.V.Y, 0) * 100.0; Ahead.Z = ACallowayCity::GroundAt(GetWorld(), Ahead, View()); Points.Add(Ahead);
 		}
 	}
 	if (City) City->ShowRoute(Points);

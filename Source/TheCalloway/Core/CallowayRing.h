@@ -33,6 +33,8 @@ float Steigung(const FBahn& B, float S);
 /** Worauf man hier steht: die hoechste Bahn, die nicht hoeher als Bis liegt. */
 struct FAuf { int Bahn = -1; float S = 0, Q = 0, Hoch = 0; };
 bool Finde(FPoint Welt, float Bis, FAuf& Aus);
+/** Liegt hier Wasser unter den Raedern? Hoch: Hoehe in Metern. Auf jeder Bruecke nicht, darunter schon. */
+bool ImMeer(FPoint Welt, float Hoch);
 /** Liegt hier eine Bahn oder ein Pfeiler, egal wie hoch? Baeume, Laternen und Baenke lassen den Platz frei. */
 bool ImWeg(FPoint Welt, float Rand);
 /** Naechste Stelle auf der Mitte einer Bahn, bis Weit Meter. */
@@ -44,7 +46,7 @@ const std::vector<FStelle>& Stellen();
 /** Nummer der Rampe in Bahnen(), -1 wo es sie nicht gibt. bVor: vor der Stelle, gezaehlt in Richtung der Autobahn. */
 int Rampe(int Stelle, bool bRechts, bool bVor);
 
-/** Netze, Uv: quer und laengs in Metern. A[0] Art wie im Shader RINGBAHN: 0 Ring, 1 Rampe, 2 Zubringer und Landstrasse, 3 Beton, 4 Kante. A[1] halbe Breite. */
+/** Netze, Uv: quer und laengs in Metern. A[0] Art wie im Shader RINGBAHN: 0 Ring, 1 Rampe, 2 Zubringer und Landstrasse, 3 Beton, 4 Kante. Beim Ring dazu .15, wo rechts eine Rampe liegt, und .3 links: dort ist die Randlinie gestrichelt. A[1] halbe Breite. */
 enum class ENetz { Fahrbahn, Beton, Glas, Planke };
 struct FNetz { std::vector<FFlaeche> Flaechen; FPoint Mitte; };
 /** In Stuecken von etwa 400 Metern, damit Fernes ausgeblendet werden kann. */
