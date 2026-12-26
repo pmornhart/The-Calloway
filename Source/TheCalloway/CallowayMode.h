@@ -368,7 +368,7 @@ private:
 	/** Hupen und schimpfen: wenn Lucian im Weg steht, sie rammt oder hinter ihnen hupt. */
 	void UpdateTempers();
 	bool CarShout(ACallowayCar& Who, calloway::ERuf Why, bool bSure);
-	bool bHonkedWas = false;
+	bool bHonkedWas = false, bNoFigures = false;
 	/** Holt die Figur aus dem Wagen, falls dort eine zusammengesunken sitzt, sonst nullptr. */
 	ACallowayFighter* PullOut(ACallowayCar& From);
 	/** Ab jetzt ein Fussgaenger wie alle anderen. */
