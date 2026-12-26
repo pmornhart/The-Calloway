@@ -11,6 +11,8 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Components/AudioComponent.h"
+#include "Engine/HitResult.h"
 
 // ---------------------------------------------------------------- Markierungen und Navi
 void ACallowayMode::Marks(TArray<FCallowayMark>& Out) const

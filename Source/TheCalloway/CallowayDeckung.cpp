@@ -11,6 +11,8 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/HitResult.h"
 
 namespace Deck = calloway::deckung;
 namespace { constexpr double HalfCar = 235., HalfWide = 92.; }

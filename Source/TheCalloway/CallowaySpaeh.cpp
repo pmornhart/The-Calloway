@@ -9,6 +9,8 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
+#include "Components/AudioComponent.h"
+#include "Engine/HitResult.h"
 
 namespace Spaeh = calloway::spaeh;
 namespace
