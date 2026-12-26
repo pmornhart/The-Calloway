@@ -1,5 +1,6 @@
 // Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, neustart, balance, zeit, ruhe, strasse, apps, sprueche; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
 #include "CallowayCore.h"
+#include "CallowayKarte.h"
 #include "CallowayFilm.h"
 #include "CallowayPassant.h"
 #include "CallowayLage.h"
@@ -595,14 +596,14 @@ static void TestQuips()
 	FGame G; bool bKoffer = false; while (!G.StoryDone()) { PRUEFE(G.KnownInTown() == bKoffer); const std::string Id = G.Mission().Id; if (G.StoryLocked()) { G.StartJob(NextWar(G)); while (G.Active != -1) PlayStep(G, 0); } else PlayStep(G, 0); bKoffer |= Id == "koffer" && G.Mission().Id != Id; } PRUEFE(bKoffer);
 	std::printf("Sprueche: %zu Saetze, %zu Zeichen, %d fuer den jungen Lucian. %d Gruesse und %d Strassengeschichten warten, bis ihn die Stadt kennt\n", Texts.size(), Chars, Young, Known, Wait);
 }
+/** Fuer den Stadtplan im Handbuch: Tueren in Metern der echten Stadt und der Ausschnitt der gemalten Karte. */
 static void PrintMap()
 {
-	for (int Y = 0; Y < kCellsY; ++Y) { std::printf("feld"); for (int X = 0; X < kCellsX; ++X) std::printf(" %d", DistrictAt(X, Y)); std::printf("\n"); }
-	for (const FDistrict& D : Districts()) std::printf("bezirk %s\n", D.Name.c_str());
-	for (const FLocation& L : Locations()) std::printf("ort %d %d\n", L.CellX, L.CellY);
-	for (const FShop& S : Shops()) std::printf("laden %d %d %s\n", S.CellX, S.CellY, S.Name.c_str());
-	for (const FHideout& H : Hideouts()) { const FLocation& L = Locations()[static_cast<size_t>(H.Location)]; std::printf("versteck %d %d %s\n", L.CellX, L.CellY, H.Name.c_str()); }
-	for (const FEstate& E : Estates()) std::printf("%s %d %d %s\n", E.Club ? "club" : "wohnung", E.CellX, E.CellY, E.Name.c_str());
+	const auto Punkt = [](const char* Art, FPoint Plan, const std::string& Name) { const FPoint P = Lage(Plan).Ort; std::printf("%s %.0f %.0f %s\n", Art, static_cast<double>(P.X), static_cast<double>(P.Y), Name.c_str()); };
+	std::printf("bild %.1f %.1f %.1f\n", static_cast<double>(kBildX), static_cast<double>(kBildY), static_cast<double>(kBildMeter));
+	for (size_t I = 0; I < Shops().size(); ++I) Punkt("laden", ShopDoor(static_cast<int>(I)), Shops()[I].Name);
+	for (size_t I = 0; I < Hideouts().size(); ++I) Punkt("versteck", HideoutDoor(static_cast<int>(I)), Hideouts()[I].Name);
+	for (size_t I = 0; I < Estates().size(); ++I) Punkt(Estates()[I].Club ? "club" : "wohnung", EstateDoor(static_cast<int>(I)), Estates()[I].Name);
 }
 static void TestSave()
 {
