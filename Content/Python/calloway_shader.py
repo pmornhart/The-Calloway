@@ -141,7 +141,7 @@ mond*=lerp(1.0,.28,Tag); }
 float2 p=d.xy/(h+.16)*1.35+float2(T*.0042,T*.0019); float warp=z.f(p*.9+5.0); float f=z.f(p*1.25+warp*.9), grenze=lerp(.70,.16,Wolken); float dicht=smoothstep(grenze,grenze+.26,f)*smoothstep(.015,.17,h);
 float3 li=Tag>.02||SonneFa.r>.05?Sonne:Mond; float2 zug=li.xy/(length(li.xy)+.001)*.11; float f2=z.f((p+zug)*1.25+warp*.9); float kante=saturate(.42+(f-f2)*3.4), nahsonne=pow(saturate(dot(d,li)),6.0);
 float3 dunkel=lerp(Zenit,Horizont,.55)*lerp(.72,.95,z.f(p*2.7)), hell2=lerp(Zenit,Horizont,.8)*1.22+SonneFa*(.10+nahsonne*.30)+float3(.60,.68,.90)*(1.0-Tag)*nahsonne*.030*(.5-.5*cos(Phase*6.2831853)); float3 wo=lerp(dunkel,hell2,kante*lerp(1.0,.45,Wolken));
-wo+=Horizont*float3(1.25,.92,.70)*(1.0-Tag)*exp(-hoch*5.0)*.55; c=lerp(c+scheibe+mond+sterne,wo,dicht*lerp(.86,.985,Wolken)); c+=float3(.42,.52,.85)*Blitz*(.18+dicht*smoothstep(.25,.8,z.f(d.xy*2.2+floor(T*3.0)*1.7))*1.3);
+wo+=Horizont*float3(1.25,.92,.70)*(1.0-Tag)*exp(-hoch*5.0)*.55; c=lerp(c+scheibe+mond+sterne,wo,dicht*lerp(.86,.985,Wolken)); float wo2=z.h(int2(int(floor(T*3.0))&1023,7))*6.2831853; float nahe=dot(d.xy,float2(cos(wo2),sin(wo2)))*.5+.5; c+=float3(.42,.52,.85)*Blitz*(.18+dicht*nahe*nahe*nahe*(.35+1.1*z.f(d.xy*5.0+d.z*3.0))*1.1);
 return lerp(Horizont,c,smoothstep(0.0,.045,h)*(1.0-Dunst*lerp(.97,.72,hoch)));
 """
 
@@ -171,7 +171,8 @@ ZIEL = "float seite=smoothstep(.5,.2,abs(normalize(Nrm).z)); float h=saturate(Po
 # --- Figuren: Stoff umfaerben, ohne Hemd, Krawatte und Knoepfe zu treffen. Stark 0 = Bild unveraendert.
 TUCH = "float l=dot(Bild,float3(.30,.59,.11)), hoch=max(Bild.r,max(Bild.g,Bild.b)), tief=min(Bild.r,min(Bild.g,Bild.b)); float tuch=smoothstep(.17,.10,l)*smoothstep(.78,.55,(hoch-tief)/max(hoch,.001)); return lerp(Bild,Farbe*clamp(l/.035,.35,2.2),Stark*tuch);"
 # Wolle: feiner Flaum am Rand der Figur, damit der Anzug nicht wie Plastik glaenzt
-TUCH_WOLLE = TUCH.replace("return ", "float3 c=") + " float3 V=normalize(Cam-Pos); float rand=pow(1.0-saturate(dot(normalize(Nrm),V)),3.0); return c+(c*.8+.010)*rand;"
+# Blut 0 bis 1: ein kleiner dunkler Fleck auf Brusthoehe nach einem Treffer. Leib ist die Mitte der Figur.
+TUCH_WOLLE = ZUFALL + TUCH.replace("return ", "float3 c=") + " if(Blut>.01){ float hoch2=(Pos.z-Leib.z-30.0)/15.0; float fleck=smoothstep(.60,.72,z.f(Uv*13.0)*.62+exp(-hoch2*hoch2)*.40); c=lerp(c,float3(.032,.0012,.0010),fleck*saturate(Blut)*.85); } float3 V=normalize(Cam-Pos); float rand=pow(1.0-saturate(dot(normalize(Nrm),V)),3.0); return c+(c*.8+.010)*rand;"
 # Koepergewebe: schraege Rippen, nur aus der Naehe
 TUCH_NORMALE = ZUFALL + "float nah=saturate(1.0-(length(Cam-Pos)-70.0)/170.0); if(nah<=0.0) return float3(0.0,0.0,1.0); float2 p=Uv*420.0; float w=(p.x+p.y)*6.2831853+z.n(p*.7)*1.6; float2 g=float2(1.0,1.0)*cos(w)*.16+(float2(z.n(p*3.1),z.n(p*3.1+17.3))-.5)*.22; return normalize(float3(g*nah,1.0));"
 # Haut: Poren und feine Unebenheit aus der Naehe, Lippen glaenzen etwas mehr

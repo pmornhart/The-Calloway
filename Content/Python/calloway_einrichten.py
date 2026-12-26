@@ -428,6 +428,7 @@ def modellmaterialien():
         glas.fertig()
 
     # Strassensachen von 2015
+    einfach("M_Blut", (.045, .0018, .0015), .16)
     einfach("M_Alu", (.30, .31, .33), .38, .9)
     einfach("M_Blauschild", (.01, .05, .32), .35)
     einfach("M_Laternenlicht", (1, .85, .62), .3, 0, (13, 10.2, 7), True)
@@ -466,7 +467,7 @@ def modellmaterialien():
         else:
             unreal.log_error(f"Calloway: Bild T_Lucian_{fach} fehlt")
         if fach in ("Stoff", "Schuhe"):
-            dazu = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS")) if fach == "Stoff" else {}
+            dazu = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS"), Uv=m.uv(0), Leib=m.kurz(m.node("ActorPositionWS")), Blut=m.node("ScalarParameter", parameter_name="Blut", default_value=0.0)) if fach == "Stoff" else {}
             m.an(P.MP_BASE_COLOR, m.hlsl(S.TUCH_WOLLE if fach == "Stoff" else S.SCHUH, F3, Bild=bild, Farbe=m.farbe(*((.03, .03, .035) if fach == "Stoff" else (.026, .013, .008)), "Farbe"), Stark=m.node("ScalarParameter", parameter_name="Stark", default_value=0.0 if fach == "Stoff" else .85), **dazu))
         else:
             m.an(P.MP_BASE_COLOR, bild, "RGB")

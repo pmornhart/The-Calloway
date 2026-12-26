@@ -12,7 +12,7 @@ W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(W, "Content", "Python")); sys.dont_write_bytecode = True
 import calloway_shader as s  # noqa: E402
 
-TYP = {"Pos": "float3", "Cam": "float3", "Nrm": "float3", "T": "float", "Uv": "float2", "UvA": "float2", "UvB": "float2", "UvC": "float2", "Farbe": "float3", "Stark": "float", "Los": "float", "Ton": "float3", "Ring": "float3", "Lg": "float4", "Feucht": "float", "Regen": "float", "Licht": "float", "Lampen": "float", "Menge": "float",
+TYP = {"Leib": "float3", "Blut": "float", "Pos": "float3", "Cam": "float3", "Nrm": "float3", "T": "float", "Uv": "float2", "UvA": "float2", "UvB": "float2", "UvC": "float2", "Farbe": "float3", "Stark": "float", "Los": "float", "Ton": "float3", "Ring": "float3", "Lg": "float4", "Feucht": "float", "Regen": "float", "Licht": "float", "Lampen": "float", "Menge": "float",
        "Zenit": "float3", "Horizont": "float3", "Sonne": "float3", "SonneFa": "float3", "Mond": "float3", "Phase": "float", "Wolken": "float", "Sterne": "float", "Tag": "float", "Blitz": "float", "Dunst": "float", "Mitte": "float", "Rand": "float", "Leucht": "float", "Lo": "float3", "Rau": "float", "Seite": "float", "Weg": "float", "MitteS": "float3", "HalbS": "float3", **{f"Loch{i}": "float3" for i in range(1, 7)}, **{f"Beule{i}": "float3" for i in range(1, 9)}}
 FLOAT1 = {"BEULEN_RAU", "DACH_RAU", "BODEN_RAU", "FENSTER_RAU", "RASEN_RAU", "LAUB_DECKT", "HAUT_RAU", "REGEN", "DAMPF", "GLAS_DICHTE"}
 BLATT = {"PLAKAT", "SCHILD_LICHT", "SCHILD_BLECH", "AUSLAGE", "LAUB", "LAUB_DECKT"}  # hier ist Bild ein ganzes Bild, sonst eine schon gelesene Farbe
