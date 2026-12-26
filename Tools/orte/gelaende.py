@@ -33,10 +33,10 @@ def tonstudio():
     raum(-5.0, 5.0, .4, 12.4, 3.3, "Parkett_Dunkel", "Tuch_Pflaume", "Lack_Schwarz", (1.1, "Nussholz"), W, sims=None)
     with teil("innen"):
         k(-1.2, 5.0, 7.0, 7.2, 0, 1.0, "Nussholz"); k(-1.2, 5.0, 7.0, 7.2, 2.4, 3.3, "Nussholz"); k(-1.3, -1.1, 6.95, 7.25, 0, 3.3, "Nussholz"); scheibe(umriss(-1.1, 5.0, 1.0, 2.4), 7.1); stoss(-1.3, 5.0, 6.9, 7.3, 0, 3); moebel("Mikrofon", 1.2, 9.6); moebel("Mikrofon", 3.2, 9.2); moebel("Klavier", 4.4, 11.0, -90); moebel("Mischpult", 1.8, 6.3, 0) ; moebel("Stuhl", .8, 5.2, 180, fest=False); moebel("Sofa", 4.4, 2.8, -90); moebel("Lautsprecher", -.4, 6.4); moebel("Lautsprecher", 4.2, 6.4); [k(-4.98, -4.86, 1.2 + i * .62, 1.76 + i * .62, 1.3 + j * .62, 1.86 + j * .62, "Lack_Schwarz" if (i + j) % 2 else "Lack_Pflaume", .05) for i in range(8) for j in range(3)]; [kugel(-4.84, 1.48 + i * 1.24, 2.2, .13, "Gold", sx=.1, n=14, m=6) for i in range(4)]; neon([(-1.0, 3.0), (4.8, 3.0)], "Neon_Rot", .02, 6.96); schrift("RUHE", 1.9, 6.95, 2.7, .26, "Neon_Rot", "Audiowide-Regular", .02)
-    theke(-4.0, -1.9, 8.4, 8.9, 1.05, "Nussholz", "Lack_Schwarz", 3); theke_platz(-2.95, 7.7, tief=1.85); lampen("Lampe_Kugel", ((-3, 3.6), (1.6, 3.6), (-3, 7.4), (2.2, 9.8)), 3.3, "warm", 3.4, .9, 1.0); licht(0, 5.4, 2.6, "warm", 2.4); licht(2.4, 2.8, 2.6, "warm", 2.0); mensch(1.2, 10.2, -90, "gast", "singt"); sitz(.8, 5.2, 90, .47, "personal", "arbeitet"); sitz(4.3, 2.8, 180); klang("Studio"); tun(3.4, 5.6, 90, "hoeren", "Der Aufnahme zuhören", "Take vierzehn. Der erste war besser.")
+    theke(-4.0, -1.9, 8.4, 8.9, 1.05, "Nussholz", "Lack_Schwarz", 3); theke_platz(-2.95, 7.7, tief=1.85); lampen("Lampe_Kugel", ((-3, 3.6), (1.6, 3.6), (-3, 7.4), (2.2, 9.8)), 3.3, "warm", 1.6, 1.3, 1.0); mensch(1.2, 10.2, -90, "gast", "singt"); sitz(.8, 5.2, 90, .47, "personal", "arbeitet"); sitz(4.3, 2.8, 180); klang("Studio"); tun(3.4, 5.6, 90, "hoeren", "Der Aufnahme zuhören", "Take vierzehn. Der erste war besser.")
 
 
-@ort("zirkus", 36, 40, 8, kamera=((-17.6, -26, 2.0), (0, 0, 8.0), 20), innen=((-9.0, 3.0, 2.0), (4, 20, 5.0), 17, (1.4, 6.0, 130)))
+@ort("zirkus", 36, 40, 8, kamera=((-17.6, -26, 2.0), (0, 0, 8.0), 20), innen=((-1.8, 7.4, 2.0), (2, 22, 4.0), 15, (1.6, 13.0, 130)))
 def zirkus():
     """Winterzirkus: rot-goldenes Spitzzelt mit Laternchen, Eingang durch einen lachenden Mond, Zirkuswagen"""
     R, h, cy = 15.6, 5.0, 19.0; n = 24; P = lambda r, i, c: (r * math.cos(2 * PI * i / n - PI / 2 + PI / n), cy + r * math.sin(2 * PI * i / n - PI / 2 + PI / n), c)
@@ -377,7 +377,7 @@ def villa():
     T.Z.G.huelle.append((-2.3, 2.3, -8.2, -7.8, 0, 3)); drehen(0, -3.6, 0, [(1.9, 0), (1.9, .5), (2.0, .55), (1.75, .55), (1.7, .35), (.3, .35), (.25, 1.2), (.9, 1.45), (.85, 1.5), (.1, 1.4), (.1, 1.9), (0, 2.0)], ["Marmor_Weiss"] * 4 + ["Wasserlicht"] + ["Marmor_Weiss"] * 6, 28); T.Z.G.huelle.append((-2, 2, -5.6, -1.6, 0, 1)); schrift("RHODEN", 0, .0, .0, .001 or .2, "Gold", tief=.01) if False else None; auto(8.4, -3.6, 80, "Staatskarosse"); aussenlicht(0, -5, 2.4, "tuerkis", .8); T.Z.G.hoch = 14
 
 
-@ort("sternwarte", 22, 22, 8, kamera=((-11, -20, 1.9), (0, 0, 7.0), 19), innen=((-5.0, 3.2, 1.8), (2, 13, 3.0), 17, (1.6, 6.4, 130)))
+@ort("sternwarte", 22, 22, 8, kamera=((-11, -20, 1.9), (0, 0, 7.0), 19), innen=((-1.6, 5.4, 1.8), (1, 12, 2.6), 14, (2.6, 8.4, 130)))
 def sternwarte():
     """Sternwarte: weisse Rotunde mit drehbarer Silberkuppel, das Fernrohr ragt aus dem Spalt, Tierkreis aus Gold am Fries"""
     cy, R, h = 9.8, 8.2, 6.0; n = 48; W = Wand(-2.6, 2.6, 4.8, "Marmor_Weiss", dick=2.6, oben=[(2.6, 4.8), (0, 6.0), (-2.6, 4.8)]); tuer(W, 0, 1.6, 3.0, stil="bronze", s="Bronze", fluegel=2, griff="Gold"); W.bau(); [saeule(x, -.5, 0, 4.4, .24, "Marmor_Weiss", "rippen") for x in (-2.2, 2.2)]; k(-2.7, 2.7, -.9, 0, 4.4, 4.9, "Marmor_Weiss", .03); platte([(-2.8, 4.9), (2.8, 4.9), (0, 6.1)], -.9, 0, "Marmor_Weiss")
@@ -416,7 +416,7 @@ def gestuet():
         for v in (-1, 1):
             for i in range(3): y0 = 2.0 + i * 3.4; k(v * 8.1, v * 4.4, y0 - .08, y0, 0, 2.0, "Bretter_Natur"); k(v * 4.45, v * 4.35, y0, y0 + 3.4, 0, 1.3, "Bretter_Rot"); [k(v * 4.42, v * 4.38, y0 + j * .2, y0 + .03 + j * .2, 1.3, 2.1, "Eisen") for j in range(17)]; k(v * 4.48, v * 4.32, y0, y0 + 3.4, 2.1, 2.2, "Lack_Weiss"); (pferd(v * 6.0, y0 + 1.7, 0, 90 * v, ("Lack_Braun", "Fell", "Lack_Schwarz")[(i + (v > 0)) % 3]) if (i + v) % 3 else None); stoss(min(v * 8.1, v * 4.3), max(v * 8.1, v * 4.3), y0 - .1, y0 + 3.5, 0, 2); k(v * 8.0, v * 4.5, y0, y0 + 3.3, 0, .06, "Heu")
         [kx(-6.8 + i * 1.15, 15.8, j * .55, 1.1, .8, .53, "Heu", .04) for i in range(5) for j in range(3 - i // 2)]; stoss(-7.4, -1.6, 15.3, 16.4); [k(-8.1, 8.1, y - .1, y + .1, 4.1, 4.4, "Eiche") for y in (2, 5.4, 8.8, 12.2)]; r = random.Random(3); [kx(r.uniform(-3.8, 3.8), r.uniform(1, 14), .002, .22, .03, .008, "Heu", 0, r.uniform(0, 180)) for _ in range(160)]
-    theke(-.8, 3.0, 13.6, 14.1, 1.0, "Bretter_Rot", "Eiche", 1, fuss=None); theke_platz(1.1, 12.9, tief=1.85); lampen("Lampe_Emaille", ((0, 3.4), (0, 7.4), (0, 11.4), (5, 13.8), (-4, 13.6)), 4.2, "gold", 1.4, .9, 1.4); mensch(-3.4, 5.6, 180, "personal", "arbeitet"); mensch(3.2, 9.0, 0, "gast", "schaut"); klang("Stall"); tun(3.4, 3.8, 0, "ansehen", "Das Pferd streicheln", "Es schnaubt. Das ist hier die ehrlichste Antwort des Tages.")
+    theke(-.8, 3.0, 13.6, 14.1, 1.0, "Bretter_Rot", "Eiche", 1, fuss=None); theke_platz(1.1, 12.9, tief=1.85); lampen("Lampe_Emaille", ((0, 3.4), (0, 7.4), (0, 11.4), (5, 13.8), (-4, 13.6)), 4.2, "warm", 1.8, 1.25, 1.4); mensch(-3.4, 5.6, 180, "personal", "arbeitet"); mensch(3.2, 9.0, 0, "gast", "schaut"); klang("Stall"); tun(3.4, 3.8, 0, "ansehen", "Das Pferd streicheln", "Es schnaubt. Das ist hier die ehrlichste Antwort des Tages.")
 
 
 def pferd(x, y, c, dreh, s, lauf=False):
