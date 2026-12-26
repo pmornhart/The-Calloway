@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "Core/CallowayCore.h"
 #include "Core/CallowaySzene.h"
+#include "Core/CallowayPassant.h"
 #include "CallowayFighter.generated.h"
 
 class UCameraComponent;
@@ -130,9 +131,16 @@ public:
 	float WalkPace = 150.f;
 	/** Bis dahin hat die Figur Angst, auch wenn sonst niemand rennt. */
 	float FearUntil = 0.f;
+	/** Will ueber die Strasse: 0 nein, 1 in X-Richtung, 2 in Y-Richtung, 3 ist gerade drauf. Rush: so viel schneller geht er dabei. */
+	int32 Crosses = 0; float Rush = 1.f;
+	/** Gehoert zu einem Paar oder einer Gruppe, bleibt darum zusammen am Haeuserblock. */
+	bool bGroup = false;
+	/** Welche der vier Stimmen (calloway::kVoices), wie hoch sie klingt, wann er wieder etwas sagen mag und wie lange er sich Nachlaufen gefallen laesst. */
+	int32 VoiceKind = 0; float VoicePitch = 1.f, NextWord = 0.f; calloway::passant::FGeduld Patience; bool bWasPanic = false;
 	/** Telefoniert im Gehen. */
 	bool bTalksWalking = false;
 	bool IsWaiting() const;
+	void EndWait() { HoldUntil = 0.f; }
 	void EndWaveIn(float Seconds);
 	/** Gegner in Reichweite, vom Spielmodus gesetzt. */
 	TWeakObjectPtr<ACallowayFighter> Target;
@@ -172,9 +180,13 @@ private:
 	calloway::szene::FMimik Mimic;
 	const char* TalkLips = nullptr; std::string TalkText; float TalkFrom = 0.f, TalkUntil = 0.f; double Seed = 0.;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> HairBefore;
+	UPROPERTY() TObjectPtr<UMaterialInterface> BeardSkin;
 	int32 GunBefore = -1;
 	bool bStage = false, bHairHidden = false;
 	void ShowHair(bool bShow);
+public:
+	void Shave(bool bSmooth);
+private:
 	TArray<FVector> BoneScale;
 	TArray<FTransform> GetUpFrom;
 	int32 FigureIndex = -1, SourceBones = 0, BoneHead = -1, SkipPose = 0;

@@ -50,6 +50,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.
 - **Telefon:** Chats mit Antworten zum Aussuchen, das Netzwerk „Hafenblick“ (Beiträge mit Bildern ansehen, Herzen, kommentieren, selbst posten), Radio mit fünf Sendern, Aufträge, Imperium, Karte, Schnellreise, Hilfe.
 - **Wohnungen und Clubs:** 8 Wohnungen zum Mieten oder Kaufen, 6 Clubs zum Pachten oder in Vierteln kaufen. Der Abend vergeht mit deinen Aufträgen und Wegen, danach gibt es deinen Anteil am Gewinn. Fürs Herumstehen gibt es nichts. Miete macht nie Schulden.
+- **Volle Straßen:** Bis zu 84 Passanten und 48 Wagen um dich herum, je nach Rechner. Fahrer blinken, halten Abstand und lassen Vorfahrt. Leute gehen bei Grün hinüber und schimpfen, wenn man sie anrempelt oder ihnen nachläuft.
 - **Klang:** Echte Aufnahmen für Regen, Verkehr, Hafen, Bahnhof, Schritte, Motoren und Donner. Jeder Bezirk klingt anders.
 - **Immer gleich leicht:** Kein Schwierigkeitsanstieg. Stirbst du, geht es am selben Punkt weiter.
 - **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 43,0 Stunden (Geschichte mit Pflicht-Bezirken: 7,7).
@@ -105,6 +106,7 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 | R | nachladen | Q | nächste Waffe |
 | 1 2 3 | Antwort wählen | F5 | speichern |
 | V | zuschlagen | Esc | Pause mit Einstellungen |
+| H | Hupe | | |
 
 **Esc** hält das Spiel an: weiter, speichern, Mission neu starten, Einstellungen, zum Hauptmenü, beenden. Einstellungen gibt es auch im Hauptmenü und im Telefon unter „System“: Lautstärke (gesamt, Stimmen, Musik, Stadt), Tonausgabe (Lautsprecher oder Kopfhörer), Bild, Maus und jede Taste einzeln. Ein Mikrofon braucht das Spiel nicht, deshalb gibt es dafür keine Einstellung. Ein neues Spiel fragt erst nach und legt den alten Stand zur Seite, von dort lässt er sich zurückholen.
 
@@ -123,7 +125,7 @@ Launcher/         Startprogramm (Go, Wails); cmd/setup ist das Setup, cmd/browse
 Tests/            pruefen.sh (Spielkern), ue_pruefen.sh (Unreal-Code gegen Attrappe)
 ```
 
-Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, der Stand vom 25.12.2026 mittags ist in Unreal 5.8.4 gebaut und gelaufen. Die Modelle, Fäuste und fremden Wagen liefen dort am Abend des 25.12.2026 im Fotolauf. Am 26.12.2026 früh liefen auch Story-Szenen, Zimmer, Himmel und Karten. Alles danach (neue Geschichte, moderne Wagen, Unfälle, Scheiben, Autohaus, Einsteigen) ist in Unreal noch nicht gebaut, und 200 neue Sätze sind noch nicht gesprochen. Die Spielzeit ist simuliert, nicht gemessen.
+Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, der Stand vom 25.12.2026 mittags ist in Unreal 5.8.4 gebaut und gelaufen. Die Modelle, Fäuste und fremden Wagen liefen dort am Abend des 25.12.2026 im Fotolauf. Am 26.12.2026 früh liefen auch Story-Szenen, Zimmer, Himmel und Karten. Alles danach (neue Geschichte, moderne Wagen, Unfälle, Scheiben, Autohaus, Einsteigen) ist in Unreal gebaut, das große Update vom 26.12.2026 abends (volle Straßen, Verkehrsregeln, sprechende Passanten, Hupe, Kennzeichen) noch nicht. 45 Sätze einer zweiten Passantin sind noch nicht gesprochen, bis dahin spricht die andere Stimme. Die Spielzeit ist simuliert, nicht gemessen.
 
 ---
 

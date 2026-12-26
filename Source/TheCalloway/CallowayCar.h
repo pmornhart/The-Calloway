@@ -5,6 +5,7 @@
 #include "Core/CallowayFahrt.h"
 #include "Core/CallowayAmpel.h"
 #include "Core/CallowayGlas.h"
+#include "Core/CallowayVerkehr.h"
 #include "CallowayCar.generated.h"
 
 class UAudioComponent;
@@ -45,6 +46,16 @@ public:
 	const FString& Seated() const { return DriverName; }
 	/** Der Spieler uebernimmt einen fremden Wagen: Kamera, Motor und Scheinwerfer an, kein Umherfahren mehr. */
 	void TakeOver();
+	/** Hupe gedrueckt. Jeden Moment neu rufen, sie verstummt von selbst. */
+	void PressHorn();
+	bool Honks() const { return bHonking; }
+	/** Kennzeichen: Feld auf T_Kennzeichen (Tools/kennzeichen_malen.py). Erst Lucians eigene, dann Polizei, Taxen und alle anderen. */
+	static constexpr int32 PlateOwn = 0, PlatePolice = 16, PlateTaxi = 32, PlateOther = 48, PlateCount = 256;
+	void Plate(int32 Number);
+	/** Zu diesem Schluessel gehoert immer dasselbe Kennzeichen. */
+	static int32 PlateFor(int32 Key) { return PlateOther + static_cast<int32>(static_cast<uint32>(Key) * 2654435761u >> 8) % (PlateCount - PlateOther); }
+	/** Wann zuletzt der Spieler darin sass, vom Spielmodus gesetzt. */
+	float DrivenAt = -10.f;
 	bool IsMine() const { return bMine; }
 	bool IsPolice() const { return bPolice; }
 	/** Wen der Wagen gerade erwischt hat, dazu Richtung und Tempo. Der Spielmodus liest und leert das. */
@@ -75,12 +86,25 @@ public:
 	/** Weg bis zur Haltelinie in cm, wenn die Ampel dort Halt sagt, sonst -1. Streifen im Einsatz und Fluechtende fahren durch. */
 	double RedAhead() const;
 	int32 Heading() const { return Dir; }
+	/** Naechste Kreuzung, was er dort vorhat (calloway::verkehr::EWende) und wie weit es bis zum Bogen noch ist. */
+	FIntPoint Node() const { return FIntPoint(NX, NY); }
+	int32 Turning() const { return Turn; }
+	double ToCorner() const;
+	bool Roams() const { return bRoams; }
+	bool IsDazed() const;
+	/** Faehrt um ein stehendes Hindernis herum: Versatz zur eigenen Spur in cm, negativ ist links. */
+	float Aside = 0.f;
+	float LaneOffset() const { return SideNow; }
 	void StopRoaming() { bRoams = false; Drive(0, 0, true); }
 
 	float Speed = 0.f, Cruise = 0.f;
 	/** Faktor auf das Reisetempo, groesser als 1 auf der Flucht. */
 	float Hurry = 1.f;
-	/** Vom Spielmodus gesetzt: Vor dem Wagen steht etwas. */
+	/** Vom Spielmodus gesetzt: Luecke bis zum Naechsten vor dem Wagen und dessen Tempo in Fahrtrichtung. */
+	float Gap = 1e9f, GapPace = 0.f;
+	/** Muss an der Kreuzung jemanden vorlassen. */
+	bool bYields = false;
+	/** Steht oder bremst, weil etwas im Weg ist. */
 	bool bBlocked = false;
 	float StuckTime = 0.f, PatienceUntil = 0.f;
 	/** Steht an der roten Ampel oder in der Schlange davor: ruhig bleiben, nicht draengeln. */
@@ -92,6 +116,13 @@ private:
 	UPROPERTY() TObjectPtr<UBoxComponent> Hull;
 	UPROPERTY() TObjectPtr<USpotLightComponent> Beams;
 	UPROPERTY() TObjectPtr<UAudioComponent> Engine;
+	UPROPERTY() TObjectPtr<UAudioComponent> Tyres;
+	UPROPERTY() TObjectPtr<UAudioComponent> Horn;
+	calloway::fahrt::FMotor Motor;
+	bool bHonking = false, bNear = false; float HornUntil = -1.f, NextEar = 0.f, NextHonk = 0.f;
+	/** Tonquelle am Wagen, von weitem leiser. nullptr: Den Ton gibt es nicht. */
+	UAudioComponent* Voice(const TCHAR* Name, float Reach);
+	void Hear(float DeltaSeconds);
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BrakeLights;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BlueLights;
@@ -101,8 +132,13 @@ private:
 	float Top = MaxSpeed, Accel = 1050.f, Steering = 92.f;
 	float Throttle = 0.f, Steer = 0.f, Lean = 0.f;
 	bool bBrake = false, bRoams = false;
-	int32 NX = 0, NY = 0, Dir = 0;
+	int32 NX = 0, NY = 0, Dir = 0, Turn = 0;
 	TArray<FVector> Way;
+	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f;
+	/** Blinker: -1 links, 1 rechts, 2 beide, 0 aus. */
+	int32 Blink = 0; float BlinkUntil = 0.f, BlinkSeed = 0.f;
+	int32 PickTurn() const;
+	void AddRoad(const calloway::fahrt::V2& From, const calloway::fahrt::V2& To);
 
 	/** Motor oder Sirene an- und ausblenden, nur beim Wechsel. */
 	void SwitchEngine(bool bOn, float FadeSeconds);
@@ -144,6 +180,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Wheels; // vorn links, vorn rechts, hinten links, hinten rechts
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BrakeGlow;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BlueGlow;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BlinkGlow[2]; // links, rechts
 	FString DriverName;
 	bool bMine = false;
 	float WheelTurn = 0.f, WheelAngle = 0.f, LastYaw = 0.f, LastSpeed = 0.f, Sway = 0.f, Nod = 0.f, NextBeams = 0.f;

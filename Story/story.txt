@@ -52,7 +52,7 @@ Isaak Brandt: Im Auto.
 talk Friedhofsgärtner Moritz | Sprich mit dem Mann am Grab
 Friedhofsgärtner Moritz: Ein schwerer Sarg war das. Hat geklappert.
 Lucian: Er hatte immer die Taschen voll.
-sit 25 | Setz dich auf die Bank am Grab. Nur einen Moment
+sit 14 | Setz dich auf die Bank am Grab. Nur einen Moment
 call Vivienne Morel
 Vivienne Morel: Verschwinde, Lucian. Jemand erzählt der ganzen Stadt, du verkaufst uns. Name für Name.
 Lucian: Vivienne. Wir sind Partner.

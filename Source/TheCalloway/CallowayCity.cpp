@@ -1,4 +1,5 @@
 ﻿#include "CallowayCity.h"
+#include "CallowayCar.h"
 #include "CallowayInstance.h"
 #include "Core/CallowayGlas.h"
 #include "Core/CallowayLage.h"
@@ -114,6 +115,7 @@ FTransform ACallowayCity::Bent(const FTransform& Plan, bool bScale)
 	return FTransform(FRotator(0, L.Dreh, 0).Quaternion() * Plan.GetRotation(), FVector(L.Ort.X * 100.0, L.Ort.Y * 100.0, At.Z), Scale);
 }
 FVector ACallowayCity::CellCenter(int32 X, int32 Y) { return ToWorld(PlanCell(X, Y)); }
+FVector ACallowayCity::StepPoint(int32 L, calloway::EStep Kind) { return ToWorld(FromCore(calloway::Treffpunkt(L, Kind))); }
 FVector ACallowayCity::LocationPoint(int32 L) { return ToWorld(FromCore(calloway::Doorstep(L))); }
 FVector ACallowayCity::PagePoint(int32 I) { const calloway::FPage P = calloway::Page(I); return ToWorld(PlanCell(P.CellX, P.CellY) + FVector(P.X * 100.f, P.Y * 100.f, 0.f)); }
 FVector ACallowayCity::ShopPoint(int32 I) { return ToWorld(FromCore(calloway::ShopDoor(I))); }
@@ -474,6 +476,14 @@ void ACallowayCity::BeginPlay()
 		const TArray<FMast>& Row = bNew ? ModernPosts : LampPosts; Mood(M, M->GetMaterialIndex(TEXT("Laternenlicht")));
 		for (int32 I = 0; I < Row.Num(); ++I) { FLoose L; L.Kit = bNew ? -2 : -1; L.Part = M; L.Index = (bNew ? 0 : ShoreMasts) + I; L.Wall = Solid; L.WallIndex = Row[I].Post; L.Where = Row[I].At; L.WallAt = FTransform(FRotator::ZeroRotator, L.Where.GetLocation() + FVector(0, 0, 150), FVector(.3f, .3f, 3.f)); L.Spot = Row[I].Spot; L.Candela = Spots[L.Spot].Candela; Looses.Add(L); }
 	}
+	// Zebrastreifen und Haltelinien an jeder Ampel, genau dort, wo die Leute hinueber gehen
+	for (int32 X = 1; X < CellsX; ++X) for (int32 Y = 1; Y < CellsY; ++Y) if (HasSignal(X, Y)) for (int32 D = 0; D < 4; ++D)
+	{
+		const bool bX = D % 2 == 0; const float Way = D < 2 ? 1.f : -1.f; const FVector Mid((X - CellsX * .5f) * CellSize, (Y - CellsY * .5f) * CellSize, 1.f);
+		const auto At = [&](float Along, float Across) { return Mid + (bX ? FVector(Along * Way, Across * Way, 0) : FVector(-Across * Way, Along * Way, 0)); };
+		for (int32 K = -6; K <= 6; ++K) Box(Lines, At(-1195.f, K * 148.f), bX ? FVector(270, 62, 2) : FVector(62, 270, 2));
+		Box(Lines, At(-1395.f, 490.f), bX ? FVector(36, 900, 2) : FVector(900, 36, 2));
+	}
 	// Ampeln stehen hinter der Kreuzung rechts, der Arm ragt ueber die Fahrbahn. So sieht man sie auch noch, wenn man an der Linie steht.
 	if (UCallowayInstance::Model(TEXT("SM_Ampel"))) for (int32 Group = 0; Group < 2; ++Group)
 	{
@@ -671,7 +681,7 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 	};
 	// Was an der Wand haengt, waechst mit ihr. Was auf der Strasse steht, behaelt seine Groesse.
 	const auto Put = [&](EKit Kit, const FVector& At, float Yaw, const FVector& Scale) { FTransform T = Bent(FTransform(FRotator(0, Yaw, 0), At, Scale), Kit <= KMarkise); if (Kit <= KMarkise) T = FTransform(T.GetRotation(), T.GetLocation(), FVector(Scale.X, T.GetScale3D().Y, Scale.Z)); Stand(Kit, T); };
-	const FVector One(1.); bool bPlace = false, bVilla = false;
+	const FVector One(1.); bool bPlace = false, bVilla = false; int32 Loc0 = -1; for (int32 I = 0; I < calloway::kLocations; ++I) if (calloway::Locations()[static_cast<size_t>(I)].CellX == X && calloway::Locations()[static_cast<size_t>(I)].CellY == Y) Loc0 = I;
 	for (int32 I = FirstHouse[Order]; I < FirstHouse[Order + 1]; ++I)
 	{
 		const FHouse& H = Houses[I]; bPlace |= H.bPlace; bVilla |= H.bVilla; const calloway::FWandart& G = calloway::Wandart(H.Art); const float East = H.At.X > C.X ? 0.f : 180.f; // die Seite zur Querstrasse
@@ -705,7 +715,9 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 			}
 		}
 	}
-	if (calloway::Friedhof(X, Y)) { Put(KBank, C + FVector(-560, -2640, 24), 0.f, One); Put(KBank, C + FVector(-330, -700, 24), 0.f, One); Put(KBank, C + FVector(330, -200, 24), 180.f, One); } // die erste Bank blickt auf das neue Grab
+	if (calloway::Friedhof(X, Y)) { Put(KBank, C + FVector(-330, -200, 24), 0.f, One); Put(KBank, C + FVector(330, -200, 24), 180.f, One); }
+	// Die Bank zum Hinsetzen steht an jedem Ort immer schon da, auf dem Friedhof direkt vor dem neuen Grab
+	if (Loc0 >= 0) { const calloway::FSitzbank S = calloway::Bank(Loc0); Put(KBank, FromCore(S.Ort) + FVector(0, 0, calloway::Friedhof(X, Y) ? 24 : 16), S.Blick, One); }
 	if (bPark) for (int32 S = 0; S < 4; ++S) { const float Yaw = 45.f + S * 90.f; Put(KBank, C + FRotator(0, Yaw, 0).RotateVector(FVector(1060, 0, 26)), Yaw + 180.f, One); } // rund um den Brunnen
 	// Gehweg und Strassenrand: vier Seiten, je acht Plaetze. Laternen stehen bei +-17 m, Ladentueren und Treffpunkte bleiben frei.
 	for (int32 S = 0; S < 4; ++S)
@@ -752,6 +764,11 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 		UInstancedStaticMeshComponent* Part = Swarm(Kits[K].Model, To[K], Kits[K].Cull, Kits[K].bShadow); Keep(Part); bAny |= Part != nullptr;
 		for (int32 I = First; I < Looses.Num(); ++I) { if (Looses[I].Kit == K) Looses[I].Part = Part; if (K == KRad && Looses[I].Wheel >= 0) Looses[I].Wheels = Part; if (K >= KTuerLimousine && Looses[I].Kit == K - KTuerLimousine + KLimousine) Looses[I].Door = Part; }
 		if (Part && K >= KLimousine && K != KRad) if (const int32 Slot = Part->GetMaterialIndex(TEXT("Lack")); Slot >= 0) Part->SetMaterial(Slot, ParkedPaint[K > KRad ? K - KTuerLimousine : K - KLimousine]);
+		if (const int32 Slot = Part && K >= KLimousine && K < KRad ? Part->GetMaterialIndex(TEXT("Kennzeichen")) : -1; Slot >= 0)
+		{	// Jeder geparkte Wagen hat sein eigenes Kennzeichen. Wer ihn mitnimmt, behaelt es, siehe TakeParked
+			Part->SetMaterial(Slot, UCallowayInstance::Material(TEXT("M_Kennzeichen_Park"))); Part->SetNumCustomDataFloats(1); int32 N = 0;
+			for (const FParked& P : Patch.Cars) if (P.Car == K - KLimousine) Part->SetCustomDataValue(N++, 0, static_cast<float>(ACallowayCar::PlateFor(P.Key)), true);
+		}
 	}
 	if (bAny)
 	{
@@ -767,17 +784,23 @@ int32 ACallowayCity::FindParked(const FVector& At) const
 	for (const FPatch& P : Patches) for (const FParked& C : P.Cars) { const double D = FVector::Dist2D(C.At, At); if (D < Far) { Far = D; Best = C.Key; } }
 	return Best;
 }
+bool ACallowayCity::BenchAt(int32 L, FTransform& Where) const
+{
+	const calloway::FSitzbank S = calloway::Bank(L); const FVector At = ToWorld(FromCore(S.Ort)); Where = FTransform(Facing(At, S.Blick), At);
+	for (const FLoose& X : Looses) if (X.Kit == KBank && !X.bGone && FVector::Dist2D(X.Where.GetLocation(), At) < 60.0) return true;
+	return false; // umgefahren oder noch nicht gebaut
+}
 bool ACallowayCity::ParkedAt(const FVector& At, FTransform& Where) const
 {
 	const int32 Key = FindParked(At); for (const FPatch& P : Patches) for (const FParked& C : P.Cars) if (C.Key == Key) { Where = FTransform(FRotator(0, C.Yaw, 0), C.At + FVector(0, 0, 75)); return true; }
 	return false;
 }
-bool ACallowayCity::TakeParked(const FVector& At, FTransform& Where, int32& Form, FLinearColor& Color)
+bool ACallowayCity::TakeParked(const FVector& At, FTransform& Where, int32& Form, FLinearColor& Color, int32& Plate)
 {
 	const int32 Key = FindParked(At); if (Key < 0) return false;
 	for (FPatch& P : Patches) for (int32 I = 0; I < P.Cars.Num(); ++I) if (P.Cars[I].Key == Key)
 	{
-		const FParked C = P.Cars[I]; Where = FTransform(FRotator(0, C.Yaw, 0), C.At + FVector(0, 0, 75)); Form = ParkCars[C.Car].Form; Color = ParkCars[C.Car].Color; Taken.Add(Key); P.Cars.RemoveAt(I);
+		const FParked C = P.Cars[I]; Where = FTransform(FRotator(0, C.Yaw, 0), C.At + FVector(0, 0, 75)); Form = ParkCars[C.Car].Form; Color = ParkCars[C.Car].Color; Plate = ACallowayCar::PlateFor(Key); Taken.Add(Key); P.Cars.RemoveAt(I);
 		for (FLoose& L : Looses) if (L.Cell == P.Cell && L.Kit >= KLimousine && FVector::Dist2D(L.Where.GetLocation(), C.At) < 5.0) Vanish(L);
 		return true;
 	}

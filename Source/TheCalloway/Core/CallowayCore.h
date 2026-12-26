@@ -85,8 +85,16 @@ const std::vector<FEventType>& EventTypes();
 const FPoliceTalk& PoliceTalk();
 /** Kleine Geschichten von der Strasse, aus Story/strasse.txt. */
 const std::vector<FStreet>& Streets();
-/** Kurze Saetze von Passanten: 0 freundlich, 1 aengstlich, 2 frech. Nur Text. */
-const std::vector<std::string>& Greetings(int Mood);
+/** Passanten haben vier Stimmen: 0 und 1 sind Maenner, 2 und 3 Frauen. */
+constexpr int kVoices = 4;
+struct FGruss { std::string Text; int Who = 0; std::string Voice; };
+struct FRuf { std::string Text; std::string Voice[kVoices]; };
+/** Anlass, aus dem jemand auf der Strasse von sich aus losschimpft. Reihenfolge wie ANLASS in Tools/story_bauen.py. */
+enum class ERuf { Rempler, Folgt1, Folgt2, Folgt3, Hupe, Angst, Klau, Schlag };
+constexpr int kRufe = 8;
+/** Kurze Saetze von Passanten, wenn man sie anspricht: 0 freundlich, 1 aengstlich, 2 frech. */
+const std::vector<FGruss>& Greetings(int Mood);
+const std::vector<FRuf>& Shouts(ERuf Why);
 const std::vector<FChat>& Chats();
 const std::vector<FPost>& Posts();
 const std::vector<FStation>& Stations();

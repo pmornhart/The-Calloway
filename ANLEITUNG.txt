@@ -44,6 +44,7 @@ C                  Wagen rufen, freisetzen  Tab              Telefon (Aufträge,
 R                  nachladen                Q                nächste Waffe
 V                  zuschlagen               Rechte Taste     am Gamepad oben (RB): zuschlagen
 1 2 3              Antwort im Gespräch      F5               speichern
+H                  Hupe, solange du drückst (am Gamepad im Wagen den linken Stick drücken)
 Esc                Pause: speichern, Mission neu starten, Einstellungen, beenden
 Alle Tasten lassen sich unter Einstellungen, Tasten ändern.
 Linker Stick       am Gamepad drücken: sprinten, A springt
@@ -90,6 +91,10 @@ Ziel setzen        Auf den Plan klicken, das Navi führt dich hin. Rechtsklick l
 Gehört dir der Bezirk, sind dort alle Waren 20 % billiger. Die Pistole hat immer Munition.
 
 Fremde Wagen       An einen haltenden, langsamen oder geparkten Wagen gehen und F drücken. Mit C kommt dein eigener zurück
+Straßen            Voll mit Leuten und Wagen. Schafft der Rechner es nicht flüssig, werden es von selbst etwas weniger
+Verkehr            Die anderen blinken vor dem Abbiegen, halten Abstand, lassen Vorfahrt und fahren um Hindernisse herum
+Passanten          Gehen bei Grün über den Zebrastreifen. Wer angerempelt oder verfolgt wird, schimpft
+Kennzeichen        Jeder Wagen hat eine eigene Nummer: PH für Port Halden, Initialen und Zahl
 Zuschlagen         V drücken. Getroffene zucken zusammen und halten sich danach eine Weile den Arm. Gegner gehen nach vier Schlägen zu Boden, Passanten stehen wieder auf und rennen weg
 Telefon            Klingelt es, schaut Lucian aufs Telefon. Im Gespräch hält er es ans Ohr
 Story-Szenen       Laufen von selbst im Spiel, viele in eigenen Zimmern am Tisch, mit Kinobalken und ohne Anzeige. Danach geht es sofort weiter

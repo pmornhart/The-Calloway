@@ -24,7 +24,7 @@ void ACallowayMode::Marks(TArray<FCallowayMark>& Out) const
 	if (Teller && FVector::Dist2D(Teller->GetActorLocation(), Me) < 9000.0) Out.Add({Head(*Teller), ECallowayMark::Person});
 	if (Partner && !Ringing()) Out.Add({Head(*Partner), ECallowayMark::Person});
 	if (bWaypoint) Out.Add({Waypoint + FVector(0, 0, 230), ECallowayMark::Goal});
-	else if (L >= 0 && !Partner && Suspects.Num() == 0 && Crates.Num() == 0 && Enemies.Num() == 0 && K != calloway::EStep::Call && K != calloway::EStep::Free && K != calloway::EStep::Chase) Out.Add({ACallowayCity::LocationPoint(L) + FVector(0, 0, 230), ECallowayMark::Goal});
+	else if (L >= 0 && !Partner && Suspects.Num() == 0 && Crates.Num() == 0 && Enemies.Num() == 0 && K != calloway::EStep::Call && K != calloway::EStep::Free && K != calloway::EStep::Chase) Out.Add({GoalPoint(L) + FVector(0, 0, 230), ECallowayMark::Goal});
 	if (!bDriving && Car) { const double D = FVector::Dist2D(Car->GetActorLocation(), Me); if (D > 700.0 && D < 9000.0) Out.Add({Car->GetActorLocation() + FVector(0, 0, 190), ECallowayMark::MyCar}); }
 }
 FString ACallowayMode::FarText() const { const std::string T = calloway::navi::Text(FarShown); return T.empty() ? FString(TEXT("Gleich da")) : UStr(T); }
@@ -61,9 +61,29 @@ void ACallowayMode::Chat(ACallowayFighter& With)
 	Boss->SetActorRotation((W - B).GetSafeNormal2D().Rotation()); With.bGreeted = true; With.bTalksWalking = false; With.Phone = ECallowayPhone::Away; With.Greet(B, 5.f, FMath::FRand() < .4f);
 	// Wer gerade Schuesse gehoert hat oder Lucians Ruf kennt, hat Angst
 	const int32 Mood = Guards.Contains(&With) ? 0 : Now < PanicUntil + 40.f || Game().Wanted() > 0 ? 1 : FMath::RandRange(0, 2);
-	const std::vector<std::string>& Say0 = calloway::Greetings(Mood); if (Say0.empty()) return;
-	const FString Name = Guards.Contains(&With) ? With.DisplayName : FString(TEXT("Passant"));
-	ChatWho = Name; ChatText = UStr(Say0[static_cast<size_t>(FMath::RandRange(0, static_cast<int32>(Say0.size()) - 1))]); ChatUntil = Now + 4.5f; Blip(TEXT("Tippen"));
+	ChatUntil = 0.f; Hello(With, Mood);
+}
+/** Gruss, Bemerkung oder Angst, je nach Laune. Gesprochen wird nur, was zur Stimme der Figur passt. */
+bool ACallowayMode::Hello(ACallowayFighter& Who, int32 Mood)
+{
+	const std::vector<calloway::FGruss>& List = calloway::Greetings(Mood); TArray<int32> Fit, Any;
+	for (int32 I = 0; I < static_cast<int32>(List.size()); ++I) { const calloway::FGruss& G = List[static_cast<size_t>(I)]; if (G.Who / 2 != Who.VoiceKind / 2) continue; Any.Add(I); if (UCallowayInstance::Voice(G.Voice)) Fit.Add(I); }
+	const TArray<int32>& Take = Fit.Num() > 0 ? Fit : Any; if (Take.Num() == 0 || GetWorld()->GetTimeSeconds() < ChatUntil) return false;
+	const calloway::FGruss& G = List[static_cast<size_t>(Take[FMath::RandRange(0, Take.Num() - 1)])]; Say3D(Who, G.Text, G.Voice); return true;
+}
+bool ACallowayMode::Shout(ACallowayFighter& Who, calloway::ERuf Why, bool bSure)
+{
+	const float Now = GetWorld()->GetTimeSeconds(); const std::vector<calloway::FRuf>& List = calloway::Shouts(Why);
+	if (List.empty() || Ui != ECallowayUi::Play || Now < Who.NextWord || (!bSure && Now < NextRuf) || Now < ChatUntil - (bSure ? 1.2f : 0.f) || (VoicePlayer && VoicePlayer->IsPlaying()) || Bars() > .05f) return false;
+	int32 I = FMath::RandRange(0, static_cast<int32>(List.size()) - 1); if (static_cast<int32>(Why) * 100 + I == LastRuf) I = (I + 1) % static_cast<int32>(List.size()); LastRuf = static_cast<int32>(Why) * 100 + I;
+	// Gibt es die Aufnahme dieser Stimme noch nicht, spricht die andere Stimme desselben Geschlechts
+	const calloway::FRuf& L = List[static_cast<size_t>(I)]; const int32 K = FMath::Clamp(Who.VoiceKind, 0, calloway::kVoices - 1); const std::string& Id = UCallowayInstance::Voice(L.Voice[K]) ? L.Voice[K] : L.Voice[K ^ 1];
+	NextRuf = Now + 3.5f; Say3D(Who, L.Text, Id); return true;
+}
+void ACallowayMode::Say3D(ACallowayFighter& Who, const std::string& Text, const std::string& VoiceId)
+{
+	const float Now = GetWorld()->GetTimeSeconds(), Spoken = UCallowayInstance::VoiceAt(&Who, VoiceId, 2200.f, Who.VoicePitch), Long = Spoken > 0.f ? Spoken : 1.2f + .055f * static_cast<float>(Text.size());
+	Who.Talk(VoiceId, Text, Long); Who.NextWord = Now + Long + 1.6f; ChatWho = Guards.Contains(&Who) ? Who.DisplayName : FString(Who.VoiceKind < 2 ? TEXT("Passant") : TEXT("Passantin")); ChatText = UStr(Text); ChatUntil = Now + Long + .5f;
 }
 
 // ---------------------------------------------------------------- Angefahren
@@ -77,7 +97,7 @@ void ACallowayMode::UpdateStruck()
 			ACallowayFighter* F = Cast<ACallowayFighter>(S.Who.Get()); if (!F || F->IsRiding() || F == Boss) continue;
 			if (Enemies.Contains(F)) { if (S.Pace > 450.f) F->Hurt(F->Stats.Health * 2.f); continue; }
 			if (S.Pace < 170.f || F->bDown || Guards.Contains(F) || F == Partner || F == Keeper || Suspects.Contains(F)) continue;
-			F->KnockDown(S.Way, FMath::Clamp(S.Pace / 550.f, 1.f, 3.f)); UCallowayInstance::SoundAt(this, TEXT("Schlag"), F->GetActorLocation(), FMath::Clamp(S.Pace / 900.f, .4f, 1.f), 5000.f, .82f);
+			F->KnockDown(S.Way, FMath::Clamp(S.Pace / 550.f, 1.f, 3.f)); UCallowayInstance::SoundAt(this, TEXT("Schlag"), F->GetActorLocation(), FMath::Clamp(S.Pace / 900.f, .4f, 1.f), 5000.f, .82f); if (Walkers.Contains(F)) Shout(*F, calloway::ERuf::Schlag);
 			if (!bMine) continue;
 			PanicUntil = FMath::Max(PanicUntil, Now + 5.f); Game().OnCrime(calloway::ECrime::Angefahren);
 		}
@@ -173,8 +193,8 @@ void ACallowayMode::Bullet(const FVector& From, const FVector& To, ACallowayFigh
 			const FVector P = From + Dir * D; if (P.Z > 160.0 || P.Z < 15.0) continue;
 			FTransform T; if (!City->ParkedAt(P, T)) continue;
 			const FVector In = T.InverseTransformPosition(P); if (FMath::Abs(In.X) > 235.0 || FMath::Abs(In.Y) > 92.0) continue;
-			int32 Form = 0; FLinearColor Color; if (!City->TakeParked(P, T, Form, Color)) break;
-			ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) break; C->Paint(Color, false, Form); C->SetActorTransform(T); KeepParked(C); break;
+			int32 Form = 0; FLinearColor Color; int32 Plate = 0; if (!City->TakeParked(P, T, Form, Color, Plate)) break;
+			ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) break; C->Paint(Color, false, Form); C->Plate(Plate); C->SetActorTransform(T); KeepParked(C); break;
 		}
 	}
 	const auto Through = [&](ACallowayCar* C) { if (C) C->Pierce(From, End); };

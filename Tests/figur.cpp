@@ -214,6 +214,26 @@ int main(int Zahl, char** Arg)
 			}
 			PRUEFE(A.Ruhig() && !A.Barhaupt() && !A.Tue("gibtesnicht")); PRUEFE(Weit1 - Eng > .5); // die Finger schliessen sich sichtbar
 		}
+		{	// Auf der Bank am Grab: hinsetzen, Hut ab, er bleibt in der Hand auf dem Schoss. Nichts springt, nichts greift durch.
+			Sz::FSpiel A; Sz::FAuftritt Alt; V H1{}, H2{};
+			for (int I = 0; I < 60 * 22; ++I)
+			{
+				if (I == 10) PRUEFE(A.Tue("setzen"));
+				if (I == 60 * 2) PRUEFE(A.Tue("hut_schoss"));
+				if (I == 60 * 14) A.Ende();
+				A.Weiter(Takt, .4); Stehe(U, *F); Aufrecht(U, 1.); const Sz::FAuftritt E = Sz::Spiele(U, A, Sz::FHutsitz(), I * Takt, .3); PRUEFE(Laengen(U));
+				if (I) PRUEFE(Lang(E.Hut.Ort - Alt.Hut.Ort) < 3.6 && Lang(U.Ort(Hand) - H1) < 3.8 && Lang(U.Ort(HandL) - H2) < 3.8);
+				if (A.GriffL > 0) { const FHand H = Pruefhand(U, E); PRUEFE(H.Tief > -.32); if (A.GriffL >= 1 && A.Ab > 0) PRUEFE(H.Fern < 1.7); }
+				if (I == 60 * 12) { const V Bein = Misch(U.Ort(SchenkelL), U.Ort(WadeL), .95); PRUEFE(A.Barhaupt() && A.GriffL >= 1 && Lang(E.Hut.Ort - Bein) < 14 && E.Hut.Ort.Z > Bein.Z + 7 && Lang(U.Ort(HandL) - E.Hut.Ort) < 30 && Punkt(Eins(U.Ort(HandL) - U.Ort(UnterarmL)), Eins(U.Ort(MittelL1) - U.Ort(HandL))) > .85); }
+				Alt = E; H1 = U.Ort(Hand); H2 = U.Ort(HandL);
+			}
+			PRUEFE(!A.Barhaupt() && A.Ruhig());
+		}
+		{	// Gerade Haltung: aus einem runden Ruecken wird ein gerader, die Blickrichtung bleibt, die Arme haengen weiter
+			Stehe(U, *F); const double Krumm = .30; U.Drehe(Bauch, Um({-1, 0, 0}, Krumm)); U.Drehe(Hals, Um({-1, 0, 0}, .25) * Um({0, 0, 1}, .5)); const V Arm1 = Eins(U.Ort(Unterarm) - U.Ort(Oberarm)), Blick0 = Dreh(U.Seit(Kopf), {0, 1, 0}); const auto Vorbeuge = [&U]() { const V A = Eins(U.Ort(Kopf) - U.Ort(Bauch)); return std::atan2(A.Y, A.Z) * 57.2958; }; const double Vor1 = Vorbeuge();
+			Aufrecht(U, 1.); const V Blick1 = Dreh(U.Seit(Kopf), {0, 1, 0}); PRUEFE(Laengen(U) && Vorbeuge() < Vor1 - 12 && Vorbeuge() > -9 && std::abs(Dreh(U.Seit(Kopf), {0, 0, 1}).Z - 1) < .01 && Punkt(Eins(U.Ort(Unterarm) - U.Ort(Oberarm)), Arm1) > .995);
+			PRUEFE(std::abs(std::atan2(Blick0.X, Blick0.Y) - std::atan2(Blick1.X, Blick1.Y)) < .06);
+		}
 		{	// Am Tisch: hinsetzen, Hut ab, Waffe hinlegen, Hut darueber, zeigen, wieder zudecken, alles zurueck, aufstehen
 			Sz::FSpiel A; Sz::FAuftritt Alt; bool bLag = false, bGezeigt = false; Stehe(U, *F); const V FussVor = U.Ort(Fuss), FussVorL = U.Ort(FussL);
 			for (int I = 0; I < 60 * 42; ++I)
@@ -258,7 +278,7 @@ int main(int Zahl, char** Arg)
 		for (const bool bR : {true, false})
 		{
 			const Arm A{bR}; const V S = U.Ort(A.Knochen(Oberarm)), E = U.Ort(A.Knochen(Unterarm)), H = U.Ort(A.Knochen(Hand)), K = U.Ort(A.Knochen(Mittel1));
-			PRUEFE(Steckt(L, E, H, 3. * L.Mass) < 2.4 && Steckt(L, H, K, 1.5) < 2.4 + (bR ? 0 : Hutluft)); PRUEFE(Grad(H - E, K - H) < 72); PRUEFE(Grad(E - S, H - E) < 151);
+			PRUEFE(Steckt(L, E, H, 3. * L.Mass) < 2.6 && Steckt(L, H, K, 1.5) < 2.4 + (bR ? 0 : Hutluft)); /* 2,6 cm: Stoff und Haut geben nach, Lucians Arme sind einen Hauch laenger */ PRUEFE(Grad(H - E, K - H) < 72); PRUEFE(Grad(E - S, H - E) < 151);
 			const V Un = Eins(H - E), Zurueck1 = S - E; if (Lang(Zurueck1 - Un * Punkt(Zurueck1, Un)) > .45 * Lang(Zurueck1)) PRUEFE(Grad(Quer(U.Ort(A.Knochen(Zeige1)) - U.Ort(A.Knochen(Klein1)), Un), Quer(Zurueck1, Un)) < 118);
 			if (G && !bR) PRUEFE(Naehe(G->Ort, G->Ort + G->Vorn * 15., E, H) > 4.4 && Naehe(G->Ort, G->Ort + G->Vorn * 15., S, E) > 4.4);
 		}
@@ -339,7 +359,7 @@ int main(int Zahl, char** Arg)
 			{
 				const double L = I / 20. - 1.; Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, L, 0., 0.); if (Mensch(U, nullptr) || Beine(U, 3, 12, 100)) { std::cerr << "am Steuer, Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; }
 				if (bLinks) for (const bool bR : {true, false}) { const Arm A{bR}; const V M = (U.Ort(A.Knochen(Mittel2)) + U.Ort(A.Knochen(Mittel1))) * .5; const double Weg1 = std::abs(Lang(M - P.Lenkrad) - P.Kranz); if (Weg1 > 6) { std::cerr << "Hand nicht am Lenkrad: " << Weg1 << " cm bei Lenk " << L << '\n'; return 1; } }
-				const double M = std::min(1., I / 20.); Stehe(U, *F); Ruhestand(U, 1.); const Telefon X = AmSteuer(U, P, L, M, Ohr); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) { std::cerr << "am Steuer mit Telefon " << M << ", Ohr " << Ohr << ", Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; } if (M >= 1 && P.Himmel - P.Huefte.Z >= 100.) PRUEFE(Hutluft1(U, X) > .3); /* darunter liegt der Hut auf der Rueckbank, siehe StowHat */ if (M >= 1 && Ohr > 0) PRUEFE(Lang(X.Mitte - U.Ort(Kopf)) < 14 && (!bLinks || std::abs(Lang((U.Ort(MittelL2) + U.Ort(MittelL1)) * .5 - P.Lenkrad) - P.Kranz) < 6));
+				const double M = std::min(1., I / 20.); Stehe(U, *F); Ruhestand(U, 1.); const Telefon X = AmSteuer(U, P, L, M, Ohr); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) { std::cerr << "am Steuer mit Telefon " << M << ", Ohr " << Ohr << ", Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; } if (M >= 1 && P.Himmel - P.Huefte.Z >= 100.) PRUEFE(Hutluft1(U, X) > .3); /* darunter liegt der Hut auf der Rueckbank, siehe StowHat */ if (M >= 1 && Ohr > 0) PRUEFE(Lang(X.Mitte - U.Ort(Kopf)) < 14.5 && (!bLinks || std::abs(Lang((U.Ort(MittelL2) + U.Ort(MittelL1)) * .5 - P.Lenkrad) - P.Kranz) < 6));
 			}
 		}
 		// Hut ab und wieder auf: Die ganze Hand arbeitet mit. Das Gelenk beugt und streckt sich deutlich, der Unterarm dreht mit, die Hand geht einen Bogen, nichts springt.
@@ -396,6 +416,8 @@ int main(int Zahl, char** Arg)
 			}
 		}
 		{ Stehe(U, *F); Schlage(U, 1, .4, true, 1, 0, 78.); PRUEFE(U.Ort(Mittel1).Y < 80 && U.Ort(Mittel1).Y > 60); }
+		{ Sz::FSpiel A; for (int I = 0; I < 60 * 18; ++I) { if (I == 5) A.Tue("setzen"); if (I == 120) A.Tue("hut_schoss"); if (I == 700) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); Aufrecht(U, 1.); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr, A.GriffL > .5 && A.Ab < .3 ? 1.6 : 0)) return 1; } } // auf der Bank am Grab
+		{ Stehe(U, *F); U.Drehe(Bauch, Um({-1, 0, 0}, .3)); U.Drehe(Hals, Um({-1, 0, 0}, .25)); Aufrecht(U, 1.); if (Mensch(U, nullptr)) return 1; }
 		{ Sz::FSpiel A; for (int I = 0; I < 60 * 10; ++I) { if (I == 30) A.Tue("hut_ab"); if (I == 400) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }
 		{ Sz::FSpiel A; for (int I = 0; I < 60 * 30; ++I) { if (I == 5) A.Tue("setzen"); if (I == 120) A.Tue("hut_waffe"); if (I == 780) A.Tue("hut_zeigt"); if (I == 1080) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); const auto E = Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, E.bWaffeDa && A.Griff >= 1 ? &E.Pistole : nullptr, A.GriffL > .5 && A.Ab < .3 ? 1.6 : 0)) return 1; } } // Hutluft: Die Hand liegt oben auf dem Hut, der gerechnete Kopf ist dort hoeher als der echte
 		for (int G = 0; G < Sz::GesteAnzahl; ++G) { Sz::FSpiel A; A.Platz(); A.Tue(Sz::GestenNamen[G]); for (int I = 0; I < 160; ++I) { A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }

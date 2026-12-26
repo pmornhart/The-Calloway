@@ -11146,5 +11146,1109 @@
   "sprecher": "Lucian",
   "text": "Ich parke hervorragend. Aber bitte.",
   "mission": "stadt"
+ },
+ {
+  "id": "VO_0c7fcc0386",
+  "sprecher": "Passant A",
+  "text": "Guten Abend, Herr Calloway. Schöner Hut.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_72bcceadc0",
+  "sprecher": "Passant B",
+  "text": "Meine Mutter sagt, Sie sind ein anständiger Gauner.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_0908356c44",
+  "sprecher": "Passantin A",
+  "text": "Grüßen Sie Mara von mir!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_c40d3b2d3c",
+  "sprecher": "Passantin B",
+  "text": "Seit Sie zurück sind, grüßen die Leute wieder.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_5c68b6dd1f",
+  "sprecher": "Passant A",
+  "text": "Der Espresso im Reiher ist der beste der Stadt.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_d092e279cb",
+  "sprecher": "Passant B",
+  "text": "Passen Sie auf sich auf, ja? Es ist glatt.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_aa96e79022",
+  "sprecher": "Passantin A",
+  "text": "Sie haben meinem Bruder mal geholfen. Danke.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_0155575687",
+  "sprecher": "Passantin B",
+  "text": "Wenn Sie etwas brauchen: Ich habe nichts gesehen.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_2f91b19103",
+  "sprecher": "Passant A",
+  "text": "Na, auch noch unterwegs?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_0eac0eb0f7",
+  "sprecher": "Passant B",
+  "text": "Mein Hund mag Sie. Der mag sonst keinen.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_f908957261",
+  "sprecher": "Passantin A",
+  "text": "Regen soll gesund sein. Sagt mein Friseur.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_4684dc24b3",
+  "sprecher": "Passantin B",
+  "text": "Sie sehen gar nicht tot aus. Steht Ihnen gut.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_196a0a8d2e",
+  "sprecher": "Passant A",
+  "text": "Anselm sagt, die Suppe war gestern wieder hervorragend.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_a01774a995",
+  "sprecher": "Passant A",
+  "text": "Ich habe schon bezahlt! Glaube ich.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_c3ee141042",
+  "sprecher": "Passant B",
+  "text": "Oh. Sie. Ich wollte gerade die Straßenseite wechseln.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_90ff844c21",
+  "sprecher": "Passantin A",
+  "text": "Bitte, ich habe zwei Kinder und eine Schildkröte.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_6c09be250b",
+  "sprecher": "Passantin B",
+  "text": "Ich kenne Sie nicht. Ich habe Sie nie gesehen. Schönen Abend!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_4fd91432b0",
+  "sprecher": "Passant A",
+  "text": "War ich zu laut? Ich kann leiser gehen.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_78697926d0",
+  "sprecher": "Passant B",
+  "text": "Das Auto da gehört mir nicht. Nehmen Sie es ruhig.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_388c8bfbe8",
+  "sprecher": "Passantin A",
+  "text": "Sind Sie es wirklich? Ich war auf Ihrer Beerdigung.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_8da32d0ba1",
+  "sprecher": "Passantin B",
+  "text": "Mein Chef schuldet Ihnen Geld, nicht ich!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_f813b7da70",
+  "sprecher": "Passant A",
+  "text": "Ist etwas passiert? Passiert gleich etwas?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_aef60be636",
+  "sprecher": "Passant B",
+  "text": "Ich rede nicht mit der Polizei. Nur damit Sie das wissen.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_77ae0fa7e2",
+  "sprecher": "Passantin A",
+  "text": "Schöner Abend. Nicht? Doch! Ganz wie Sie meinen.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_941d244b22",
+  "sprecher": "Passantin B",
+  "text": "Nehmen Sie den Schirm. Bitte. Behalten Sie ihn.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_57d8acf8c0",
+  "sprecher": "Passant A",
+  "text": "Ich muss weiter. Dringend. Irgendwohin.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_fd4587db01",
+  "sprecher": "Passant A",
+  "text": "Ach, der Tote. Schon wieder auf den Beinen?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_471afa0639",
+  "sprecher": "Passant B",
+  "text": "Ohne Hut erkennt Sie doch kein Mensch.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_eb04363520",
+  "sprecher": "Passantin A",
+  "text": "Haben Sie keine Stadt zu regieren?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_42d3575e52",
+  "sprecher": "Passantin B",
+  "text": "Machen Sie ein Foto, das hält länger.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_01176c1c8e",
+  "sprecher": "Passant A",
+  "text": "Für einen Verbrecherboss stehen Sie ganz schön im Weg.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_a51e51c9d3",
+  "sprecher": "Passant B",
+  "text": "Mein Opa trägt denselben Mantel. Zum Angeln.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_c0890bfcee",
+  "sprecher": "Passantin A",
+  "text": "Autogramme gebe ich nur vormittags.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e785a73246",
+  "sprecher": "Passantin B",
+  "text": "Was gucken Sie so? Ich zahle Steuern.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_37ec97b9ff",
+  "sprecher": "Passant A",
+  "text": "In echt sind Sie kleiner.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_93a2b684f7",
+  "sprecher": "Passant B",
+  "text": "Sie parken übrigens im Halteverbot. Wie immer.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_3f9a7e9849",
+  "sprecher": "Passantin A",
+  "text": "Der Kriminalrat war freundlicher. Und der ist nie freundlich.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_eb4e1b1305",
+  "sprecher": "Passantin B",
+  "text": "Wissen Sie, wie spät es ist? Zeit für ein neues Hobby.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_fa14066c04",
+  "sprecher": "Passant A",
+  "text": "Buh! Na? Wer hat jetzt Angst?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_db5f0722be",
+  "sprecher": "Passant B",
+  "text": "Mich können Sie nicht erpressen. Ich habe nichts.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_f1d33fd205",
+  "sprecher": "Passant A",
+  "text": "Ey, was soll das, ey?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_3edd162278",
+  "sprecher": "Passant B",
+  "text": "Ey, was soll das, ey?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_1b7b9829a0",
+  "sprecher": "Passantin A",
+  "text": "Ey, was soll das, ey?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_443dbeff54",
+  "sprecher": "Passantin B",
+  "text": "Ey, was soll das, ey?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_6150a4a4f4",
+  "sprecher": "Passant A",
+  "text": "Hallo? Augen auf!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_fbe4326906",
+  "sprecher": "Passant B",
+  "text": "Hallo? Augen auf!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_8c7ba0931d",
+  "sprecher": "Passantin A",
+  "text": "Hallo? Augen auf!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_4fc73827cb",
+  "sprecher": "Passantin B",
+  "text": "Hallo? Augen auf!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_ee1db52780",
+  "sprecher": "Passant A",
+  "text": "Pass doch auf, Mann!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_df6dfbf086",
+  "sprecher": "Passant B",
+  "text": "Pass doch auf, Mann!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_c10c609904",
+  "sprecher": "Passantin A",
+  "text": "Pass doch auf, Mann!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_11499d7f9e",
+  "sprecher": "Passantin B",
+  "text": "Pass doch auf, Mann!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e7a408c830",
+  "sprecher": "Passant A",
+  "text": "Sag mal, geht's noch?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_2685835da4",
+  "sprecher": "Passant B",
+  "text": "Sag mal, geht's noch?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_82c53c0b5f",
+  "sprecher": "Passantin A",
+  "text": "Sag mal, geht's noch?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_fc50d56fed",
+  "sprecher": "Passantin B",
+  "text": "Sag mal, geht's noch?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_3de3b2e926",
+  "sprecher": "Passant A",
+  "text": "Au! Mein Arm!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_79319a2bcb",
+  "sprecher": "Passant B",
+  "text": "Au! Mein Arm!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_f425acd1ff",
+  "sprecher": "Passantin A",
+  "text": "Au! Mein Arm!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_efd7ddc40e",
+  "sprecher": "Passantin B",
+  "text": "Au! Mein Arm!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_49659e8fc9",
+  "sprecher": "Passant A",
+  "text": "Haben Sie keine Augen im Kopf?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_ed0a255234",
+  "sprecher": "Passant B",
+  "text": "Haben Sie keine Augen im Kopf?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_69cb1f86e8",
+  "sprecher": "Passantin A",
+  "text": "Haben Sie keine Augen im Kopf?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e5203af47c",
+  "sprecher": "Passantin B",
+  "text": "Haben Sie keine Augen im Kopf?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_7886b4c6b2",
+  "sprecher": "Passant A",
+  "text": "Vorsicht, mein Kaffee!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_a5a815cfc3",
+  "sprecher": "Passant B",
+  "text": "Vorsicht, mein Kaffee!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_21b59f053f",
+  "sprecher": "Passantin A",
+  "text": "Vorsicht, mein Kaffee!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_b0d5951728",
+  "sprecher": "Passantin B",
+  "text": "Vorsicht, mein Kaffee!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_be909405af",
+  "sprecher": "Passant A",
+  "text": "Rempel wen anders an!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_cfda1d85dd",
+  "sprecher": "Passant B",
+  "text": "Rempel wen anders an!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_d81546fd3a",
+  "sprecher": "Passantin A",
+  "text": "Rempel wen anders an!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e169299404",
+  "sprecher": "Passantin B",
+  "text": "Rempel wen anders an!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_68e00f7d61",
+  "sprecher": "Passant A",
+  "text": "Eine Entschuldigung wäre nett gewesen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_f85f2fb7a8",
+  "sprecher": "Passant B",
+  "text": "Eine Entschuldigung wäre nett gewesen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_f5eafcfb8e",
+  "sprecher": "Passantin A",
+  "text": "Eine Entschuldigung wäre nett gewesen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_12f244ebfd",
+  "sprecher": "Passantin B",
+  "text": "Eine Entschuldigung wäre nett gewesen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_12e490d5b7",
+  "sprecher": "Passant A",
+  "text": "Ist was?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e3aab246a5",
+  "sprecher": "Passant B",
+  "text": "Ist was?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_d4e7d3b152",
+  "sprecher": "Passantin A",
+  "text": "Ist was?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_a519f57144",
+  "sprecher": "Passantin B",
+  "text": "Ist was?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_84254f952f",
+  "sprecher": "Passant A",
+  "text": "Kann ich Ihnen helfen?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_2ae1a7ca7a",
+  "sprecher": "Passant B",
+  "text": "Kann ich Ihnen helfen?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_7ccacd6a4b",
+  "sprecher": "Passantin A",
+  "text": "Kann ich Ihnen helfen?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_aa419df042",
+  "sprecher": "Passantin B",
+  "text": "Kann ich Ihnen helfen?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_cd46d284d2",
+  "sprecher": "Passant A",
+  "text": "Kennen wir uns?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_fdd8a16051",
+  "sprecher": "Passant B",
+  "text": "Kennen wir uns?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_5e64d8cd19",
+  "sprecher": "Passantin A",
+  "text": "Kennen wir uns?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_8f168a4a2e",
+  "sprecher": "Passantin B",
+  "text": "Kennen wir uns?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_b64df13aac",
+  "sprecher": "Passant A",
+  "text": "Laufen Sie mir etwa nach?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_9d19a25d39",
+  "sprecher": "Passant B",
+  "text": "Laufen Sie mir etwa nach?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_b99bee2745",
+  "sprecher": "Passantin A",
+  "text": "Laufen Sie mir etwa nach?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_133b0133a6",
+  "sprecher": "Passantin B",
+  "text": "Laufen Sie mir etwa nach?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_584cc9fd81",
+  "sprecher": "Passant A",
+  "text": "Ey, hör auf, mir hinterherzulaufen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_368cb8ce9f",
+  "sprecher": "Passant B",
+  "text": "Ey, hör auf, mir hinterherzulaufen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_26985feef8",
+  "sprecher": "Passantin A",
+  "text": "Ey, hör auf, mir hinterherzulaufen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_b1b6413437",
+  "sprecher": "Passantin B",
+  "text": "Ey, hör auf, mir hinterherzulaufen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e33cebc147",
+  "sprecher": "Passant A",
+  "text": "Such dir ein anderes Hobby, ja?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_1031de5a7f",
+  "sprecher": "Passant B",
+  "text": "Such dir ein anderes Hobby, ja?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_46deee96f6",
+  "sprecher": "Passantin A",
+  "text": "Such dir ein anderes Hobby, ja?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_50dbcb3ddd",
+  "sprecher": "Passantin B",
+  "text": "Such dir ein anderes Hobby, ja?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_856335eba4",
+  "sprecher": "Passant A",
+  "text": "Das ist nicht witzig. Lass das.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_97b95abb76",
+  "sprecher": "Passant B",
+  "text": "Das ist nicht witzig. Lass das.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_0497fe7f04",
+  "sprecher": "Passantin A",
+  "text": "Das ist nicht witzig. Lass das.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_fa14b1440a",
+  "sprecher": "Passantin B",
+  "text": "Das ist nicht witzig. Lass das.",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_1879c85765",
+  "sprecher": "Passant A",
+  "text": "Noch einen Schritt und ich schreie!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_00819ae77d",
+  "sprecher": "Passant B",
+  "text": "Noch einen Schritt und ich schreie!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_afaaddf64e",
+  "sprecher": "Passantin A",
+  "text": "Noch einen Schritt und ich schreie!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_ad69205c32",
+  "sprecher": "Passantin B",
+  "text": "Noch einen Schritt und ich schreie!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_b60f0c5780",
+  "sprecher": "Passant A",
+  "text": "Ey, du Penner! Verzieh dich!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_3978995828",
+  "sprecher": "Passant B",
+  "text": "Ey, du Penner! Verzieh dich!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_3455c1b7e1",
+  "sprecher": "Passantin A",
+  "text": "Ey, du Penner! Verzieh dich!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_06305e325a",
+  "sprecher": "Passantin B",
+  "text": "Ey, du Penner! Verzieh dich!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_d76fa0d52a",
+  "sprecher": "Passant A",
+  "text": "Jetzt reicht's! Hau ab, du Spinner!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_bcca21291f",
+  "sprecher": "Passant B",
+  "text": "Jetzt reicht's! Hau ab, du Spinner!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e6831e4d48",
+  "sprecher": "Passantin A",
+  "text": "Jetzt reicht's! Hau ab, du Spinner!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_eb13a86d3e",
+  "sprecher": "Passantin B",
+  "text": "Jetzt reicht's! Hau ab, du Spinner!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_5b618fcfdd",
+  "sprecher": "Passant A",
+  "text": "Hilfe! Der Typ verfolgt mich!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_988f7f1b5e",
+  "sprecher": "Passant B",
+  "text": "Hilfe! Der Typ verfolgt mich!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_2fcd667bb0",
+  "sprecher": "Passantin A",
+  "text": "Hilfe! Der Typ verfolgt mich!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_cdb7fb05cd",
+  "sprecher": "Passantin B",
+  "text": "Hilfe! Der Typ verfolgt mich!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_af4d0537d7",
+  "sprecher": "Passant A",
+  "text": "Lass mich in Ruhe, du Freak!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_6f52f771a9",
+  "sprecher": "Passant B",
+  "text": "Lass mich in Ruhe, du Freak!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_944f4f6b25",
+  "sprecher": "Passantin A",
+  "text": "Lass mich in Ruhe, du Freak!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_585e55934c",
+  "sprecher": "Passantin B",
+  "text": "Lass mich in Ruhe, du Freak!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_75a5760b13",
+  "sprecher": "Passant A",
+  "text": "Ja, ja, ich geh ja schon!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_f85aab15c5",
+  "sprecher": "Passant B",
+  "text": "Ja, ja, ich geh ja schon!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_ad0238f567",
+  "sprecher": "Passantin A",
+  "text": "Ja, ja, ich geh ja schon!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_3208660efa",
+  "sprecher": "Passantin B",
+  "text": "Ja, ja, ich geh ja schon!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_0929c65120",
+  "sprecher": "Passant A",
+  "text": "Hup woanders, du Idiot!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_6cf918f20d",
+  "sprecher": "Passant B",
+  "text": "Hup woanders, du Idiot!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_5dfeab5f99",
+  "sprecher": "Passantin A",
+  "text": "Hup woanders, du Idiot!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_54d9876f5e",
+  "sprecher": "Passantin B",
+  "text": "Hup woanders, du Idiot!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_01de838a4f",
+  "sprecher": "Passant A",
+  "text": "Bist du wahnsinnig?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_3ae3d5f46e",
+  "sprecher": "Passant B",
+  "text": "Bist du wahnsinnig?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e72f59f204",
+  "sprecher": "Passantin A",
+  "text": "Bist du wahnsinnig?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e2dbd34c91",
+  "sprecher": "Passantin B",
+  "text": "Bist du wahnsinnig?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_d043da92db",
+  "sprecher": "Passant A",
+  "text": "Wo hast du denn deinen Führerschein her?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_6f649a6f3b",
+  "sprecher": "Passant B",
+  "text": "Wo hast du denn deinen Führerschein her?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_274333d756",
+  "sprecher": "Passantin A",
+  "text": "Wo hast du denn deinen Führerschein her?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_5d706d1a46",
+  "sprecher": "Passantin B",
+  "text": "Wo hast du denn deinen Führerschein her?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_6a7608f156",
+  "sprecher": "Passant A",
+  "text": "Das ist ein Gehweg, du Irrer!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_9b37debdbe",
+  "sprecher": "Passant B",
+  "text": "Das ist ein Gehweg, du Irrer!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_49b2586de7",
+  "sprecher": "Passantin A",
+  "text": "Das ist ein Gehweg, du Irrer!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_14fb30c817",
+  "sprecher": "Passantin B",
+  "text": "Das ist ein Gehweg, du Irrer!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_13b360eefd",
+  "sprecher": "Passant A",
+  "text": "Hilfe! Der schießt!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_d71908f2b2",
+  "sprecher": "Passant B",
+  "text": "Hilfe! Der schießt!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_7c22b07d56",
+  "sprecher": "Passantin A",
+  "text": "Hilfe! Der schießt!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_b5dc767d09",
+  "sprecher": "Passantin B",
+  "text": "Hilfe! Der schießt!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_25c0d9779a",
+  "sprecher": "Passant A",
+  "text": "Weg hier! Schnell!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_f3dc20baaa",
+  "sprecher": "Passant B",
+  "text": "Weg hier! Schnell!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_790bb59883",
+  "sprecher": "Passantin A",
+  "text": "Weg hier! Schnell!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_2ff54cef5d",
+  "sprecher": "Passantin B",
+  "text": "Weg hier! Schnell!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e82b5ca8e8",
+  "sprecher": "Passant A",
+  "text": "Nicht schießen! Bitte!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_bb9fc08a67",
+  "sprecher": "Passant B",
+  "text": "Nicht schießen! Bitte!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_b04308baeb",
+  "sprecher": "Passantin A",
+  "text": "Nicht schießen! Bitte!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_11ae7cf2a4",
+  "sprecher": "Passantin B",
+  "text": "Nicht schießen! Bitte!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_52e1f888ac",
+  "sprecher": "Passant A",
+  "text": "Ruf doch jemand die Polizei!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_89d5515ffa",
+  "sprecher": "Passant B",
+  "text": "Ruf doch jemand die Polizei!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_422015d3ee",
+  "sprecher": "Passantin A",
+  "text": "Ruf doch jemand die Polizei!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_5588a1eb40",
+  "sprecher": "Passantin B",
+  "text": "Ruf doch jemand die Polizei!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_6735a3995a",
+  "sprecher": "Passant A",
+  "text": "Ey! Das ist mein Auto!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_256f8b7061",
+  "sprecher": "Passant B",
+  "text": "Ey! Das ist mein Auto!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_ca2f14c07f",
+  "sprecher": "Passantin A",
+  "text": "Ey! Das ist mein Auto!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_ebc36afe98",
+  "sprecher": "Passantin B",
+  "text": "Ey! Das ist mein Auto!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_11e9bc2b6b",
+  "sprecher": "Passant A",
+  "text": "Bleib stehen, du Dieb!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_a6e99cd1ea",
+  "sprecher": "Passant B",
+  "text": "Bleib stehen, du Dieb!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_97f43989df",
+  "sprecher": "Passantin A",
+  "text": "Bleib stehen, du Dieb!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_7ec8fa05d2",
+  "sprecher": "Passantin B",
+  "text": "Bleib stehen, du Dieb!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_89bd12371d",
+  "sprecher": "Passant A",
+  "text": "Nicht das Auto! Das ist geleast!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_e064f41fbd",
+  "sprecher": "Passant B",
+  "text": "Nicht das Auto! Das ist geleast!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_fc83805324",
+  "sprecher": "Passantin A",
+  "text": "Nicht das Auto! Das ist geleast!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_ff29cbf413",
+  "sprecher": "Passantin B",
+  "text": "Nicht das Auto! Das ist geleast!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_b1c63ea672",
+  "sprecher": "Passant A",
+  "text": "Aua! Bist du irre?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_31d249ea28",
+  "sprecher": "Passant B",
+  "text": "Aua! Bist du irre?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_faf17cd007",
+  "sprecher": "Passantin A",
+  "text": "Aua! Bist du irre?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_c6a9e5c4d4",
+  "sprecher": "Passantin B",
+  "text": "Aua! Bist du irre?",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_2f61855e3c",
+  "sprecher": "Passant A",
+  "text": "Ich ruf die Bullen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_8c5a1ed153",
+  "sprecher": "Passant B",
+  "text": "Ich ruf die Bullen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_67d64de66f",
+  "sprecher": "Passantin A",
+  "text": "Ich ruf die Bullen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_253ff45939",
+  "sprecher": "Passantin B",
+  "text": "Ich ruf die Bullen!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_4aeec0f4df",
+  "sprecher": "Passant A",
+  "text": "Schon gut, schon gut! Ich geh ja!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_827978c9fd",
+  "sprecher": "Passant B",
+  "text": "Schon gut, schon gut! Ich geh ja!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_89ea3bb6bb",
+  "sprecher": "Passantin A",
+  "text": "Schon gut, schon gut! Ich geh ja!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_77771db9f9",
+  "sprecher": "Passantin B",
+  "text": "Schon gut, schon gut! Ich geh ja!",
+  "mission": "passanten"
  }
 ]

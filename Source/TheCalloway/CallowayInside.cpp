@@ -73,13 +73,15 @@ void ACallowayMode::FrameRoom(float DeltaSeconds)
 void ACallowayMode::LookAround(float Yaw) { RoomLook = FMath::Clamp(RoomLook + Yaw, -52.f, 52.f); }
 
 // ---------------------------------------------------------------- Hinsetzen
-bool ACallowayMode::CanRest() const { return Ui == ECallowayUi::Play && !bDriving && !bInRoom && !bBench && Game().Step().Kind == calloway::EStep::Sit && !Boss->bDown && (Game().MissionLocation() < 0 || TargetMeters() < 14.f); }
+bool ACallowayMode::CanRest() const { return Ui == ECallowayUi::Play && !bDriving && !bInRoom && !bBench && Game().Step().Kind == calloway::EStep::Sit && !Boss->bDown && (Game().MissionLocation() < 0 || TargetMeters() < 2.6f); }
+/** Lucian setzt sich auf die Bank, die dort immer schon steht. Nur wenn sie jemand umgefahren hat, bringt er eine eigene mit. */
 void ACallowayMode::SitDown()
 {
 	if (!CanRest()) return;
-	const int32 L = Game().MissionLocation(); const FVector P = L >= 0 ? ACallowayCity::Off(ACallowayCity::LocationPoint(L), FVector(210, 40, 112)) : Boss->GetActorLocation(); const FRotator Look = L >= 0 ? ACallowayCity::Facing(ACallowayCity::LocationPoint(L), -90.f) : FRotator(0, Boss->GetActorRotation().Yaw, 0);
-	bBench = true; Boss->GetCharacterMovement()->StopMovementImmediately(); Boss->GetCharacterMovement()->DisableMovement(); Boss->SetActorLocationAndRotation(FVector(P.X, P.Y, Boss->GetActorLocation().Z), Look); Boss->Stage(true); Boss->TakeSeat(false, true); Boss->Act("setzen"); RoomYaw = RoomLook = 0.f;
-	if (Partner) { Partner->SetActorLocationAndRotation(ACallowayCity::Off(ACallowayCity::LocationPoint(FMath::Max(0, L)), FVector(210 - 130, -110, 92)), ACallowayCity::Facing(ACallowayCity::LocationPoint(FMath::Max(0, L)), 60.f)); }
+	const int32 L = Game().MissionLocation(); FTransform Seat(FRotator(0, Boss->GetActorRotation().Yaw, 0), Boss->GetActorLocation()); bOwnBench = L < 0 || !City || !City->BenchAt(L, Seat);
+	const FRotator Look = Seat.GetRotation().Rotator(); const FVector Way = Look.Vector(), P = Seat.GetLocation() + (L < 0 ? FVector::ZeroVector : Way * calloway::griff::kBankVorn);
+	bBench = true; bHatDown = false; Boss->GetCharacterMovement()->StopMovementImmediately(); Boss->GetCharacterMovement()->DisableMovement(); Boss->SetActorLocationAndRotation(FVector(P.X, P.Y, Boss->GetActorLocation().Z), Look); Boss->Stage(true); if (bOwnBench) Boss->TakeSeat(false, true); Boss->Act("setzen"); RoomYaw = RoomLook = 0.f;
+	if (Partner) { const FVector By = P + FRotator(0, Look.Yaw + 90.f, 0).Vector() * 150.f + Way * 15.f; Partner->SetActorLocationAndRotation(FVector(By.X, By.Y, Partner->GetActorLocation().Z), FRotator(0, Look.Yaw - 25.f, 0)); }
 }
 void ACallowayMode::GetUp()
 {
@@ -89,12 +91,14 @@ void ACallowayMode::GetUp()
 void ACallowayMode::LeaveBench()
 {
 	if (!bBench) return;
-	bBench = false; Boss->Stage(false); Boss->CutScene(); Boss->GetCharacterMovement()->SetMovementMode(MOVE_Walking); FilmLight(false);
+	bBench = false; Boss->Stage(false); Boss->CutScene(); Boss->SetActorLocation(Boss->GetActorLocation() + Boss->GetActorForwardVector() * (bOwnBench ? 0.f : 60.f)); Boss->GetCharacterMovement()->SetMovementMode(MOVE_Walking); FilmLight(false); // einen Schritt vor die Bank
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetControlRotation(FRotator(-8, Boss->GetActorRotation().Yaw, 0)); PC->SetViewTargetWithBlend(View(), .8f); }
 }
 /** Auf der Bank: Die Kamera steht vor Lucian und wandert ganz langsam. */
 void ACallowayMode::FrameBench(float DeltaSeconds)
 {
+	// Am Grab nimmt er aus Respekt den Hut ab und haelt ihn auf dem Schoss
+	if (!bHatDown && Boss->Seated() >= 1.f && !bOwnBench) { const int32 L = Game().MissionLocation(); bHatDown = true; if (L >= 0 && calloway::Locations()[static_cast<size_t>(L)].Id == "friedhof") { Boss->Act("traurig"); Boss->Act("hut_schoss"); } }
 	RoomYaw = FMath::FInterpTo(RoomYaw, RoomLook, DeltaSeconds, 4.f); const float Now = GetWorld()->GetTimeSeconds(); const FVector Head = Boss->HeadPoint(), Way = FRotator(0, Boss->GetActorRotation().Yaw + 34.f + RoomYaw * 1.6f + 5.f * FMath::Sin(Now * .09f), 0).Vector();
 	Shot(Head + Way * 330.f + FVector(0, 0, 18), Head - FVector(0, 0, 26), 46.f, Boss);
 }

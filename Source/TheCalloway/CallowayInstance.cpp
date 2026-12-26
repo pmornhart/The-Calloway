@@ -47,7 +47,7 @@ const TArray<FCallowayAction>& CallowayActions()
 		{TEXT("vor"), TEXT("Vorwärts, Gas"), EKeys::W}, {TEXT("zurueck"), TEXT("Rückwärts"), EKeys::S}, {TEXT("links"), TEXT("Links"), EKeys::A}, {TEXT("rechts"), TEXT("Rechts"), EKeys::D},
 		{TEXT("rennen"), TEXT("Sprinten"), EKeys::LeftShift}, {TEXT("zielen"), TEXT("Zielen"), EKeys::RightMouseButton}, {TEXT("schiessen"), TEXT("Schießen"), EKeys::LeftMouseButton}, {TEXT("schlagen"), TEXT("Zuschlagen"), EKeys::V},
 		{TEXT("nachladen"), TEXT("Nachladen"), EKeys::R}, {TEXT("waffe"), TEXT("Nächste Waffe"), EKeys::Q}, {TEXT("sprechen"), TEXT("Ansprechen, abheben, betreten"), EKeys::E}, {TEXT("wagen"), TEXT("Ein- und aussteigen"), EKeys::F},
-		{TEXT("rufen"), TEXT("Wagen rufen, im Wagen: freisetzen"), EKeys::C}, {TEXT("bremse"), TEXT("Springen, im Wagen Handbremse"), EKeys::SpaceBar}, {TEXT("telefon"), TEXT("Telefon"), EKeys::Tab}, {TEXT("speichern"), TEXT("Speichern"), EKeys::F5}};
+		{TEXT("rufen"), TEXT("Wagen rufen, im Wagen: freisetzen"), EKeys::C}, {TEXT("bremse"), TEXT("Springen, im Wagen Handbremse"), EKeys::SpaceBar}, {TEXT("telefon"), TEXT("Telefon"), EKeys::Tab}, {TEXT("speichern"), TEXT("Speichern"), EKeys::F5}, {TEXT("hupe"), TEXT("Hupe"), EKeys::H}};
 	return A;
 }
 FString CallowayKeyName(const FKey& Key)
@@ -127,6 +127,7 @@ UMaterialInterface* UCallowayInstance::Material(const TCHAR* Name)
 UStaticMesh* UCallowayInstance::Shape(const TCHAR* Name) { return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name)); }
 UStaticMesh* UCallowayInstance::Model(const FString& Name) { return CallowayLoad<UStaticMesh>(TEXT("/Game/Modelle/"), Name); }
 USkeletalMesh* UCallowayInstance::Figure(const FString& Name) { return CallowayLoad<USkeletalMesh>(TEXT("/Game/Modelle/"), Name); }
+UMaterialInterface* UCallowayInstance::FigureSkin(const FString& Name) { return CallowayLoad<UMaterialInterface>(TEXT("/Game/Modelle/"), Name); }
 USoundBase* UCallowayInstance::Sound(const FString& Name) { return CallowayLoad<USoundBase>(TEXT("/Game/Sounds/"), Name); }
 void UCallowayInstance::SoundAt(AActor* Owner, const FString& Name, const FVector& At, float Volume, float Reach, float Pitch)
 {
@@ -134,6 +135,13 @@ void UCallowayInstance::SoundAt(AActor* Owner, const FString& Name, const FVecto
 	UAudioComponent* C = NewObject<UAudioComponent>(Owner); C->bAutoActivate = false; C->bAutoDestroy = true; C->SetSound(S);
 	C->bOverrideAttenuation = true; C->AttenuationOverrides.bAttenuate = true; C->AttenuationOverrides.bSpatialize = true; C->AttenuationOverrides.FalloffDistance = Reach;
 	C->RegisterComponent(); C->SetWorldLocation(At); C->SetVolumeMultiplier(Volume * Options().WorldLevel()); C->SetPitchMultiplier(Pitch); C->Play();
+}
+float UCallowayInstance::VoiceAt(AActor* Owner, const std::string& Id, float Reach, float Pitch)
+{
+	USoundBase* V = Owner ? Voice(Id) : nullptr; if (!V) return 0.f;
+	UAudioComponent* C = NewObject<UAudioComponent>(Owner); C->SetupAttachment(Owner->GetRootComponent()); C->bAutoActivate = false; C->bAutoDestroy = true; C->SetSound(V);
+	C->bOverrideAttenuation = true; C->AttenuationOverrides.bAttenuate = true; C->AttenuationOverrides.bSpatialize = true; C->AttenuationOverrides.FalloffDistance = Reach;
+	C->RegisterComponent(); C->SetRelativeLocation(FVector(0, 0, 70)); C->SetVolumeMultiplier(Options().VoiceLevel()); C->SetPitchMultiplier(Pitch); C->Play(); return V->GetDuration() / FMath::Max(.5f, Pitch);
 }
 UTexture2D* UCallowayInstance::Photo(const FString& Name) { return CallowayLoad<UTexture2D>(TEXT("/Game/Bilder/"), Name); }
 USoundBase* UCallowayInstance::Voice(const std::string& Id) { return Id.empty() ? nullptr : CallowayLoad<USoundBase>(TEXT("/Game/Stimmen/"), UStr(Id)); }

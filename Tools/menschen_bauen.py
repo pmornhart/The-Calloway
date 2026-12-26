@@ -15,10 +15,10 @@ from mathutils import Matrix, Vector, Quaternion
 HERREN = dict(gender=1, age=.65, muscle=.55, weight=.5, proportions=.62, height=.55)
 DAMEN = dict(gender=0, age=.55, muscle=.45, weight=.45, proportions=.72, height=.5, cupsize=.5, firmness=.6)
 # Name: Koerper, Haut, Haar, Kleider, Gesicht, Haarfarbe, Stofffarbe (None = Originalfarbe)
-GRAUHAAR, SCHWARZ, BRAUN, BLOND, ROT, WEISS = (.090, .088, .087), (.010, .0085, .008), (.042, .023, .014), (.225, .135, .060), (.105, .032, .014), (.30, .295, .285)
+GRAUHAAR, DUNKELBRAUN, SCHWARZ, BRAUN, BLOND, ROT, WEISS = (.090, .088, .087), (.026, .0175, .0125), (.010, .0085, .008), (.042, .023, .014), (.225, .135, .060), (.105, .032, .014), (.30, .295, .285)
 FIGUREN = {
     # Koerper, Haut, Haar, Kleider, Gesicht, Haarfarbe, Farbe des Stoffs (None = wie gemalt, sonst entsaettigt und getoent), Extra
-    "Lucian": (dict(HERREN, age=.74, muscle=.55, height=.57), "middleage_caucasian_male", "scheitel", ["toigo_male_suit_tie_and_jacket", "shoes02"], {"head-rectangular": .35, "nose-hump-incr": .25, "chin-jaw-drop-incr": .25, "eye-scale-decr": .2, "eye-bag-incr": .25, "head-age-incr": .25}, GRAUHAAR, None),
+    "Lucian": (dict(HERREN, age=.655, muscle=.62, weight=.48, height=.57), "young_caucasian_male2", "scheitel", ["toigo_male_suit_tie_and_jacket", "shoes02"], {"head-rectangular": .35, "nose-hump-incr": .25, "chin-jaw-drop-incr": .25, "eye-scale-decr": .2}, DUNKELBRAUN, None),
     "Leib1": (dict(HERREN, muscle=.88, weight=.66, height=.74, rasse=dict(african=1, caucasian=0)), "middleage_african_male", "kraus", ["toigo_male_double-breasted_suit", "shoes02"], {"head-square": .4, "eye-scale-decr": .15}, SCHWARZ, (.55, .56, .62)),
     "Leib2": (dict(HERREN, muscle=.85, weight=.68, height=.70), "young_caucasian_male", "kurz", ["toigo_male_suit_3", "shoes02"], {"head-square": .5, "chin-width-incr": .4, "nose-scale-horiz-incr": .3, "eye-scale-decr": .2}, BRAUN, None),
     "LeibF": (dict(DAMEN, muscle=.62, height=.62), "young_asian_female", "dutt", ["toigo_female_double-breasted_suit", "toigo_ankle_boots_female"], {"head-oval": .4}, SCHWARZ, (.7, .7, .75)),
@@ -344,7 +344,7 @@ def ausgeben(rig, teile, ordner, name):
                 k = bildkopie(i); g = min(1024, k.size[0]) if f in ("Haut", "Stoff", "Haar") else min(512, k.size[0]); k.scale(g, max(1, g * i.size[1] // i.size[0])); art = "PNG" if f.startswith(("Haar", "Augen")) else "JPEG"
                 k.file_format = art; bpy.context.scene.render.image_settings.file_format = art; k.save(filepath=f"{ordner}/T_{name}_{f}.{'png' if art == 'PNG' else 'jpg'}", quality=88)
                 if f == "Augen": import augen_malen; augen_malen.main(f"{ordner}/T_{name}_Augen.png", name)  # die Vorlage hat dunkelrote Augen
-                if name == "Lucian" and f == "Haut": import bart_malen; bart_malen.main(f"{ordner}/T_Lucian_Haut.jpg", f"{ordner}/T_Lucian_Haut.jpg")  # Bart und Falten gehoeren immer dazu
+                if name == "Lucian" and f == "Haut": import bart_malen; bart_malen.main(f"{ordner}/T_Lucian_Haut.jpg", f"{ordner}/T_Lucian_HautGlatt.jpg", True); bart_malen.main(f"{ordner}/T_Lucian_Haut.jpg", f"{ordner}/T_Lucian_Haut.jpg")  # Bart und Falten gehoeren immer dazu
         n = len(o.data.materials); o.data.materials.clear(); o.data.materials.append(neu[f]); o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
         for l in o.data.uv_layers: l.name = "UVMap" if l == o.data.uv_layers.active else l.name
         while len(o.data.uv_layers) > 1: o.data.uv_layers.remove(next(l for l in o.data.uv_layers if l.name != "UVMap"))

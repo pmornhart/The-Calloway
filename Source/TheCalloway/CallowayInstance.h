@@ -15,7 +15,7 @@ class UStaticMesh;
 inline FString UStr(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
 /** Alles, was sich auf eine andere Taste legen laesst. Reihenfolge wie in CallowayActions(). */
-enum class ECallowayKey : uint8 { Forward, Back, Left, Right, Run, Aim, Fire, Strike, Reload, NextGun, Interact, Car, CallCar, Brake, Phone, Save, Count };
+enum class ECallowayKey : uint8 { Forward, Back, Left, Right, Run, Aim, Fire, Strike, Reload, NextGun, Interact, Car, CallCar, Brake, Phone, Save, Horn, Count };
 /** Kennung in Einstellungen.txt, Name im Menue, Taste am Anfang. */
 struct FCallowayAction { const TCHAR* Id; const TCHAR* Name; FKey Start; };
 const TArray<FCallowayAction>& CallowayActions();
@@ -76,11 +76,15 @@ public:
 	static USkeletalMesh* Figure(const FString& Name);
 	/** Darf nullptr liefern: Ohne Sounds oder Stimmen laeuft das Spiel stumm weiter. */
 	static USoundBase* Sound(const FString& Name);
+	/** Haut einer Figur aus /Game/Modelle, nullptr: gibt es nicht. */
+	static UMaterialInterface* FigureSkin(const FString& Name);
 	/** Klang an einem Ort in der Stadt: kommt aus seiner Richtung und wird bis Reach (cm) leiser. */
 	static void SoundAt(AActor* Owner, const FString& Name, const FVector& At, float Volume = 1.f, float Reach = 4000.f, float Pitch = 1.f);
 	/** Bild fuer den Hafenblick, nullptr wenn es keins gibt. */
 	static UTexture2D* Photo(const FString& Name);
 	static USoundBase* Voice(const std::string& Id);
+	/** Jemand sagt etwas: die Stimme kommt aus seinem Mund und geht mit ihm mit. Liefert die Laenge in Sekunden, 0 = keine Aufnahme da. */
+	static float VoiceAt(AActor* Owner, const std::string& Id, float Reach = 1800.f, float Pitch = 1.f);
 	static FCallowayOptions& Options();
 	static void SaveOptions();
 private:

@@ -131,6 +131,15 @@ def main():
     sichern("Nachladen", lade, .5)
     x = t(4); hoehe = 620 + 260 * np.sin(2 * np.pi * x / 4 - np.pi / 2); phase = 2 * np.pi * np.cumsum(hoehe) / SR; phase *= np.round(phase[-1] / 2 / np.pi) * 2 * np.pi / phase[-1]  # Handkurbel-Sirene, nahtlos
     sichern("Sirene", tief(np.sin(phase) + .4 * np.sin(2 * phase) + .2 * np.sin(3 * phase), 2600), .4)
+    # --- Wagen: Anlasser, Reifen auf nassem Asphalt, Hupe zum Halten (alles selbst erzeugt)
+    A = np.random.default_rng(2015); x = t(1.0); wuergen = np.cumsum(9.5 + 1.5 * np.sin(2 * np.pi * 4.75 * x)) / SR
+    anker = tief(saege(1, np.cumsum(310 * (1 - .10 * np.abs(np.sin(np.pi * wuergen)))) / SR, 20), 3200) * (.55 + .45 * np.abs(np.sin(np.pi * wuergen))); anker *= huelle(len(x), .02, .10)
+    y = t(1.5); dreh = 46 * np.exp(-((y - .22) / .26) ** 2) + 21; phase = np.cumsum(dreh) / SR; fang = sum(np.sin(2 * np.pi * k * phase + k * k) / k ** .75 for k in (1, 2, 3, 4, 5, 6, 8, 10)); fang = np.tanh(1.3 * tief(fang + .5 * A.normal(size=len(y)) * (1 + np.sin(2 * np.pi * phase)), 900)) * np.minimum(1, y / .06) * np.exp(-np.maximum(0, y - .45) * 3.2) * huelle(len(y), .01, .25)
+    an = np.zeros(int(2.25 * SR)); an[:len(anker)] += .42 * anker + .10 * hoch(tief(A.normal(size=len(anker)), 5200), 1400) * huelle(len(anker), .01, .1); an[int(.72 * SR):int(.72 * SR) + len(fang)] += .8 * fang; sichern("Anlassen", hall(an, .5, .10), .7)
+    x = t(7); rausch = A.normal(size=len(x)); roll = 1.0 * hoch(tief(rausch, 420), 60) + .55 * hoch(tief(A.normal(size=len(x)), 2600), 900) + .30 * hoch(tief(A.normal(size=len(x)), 9000), 4200); roll *= 1 + .10 * np.sin(2 * np.pi * x * 3 / 7) + .06 * np.sin(2 * np.pi * x * 11 / 7); sichern("Rollen", schleife(roll, 1.5), .5)
+    x = t(2)  # zwei Fanfaren, 405 und 511 Hz: ganze Schwingungen, darum ohne Naht. Die Membran schnarrt, der Trichter hebt 1 bis 3 kHz.
+    horn = sum(np.tanh(3.2 * np.sin(2 * np.pi * f * x + .06 * np.sin(2 * np.pi * 6 * x)) + .9 * np.sin(4 * np.pi * f * x + .7)) for f in (405, 511)); X = np.fft.rfft(horn); fr = np.fft.rfftfreq(len(horn), 1 / SR)
+    sichern("Hupe_Ton", np.fft.irfft(X * (.35 + 1.0 * np.exp(-((fr - 1250) / 520) ** 2) + .75 * np.exp(-((fr - 2700) / 800) ** 2)) / (1 + (fr / 6500) ** 6) * (fr > 180), len(horn)), .7)
     radio()
     print("Sounds:", ", ".join(sorted(p.stem for p in OUT.iterdir())))
 if __name__ == "__main__": main()

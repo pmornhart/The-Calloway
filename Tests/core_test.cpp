@@ -449,7 +449,8 @@ static void TestCalm()
 /** Strassengeschichten und Saetze der Passanten: nur Text, einmal je Stand, die Hauptgeschichte wartet genau dort. */
 static void TestStreets()
 {
-	PRUEFE(Streets().size() >= 12); std::set<std::string> Who; int Said = 0; for (int M = 0; M < 3; ++M) { PRUEFE(Greetings(M).size() >= 12); Said += static_cast<int>(Greetings(M).size()); for (const std::string& X : Greetings(M)) PRUEFE(!X.empty() && Who.insert(X).second); }
+	PRUEFE(Streets().size() >= 12); std::set<std::string> Who; int Said = 0; for (int M = 0; M < 3; ++M) { PRUEFE(Greetings(M).size() >= 12); Said += static_cast<int>(Greetings(M).size()); int Men = 0; for (const FGruss& X : Greetings(M)) { PRUEFE(!X.Text.empty() && Who.insert(X.Text).second && X.Who >= 0 && X.Who < kVoices && X.Voice.rfind("VO_", 0) == 0); Men += X.Who < 2; } PRUEFE(Men >= 4 && static_cast<int>(Greetings(M).size()) - Men >= 4); }
+	for (int W = 0; W < kRufe; ++W) { PRUEFE(Shouts(static_cast<ERuf>(W)).size() >= 3); for (const FRuf& X : Shouts(static_cast<ERuf>(W))) { PRUEFE(!X.Text.empty() && Who.insert(X.Text).second); for (const std::string& V : X.Voice) PRUEFE(V.rfind("VO_", 0) == 0 && Who.insert(V).second); } }
 	PRUEFE(&Greetings(-1) == &Greetings(0) && &Greetings(9) == &Greetings(2));
 	for (size_t I = 0; I < Streets().size(); ++I)
 	{

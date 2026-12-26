@@ -15,7 +15,7 @@ struct FStoryReader
 	std::vector<std::string> Chapters; std::vector<int> Need; std::vector<FDistrict> Districts; std::vector<FLocation> Locations; std::vector<FMission> Missions, Jobs;
 	std::vector<FWeapon> Weapons; std::vector<FCarType> Cars; std::vector<FGood> Goods; std::vector<FShop> Shops; std::vector<FHideout> Hideouts; std::vector<int> Crimes; std::vector<FEndless> Endless; std::vector<FEventType> Events; FPoliceTalk Police;
 	std::vector<FChat> Chats; std::vector<FPost> Posts; std::vector<FStation> Stations; std::vector<FEstate> Estates;
-	std::vector<FStreet> Streets; std::vector<std::string> Greetings[3];
+	std::vector<FStreet> Streets; std::vector<FGruss> Greetings[3]; std::vector<FRuf> Shouts[kRufe];
 	std::string S() { return GData[At++]; }
 	int N() { return std::atoi(GData[At++]); }
 	template <class F> void List(F&& Read) { for (int I = N(); I > 0; --I) Read(); }
@@ -58,7 +58,8 @@ struct FStoryReader
 		List([&] { FStation X; X.Id = S(); X.Name = S(); X.Host = S(); X.Sound = S(); X.Text = S(); Stations.push_back(X); });
 		List([&] { FEstate X; X.Id = S(); X.Name = S(); X.Club = N() != 0; X.CellX = N(); X.CellY = N(); X.Price = N(); X.Rent = N(); X.Profit = N(); X.Text = S(); Estates.push_back(X); });
 		List([&] { FStreet X; X.Mission = Mission(); X.Who = S(); X.Look = S(); X.bWoman = X.Look.rfind("Frau", 0) == 0; X.District = N(); Streets.push_back(X); });
-		for (auto& G : Greetings) List([&] { G.push_back(S()); });
+		for (auto& G : Greetings) List([&] { FGruss X; X.Text = S(); X.Who = N(); X.Voice = S(); G.push_back(X); });
+		for (auto& G : Shouts) List([&] { FRuf X; X.Text = S(); for (std::string& V : X.Voice) V = S(); G.push_back(X); });
 	}
 };
 static const FStoryReader GStory;
@@ -87,7 +88,8 @@ const std::vector<FStation>& Stations() { return GStory.Stations; }
 const std::vector<FEstate>& Estates() { return GStory.Estates; }
 const FPoliceTalk& PoliceTalk() { return GStory.Police; }
 const std::vector<FStreet>& Streets() { return GStory.Streets; }
-const std::vector<std::string>& Greetings(int M) { return GStory.Greetings[std::clamp(M, 0, 2)]; }
+const std::vector<FGruss>& Greetings(int M) { return GStory.Greetings[std::clamp(M, 0, 2)]; }
+const std::vector<FRuf>& Shouts(ERuf W) { return GStory.Shouts[std::clamp(static_cast<int>(W), 0, kRufe - 1)]; }
 int CrimeHeat(ECrime C) { return GStory.Crimes[static_cast<size_t>(C)]; }
 int DistrictAt(int X, int Y)
 {
@@ -214,7 +216,7 @@ std::string FGame::Objective() const
 	case EStep::Call: return "Geh ans Telefon: " + S.Who;
 	case EStep::Fight: return S.Goal + " (" + std::to_string(Progress) + "/" + std::to_string(EnemyCount(S.Amount)) + ")";
 	case EStep::Collect: return S.Goal + " (" + std::to_string(Progress) + "/" + std::to_string(S.Amount) + ")";
-	case EStep::Defend: case EStep::Race: case EStep::Watch: case EStep::Chase: case EStep::Sit: return S.Goal + " (" + std::to_string(static_cast<int>(std::ceil(TimeLeft))) + " s)";
+	case EStep::Defend: case EStep::Race: case EStep::Watch: case EStep::Chase: return S.Goal + " (" + std::to_string(static_cast<int>(std::ceil(TimeLeft))) + " s)";
 	case EStep::Free: return StoryLocked() ? "Erobere Bezirke: " + std::to_string(DistrictsOwned()) + " von " + std::to_string(DistrictsNeeded()) : S.Goal;
 	default: return S.Goal;
 	}

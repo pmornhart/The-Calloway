@@ -50,9 +50,15 @@ constexpr float kSaum = 3.6f;
 std::vector<FBaum> Baeume(int CellX, int CellY);
 /** Der Nordfriedhof ist eine Wiese statt eines Hauses: vorn zur Strasse offen, hinten die Kapelle, rechts der Blumenladen. */
 bool Friedhof(int CellX, int CellY);
-/** Grabstein in Metern ab Blockmitte. Art: 0 rund, 1 Kreuz, 2 Stele. Dreh ist die leichte Schieflage in Grad. Nummer 0 ist das neue Grab neben dem Treffpunkt. */
+/** Grabstein in Metern ab Blockmitte. Art: 0 rund, 1 Kreuz, 2 Stele. Dreh ist die leichte Schieflage in Grad. Nummer 0 ist das neue Grab, davor steht die Bank. */
 struct FGrab { float X, Y, Dreh, Gross; int Art; };
 const std::vector<FGrab>& Graeber();
+/** Feste Sitzbank: Mitte in Metern auf dem geraden Plan und Blickrichtung in Grad. */
+struct FSitzbank { FPoint Ort; float Blick; };
+/** Die Bank, die an jedem Ort immer schon dasteht: auf dem Gehweg neben der Tuer, am Friedhof innen direkt vor dem neuen Grab. */
+FSitzbank Bank(int Ort);
+/** Wo ein Schritt wirklich stattfindet. Meist vor der Tuer, zum Hinsetzen an der Bank und auf dem Friedhof am Grab statt vorn an der Strasse. */
+FPoint Treffpunkt(int Ort, EStep Schritt);
 /** Grundflaeche des besonderen Hauses in Zentimetern ab Blockmitte. Hoch ist die uebliche Wandhoehe an dieser Stelle. */
 struct FOrtshaus { float Y, W, D, H; };
 FOrtshaus Ortshaus(const char* Ort, float Hoch);

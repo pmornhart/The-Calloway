@@ -72,6 +72,8 @@ RASEN_FARBE = RASEN + "float3 c=lerp(float3(.018,.046,.014),float3(.046,.074,.02
 RASEN_RAU = RASEN + "return lerp(.94,.72+halm*.2,Feucht*.8);"
 RASEN_NORMALE = RASEN + "if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(z.n(p*float2(46.0,17.0)+3.0),z.n(p.yx*float2(46.0,17.0)+11.0))-.5; return normalize(float3(g*1.1*nah,1.0));"
 LAUB = ZUFALL + "float3 p=Pos/100.0; float baum=z.h(int2(floor(p.xy/6.5))), t=z.f(p.xy*.9+p.z*.7); float3 c=Texture2DSample(Bild,BildSampler,Uv).rgb; return c*lerp(float3(.52,.78,.55),float3(1.05,.92,.48),baum*.7+t*.3)*(.22+t*.45)*lerp(.55,1.15,smoothstep(2.0,5.4,p.z));"
+# 256 Kennzeichen auf einem Bild, acht nebeneinander. Nr waehlt das Feld (Tools/kennzeichen_malen.py)
+KENNZEICHEN = "float n=floor(clamp(Nr,0.0,255.0)+.5); return Texture2DSample(Bild,BildSampler,(float2(fmod(n,8.0),floor(n/8.0))+clamp(Uv,.006,.994))/float2(8.0,32.0)).rgb*.66;"
 LAUB_DECKT = "return Texture2DSample(Bild,BildSampler,Uv).a;"
 RINDE = ZUFALL + "float3 p=Pos/100.0; float w=(p.x+p.y)*9.0; float r=z.n(float2(w*2.2,p.z*3.0))*.6+z.n(float2(w*6.0,p.z*11.0))*.4; return float3(.052,.040,.030)*(.35+r*1.3);"
 # --- Stein: Simse, Pfosten und Daecher. Auf Daechern liegt Teerpappe mit Naehten, Pfuetzen und hier und da ein Oberlicht.

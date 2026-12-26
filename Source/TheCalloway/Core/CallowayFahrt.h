@@ -162,4 +162,26 @@ struct FKoerper
 		bLiegt = Ruhe > .5;
 	}
 };
+
+/** Was man vom Motor hoert: fuenf Gaenge, Drehzahl 0 (Leerlauf) bis 1 (rot) und beim Schalten kurz weniger Gas. */
+struct FMotor
+{
+	int Gang = 1; double Dreh = 0, Schalt = 0;
+	static constexpr double Ende[6] = {0, .17, .33, .53, .77, 1.04}; // bis zu diesem Anteil des Hoechsttempos reicht der Gang
+	/** Tempo: Anteil vom Hoechsttempo, Gas: 0 bis 1. */
+	void Weiter(double DT, double Tempo, double Gas)
+	{
+		Tempo = std::clamp(std::abs(Tempo), 0., 1.05); Gas = std::clamp(std::abs(Gas), 0., 1.); Schalt = std::max(0., Schalt - DT); const int Vorher = Gang;
+		if (Schalt <= 0)
+		{
+			if (Gang < 5 && Tempo > Ende[Gang] * (Gas > .5 ? .94 : .66)) ++Gang; // wer cruist, schaltet frueh
+			else if (Gang > 1 && Tempo < Ende[Gang - 1] * (Gas > .5 ? .74 : .50)) --Gang;
+		}
+		if (Gang != Vorher) Schalt = .22;
+		const double Soll = std::max(Tempo / Ende[Gang], Gas * .26) * (Schalt > 0 && Gang > Vorher ? .9 : 1.); Dreh += (std::min(1., Soll) - Dreh) * (1 - std::exp(-DT * (Schalt > 0 ? 14. : 7.)));
+	}
+	/** Tonhoehe der Motorschleife und Lautstaerke 0 bis 1. */
+	double Hoehe() const { return .58 + 1.05 * Dreh; }
+	double Laut(double Gas) const { return (.30 + .34 * std::clamp(std::abs(Gas), 0., 1.) + .22 * Dreh) * (Schalt > .06 ? .62 : 1.); }
+};
 }

@@ -1,6 +1,7 @@
-# Geschichten von der Straße: Du sprichst jemanden an, und es geht los. Nur zum Lesen, nichts davon wird gesprochen.
+# Geschichten von der Straße: Du sprichst jemanden an, und es geht los. Die Geschichten sind nur zum Lesen.
 # Aufbau wie story.txt, dazu drei Felder: Wer | Aussehen (Figur aus Rohdaten/Modelle) | Bezirk (- = überall). Jede beginnt mit talk.
-# gruss STIMMUNG | Satz      Was Leute sagen, wenn man sie anspricht: freundlich, aengstlich, frech
+# gruss STIMMUNG | Satz      Was Leute sagen, wenn man sie anspricht: freundlich, aengstlich, frech. Jeden Satz spricht eine der vier Passantenstimmen.
+# ruf ANLASS | Satz         Was Leute von sich aus rufen, von allen vier Stimmen gesprochen: rempler, folgt1 bis folgt3 (man läuft ihnen nach), hupe, angst, klau, schlag
 # Lohn nur für echte Arbeit, und nie viel. Nach Änderungen: python3 Tools/story_bauen.py
 
 @mission schirm | Der Schirm | 0 | 3 | Eine alte Dame steht im Regen und wartet auf einen Bus, der nicht kommt. | Frau Alberts | Frau5 | altstadt
@@ -182,3 +183,40 @@ gruss frech | Der Kriminalrat war freundlicher. Und der ist nie freundlich.
 gruss frech | Wissen Sie, wie spät es ist? Zeit für ein neues Hobby.
 gruss frech | Buh! Na? Wer hat jetzt Angst?
 gruss frech | Mich können Sie nicht erpressen. Ich habe nichts.
+
+ruf rempler | Ey, was soll das, ey?
+ruf rempler | Hallo? Augen auf!
+ruf rempler | Pass doch auf, Mann!
+ruf rempler | Sag mal, geht's noch?
+ruf rempler | Au! Mein Arm!
+ruf rempler | Haben Sie keine Augen im Kopf?
+ruf rempler | Vorsicht, mein Kaffee!
+ruf rempler | Rempel wen anders an!
+ruf rempler | Eine Entschuldigung wäre nett gewesen!
+ruf folgt1 | Ist was?
+ruf folgt1 | Kann ich Ihnen helfen?
+ruf folgt1 | Kennen wir uns?
+ruf folgt1 | Laufen Sie mir etwa nach?
+ruf folgt2 | Ey, hör auf, mir hinterherzulaufen!
+ruf folgt2 | Such dir ein anderes Hobby, ja?
+ruf folgt2 | Das ist nicht witzig. Lass das.
+ruf folgt2 | Noch einen Schritt und ich schreie!
+ruf folgt3 | Ey, du Penner! Verzieh dich!
+ruf folgt3 | Jetzt reicht's! Hau ab, du Spinner!
+ruf folgt3 | Hilfe! Der Typ verfolgt mich!
+ruf folgt3 | Lass mich in Ruhe, du Freak!
+ruf hupe | Ja, ja, ich geh ja schon!
+ruf hupe | Hup woanders, du Idiot!
+ruf hupe | Bist du wahnsinnig?
+ruf hupe | Wo hast du denn deinen Führerschein her?
+ruf hupe | Das ist ein Gehweg, du Irrer!
+ruf angst | Hilfe! Der schießt!
+ruf angst | Weg hier! Schnell!
+ruf angst | Nicht schießen! Bitte!
+ruf angst | Ruf doch jemand die Polizei!
+ruf klau | Ey! Das ist mein Auto!
+ruf klau | Bleib stehen, du Dieb!
+ruf klau | Nicht das Auto! Das ist geleast!
+ruf schlag | Aua! Bist du irre?
+ruf schlag | Ich ruf die Bullen!
+ruf schlag | Schon gut, schon gut! Ich geh ja!

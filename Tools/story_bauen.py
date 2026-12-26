@@ -343,18 +343,21 @@ def vo_id(wer, text): return "VO_" + hashlib.sha1(f"{wer}|{text}".encode(), used
 def c(s): return '"' + "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "".join(f"\\{b:03o}" for b in ch.encode()) for ch in s) + '"'
 
 STIMMUNG = ["freundlich", "aengstlich", "frech"]
+ANLASS = ["rempler", "folgt1", "folgt2", "folgt3", "hupe", "angst", "klau", "schlag"]  # Reihenfolge wie ERuf in CallowayCore.h
+PASSANTEN = ["Passant A", "Passant B", "Passantin A", "Passantin B"]
 def strassen(text, bezirke):
-    """Strassengeschichten und Saetze der Passanten. Wird gelesen, nie gesprochen, steht deshalb nicht in stimmen.json."""
-    gruss, rest = [[] for _ in STIMMUNG], []
+    """Strassengeschichten (nur zum Lesen) und Saetze der Passanten. Die haben vier Stimmen: Gruesse spricht je eine davon, Rufe sprechen alle."""
+    gruss, ruf, rest = [[] for _ in STIMMUNG], [[] for _ in ANLASS], []
     for roh in text.splitlines():
         if roh.startswith("gruss "): s, satz = [x.strip() for x in roh[6:].split("|")]; gruss[STIMMUNG.index(s)].append(satz); roh = ""
+        if roh.startswith("ruf "): s, satz = [x.strip() for x in roh[4:].split("|")]; ruf[ANLASS.index(s)].append(satz); roh = ""
         rest.append(roh)
     missionen = parse("\n".join(rest), 3)[1]
     for m in missionen:
         wer, _, wo = m["mehr"]; m.update(id="strasse_" + m["id"], art=2, bezirk=-1 if wo == "-" else bezirke.index(wo), nach="", freund="", kapitel=0)
         if m["schritte"][0]["art"] != "Talk" or m["schritte"][0]["wer"] != wer: sys.exit(f"strasse.txt: {m['id']} muss mit talk {wer} beginnen")
     if len({m["id"] for m in missionen}) != len(missionen): sys.exit("strasse.txt: Kennung doppelt")
-    return missionen, gruss
+    return missionen, gruss, ruf
 
 def main():
     lies = lambda n: (ROOT / "Story" / n).read_text(encoding="utf-8")
@@ -365,7 +368,7 @@ def main():
     straenge = parse(lies("straenge.txt"), 1)[1]
     for m in straenge: m.update(art=10, bezirk=-1, nach=m["mehr"][0], freund="", kapitel=0)
     jobs += straenge
-    strasse, gruss = strassen(lies("strasse.txt"), [b["id"] for b in bezirke])
+    strasse, gruss, ruf = strassen(lies("strasse.txt"), [b["id"] for b in bezirke])
     ids = [m["id"] for m in missionen + jobs]
     if len(set(ids)) != len(ids) or len(set(ORTE)) != 60: sys.exit("doppelte Kennung")
     if schlecht := [j["id"] for j in jobs if any(x not in ids for x in j["nach"].split())]: sys.exit(f"Vorgaenger fehlt: {schlecht}")
@@ -379,10 +382,13 @@ def main():
     for l in welt_neu["zeilen"]:
         l["vo"] = vo_id(l["wer"], l["text"])
         if l["vo"] not in {s["id"] for s in stimmen}: stimmen.append(dict(id=l["vo"], sprecher=l["wer"], text=l["text"], mission="stadt"))
+    if (n := sum(len(s["text"]) for s in stimmen[alt:])) > 12000: sys.exit(f"stadt.txt: {n} Zeichen Sprechtext, hoechstens 12000")
+    def passant(wer, text): stimmen.append(dict(id=vo_id(wer, text), sprecher=wer, text=text, mission="passanten")); return stimmen[-1]["id"]
+    gruss = [[(text, k % 4, passant(PASSANTEN[k % 4], text)) for k, text in enumerate(g)] for g in gruss]
+    ruf = [[(text, *(passant(wer, text) for wer in PASSANTEN)) for text in g] for g in ruf]
     # Aufgenommene Zeilen duerfen nie still verschwinden: Jede Aufnahme kostet Geld.
     fest = set(json.loads(lies("stimmen_fest.json"))); da = {s["id"] for s in stimmen}
     if fest - da: sys.exit(f"{len(fest - da)} schon aufgenommene Zeilen fehlen oder wurden geaendert: {sorted(fest - da)[:5]}")
-    if (n := sum(len(s["text"]) for s in stimmen[alt:])) > 12000: sys.exit(f"stadt.txt: {n} Zeichen Sprechtext, hoechstens 12000")
     if fremd := {s["sprecher"] for s in stimmen} - set(json.loads(lies("besetzung.json"))): sys.exit(f"ohne Eintrag in besetzung.json: {fremd}")
     # Flache Liste statt verschachtelter C++-Tabelle: uebersetzt in Sekunden und braucht keinen Stapelspeicher.
     f = []
@@ -411,7 +417,7 @@ def main():
     liste(tel["chat"], chat); liste(tel["beitrag"], beitrag); liste(tel["sender"], f.extend); liste(tel["wohnung"] + tel["club"], f.extend)
     def strassenszene(m): mission(m); f.extend([m["mehr"][0], m["mehr"][1], m["bezirk"]])
     liste(strasse, strassenszene)
-    for g in gruss: liste(g, f.append)
+    for g in gruss + ruf: liste(g, f.extend)
     o = ["// Automatisch erzeugt von Tools/story_bauen.py - nicht von Hand aendern.", "static const char* const GData[] = {"]
     o += [",".join(c(str(x)) for x in f[i:i + 8]) + "," for i in range(0, len(f), 8)] + ["};"]
     ziel = {ROOT / "Source/TheCalloway/Core/StoryData.inl": "\n".join(o) + "\n",

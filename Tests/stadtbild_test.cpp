@@ -93,7 +93,17 @@ static void Lagepruefung()
 	PRUEFE(Rund * .5f > 5.0e6f); for (const FPier& P : Piers()) { PRUEFE(AnLand(Biegung({P.Fuss.X + (P.Kopf.X - P.Fuss.X) * .9f, P.Fuss.Y + (P.Kopf.Y - P.Fuss.Y) * .9f}).Ort)); PRUEFE(!AnLand(Biegung({P.Fuss.X + (P.Kopf.X - P.Fuss.X) * 1.1f, P.Fuss.Y + (P.Kopf.Y - P.Fuss.Y) * 1.1f}).Ort)); }
 	// Friedhof: genau ein Block, Steine auf der Wiese, Weg, Treffpunkt, Kapelle und Laden bleiben frei
 	int Hoefe = 0; for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) if (Friedhof(X, Y)) { ++Hoefe; PRUEFE(Baeume(X, Y).size() == 12); }
-	PRUEFE(Hoefe == 1 && Graeber().size() > 70 && Graeber()[0].Y < -25.f);
+	PRUEFE(Hoefe == 1 && Graeber().size() > 70 && std::hypot(Graeber()[0].X, Graeber()[0].Y) < 17.f);
+	for (int I = 0; I < kLocations; ++I)
+	{	// Die Bank steht an jedem Ort auf dem Gehweg, nie auf der Strasse, und niemand sitzt vor einer Laterne oder in der Ladentuer
+		const FLocation& L = Locations()[static_cast<size_t>(I)]; const float CX = (static_cast<float>(L.CellX) + .5f - kCellsX * .5f) * kCellMeters, CY = (static_cast<float>(L.CellY) + .5f - kCellsY * .5f) * kCellMeters; const FSitzbank B = Bank(I); const FPoint Da = Treffpunkt(I, EStep::Sit), Tuer = Doorstep(I);
+		PRUEFE(std::fabs(B.Ort.X - CX) < 29.8f && std::fabs(B.Ort.Y - CY) < 29.8f && std::hypot(B.Ort.X - Tuer.X, B.Ort.Y - Tuer.Y) > 3.5f && std::hypot(Da.X - B.Ort.X, Da.Y - B.Ort.Y) < 1.f && AnLand(Lage(B.Ort).Ort));
+		if (!Friedhof(L.CellX, L.CellY)) { PRUEFE(Treffpunkt(I, EStep::Talk).X == Tuer.X && Treffpunkt(I, EStep::Talk).Y == Tuer.Y); continue; }
+		// Am Friedhof: Bank und Gespraech innen am neuen Grab, die Bank schaut darauf, kein anderer Stein im Weg
+		const FPoint G{CX + Graeber()[0].X, CY + Graeber()[0].Y}, T = Treffpunkt(I, EStep::Talk); PRUEFE(B.Blick == 90.f && std::fabs(B.Ort.X - G.X) < .1f && G.Y - B.Ort.Y > 2.5f && G.Y - B.Ort.Y < 4.f && std::hypot(T.X - G.X, T.Y - G.Y) < 3.f && Treffpunkt(I, EStep::Ride).Y == Tuer.Y);
+		for (size_t N = 1; N < Graeber().size(); ++N) PRUEFE(std::hypot(CX + Graeber()[N].X - B.Ort.X, CY + Graeber()[N].Y - B.Ort.Y) > 2.4f && std::hypot(CX + Graeber()[N].X - T.X, CY + Graeber()[N].Y - T.Y) > 1.3f);
+		for (const FBaum& X : Baeume(L.CellX, L.CellY)) PRUEFE(std::hypot(CX + X.X - B.Ort.X, CY + X.Y - B.Ort.Y) > 2.5f);
+	}
 	for (const FGrab& G : Graeber()) { PRUEFE(std::fabs(G.X) > 3.3f && std::fabs(G.X) < 26.5f && G.Y > -28.f && G.Y < 27.f && G.Art >= 0 && G.Art < 3); PRUEFE(!(std::fabs(G.X) < 8.6f && G.Y > 1.4f) && !(G.X > 15.f && G.Y < -11.f)); for (const FGrab& H : Graeber()) PRUEFE(&G == &H || std::hypot(G.X - H.X, G.Y - H.Y) > 2.4f); }
 	int Zahl[8] = {}; for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) { ++Zahl[static_cast<int>(Block(X, Y))]; if (Block(X, Y) == EBlock::Park) PRUEFE(Baeume(X, Y).size() > 12); }
 	for (const int Z : Zahl) PRUEFE(Z > 20);

@@ -245,6 +245,25 @@ template <class TSkelett> void Ruhestand(TSkelett& S, double Menge)
 	const Q B = Um({0, 1, 0}, .022 * Menge); S.Drehe(Becken, B); S.Drehe(Bauch, Um({0, 1, 0}, -.030 * Menge)); const V H0 = S.Ort(SchenkelL) + V{Neu * .16, 0, 0}; const double Bein = (Lang(S.Ort(WadeL) - S.Ort(SchenkelL)) + Lang(S.Ort(FussL) - S.Ort(WadeL))) * .9987, Quer2 = (H0.X - LZ.X) * (H0.X - LZ.X) + (H0.Y - LZ.Y) * (H0.Y - LZ.Y), Auf = std::clamp(LZ.Z + std::sqrt(std::max(1., Bein * Bein - Quer2)) - H0.Z, -4., 6.); S.Schiebe(V{Neu * .16, 0, Auf} * Menge);
 	BeinZu(S, false, Misch(L0, LZ, Menge), B, .12, 0., Menge); BeinZu(S, true, Misch(R0, RZ, Menge), B, .24, 0., Menge);
 }
+/**
+ * Gerade Haltung: Die Bewegungen der Puppe gehen leicht gebueckt, mit rundem Ruecken und vorgeschobenem Kopf. Hier richten sich Bauch, Brust, Hals und Kopf wieder auf.
+ * Die Drehung zur Seite bleibt, ebenso wohin die Arme haengen. Stolz: Brust heraus, Schultern zurueck, Kinn an den Hals. 0 heisst genau senkrecht.
+ */
+constexpr float kBankVorn = 25.f; // so weit vor der Mitte einer Bank stehen die Fuesse, wenn man sich setzt (cm)
+template <class TSkelett> void Aufrecht(TSkelett& S, double Menge, double Stolz = 1)
+{
+	if (Menge <= 0) return;
+	const V Oben{0, 0, 1}; const Q Arme[2] = {S.Seit(Oberarm), S.Seit(OberarmL)}; struct FTeil { EKnochen K; double Zurueck1; };
+	for (const FTeil& T : {FTeil{Bauch, .015}, FTeil{Brust, .055}, FTeil{Hals, .125}, FTeil{Kopf, 0.}})
+	{
+		const Q L = S.Seit(T.K); const V Auf = Dreh(L, Oben), Vorn = Quer(Dreh(L, {0, 1, 0}), Oben); const double W = T.Zurueck1 * Stolz;
+		S.Drehe(T.K, Anteil(Von(Auf, Oben * std::cos(W) - Vorn * std::sin(W)), Menge));
+	}
+	for (const bool bR : {true, false})
+	{
+		S.Drehe(bR ? Schluessel : SchluesselL, Um(Oben, (bR ? .075 : -.075) * Stolz * Menge)); const EKnochen O = bR ? Oberarm : OberarmL; S.Drehe(O, Anteil(Arme[bR ? 0 : 1] * Zurueck(S.Seit(O)), Menge));
+	}
+}
 /** Ein Treffer: Der Kopf fliegt herum, Schultern und Rumpf folgen, die Knie geben kurz nach. Seite 1 = von links nach rechts, Zeit in Sekunden seit dem Treffer. */
 template <class TSkelett> void Getroffen(TSkelett& S, double Zeit, double Wucht, double Seite, double Stand)
 {

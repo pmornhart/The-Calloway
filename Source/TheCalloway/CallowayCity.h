@@ -51,6 +51,10 @@ public:
 	static bool HasSignal(int32 NodeX, int32 NodeY);
 	/** Treffpunkt eines Ortes: auf der Strasse vor dem Gebaeude. */
 	static FVector LocationPoint(int32 Location);
+	/** Wo ein Schritt an diesem Ort stattfindet: vor der Tuer, an der Bank oder am Grab. */
+	static FVector StepPoint(int32 Location, calloway::EStep Kind);
+	/** Lage der festen Sitzbank dieses Ortes. false: sie steht gerade nicht da. */
+	bool BenchAt(int32 Location, FTransform& Where) const;
 	static FVector CellCenter(int32 X, int32 Y);
 	static FVector PagePoint(int32 Page);
 	static FVector ShopPoint(int32 Shop);
@@ -69,7 +73,7 @@ public:
 	/** Nimmt den geparkten Wagen aus der Kulisse, damit ein echter seinen Platz bekommt. */
 	/** Wo der geparkte Wagen bei At steht, ohne ihn wegzunehmen. */
 	bool ParkedAt(const FVector& At, FTransform& Where) const;
-	bool TakeParked(const FVector& At, FTransform& Where, int32& Form, FLinearColor& Color);
+	bool TakeParked(const FVector& At, FTransform& Where, int32& Form, FLinearColor& Color, int32& Plate);
 	/** Ein Wagen kracht in dieses Hindernis. Gibt es nach, fliegt es davon, Rueckgabe ist sein Gewicht in kg. 0: steht fest. -1: geparkter Wagen, bitte TakeParked. */
 	float Smash(const UPrimitiveComponent* Part, int32 Item, const FVector& Where, const FVector& Velocity);
 	/** Splitter: Glas und Lack fliegen vom Aufprall weg. */

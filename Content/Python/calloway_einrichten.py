@@ -135,6 +135,27 @@ def einfach(name, farbe, rau, metall=0.0, leucht=None, regler=False, blech=False
     m.fertig()
 
 
+def kennzeichen():
+    """Jeder Wagen hat seine eigene Nummer. M_Kennzeichen: das Spiel setzt Nummer je Wagen. _Park: geparkte Wagen teilen sich ein Netz, da steht die Nummer an jedem einzelnen."""
+    for name in ("M_Kennzeichen", "M_Beule_Kennzeichen", "M_Kennzeichen_Park"):
+        m = Mat(name)
+        try:
+            if name.endswith("Park"):
+                nummer = m.node("VertexInterpolator")  # die Einzelwerte gibt es nur je Eckpunkt
+                MEL.connect_material_expressions(m.node("PerInstanceCustomData", data_index=0), "", nummer, "")
+            else:
+                nummer = m.regler("Nummer", 60.0)
+            schild = m.hlsl(S.KENNZEICHEN, F3, Bild=m.bild("T_Kennzeichen"), Uv=m.uv(0), Nr=nummer)
+        except Exception as fehler:
+            unreal.log_error(f"Calloway: {name}: keine Nummer ({fehler})")
+            schild = m.farbe(.55, .55, .53)
+        m.an(P.MP_BASE_COLOR, schild)
+        m.an(P.MP_ROUGHNESS, m.zahl(.4))
+        if "Beule" in name:
+            beulen(m, schild, .4)
+        m.fertig()
+
+
 BEULEN = [f"Beule{i}" for i in range(1, 9)]
 
 
@@ -362,7 +383,7 @@ def modellmaterialien():
     einfach("M_Glanz", (.004, .004, .005), .07, .1, blech=True)
     einfach("M_Felge", (.34, .34, .36), .26, 1.0)
     einfach("M_Led", (1, 1, 1), .2, 0, (8, 9, 10.5), True, blech=True)
-    einfach("M_Kennzeichen", (.55, .55, .53), .4, blech=True)
+    kennzeichen()
     einfach("M_Gummi", (.010, .010, .011), .75)
     einfach("M_Weisswand", (.50, .48, .43), .6)
     einfach("M_Leder", (.085, .028, .014), .45)
@@ -380,6 +401,7 @@ def modellmaterialien():
     einfach("M_Geruest", (.020, .020, .022), .55, .6)
     einfach("M_Lampe", (1, .8, .55), .3, 0, (13, 10, 6.5), True, blech=True)
     einfach("M_Ruecklicht", (.25, .004, .004), .3, 0, (2.2, .03, .03), True, blech=True)
+    for seite in "LR": einfach("M_Blinker" + seite, (.55, .17, .01), .25, 0, (6.5, 2.1, .08), True, blech=True)
     einfach("M_Blaulicht", (.01, .04, .25), .2, 0, (.5, 2.2, 12), True, blech=True)
     einfach("M_Taxischild", (.9, .6, .2), .4, 0, (4.5, 2.7, .8), blech=True)
     einfach("M_Schirm", (.02, .03, .06), .15, 0, (.55, 1.0, 1.9))
@@ -579,6 +601,19 @@ def hautkleid(figur, fach):
     return m
 
 
+def glatt_rasiert():
+    """Der junge Lucian aus der Vorgeschichte: dieselbe Haut ohne Bart und Falten"""
+    vater, bild = unreal.load_asset(f"{ZIEL}/M_Fig_Haut"), "/Game/Modelle/T_Lucian_HautGlatt"
+    if not vater or not EAL.does_asset_exist(bild):
+        unreal.log_error("Calloway: glatt rasierte Haut fehlt")
+        return
+    pfad = "/Game/Modelle/MI_Lucian_HautGlatt"
+    m = EAL.load_asset(pfad) if EAL.does_asset_exist(pfad) else TOOLS.create_asset("MI_Lucian_HautGlatt", "/Game/Modelle", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(m, vater)
+    MEL.set_material_instance_texture_parameter_value(m, "Bild", unreal.load_asset(bild))
+    EAL.save_loaded_asset(m)
+
+
 def belege(pfad, neu):
     """Legt auf jedes Fach das Material mit demselben Namen. Unbekannte Faecher werden gemeldet."""
     netz, name = unreal.load_asset(pfad), pfad.split("/")[-1]
@@ -663,12 +698,13 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False):
 importiere("Texturen", ZIEL)  # zuerst, die Materialien brauchen die Bilder
 materialien()
 modelle()
+glatt_rasiert()
 importiere("Bilder", "/Game/Bilder")
 for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Plan"):
     bild = unreal.load_asset(f"/Game/Bilder/{karte}")
     if bild:  # sofort scharf, nicht erst nach und nach geladen
         setze(bild, "never_stream", True)
         EAL.save_loaded_asset(bild)
-importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))
+importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Rollen", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))
 importiere("Stimmen", "/Game/Stimmen", nur_neue=True)
 unreal.log("Calloway: EINRICHTEN FERTIG")

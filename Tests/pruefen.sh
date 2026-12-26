@@ -11,7 +11,7 @@ los regie python3 Tools/regie_pruefen.py
 los stimmen python3 Tests/stimmen_test.py
 los szenen python3 Tools/szenen_bauen.py --check
 los lippen python3 Tools/lippen_bauen.py pruefe
-for t in figur fahrt_test glas_test; do los "$t" einzeln "$t"; done
+for t in figur fahrt_test verkehr_test glas_test; do los "$t" einzeln "$t"; done
 O=(); for n in Core Stadt Handy Wetter Stadtbild Karte Lage; do g++ "${F[@]}" -c "Source/TheCalloway/Core/Calloway$n.cpp" -o "$T/$n.o" & O+=($!); done
 for n in core stadtbild; do g++ "${F[@]}" -c "Tests/${n}_test.cpp" -o "$T/${n}_test.o" & O+=($!); done
 R=0; for i in "${O[@]}"; do wait "$i" || R=1; done

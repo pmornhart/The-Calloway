@@ -162,23 +162,38 @@ bool Friedhof(int X, int Y)
 	static const int Nr = [] { for (int I = 0; I < kLocations; ++I) if (Locations()[static_cast<size_t>(I)].Id == "friedhof") return I; return -1; }();
 	return Nr >= 0 && Locations()[static_cast<size_t>(Nr)].CellX == X && Locations()[static_cast<size_t>(Nr)].CellY == Y;
 }
+constexpr float kGrabX = -8.4f, kGrabY = -13.2f; // links vom Weg, gleich hinter dem Tor
 const std::vector<FGrab>& Graeber()
 {
 	static const std::vector<FGrab> Alle = []
 	{
-		std::vector<FGrab> G{{4.2f, -26.4f, 0.f, 1.15f, 2}}; const FLocation* L = nullptr; for (const FLocation& O : Locations()) if (O.Id == "friedhof") L = &O;
+		std::vector<FGrab> G{{kGrabX, kGrabY, 0.f, 1.15f, 2}}; const FLocation* L = nullptr; for (const FLocation& O : Locations()) if (O.Id == "friedhof") L = &O;
 		if (!L) return G;
 		const std::vector<FBaum> B = Baeume(L->CellX, L->CellY); int Nr = 0;
 		for (int R = 0; R < 13; ++R) for (const float Q : {4.2f, 7.6f, 11.f, 14.4f, 17.8f, 21.2f, 24.6f}) for (const float S : {-1.f, 1.f})
 		{
 			const int K = ++Nr; const float X = S * Q + .5f * (Los(K, R, 21) - .5f), Y = -22.4f + static_cast<float>(R) * 3.9f + .5f * (Los(K, R, 22) - .5f);
 			if (Los(K, R, 23) < .16f || (Q < 11.f && Y > -1.f) || (S > 0.f && Q > 14.f && Y < -8.f) || Y > 26.f) continue; // Kapelle, Laden und ein paar Luecken
+			if (std::fabs(X - kGrabX) < 3.1f && Y > kGrabY - 6.4f && Y < kGrabY + 1.6f) continue; // Platz fuer das neue Grab, die Bank davor und den Weg dorthin
 			bool bFrei = true; for (const FBaum& T : B) bFrei &= std::hypot(T.X - X, T.Y - Y) > 1.7f; if (!bFrei) continue;
 			const float A = Los(K, R, 24); G.push_back({X, Y, 9.f * (Los(K, R, 25) - .5f), .82f + .34f * Los(K, R, 26), A < .52f ? 0 : A < .78f ? 1 : 2});
 		}
 		return G;
 	}();
 	return Alle;
+}
+static FPoint Blockmitte(int Ort) { const FLocation& L = Locations()[static_cast<size_t>(std::clamp(Ort, 0, kLocations - 1))]; return {(static_cast<float>(L.CellX) + .5f - kCellsX * .5f) * kCellMeters, (static_cast<float>(L.CellY) + .5f - kCellsY * .5f) * kCellMeters}; }
+static bool AmFriedhof(int Ort) { return Ort >= 0 && Ort < kLocations && Locations()[static_cast<size_t>(Ort)].Id == "friedhof"; }
+FSitzbank Bank(int Ort)
+{
+	const FPoint C = Blockmitte(Ort); if (AmFriedhof(Ort)) return {{C.X + kGrabX, C.Y + kGrabY - 3.3f}, 90.f};
+	return {{C.X + 4.1f, C.Y - 29.48f}, -90.f}; // in der Reihe der anderen Baenke am Bordstein, Blick zur Strasse
+}
+FPoint Treffpunkt(int Ort, EStep Schritt)
+{
+	if (Schritt == EStep::Sit) { const FSitzbank B = Bank(Ort); const float W = B.Blick * 3.14159265f / 180.f; return {B.Ort.X + .7f * std::cos(W), B.Ort.Y + .7f * std::sin(W)}; }
+	if (AmFriedhof(Ort) && (Schritt == EStep::Talk || Schritt == EStep::Collect)) { const FPoint C = Blockmitte(Ort); return {C.X + kGrabX + 1.5f, C.Y + kGrabY - .9f}; }
+	return Doorstep(Ort);
 }
 FOrtshaus Ortshaus(const char* Ort, float Hoch) { return std::string(Ort) == "friedhof" ? FOrtshaus{1400.f, 1500.f, 2300.f, 760.f} : FOrtshaus{300.f, 5300.f, 4500.f, Hoch}; }
 bool Teich(int X, int Y) { return Block(X, Y) == EBlock::Park && Los(X, Y, 5) < .4f; }

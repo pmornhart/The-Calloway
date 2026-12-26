@@ -63,7 +63,7 @@ namespace CallowayUi
 		return S.Get();
 	}
 	TSharedRef<STextBlock> Label(const FString& T, int32 Size, const FLinearColor& C = Bone, bool bBold = false, bool bWrap = true) { return SNew(STextBlock).Text(FText::FromString(T)).Font(Font(Size, bBold)).ColorAndOpacity(C).AutoWrapText(bWrap); }
-	const TCHAR* const CallowayPads = TEXT("Controller: linker Stick gehen und lenken, rechter Stick schauen. LT zielen und bremsen, RT schießen und Gas. X sprechen, B ein- und aussteigen, Y Telefon, RB zuschlagen und Handbremse, LB nächste Waffe, Steuerkreuz rechts nachladen, runter Wagen rufen. Menü-Taste: Pause.");
+	const TCHAR* const CallowayPads = TEXT("Controller: linker Stick gehen und lenken, rechter Stick schauen. LT zielen und bremsen, RT schießen und Gas. X sprechen, B ein- und aussteigen, Y Telefon, RB zuschlagen und Handbremse, L3 im Wagen Hupe, LB nächste Waffe, Steuerkreuz rechts nachladen, runter Wagen rufen. Menü-Taste: Pause.");
 	/** Taste fuer Hinweise, zum Beispiel „E“. */
 	FString Hot(ECallowayKey A) { return UCallowayInstance::Options().KeyName(A); }
 	/** 1234567 wird 1.234.567. Unreal trennt je nach Sprache mit einem schmalen Leerzeichen, das unsere Schrift nicht hat. */

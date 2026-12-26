@@ -187,6 +187,7 @@ public:
 	/** 0 bis 1: schwarze Balken wie im Kino, nur in Szenen. Dann verschwindet auch die Anzeige. */
 	float Bars() const { return FilmBars; }
 	float TargetMeters() const;
+	FVector GoalPoint(int32 L) const;
 	int32 BossCell() const;
 	void Blip(const TCHAR* Name) const;
 	/** false, wenn die Datei nicht geschrieben werden konnte. */
@@ -307,6 +308,14 @@ private:
 	void UpdateFighters();
 	void UpdateMission();
 	void UpdateTraffic();
+	/** Haelt die Stadt so voll, wie der Rechner es fluessig schafft: 1 = voll, darunter weniger Leute und Wagen. */
+	float Crowd = 1.f, FrameTime = .0125f, NextWalker = 0.f, NextRuf = 0.f, NextHello = 0.f; int32 LastRuf = -1;
+	/** Darf jemand jetzt an dieser Kreuzung hinueber? bAlongX: Er geht in X-Richtung. */
+	bool CanCross(int32 NodeX, int32 NodeY, bool bAlongX) const;
+	/** Ein Passant ruft etwas, mit Stimme und Mundbewegung. bSure: auch wenn gerade erst jemand gerufen hat. */
+	bool Shout(ACallowayFighter& Who, calloway::ERuf Why, bool bSure = false);
+	bool Hello(ACallowayFighter& Who, int32 Mood);
+	void Say3D(ACallowayFighter& Who, const std::string& Text, const std::string& VoiceId);
 	void UpdateWalkers();
 	void UpdatePages();
 	void UpdateNavi();
@@ -324,7 +333,7 @@ private:
 	FString CardTitle, CardText;
 	int32 LastDoor = -1, RideAt = 0, CutDone = -1, TellerStory = -1;
 	float RoomYaw = 0.f, RoomLook = 0.f, RideNext = -1.f, CardUntil = 0.f, NextStreet = 0.f, TellerFrom = 45.f;
-	bool bStay = false, bBench = false;
+	bool bStay = false, bBench = false, bOwnBench = false, bHatDown = false;
 	const calloway::szene::FRaum& RoomFor() const;
 	void WalkIn();
 	void SettleIn();

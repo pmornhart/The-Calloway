@@ -20,7 +20,7 @@ void ACallowayMode::SyncShow(int32 Shop)
 	{
 		const calloway::FGood& X = calloway::Goods()[static_cast<size_t>(Good)]; if (X.Kind != calloway::EGood::Wagen || Game().Owns(X.Id) || N >= 4) continue;
 		const FVector Spot = T.GetLocation() + Along * ((N % 2 ? -1.0 : 1.0) * (430.0 + 720.0 * (N / 2))); ++N;
-		for (int32 Try = 0; Try < 4; ++Try) { FTransform Gone; int32 Form = 0; FLinearColor Color; if (!City->TakeParked(Spot, Gone, Form, Color)) break; } // wer hier parkt, macht Platz
+		for (int32 Try = 0; Try < 4; ++Try) { FTransform Gone; int32 Form = 0; FLinearColor Color; int32 Plate = 0; if (!City->TakeParked(Spot, Gone, Form, Color, Plate)) break; } // wer hier parkt, macht Platz
 		const calloway::FCarType& Type = calloway::Cars()[static_cast<size_t>(calloway::FindCar(X.Ref))]; ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return;
 		C->Paint(CallowayRgb(Type.Color), false, Type.Form); C->Seat(TEXT("")); C->SetActorTransform(FTransform(T.GetRotation(), Spot + FVector(0, 0, 75))); Show.Add(C); ShowGoods.Add(Good);
 	}

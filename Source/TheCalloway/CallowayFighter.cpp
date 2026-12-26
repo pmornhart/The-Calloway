@@ -31,7 +31,7 @@ namespace
 	/** Figuren aus Tools/menschen_bauen.py. Der Hut sitzt vom Kopfknochen aus vor und ueber dem Kopf (cm), dazu Laenge und Breite. Die Werte misst das Werkzeug. */
 	struct FFigure { const TCHAR* Name; float Front, Up, Long, Wide; };
 	const FFigure Figures[] = {
-		{TEXT("Lucian"), 1.10f, 7.60f, 1.051f, .938f}, {TEXT("Leib1"), 1.14f, 9.07f, 1.149f, 1.020f}, {TEXT("Leib2"), 1.35f, 8.27f, 1.126f, 1.009f}, {TEXT("LeibF"), .80f, 7.43f, 1.005f, .974f},
+		{TEXT("Lucian"), 1.05f, 7.54f, 1.053f, .938f}, {TEXT("Leib1"), 1.14f, 9.07f, 1.149f, 1.020f}, {TEXT("Leib2"), 1.35f, 8.27f, 1.126f, 1.009f}, {TEXT("LeibF"), .80f, 7.43f, 1.005f, .974f},
 		{TEXT("Gang1"), .91f, 7.45f, 1.046f, .907f}, {TEXT("Gang2"), .99f, 6.82f, 1.038f, .940f}, {TEXT("Gang3"), -.27f, 7.88f, 1.043f, .908f},
 		{TEXT("Mann1"), 1.06f, 7.35f, 1.018f, .911f}, {TEXT("Mann2"), .66f, 8.06f, 1.046f, .959f}, {TEXT("Mann3"), .93f, 7.04f, 1.022f, .971f}, {TEXT("Mann4"), -.06f, 7.45f, 1.033f, .893f},
 		{TEXT("Frau1"), .60f, 6.71f, .952f, .932f}, {TEXT("Frau2"), .05f, 7.87f, .966f, .890f}, {TEXT("Frau3"), .41f, 7.00f, .954f, .887f}, {TEXT("Frau4"), .81f, 6.82f, .992f, .948f}, {TEXT("Frau5"), .24f, 7.73f, .947f, .879f}};
@@ -116,7 +116,7 @@ void ACallowayFighter::BeginPlay() { Super::BeginPlay(); AimPoint = GetActorLoca
 
 void ACallowayFighter::Setup(ECallowayRole InRole, const calloway::FFighterStats& InStats, const FLinearColor& Suit, bool bHat, bool bWoman, const FString& InName)
 {
-	Kind = InRole; Stats = InStats; Health = InStats.Health; DisplayName = InName; bWearsHat = bHat;
+	Kind = InRole; Stats = InStats; Health = InStats.Health; DisplayName = InName; bWearsHat = bHat; VoiceKind = (bWoman ? 2 : 0) + FMath::RandRange(0, 1); VoicePitch = FMath::FRandRange(.93f, 1.07f);
 	if (Kind != ECallowayRole::Boss) { Arm->Deactivate(); Camera->Deactivate(); SpawnDefaultController(); }
 
 	const TCHAR* Meshes[] = {bWoman ? TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple") : TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple"), TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny")};
@@ -197,7 +197,7 @@ bool ACallowayFighter::WearFigure(int32 Index)
 	if (!Dressed->GetSkeleton()) { UE_LOG(LogTemp, Error, TEXT("Calloway: %s hat kein Skelett, bitte Einrichten.bat starten"), Figures[Index].Name); return false; }
 	BoneScale.Reset(); const std::vector<calloway::figur::FKnochen> Own = BonesOf(Dressed->GetRefSkeleton(), &BoneScale), Source = BonesOf(Doll->GetRefSkeleton(), nullptr);
 	if (!Rig.Baue(Source, Own) || !Rig.Haltbar()) return false;
-	Mimic.Baue(Rig); Seed = FMath::FRand(); HairBefore.Reset(); bHairHidden = false;
+	Mimic.Baue(Rig); Seed = FMath::FRand(); HairBefore.Reset(); BeardSkin = nullptr; bHairHidden = false;
 	SourceBones = static_cast<int32>(Source.size()); BoneHead = Rig.Knochen(calloway::griff::Kopf); FigureIndex = Index;
 	Body->SetSkinnedAssetAndUpdate(Dressed); if (Body->BoneSpaceTransforms.Num() != static_cast<int32>(Own.size())) Body->BoneSpaceTransforms = Dressed->GetRefSkeleton().GetRefBonePose();
 	if (UStaticMesh* M = UCallowayInstance::Model(TEXT("SM_Telefon"))) Handset->SetStaticMesh(M);
@@ -221,6 +221,14 @@ void ACallowayFighter::StowHat()
 	const bool bIn = bRiding && (RideNow == ECallowayRide::Sits || RideAt > .42f), bOff = bWearsHat && bIn && HatShape != 4 && RidePlace.Ceiling - RidePlace.Hip.Z < 100.0;
 	if (bOff == bHatStowed) return;
 	bHatStowed = bOff; Headgear->SetHiddenInGame(bOff); if (bOff) ShowHair(true);
+}
+/** Glatt rasiert (Vorgeschichte) oder mit Bart. Der Bart gehoert zum Hautbild der Figur, siehe Tools/bart_malen.py. */
+void ACallowayFighter::Shave(bool bSmooth)
+{
+	if (!bFigure) return;
+	int32 Slot = Body->GetMaterialIndex(TEXT("Haut")); if (Slot < 0) Slot = Body->GetMaterialIndex(TEXT("F_Haut")); if (Slot < 0) return;
+	if (!BeardSkin) { if (!bSmooth) return; BeardSkin = Body->GetMaterial(Slot); }
+	UMaterialInterface* Skin = bSmooth ? UCallowayInstance::FigureSkin(TEXT("MI_Lucian_HautGlatt")) : BeardSkin.Get(); if (Skin) Body->SetMaterial(Slot, Skin);
 }
 /** Unter dem Hut ist der Schopf unsichtbar. Nimmt die Figur den Hut ab, kommt er zurueck. */
 void ACallowayFighter::ShowHair(bool bShow)
@@ -295,6 +303,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	Rig.Rechne([&P](int I) { return In(P[I].GetLocation()); }, [&P](int I) { return In(P[I].GetRotation()); }, !bLies && !GetMesh()->IsSimulatingPhysics());
 	const FTransform Space = GetMesh()->GetComponentTransform();
 	if (!bLies && !bDown) calloway::griff::Ruhestand(Rig, bRiding ? 1.f : Planted);
+	// Gerade stehen und gehen. Beim Rennen und beim Zielen darf er sich nach vorn legen.
+	if (!bLies && !bDown) calloway::griff::Aufrecht(Rig, bRiding ? 1. : FMath::Clamp(1.f - (Pace - 200.f) / 500.f, .3f, .9f) * (1.f - .6f * Raise) * (1.f - .7f * Guard), bRiding ? 0. : 1.);
 	if (bRiding) PoseInCar(DeltaSeconds, Hold, Ear);
 	if (Air > .001f) calloway::griff::InDerLuft(Rig, Air, Climb / 420.f, Now);
 	if (!bRiding && !bLies && !bDown && Now - LandAt < calloway::griff::LandeZeit) calloway::griff::Landung(Rig, Now - LandAt, LandForce);
@@ -721,7 +731,7 @@ void ACallowayFighter::Think(float DeltaSeconds)
 		Move->bOrientRotationToMovement = false; SetActorRotation(FMath::RInterpTo(GetActorRotation(), (GreetPoint - Me).GetSafeNormal2D().Rotation(), DeltaSeconds, 5.f));
 		if (!bPanic || Now - UpSince < 1.2f) return; Move->bOrientRotationToMovement = true;
 	}
-	if (bWalks) { Move->MaxWalkSpeed = bPanic ? 560.f : WalkPace; AddMovementInput((FollowTarget - Me).GetSafeNormal2D()); return; }
+	if (bWalks) { Move->MaxWalkSpeed = bPanic ? 560.f : WalkPace * Rush; AddMovementInput((FollowTarget - Me).GetSafeNormal2D()); return; }
 	if (Kind == ECallowayRole::Guard)
 	{
 		const float Dist = FVector::Dist2D(Me, FollowTarget);

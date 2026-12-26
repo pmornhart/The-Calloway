@@ -35,6 +35,7 @@ Scherben.ogg                von unfa                    https://freesound.org/s/
 Tuer_auf.ogg                von nmscher                 https://freesound.org/s/86229/
 Wasser.ogg                  von DrinkingPeter           https://freesound.org/s/684884/
 
+Motor.ogg                   nachbearbeitet: mehr Auspuff und Ansaugen, damit man ihn auch auf kleinen Lautsprechern hört
 Schlag.ogg                  gemischt aus Wagentuer.ogg und Schritt3.ogg (siehe oben)
 
 Alles andere: selbst erzeugt mit Tools/sounds_bauen.py

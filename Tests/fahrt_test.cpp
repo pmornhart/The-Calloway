@@ -74,5 +74,10 @@ int main()
 		}
 		PRUEFE(Durch == 300 && Steht > 0);
 	}
+	{	// Motor: schaltet beim Beschleunigen genau viermal hoch, faellt dabei in der Drehzahl, jault nie und geht im Stand in den Leerlauf
+		FMotor M; FWagen W; int Hoch = 0, Alt = 1; double Vor = 0, Sprung = 0; for (int I = 0; I < 60 * 14; ++I) { Fahre(W, Voll, DT); M.Weiter(DT, W.Fahrt() / 2200., 1); Hoch += M.Gang > Alt; PRUEFE(M.Gang >= Alt && M.Dreh <= 1.001 && M.Hoehe() < 1.65); if (I) Sprung = std::max(Sprung, std::abs(M.Dreh - Vor)); Vor = M.Dreh; Alt = M.Gang; }
+		PRUEFE(Hoch == 4 && M.Gang == 5 && Sprung < .12); for (int I = 0; I < 60 * 6; ++I) M.Weiter(DT, std::max(0., 1. - I / 200.), 0); PRUEFE(M.Gang == 1 && M.Dreh < .02 && M.Laut(0) < .35);
+		int Wechsel = 0; Alt = M.Gang; for (int I = 0; I < 60 * 20; ++I) { M.Weiter(DT, .45 + .02 * std::sin(I * .05), .4); Wechsel += M.Gang != Alt; Alt = M.Gang; } PRUEFE(Wechsel <= 4); // kein Hin und Her bei gleichem Tempo
+	}
 	std::puts("OK (fahrt): Fahren, Bremsen, Rutschen, Mauer, Zusammenstoss, Laterne, Bordstein und Truemmer geprueft"); return 0;
 }

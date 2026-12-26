@@ -17,6 +17,7 @@ STOFFE = {  # Name: Grundfarbe, Metall, Rauheit (nur fuer die Vorschau, im Spiel
     **{"Scheibe" + q: ((.006, .008, .011), 0, .03) for q in ("", "Vorn", "Hinten", "Rechts", "RechtsHinten", "LinksHinten", "Tuer")}, "Leder": ((.09, .03, .015), 0, .5), "Dunkel": ((.01, .01, .011), 0, .55), "Glanz": ((.004, .004, .005), 0, .06), "Felge": ((.36, .36, .38), 1, .26),
     "Led": ((1, 1, 1), 0, .1), "Lampe": ((1, .9, .75), 0, .1), "Ruecklicht": ((.45, .004, .008), 0, .15), "Blaulicht": ((.02, .08, .6), 0, .15), "Taxischild": ((.9, .6, .12), 0, .4),
     "Innen": ((.05, .045, .04), 0, .9), "Radkasten": ((.01, .01, .011), 0, .55), "Kennzeichen": ((.62, .62, .6), 0, .4),
+    "Blinker": ((.75, .24, .01), 0, .2), "BlinkerL": ((.75, .24, .01), 0, .2), "BlinkerR": ((.75, .24, .01), 0, .2),
 }
 R, SPUR = .375, .74
 TIEF, DICK, TUER = .44, .035, .055  # Innenwand der Radhaeuser, Blech samt Verkleidung, Dicke der Tuer
@@ -31,7 +32,7 @@ def stoff(n):
         b.inputs["Base Color"].default_value = (*f, 1); b.inputs["Metallic"].default_value = me; b.inputs["Roughness"].default_value = ra
         if n.startswith("Scheibe"): b.inputs["Alpha"].default_value = .55
         if n.startswith("Lack"): b.inputs["Coat Weight"].default_value = 1
-        if n in ("Led", "Lampe", "Ruecklicht", "Taxischild", "Blaulicht"): b.inputs["Emission Color"].default_value = (*f, 1); b.inputs["Emission Strength"].default_value = {"Led": 5, "Lampe": 2.5, "Ruecklicht": .8}.get(n, 1.2)
+        if n in ("Led", "Lampe", "Ruecklicht", "Taxischild", "Blaulicht") or n.startswith("Blinker"): b.inputs["Emission Color"].default_value = (*f, 1); b.inputs["Emission Strength"].default_value = {"Led": 5, "Lampe": 2.5, "Ruecklicht": .8}.get(n, 1.2)
     return MAT[n]
 
 
@@ -396,9 +397,9 @@ WAGEN = {
         sitz=(0, 0.47, 8, 1), striche=[("hinten0", [(-.1, .872), (.42, .872)], .006, "Chrom")], bank=-.98, leder="Leder", kabende=-2.05, spiegel=(.62, 1.03), griffe=[(-.10, .835), (-1.02, .85)], griffstoff="Chrom", schild=(.76, .50), schildv=(.36, .46), schriftx=0,
         glas=dict(unten=[(-1.9, 1.045), (-.4, 1.005), (1.0, .985)], ende=(-1.78, .62), saeulen=[(-.28, -.06, .040), (-1.22, -.10, .014)], oben=.20, heckglas=(-1.40, -2.16, .09), chrom=True),
         teile=[("vorn0", spiegelbild([(0, .745), (.36, .745), (.40, .70), (.385, .52), (.33, .455), (0, .455)]), "Chrom", 0, .03, [("form", spiegelbild([(0, .728), (.348, .728), (.382, .692), (.368, .528), (.32, .472), (0, .472)]), .025, "Dunkel", .035)]),
-            ("vorn", [(.44, .725), (.70, .755), (.98, .785), (1.03, .765), (.90, .665), (.70, .625), (.45, .615)], "Glanz", .006, .03, [("band", [(.46, .712), (.70, .738), (.99, .772)], .007, "Led", .003), ("band", [(.47, .630), (.70, .640), (.88, .678)], .006, "Led", .003)]),
+            ("vorn", [(.44, .725), (.70, .755), (.98, .785), (1.03, .765), (.90, .665), (.70, .625), (.45, .615)], "Glanz", .006, .03, [("band", [(.46, .712), (.70, .738), (.99, .772)], .007, "Led", .003), ("band", [(.47, .630), (.70, .640), (.88, .678)], .006, "Led", .003), ("band", [(0.660, 0.682), (0.800, 0.700), (0.930, 0.728)], 0.008, "Blinker", .004)]),
             ("vorn0", spiegelbild([(0, .415), (.32, .415), (.36, .30), (0, .30)]), "Dunkel", .02, .02), ("vorn", [(.55, .40), (.93, .44), (.90, .34), (.56, .29)], "Dunkel", .03, .03),
-            ("hinten", [(.42, .90), (.62, .915), (.92, .93), (1.10, .90), (1.06, .84), (.85, .795), (.42, .785)], "Ruecklicht", .003, .03, [("band", [(.44, .845), (1.03, .868)], .005, "Glanz", .004)]),
+            ("hinten", [(.42, .90), (.62, .915), (.92, .93), (1.10, .90), (1.06, .84), (.85, .795), (.42, .785)], "Ruecklicht", .003, .03, [("band", [(.44, .845), (1.03, .868)], .005, "Glanz", .004), ("band", [(0.500, 0.815), (0.800, 0.822), (0.980, 0.845)], 0.01, "Blinker", .004)]),
             ("hinten0", spiegelbild([(0, .835), (.31, .835), (.33, .69), (0, .69)]), "Lack", .018, .03, [], "Lack"),
             ("hinten0", spiegelbild([(0, .36), (.70, .37), (.76, .30), (.70, .22), (0, .22)]), "Dunkel", .01, .03)],
         fugen=[("seite", [(.93, .94), (.965, .72), (.93, .45), (.88, .36), (.70, .335), (-.10, .335), (-.24, .35), (-.27, .50), (-.285, .75), (-.28, 1.0)]), ("seite", [(-.24, .335), (-.80, .335), (-.93, .37), (-1.02, .56), (-1.13, .78), (-1.24, .90), (-1.30, 1.0)]),
@@ -414,9 +415,9 @@ WAGEN = {
         sitz=(-.04, 0.42, 12, 1), striche=[("hinten0", [(-.1, .862), (.41, .862)], .009, "Glanz")], bank=-.98, leder="Dunkel", kabende=-1.95, spiegel=(.55, .985), griffe=[(-.14, .775), (-.98, .80)], schild=(.62, .50), schildv=(.40, .46),
         glas=dict(unten=[(-1.7, 1.035), (-.6, .975), (.9, .935)], ende=(-1.52, 1.0), saeulen=[(-.30, -.10, .036), (-1.12, -.15, .012)], oben=.18, heckglas=(-1.18, -2.10, .10), rund=.03),
         teile=[("vorn0", spiegelbild([(0, .640), (.40, .625), (.47, .555), (.40, .395), (.33, .335), (0, .335)]), "Glanz", 0, .03, [("form", spiegelbild([(0, .626), (.392, .611), (.452, .552), (.388, .405), (.322, .350), (0, .350)]), .025, "Dunkel", .035)]),
-            ("vorn", [(.50, .640), (.74, .690), (1.02, .745), (1.08, .735), (.95, .650), (.72, .590), (.52, .580)], "Glanz", .006, .025, [("band", [(.52, .598), (.70, .606), (.92, .652), (1.03, .722)], .0075, "Led", .003), ("band", [(.70, .606), (.74, .672)], .006, "Led", .003)]),
+            ("vorn", [(.50, .640), (.74, .690), (1.02, .745), (1.08, .735), (.95, .650), (.72, .590), (.52, .580)], "Glanz", .006, .025, [("band", [(.52, .598), (.70, .606), (.92, .652), (1.03, .722)], .0075, "Led", .003), ("band", [(.70, .606), (.74, .672)], .006, "Led", .003), ("band", [(0.800, 0.665), (0.900, 0.692), (1.000, 0.720)], 0.008, "Blinker", .004)]),
             ("vorn", [(.56, .50), (.88, .53), (.96, .45), (.90, .28), (.60, .24)], "Dunkel", .045, .04), ("vorn0", spiegelbild([(0, .285), (.36, .285), (.40, .20), (0, .20)]), "Dunkel", .02, .02),
-            ("hinten", [(.40, .885), (.70, .900), (1.02, .925), (1.12, .885), (.98, .845), (.80, .775), (.62, .785), (.40, .835)], "Ruecklicht", .003, .02, [("band", [(.42, .866), (.72, .872), (1.04, .895)], .005, "Glanz", .004), ("band", [(.60, .81), (.80, .80), (.95, .85)], .004, "Glanz", .004)]),
+            ("hinten", [(.40, .885), (.70, .900), (1.02, .925), (1.12, .885), (.98, .845), (.80, .775), (.62, .785), (.40, .835)], "Ruecklicht", .003, .02, [("band", [(.42, .866), (.72, .872), (1.04, .895)], .005, "Glanz", .004), ("band", [(.60, .81), (.80, .80), (.95, .85)], .004, "Glanz", .004), ("band", [(0.700, 0.838), (0.840, 0.840), (1.000, 0.868)], 0.009, "Blinker", .004)]),
             ("hinten0", spiegelbild([(0, .69), (.31, .69), (.33, .55), (0, .55)]), "Lack", .016, .03, [], "Lack"),
             ("hinten0", spiegelbild([(0, .39), (.62, .41), (.78, .34), (.72, .20), (0, .20)]), "Glanz", .015, .03)],
         fugen=[("seite", [(.90, .90), (.94, .68), (.90, .42), (.84, .33), (.66, .305), (-.12, .305), (-.26, .32), (-.29, .48), (-.31, .72), (-.30, .98)]), ("seite", [(-.26, .305), (-.76, .305), (-.89, .34), (-.97, .54), (-1.08, .76), (-1.20, .89), (-1.24, 1.0)]),
@@ -431,10 +432,10 @@ WAGEN = {
         seite=[(-.2, .06), (0, .035), (.15, .02), (.4, .012), (.6, 0), (.8, .01), (1.0, .03), (1.3, .08)], boden=[(-2.4, .34), (-1.9, .20), (-1.4, .125), (1.3, .115), (1.9, .12), (2.4, .14)],
         sitz=(-.12, 0.29, 22, 1), leder="Dunkel", kabende=-1.05, rueckwand=-.86, spiegel=(.55, .86), griffe=[(-.42, .66)], schild=(.44, .46), schildv=(.205, .44), lauf=.405, spiegelstoff="Glanz", schweller=.07, asaeule=.06, wisch=.02,
         glas=dict(unten=[(-1.0, .875), (-.3, .835), (.9, .775)], ende=(-.84, 1.6), saeulen=[(-.62, .5, .012)], oben=.10, rund=.02, rand=.040, hinten=.05),
-        teile=[("vorn", [(.52, .545), (.78, .615), (1.04, .705), (1.10, .690), (.92, .575), (.70, .505)], "Glanz", .006, .015, [("band", [(.56, .535), (.70, .530)], .007, "Led", .003), ("band", [(.70, .530), (.80, .600)], .007, "Led", .003), ("band", [(.70, .530), (.98, .640)], .007, "Led", .003)]),
+        teile=[("vorn", [(.52, .545), (.78, .615), (1.04, .705), (1.10, .690), (.92, .575), (.70, .505)], "Glanz", .006, .015, [("band", [(.56, .535), (.70, .530)], .007, "Led", .003), ("band", [(.70, .530), (.80, .600)], .007, "Led", .003), ("band", [(.70, .530), (.98, .640)], .007, "Led", .003), ("band", [(0.840, 0.620), (0.940, 0.652), (1.030, 0.685)], 0.008, "Blinker", .004)]),
             ("vorn", [(.44, .40), (.84, .47), (1.02, .42), (.94, .20), (.50, .165)], "Dunkel", .06, .02), ("vorn0", spiegelbild([(0, .30), (.30, .32), (.36, .165), (0, .165)]), "Glanz", .012, .02),
             ("seite", [(-.69, .60), (-.90, .70), (-.915, .52), (-.90, .32), (-.70, .30)], "Dunkel", .018, .02),
-            ("hinten0", spiegelbild([(0, .80), (.70, .81), (.82, .76), (.78, .58), (.60, .53), (0, .53)]), "Glanz", .025, .02, [("band", [(.46, .752), (.77, .757)], .010, "Ruecklicht", .012), ("band", [(.46, .700), (.765, .705)], .010, "Ruecklicht", .012), ("band", [(.46, .648), (.755, .650)], .010, "Ruecklicht", .012)], "Lack"),
+            ("hinten0", spiegelbild([(0, .80), (.70, .81), (.82, .76), (.78, .58), (.60, .53), (0, .53)]), "Glanz", .025, .02, [("band", [(.46, .752), (.77, .757)], .010, "Ruecklicht", .012), ("band", [(.46, .700), (.765, .705)], .010, "Ruecklicht", .012), ("band", [(.46, .648), (.755, .650)], .010, "Ruecklicht", .012, ("band", [(0.480, 0.600), (0.600, 0.600), (0.720, 0.606)], 0.01, "Blinker", .004))], "Lack"),
             ("hinten0", spiegelbild([(0, .50), (.70, .48), (.84, .40), (.72, .15), (0, .15)]), "Glanz", .02, .03),
             ("oben", spiegelbild([(-1.0, .0)])[:1] + [(-1.0, .40), (-1.70, .50), (-1.78, .0), (-1.78, -.1), (-1.0, -.1)], "Glanz", .006, .03)],
         fugen=[("seite", [(.80, .74), (.86, .56), (.82, .34), (.70, .24), (-.40, .24), (-.58, .30), (-.60, .55), (-.635, .72), (-.62, .80)]), ("oben", [(1.12, .62), (1.55, .52), (1.9, .40), (1.98, 0)]), ("vorn", [(1.0, .56), (1.12, .60)])],
@@ -448,9 +449,9 @@ WAGEN = {
         sitz=(-.16, 0.47, 6, 1), bank=-1.02, leder="Dunkel", spiegel=(.50, 1.01), griffe=[(-.28, .815), (-1.02, .83)], schild=(.56, .50), schildv=(.40, .46),
         glas=dict(unten=[(-1.9, 1.045), (-.6, 1.0), (.8, .965)], ende=(-1.46, .36), saeulen=[(-.42, -.04, .040), (-1.16, -.06, .014)], oben=.10, heckglas=(1.06, 1.36, .10)),
         teile=[("vorn0", spiegelbild([(0, .675), (.46, .685), (.46, .625), (0, .615)]), "Glanz", .008, .012, [("band", [(-.1, .628), (.5, .638)], .004, "Chrom", .004)]),
-            ("vorn", [(.44, .690), (.68, .725), (.94, .765), (1.0, .745), (.92, .650), (.74, .600), (.45, .615)], "Glanz", .006, .025, [("band", [(.47, .630), (.72, .616), (.90, .660), (.96, .742)], .007, "Led", .003)]),
+            ("vorn", [(.44, .690), (.68, .725), (.94, .765), (1.0, .745), (.92, .650), (.74, .600), (.45, .615)], "Glanz", .006, .025, [("band", [(.47, .630), (.72, .616), (.90, .660), (.96, .742)], .007, "Led", .003), ("band", [(0.620, 0.695), (0.760, 0.712), (0.880, 0.728)], 0.008, "Blinker", .004)]),
             ("vorn0", spiegelbild([(0, .47), (.42, .47), (.52, .30), (.40, .235), (0, .235)]), "Dunkel", .03, .04), ("vorn", [(.62, .42), (.90, .45), (.88, .33), (.66, .30)], "Dunkel", .025, .03),
-            ("hinten", [(.50, .915), (.74, .935), (1.02, .955), (1.08, .91), (1.02, .80), (.80, .765), (.52, .785)], "Ruecklicht", .003, .04, [("band", [(.55, .85), (.78, .85), (.98, .872)], .006, "Glanz", .004)]),
+            ("hinten", [(.50, .915), (.74, .935), (1.02, .955), (1.08, .91), (1.02, .80), (.80, .765), (.52, .785)], "Ruecklicht", .003, .04, [("band", [(.55, .85), (.78, .85), (.98, .872)], .006, "Glanz", .004), ("band", [(0.600, 0.812), (0.780, 0.808), (0.940, 0.832)], 0.011, "Blinker", .004)]),
             ("hinten0", spiegelbild([(0, .40), (.62, .41), (.72, .33), (.66, .215), (0, .215)]), "Dunkel", .008, .04)],
         fugen=[("seite", [(.72, .93), (.80, .72), (.78, .45), (.72, .36), (.56, .33), (-.24, .33), (-.38, .345), (-.41, .50), (-.43, .74), (-.42, .99)]), ("seite", [(-.38, .33), (-.72, .33), (-.84, .37), (-.90, .54), (-1.0, .75), (-1.12, .88), (-1.18, 1.0)]),
             ("oben", [(.86, .68), (1.3, .70), (1.68, .665), (1.88, .55), (1.97, .30), (1.985, 0)]), ("hinten0", [(.52, .76), (.50, .50), (.42, .475), (0, .47)])],
@@ -464,9 +465,9 @@ WAGEN = {
         seite=[(-.2, .08), (0, .045), (.15, .02), (.4, .002), (.6, 0), (.8, .014), (1.0, .045), (1.3, .1)], boden=[(-2.4, .34), (-1.9, .22), (-1.3, .15), (1.2, .14), (1.8, .15), (2.3, .17)],
         sitz=(-.12, 0.35, 16, 1), leder="Leder", rueckwand=-1.74, kabende=-1.45, spiegel=(.56, .925), griffe=[(-.36, .725)], schild=(.46, .48), schildv=(.27, .44), lauf=.405, asaeule=.066,
         glas=dict(unten=[(-1.3, .960), (-.4, .915), (.9, .885)], ende=(-1.12, 1.25), saeulen=[(-.52, .12, .016)], oben=.22, heckglas=(-.98, -1.72, .10), rund=.04),
-        teile=[("vorn", [(.62, .600), (.70, .670), (.84, .735), (.95, .745), (.975, .690), (.90, .605), (.76, .555), (.66, .555)], "Glanz", .006, .06, [("band", [(.68, .580), (.76, .575), (.88, .620), (.945, .690), (.925, .722), (.84, .712), (.73, .665), (.67, .615), (.68, .580)], .0065, "Led", .003)]),
+        teile=[("vorn", [(.62, .600), (.70, .670), (.84, .735), (.95, .745), (.975, .690), (.90, .605), (.76, .555), (.66, .555)], "Glanz", .006, .06, [("band", [(.68, .580), (.76, .575), (.88, .620), (.945, .690), (.925, .722), (.84, .712), (.73, .665), (.67, .615), (.68, .580)], .0065, "Led", .003), ("band", [(0.760, 0.618), (0.820, 0.645), (0.880, 0.670)], 0.01, "Blinker", .004)]),
             ("vorn", [(.50, .40), (.90, .44), (.94, .33), (.86, .235), (.52, .215)], "Dunkel", .04, .04, [("band", [(.55, .385), (.88, .420)], .007, "Led", .012, .012)]), ("vorn0", spiegelbild([(0, .345), (.38, .345), (.36, .20), (0, .20)]), "Dunkel", .025, .03),
-            ("hinten0", spiegelbild([(0, .715), (.60, .715), (.60, .685), (0, .685)]), "Ruecklicht", .003, .006), ("hinten", [(.50, .722), (.74, .745), (1.0, .765), (1.04, .735), (.90, .672), (.70, .652), (.50, .672)], "Ruecklicht", .003, .025, [("band", [(.55, .698), (.96, .724)], .004, "Glanz", .004)]),
+            ("hinten0", spiegelbild([(0, .715), (.60, .715), (.60, .685), (0, .685)]), "Ruecklicht", .003, .006), ("hinten", [(.50, .722), (.74, .745), (1.0, .765), (1.04, .735), (.90, .672), (.70, .652), (.50, .672)], "Ruecklicht", .003, .025, [("band", [(.55, .698), (.96, .724)], .004, "Glanz", .004), ("band", [(0.620, 0.680), (0.760, 0.681), (0.920, 0.698)], 0.007, "Blinker", .004)]),
             ("oben", [(-1.80, -.1), (-1.80, .42), (-1.98, .40), (-1.98, -.1)], "Dunkel", .015, .03), ("hinten0", spiegelbild([(0, .345), (.60, .355), (.70, .29), (.62, .20), (0, .20)]), "Glanz", .012, .03)],
         fugen=[("seite", [(.80, .86), (.86, .64), (.80, .38), (.70, .29), (.50, .275), (-.34, .275), (-.50, .30), (-.54, .50), (-.57, .70), (-.56, .92)]), ("oben", [(.94, .52), (1.3, .50), (1.7, .42), (1.92, .26), (1.97, 0)]), ("oben", [(-1.74, 0), (-1.74, .48), (-1.95, .50)]), ("hinten0", [(.62, .62), (0, .60)])],
         staebe=[("vorn", [.245, .295], -.33, .33, .005, "Glanz", -.010), ("vorn", [.275, .325], .48, .72, .005, "Glanz", -.015)], linsen=[(.735, .655, .036, -.004)], rohre=[(.42, .275, .046, 1.0), (.54, .280, .046, 1.0)], zeichen=[("vorn", .600, .028)], zneig=.5),
@@ -479,9 +480,9 @@ WAGEN = {
         sitz=(.02, 0.72, 2, 1), bank=-.95, leder="Dunkel", spiegel=(.60, 1.21), griffe=[(-.10, .965), (-.98, .98)], griffstoff="Glanz", spiegelstoff="Glanz", schild=(.72, .50), schildv=(.36, .46), schriftx=.35, schweller=.075,
         glas=dict(unten=[(-2.2, 1.215), (-.6, 1.185), (.9, 1.155)], ende=(-2.0, .20), saeulen=[(-.28, -.03, .044), (-1.26, -.05, .030)], oben=.08, heckglas=(1.26, 1.63, .11)),
         teile=[("vorn0", spiegelbild([(0, .875), (.44, .875), (.48, .80), (.44, .60), (0, .60)]), "Glanz", .004, .03, [("form", spiegelbild([(0, .858), (.428, .858), (.462, .798), (.426, .618), (0, .618)]), .025, "Dunkel", .035)]),
-            ("vorn", [(.50, .865), (.72, .895), (.98, .925), (1.02, .895), (.98, .790), (.80, .745), (.51, .745)], "Glanz", .006, .025, [("band", [(.53, .760), (.78, .762), (.94, .800), (.975, .895)], .0085, "Led", .003)]),
+            ("vorn", [(.50, .865), (.72, .895), (.98, .925), (1.02, .895), (.98, .790), (.80, .745), (.51, .745)], "Glanz", .006, .025, [("band", [(.53, .760), (.78, .762), (.94, .800), (.975, .895)], .0085, "Led", .003), ("band", [(0.620, 0.855), (0.780, 0.872), (0.910, 0.888)], 0.01, "Blinker", .004)]),
             ("vorn0", spiegelbild([(0, .50), (.52, .50), (.60, .36), (.52, .30), (0, .30)]), "Dunkel", .02, .03), ("vorn", [(.68, .60), (.92, .63), (.92, .50), (.70, .47)], "Dunkel", .03, .03),
-            ("hinten", [(.74, 1.10), (.95, 1.12), (1.08, 1.10), (1.10, .86), (1.0, .80), (.76, .80)], "Ruecklicht", .003, .03, [("band", [(.76, .95), (1.08, .955)], .012, "Glanz", .004)]),
+            ("hinten", [(.74, 1.10), (.95, 1.12), (1.08, 1.10), (1.10, .86), (1.0, .80), (.76, .80)], "Ruecklicht", .003, .03, [("band", [(.76, .95), (1.08, .955)], .012, "Glanz", .004), ("band", [(0.800, 0.885), (0.920, 0.884), (1.050, 0.892)], 0.016, "Blinker", .004)]),
             ("hinten0", spiegelbild([(0, .56), (.70, .57), (.82, .48), (.74, .30), (0, .30)]), "Dunkel", .008, .04),
             ("seite", [(.90, 1.40), (.95, .90), (.95, .62), (.90, .42), (.62, .38), (-.80, .38), (-.92, .42), (-1.0, .62), (-1.12, .86), (-1.24, 1.0), (-1.27, 1.40)], "Lack2", 0, .03)],
         fugen=[("seite", [(.90, 1.13), (.95, .90), (.95, .62), (.90, .45), (.72, .41), (-.08, .41), (-.24, .425), (-.27, .60), (-.285, .85), (-.28, 1.18)]), ("seite", [(-.24, .41), (-.72, .41), (-.86, .45), (-.95, .62), (-1.07, .86), (-1.20, 1.0), (-1.26, 1.20)]),
@@ -493,12 +494,12 @@ WAGEN = {
         dach=[(-3.3, .5), (-2.75, 1.05), (-2.30, 1.355), (-1.95, 1.425), (-1.2, 1.472), (-.5, 1.488), (-.1, 1.468), (.2, 1.40), (1.0, .955), (1.4, .73)], ende=(.12, .62, .06),
         breit=[(-2.6, .86), (-2.1, .90), (-1.4, .925), (0, .92), (1.5, .925), (2.0, .90), (2.5, .855)], kabine=[(-2.6, .67), (-1.8, .755), (-.9, .80), (-.1, .805), (.5, .785), (1.2, .70)],
         bug=BUG, heckl=HECK, bugplan=PLAN, heckplan=PLANH, seite=SEITE, boden=[(-2.7, .32), (-2.1, .21), (-1.4, .175), (1.5, .17), (2.1, .18), (2.5, .21)],
-        sitz=(-.04, 0.47, 7, 1), bank=-1.0, leder="Dunkel", spiegel=(.54, 1.02), griffe=[(-0.16, 0.825), (-0.88, 0.84)], schild=(.80, .50), schildv=(.36, .46), nummer="PH T 88",
+        sitz=(-.04, 0.47, 7, 1), bank=-1.0, leder="Dunkel", spiegel=(.54, 1.02), griffe=[(-0.16, 0.825), (-0.88, 0.84)], schild=(.80, .50), schildv=(.36, .46),
         glas=dict(unten=[(-2.3, 1.05), (-.6, 1.01), (.9, .975)], ende=(-2.06, .45), saeulen=[(-.32, -.04, .040), (-1.22, -.05, .028)], oben=.12, heckglas=(1.08, 1.36, .10), chrom=True),
         teile=[("vorn0", spiegelbild([(0, .715), (.31, .715), (.36, .66), (.31, .50), (0, .50)]), "Chrom", 0, .03, [("form", spiegelbild([(0, .700), (.30, .700), (.343, .655), (.298, .515), (0, .515)]), .025, "Dunkel", .03)]),
-            ("vorn", [(.42, .705), (.68, .735), (.92, .765), (.99, .745), (.90, .655), (.70, .605), (.45, .600)], "Glanz", .006, .035, [("band", [(.46, .615), (.70, .622), (.88, .668), (.96, .742)], .0065, "Led", .003)]),
+            ("vorn", [(.42, .705), (.68, .735), (.92, .765), (.99, .745), (.90, .655), (.70, .605), (.45, .600)], "Glanz", .006, .035, [("band", [(.46, .615), (.70, .622), (.88, .668), (.96, .742)], .0065, "Led", .003), ("band", [(0.600, 0.700), (0.750, 0.716), (0.870, 0.732)], 0.008, "Blinker", .004)]),
             ("vorn0", spiegelbild([(0, .43), (.46, .43), (.54, .31), (.46, .25), (0, .25)]), "Dunkel", .025, .03), ("vorn", [(.66, .42), (.88, .44), (.88, .35), (.68, .33)], "Dunkel", .025, .025),
-            ("hinten", [(.56, .925), (.80, .94), (1.04, .955), (1.10, .915), (1.02, .815), (.84, .775), (.58, .785)], "Ruecklicht", .003, .03, [("band", [(.60, .852), (1.04, .885)], .005, "Glanz", .004)]),
+            ("hinten", [(.56, .925), (.80, .94), (1.04, .955), (1.10, .915), (1.02, .815), (.84, .775), (.58, .785)], "Ruecklicht", .003, .03, [("band", [(.60, .852), (1.04, .885)], .005, "Glanz", .004), ("band", [(0.640, 0.818), (0.840, 0.818), (0.990, 0.846)], 0.01, "Blinker", .004)]),
             ("hinten0", spiegelbild([(0, .90), (.31, .90), (.33, .73), (0, .73)]), "Lack", .016, .03, [], "Lack"), ("hinten0", spiegelbild([(0, .37), (.66, .38), (.74, .31), (.68, .22), (0, .22)]), "Dunkel", .008, .03)],
         fugen=[("seite", [(.86, .94), (.92, .72), (.90, .45), (.84, .36), (.66, .335), (-.14, .335), (-.28, .35), (-.31, .50), (-.33, .75), (-.32, 1.0)]), ("seite", [(-.28, .335), (-.70, .335), (-.82, .37), (-.89, .56), (-1.0, .77), (-1.12, .90), (-1.20, 1.03)]),
             ("oben", [(.90, .69), (1.5, .71), (1.92, .68), (2.12, .56), (2.215, .32), (2.23, 0)]), ("hinten0", [(.56, .77), (.54, .54), (.46, .515), (0, .51)])],
@@ -630,6 +631,22 @@ def schrift(text, x, z, gross, f, s="Dunkel", ab=.0035):
         if seite > 0: o["tuer"] = 1  # links steht sie auf der Fahrertuer
 
 
+def blatt(m, b, d):
+    """Flaches Schild fuer das Bild T_Kennzeichen (Tools/kennzeichen_malen.py), Sichtseite nach d (+1 vorn, -1 hinten)"""
+    o = netz("Kennzeichen", [(m[0] + d * .0056, y * b / 2, m[2] + z * .055) for y, z in ((-d, -1), (d, -1), (d, 1), (-d, 1))], [(0, 1, 2, 3)], ["Kennzeichen"], glatt=False)
+    if o.data.polygons[0].normal.x * d < 0: o.data.flip_normals()
+
+
+def schildbild(o):
+    """Bildlage der Kennzeichen, nach Ort: So bleibt sie auch richtig, wenn die Flaechen zerteilt wurden. Von vorn gesehen liegt links bei -y, von hinten bei +y."""
+    me = o.data; nr = me.materials.find("Kennzeichen"); u = me.uv_layers.new(name="UVMap")
+    for d in (1, -1):
+        l = [q for p in me.polygons if p.material_index == nr and p.normal.x * d > 0 for q in p.loop_indices]
+        if not l: continue
+        e = np.array([me.vertices[me.loops[q].vertex_index].co for q in l]); a, b = e.min(0), e.max(0); w = (e - a) / np.maximum(b - a, 1e-6)
+        for q, (_, y, z) in zip(l, w): u.data[q].uv = (y if d > 0 else 1 - y, z)
+
+
 def lesbar(text, mitte, gross, achse, s="Dunkel"):
     """Kleine flache Schrift (Kennzeichen, Taxischild), Blick in Richtung achse (+1 vorn, -1 hinten)"""
     c = bpy.data.curves.new("Schrift", "FONT"); c.body = text; c.size = gross; c.align_x = c.align_y = "CENTER"; c.resolution_u = 2; c.materials.append(stoff(s)); o = bpy.data.objects.new("Schrift", c); bpy.context.scene.collection.objects.link(o)
@@ -738,7 +755,7 @@ def baue(name):
             m = auf(art, 0, z, .002); a = (1 if art == "vorn" else -1, 0, k.get("zneig", .15)); drehteil("Zeichen", [(r * .74, .002), (r * .78, .006), (r * .96, .006), (r, 0)], m, a, "Chrom", 24); drehteil("Zeichengrund", [(0, .002), (r * .76, .002)], m, a, "Glanz", 24)
             c = Vector(m) + Vector(a).normalized() * .004; rohr("Welle", [tuple(c + Vector((0, r * t, r * .22 * math.sin(t * 4.2) - t * 0))) for t in np.linspace(-.72, .72, 6)], r * .085, "Chrom", fein=0)
     for art, z, b in (("hinten", *k["schild"]), ("vorn", *k["schildv"])):  # neutrales Kennzeichen
-        d = 1 if art == "vorn" else -1; m = Vector(auf(art, 0, z, .012)); m.x = max(d * auf(art, a, zz, .008)[0] for a in (0, b / 2) for zz in (z - .05, z + .05)) * d; kasten("Kennzeichen", m, (.010, b, .11), "Kennzeichen", .004); kasten("Halter", m - Vector((d * .012, 0, 0)), (.03, b + .02, .125), "Dunkel", .006); lesbar(k.get("nummer", "PH 2015"), m + Vector((d * .0062, 0, 0)), .085, d)
+        d = 1 if art == "vorn" else -1; m = Vector(auf(art, 0, z, .012)); m.x = max(d * auf(art, a, zz, .008)[0] for a in (0, b / 2) for zz in (z - .05, z + .05)) * d; kasten("Rahmen", m, (.010, b + .006, .116), "Dunkel", .004); blatt(m, b, d); kasten("Halter", m - Vector((d * .012, 0, 0)), (.03, b + .02, .125), "Dunkel", .006)
 
     alt = set(bpy.data.objects)
     for x, z in k["griffe"][:1]: griffe(f, k, x, z)
@@ -831,7 +848,7 @@ def daten(name, k, ziel, t):
     import fcntl
     r = lambda q: ", ".join("%g" % round(float(x) + 0., 1) for x in q); a, b = k["huelle"]; x, lage, neig, gross = k["sitz"]; c = k["lenk"]; art = {"Vorn": 0, "Hinten": 1, "Tuer": 2, "LinksHinten": 2, "Rechts": 3, "RechtsHinten": 3}
     s = ["{\"%s\", %d, %s, %s}" % (n, art[n[7:]], "true" if n == "ScheibeTuer" else "false", r((*m, *h))) for n, m, h in k["scheiben"]]
-    a = k["angel"]; w = [q + a[1] * 100 if q else 0 for q in tuerwand(t, (a[0] * 100, a[2] * 100), (k["griffe"][0][0] * 100, 0))]
+    an = k["angel"]; w = [q + an[1] * 100 if q else 0 for q in tuerwand(t, (an[0] * 100, an[2] * 100), (k["griffe"][0][0] * 100, 0))]
     zeile = '{"SM_%s", %s, {%s}, %s, {%s}}, // Bug %s, Scheinwerfer rechts %s, Ruecklicht rechts %s' % (name, r(((b[0] - a[0]) * 100, k["breite"] * 100, b[2] * 100, k["vorn"] * 100, k["hinten"] * 100, SPUR * 100, *(k["angel"] * np.array((100, -100, 100))), x * 100, -34, lage * 100, x * 100, 34, lage * 100, c[0] * 100, -c[1] * 100, c[2] * 100)), ", ".join(s), r(innenmass(k)), r(w), r((b[0] * 100,)), r(k["licht"]), r(k["rueck"]))
     with open(ziel + ".sperre", "w") as sp:
         fcntl.flock(sp, fcntl.LOCK_EX); alt = [q for q in open(ziel, encoding="utf-8").read().split("\n") if q.startswith("{") and not q.startswith('{"SM_%s"' % name)] if os.path.exists(ziel) else []
@@ -858,6 +875,7 @@ def zusammen(name, behalten=(), tuer=False, k=None, blech=True):
         if ZAEHL: print('  -', o.name, m)
         teile.append((P, N, [me.materials[min(i, len(me.materials) - 1)].name for i in mi] if not fest else ['Radkasten' if me.materials[min(i, len(me.materials) - 1)].name == 'Dunkel' else me.materials[min(i, len(me.materials) - 1)].name for i in mi]))
     P, N, M = np.concatenate([t[0] for t in teile]), np.concatenate([t[1] for t in teile]), np.array([x for t in teile for x in t[2]], dtype=object)
+    w = M == "Blinker"; M[w] = np.where(P[w].mean(1)[:, 1] > 0, "BlinkerL", "BlinkerR")  # y zeigt hier nach links, jede Seite blinkt fuer sich
     if k:  # Seitenscheiben einzeln benennen, damit jede fuer sich zerspringen kann
         w = M == "Scheibe"; c = P[w].mean(1); sx, sm, _ = k["glas"]["saeulen"][0]
         M[w] = "ScheibeTuer" if tuer else np.where(c[:, 1] > 0, "ScheibeLinksHinten", np.where(c[:, 0] > sx + sm * (c[:, 2] - k["gurt"]), "ScheibeRechts", "ScheibeRechtsHinten"))
@@ -873,7 +891,7 @@ def zusammen(name, behalten=(), tuer=False, k=None, blech=True):
     for o in list(bpy.data.objects):
         if o not in behalten and bool(o.get("tuer")) == tuer: bpy.data.objects.remove(o)
     if ZAEHL: print({s: int((M == i).sum()) for i, s in enumerate(alle)})
-    return ins_netz(name, P, N, M, alle)
+    o = ins_netz(name, P, N, M, alle); schildbild(o) if "Kennzeichen" in alle else None; return o
 
 
 def ausgeben(o, ordner):
@@ -889,6 +907,15 @@ def durchsichtig():
         if m.name.startswith("Scheibe"): continue
         t = m.node_tree; aus = next(q for q in t.nodes if q.type == "OUTPUT_MATERIAL"); b = next(q for q in t.nodes if q.type == "BSDF_PRINCIPLED"); g, d, x = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeEmission"), t.nodes.new("ShaderNodeMixShader")
         d.inputs[0].default_value = (1, 0, 1, 1); d.inputs[1].default_value = 3; t.links.new(g.outputs["Backfacing"], x.inputs[0]); t.links.new(b.outputs[0], x.inputs[1]); t.links.new(d.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], aus.inputs[0])
+
+
+def schildprobe(nr):
+    """Nur fuer die Vorschau: ein Kennzeichen vom Bild auf den Wagen"""
+    b = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Rohdaten", "Texturen", "T_Kennzeichen.png")
+    if "Kennzeichen" not in MAT or not os.path.exists(b): return
+    t = MAT["Kennzeichen"].node_tree; i, v, k = t.nodes.new("ShaderNodeTexImage"), t.nodes.new("ShaderNodeMapping"), t.nodes.new("ShaderNodeTexCoord"); i.image = bpy.data.images.load(b)
+    v.inputs["Location"].default_value = (nr % 8 / 8, 1 - (nr // 8 + 1) / 32, 0); v.inputs["Scale"].default_value = (1 / 8, 1 / 32, 1); t.links.new(k.outputs["UV"], v.inputs[0]); t.links.new(v.outputs[0], i.inputs[0])
+    t.links.new(i.outputs[0], next(q for q in t.nodes if q.type == "BSDF_PRINCIPLED").inputs["Base Color"])
 
 
 def bild(pfad, von=(5.2, -5.0, 1.5), ziel=(-.05, 0, .62), linse=50, breit=1000, hoch=560, proben=int(os.environ.get('PROBEN', 24))):
@@ -925,7 +952,7 @@ if __name__ == "__main__":
             for x in (k["vorn"], k["hinten"]):
                 for s in (1, -1): c = r.copy(); bpy.context.scene.collection.objects.link(c); c.matrix_world = Matrix.Translation((x, s * SPUR, R)) @ Matrix.Rotation(0 if s > 0 else math.pi, 4, "Z")
             bpy.data.objects.remove(r)
-            b = next(q for q in stoff("Lack").node_tree.nodes if q.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (*VORSCHAU[name], 1)
+            b = next(q for q in stoff("Lack").node_tree.nodes if q.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (*VORSCHAU[name], 1); schildprobe(list(VORSCHAU).index(name) * 11 + (16 if name == "Polizei" else 32 if name == "Taxi" else 60))
         if "rueck" in sys.argv: durchsichtig()
         for a in [q for q in sys.argv[4:] if q in BLICK] or ["vorn"]:
             von, ziel, l = BLICK[a]
