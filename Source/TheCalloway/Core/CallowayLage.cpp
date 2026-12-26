@@ -157,9 +157,34 @@ const std::vector<FBaum>& Uferbaeume()
 	}();
 	return Alle;
 }
+bool Friedhof(int X, int Y)
+{
+	static const int Nr = [] { for (int I = 0; I < kLocations; ++I) if (Locations()[static_cast<size_t>(I)].Id == "friedhof") return I; return -1; }();
+	return Nr >= 0 && Locations()[static_cast<size_t>(Nr)].CellX == X && Locations()[static_cast<size_t>(Nr)].CellY == Y;
+}
+const std::vector<FGrab>& Graeber()
+{
+	static const std::vector<FGrab> Alle = []
+	{
+		std::vector<FGrab> G{{4.2f, -26.4f, 0.f, 1.15f, 2}}; const FLocation* L = nullptr; for (const FLocation& O : Locations()) if (O.Id == "friedhof") L = &O;
+		if (!L) return G;
+		const std::vector<FBaum> B = Baeume(L->CellX, L->CellY); int Nr = 0;
+		for (int R = 0; R < 13; ++R) for (const float Q : {4.2f, 7.6f, 11.f, 14.4f, 17.8f, 21.2f, 24.6f}) for (const float S : {-1.f, 1.f})
+		{
+			const int K = ++Nr; const float X = S * Q + .5f * (Los(K, R, 21) - .5f), Y = -22.4f + static_cast<float>(R) * 3.9f + .5f * (Los(K, R, 22) - .5f);
+			if (Los(K, R, 23) < .16f || (Q < 11.f && Y > -1.f) || (S > 0.f && Q > 14.f && Y < -8.f) || Y > 26.f) continue; // Kapelle, Laden und ein paar Luecken
+			bool bFrei = true; for (const FBaum& T : B) bFrei &= std::hypot(T.X - X, T.Y - Y) > 1.7f; if (!bFrei) continue;
+			const float A = Los(K, R, 24); G.push_back({X, Y, 9.f * (Los(K, R, 25) - .5f), .82f + .34f * Los(K, R, 26), A < .52f ? 0 : A < .78f ? 1 : 2});
+		}
+		return G;
+	}();
+	return Alle;
+}
+FOrtshaus Ortshaus(const char* Ort, float Hoch) { return std::string(Ort) == "friedhof" ? FOrtshaus{1400.f, 1500.f, 2300.f, 760.f} : FOrtshaus{300.f, 5300.f, 4500.f, Hoch}; }
 bool Teich(int X, int Y) { return Block(X, Y) == EBlock::Park && Los(X, Y, 5) < .4f; }
 std::vector<FBaum> Baeume(int X, int Y)
 {
+	if (Friedhof(X, Y)) return {{-26.f, -18.f, 1.25f}, {-13.f, -20.f, .95f}, {-25.5f, -2.f, 1.1f}, {-12.f, 10.f, 1.2f}, {-26.f, 14.f, .9f}, {-20.f, 26.5f, 1.3f}, {13.f, -9.f, 1.05f}, {26.f, 2.f, 1.2f}, {12.f, 12.f, 1.1f}, {25.5f, 15.f, .95f}, {18.f, 26.5f, 1.25f}, {-3.f, 27.8f, .85f}};
 	std::vector<FBaum> B; if (Block(X, Y) != EBlock::Park) return B;
 	for (int I = 0; I < 90 && B.size() < 30; ++I)
 	{

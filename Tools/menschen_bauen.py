@@ -343,6 +343,7 @@ def ausgeben(rig, teile, ordner, name):
             if i:
                 k = bildkopie(i); g = min(1024, k.size[0]) if f in ("Haut", "Stoff", "Haar") else min(512, k.size[0]); k.scale(g, max(1, g * i.size[1] // i.size[0])); art = "PNG" if f.startswith(("Haar", "Augen")) else "JPEG"
                 k.file_format = art; bpy.context.scene.render.image_settings.file_format = art; k.save(filepath=f"{ordner}/T_{name}_{f}.{'png' if art == 'PNG' else 'jpg'}", quality=88)
+                if f == "Augen": import augen_malen; augen_malen.main(f"{ordner}/T_{name}_Augen.png", name)  # die Vorlage hat dunkelrote Augen
                 if name == "Lucian" and f == "Haut": import bart_malen; bart_malen.main(f"{ordner}/T_Lucian_Haut.jpg", f"{ordner}/T_Lucian_Haut.jpg")  # Bart und Falten gehoeren immer dazu
         n = len(o.data.materials); o.data.materials.clear(); o.data.materials.append(neu[f]); o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
         for l in o.data.uv_layers: l.name = "UVMap" if l == o.data.uv_layers.active else l.name

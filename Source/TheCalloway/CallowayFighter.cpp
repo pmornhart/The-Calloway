@@ -176,7 +176,7 @@ int32 ACallowayFighter::PickFigure(ECallowayRole InPart, const FString& InName, 
 {
 	struct FCast { const TCHAR* Name; const TCHAR* Figure; };
 	static const FCast Cast0[] = {{TEXT("Isaak Brandt"), TEXT("Leib1")}, {TEXT("Mara Voss"), TEXT("Frau4")}, {TEXT("Noor Adler"), TEXT("LeibF")}, {TEXT("Helene Falk"), TEXT("Frau2")}, {TEXT("Vivienne Morel"), TEXT("Frau3")}, {TEXT("Rocco Krahl"), TEXT("Gang3")}, {TEXT("Viktor Saal"), TEXT("Mann2")},
-		{TEXT("Jonas Voss"), TEXT("Mann1")}, {TEXT("Elias Thorn"), TEXT("Mann3")}, {TEXT("Der Archivar"), TEXT("Mann3")}, {TEXT("Kriminalrat Dorn"), TEXT("Mann4")}, {TEXT("Tilda Rahn"), TEXT("LeibF")}, {TEXT("Yara Demir"), TEXT("Frau5")}, {TEXT("Lotte Prinz"), TEXT("Frau1")}, {TEXT("Ada Stern"), TEXT("Frau2")}};
+		{TEXT("Jonas Voss"), TEXT("Mann3")}, {TEXT("Elias Thorn"), TEXT("Mann1")}, {TEXT("Der Archivar"), TEXT("Mann1")}, {TEXT("Kriminalrat Dorn"), TEXT("Mann4")}, {TEXT("Tilda Rahn"), TEXT("LeibF")}, {TEXT("Yara Demir"), TEXT("Frau5")}, {TEXT("Lotte Prinz"), TEXT("Frau1")}, {TEXT("Ada Stern"), TEXT("Frau2")}};
 	for (const FCast& C : Cast0) if (InName == C.Name) for (int32 I = 0; I < FigureCount; ++I) if (FString(Figures[I].Name) == C.Figure) return I;
 	for (int32 I = 0; I < FigureCount; ++I) if (InName == Figures[I].Name) return I;
 	uint32 Sum = 7; for (const TCHAR C : InName) Sum = Sum * 31u + static_cast<uint32>(C); // Wer einen Namen hat, sieht immer gleich aus

@@ -843,7 +843,7 @@ KOPF = """// Erzeugt von Tools/autos_bauen.py. Nicht von Hand aendern. Alles in 
 """
 
 
-def zusammen(name, behalten=(), tuer=False, k=None):
+def zusammen(name, behalten=(), tuer=False, k=None, blech=True):
     """Teile zu einem Netz verbinden, Normalen bleiben erhalten. tuer: nur die Teile der Fahrertuer"""
     dg = bpy.context.evaluated_depsgraph_get(); teile = []
     for o in list(bpy.data.objects):
@@ -867,7 +867,7 @@ def zusammen(name, behalten=(), tuer=False, k=None):
             w = np.isin(M, z) & (P[:, :, 1].mean(1) < -.25) & (np.abs(P[:, :, 0].mean(1)) > 1.2)
             if not tuer: k[x] = kiste(P[w])[0]
         if tuer: P = P - np.array(k["angel"])
-    if name != "SM_Rad": P, N, M = kuerzen(P, N, M)
+    if blech and name != "SM_Rad": P, N, M = kuerzen(P, N, M)  # kurze Kanten, damit sich Blech verbeulen kann
     M[M == "Radkasten"] = "Dunkel"
     alle = [s for s in STOFFE if (M == s).any()]; M = np.array([alle.index(x) for x in M])
     for o in list(bpy.data.objects):

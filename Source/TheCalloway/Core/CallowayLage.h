@@ -48,6 +48,14 @@ const std::vector<FBaum>& Uferbaeume();
 bool Gruenseite(int CellX, int CellY, int S);
 constexpr float kSaum = 3.6f;
 std::vector<FBaum> Baeume(int CellX, int CellY);
+/** Der Nordfriedhof ist eine Wiese statt eines Hauses: vorn zur Strasse offen, hinten die Kapelle, rechts der Blumenladen. */
+bool Friedhof(int CellX, int CellY);
+/** Grabstein in Metern ab Blockmitte. Art: 0 rund, 1 Kreuz, 2 Stele. Dreh ist die leichte Schieflage in Grad. Nummer 0 ist das neue Grab neben dem Treffpunkt. */
+struct FGrab { float X, Y, Dreh, Gross; int Art; };
+const std::vector<FGrab>& Graeber();
+/** Grundflaeche des besonderen Hauses in Zentimetern ab Blockmitte. Hoch ist die uebliche Wandhoehe an dieser Stelle. */
+struct FOrtshaus { float Y, W, D, H; };
+FOrtshaus Ortshaus(const char* Ort, float Hoch);
 /** Liegt in der Mitte dieses Parks ein Teich? */
 bool Teich(int CellX, int CellY);
 constexpr float kTeichRadius = 7.5f;

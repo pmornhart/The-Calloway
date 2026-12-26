@@ -34,7 +34,7 @@ struct FStoryReader
 	{
 		FMission M; M.Id = S(); M.Title = S(); M.Brief = S(); M.Chapter = N(); M.Money = N(); M.Respect = N();
 		List([&] { M.Steps.push_back(Step()); }); List([&] { M.Sms.push_back(Line()); }); List([&] { M.Own.push_back(N()); });
-		M.GuardName = S(); M.GuardClass = N(); M.Kind = N(); M.District = N(); M.After = S(); M.Friend = S(); M.Place = N(); M.Rest = N(); M.Start = N(); return M;
+		M.GuardName = S(); M.GuardClass = N(); M.Kind = N(); M.District = N(); M.After = S(); M.Friend = S(); M.Place = N(); M.Rest = N(); M.Start = N(); M.Clock = N(); return M;
 	}
 	FStoryReader()
 	{

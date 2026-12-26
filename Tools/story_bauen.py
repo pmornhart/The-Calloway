@@ -51,6 +51,7 @@ def parse(text, mehr=0):
             ziel = t[2]; schritt = neu("Ride", wer=t[0].split(" ", 1)[1], ort=ORTE.index(t[1])); wahl = None
         elif w[0] == "rest" and len(w) == 2: mission["pause"] = int(w[1])
         elif w[0] == "start" and len(w) == 2: mission["start"] = ORTE.index(w[1])
+        elif w[0] == "uhr" and len(w) == 2 and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", w[1]): mission["uhr"] = int(w[1][:2]) * 60 + int(w[1][3:])
         elif w[0] == "watch" and len(w) == 2: schritt = neu("Watch", n=int(w[1])); wahl = None
         elif w[0] == "chase" and len(w) == 2: schritt = neu("Chase", gang=GANGS.index(w[1])); wahl = None
         elif w[0] in ("talk", "call"): schritt = neu(w[0].title(), wer=t[0].split(" ", 1)[1]); wahl = None
@@ -392,7 +393,7 @@ def main():
     def mission(m):
         g = m["guard"] or ("", 0)
         f.extend([m["id"], m["titel"], m["kurz"], m.get("kapitel", 0), m["geld"], m["respekt"]]); liste(m["schritte"], schritt); liste(m["sms"], line); liste(m["own"], f.append)
-        f.extend([g[0], g[1], m["art"], m["bezirk"], m["nach"], m["freund"], m.get("ort", -1), m.get("pause", 120), m.get("start", -1)])
+        f.extend([g[0], g[1], m["art"], m["bezirk"], m["nach"], m["freund"], m.get("ort", -1), m.get("pause", 120), m.get("start", -1), m.get("uhr", -1)])
     liste(kapitel, f.extend)
     liste(bezirke, lambda b: f.extend([b["id"], b["name"], b["bande"], b["chef"], b["seite"]]))
     liste([o for b in bezirke for o in b["orte"]], lambda o: f.extend([o["id"], o["name"], o["x"], o["y"], o["art"], o["preis"], o["geld"], o["bezirk"]]))

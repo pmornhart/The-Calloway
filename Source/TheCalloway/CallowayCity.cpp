@@ -305,7 +305,7 @@ void ACallowayCity::BeginPlay()
 	UInstancedStaticMeshComponent* Lawn = Batch(TEXT("Cube"), TEXT("M_Rasen"), true, false); Mood(Lawn); UInstancedStaticMeshComponent* Rounds = Batch(TEXT("Cylinder"), TEXT("M_Stein"), true, true); UInstancedStaticMeshComponent* Pond = Batch(TEXT("Cylinder"), TEXT("M_Meer"), false, false);
 	TArray<FTransform> Trees, Masts; const auto Tree = [&](const FVector& Foot, float Tall, float Yaw) { Trees.Add(FTransform(FRotator(0, Yaw, 0), Foot, FVector(Tall))); Solid->AddInstance(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 150), FVector(.45f * Tall, .45f * Tall, 3.f))); };
 	const auto Disc = [&](UInstancedStaticMeshComponent* To, const FVector& Foot, float Radius, float High) { To->AddInstance(Bent(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, High * .5f), FVector(Radius / 50.f, Radius / 50.f, High / 100.f)), true)); };
-	TArray<FTransform> Springs, Statues; const bool bSpringModel = UCallowayInstance::Model(TEXT("SM_Brunnen")) && UCallowayInstance::Model(TEXT("SM_Denkmal"));
+	TArray<FTransform> Fences, Gates, Graves[3]; TArray<FTransform> Springs, Statues; const bool bSpringModel = UCallowayInstance::Model(TEXT("SM_Brunnen")) && UCallowayInstance::Model(TEXT("SM_Denkmal"));
 	const bool bLampModel = UCallowayInstance::Model(TEXT("SM_Laterne")) != nullptr; BuildShore(Masts, Solid); const int32 ShoreMasts = Masts.Num(); // die Uferlaternen stehen fest
 	for (int32 X = 0; X < CellsX; ++X) for (int32 Y = 0; Y < CellsY; ++Y)
 	{
@@ -329,10 +329,30 @@ void ACallowayCity::BeginPlay()
 		{
 			// Besonderer Ort: eigenes Gebaeude mit grosser Leuchtschrift zur Suedstrasse
 			const calloway::FLocation& Place = calloway::Locations()[static_cast<size_t>(Loc)];
-			const float H = 1300.f + Face.Low * 45.f + (Loc * 37 % 9) * 90.f, W = Block - 700.f, D = Block - 1500.f, Front = C.Y - D * .5f + 300.f;
-			const unsigned Nr = static_cast<unsigned>(X * 1000 + Y * 10); const calloway::FHausform Form = calloway::Wahrzeichen(Place.Id, C.X, C.Y + 300.f, W, D, H, calloway::WandartFuer(Bezirk, Nr), Nr);
+			const calloway::FOrtshaus Size = calloway::Ortshaus(Place.Id.c_str(), 1300.f + Face.Low * 45.f + (Loc * 37 % 9) * 90.f); const float H = Size.H, W = Size.W, D = Size.D, Front = C.Y - D * .5f + Size.Y;
+			const unsigned Nr = static_cast<unsigned>(X * 1000 + Y * 10); const calloway::FHausform Form = calloway::Wahrzeichen(Place.Id, C.X, C.Y + Size.Y, W, D, H, calloway::WandartFuer(Bezirk, Nr), Nr);
 			for (const calloway::FTeil& T : Form.Teile) Pieces.Add(T);
-			Houses.Add({C + FVector(0, 300, 0), W, D, Form.Teile[0].H, Form.Teile[0].Art, -1.f, true, false, true, Form.Flachdach, Form.bFlach, 0.f});
+			const bool bYard = calloway::Friedhof(X, Y); Houses.Add({C + FVector(0, Size.Y, 0), W, D, Form.Teile[0].H, Form.Teile[0].Art, -1.f, !bYard, false, true, Form.Flachdach, Form.bFlach, 0.f});
+			if (bYard)
+			{
+				// Friedhof: zwei Wiesen, in der Mitte der Weg zur Kapelle, vorn das Tor, ringsum ein Zaun auf niedriger Mauer, rechts der Blumenladen
+				for (const float S : {-1.f, 1.f}) Box(Lawn, C + FVector(S * 1610.f, 0, 12), FVector(2780, 5980, 24));
+				const auto Fence = [&](const FVector& From, const FVector& To)
+				{
+					const FVector Dir = To - From; const float Long = Dir.Size(), Yaw = Dir.Rotation().Yaw; const int32 N = FMath::Max(1, FMath::RoundToInt(Long / 200.f)); const bool bX = FMath::Abs(Dir.X) > FMath::Abs(Dir.Y);
+					Box(Trim, C + (From + To) * .5f + FVector(0, 0, 32), bX ? FVector(Long, 30, 64) : FVector(30, Long, 64));
+					for (int32 I = 0; I < N; ++I) Fences.Add(Bent(FTransform(FRotator(0, Yaw, 0), C + From + Dir * ((I + .5f) / N) + FVector(0, 0, 64), FVector(Long / N / 200.f, 1, 1)), true));
+				};
+				Fence(FVector(-2970, -2960, 0), FVector(-640, -2960, 0)); Fence(FVector(640, -2960, 0), FVector(1700, -2960, 0)); Fence(FVector(-2970, -2960, 0), FVector(-2970, 2970, 0)); Fence(FVector(2970, -1500, 0), FVector(2970, 2970, 0)); Fence(FVector(-2970, 2970, 0), FVector(2970, 2970, 0));
+				Gates.Add(Bent(FTransform(FRotator(0, -90, 0), C + FVector(0, -2350, 16)), false)); for (const float S : {-1.f, 1.f}) Post(C + FVector(S * 235.f, -2350, 0), .6f);
+				Neon(Place.Name, C + FVector(0, -2368, 398), -1.f, 52.f, 420.f, FColor(255, 196, 120));
+				for (const calloway::FGrab& T : calloway::Graeber()) { const FVector Foot = C + FVector(T.X * 100.f, T.Y * 100.f, 22); Graves[T.Art].Add(Bent(FTransform(FRotator(0, -90.f + T.Dreh, T.Dreh * .35f), Foot, FVector(T.Gross)), false)); Post(Foot, .5f); }
+				for (const calloway::FBaum& T : calloway::Baeume(X, Y)) Tree(ToWorld(C + FVector(T.X * 100.f, T.Y * 100.f, 20)), T.Gross, T.Gross * 977.f);
+				for (const float Q : {-1650.f, -350.f}) for (const float S : {-1.f, 1.f}) if (bLampModel) { const FVector Foot = C + FVector(S * 270.f, Q + S * 250.f, 20); Masts.Add(Bent(FTransform(FRotator(0, S > 0.f ? 180.f : 0.f, 0), Foot), false)); LampPosts.Add({Post(Foot, .3f), Spots.Num(), Masts.Last()}); Lamp(Foot - FVector(S * 135.f, 0, -530), FLinearColor(1.f, .7f, .42f), 240.f, 2000.f); }
+				Pieces.Add({calloway::ETeil::Wand, static_cast<float>(C.X) + 2250.f, static_cast<float>(C.Y) - 1600.f, 16.f, 860.f, 700.f, 460.f, Form.Teile[0].Art}); Pieces.Add({calloway::ETeil::Sattel, static_cast<float>(C.X) + 2250.f, static_cast<float>(C.Y) - 1600.f, 476.f, 940.f, 780.f, 330.f});
+				for (size_t I = 0; I < calloway::Shops().size(); ++I) if (calloway::Shops()[I].Location == Loc) ShopFront(static_cast<int32>(I), C.Y - 1950.f, 640.f);
+				continue;
+			}
 			Storefront(FVector(C.X, Front, 0), -1.f, W * .62f, DisplayOf(Place.Id), Frame, Glass, Brass);
 			Box(Trim, FVector(C.X, Front - 90, 370), FVector(W * .7f, 200, 36));
 			for (const float Pillar : {-.335f, .335f}) Box(Trim, FVector(C.X + Pillar * W, Front - 150, 184), FVector(46, 46, 336));
@@ -415,6 +435,7 @@ void ACallowayCity::BeginPlay()
 		if (bTank) Tanks.Add(Bent(FTransform(FRotator(0, Q.FRandRange(0.f, 90.f), 0), Roof + FVector(Q.FRandRange(-.5f, .5f) * DX, Q.FRandRange(-.5f, .5f) * DY, 0)), false));
 		for (int32 K = Q.RandRange(H.bVilla ? 1 : 0, 2); K > 0; --K) Chimneys.Add(Bent(FTransform(FRotator(0, Q.FRand() < .5f ? 0 : 90, 0), Roof + FVector((K == 1 ? -1.f : 1.f) * DX, (Q.FRand() < .5f ? -1.f : 1.f) * DY, 0)), false));
 	}
+	Swarm(TEXT("SM_Zaun"), Fences, 14000.f, true); Swarm(TEXT("SM_Friedhofstor"), Gates, 30000.f, true); Swarm(TEXT("SM_Grab_Rund"), Graves[0], 16000.f, true); Swarm(TEXT("SM_Grab_Kreuz"), Graves[1], 16000.f, true); Swarm(TEXT("SM_Grab_Stele"), Graves[2], 16000.f, true);
 	Swarm(TEXT("SM_Brunnen"), Springs, 60000.f, true); Swarm(TEXT("SM_Denkmal"), Statues, 60000.f, true); Swarm(TEXT("SM_Wasserturm"), Tanks, 90000.f, true); Swarm(TEXT("SM_Schornstein"), Chimneys, 60000.f, false);
 	// Strassen: Mittelstreifen und Laternen, erst alle in X-Richtung, dann alle in Y-Richtung
 	TArray<FTransform> Modern; TArray<FMast> ModernPosts; const bool bModern = bLampModel && UCallowayInstance::Model(TEXT("SM_Leuchte")) != nullptr;
@@ -684,6 +705,7 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 			}
 		}
 	}
+	if (calloway::Friedhof(X, Y)) { Put(KBank, C + FVector(-560, -2640, 24), 0.f, One); Put(KBank, C + FVector(-330, -700, 24), 0.f, One); Put(KBank, C + FVector(330, -200, 24), 180.f, One); } // die erste Bank blickt auf das neue Grab
 	if (bPark) for (int32 S = 0; S < 4; ++S) { const float Yaw = 45.f + S * 90.f; Put(KBank, C + FRotator(0, Yaw, 0).RotateVector(FVector(1060, 0, 26)), Yaw + 180.f, One); } // rund um den Brunnen
 	// Gehweg und Strassenrand: vier Seiten, je acht Plaetze. Laternen stehen bei +-17 m, Ladentueren und Treffpunkte bleiben frei.
 	for (int32 S = 0; S < 4; ++S)

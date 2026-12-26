@@ -156,6 +156,7 @@ bool ACallowayMode::CutTo()
 void ACallowayMode::FinishCut()
 {
 	const calloway::FGame& G = Game(); CutDone = G.MissionIndex; const int32 L = G.Mission().Start; if (L < 0) return;
+	if (G.Mission().Clock >= 0) { Hours = G.Mission().Clock / 60.0; UpdateWorld(0.f, true); } // drei Tage oder zwoelf Jahre spaeter: neue Uhrzeit, solange das Bild schwarz ist
 	if (Boss->bDown) { Boss->Revive(); DownSince = -1.f; } LeaveBench(); WalkOut(); DropRider(); OutOfCar();
 	const FVector Door = ACallowayCity::LocationPoint(L), P = ACallowayCity::Off(Door, FVector(-120, -80, 110)); const FRotator Look = ACallowayCity::Facing(Door, -90.f);
 	Boss->TeleportTo(P, Look); PlaceTeam(P, Look.Yaw); CallCar(); Trail.Reset(); LastGood.Reset(); LastKey.Reset(); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetControlRotation(FRotator(-7, Look.Yaw, 0));

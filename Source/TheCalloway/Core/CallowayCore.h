@@ -29,8 +29,8 @@ struct FLine { std::string Cond, Who, Text, Voice; };
 struct FChoice { std::string Text, Voice; int Money = 0, Respect = 0, Loyalty = 0, Falk = 0; std::string Flag; std::vector<FLine> Reply; };
 struct FStep { EStep Kind = EStep::Free; std::string Cond, Goal; int Location = -1, Amount = 0, Gang = 0; std::string Who; std::vector<FLine> Lines; std::vector<FChoice> Choices; };
 struct FMission { std::string Id, Title, Brief; int Chapter = 0, Money = 0, Respect = 0; std::vector<FStep> Steps; std::vector<FLine> Sms; std::vector<int> Own; std::string GuardName; int GuardClass = 0; int Kind = 0, District = -1; std::string After, Friend; int Place = -1;
-	/** Pause danach in Sekunden, 0 = Schnitt: direkt weiter mit Schwarzblende. Start: hier steht Lucian zu Beginn, -1 = wo er gerade ist. */
-	int Rest = kRestSeconds, Start = -1; };
+	/** Pause danach in Sekunden, 0 = Schnitt: direkt weiter mit Schwarzblende. Start: hier steht Lucian zu Beginn, -1 = wo er gerade ist. Clock: Uhrzeit dieses Anfangs in Minuten, -1 = sie laeuft weiter. */
+	int Rest = kRestSeconds, Start = -1, Clock = -1; };
 struct FLocation { std::string Id, Name; int CellX = 0, CellY = 0; std::string Business; int Price = 0, Income = 0, District = 0; };
 struct FDistrict { std::string Id, Name, Gang, Chief, Find; };
 /** Versteckte Buchseite: Block und Versatz vom Blockmittelpunkt in Metern. */

@@ -85,7 +85,7 @@ void ACallowayMode::PreparePhoto()
 		for (int32 I = 0; I < 5; ++I)
 		{
 			static const FLinearColor Lacks[] = {FLinearColor(.09f, .012f, .012f), FLinearColor(.012f, .03f, .07f), FLinearColor(.42f, .24f, .02f), FLinearColor(.015f, .045f, .025f), FLinearColor(.01f, .01f, .012f)};
-			static const int32 Forms[] = {1, 2, -1, 3, 4}; ACallowayCar* C = GetWorld()->SpawnActor<ACallowayCar>(); C->Paint(Lacks[I], false, Forms[I]); C->Seat(TEXT("Mann1"));
+			static const int32 Forms[] = {1, 2, -1, 3, 4}; ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return; C->Paint(Lacks[I], false, Forms[I]); C->Seat(TEXT("Mann1"));
 			C->SetActorLocationAndRotation(ACallowayCity::Off(ACallowayCity::ShopPoint(0), FVector(-760.f + I * 380.f, -1050, 75)), ACallowayCity::Facing(ACallowayCity::ShopPoint(0), -68.f)); Parked.Add(C);
 		}
 		break;
@@ -130,7 +130,7 @@ void ACallowayMode::PreparePhoto()
 		// Lucians Wagen faehrt mit Vollgas in einen, der quer steht
 		SetPause(false); SetUi(ECallowayUi::Play); Force(15.5, calloway::EWetter::Wolken); const FVector Shop = ACallowayCity::ShopPoint(0);
 		for (int32 I = Traffic.Num() - 1; I >= 0; --I) if (!Traffic[I] || FVector::Dist2D(Traffic[I]->GetActorLocation(), Shop) < 6000.0) { if (Traffic[I]) Traffic[I]->Destroy(); Traffic.RemoveAt(I); }
-		ACallowayCar* C = GetWorld()->SpawnActor<ACallowayCar>(); C->Paint(FLinearColor(.09f, .012f, .012f), false, 1); C->SetActorLocationAndRotation(ACallowayCity::Off(Shop, FVector(350, -1050, 75)), ACallowayCity::Facing(Shop, 78.f)); Parked.Add(C);
+		ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return; C->Paint(FLinearColor(.09f, .012f, .012f), false, 1); C->SetActorLocationAndRotation(ACallowayCity::Off(Shop, FVector(350, -1050, 75)), ACallowayCity::Facing(Shop, 78.f)); Parked.Add(C);
 		Car->Repair(); Car->Halt(); Car->SetActorLocationAndRotation(ACallowayCity::Off(Shop, FVector(-2300, -1080, 75)), ACallowayCity::Facing(Shop, 0.f)); break;
 	}
 	case 38: Car->Halt(); Force(20.0, calloway::EWetter::Klar); Boss->Stage(true); Boss->TakeSeat(true, true); Boss->Act("hut_ab"); break;
@@ -138,7 +138,7 @@ void ACallowayMode::PreparePhoto()
 	{
 		// Ein Wagen, durch den gerade geschossen wurde: Loecher in der einen Scheibe, die andere ist heraus
 		LeaveBench(); Boss->Stage(false); Force(14.5, calloway::EWetter::Klar); const FVector Shop = ACallowayCity::ShopPoint(0); for (ACallowayCar* C : Parked) if (C) C->SetActorHiddenInGame(true);
-		ACallowayCar* C = GetWorld()->SpawnActor<ACallowayCar>(); C->Paint(FLinearColor(.012f, .03f, .07f), false, 1); C->SetActorLocationAndRotation(ACallowayCity::Off(Shop, FVector(200, -1000, 75)), ACallowayCity::Facing(Shop, 25.f)); Parked.Add(C);
+		ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return; C->Paint(FLinearColor(.012f, .03f, .07f), false, 1); C->SetActorLocationAndRotation(ACallowayCity::Off(Shop, FVector(200, -1000, 75)), ACallowayCity::Facing(Shop, 25.f)); Parked.Add(C);
 		const FVector At = C->GetActorLocation(), Ahead = C->GetActorForwardVector(), Side = C->GetActorRightVector();
 		for (int32 I = 0; I < 3; ++I) C->Pierce(At + Ahead * 500.f + Side * (-45.f + 42.f * I) + FVector(0, 0, 95), At + Side * (-30.f + 30.f * I) + FVector(0, 0, 55));
 		C->BreakPane(2, -Side); break;

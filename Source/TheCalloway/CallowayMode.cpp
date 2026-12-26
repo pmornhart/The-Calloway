@@ -129,7 +129,7 @@ void ACallowayMode::StartGame(bool bNew)
 	if (bNew && !bPhotos) Instance().KeepOldSave(); // der alte Stand bleibt zum Zurueckholen liegen
 	const bool bLoaded = !bNew && Instance().LoadGame(); if (!bLoaded) Instance().NewGame();
 	MissionFrom = TMap<FString, FVector>(); DownSince = -1.f; PanicUntil = 0.f; ToastUntil = 0.f;
-	if (!bPhotos) Hours = bLoaded ? UCallowayInstance::Options().Clock / 60.0 : calloway::kErsteStunde;
+	if (!bPhotos) Hours = bLoaded ? UCallowayInstance::Options().Clock / 60.0 : Game().Mission().Clock >= 0 ? Game().Mission().Clock / 60.0 : calloway::kErsteStunde;
 	UpdateWorld(0.f, true);
 	LastKey.Reset(); ResetCalm(); CutDone = bLoaded ? Game().MissionIndex : -1; OutOfCar();
 	OutfitKey.Reset(); bWaypoint = bLoose = bThenPlace = false; SyncCar(); SyncOutfit(); Car->SetActorHiddenInGame(false);
@@ -637,7 +637,7 @@ void ACallowayMode::EnterOrLeaveCar(bool bAtOnce)
 		if (CanStealCar())
 		{
 			ACallowayCar* Prey = CarToSteal(); FTransform T; int32 Look = 0; FLinearColor Color;
-			if (!Prey && City->TakeParked(Boss->GetActorLocation(), T, Look, Color)) { Prey = GetWorld()->SpawnActor<ACallowayCar>(); Prey->Paint(Color, false, Look); Prey->SetActorTransform(T); }
+			if (!Prey && City->TakeParked(Boss->GetActorLocation(), T, Look, Color)) { Prey = ACallowayCar::Make(GetWorld()); if (Prey) { Prey->Paint(Color, false, Look); Prey->SetActorTransform(T); } }
 			if (Prey) StealCar(*Prey);
 		}
 		if (!CanEnterCar()) { if (FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) > 480.f) CallCar(); return; }
@@ -670,7 +670,7 @@ void ACallowayMode::SpawnRunner()
 	const int32 D = FMath::Abs(F.X) > FMath::Abs(F.Y) ? (F.X > 0 ? 0 : 2) : (F.Y > 0 ? 1 : 3);
 	const FVector Ahead = P + F * 2500.f;
 	int32 X = FMath::Clamp(FMath::RoundToInt32(Ahead.X / S + ACallowayCity::CellsX * .5f), 1, ACallowayCity::CellsX - 1), Y = FMath::Clamp(FMath::RoundToInt32(Ahead.Y / S + ACallowayCity::CellsY * .5f), 1, ACallowayCity::CellsY - 1);
-	if (!Runner) { Runner = GetWorld()->SpawnActor<ACallowayCar>(); Runner->Paint(FLinearColor(.25f, .006f, .01f), false); }
+	if (!Runner) { Runner = ACallowayCar::Make(GetWorld()); if (!Runner) return; Runner->Paint(FLinearColor(.25f, .006f, .01f), false); }
 	Runner->StartRoaming(X, Y, D, 1350.f);
 }
 
@@ -862,7 +862,7 @@ void ACallowayMode::UpdateTraffic()
 			// Wie auf echten Strassen: meist Schwarz, Weiss, Silber und Grau, selten ein Supersportwagen
 			static const FLinearColor Colors[] = {FLinearColor(.01f, .01f, .012f), FLinearColor(.52f, .52f, .50f), FLinearColor(.26f, .27f, .28f), FLinearColor(.05f, .053f, .058f), FLinearColor(.012f, .03f, .08f), FLinearColor(.19f, .012f, .014f), FLinearColor(.015f, .05f, .03f), FLinearColor(.14f, .12f, .09f)};
 			static const int32 Forms[] = {0, 1, 1, 1, 3, 3, 3, 3, 4, 4, 0, 1, 3, 2};
-			ACallowayCar* C = GetWorld()->SpawnActor<ACallowayCar>(); if (bPatrol) C->Paint(FLinearColor(.008f, .008f, .01f), false, 0, true); 
+			ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return; if (bPatrol) C->Paint(FLinearColor(.008f, .008f, .01f), false, 0, true); 
 			else if (FMath::FRand() < .18f) C->Paint(FLinearColor(.42f, .24f, .02f), false, -1);
 			else C->Paint(Colors[FMath::Min(FMath::RandRange(0, 7), FMath::RandRange(0, 9))], false, Forms[FMath::RandRange(0, 13)]);
 			static const TCHAR* const Drivers[] = {TEXT("Mann1"), TEXT("Mann3"), TEXT("Frau3")}; C->Seat(Drivers[bPatrol ? 0 : FMath::RandRange(0, 2)]);
@@ -1027,7 +1027,7 @@ void ACallowayMode::SyncCar()
 	const bool bHad = Car != nullptr; const FTransform T = bHad ? Car->GetActorTransform() : FTransform(FRotator::ZeroRotator, FVector::ZeroVector);
 	if (Car) Car->Destroy();
 	const calloway::FCarType& C = Game().CarType(); CarKey = Key;
-	Car = GetWorld()->SpawnActor<ACallowayCar>(); Car->Paint(CallowayRgb(Game().CarColor()), true, C.Form); Car->Tune(C.TopKmh / .036f, C.Accel, C.Turn);
+	Car = ACallowayCar::Make(GetWorld()); if (!Car) return; Car->Paint(CallowayRgb(Game().CarColor()), true, C.Form); Car->Tune(C.TopKmh / .036f, C.Accel, C.Turn);
 	if (bHad) Car->SetActorTransform(T);
 	if (bWas) EnterOrLeaveCar();
 }

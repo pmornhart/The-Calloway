@@ -16,8 +16,14 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Sound/SoundBase.h"
 
+ACallowayCar* ACallowayCar::Make(UWorld* World)
+{
+	FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	return World ? World->SpawnActor<ACallowayCar>(ACallowayCar::StaticClass(), FVector(0, 0, -5000), FRotator::ZeroRotator, P) : nullptr;
+}
 ACallowayCar::ACallowayCar()
 {
+	SpawnCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	PrimaryActorTick.bCanEverTick = true;
 	AutoPossessAI = EAutoPossessAI::Disabled;
 	Hull = CreateDefaultSubobject<UBoxComponent>(TEXT("Rumpf"));
@@ -308,7 +314,7 @@ bool ACallowayCar::Bump(const FHitResult& Hit, const FVector& N)
 		if (Mass < 0.f)
 		{	// Ein geparkter Wagen wird erst jetzt zu einem echten
 			FTransform T; int32 Form = 0; FLinearColor Color; if (!City->TakeParked(Hit.ImpactPoint, T, Form, Color)) return false;
-			Other = GetWorld()->SpawnActor<ACallowayCar>(); Other->Paint(Color, false, Form); Other->SetActorTransform(T); if (ACallowayMode* Mode = GetWorld()->GetAuthGameMode<ACallowayMode>()) Mode->KeepParked(Other);
+			Other = Make(GetWorld()); if (!Other) return false; Other->Paint(Color, false, Form); Other->SetActorTransform(T); if (ACallowayMode* Mode = GetWorld()->GetAuthGameMode<ACallowayMode>()) Mode->KeepParked(Other);
 		}
 	}
 	if (Other)

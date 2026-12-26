@@ -418,6 +418,7 @@ static void TestCalm()
 	{
 		const FMission& M = Missions()[I]; std::set<EStep> Kinds; bool bRough = false;
 		for (const FStep& S : M.Steps) { ++Calm[S.Kind]; bRough |= Rough(S.Kind); if (S.Kind != EStep::Goto && S.Kind != EStep::Fight) Kinds.insert(S.Kind); if (S.Kind == EStep::Enter || S.Kind == EStep::Ride) PRUEFE(S.Location >= 0); if (S.Kind == EStep::Sit) PRUEFE(S.Amount >= 10 && S.Amount <= 60); if (S.Kind == EStep::Ride) PRUEFE(!S.Who.empty() && !S.Lines.empty() && S.Choices.empty()); }
+		PRUEFE((M.Clock >= 0) == (M.Start >= 0)); // Wer woanders beginnt, sagt auch, wie spaet es ist
 		if (I < 2) PRUEFE(!bRough && M.Rest == 0); else PRUEFE(M.Rest >= 60 && M.Rest <= 180);
 		PRUEFE(Kinds.size() >= 2); Peaceful += !bRough; Links += !M.Sms.empty() || M.Rest == 0;
 	}

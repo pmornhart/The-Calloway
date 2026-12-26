@@ -129,7 +129,7 @@ void ACallowayMode::Roadblock()
 	if (FVector::Dist2D(Mid, Car->GetActorLocation()) < 8000.0) return;
 	for (int32 I = 0; I < 2; ++I)
 	{
-		ACallowayCar* C = GetWorld()->SpawnActor<ACallowayCar>(); C->Paint(FLinearColor(.008f, .008f, .01f), false, 0, true); C->Seat(TEXT(""));
+		ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return; C->Paint(FLinearColor(.008f, .008f, .01f), false, 0, true); C->Seat(TEXT(""));
 		C->SetActorTransform(FTransform((Side * (I ? 1.f : -1.f) + Dir * .35f).Rotation(), Mid + Side * (I ? 330.f : -330.f) + Dir * (I ? 120.f : -120.f) + FVector(0, 0, 75))); C->Hunt(View()); Parked.Add(C);
 	}
 	Say(TEXT("Straßensperre voraus!"), 2.5f);
@@ -174,7 +174,7 @@ void ACallowayMode::Bullet(const FVector& From, const FVector& To, ACallowayFigh
 			FTransform T; if (!City->ParkedAt(P, T)) continue;
 			const FVector In = T.InverseTransformPosition(P); if (FMath::Abs(In.X) > 235.0 || FMath::Abs(In.Y) > 92.0) continue;
 			int32 Form = 0; FLinearColor Color; if (!City->TakeParked(P, T, Form, Color)) break;
-			ACallowayCar* C = GetWorld()->SpawnActor<ACallowayCar>(); C->Paint(Color, false, Form); C->SetActorTransform(T); KeepParked(C); break;
+			ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) break; C->Paint(Color, false, Form); C->SetActorTransform(T); KeepParked(C); break;
 		}
 	}
 	const auto Through = [&](ACallowayCar* C) { if (C) C->Pierce(From, End); };

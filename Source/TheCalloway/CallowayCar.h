@@ -22,6 +22,8 @@ class ACallowayCar : public APawn
 public:
 	static constexpr float MaxSpeed = 2200.f; // 79 km/h; der Spielzeit-Test rechnet mit 13 m/s im Schnitt
 	ACallowayCar();
+	/** Neuer Wagen, noch ungelackt und tief unter der Stadt. Immer so anlegen: Von selbst verweigert Unreal einem Pawn den Platz, wenn dort schon etwas steht. nullptr nur beim Beenden. */
+	static ACallowayCar* Make(UWorld* World);
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** Baut den Wagen auf, nur einmal je Wagen rufen. Form wie im Spielkern: 0 Limousine, 1 Coupe, 2 Roadster, 3 Lieferwagen, 4 Staatskarosse. */

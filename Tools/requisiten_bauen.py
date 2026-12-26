@@ -17,7 +17,7 @@ STOFFE.update({"Filz": ((.022, .020, .020), 0, .95), "Band": ((.008, .008, .01),
 STOFFE.update({"Meer": ((.01, .03, .04), 0, .08), "Haeuserzeile": ((.012, .014, .02), 0, .85)})
 STOFFE.update({"Plakat": ((.35, .2, .12), 0, .4), "Laternenlicht": ((1, .8, .55), 0, .3), "Ampelrot": ((.8, .03, .02), 0, .3), "Ampelgelb": ((.8, .45, .02), 0, .3), "Ampelgruen": ((.03, .7, .25), 0, .3), "Blauschild": ((.01, .06, .35), 0, .4), "Alu": ((.3, .31, .33), .9, .35)})
 STOFFE.update({"Rinde": ((.045, .034, .026), 0, .9), "Laub": ((.030, .075, .022), 0, .75), "Laubkern": ((.008, .020, .007), 0, .9)})
-STOFFE.update({"Ziegel": ((.16, .045, .025), 0, .8), "Schiefer": ((.035, .04, .05), 0, .5), "Kupfer": ((.07, .17, .13), .2, .6), "Kronenlicht": ((1, .7, .35), 0, .5), "Fensterlicht": ((1, .66, .3), 0, .5)})
+STOFFE.update({"Holz": ((.14, .06, .025), 0, .35), "Weisswand": ((.62, .6, .55), 0, .6), "Ziegel": ((.16, .045, .025), 0, .8), "Schiefer": ((.035, .04, .05), 0, .5), "Kupfer": ((.07, .17, .13), .2, .6), "Kronenlicht": ((1, .7, .35), 0, .5), "Fensterlicht": ((1, .66, .3), 0, .5)})
 
 
 def hut(form):
@@ -313,6 +313,47 @@ def denkmal():
     drehteil("Kapitell", [(.47, 8.25), (.52, 8.34), (.50, 8.42), (.62, 8.62), (.80, 8.80)], (0, 0, 0), (0, 0, 1), "Stein", 40); kasten("Abakus", (0, 0, 8.88), (1.7, 1.7, .16), "Stein", .03)
     drehteil("Fuss", [(.42, 8.96), (.40, 9.04), (.16, 9.14), (.10, 9.34), (0, 9.34)], (0, 0, 0), (0, 0, 1), "Messing", 24); drehteil("Kugel", [(.52 * math.sin(math.pi * i / 14), 9.82 - .52 * math.cos(math.pi * i / 14)) for i in range(15)], (0, 0, 0), (0, 0, 1), "Messing", 28)
     for k in range(3): M = Matrix.Rotation(.5 + k * 1.05, 3, "X"); rohr("Reif", [tuple(M @ Vector((.62 * math.cos(math.tau * i / 28), .62 * math.sin(math.tau * i / 28), 0)) + Vector((0, 0, 9.82))) for i in range(29)], .022, "Messing", weich=False)
+
+
+def grab(art):
+    """Grabstein, die Schrift zeigt nach +X. Rund und Kreuz sind alter Sandstein, die Stele ist polierter Marmor mit Messingtafel und frischen Blumen"""
+    platte = lambda e, d, stoff, x=0.0: netz("Stein", [(x + s * d / 2, y, z) for s in (1, -1) for y, z in e], [tuple(range(len(e))), tuple(range(2 * len(e) - 1, len(e) - 1, -1))] + [(i, len(e) + i, len(e) + (i + 1) % len(e), (i + 1) % len(e)) for i in range(len(e))], [stoff], glatt=False, mods=[("BEVEL", dict(width=.012, segments=2, limit_method="ANGLE", angle_limit=.6))])
+    if art == "Rund":
+        kasten("Sockel", (0, 0, .09), (.34, .86, .20), "Stein", .02); schulter = [(-.33, .16), (.33, .16), (.33, .72), (.27, .75)] + [(.27 * math.cos(math.pi * i / 14), .75 + .25 * math.sin(math.pi * i / 14)) for i in range(1, 14)] + [(-.27, .75), (-.33, .72)]
+        platte(schulter, .15, "Stein"); platte([(y * .74, .20 + (z - .16) * .86) for y, z in schulter], .012, "Dunkel", .079)
+        for i, b in enumerate((.30, .36, .22, .30)): kasten("Zeile", (.087, 0, .74 - i * .105), (.006, b, .030), "Stein", 0)
+    elif art == "Kreuz":
+        kasten("Stufe", (0, 0, .06), (.52, .80, .16), "Stein", .02); kasten("Sockel", (0, 0, .27), (.34, .56, .30), "Stein", .025); kasten("Tafel", (.175, 0, .28), (.012, .38, .17), "Dunkel", .004)
+        platte([(-.085, .40), (.085, .40), (.070, .98), (.30, .965), (.30, 1.145), (.070, 1.13), (.085, 1.42), (-.085, 1.42), (-.070, 1.13), (-.30, 1.145), (-.30, .965), (-.070, .98)], .13, "Stein")
+        drehteil("Ring", [(.20, -.035), (.245, -.035), (.245, .035), (.20, .035), (.20, -.035)], (0, 0, 1.055), (1, 0, 0), "Stein", 32)
+    else:
+        kasten("Sockel", (0, 0, .08), (.40, .92, .18), "Marmor", .015); platte([(-.36, .16), (.36, .16), (.36, 1.08), (.10, 1.20), (-.36, 1.12)], .16, "Marmor"); kasten("Tafel", (.084, 0, .74), (.012, .46, .28), "Messing", .004)
+        for i, b in enumerate((.34, .24)): kasten("Zeile", (.092, 0, .80 - i * .10), (.004, b, .030), "Dunkel", 0)
+        kasten("Einfassung", (.86, 0, .05), (1.20, .92, .12), "Marmor", .02); kasten("Erde", (.86, 0, .105), (1.04, .76, .03), "Laubkern", .01); w = random.Random(5)
+        for i in range(26):
+            x, y = .52 + .62 * w.random(), -.30 + .60 * w.random(); rohr("Stiel", [(x, y, .10), (x + .02, y + .01, .17)], .004, "Gruen"); drehteil("Bluete", [(0, .165), (.028, .175), (.036, .200), (.022, .220), (0, .214)], (x + .02, y + .01, 0), (0, 0, 1), "Rot" if i % 3 else "Papier", 9)
+
+
+def spitze(x, y, z, r=.026):
+    netz("Spitze", [(x + r, y, z + .05), (x, y + r, z + .05), (x - r, y, z + .05), (x, y - r, z + .05), (x, y, z + .18), (x, y, z - .02)], [(i, (i + 1) % 4, 4) for i in range(4)] + [((i + 1) % 4, i, 5) for i in range(4)], ["Geruest"], glatt=False)
+
+
+def zaun():
+    """Zwei Meter Eisenzaun entlang X, steht auf einer niedrigen Mauer"""
+    for z in (.10, .86): kasten("Holm", (0, 0, z), (2.0, .034, .034), "Geruest", 0)
+    kasten("Pfosten", (-1, 0, .62), (.07, .07, 1.24), "Geruest", .008); drehteil("Knauf", [(.05, 1.24), (.055, 1.27), (.03, 1.30), (.05, 1.35), (.03, 1.40), (0, 1.41)], (-1, 0, 0), (0, 0, 1), "Geruest", 10)
+    for i in range(1, 14): x = -1 + i / 7; kasten("Stab", (x, 0, .51), (.020, .020, 1.02), "Geruest", 0); spitze(x, 0, 1.0)
+
+
+def friedhofstor():
+    """Zwei Pfeiler mit Kugel und ein Bogen aus Eisen, darunter offene Fluegel. Blickt nach +X, Durchgang 3,9 m"""
+    for s in (-1, 1):
+        y = s * 2.35; kasten("Fuss", (0, y, .22), (.86, .86, .44), "Stein", .03); kasten("Pfeiler", (0, y, 1.75), (.66, .66, 2.7), "Stein", .025); kasten("Kranz", (0, y, 3.14), (.86, .86, .14), "Stein", .03); kasten("Platte", (0, y, 3.26), (.70, .70, .12), "Stein", .03)
+        drehteil("Kugel", [(.24 * math.sin(math.pi * i / 12), 3.58 - .26 * math.cos(math.pi * i / 12)) for i in range(13)], (0, y, 0), (0, 0, 1), "Stein", 24)
+        for z in (.28, 1.15, 2.05): kasten("Holm", (-.95, s * 1.96, z), (1.80, .04, .05), "Geruest", 0)  # der offene Fluegel steht nach hinten
+        for i in range(12): x = -.12 - i * .155; h = 2.05 + .42 * (1 - i / 11) ** 1.6; kasten("Stab", (x, s * 1.96, (h + .12) / 2), (.024, .024, h - .12), "Geruest", 0); spitze(x, s * 1.96, h, .03)
+    for r, z0 in ((0, 3.35), (.62, 3.35)): rohr("Bogen", [(0, -2.05 + 4.1 * i / 20, z0 + r + .55 * math.sin(math.pi * i / 20)) for i in range(21)], .030, "Geruest")
+    for i in range(1, 20): y = -2.05 + 4.1 * i / 20; z = 3.35 + .55 * math.sin(math.pi * i / 20); kasten("Steg", (0, y, z + .31), (.018, .018, .62), "Geruest", 0)
 
 
 def feuertreppe():
@@ -614,6 +655,7 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Hut_Fedora": lambda: hut("Fedora"), "Hut_Melone": lambda: hut("Melone"), "Hut_Zylinder": lambda: hut("Zylinder"), "Hut_Stroh": lambda: hut("Stroh"), "Telefon": telefon,
          **{"Waffe_" + n: (lambda n=n: waffe(n)) for n in ("Pistole", "Revolver", "Flinte", "Karabiner", "Trommel", "Fluester")},
          "Bank": bank, "Hydrant": hydrant, "Tonne": tonne, "Briefkasten": briefkasten, "Vitrine": vitrine, "Haltestelle": haltestelle, "Litfass": litfass, "Fahrrad": fahrrad, "Automat": automat, "Ampel": ampel, "Leuchte": leuchte, "Laterne": laterne, "Gully": gully, "Kisten": kisten, "Zeitung": zeitung,
+         "Grab_Rund": lambda: grab("Rund"), "Grab_Kreuz": lambda: grab("Kreuz"), "Grab_Stele": lambda: grab("Stele"), "Zaun": zaun, "Friedhofstor": friedhofstor,
          "Fenster": fenster, "Lisene": lisene, "Brunnen": brunnen, "Denkmal": denkmal, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
          "Maske_Eule": maske, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm")}}
 
@@ -632,7 +674,7 @@ def schnappschuss(o, pfad):
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); ordner = os.path.abspath(sys.argv[1]); nur = [a for a in sys.argv[2:] if a in TEILE]
     for name in nur or TEILE:
-        A.MAT.clear(); TEILE[name](); o = zusammen("SM_" + name); laubnormalen(o) if name == "Baum" else None; print("##", name, len(o.data.polygons), [round(x, 2) for x in o.dimensions], [m.name for m in o.data.materials])
+        A.MAT.clear(); TEILE[name](); o = zusammen("SM_" + name, blech=False); laubnormalen(o) if name == "Baum" else None; print("##", name, len(o.data.polygons), [round(x, 2) for x in o.dimensions], [m.name for m in o.data.materials])
         if "bild" in sys.argv: schnappschuss(o, f"{ordner}/{name}.png")
         ausgeben(o, ordner); bpy.context.scene.unit_settings.scale_length = 1
         for x in list(bpy.data.objects): bpy.data.objects.remove(x)

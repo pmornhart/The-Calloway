@@ -65,6 +65,7 @@ Die Schwierigkeit bleibt immer gleich leicht. Stirbst du, geht es am selben Punk
 
 Offene Stadt
 ------------
+Das Spiel beginnt an einem Nachmittag im Regen, nicht mitten in der Nacht.
 Nach der kurzen Vorgeschichte kannst du machen, was du willst. Die Geschichte wartet auf dich, auch danach geht es weiter.
 
 Läden              20 Stück: Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen, Barbier, Blumen und mehr
@@ -149,8 +150,7 @@ Stimmen (ElevenLabs)
 --------------------
     Stimmen.bat        doppelklicken
 
-1658 Sätze sind aufgenommen und liegen dabei (Rohdaten\Stimmen). 200 neue Sätze der Geschichte sind
-noch stumm, dort bewegt sich nur der Mund und der Untertitel läuft mit.
+Alle 1858 Sätze sind aufgenommen und liegen dabei (Rohdaten\Stimmen).
 Einrichten.bat holt sie ins Spiel. Stimmen.bat brauchst du nur, wenn später neue Sätze dazukommen.
 Das Skript fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
 12 Zeilen an, es nimmt nur auf, was noch fehlt. Danach Einrichten.bat starten.

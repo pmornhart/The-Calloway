@@ -48,7 +48,7 @@ static std::vector<FTeil> Stadt(std::vector<FHausform>* Formen = nullptr)
 		{
 			const FGrund G = Grund(Block(X, Y), I);
 			FHausform F; const unsigned Nr = static_cast<unsigned>(X * 1000 + Y * 10 + I); const int Art = WandartFuer(Id, Nr);
-			if (Ort >= 0) { const FLocation& L = Locations()[static_cast<size_t>(Ort)]; F = Wahrzeichen(L.Id, CX, CY + 300.f, 5300.f, 4500.f, 1300.f + S.Low * 45.f + static_cast<float>(Ort * 37 % 9) * 90.f, Art, Nr); }
+			if (Ort >= 0) { const FLocation& L = Locations()[static_cast<size_t>(Ort)]; const FOrtshaus O = Ortshaus(L.Id.c_str(), 1300.f + S.Low * 45.f + static_cast<float>(Ort * 37 % 9) * 90.f); F = Wahrzeichen(L.Id, CX, CY + O.Y, O.W, O.D, O.H, Art, Nr); }
 			else { const bool bV = Id == "villen"; const float H = 100.f * (S.Low * (.8f + .55f * Wurf()) + S.Tall * std::pow(Wurf(), 2.2f)); const float W = (bV ? 1700.f : 2600.f) - 260.f * Wurf(), D = (bV ? 1500.f : 2600.f) - 260.f * Wurf(); if (!G.bDa) continue; F = Haus(Id, CX + G.X, CY + G.Y, W + G.MehrW, D + G.MehrD, H, Art, bV, Nr); }
 			Alle.insert(Alle.end(), F.Teile.begin(), F.Teile.end()); if (Formen) Formen->push_back(F);
 		}
@@ -91,6 +91,10 @@ static void Lagepruefung()
 	const std::vector<FPoint>& K = Kueste(); PRUEFE(K.size() > 200 && K.size() < 900); float Rund = 0.f;
 	for (size_t I = 0; I < K.size(); ++I) { const FPoint A = K[I], B = K[(I + 1) % K.size()]; const float D = std::hypot(B.X - A.X, B.Y - A.Y); PRUEFE(D > .5f && D < 90.f); Rund += A.X * B.Y - B.X * A.Y; }
 	PRUEFE(Rund * .5f > 5.0e6f); for (const FPier& P : Piers()) { PRUEFE(AnLand(Biegung({P.Fuss.X + (P.Kopf.X - P.Fuss.X) * .9f, P.Fuss.Y + (P.Kopf.Y - P.Fuss.Y) * .9f}).Ort)); PRUEFE(!AnLand(Biegung({P.Fuss.X + (P.Kopf.X - P.Fuss.X) * 1.1f, P.Fuss.Y + (P.Kopf.Y - P.Fuss.Y) * 1.1f}).Ort)); }
+	// Friedhof: genau ein Block, Steine auf der Wiese, Weg, Treffpunkt, Kapelle und Laden bleiben frei
+	int Hoefe = 0; for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) if (Friedhof(X, Y)) { ++Hoefe; PRUEFE(Baeume(X, Y).size() == 12); }
+	PRUEFE(Hoefe == 1 && Graeber().size() > 70 && Graeber()[0].Y < -25.f);
+	for (const FGrab& G : Graeber()) { PRUEFE(std::fabs(G.X) > 3.3f && std::fabs(G.X) < 26.5f && G.Y > -28.f && G.Y < 27.f && G.Art >= 0 && G.Art < 3); PRUEFE(!(std::fabs(G.X) < 8.6f && G.Y > 1.4f) && !(G.X > 15.f && G.Y < -11.f)); for (const FGrab& H : Graeber()) PRUEFE(&G == &H || std::hypot(G.X - H.X, G.Y - H.Y) > 2.4f); }
 	int Zahl[8] = {}; for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) { ++Zahl[static_cast<int>(Block(X, Y))]; if (Block(X, Y) == EBlock::Park) PRUEFE(Baeume(X, Y).size() > 12); }
 	for (const int Z : Zahl) PRUEFE(Z > 20);
 	PRUEFE(Zahl[7] < 100);
@@ -116,7 +120,7 @@ static void Lagedaten()
 	for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X)
 	{
 		const float CX = (static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters, CY = (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters;
-		std::printf("%s{\"x\":%d,\"y\":%d,\"bezirk\":%d,\"art\":%d,\"teich\":%d,\"mass\":%.3f,\"p\":", bErst ? "" : ",", X, Y, DistrictAt(X, Y), static_cast<int>(Block(X, Y)), Teich(X, Y) ? 1 : 0, static_cast<double>(Lage({CX, CY}).Mass)); Kasten(CX, CY, 60.f, 60.f, 0.f);
+		std::printf("%s{\"x\":%d,\"y\":%d,\"bezirk\":%d,\"art\":%d,\"teich\":%d,\"mass\":%.3f,\"p\":", bErst ? "" : ",", X, Y, DistrictAt(X, Y), static_cast<int>(Friedhof(X, Y) ? EBlock::Park : Block(X, Y)), Teich(X, Y) ? 1 : 0, static_cast<double>(Lage({CX, CY}).Mass)); Kasten(CX, CY, 60.f, 60.f, 0.f);
 		std::printf(",\"m\":"); Punkte({Lage({CX, CY}).Ort}); std::printf(",\"baeume\":["); bool bB = true; for (const FBaum& T : Baeume(X, Y)) { const FPoint O = Lage({CX + T.X, CY + T.Y}).Ort; std::printf("%s[%.1f,%.1f,%.2f]", bB ? "" : ",", static_cast<double>(O.X), static_cast<double>(O.Y), static_cast<double>(T.Gross)); bB = false; } std::printf("]}"); bErst = false;
 	}
 	std::printf("],\"saum\":["); bErst = true;

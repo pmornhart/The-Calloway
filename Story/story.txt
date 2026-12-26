@@ -5,7 +5,7 @@
 #   enter ORT | Ziel (hineingehen)      sit SEKUNDEN | Ziel (hinsetzen, durchatmen, jederzeit aufstehen)
 #   ride PERSON | ORT | Ziel (faehrt mit, die Zeilen darunter laufen waehrend der Fahrt, ohne Antworten)
 #   rest SEKUNDEN = Pause nach der Mission, bis das Telefon wieder klingelt (ohne Angabe 120, 0 = Schnitt mit Schwarzblende)
-#   start ORT = hier steht Lucian zu Beginn der Mission
+#   start ORT = hier steht Lucian zu Beginn der Mission      uhr 15:30 = dann ist es so spaet (nur zusammen mit start, der erste Tag ist immer verregnet)
 #   watch SEKUNDEN | Ziel (beschatten)      chase BANDE | Ziel (Fluchtwagen stoppen)
 #   Sprecher: Text       [merker] / [!merker] davor = nur wenn Merker gesetzt / nicht gesetzt
 #   ? Antwort | money=.. respect=.. loyal=.. falk=.. flag=..      > Sprecher: Reaktion
@@ -14,6 +14,7 @@
 @chapter 1 | Zwölf Jahre vorher | 0
 @mission lehrling | Der beste Schüler | 200 | 5 | Zwölf Jahre vorher. Ein Sonntag in Port Halden, und dein alter Lehrer hat Hunger.
 start reiher
+uhr 15:30
 call Elias Thorn
 Elias Thorn: Lucian, mein Junge. Hol mich ab. Und zieh den guten Mantel an.
 Lucian: Elias, es ist Sonntag. Sonntags macht man keine Geschäfte.
@@ -43,6 +44,7 @@ rest 0
 
 @mission abschied | Zwei Gräber | 0 | 5 | Drei Tage später. Du begräbst den Mann, der dir alles beigebracht hat. Und am selben Abend dich selbst.
 start reiher
+uhr 16:45
 ride Isaak Brandt | friedhof | Fahr mit Isaak zum Nordfriedhof
 Isaak Brandt: Du weinst.
 Lucian: Das ist Regen, Isaak.
@@ -80,6 +82,7 @@ rest 0
 @mission heimkehr | Heimkehr | 500 | 20 | Zwölf Jahre später, Herbst 2015. Offiziell bist du tot. Heute Nacht kommst du nach Port Halden zurück.
 rest 90
 start bahnhof
+uhr 22:00
 call Mara Voss
 Mara Voss: Sag mir, dass du nicht wirklich am Bahnhof stehst. Im Regen. Mit Hut.
 Lucian: Mara. Ich habe zwölf Jahre lang deine Stimme vermisst. Und ordentlichen Espresso. In dieser Reihenfolge.
