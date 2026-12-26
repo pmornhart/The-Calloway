@@ -1,5 +1,6 @@
 ﻿#include "CallowayCity.h"
 #include "CallowayCar.h"
+#include "CallowayHaeuser.h"
 #include "CallowayInstance.h"
 #include "Core/CallowayBecken.h"
 #include "Core/CallowayBruecke.h"
@@ -9,6 +10,7 @@
 #include "Core/CallowayLage.h"
 #include "Core/CallowayLand.h"
 #include "Core/CallowayNetz.h"
+#include "Core/CallowayOrte.h"
 #include "Core/CallowayRing.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
@@ -135,9 +137,10 @@ FVector ACallowayCity::HouseDoor(int32 L) { return ToWorld(FromCore(calloway::Ha
 FVector ACallowayCity::StepPoint(int32 L, calloway::EStep Kind) { return ToWorld(FromCore(calloway::Treffpunkt(L, Kind))); }
 FVector ACallowayCity::LocationPoint(int32 L) { return ToWorld(FromCore(calloway::Doorstep(L))); }
 FVector ACallowayCity::PagePoint(int32 I) { const calloway::FPage P = calloway::Page(I); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
-FVector ACallowayCity::ShopPoint(int32 I) { return ToWorld(FromCore(calloway::ShopDoor(I))); }
-FVector ACallowayCity::EstatePoint(int32 I) { return ToWorld(FromCore(calloway::EstateDoor(I))); }
-FVector ACallowayCity::HideoutPoint(int32 I) { return ToWorld(FromCore(calloway::HideoutDoor(I))); }
+TMap<int32, FVector> ACallowayCity::OwnDoors;
+FVector ACallowayCity::ShopPoint(int32 I) { if (const FVector* D = OwnDoors.Find(I)) return *D; return ToWorld(FromCore(calloway::ShopDoor(I))); }
+FVector ACallowayCity::EstatePoint(int32 I) { if (const FVector* D = OwnDoors.Find(1000 + I)) return *D; return ToWorld(FromCore(calloway::EstateDoor(I))); }
+FVector ACallowayCity::HideoutPoint(int32 I) { if (const FVector* D = OwnDoors.Find(2000 + I)) return *D; return ToWorld(FromCore(calloway::HideoutDoor(I))); }
 FTransform ACallowayCity::Parking(const FVector& Near)
 {
 	// Auf der Bruecke: rechts am Bordstein, auf der Seite, auf der man gerade ist
@@ -345,6 +348,7 @@ void ACallowayCity::BeginPlay()
 	TArray<FTransform> Fences, Gates, Graves[3]; TArray<FTransform> Springs, Statues; const bool bSpringModel = UCallowayInstance::Model(TEXT("SM_Brunnen")) && UCallowayInstance::Model(TEXT("SM_Denkmal"));
 	const bool bLampModel = UCallowayInstance::Model(TEXT("SM_Laterne")) != nullptr; BuildShore();
 	// Alles, was eine Adresse hat: Orte, Laeden auf eigenem Grundstueck, Wohnungen und Clubs. Gebaut wird auf ihrem geraden Stueck Plan.
+	OwnDoors.Reset(); Homes = GetWorld()->SpawnActor<ACallowayHaeuser>();
 	for (const calloway::netz::FAdresse& Address : calloway::netz::Adressen())
 	{
 		const int32 X = Address.CX, Y = Address.CY; const FVector C = PlanCell(X, Y);
@@ -372,6 +376,7 @@ void ACallowayCity::BeginPlay()
 			else { Box(Frame, FVector(D.X, Wall - 18, 178), FVector(Wide + 60, 36, 324)); Storefront(FVector(D.X, Wall - 36, 0), -1.f, Wide, DisplayOf(L.Kind), Frame, Glass, Brass); }
 			Box(Trim, FVector(D.X, Wall - 100, 352), FVector(Wide + 80, 130, 14)); Neon(L.Sign, FVector(D.X, Wall - 62, Wide > 900.f ? 445 : 420), -1.f, Wide > 900.f ? 150.f : 105.f, Wide, NeonColors[(I + 2) % NeonColors.Num()]);
 		};
+		const bool bOwnHouse = Settle(calloway::orte::AufFeld(X, Y), X, Y); if (bOwnHouse && !calloway::Friedhof(X, Y)) continue; // eigenes Haus mit eigenem Inneren (CallowayHaeuser.cpp)
 		if (Loc >= 0)
 		{
 			// Besonderer Ort: eigenes Gebaeude mit grosser Leuchtschrift zur Suedstrasse
@@ -379,7 +384,7 @@ void ACallowayCity::BeginPlay()
 			const calloway::FOrtshaus Size = calloway::Feldhaus(X, Y, (Address.bFrei ? 1300.f : 1000.f) + Face.Low * 45.f + (Loc * 37 % 9) * 90.f); const float H = Size.H, W = Size.W, D = Size.D, Front = C.Y - D * .5f + Size.Y;
 			const unsigned Nr = static_cast<unsigned>(X * 1000 + Y * 10); const calloway::FHausform Form = calloway::Wahrzeichen(Place.Id, C.X, C.Y + Size.Y, W, D, H, calloway::WandartFuer(Bezirk, Nr), Nr);
 			const int32 Base = Pieces.Num();
-			for (const calloway::FTeil& T : Form.Teile)
+			if (!bOwnHouse) for (const calloway::FTeil& T : Form.Teile)
 			{
 				Pieces.Add(T); const FVector Foot(T.X, T.Y, T.Z);
 				// Der Hochofen glueht: Abstich vorn, Gicht oben. Saeulen und Lichtfront werfen Licht auf die Strasse davor.
@@ -391,7 +396,7 @@ void ACallowayCity::BeginPlay()
 			const bool bYard = calloway::Friedhof(X, Y); // Neben dem Haupteingang braucht der Laden seinen Platz, links die Seitentuer. In schmalen Haeusern ist der Laden das ganze Erdgeschoss.
 			float Open = W * .31f; bool bWhole = false; for (size_t I = 0; I < calloway::Shops().size(); ++I) if (calloway::Shops()[I].Location == Loc) { const float Off0 = static_cast<float>(FMath::Abs(FromCore(calloway::ShopDoor(static_cast<int>(I))).X - C.X)); if (W < 1900.f) bWhole = true; else Open = FMath::Min(Open, Off0 - (calloway::laden::Begehbar(calloway::Shops()[I].Kind) ? 385.f : 350.f)); }
 			for (size_t I = 0; I < calloway::Hideouts().size(); ++I) if (calloway::Hideouts()[I].Location == Loc) Open = FMath::Min(Open, static_cast<float>(FMath::Abs(FromCore(calloway::HideoutDoor(static_cast<int>(I))).X - C.X)) - 125.f);
-			Houses.Add({C + FVector(0, Size.Y, 0), W, D, Form.Teile[0].H, Form.Teile[0].Art, -1.f, !bYard, false, true, Form.Flachdach, Form.bFlach, 0.f, Open});
+			if (!bOwnHouse) Houses.Add({C + FVector(0, Size.Y, 0), W, D, Form.Teile[0].H, Form.Teile[0].Art, -1.f, !bYard, false, true, Form.Flachdach, Form.bFlach, 0.f, Open});
 			if (bYard)
 			{
 				// Friedhof: zwei Wiesen, in der Mitte der Weg zur Kapelle, vorn das Tor, ringsum ein Zaun auf niedriger Mauer, rechts der Blumenladen
@@ -408,6 +413,7 @@ void ACallowayCity::BeginPlay()
 				for (const calloway::FGrab& T : calloway::Graeber()) { const FVector Foot = C + FVector(T.X * 100.f, T.Y * 100.f, 22); Graves[T.Art].Add(Bent(FTransform(FRotator(0, -90.f + T.Dreh, T.Dreh * .35f), Foot, FVector(T.Gross)), false)); Post(Foot, .5f); }
 				for (const calloway::FBaum& T : calloway::Baeume(X, Y)) Tree(ToWorld(C + FVector(T.X * 100.f, T.Y * 100.f, 20)), T.Gross, T.Gross * 977.f);
 				for (const float Q : {-1650.f, -350.f}) for (const float S : {-1.f, 1.f}) if (bLampModel) { const FVector Foot = C + FVector(S * 270.f, Q + S * 250.f, 20); Masts.Add(Bent(FTransform(FRotator(0, S > 0.f ? 180.f : 0.f, 0), Foot), false)); LampPosts.Add({Post(Foot, .3f), Spots.Num(), Masts.Last()}); Lamp(Foot - FVector(S * 135.f, 0, -530), FLinearColor(1.f, .7f, .42f), 240.f, 2000.f); }
+				if (Settle(calloway::orte::Finde("blumen"), X, Y)) continue;
 				// Der Blumenladen ist ein eigenes kleines Haus mit Satteldach
 				const auto& Yard = calloway::laden::kHofladen; const float YX = static_cast<float>(C.X) + Yard.X, YY = static_cast<float>(C.Y) + Yard.Y; const int32 Hut = Pieces.Num();
 				Pieces.Add({calloway::ETeil::Wand, YX, YY, 16.f, Yard.W, Yard.D, 460.f, Form.Teile[0].Art}); Pieces.Add({calloway::ETeil::Sattel, YX, YY, 476.f, Yard.W + 80.f, Yard.D + 80.f, 330.f});
@@ -591,12 +597,29 @@ bool ACallowayCity::CarveShop(int32 Shop, const FVector& Foot, int32 Piece, UIns
 	UStaticMeshComponent* Bolt = ShopPart(TEXT("SM_Laden_Tuer"), FTransform(Room.At.GetRotation(), Room.At.TransformPosition(FVector(0, -18, La::kTuerHoch * .5)), FVector(La::kTuerHalb * .02, .24, La::kTuerHoch * .01)), false); Bolt->SetStaticMesh(UCallowayInstance::Shape(TEXT("Cube"))); Bolt->SetVisibility(false); ShopLeaves.Add(Bolt);
 	ShopRooms.Add(Room); SwingDoor(Shop, 0.f, false); return true;
 }
+/** Stellt ein eigenes Haus (Core/CallowayOrte.h) auf das Grundstueck und haengt Laden, Club und Versteck an seine Tuer. false: Es gibt keins, oder die Modelle fehlen noch. */
+bool ACallowayCity::Settle(const calloway::orte::FHaus* H, int32 X, int32 Y)
+{
+	namespace Oh = calloway::orte; if (!Homes || !ACallowayHaeuser::Has(H)) return false;
+	const FVector Foot = FromCore(Oh::Tuerpunkt(*H, X, Y)) + FVector(0, 0, Oh::Bodenhoehe(*H)); const FTransform At = Bent(FTransform(FRotator::ZeroRotator, Foot), false); Homes->Place(*H, At);
+	static const FLinearColor Tones[] = {{1.f, .72f, .44f}, {1.f, .60f, .26f}, {1.f, .92f, .80f}, {.74f, .86f, 1.f}, {1.f, .10f, .07f}, {.12f, .30f, 1.f}, {.18f, 1.f, .42f}, {1.f, .16f, .55f}, {.52f, .20f, 1.f}, {.10f, .85f, .85f}, {1.f, .38f, .08f}};
+	for (const Oh::FLampe& L : H->Lampen) if (L.bAussen) Spots.Add({At.TransformPosition(FVector(L.X, L.Y, L.Z)), Tones[FMath::Clamp(L.Farbe, 0, 10)], 170.f * L.Kraft, 1000.f});
+	const FVector Door = At.TransformPosition(FVector(0, -100, 0)), Beside = At.TransformPosition(FVector(-260, -110, 0));
+	for (size_t I = 0; I < calloway::Shops().size(); ++I) if (const calloway::FShop& S = calloway::Shops()[I]; Oh::HausVon(S) == H && S.CellX == X && S.CellY == Y)
+	{
+		OwnDoors.Add(static_cast<int32>(I), Door); if (!H->bBegehbar) continue;
+		FShopRoom Room; Room.Shop = static_cast<int32>(I); Room.Plan = Foot; Room.At = At; Room.Home = H; ShopRooms.Add(Room);
+	}
+	for (size_t I = 0; I < calloway::Estates().size(); ++I) if (calloway::Estates()[I].CellX == X && calloway::Estates()[I].CellY == Y) OwnDoors.Add(1000 + static_cast<int32>(I), Door);
+	for (size_t I = 0; I < calloway::Hideouts().size(); ++I) if (const calloway::FLocation& L = calloway::Locations()[static_cast<size_t>(calloway::Hideouts()[I].Location)]; L.CellX == X && L.CellY == Y) OwnDoors.Add(2000 + static_cast<int32>(I), Beside);
+	return true;
+}
 const ACallowayCity::FShopRoom* ACallowayCity::ShopRoom(int32 Shop) const { for (const FShopRoom& R : ShopRooms) if (R.Shop == Shop) return &R; return nullptr; }
 FTransform ACallowayCity::ShopFrame(int32 Shop) const { const FShopRoom* R = ShopRoom(Shop); return R ? R->At : FTransform(Facing(ShopPoint(Shop), 0.f), ShopPoint(Shop)); }
 bool ACallowayCity::AtShop(const FVector& Plan) const { for (const FShopRoom& R : ShopRooms) if (FMath::Abs(R.Plan.X - Plan.X) * R.Mass < calloway::laden::kFrontHalb + 100.f && FMath::Abs(R.Plan.Y - Plan.Y) < 60.) return true; return false; }
 void ACallowayCity::SwingDoor(int32 Shop, float Open, bool bShut)
 {
-	const FShopRoom* R = ShopRoom(Shop); if (!R || !ShopLeaves.IsValidIndex(R->Leaf + 2)) return;
+	const FShopRoom* R = ShopRoom(Shop); if (!R || R->Leaf < 0 || !ShopLeaves.IsValidIndex(R->Leaf + 2)) return;
 	const double Turn = 96.0 * FMath::SmoothStep(0.f, 1.f, Open); // beide Fluegel gehen nach innen auf
 	for (int32 I = 0; I < 2; ++I) ShopLeaves[R->Leaf + I]->SetWorldTransform(FTransform(FRotator(0, I ? 180.0 - Turn : Turn, 0), FVector(I ? calloway::laden::kTuerHalb : -calloway::laden::kTuerHalb, -18, 0)) * R->At);
 	ShopLeaves[R->Leaf + 2]->SetCollisionProfileName(bShut ? TEXT("BlockAll") : TEXT("NoCollision"));

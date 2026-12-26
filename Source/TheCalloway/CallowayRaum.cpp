@@ -376,7 +376,7 @@ void ACallowayMode::UpdateRoom(float DeltaSeconds)
 	{
 		if (!Boss->Arm->bEnableCameraLag && Now > RoomLeft + .2f) Boss->Arm->bEnableCameraLag = true;
 		// Zu Hause geht man einfach hinein, ohne eine Taste
-		if (CanVisit() && TillHere() <= 0) { const FVector Door = ACallowayCity::HouseDoor(Rm::Reiher()); if (FVector::Dist2D(Door, Boss->GetActorLocation()) < 150.0 && FVector::DotProduct(Boss->GetVelocity(), ACallowayCity::Facing(Door, 90.f).Vector()) > 90.0) VisitHouse(false); }
+		if (!InHouse() && !(City && City->WalkIn(calloway::FindShop("tresen"))) && CanVisit() && TillHere() <= 0) { const FVector Door = ACallowayCity::HouseDoor(Rm::Reiher()); if (FVector::Dist2D(Door, Boss->GetActorLocation()) < 150.0 && FVector::DotProduct(Boss->GetVelocity(), ACallowayCity::Facing(Door, 90.f).Vector()) > 90.0) VisitHouse(false); }
 		if (bFadeOut && FadeRide == FadeHouse && RoomTo == ECallowayHouse::Besuch) Boss->AddMovementInput(ACallowayCity::Facing(Boss->GetActorLocation(), 90.f).Vector() * .4f);
 		return;
 	}

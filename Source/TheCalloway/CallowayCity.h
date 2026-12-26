@@ -6,9 +6,11 @@
 #include "Core/CallowayFahrt.h"
 #include "Core/CallowayAmpel.h"
 #include "Core/CallowayStadtbild.h"
+#include "Core/CallowayOrte.h"
 #include "Core/CallowayWetter.h"
 #include "CallowayCity.generated.h"
 
+class ACallowayHaeuser;
 class UInstancedStaticMeshComponent;
 class UExponentialHeightFogComponent;
 class UDirectionalLightComponent;
@@ -74,6 +76,10 @@ public:
 	// --- Laeden zum Hineingehen (Masse und Einrichtung in Core/CallowayLaden.h, das Leben darin in CallowayLaden.cpp)
 	/** Hat dieser Laden einen echten Raum? */
 	bool WalkIn(int32 Shop) const { return ShopRoom(Shop) != nullptr; }
+	/** Eigene Haeuser der Orte, Laeden und Clubs mit allem, was darin ist. */
+	UPROPERTY() TObjectPtr<ACallowayHaeuser> Homes;
+	/** Steckt der Laden in einem eigenen Haus? Sonst nullptr, dann gelten die Masse aus Core/CallowayLaden.h. */
+	const calloway::orte::FHaus* OwnHouse(int32 Shop) const { const FShopRoom* R = ShopRoom(Shop); return R ? R->Home : nullptr; }
 	/** Ursprung mitten in der Tuer auf dem Ladenboden, X laengs der Hauswand, Y ins Haus hinein. */
 	FTransform ShopFrame(int32 Shop) const;
 	/** Tuer: 0 zu, 1 offen. bShut: abgeschlossen, dann kommt niemand durch. */
@@ -120,11 +126,14 @@ private:
 	float Lamps = 1.f, NextWorld = 0.f, NextSky = 0.f, SkyKey = -9.f, LastFlash = 0.f;
 	bool bIndoors = false, bShelter = false;
 	/** Raum eines Ladens. Plan: Tuer an der Hauswand auf dem geraden Plan, At: derselbe Punkt in der Stadt, Leaf: erster von drei Eintraegen in ShopLeaves (zwei Fluegel und der Riegel). */
-	struct FShopRoom { int32 Shop = -1; FVector Plan = FVector::ZeroVector; float Mass = 1.f; FTransform At; int32 Leaf = -1; };
+	struct FShopRoom { int32 Shop = -1; FVector Plan = FVector::ZeroVector; float Mass = 1.f; FTransform At; int32 Leaf = -1; const calloway::orte::FHaus* Home = nullptr; };
 	TArray<FShopRoom> ShopRooms;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ShopLeaves;
 	const FShopRoom* ShopRoom(int32 Shop) const;
 	UStaticMeshComponent* ShopPart(const TCHAR* Model, const FTransform& Where, bool bShadow);
+	bool Settle(const calloway::orte::FHaus* H, int32 X, int32 Y);
+	/** Tueren eigener Haeuser: Laeden ab 0, Clubs ab 1000, Verstecke ab 2000. */
+	static TMap<int32, FVector> OwnDoors;
 	bool CarveShop(int32 Shop, const FVector& Foot, int32 Piece, UInstancedStaticMeshComponent* Barrier);
 	/** Liegt dieser Punkt der Hauswand (auf dem Plan) an der Glasfront eines Ladens? */
 	bool AtShop(const FVector& Plan) const;

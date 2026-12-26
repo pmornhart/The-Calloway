@@ -197,7 +197,7 @@ void ACallowayMode::RestartMission()
 void ACallowayMode::ToMenu()
 {
 	if (Ui == ECallowayUi::Menu || !Boss) return;
-	SetPause(false); DropTalk(); Save(); CloseUpShop(); City->Shelter(false); ResetCalm(); if (Boss->bDown) Boss->Revive();
+	SetPause(false); DropTalk(); Save(); HouseRise(); CloseUpShop(); City->Shelter(false); ResetCalm(); if (Boss->bDown) Boss->Revive();
 	OutOfCar();
 	DropStolen(); FadeAlpha = 1.f; ClearStep(); LastKey.Reset(); Boss->Revive(); Boss->Phone = ECallowayPhone::Away;
 	for (ACallowayFighter* G : Guards) if (G) G->Destroy();
@@ -253,7 +253,8 @@ void ACallowayMode::Interact()
 	else if (Ringing()) { if (Game().Offered() && !Game().AcceptOffer()) return; BeginTalk(true); }
 	else if (Dials()) Dial();
 	else if (Sits() || MeetTeller()) return;
-	else if (ShopAct()) return;
+	else if (bHouseSeat || ShopAct()) { if (bHouseSeat) HouseAct(); return; }
+	else if (HouseAct()) return;
 	else if (TillHere() <= 0 && CanVisit()) VisitHouse(true);
 	else if (const int32 Near = CarAtHand(); Near >= 0) { PlaceShop = ShowShop; PlaceHideout = PlaceEstate = -1; if (Game().ShopOpen(ShowShop)) ShowCar(ShowGoods[Near]); else Say(TEXT("Nicht jetzt.")); }
 	else if (SpotShop >= 0 || SpotHideout >= 0 || SpotEstate >= 0) OpenPlace(SpotShop, SpotHideout, SpotEstate);
@@ -522,7 +523,9 @@ FString ACallowayMode::Hint() const
 	if (Sits()) return Game().Step().Kind == calloway::EStep::Sit ? TEXT("Kurz durchatmen.  ") + Tag(EK::Interact, TEXT("Aufstehen")) : FString();
 	if (CanRest()) return Tag(EK::Interact, TEXT("Hinsetzen"));
 	if (Teller && !bDriving && FVector::Dist2D(Teller->GetActorLocation(), Boss->GetActorLocation()) < 420.0) return Tag(EK::Interact, TEXT("Mit ")) + Teller->DisplayName + TEXT(" sprechen");
+	if (bHouseSeat) return HouseHint();
 	if (const FString Shelf = ShopHint(); !Shelf.IsEmpty()) return Shelf;
+	if (const FString Thing = HouseHint(); !Thing.IsEmpty()) return Thing;
 	if (TillHere() <= 0 && CanVisit()) return Tag(EK::Interact, TEXT("Hinein in den Blauen Reiher"));
 	if (const int32 Near = CarAtHand(); Near >= 0) return Tag(EK::Interact, TEXT("")) + UStr(calloway::Goods()[static_cast<size_t>(ShowGoods[Near])].Name) + TEXT(" ansehen");
 	if (SpotShop >= 0) return Tag(EK::Interact, TEXT("")) + UStr(calloway::Shops()[static_cast<size_t>(SpotShop)].Name);
@@ -1216,7 +1219,7 @@ void ACallowayMode::UpdateAmbience(float DeltaSeconds)
 	const bool bWater = D == "hafen" || D == "kanal" || D == "speicher", bQuiet = Part < 0 || D == "villen";
 	float Want[Anzahl] = {bQuiet ? .25f : .6f, D == "hafen" ? .8f : bWater ? .4f : 0.f, D == "bahnhof" ? .5f : 0.f, D == "theater" || D == "galerie" || D == "casino" || D == "oper" || D == "altstadt" ? .3f : 0.f, 0.f, (bQuiet ? .5f : .28f) * FMath::Max(Heaven.Regen, Heaven.Nass * .45f), D == "kessel" ? .7f : D == "speicher" ? .35f : 0.f};
 	for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) if (calloway::Estates()[static_cast<size_t>(I)].Club) Want[Club] = FMath::Max(Want[Club], 1.f - static_cast<float>(FVector::Dist2D(ACallowayCity::EstatePoint(I), B)) / 4500.f);
-	const float Level = UCallowayInstance::Options().WorldLevel(); const bool bTalk = Ui == ECallowayUi::Talk; const float Duck = (bDriving ? .3f : 1.f) * (bInRoom || (Reel && Reel->Ort < 0 && Reel->Raum != "Kai" && Reel->Raum != "Deck") ? .16f : bTalk ? .45f : bShopIn ? .4f : 1.f);   // im Wagen gedaempft, unter Gespraechen leiser
+	const float Level = UCallowayInstance::Options().WorldLevel(); const bool bTalk = Ui == ECallowayUi::Talk; const float Duck = (bDriving ? .3f : 1.f) * (bInRoom || (Reel && Reel->Ort < 0 && Reel->Raum != "Kai" && Reel->Raum != "Deck") ? .16f : bTalk ? .45f : bShopIn || bHouseIn ? .4f : 1.f);   // im Wagen gedaempft, unter Gespraechen leiser
 	for (int32 I = 0; I < Anzahl; ++I)
 	{
 		BedLevel[I] = FMath::FInterpTo(BedLevel[I], Want[I] * Duck, DeltaSeconds, .9f);
@@ -1224,7 +1227,7 @@ void ACallowayMode::UpdateAmbience(float DeltaSeconds)
 		if (!Beds[I]) Loop(Beds[I], Names[I], 1.f);
 		if (Beds[I]) Beds[I]->SetVolumeMultiplier(FMath::Max(.001f, BedLevel[I] * Level));
 	}
-	if (RainPlayer) RainPlayer->SetVolumeMultiplier(FMath::Max(.001f, (bDriving ? .5f : bInRoom ? .14f : bShopIn ? .22f : bTalk ? .6f : 1.f) * FMath::Sqrt(Heaven.Regen) * Level));
+	if (RainPlayer) RainPlayer->SetVolumeMultiplier(FMath::Max(.001f, (bDriving ? .5f : bInRoom ? .14f : bShopIn || bHouseIn ? .22f : bTalk ? .6f : 1.f) * FMath::Sqrt(Heaven.Regen) * Level));
 	const float Now = GetWorld()->GetTimeSeconds(); const auto Around = [&B](float Far) { const float A = FMath::FRandRange(0.f, 6.283f); return B + FVector(FMath::Cos(A) * Far, FMath::Sin(A) * Far, 150.f); };
 	if (bDriving && Car) Car->DrivenAt = Now; // solange er drin sitzt, laeuft der Motor
 	if (Now > NextPassing) { NextPassing = Now + FMath::FRandRange(9.f, 24.f); if (!bQuiet) UCallowayInstance::SoundAt(City, FMath::RandBool() ? TEXT("Vorbei1") : TEXT("Vorbei2"), Around(1900.f), .5f * Duck, 7000.f, FMath::FRandRange(.9f, 1.08f)); }
@@ -1378,7 +1381,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 	const float Now = GetWorld()->GetTimeSeconds(); calloway::FGame& G = Game();
 	if (G.InPast()) G.Heat = 0.f; // in der Vorgeschichte sucht ihn noch keiner
 	FilmBars = FMath::FInterpConstantTo(FilmBars, Ui == ECallowayUi::Talk && !bCall && !bLoose && Partner ? 1.f : 0.f, DeltaSeconds, 2.2f); if (Reel || Now < CardUntil) FilmBars = 1.f;
-	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds); UpdatePhone(); UpdateFists(); UpdateBoarding(); UpdateShop(DeltaSeconds); UpdateCover(); UpdateWitness(); UpdateArrest(DeltaSeconds); UpdateRoom(DeltaSeconds);
+	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds); UpdatePhone(); UpdateFists(); UpdateBoarding(); UpdateHouse(DeltaSeconds); UpdateShop(DeltaSeconds); UpdateCover(); UpdateWitness(); UpdateArrest(DeltaSeconds); UpdateRoom(DeltaSeconds);
 	if (Reel) TickReel(DeltaSeconds);
 	else if (Ui == ECallowayUi::Talk)
 	{
@@ -1550,7 +1553,7 @@ void ACallowayPlayer::Walk(ACallowayFighter& Boss, float DeltaTime)
 	Move->bOrientRotationToMovement = !(bAim || bFire || Mode->InCover());
 	if (bAim || bFire) Boss.SetActorRotation(FMath::RInterpTo(Boss.GetActorRotation(), Yaw, DeltaTime, 18.f));
 	Zoom = FMath::FInterpTo(Zoom, bAim ? 1.f : 0.f, DeltaTime, 10.f);
-	const ACallowayMode* Here = GetWorld()->GetAuthGameMode<ACallowayMode>(); const bool bIndoor = Here && Here->InShop(); // im Laden rueckt die Kamera naeher heran
+	const ACallowayMode* Here = GetWorld()->GetAuthGameMode<ACallowayMode>(); const bool bIndoor = Here && (Here->InShop() || Here->InHouse()); // im Laden rueckt die Kamera naeher heran
 	Boss.Arm->TargetArmLength = FMath::FInterpTo(Boss.Arm->TargetArmLength, FMath::Lerp(bIndoor ? 205.f : 330.f + 45.f * Haste, bIndoor ? 150.f : 190.f, Zoom), DeltaTime, 9.f); Boss.Camera->SetFieldOfView(FMath::Lerp(78.f + 9.f * Haste, 58.f, Zoom));
 	if (Hit(ECallowayKey::Strike) || WasInputKeyJustPressed(EKeys::Gamepad_RightShoulder)) { Mode->Strike(); return; }
 	if (bAim && !bFire) { FVector From; FRotator Along; GetPlayerViewPoint(From, Along); Boss.AimAt(From + Along.Vector() * 4000.f); }

@@ -1,4 +1,4 @@
-// Regie: verbindet Spielkern, Stadt und Figuren. Steuert Missionen, Gespraeche, Telefon und Speichern.
+﻿// Regie: verbindet Spielkern, Stadt und Figuren. Steuert Missionen, Gespraeche, Telefon und Speichern.
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
@@ -246,6 +246,8 @@ public:
 	void BribePolice();
 	/** Steht Lucian in einem Laden (CallowayLaden.cpp)? Dann rueckt die Kamera naeher und die Strasse klingt gedaempft. */
 	bool InShop() const;
+	/** Steht Lucian in einem der eigenen Haeuser (CallowayHaeuser.cpp)? */
+	bool InHouse() const;
 	void SetWaypoint(const FVector& At, const FString& Name);
 	void ClearWaypoint() { bWaypoint = false; NextNavi = 0.f; }
 	bool HasWaypoint() const { return bWaypoint; }
@@ -604,6 +606,13 @@ private:
 	void WearOutfit(ACallowayFighter& Who) const;
 	/** Ganz am Anfang hat Lucian noch keinen Hut. Den bekommt er geschenkt. */
 	bool NoHatYet() const;
+	// --- Eigene Haeuser der Orte (CallowayHaeuser.cpp)
+	bool bHouseSeat = false, bHouseIn = false; FVector HouseFrom = FVector::ZeroVector;
+	int32 HouseThing(int32& Which) const;
+	FString HouseHint() const;
+	bool HouseAct();
+	void HouseRise();
+	void UpdateHouse(float DeltaSeconds);
 	// --- Laeden von innen (CallowayLaden.cpp)
 	/** Alles, was gerade in dem einen eingerichteten Laden steht, haengt an ShopHost. */
 	UPROPERTY() TObjectPtr<AStaticMeshActor> ShopHost;
@@ -640,6 +649,8 @@ private:
 	bool BuyGood(int32 Shop, int32 Good);
 	FString WhyNot(int32 Shop, int32 Good) const;
 	bool ShopServes() const;
+	/** Steht er an der Theke? */
+	bool AtTill() const;
 	/** Taste E im Laden: die Ware kaufen, vor der er steht, oder an der Theke alles zeigen lassen. false: nichts davon. */
 	bool ShopAct();
 	FString ShopHint() const;

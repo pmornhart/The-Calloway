@@ -4,6 +4,7 @@
 #include "CallowayCar.h"
 #include "CallowayCity.h"
 #include "CallowayFighter.h"
+#include "CallowayHaeuser.h"
 #include "CallowayInstance.h"
 #include "CallowayUi.h"
 #include "Camera/PlayerCameraManager.h"
@@ -22,7 +23,7 @@
 
 namespace
 {
-	namespace La = calloway::laden;
+	namespace La = calloway::laden; namespace Oh = calloway::orte;
 	const FLinearColor TagText(.80f, .72f, .55f), TagGold(1.f, .62f, .16f), TagDim(.30f, .28f, .24f);
 	FString MarkText(int32 M) { FString T = FString::FromInt(M); for (int32 I = T.Len() - 3; I > 0; I -= 3) T.InsertAt(I, TEXT(".")); return T + TEXT(" Mark"); }
 	const calloway::FShop& ShopAt(int32 I) { return calloway::Shops()[static_cast<size_t>(I)]; }
@@ -36,18 +37,19 @@ FVector ACallowayMode::FromFrame(const calloway::laden::FOrt& At, float Up) cons
 bool ACallowayMode::InShop() const
 {
 	if (ShopNow < 0 || !City || !Boss || bDriving || bInRoom) return false;
-	const FVector P = City->ShopFrame(ShopNow).InverseTransformPosition(Boss->GetActorLocation()); return P.Z > -60. && P.Z < 320. && La::Drin({static_cast<float>(P.X), static_cast<float>(P.Y)});
+	const FVector P = City->ShopFrame(ShopNow).InverseTransformPosition(Boss->GetActorLocation()); if (const Oh::FHaus* H = City->OwnHouse(ShopNow)) return P.Z > -60. && P.Z < 700. && Oh::Drin(*H, {static_cast<float>(P.X), static_cast<float>(P.Y)}); return P.Z > -60. && P.Z < 320. && La::Drin({static_cast<float>(P.X), static_cast<float>(P.Y)});
 }
-FVector ACallowayMode::KeeperPoint(int32 Shop) const { return City->WalkIn(Shop) ? City->ShopFrame(Shop).TransformPosition(FVector(La::kInhaber.X, La::kInhaber.Y, 0)) : ACallowayCity::Off(ACallowayCity::ShopPoint(Shop), FVector(170, 30, 0)); }
+FVector ACallowayMode::KeeperPoint(int32 Shop) const { if (const Oh::FHaus* H = City->OwnHouse(Shop); H && H->bTheke) return City->ShopFrame(Shop).TransformPosition(FVector(H->Wirt.X, H->Wirt.Y, 0)); return City->WalkIn(Shop) ? City->ShopFrame(Shop).TransformPosition(FVector(La::kInhaber.X, La::kInhaber.Y, 0)) : ACallowayCity::Off(ACallowayCity::ShopPoint(Shop), FVector(170, 30, 0)); }
 /** Naechstes Stueck Weg, wenn eine Glasfront dazwischen liegt: erst zur Tuer, dann hindurch. Sonst das Ziel selbst. */
 FVector ACallowayMode::ShopWay(const FVector& From, const FVector& To) const
 {
-	if (ShopNow < 0 || !City || FMath::Abs(From.Z - To.Z) > 400.) return To;
+	if (City && City->Homes) if (const FVector W = City->Homes->Way(From, To); !W.Equals(To, 1.)) return W;
+	if (ShopNow < 0 || !City || City->OwnHouse(ShopNow) || FMath::Abs(From.Z - To.Z) > 400.) return To;
 	const La::FOrt A = InFrame(From), B = InFrame(To); if (!La::Drin(A, -La::kFrontTief) && !La::Drin(B)) return To;
 	const La::FOrt W = La::Weg(A, B); FVector Out = FromFrame(W, 0.f); Out.Z = To.Z; return Out;
 }
 /** Hier wartet Leibwaechter I, solange Lucian im Laden ist. */
-FVector ACallowayMode::GuardPost(int32 I) const { return FromFrame(La::Posten(I), 0.f); }
+FVector ACallowayMode::GuardPost(int32 I) const { if (City->OwnHouse(ShopNow)) return FromFrame({(I % 2 ? 1.f : -1.f) * (190.f + 90.f * static_cast<float>(I / 2)), -170.f}, 0.f); return FromFrame(La::Posten(I), 0.f); }
 
 // ---------------------------------------------------------------- Auf- und Abbau
 UStaticMeshComponent* ACallowayMode::ShopThing(UStaticMesh* What, const FTransform& Local)
@@ -59,7 +61,8 @@ UStaticMeshComponent* ACallowayMode::ShopThing(UStaticMesh* What, const FTransfo
 void ACallowayMode::OpenUpShop(int32 Shop)
 {
 	CloseUpShop(); ShopNow = Shop; ShopStep = 0; ShopHost = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), City->ShopFrame(Shop).GetLocation(), FRotator::ZeroRotator); if (!ShopHost) { ShopNow = -1; return; }
-	ShopHost->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); ShopSpots = La::Plaetze(ShopAt(Shop)); ShopWares.Init(nullptr, static_cast<int32>(ShopSpots.size())); ShopTags.Init(nullptr, static_cast<int32>(ShopSpots.size()));
+	ShopHost->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); const Oh::FHaus* Home = City->OwnHouse(Shop); ShopSpots = Home ? Oh::Plaetze(*Home, ShopAt(Shop)) : La::Plaetze(ShopAt(Shop)); ShopWares.Init(nullptr, static_cast<int32>(ShopSpots.size())); ShopTags.Init(nullptr, static_cast<int32>(ShopSpots.size()));
+	if (Home) return; // Raum, Licht und Hindernisse stellt das Haus selbst
 	// Unsichtbare Koerper zum Dagegenlaufen. Ueber niedrige Moebel schaut die Kamera hinweg.
 	for (const La::FKasten& K : La::Hindernisse(ShopAt(Shop).Kind))
 	{
@@ -83,7 +86,7 @@ void ACallowayMode::CloseUpShop()
 /** Vier Stuecke je Bild, damit beim Vorbeifahren nichts ruckelt. false: alles steht. */
 bool ACallowayMode::FillShop()
 {
-	const calloway::FShop& S = ShopAt(ShopNow); const std::vector<La::FMoebel> Things = La::Moebel(S.Kind); const int32 A = static_cast<int32>(Things.size()), N = static_cast<int32>(ShopSpots.size()), All = A + N + 4; if (ShopStep > All) return false;
+	const calloway::FShop& S = ShopAt(ShopNow); const bool bHome = City->OwnHouse(ShopNow) != nullptr; const std::vector<La::FMoebel> Things = bHome ? std::vector<La::FMoebel>() : La::Moebel(S.Kind); const int32 A = static_cast<int32>(Things.size()), N = static_cast<int32>(ShopSpots.size()), All = A + N + (bHome ? 0 : 4); if (ShopStep > All) return false;
 	for (int32 K = 0; K < 4 && ShopStep <= All; ++K)
 	{
 		const int32 I = ShopStep++;
@@ -93,7 +96,7 @@ bool ACallowayMode::FillShop()
 		{
 			const int32 J = I - A - N; int32 Seen = 0; for (const La::FPlatz& P : ShopSpots) { const La::FWare W = La::Ware(GoodAt(P.Gut)); if (W.Modell.empty() || W.Neig != 0.f || GoodAt(P.Gut).Kind == calloway::EGood::Anzug || Seen++ != J) continue; Ware(P.Gut, FTransform(FRotator(0, -90 + (J % 2 ? 18 : -18), 0), FVector(J < 2 ? 148 + J * 105 : -148 - (J - 2) * 105, 46, 47))); break; }
 		}
-		else { InviteGuests(); PriceTags(); }
+		else { if (!bHome) InviteGuests(); PriceTags(); }
 	}
 	return true;
 }
@@ -107,11 +110,13 @@ UStaticMeshComponent* ACallowayMode::Ware(int32 Good, const FTransform& Local)
 /** Eine Ware ins Regal, davor ihr Schild mit Name und Preis. */
 void ACallowayMode::StockUp(int32 I)
 {
-	const La::FPlatz& P = ShopSpots[static_cast<size_t>(I)]; const La::FWare W = La::Ware(GoodAt(P.Gut)); ShopWares[I] = Ware(P.Gut, FTransform(FRotator(W.Neig, P.Blick + W.Dreh, 0), FVector(P.X, P.Y, P.Z - W.Tiefer)));
-	if (UStaticMeshComponent* Plate = ShopThing(UCallowayInstance::Shape(TEXT("Cube")), FTransform(FRotator::ZeroRotator, FVector(P.SchildX + .6, P.SchildY, P.SchildZ), FVector(.008, .27, .085)))) { Plate->SetMaterial(0, UCallowayInstance::Material(TEXT("M_Dunkel"))); Plate->SetCastShadow(false); }
+	const La::FPlatz& P = ShopSpots[static_cast<size_t>(I)]; const La::FWare W = La::Ware(GoodAt(P.Gut)); const bool bHome = City->OwnHouse(ShopNow) != nullptr; const FVector Out = FRotator(0, P.Blick, 0).Vector(); // Out: zum Kaeufer hin
+	const bool bGun = bHome && GoodAt(P.Gut).Kind == calloway::EGood::Waffe; // auf der Theke liegen Waffen auf der Seite, im alten Laden haengen sie an der Wand
+	ShopWares[I] = Ware(P.Gut, FTransform(bGun ? FRotator(0, P.Blick + 90.f, 90.f) : FRotator(W.Neig, P.Blick + W.Dreh, 0), FVector(P.X, P.Y, P.Z + (bGun ? 3.f : -W.Tiefer))));
+	if (UStaticMeshComponent* Plate = ShopThing(UCallowayInstance::Shape(TEXT("Cube")), FTransform(FRotator(0, P.Blick, 0), FVector(P.SchildX, P.SchildY, P.SchildZ) + Out * .6, FVector(.008, .27, .085)))) { Plate->SetMaterial(0, UCallowayInstance::Material(TEXT("M_Dunkel"))); Plate->SetCastShadow(false); }
 	UTextRenderComponent* T = NewObject<UTextRenderComponent>(ShopHost); T->SetMobility(EComponentMobility::Movable); T->SetupAttachment(ShopHost->GetRootComponent()); if (UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/RobotoDistanceField.RobotoDistanceField"))) T->SetFont(Font);
 	T->SetTextMaterial(UCallowayInstance::Material(TEXT("M_NeonSchrift"))); T->SetHorizontalAlignment(EHTA_Center); T->SetVerticalAlignment(EVRTA_TextCenter); T->SetWorldSize(2.7f); T->SetCullDistance(1600.f); T->RegisterComponent();
-	T->SetWorldTransform(FTransform(FRotator::ZeroRotator, FVector(P.SchildX + 1.3, P.SchildY, P.SchildZ)) * City->ShopFrame(ShopNow)); ShopTags[I] = T;
+	T->SetWorldTransform(FTransform(FRotator(0, P.Blick, 0), FVector(P.SchildX, P.SchildY, P.SchildZ) + Out * 1.3) * City->ShopFrame(ShopNow)); ShopTags[I] = T;
 }
 /** Preise und Farben der Schilder. Was dir schon gehoert, steht auch so da. */
 void ACallowayMode::PriceTags()
@@ -207,6 +212,7 @@ FString ACallowayMode::WhyNot(int32 Shop, int32 Good) const
 	const calloway::FGood& X = GoodAt(Good); if (!G.ShopOpen(Shop)) return TEXT("Nicht jetzt."); if (Mine(Good)) return TEXT("Das gehört dir schon.");
 	if (X.Kind == calloway::EGood::Munition && !G.Owns(X.Ref)) return TEXT("Dafür fehlt dir die Waffe."); if (G.Money < G.Price(Shop, Good)) return TEXT("Dafür reicht dein Geld nicht."); return X.Kind == calloway::EGood::Munition ? TEXT("Mehr kannst du nicht tragen.") : TEXT("Davon hast du schon genug.");
 }
+bool ACallowayMode::AtTill() const { const La::FOrt P = InFrame(Boss->GetActorLocation()); const Oh::FHaus* H = City->OwnHouse(ShopNow); return H ? Oh::AnTheke(*H, P) : La::AnTheke(P); }
 bool ACallowayMode::ShopServes() const { return bShopIn && Ui == ECallowayUi::Play && !InCombat() && !Boss->bDown && !Game().InPast() && Game().ShopOpen(ShopNow); }
 bool ACallowayMode::ShopAct()
 {
@@ -217,7 +223,7 @@ bool ACallowayMode::ShopAct()
 		const int32 Cost = Game().Price(ShopNow, Good); if (!BuyGood(ShopNow, Good)) return true;
 		UCallowayInstance::SoundAt(Boss, TEXT("Kasse"), KeeperPoint(ShopNow) + FVector(0, 0, 110), .8f, 1800.f); Say(UStr(GoodAt(Good).Name) + TEXT("\n") + MarkText(Cost), 2.6f); return true;
 	}
-	if (La::AnTheke(InFrame(Boss->GetActorLocation()))) { ShopLines.clear(); ShopLine = 0; OpenPlace(ShopNow, -1); return true; }
+	if (AtTill()) { ShopLines.clear(); ShopLine = 0; OpenPlace(ShopNow, -1); return true; }
 	return false;
 }
 FString ACallowayMode::ShopHint() const
@@ -225,7 +231,7 @@ FString ACallowayMode::ShopHint() const
 	if (!ShopServes()) return FString();
 	const FCallowayOptions& O = UCallowayInstance::Options(); const FString Key = TEXT("[") + O.KeyName(ECallowayKey::Interact) + TEXT("] ");
 	if (ShopPick >= 0) { const int32 Good = ShopSpots[static_cast<size_t>(ShopPick)].Gut; const FString Name = UStr(GoodAt(Good).Name), Why = WhyNot(ShopNow, Good); return Why.IsEmpty() ? Key + Name + TEXT(" kaufen, ") + MarkText(Game().Price(ShopNow, Good)) : Name + TEXT(". ") + Why; }
-	return La::AnTheke(InFrame(Boss->GetActorLocation())) ? Key + TEXT("Alles zeigen lassen") : FString();
+	return AtTill() ? Key + TEXT("Alles zeigen lassen") : FString();
 }
 
 // ---------------------------------------------------------------- Jedes Bild
@@ -239,25 +245,30 @@ void ACallowayMode::UpdateShop(float DeltaSeconds)
 		for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I) if (City->WalkIn(I)) { const double D = FVector::Dist2D(City->ShopFrame(I).GetLocation(), B); if (I == ShopNow) Old = D; if (D < Far) { Far = D; Best = I; } }
 		if (Best >= 0 && Best != ShopNow && Far < Old * .75) OpenUpShop(Best); else if (ShopNow >= 0 && Old > 10500.) CloseUpShop();
 	}
-	if (ShopNow < 0) { City->Shelter(false); return; }
+	const APlayerCameraManager* Eye0 = UGameplayStatics::GetPlayerCameraManager(this, 0); const bool bUnder = City->Homes && Eye0 && !bInRoom && City->Homes->Roofed(Eye0->GetCameraLocation()); const Oh::FHaus* Home = City->OwnHouse(ShopNow);
+	if (ShopNow < 0) { City->Shelter(bUnder); return; }
 	const bool bBuilds = FillShop(), bIn = InShop(), bLocked = Game().InPast() || !Game().ShopOpen(ShopNow); const La::FOrt Me = InFrame(Boss->GetActorLocation()); const bool bHere = !bDriving && !bInRoom;
-	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0)) { const FVector C = City->ShopFrame(ShopNow).InverseTransformPosition(Cam->GetCameraLocation()); City->Shelter(C.Z > -50. && C.Z < 340. && La::Drin({static_cast<float>(C.X), static_cast<float>(C.Y)})); }
+	if (bUnder || Home) City->Shelter(bUnder); else if (const APlayerCameraManager* Cam = Eye0) { const FVector C = City->ShopFrame(ShopNow).InverseTransformPosition(Cam->GetCameraLocation()); City->Shelter(C.Z > -50. && C.Z < 340. && La::Drin({static_cast<float>(C.X), static_cast<float>(C.Y)})); }
 	const double Metres = FVector::Dist2D(B, City->ShopFrame(ShopNow).GetLocation()); const float Glow = 26.f * FMath::Clamp(static_cast<float>(1.6 - Metres / 5000.), 0.f, 1.f); for (UPointLightComponent* L : ShopLights) if (L && FMath::Abs(L->Intensity - Glow) > .3f) L->SetIntensity(Glow);
 	// Tuer: geht jedem auf, der davor steht. Von innen kommt man immer hinaus.
+	if (!Home)
+	{
 	const bool bShut = bLocked && ShopGuests.Num() == 0 && !(bHere && La::Drin(Me, -La::kFrontTief - 34.f)); bool bWant = bHere && (!bLocked || La::Drin(Me)) && La::TuerAuf(Me); for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&ShopGuests, &Officers}) for (const ACallowayFighter* X : *List) if (X && !X->IsRiding()) bWant = bWant || La::TuerAuf(InFrame(X->GetActorLocation()), 170.f);
 	bWant = bWant && !bShut;
 	if (bWant && ShopSwing <= 0.f) UCallowayInstance::SoundAt(Boss, TEXT("Ladentuer"), FromFrame({0.f, 0.f}, 200.f), .8f, 1600.f);
 	const float Swing = FMath::FInterpConstantTo(ShopSwing, bWant ? 1.f : 0.f, DeltaSeconds, bWant ? 2.4f : 1.3f); if (Swing != ShopSwing || bShut != bShopShut) { ShopSwing = Swing; bShopShut = bShut; City->SwingDoor(ShopNow, ShopSwing, bShut); }
+	}
 	if (bLocked && !bIn && bHere && Now > NextShut && La::TuerAuf(Me, 150.f) && Ui == ECallowayUi::Play) { NextShut = Now + 6.f; Say(Game().InPast() ? TEXT("Geschlossen.") : Game().Wanted() >= 2 ? TEXT("Die Tür bleibt zu, solange die Polizei dich jagt.") : TEXT("Nicht jetzt.")); }
 	// Hereinkommen und Hinausgehen
-	if (bIn && !bShopIn && Me.Y > La::kVorn + 34.f) { bShopIn = true; EnterShop(); } else if (!bIn && bShopIn) { bShopIn = false; ShopPick = -1; PriceTags(); }
+	const bool bNear = !Home || !Home->bTheke || FMath::Square(Me.X - Home->Kunde.X) + FMath::Square(Me.Y - Home->Kunde.Y) < FMath::Square(900.f); // in grossen Haeusern gruesst man erst in der Naehe der Theke
+	if (bIn && !bShopIn && bNear && Me.Y > La::kVorn + 34.f) { bShopIn = true; EnterShop(); } else if (!bIn && bShopIn) { bShopIn = false; ShopPick = -1; PriceTags(); }
 	UpdateKeeper(); UpdateGuests(); if (bBuilds) return;
 	// Die Ware, vor der er steht und auf die er schaut
 	int32 Pick = -1; if (const APlayerController* PC = GetWorld()->GetFirstPlayerController(); PC && ShopServes()) { const FVector Eye = City->ShopFrame(ShopNow).InverseTransformVectorNoScale(PC->GetControlRotation().Vector()).GetSafeNormal2D(); Pick = La::Naechste(ShopSpots, Me, {static_cast<float>(Eye.X), static_cast<float>(Eye.Y)}); }
 	if (Pick != ShopPick) { ShopPick = Pick; PriceTags(); }
 	for (int32 I = 0; I < ShopWares.Num(); ++I) if (UStaticMeshComponent* C = ShopWares[I]) // die gewaehlte Ware kommt ein Stueck entgegen
 	{
-		const La::FPlatz& P = ShopSpots[static_cast<size_t>(I)]; const La::FWare W = La::Ware(GoodAt(P.Gut)); const FVector Rest(P.X, P.Y, P.Z - W.Tiefer), Want = Rest + (I == ShopPick ? FVector(5, 0, 2.5) : FVector::ZeroVector), At = City->ShopFrame(ShopNow).InverseTransformPosition(C->GetComponentLocation());
+		const La::FPlatz& P = ShopSpots[static_cast<size_t>(I)]; const La::FWare W = La::Ware(GoodAt(P.Gut)); const FVector Rest(P.X, P.Y, P.Z + (Home && GoodAt(P.Gut).Kind == calloway::EGood::Waffe ? 3.f : -W.Tiefer)), Want = Rest + (I == ShopPick ? FRotator(0, P.Blick, 0).Vector() * 5. + FVector(0, 0, 2.5) : FVector::ZeroVector), At = City->ShopFrame(ShopNow).InverseTransformPosition(C->GetComponentLocation());
 		if (FVector::Dist(At, Want) > .05) C->SetWorldLocation(City->ShopFrame(ShopNow).TransformPosition(FMath::VInterpTo(At, Want, DeltaSeconds, 9.f)));
 	}
 }
