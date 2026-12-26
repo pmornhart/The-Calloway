@@ -1,8 +1,9 @@
-"""Liest aus jeder Aufnahme, wie weit und wie breit der Mund steht, und schreibt Source/TheCalloway/Core/LippenData.inl.
+"""Liest aus jeder Aufnahme, wie weit und wie breit der Mund steht und wie laut sie ist, und schreibt Source/TheCalloway/Core/LippenData.inl.
 
 Aufruf: python3 Tools/lippen_bauen.py          neu bauen (nach jeder neuen Stimme)
         python3 Tools/lippen_bauen.py pruefe   nur nachsehen, ob jede Aufnahme Lippen hat
 25 Bilder je Sekunde, je Bild zwei Ziffern: Oeffnung 0-9 aus der Lautstaerke, Breite 0-9 aus dem Klang (0 = rund wie bei U, 9 = breit wie bei I).
+Dazu ein Faktor fuer die Lautstaerke, damit niemand untergeht oder schreit. Die Aufnahmen selbst bleiben, wie sie sind.
 Braucht numpy und ffmpeg.
 """
 import glob
@@ -13,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIEL = os.path.join(WURZEL, "Source/TheCalloway/Core/LippenData.inl")
-TAKT, RATE = 25, 16000
+TAKT, RATE, ZIEL_DB = 25, 16000, -19
 
 
 def aufnahmen():
@@ -24,10 +25,23 @@ def aufnahmen():
     return alle
 
 
+def faktor(ton):
+    """Gleicht die Lautstaerke an. Gemessen wird nur, wo gesprochen wird. Fluestern bleibt etwas leiser, Rufen etwas lauter, nichts uebersteuert."""
+    import numpy as np
+    teile = ton[:len(ton) // 1600 * 1600].reshape(-1, 1600)
+    kraft = np.sqrt((teile ** 2).mean(1)) if len(teile) else np.array([0.])
+    wach = kraft[kraft > kraft.max() * .1]
+    if not len(wach) or kraft.max() < 1e-4: return 1.
+    db = ZIEL_DB - 20 * np.log10(np.sqrt((wach ** 2).mean()))
+    db = min(max(db * .75, -6), 10, -1 - 20 * np.log10(np.abs(ton).max()))
+    return round(float(10 ** (db / 20)), 2)
+
+
 def lippen(datei):
     import numpy as np
     roh = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", datei, "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"], capture_output=True, check=True).stdout
     ton = np.frombuffer(roh, "<i2").astype(float) / 32768
+    laut_x = faktor(ton)
     schritt, fenster = RATE // TAKT, 800
     n = len(ton) // schritt + 1
     ton = np.concatenate([np.zeros(fenster // 2), ton, np.zeros(fenster + schritt)])
@@ -45,7 +59,7 @@ def lippen(datei):
     breit = np.where(wach, np.clip(.5 + (klang - mitte) / streu * .28, 0, 1), .5)
     glatt = lambda x: np.convolve(np.pad(x, 1, "edge"), [.2, .6, .2], "valid")
     offen, breit = glatt(offen), glatt(glatt(breit))
-    return "".join(f"{min(9, int(o * 9.99))}{min(9, int(b * 9.99))}" for o, b in zip(offen, breit))
+    return "".join(f"{min(9, int(o * 9.99))}{min(9, int(b * 9.99))}" for o, b in zip(offen, breit)), laut_x
 
 
 def main():
@@ -61,7 +75,7 @@ def main():
     with ThreadPoolExecutor(os.cpu_count()) as p: fertig = list(p.map(lippen, alle.values()))
     with open(ZIEL, "w", encoding="utf-8", newline="\n") as f:
         f.write("// Erzeugt von Tools/lippen_bauen.py. Nicht von Hand aendern. Sortiert nach Kennung.\n")
-        for k, w in zip(alle, fertig): f.write(f'{{"{k}", "{w}"}},\n')
+        for k, (w, x) in zip(alle, fertig): f.write(f'{{"{k}", "{w}", {x:.2f}f}},\n')
     print(len(fertig), "Aufnahmen,", os.path.getsize(ZIEL) // 1024, "KB")
 
 

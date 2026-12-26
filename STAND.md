@@ -3,6 +3,9 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Feinschliff fürs fertige Programm (26.12.2026 nachts, noch nie in Unreal gebaut):**
+  - Lautstärke der Stimmen: Zwischen den Aufnahmen lagen bis zu 20 dB. `Tools/lippen_bauen.py` misst jetzt auch, wie laut gesprochen wird, und schreibt je Aufnahme einen Faktor (0,45 bis 3,2) in `Core/LippenData.inl`. `UCallowayInstance::Voice` setzt ihn beim Laden (`USoundWave::Volume`). Die Aufnahmen selbst sind unverändert. **Beim ersten Bau anhören:** Flüstern im Regen, Rufe der Passanten.
+  - Startbild `Content/Splash/Splash.bmp` und Programmsymbol `Build/Windows/Application.ico`, beides aus `Tools/startbild_malen.py`.
 - **Spielen über den Launcher (Launcher 0.2.0, Spiel 0.2.0, 26.12.2026 nachts):**
   - Großer Knopf „Spiel bauen“ (`skripte["bauen"]` in `Launcher/api/werkstatt.go`): `Update.ps1`, dann `Paket.ps1`. Danach startet „Spielen“ das eigene Paket (`eigenes()`), ganz ohne Veröffentlichung. Den Quellcode-Ordner findet er an üblichen Orten selbst.
   - „Update bauen“ erscheint, wenn `ProjectVersion` in `Config/DefaultGame.ini` auf main höher ist als `Paket/version.txt`. **Deshalb bei jedem Update, das gespielt werden soll, `ProjectVersion` erhöhen.**

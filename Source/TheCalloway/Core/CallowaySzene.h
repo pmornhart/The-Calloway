@@ -14,16 +14,20 @@ inline double Lauf(double Ist, double Soll, double Schritt) { return Ist < Soll 
 
 // ---------------------------------------------------------------- Mund
 struct FMund { double Offen = 0, Breit = .5; };
-struct FLippen { const char* Kennung; const char* Werte; };
-/** Mundbewegung einer Aufnahme oder nullptr. Die Liste ist nach Kennung sortiert. */
-inline const char* Lippen(const std::string& Kennung)
+struct FLippen { const char* Kennung; const char* Werte; float Laut; };
+/** Eintrag einer Aufnahme oder nullptr. Die Liste ist nach Kennung sortiert. */
+inline const FLippen* Aufnahme(const std::string& Kennung)
 {
 	static const FLippen Alle[] = {
 #include "LippenData.inl"
 	};
 	const FLippen* Ende = std::end(Alle); const FLippen* I = std::lower_bound(std::begin(Alle), Ende, Kennung, [](const FLippen& A, const std::string& K) { return K.compare(A.Kennung) > 0; });
-	return I != Ende && Kennung == I->Kennung ? I->Werte : nullptr;
+	return I != Ende && Kennung == I->Kennung ? I : nullptr;
 }
+/** Mundbewegung einer Aufnahme oder nullptr. */
+inline const char* Lippen(const std::string& Kennung) { const FLippen* A = Aufnahme(Kennung); return A ? A->Werte : nullptr; }
+/** So laut soll die Aufnahme laufen, damit alle etwa gleich laut sprechen. 1 = wie aufgenommen. */
+inline float Tonfaktor(const std::string& Kennung) { const FLippen* A = Aufnahme(Kennung); return A ? A->Laut : 1.f; }
 /** Mund zur Zeit in Sekunden, 25 Bilder je Sekunde. Der Mund ist dem Ton einen Hauch voraus, wie bei echten Menschen. */
 inline FMund MundAus(const char* Werte, double Zeit)
 {
