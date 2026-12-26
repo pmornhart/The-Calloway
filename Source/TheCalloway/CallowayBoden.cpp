@@ -134,7 +134,7 @@ void ACallowayCity::BuildLand()
 		if (Sheet.Corners.Num() == 0) continue;
 		Finish(Sheet, TEXT("M_Gelaende"), true); Slope(PanelMeshes.Last()); if (Shared) PanelMeshes.Last()->SetMaterial(0, Shared); else Shared = Mood(PanelMeshes.Last());
 	}
-	for (const calloway::FTeil& T : La::Bauten()) Pieces.Add(T);
+	for (const calloway::FTeil& T : La::Bauten()) Pieces.Add(T); for (const calloway::FTeil& T : calloway::netz::Sockel()) Pieces.Add(T);
 	TArray<FTransform> Seats; for (const La::FAussichtsbank& B : La::Baenke()) { float High = 0.f; La::Boden(B.Ort, High); Seats.Add(FTransform(FRotator(0, B.Blick, 0), Spot(B.Ort, High * 100.))); }
 	Swarm(TEXT("SM_Bank"), Seats, 12000.f, true);
 	// Ein warmes Licht vor jeder Haustuer

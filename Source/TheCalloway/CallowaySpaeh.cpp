@@ -170,7 +170,7 @@ void ACallowayMode::PrepareWatch()
 	for (int32 I = 0; I < Count; ++I)
 	{
 		FPosten J; J.Art = I; const FVector At = I == 0 ? Place(J, -275.f, 300.f, -145.f, 300.f) : I == 1 ? Place(J, -145.f, 300.f, -275.f, 300.f) : I == 2 ? Place(J, 780.f, 105.f, 780.f, -1500.f) : Place(J, 620.f, 640.f, 500.f, -1500.f);
-		ACallowayFighter* X = SpawnFighter(FVector(At.X, At.Y, 0)); X->Setup(ECallowayRole::Enemy, G.EnemyStats(), GangSuit(WatchGang), false, false, Actors.IsValidIndex(I) ? Actors[I] : UStr(calloway::GangName(WatchGang)));
+		ACallowayFighter* X = SpawnFighter(At); X->Setup(ECallowayRole::Enemy, G.EnemyStats(), GangSuit(WatchGang), false, false, Actors.IsValidIndex(I) ? Actors[I] : UStr(calloway::GangName(WatchGang)));
 		X->Kind = ECallowayRole::Civilian; X->bGreeted = true; X->SetActorRotation(FRotator(0, (J.Look - J.Spot).Rotation().Yaw, 0)); Suspects.Add(X); Posts.Add(J); // bewaffnet und angezogen wie die Bande, aber noch friedlich
 	}
 }

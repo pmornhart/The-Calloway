@@ -212,6 +212,22 @@ std::vector<FTeil> Bauteile(const FHaus& A, int Nr)
 	const std::string Id = kBezirkstil[A.Bezirk]; const unsigned Z = static_cast<unsigned>(Nr + 1) * 2654435761u; const FHausform F = Haus(Id, 0.f, 0.f, A.W * 100.f, A.D * 100.f, A.H * 100.f, WandartFuer(Id, Z), Id == "villen" && !A.bHinten, Z);
 	const float W = A.Dreh / 57.2957795f, C = std::cos(W), S = std::sin(W); std::vector<FTeil> V = F.Teile; for (FTeil& T : V) { const float X = T.X, Y = T.Y; T.X = A.Ort.X * 100.f + X * C - Y * S; T.Y = A.Ort.Y * 100.f + X * S + Y * C; T.Dreh += A.Dreh; } return V;
 }
+const std::vector<FTeil>& Sockel()
+{
+	static const std::vector<FTeil> Alle = []
+	{
+		std::vector<FTeil> V; const auto Lege = [&V](FPoint M, float Dreh, float Breite, float Tiefe)
+		{
+			const float W = Dreh / 57.2957795f, C = std::cos(W), S = std::sin(W); bool bOffen = false; const int NX = std::max(2, static_cast<int>(std::ceil(Breite))), NY = std::max(2, static_cast<int>(std::ceil(Tiefe)));
+			for (int I = 0; I <= NY && !bOffen; ++I) for (int J = 0; J <= NX; ++J) { const float X = Breite * (static_cast<float>(J) / static_cast<float>(NX) - .5f), Y = Tiefe * (static_cast<float>(I) / static_cast<float>(NY) - .5f); const FPoint P{M.X + C * X - S * Y, M.Y + S * X + C * Y}; if (!AufPlatte(P) && AnLand(P) && !ImKanal(P)) { bOffen = true; break; } }
+			if (bOffen) V.push_back({ETeil::Beton, M.X * 100.f, M.Y * 100.f, -261.f, Breite * 100.f, Tiefe * 100.f, 260.f, 0, Dreh});
+		};
+		constexpr float kVor = 6.f, kRand = 2.f;
+		for (const FAdresse& A : Adressen()) { const float W = A.Dreh / 57.2957795f, Hin = A.Vorplatz + A.Tiefe + kRand, M = (Hin - kVor) * .5f; Lege({A.Front.X - std::sin(W) * M, A.Front.Y + std::cos(W) * M}, A.Dreh, A.Breite + 2.f * kRand, Hin + kVor); }
+		for (const FHaus& H : Haeuser()) Lege(H.Ort, H.Dreh, H.W + .8f, H.D + .8f);
+		return V;
+	}(); return Alle;
+}
 FHaus Ortshaus(const FAdresse& A)
 {
 	const float W = A.Dreh / 57.2957795f, T = A.Vorplatz + A.Tiefe * .5f; return {{A.Front.X - std::sin(W) * T, A.Front.Y + std::cos(W) * T}, A.Dreh, A.Breite, A.Tiefe, A.bFrei ? 14.f : 11.f, DistrictAt(A.CX, A.CY), false};

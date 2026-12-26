@@ -59,6 +59,8 @@ FWeg Weg(FPoint Von, FPoint Nach);
 std::vector<FTeil> Bauteile(const FHaus& H, int Nummer);
 /** Haus eines Ortes nach Kennung. */
 FHaus Ortshaus(const FAdresse& A);
+/** Fester Boden unter Grundstuecken, die ueber den Rand der Platte ragen: liegt einen Zentimeter unter ihr, damit vor keiner Tuer eine Stufe ins Gras geht. */
+const std::vector<FTeil>& Sockel();
 bool Umschlossen(const std::vector<FPoint>& Ring, FPoint P);
 /** Kann man hier stehen: auf der Platte oder dem Land, nicht im Kanal und in keinem Haus, Rand Meter Abstand. */
 bool Frei(FPoint P, float Rand);

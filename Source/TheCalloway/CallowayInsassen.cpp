@@ -53,7 +53,7 @@ void ACallowayMode::UpdateDrivers()
 		if (!C->IsOut() && !Has) { C->bShot = false; continue; }
 		if (!Has && !bNoFigures && Insassen.Num() < Most && C->Cabin() && FVector::Dist2D(C->GetActorLocation(), Eye) < Near)
 		{	// Statt der festen Figur sitzt jetzt eine bewegliche dort, in derselben Haltung
-			const FVector At = C->GetActorLocation(); ACallowayFighter* W = SpawnFighter(FVector(At.X, At.Y, 0) - C->GetActorRightVector() * 185.f); W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.03f, .03f, .035f), false, C->Seated().StartsWith(TEXT("Frau")), C->Seated());
+			const FVector At = C->GetActorLocation(); ACallowayFighter* W = SpawnFighter(At - C->GetActorRightVector() * 185.f); W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.03f, .03f, .035f), false, C->Seated().StartsWith(TEXT("Frau")), C->Seated());
 			if (W->HasFigure()) { W->SitInCar(C->Cabin(), C->Place(true)); W->bBreathes = !C->IsDead(); W->Slump(true, FMath::RandBool() ? 1.f : -1.f); C->HideDriver(); FInsasse New; New.In = C; New.Who = W; Insassen.Add(New); Has = &Insassen.Last(); }
 			else { W->Destroy(); bNoFigures = true; } // Modelle fehlen: Dann bleibt der feste Fahrer sitzen
 		}
