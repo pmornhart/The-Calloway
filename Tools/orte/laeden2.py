@@ -116,7 +116,7 @@ def blumen():
     """Gewaechshaus aus weissem Eisen und Glas, ueberwachsen, davor Stufen voller Blumen"""
     b, t, h = 8.4, 9.0, 3.2; sg = [(b / 2, h)] + [(b / 2 * math.cos(PI * i / 14), h + 2.6 * math.sin(PI * i / 14)) for i in range(1, 14)] + [(-b / 2, h)]; W = Wand(-b / 2, b / 2, h, "Lack_Weiss", oben=sg, dick=.12)
     tuer(W, 0, 1.5, 2.5, "bogen", stil="glas", s="Lack_Gruen", fluegel=2, oben=.6); schaufenster(W, -4.0, -1.0, .5, 3.0, "eckig", "Lack_Weiss", 4, 1.9); schaufenster(W, 1.0, 4.0, .5, 3.0, "eckig", "Lack_Weiss", 4, 1.9)
-    p = W.loch_(-2.5, 2.5, 3.75, 5.3, "bogen", True); scheibe(p, .06); [k(q - .025, q + .025, .02, .10, *(lambda a: (a[0], a[1]))(T.spanne(p, x=q)), "Lack_Weiss") for q in (-1.8, -1.2, -.6, 0, .6, 1.2, 1.8)]; W.bau()
+    p = W.loch_(-2.9, 2.9, 3.75, 5.35, "korb", True); scheibe(p, .06); [k(q - .025, q + .025, .02, .10, *(lambda a: (a[0], a[1]))(T.spanne(p, x=q)), "Lack_Weiss") for q in (-1.8, -1.2, -.6, 0, .6, 1.2, 1.8)]; W.bau()
     n = 14; q = [(b / 2 * math.cos(PI * i / n), h + 2.6 * math.sin(PI * i / n)) for i in range(n + 1)]
     for j in range(7): y = .1 + j * (t - .2) / 6; rohr([(x, y, c) for x, c in q], .045, "Lack_Weiss", 6, True); [k(v * b / 2 - .04, v * b / 2 + .04, y - .04, y + .04, 0, h, "Lack_Weiss") for v in (-1, 1)]
     for i in range(0, n + 1, 2): rohr([(q[i][0], .1, q[i][1]), (q[i][0], t - .1, q[i][1])], .03, "Lack_Weiss", 5)

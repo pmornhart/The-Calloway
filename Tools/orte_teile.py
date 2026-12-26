@@ -263,6 +263,7 @@ def fremd(bauer, *a, **kw):
 def umriss(x0, x1, z0, z1, form="eckig", n=10):
     """Rand einer Oeffnung, unten links beginnend im Uhrzeigersinn. form: eckig, bogen (Halbkreis), korb (flacher Bogen), spitz, rund, fase, treppe"""
     m, r = (x0 + x1) / 2, (x1 - x0) / 2
+    if form == "bogen" and z1 - z0 < r + .02: print("  Bogen zu flach, nehme korb:", x0, x1, z0, z1); form = "korb"
     if form == "rund": return [(m - r * math.cos(2 * PI * i / 20), (z0 + z1) / 2 + r * math.sin(2 * PI * i / 20)) for i in range(20)]
     if form == "bogen": o = [(m - r * math.cos(PI * i / n), z1 - r + r * math.sin(PI * i / n)) for i in range(n + 1)]
     elif form == "korb":
