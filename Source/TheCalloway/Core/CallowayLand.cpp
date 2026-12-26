@@ -79,6 +79,15 @@ const FGitter& Gitter()
 			float& H = A.H[static_cast<size_t>(X + Y * A.NX)]; if (H < -.12f) continue;
 			const FPoint P{A.X0 + static_cast<float>(X) * kZelle, A.Y0 + static_cast<float>(Y) * kZelle}; bool bStadt = false; for (float U = -8.f; U < 8.5f && !bStadt; U += 2.f) for (float V = -8.f; V < 8.5f; V += 2.f) if (netz::AufPlatte({P.X + U, P.Y + V})) { bStadt = true; break; } if (bStadt) H = -.12f;
 		}
+		for (const FTeil& T : netz::Sockel()) // auch hinter Haeusern und Hoefen am Stadtrand waechst nichts durch den Boden
+		{
+			const float W = T.Dreh / 57.29578f, C = std::cos(W), S = std::sin(W), BX = T.W * .005f + 8.f, BY = T.D * .005f + 8.f, R = std::hypot(BX, BY); const FPoint M{T.X * .01f, T.Y * .01f};
+			for (int Y = static_cast<int>((M.Y - R - A.Y0) / kZelle); Y <= static_cast<int>((M.Y + R - A.Y0) / kZelle) + 1; ++Y) for (int X = static_cast<int>((M.X - R - A.X0) / kZelle); X <= static_cast<int>((M.X + R - A.X0) / kZelle) + 1; ++X)
+			{
+				if (!A.Da(X, Y)) continue;
+				const float DX = A.X0 + static_cast<float>(X) * kZelle - M.X, DY = A.Y0 + static_cast<float>(Y) * kZelle - M.Y; if (std::fabs(DX * C + DY * S) < BX && std::fabs(DY * C - DX * S) < BY) { float& H = A.H[static_cast<size_t>(X + Y * A.NX)]; H = std::min(H, -.12f); }
+			}
+		}
 		// Zwischen den Ecken wird das Gelaende gerade gezogen: Wo es dabei ueber eine Fahrbahn steigt, kommen die Ecken tiefer
 		for (int Runde = 0; Runde < 3; ++Runde) for (const ring::FBahn& B : ring::Bahnen()) for (size_t J = 0; J + 1 < B.P.size(); ++J) for (const float Teil : {0.f, .5f})
 		{

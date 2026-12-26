@@ -82,6 +82,12 @@ static void Tueren()
 	for (size_t I = 0; I < Hideouts().size(); ++I) Tuer(HideoutDoor(static_cast<int>(I)));
 	for (size_t I = 0; I < Estates().size(); ++I) Tuer(EstateDoor(static_cast<int>(I)));
 	for (const FPoint& P : Alle) { const netz::FWeg W = netz::Weg(Alle[0], P); PRUEFE_BEI(!W.P.empty() && W.Meter < 9000.f, P); }
-	std::printf("%zu Tueren\n", Alle.size());
+	// Wo ein Grundstueck ueber die Platte hinausragt, liegt ein Sockel darunter: knapp unter der Platte, nie im Freien ueber dem Gehweg
+	int Offen = 0; const std::vector<FTeil>& So = netz::Sockel(); for (const netz::FAdresse& A : netz::Adressen()) for (float X = -A.Breite * .5f; X <= A.Breite * .5f; X += 1.f) for (float Y = -2.f; Y <= A.Vorplatz + A.Tiefe; Y += 1.f)
+	{
+		const float W = A.Dreh / 57.29578f; const FPoint P{A.Front.X + std::cos(W) * X - std::sin(W) * Y, A.Front.Y + std::sin(W) * X + std::cos(W) * Y}; if (netz::AufPlatte(P)) continue;
+		++Offen; bool bDa = false; for (const FTeil& T : So) { const float B = T.Dreh / 57.29578f, DX = P.X * 100.f - T.X, DY = P.Y * 100.f - T.Y; bDa |= std::fabs(DX * std::cos(B) + DY * std::sin(B)) <= T.W * .5f && std::fabs(DY * std::cos(B) - DX * std::sin(B)) <= T.D * .5f && T.Z + T.H < 0.f && T.Z + T.H > -2.f; } PRUEFE_BEI(bDa, P);
+	}
+	std::printf("%zu Tueren, %zu Sockel, %d Stellen neben der Platte\n", Alle.size(), So.size(), Offen);
 }
 int main() { Strassennetz(); Boden(); Uebergang(); Tueren(); std::printf("OK (netz): %d Pruefungen\n", GChecks); }
