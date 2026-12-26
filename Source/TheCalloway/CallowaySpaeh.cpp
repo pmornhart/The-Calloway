@@ -54,7 +54,7 @@ FVector ACallowayMode::HiddenEntry(const FVector& Around, FVector& Via, bool& bV
 		++Ways; const calloway::netz::FWeg W = calloway::netz::Weg(Walk[0], {static_cast<float>(Around.X) / 100.f, static_cast<float>(Around.Y) / 100.f}); if (W.Meter > 95.f) continue;
 		for (const calloway::FPoint& P : W.P) { const FVector Ecke(P.X * 100., P.Y * 100., Around.Z); if (!Free(Ecke, Around)) continue; if (Free(At, Ecke)) { Best = Score; Out = At; Via = Ecke; bVia = true; } break; }
 	}
-	if (Best > 9e5) Out = ACallowayCity::Off(Around, FVector(FMath::RandBool() ? 2300 : -2300, -150, 0));
+	if (Best > 9e5) Out = ACallowayCity::Clearing(ACallowayCity::Off(Around, FVector(FMath::RandBool() ? 2300 : -2300, -150, 0)));
 	return Out;
 }
 void ACallowayMode::Callout(const ACallowayFighter& Who, const TCHAR* Text)
@@ -159,7 +159,7 @@ void ACallowayMode::PrepareWatch()
 	if ((Rider && Rider->DisplayName == Lead) || (Partner && Partner->DisplayName == Lead)) Lead.Reset();
 	const bool bDark = Ui == ECallowayUi::Menu || bPhotos || FadeAlpha > .85f; const double Far = FVector::Dist2D(P, View()->GetActorLocation()); const bool bSeen = !bDark && (Far < 2500. || (Far < 12000. && InSight(P)));
 	// Steht er schon da und schaut hin, kommen sie zu Fuss dazu statt aus dem Nichts
-	const auto Place = [&](FPosten& J, float X, float Y, float LookX, float LookY) { J.Spot = ACallowayCity::Off(P, FVector(X, Y, 0)); J.Look = ACallowayCity::Off(P, FVector(LookX, LookY, 0)); FVector At = J.Spot; if (bSeen) { At = HiddenEntry(P, J.Via, J.bVia); J.bVia = true; } return At; };
+	const auto Place = [&](FPosten& J, float X, float Y, float LookX, float LookY) { J.Spot = ACallowayCity::Clearing(ACallowayCity::Off(P, FVector(X, Y, 0))); J.Look = ACallowayCity::Off(P, FVector(LookX, LookY, 0)); FVector At = J.Spot; if (bSeen) { At = HiddenEntry(P, J.Via, J.bVia); J.bVia = true; } return At; };
 	if (!Lead.IsEmpty() && Lead != TEXT("Lucian") && (!Subject || Subject->DisplayName != Lead))
 	{
 		if (Subject) WalkOff(*Subject, false);

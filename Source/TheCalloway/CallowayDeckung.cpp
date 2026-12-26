@@ -98,7 +98,7 @@ void ACallowayMode::LayLoot(const FVector& At, int32 Kind, int32 Count)
 	{
 		// Zur Eulenmaske gehoert der Brief
 		const FString One = Name == TEXT("Eulenmaske") && I == 1 ? FString(TEXT("Einladungen")) : Name;
-		AStaticMeshActor* A = SpawnProp(TEXT("Cube"), TEXT("M_Kiste"), ACallowayCity::Off(At, FVector((I - (Count - 1) * .5f) * 650.f, Count == 1 ? 0.f : I % 2 ? 230.f : -230.f, 45)), FVector(.9f, .7f, .7f)); if (!A) continue;
+		AStaticMeshActor* A = SpawnProp(TEXT("Cube"), TEXT("M_Kiste"), ACallowayCity::Clearing(ACallowayCity::Off(At, FVector((I - (Count - 1) * .5f) * 650.f, Count == 1 ? 0.f : I % 2 ? 230.f : -230.f, 45))), FVector(.9f, .7f, .7f)); if (!A) continue;
 		UStaticMeshComponent* C = A->GetStaticMeshComponent();
 		if (UStaticMesh* Thing = UCallowayInstance::Model(TEXT("SM_Beute_") + One))
 		{

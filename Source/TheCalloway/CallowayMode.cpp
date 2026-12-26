@@ -138,7 +138,7 @@ void ACallowayMode::StartGame(bool bNew)
 	LastKey.Reset(); ResetCalm(); CutDone = bLoaded ? Game().MissionIndex : -1; OutOfCar();
 	OutfitKey.Reset(); bWaypoint = bLoose = bThenPlace = false; SyncCar(); SyncOutfit(); Car->SetActorHiddenInGame(false);
 	const int32 Loc = Game().MissionLocation();
-	const FVector Door = ACallowayCity::LocationPoint(Loc < 0 ? 0 : Loc); Boss->TeleportTo(ACallowayCity::Off(Door, FVector(-1500, 0, 110)), ACallowayCity::Facing(Door, 0.f));
+	const FVector Door = ACallowayCity::LocationPoint(Loc < 0 ? 0 : Loc); Boss->TeleportTo(ACallowayCity::Clearing(ACallowayCity::Off(Door, FVector(-1500, 0, 110))), ACallowayCity::Facing(Door, 0.f));
 	// Fortsetzen: genau dort, wo man aufgehoert hat, nicht vor irgendeiner Haustuer
 	if (const FCallowayOptions& O = UCallowayInstance::Options(); bLoaded && O.bPlace && !bPhotos)
 	{
@@ -1127,7 +1127,7 @@ void ACallowayMode::UpdateFade(float DeltaSeconds)
 	{
 		// Eine kurze Strecke vor dem Ziel aussteigen, der Auftritt gehoert dazu.
 		OutOfCar();
-		const FVector Door = ACallowayCity::LocationPoint(FadeRide), P = ACallowayCity::Off(Door, FVector(-1500, 0, 110)); const FRotator Look = ACallowayCity::Facing(Door, 0.f);
+		const FVector Door = ACallowayCity::LocationPoint(FadeRide), P = ACallowayCity::Clearing(ACallowayCity::Off(Door, FVector(-1500, 0, 110))); const FRotator Look = ACallowayCity::Facing(Door, 0.f);
 		Boss->TeleportTo(P, Look); PlaceTeam(P, Look.Yaw); CallCar();
 		if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetControlRotation(FRotator(-6, Look.Yaw, 0));
 		FadeRide = -1;
