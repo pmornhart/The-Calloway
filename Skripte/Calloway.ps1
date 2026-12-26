@@ -89,6 +89,16 @@ function Hole-Figuren($engine) {
     if ($LASTEXITCODE -ge 8) { Write-Host 'Kopieren der Figuren ist fehlgeschlagen.' -ForegroundColor Yellow }
 }
 
+# Der Compiler meldet Fehler in der Sprache von Visual Studio, also auch auf Deutsch. Schreibt die Fehlerzeilen zusätzlich in eine kleine Datei zum Schicken, ohne Benutzernamen.
+function Zeige-Fehler($log) {
+    $zeilen = @(Select-String -LiteralPath $log -Pattern '(fatal )?(error|fehler)\s*[A-Z]*\d*\s*:', '\berror\b', 'nicht aufgel', 'unresolved' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique)
+    if ($zeilen.Count -eq 0) { $zeilen = @(Get-Content -LiteralPath $log -Tail 40) }
+    $zeilen | Select-Object -First 15 | ForEach-Object { Write-Host $_ }
+    $kurz = Join-Path $LogOrdner 'Fehler-fuer-Claude.txt'
+    $zeilen | Select-Object -First 300 | ForEach-Object { $_ -replace '(?i)C:\\Users\\[^\\]+', 'C:\Users\...' } | Out-File -LiteralPath $kurz -Encoding UTF8
+    Write-Host "Diese kleine Datei an Claude schicken: $kurz" -ForegroundColor Yellow
+}
+
 function Baue-Editor($engine) {
     $ErrorActionPreference = 'Continue' # sonst bricht PowerShell 5.1 bei jeder Warnung des Programms ab
     $log = Join-Path $LogOrdner 'Einrichten-Build.log'
@@ -96,9 +106,8 @@ function Baue-Editor($engine) {
     & (Join-Path $engine.Pfad 'Engine\Build\BatchFiles\Build.bat') TheCallowayEditor Win64 Development "-Project=$UProject" -WaitMutex -NoHotReload *> $log
     if ($LASTEXITCODE -ne 0) {
         Write-Host 'Der Build ist fehlgeschlagen. Die letzten Fehlerzeilen:' -ForegroundColor Red
-        Select-String -LiteralPath $log -Pattern 'error' | Select-Object -Last 15 | ForEach-Object { Write-Host $_.Line }
+        Zeige-Fehler $log
         Write-Host "Ganzes Protokoll: $log"
-        Write-Host 'Schick diese Datei an Claude, dann wird der Fehler behoben.'
         Ende 1
     }
     Write-Host 'Build fertig.' -ForegroundColor Green
