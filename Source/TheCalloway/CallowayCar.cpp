@@ -300,7 +300,7 @@ void ACallowayCar::Burst(int32 Wheel)
 }
 void ACallowayCar::MendTyres()
 {
-	Rubber = Fa::FReifen(); bStranded = false; SagUntil = GetWorld()->GetTimeSeconds() + 3.f; Sparks.Reset(); for (UStaticMeshComponent* S : SparkParts) S->SetVisibility(false);
+	Rubber = Fa::FReifen(); bStranded = bPullsOver = false; SagUntil = GetWorld()->GetTimeSeconds() + 3.f; Sparks.Reset(); for (UStaticMeshComponent* S : SparkParts) S->SetVisibility(false);
 	for (UStaticMeshComponent* W : Wheels) { const FVector P = W->GetRelativeLocation(); W->SetRelativeLocation(FVector(P.X, P.Y, WheelRadius)); }
 	if (Rim) { Rim->Stop(); Rim->DestroyComponent(); Rim = nullptr; }
 }
@@ -602,7 +602,7 @@ void ACallowayCar::Roam(float DT)
 	const FVector F0 = ACallowayCity::Facing(GetActorLocation(), Dir * 90.f).Vector(); const bool bCurve = FVector::DotProduct(GetActorForwardVector(), F0) < .96f && Rest > 0.; // noch im Bogen der letzten Kreuzung
 	// Mit plattem Reifen eiert er in der Spur und wird langsamer. Wer nicht flieht und nicht jagt, haelt bald mit Warnblinker am Rand.
 	const float Limp = Rubber.Heil() ? 0.f : FMath::Clamp(static_cast<float>(Rubber.Zug()) * 80.f + 11.f * FMath::Sin(Now * 2.6f + BlinkSeed * 6.f) + static_cast<float>(Rubber.Zug()) * 170.f * FMath::Exp(-(Now - FlatAt) * 1.4f), -34.f, 34.f) * FMath::Min(1.f, Speed / 500.f);
-	if (!Rubber.Heil() && !bStranded && !bPolice && !bHunts && Now - FlatAt > 5.f + 5.f * BlinkSeed && Rest > 900. && !bCurve) bStranded = true;
+	if (!bStranded && !bPolice && !bHunts && (bPullsOver || (!Rubber.Heil() && Now - FlatAt > 5.f + 5.f * BlinkSeed)) && Rest > 900. && !bCurve) bStranded = true;
 	const float Beside = (bStranded ? FMath::Max(Aside, 200.f) : Aside) + Limp;
 	// Wunschtempo: Reisetempo, vor und in dem Bogen langsamer, neben der Spur vorsichtig
 	double Wish = Cruise * Hurry * (bHunts ? 1. : ACallowayCity::HasSignal(NX, NY) || Rest > 1500. || Turn != V::Geradeaus ? 1. : .72); if (bCurve) Wish = FMath::Min(Wish, (bHunts ? 1.6 : 1.) * (Blink == 1 ? V::kRechts : V::kLinks)); Wish *= Rubber.Tempo(); if (bStranded) Wish = FMath::Min(Wish, 260.);

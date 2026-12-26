@@ -676,7 +676,13 @@ void ACallowayMode::SpawnRunner()
 	const int32 D = FMath::Abs(F.X) > FMath::Abs(F.Y) ? (F.X > 0 ? 0 : 2) : (F.Y > 0 ? 1 : 3);
 	const FVector Ahead = P + F * 2500.f;
 	int32 X = FMath::Clamp(FMath::RoundToInt32(Ahead.X / S + ACallowayCity::CellsX * .5f), 1, ACallowayCity::CellsX - 1), Y = FMath::Clamp(FMath::RoundToInt32(Ahead.Y / S + ACallowayCity::CellsY * .5f), 1, ACallowayCity::CellsY - 1);
-	if (!Runner) { Runner = ACallowayCar::Make(GetWorld()); if (!Runner) return; Runner->Paint(FLinearColor(.25f, .006f, .01f), false); }
+	if (!Runner)
+	{
+		Runner = ACallowayCar::Make(GetWorld()); if (!Runner) return;
+		// Geldtransporter und Lieferwagen sehen auch so aus, alle anderen fliehen in Rot
+		const auto Is = [](const std::string& T) { return T.find("ransporter") != std::string::npos || T.find("ieferwagen") != std::string::npos; }; const bool bVan = Is(Game().Mission().Title) || Is(Game().Step().Goal);
+		Runner->Paint(bVan ? FLinearColor(.20f, .205f, .21f) : FLinearColor(.25f, .006f, .01f), false, bVan ? 3 : 0);
+	}
 	if (ACallowayFighter* Old = PullOut(*Runner)) Old->Destroy();
 	Runner->WakeUp(); Runner->bSpared = true; Runner->Seat(TEXT("Mann3")); Runner->StartRoaming(X, Y, D, 1350.f);
 }
@@ -702,7 +708,12 @@ void ACallowayMode::ClearStep()
 			Partner = nullptr; bPartnerIsGuard = false;
 		}
 	}
-	if (Runner) { Runner->Destroy(); Runner = nullptr; }
+	if (Runner)
+	{
+		// Eingeholt: Er haelt am Rand, wenn dort noch etwas zu holen oder zu reden ist, sonst faehrt er im Verkehr davon. Weg ist er erst weit weg und ausser Sicht.
+		const calloway::EStep K = Game().Step().Kind; if (Ui == ECallowayUi::Menu) Runner->Destroy(); else { Runner->Cruise = 900.f; if (K == calloway::EStep::Fight || K == calloway::EStep::Collect || K == calloway::EStep::Talk) Runner->PullOver(); Traffic.Add(Runner); }
+		Runner = nullptr;
+	}
 	if (RingPlayer) { RingPlayer->Stop(); RingPlayer = nullptr; }
 }
 void ACallowayMode::SyncStep()
@@ -860,9 +871,15 @@ void ACallowayMode::UpdateTraffic()
 	for (int32 I = Traffic.Num() - 1; I >= 0; --I)
 	{
 		ACallowayCar* C = Traffic[I]; const double Far = C ? FVector::Dist2D(C->GetActorLocation(), B) : 0.;
-		if (!C || Far > 30000. || (Far > 21000. && !Seen(C->GetActorLocation())) || (C->Damage() > .5f && Far > 12000.) || (C->StuckTime > 20.f && Far > 9000.)) { if (C) C->Destroy(); Traffic.RemoveAt(I); }
+		if (!C || Far > 30000. || (Far > 21000. && !Seen(C->GetActorLocation())) || (!Seen(C->GetActorLocation()) && ((C->Damage() > .5f && Far > 12000.) || (C->StuckTime > 20.f && Far > 9000.)))) { if (C) C->Destroy(); Traffic.RemoveAt(I); }
 	}
-	for (int32 I = Parked.Num() - 1; I >= 0; --I) if (!Parked[I] || FVector::Dist2D(Parked[I]->GetActorLocation(), B) > 14000.f || Parked.Num() > 10) { if (Parked[I]) Parked[I]->Destroy(); Parked.RemoveAt(I); }
+	int32 Last = -1; double Farthest = 0.; // stehengelassene Wagen verschwinden nur ausser Sicht, bei zu vielen der entfernteste zuerst
+	for (int32 I = Parked.Num() - 1; I >= 0; --I)
+	{
+		const double Far = Parked[I] ? FVector::Dist2D(Parked[I]->GetActorLocation(), B) : 1e9; const bool bSeen = Parked[I] && Seen(Parked[I]->GetActorLocation());
+		if (Far > 26000. || (Far > 14000. && !bSeen)) { if (Parked[I]) Parked[I]->Destroy(); Parked.RemoveAt(I); if (Last > I) --Last; } else if (Far > Farthest && !bSeen) { Farthest = Far; Last = I; }
+	}
+	if (Parked.Num() > 10 && Last >= 0 && Farthest > 2500.) { Parked[Last]->Destroy(); Parked.RemoveAt(Last); }
 	int32 Patrols = 0; for (ACallowayCar* C : Traffic) Patrols += C->IsPolice() ? 1 : 0;
 	const bool bPatrol = Patrols < FMath::Max(2, static_cast<int32>(Game().Wanted()));
 	if (Traffic.Num() < FMath::RoundToInt32(44.f * Crowd) + (bPatrol ? 4 : 0) && Now > NextLife)

@@ -69,6 +69,8 @@ public:
 	int32 Flats() const { int32 N = 0; for (const bool b : Rubber.Loch) N += b ? 1 : 0; return N; }
 	/** Reifen platzen lassen, Reihenfolge wie Wheels. */
 	void Burst(int32 Wheel);
+	/** Haelt bei naechster Gelegenheit mit Warnblinker rechts am Rand und bleibt dort. */
+	void PullOver() { bPullsOver = true; }
 	/** Steht mit Warnblinker am Rand und faehrt nicht mehr weiter: Der Verkehr faehrt darum herum. */
 	bool Stranded() const { return bStranded; }
 	// --- Fahrer (CallowayInsassen.cpp): Bewusstlos oder tot lenkt und bremst niemand mehr, der Wagen rollt aus
@@ -154,7 +156,7 @@ private:
 	void Listen();
 	// --- Reifen, gerechnet in Core/CallowayFahrt.h
 	calloway::fahrt::FReifen Rubber;
-	float FlatAt = -99.f, SagUntil = 0.f; bool bStranded = false;
+	float FlatAt = -99.f, SagUntil = 0.f; bool bStranded = false, bPullsOver = false;
 	struct FFunke { FVector At = FVector::ZeroVector, Way = FVector::ZeroVector; float Life = 0.f; };
 	TArray<FFunke> Sparks;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SparkParts;
