@@ -308,13 +308,14 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const float Hold = Ease(PhoneHold, bFree && Pace < 480.f && Phone != ECallowayPhone::Away && (!bRiding || (RideNow == ECallowayRide::Sits && CarAim <= .001f)) ? 1.f : 0.f, .42f), Ear = Ease(PhoneEar, Phone == ECallowayPhone::Ear ? 1.f : 0.f, .55f);
 	const float Raise = Ease(GunHold, !bDown && !bLies && !bRiding && !bCuffed && !bSwim && Now < CombatUntil && (Kind != ECallowayRole::Civilian || bPistol) ? 1.f : 0.f, .22f), Guard = Ease(GuardHold, !bDown && !bLies && !bRiding && Now >= CombatUntil && Now - PunchAt < PunchTime + .9f ? 1.f : 0.f, Now - PunchAt < PunchTime ? .13f : .35f), Wave = Ease(WaveHold, bFree && !bRiding && Now < WaveUntil ? 1.f : 0.f, .35f);
 	const float Planted = Ease(StandHold, Pace < 60.f && !bSwim && !GetCharacterMovement()->IsFalling() ? 1.f : 0.f, .20f); // nur im Stehen stellen sich die Beine mit auf
+	PushHold = FMath::FInterpConstantTo(PushHold, Pace < 14.f ? 1.f : 0.f, DeltaSeconds, 3.5f); // wer einen Wagen schiebt, geht auch bei ganz kleinem Tempo
 	// Sprung: erst nach einem Moment, sonst zuckt die Figur an jedem Bordstein
 	const bool bAirborne = !bDown && !bLies && !bRiding && GetCharacterMovement()->IsFalling(); const float Climb = static_cast<float>(GetVelocity().Z);
 	if (bAirborne) { if (AirSince < 0.f) AirSince = Now; FallPace = FMath::Max(0.f, -Climb); }
 	else if (AirSince >= 0.f) { if (Now - AirSince > .22f) { LandAt = Now; LandForce = FMath::Clamp((FallPace - 150.f) / 650.f, .15f, 1.f) * (Pace > 300.f ? .6f : 1.f); } AirSince = -1.f; FallPace = 0.f; }
 	const float Air = Ease(AirHold, bAirborne && (Climb > 150.f || Now - AirSince > .12f) ? 1.f : 0.f, .14f);
 	const bool bTalking = Now < TalkUntil; const calloway::szene::FMund Mouth = !bTalking ? calloway::szene::FMund() : TalkLips ? calloway::szene::MundAus(TalkLips, Now - TalkFrom) : calloway::szene::MundAusText(TalkText, Now - TalkFrom, FMath::Max(.3f, TalkUntil - TalkFrom - .35f));
-	if (Raise > .001f || bDown || bLies) { Play = calloway::szene::FSpiel(); } else { Play.bRechteVoll = Phone != ECallowayPhone::Away || PhoneHold > .001f; Play.Weiter(DeltaSeconds, Mouth.Offen); }
+	if (Raise > .001f || bDown || bLies) { Play = calloway::szene::FSpiel(); } else { Play.bRechteVoll = Phone != ECallowayPhone::Away || PhoneHold > .001f; Play.Stand = PushHold; Play.Weiter(DeltaSeconds, Mouth.Offen); }
 	if (GunBefore >= 0 && Play.Zug <= 0. && !Play.bWaffe && !bRiding) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
 	const bool bActing = Raise <= .001f && !bDown && !bLies && !bRiding && (bStage || !Play.Ruhig());
 	const bool bSettled = !bRiding || RideNow == ECallowayRide::Sits; Handset->SetVisibility(bSettled && PhoneHold > .12f); ScreenGlow->SetVisibility(bSettled && PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Zug <= 0.) Gun->SetVisibility((!bRiding && GunHold > .25f) || CarAim > .22f);
@@ -380,7 +381,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	// Gesicht: nur in der Naehe, von weitem sieht es niemand
 	if (!bFar && !bLies && Mimic.Da() && Cam && FVector::Dist(Cam->GetCameraLocation(), GetActorLocation()) < 1600.0)
 	{
-		calloway::szene::FGesicht Face; Face.Mund = Mouth; Face.Mund.Offen = FMath::Min(1., Mouth.Offen * (bStage ? .82 : 1.25)); /* im freien Spiel steht die Kamera weiter weg, in Szenen reicht weniger */ Face.Laune = Play.Laune; Face.Lidschlag = bDown ? 1. : SlumpNow > .15f ? FMath::Min(1.f, SlumpNow * 1.6f) : calloway::szene::Blinzeln(Now, Seed); const FPoint3 Eyes = calloway::szene::Augenspiel(Now, Seed); Face.BlickX = Eyes.X; Face.BlickY = Eyes.Y - .22 * Hold * (1.f - Ear);
+		calloway::szene::FGesicht Face; Face.Mund = Mouth; Face.Mund.Offen = FMath::Min(1., Mouth.Offen * (bStage ? .82 : 1.25)); /* im freien Spiel steht die Kamera weiter weg, in Szenen reicht weniger */ Face.Laune = Play.Laune; Face.Lidschlag = bDown ? 1. : SlumpNow > .15f ? FMath::Min(1.f, SlumpNow * 1.6f) : FMath::Max(Play.Lider(), calloway::szene::Blinzeln(Now, Seed)); const FPoint3 Eyes = calloway::szene::Augenspiel(Now, Seed); Face.BlickX = Eyes.X; Face.BlickY = Eyes.Y - .22 * Hold * (1.f - Ear);
 		Mimic.Lege(Rig, Face);
 	}
 	const std::vector<calloway::figur::FKnochen>& Rest = Rig.Grund(); TArray<FTransform>& To = Body->BoneSpaceTransforms; TArray<FTransform> All; All.Reserve(To.Num());

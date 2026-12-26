@@ -1,11 +1,47 @@
 #!/usr/bin/env python3
 """Baut aus Story/filme.txt die Tabelle Core/FilmData.inl. Gelesen wird die Datei auch von story_bauen.py, damit die Saetze zu den Stimmen kommen."""
-import re, sys, hashlib
+import math, re, sys, hashlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RAEUME = ["Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero", "Bahnsteig", "Deck", "Kai", "Leer"]
 WETTER = ["klar", "wolkig", "regen", "gewitter", "nebel"]  # wie EWetter
 HALTUNG = ["steht", "sitzt", "hockt", "schirm"]
+
+def woerter():
+    """Alle Regieworte, die FSpiel::Tue kennt, dazu das Telefon aus CallowayFilm.cpp."""
+    t = (ROOT / "Source/TheCalloway/Core/CallowaySzene.h").read_text(encoding="utf-8-sig")
+    return set(re.findall(r'Was == "(\w+)"', t)) | set(re.findall(r'"(\w+)"', re.search(r"GestenNamen\[GesteAnzahl\] = \{(.*?)\}", t, re.S)[1])) | {"handy", "ohr"}
+def raum(name):
+    if m := re.fullmatch(r"haus:(\w+)", name):
+        if not (ROOT / f"Rohdaten/Modelle/SM_Innen_{m[1]}.fbx").exists(): raise ValueError(f"Haus {m[1]} hat kein Inneres")
+        return name
+    return RAEUME[RAEUME.index(name)]
+def mund(f, b, vor, nach):
+    """Wer steht in diesem Bild gross und von vorn da, ohne zu sprechen? Dann spricht scheinbar er, und sein Mund bleibt zu."""
+    aus = []
+    for auge, ziel, w, wo in ((b["von"], b["auf"], b["w"], vor), (b["nach"], b["bis"], b["wbis"], nach)):
+        blick = [z - a for z, a in zip(ziel, auge)]; lang = math.dist(ziel, auge)
+        for r in f["rollen"]:
+            (x, y, z), grad = wo[r["kurz"]]
+            if z < -3 or lang < .01: continue
+            zu = [x - auge[0], y - auge[1], z + (1.25 if r["haltung"] in (1, 2) else 1.62) - auge[2]]; d = math.hypot(*zu)
+            neben = math.degrees(math.acos(max(-1, min(1, sum(p * q for p, q in zip(zu, blick)) / (d * lang))))); dreh = abs((math.degrees(math.atan2(-zu[1], -zu[0])) - grad + 180) % 360 - 180)
+            if neben < w * .5 and dreh < 75 and .24 / (2 * d * math.tan(math.radians(w / 2))) > .06: aus.append(r["name"])
+    return aus
+def pruefe(f):
+    """Dinge, die beim Ansehen wie Fehler aussehen: stummer Mund, dieselbe Person zweimal."""
+    wo = {r["kurz"]: (r["ort"], r["grad"]) for r in f["rollen"]}
+    for nr, b in enumerate(f["bilder"], 1):
+        vor = dict(wo)
+        for w in sorted(b["wege"], key=lambda w: w["ab"]):
+            if w["wer"] in wo: wo[w["wer"]] = (w["ziel"], w["grad"]); vor.update({w["wer"]: wo[w["wer"]]} if w["ab"] + w["dauer"] < .1 else {})
+        for ist in (vor, wo):
+            da = [r["name"] for r in f["rollen"] if ist[r["kurz"]][0][2] > -3 and not r["name"].startswith("Passant")]
+            if len(set(da)) < len(da): sys.exit(f"filme.txt {f['id']}, Bild {nr}: Jemand ist zweimal da")
+        if b["schwarz"] or any(t["was"] == "ohr" for t in b["tun"]): continue  # am Telefon hoert er zu
+        for z in f["zeilen"][b["satz"]:b["satz"] + b["n"]]:
+            if z["wer"] in [r["name"] for r in f["rollen"] if vor[r["kurz"]][0][2] > -3]: continue
+            if stumm := mund(f, b, vor, wo): sys.exit(f"filme.txt {f['id']}, Bild {nr}: {z['wer']} spricht, aber man sieht den stillen Mund von {stumm[0]}")
 
 def vo_id(wer, text): return "VO_" + hashlib.sha1(f"{wer}|{text}".encode(), usedforsecurity=False).hexdigest()[:10]
 def c(s): return '"' + "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "".join(f"\\{b:03o}" for b in ch.encode()) for ch in s) + '"'
@@ -24,13 +60,13 @@ def lies(text):
         w, _, rest = z.partition(" "); t = [x.strip() for x in rest.split("|")]
         try:
             if w == "@film": f = dict(id=t[0], titel=t[1], raum="", ort="", uhr=-1, wetter=-1, rollen=[], dinge=[], lichter=[], bilder=[], zeilen=[]); filme.append(f); b = None
-            elif w == "raum": f["raum"] = RAEUME[RAEUME.index(rest)]
+            elif w == "raum": f["raum"] = raum(rest)
             elif w == "ort": f["ort"] = rest
             elif w == "uhr": h, m = rest.split(":"); f["uhr"] = int(h) * 60 + int(m)
             elif w == "wetter": f["wetter"] = WETTER.index(rest)
-            elif w == "wer":  # wer KURZ | Name | x y Grad | Haltung [hut] [jung] [trauer] | [Look]
+            elif w == "wer":  # wer KURZ | Name | x y Grad | Haltung [hut] [jung] [trauer] [rund] | [Look]
                 x = [float(v) for v in t[2].split()]; h = t[3].split()
-                f["rollen"].append(dict(kurz=t[0], name=t[1], look=t[4] if len(t) > 4 else "", ort=[x[0], x[1], x[3] if len(x) > 3 else 0.], grad=x[2], haltung=HALTUNG.index(h[0]), hut="hut" in h, jung="jung" in h, trauer="trauer" in h))
+                f["rollen"].append(dict(kurz=t[0], name=t[1], look=t[4] if len(t) > 4 else "", ort=[x[0], x[1], x[3] if len(x) > 3 else 0.], grad=x[2], haltung=HALTUNG.index(h[0]), hut="hut" in h, jung="jung" in h, trauer="trauer" in h, rund="rund" in h))
             elif w == "ding":  # ding KURZ | Modell | x y z Grad [Groesse]
                 x = [float(v) for v in t[2].split()]; f["dinge"].append(dict(kurz=t[0], modell=t[1], ort=x[:3], grad=x[3], gross=x[4] if len(x) > 4 else 1.))
             elif w == "licht":  # licht x y z | RRGGBB | Candela | Radius [| KURZ]
@@ -49,13 +85,16 @@ def lies(text):
                 if not m or b is None: raise ValueError("nicht verstanden")
                 f["zeilen"].append(dict(bed=bed, wer=m[1], text=m[2], vo=vo_id(m[1], m[2]))); b["n"] += 1
         except (ValueError, IndexError, TypeError) as e: sys.exit(f"filme.txt Zeile {nr}: {e}: {z}")
+    worte = woerter()
     for f in filme:
         da = {r["kurz"] for r in f["rollen"]} | {d["kurz"] for d in f["dinge"]} | {l["kurz"] for l in f["lichter"] if l["kurz"]}
         for b in f["bilder"]:
             if fremd := ({x["wer"] for x in b["wege"]} | {x["wer"] for x in b["tun"] if x["wer"]}) - da: sys.exit(f"filme.txt {f['id']}: {fremd} gibt es dort nicht")
+            if fremd := {x["was"] for x in b["tun"] if x["wer"]} - worte: sys.exit(f"filme.txt {f['id']}: Regiewort {fremd} gibt es nicht")
         for d in f["dinge"]:
             if not (ROOT / "Rohdaten/Modelle" / f"{d['modell']}.fbx").exists(): sys.exit(f"filme.txt {f['id']}: Modell {d['modell']} fehlt")
         if not f["bilder"] or not (f["raum"] or f["ort"]): sys.exit(f"filme.txt {f['id']}: ohne Bild oder Ort")
+        pruefe(f)
     if len({f["id"] for f in filme}) != len(filme): sys.exit("filme.txt: Kennung doppelt")
     return filme
 
@@ -63,7 +102,7 @@ def bauen(filme, orte):
     a = []
     def liste(xs, schreib): a.append(len(xs)); [schreib(x) for x in xs]
     k = lambda v: a.append(round(v * 1000)); p = lambda v: [k(x) for x in v]
-    def rolle(r): a.extend([r["kurz"], r["name"], r["look"]]); p(r["ort"]); k(r["grad"]); a.extend([r["haltung"], int(r["hut"]), int(r["jung"]), int(r["trauer"])])
+    def rolle(r): a.extend([r["kurz"], r["name"], r["look"]]); p(r["ort"]); k(r["grad"]); a.extend([r["haltung"], int(r["hut"]), int(r["jung"]), int(r["trauer"]), int(r["rund"])])
     def ding(d): a.extend([d["kurz"], d["modell"]]); p(d["ort"]); k(d["grad"]); k(d["gross"])
     def licht(l): a.append(l["kurz"]); p(l["ort"]); a.append(l["farbe"]); k(l["cd"]); k(l["radius"])
     def weg(w): a.append(w["wer"]); p(w["ziel"]); k(w["grad"]); k(w["kipp"]); k(w["ab"]); k(w["dauer"])
