@@ -38,7 +38,7 @@ struct FPedal { double Gas = 0, Lenk = 0; bool bBremse = false; double Spitze = 
 struct FArt { double Heck, Traege, Weich; };
 inline FArt Art(int Form)
 {
-	static constexpr FArt Alle[] = {{1., 1., 1.}, {1.12, .92, .85}, {1.3, .82, .62}, {.85, 1.18, 1.35}, {.92, 1.12, 1.3}}; // Limousine, Coupe, Roadster, Lieferwagen, Staatskarosse
+	static constexpr FArt Alle[] = {{1., 1., 1.}, {1.12, .92, .85}, {1.3, .82, .62}, {.85, .96, 1.18}, {1.18, .86, .74}}; // Limousine, Coupe, Supersportwagen, Kompaktwagen, Sportwagen mit Heckmotor
 	return Alle[Form >= 0 && Form < 5 ? Form : 0];
 }
 /** Wie sehr der Wagen gerade rutscht statt rollt: 0 haftet, 1 haengt voll im Rutschen. */

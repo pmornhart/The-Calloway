@@ -123,6 +123,6 @@ void ACallowayMode::UpdateBlackout()
 		return;
 	}
 	const calloway::EStep K = Game().Step().Kind; const bool bCalm = K != calloway::EStep::Race && K != calloway::EStep::Defend && K != calloway::EStep::Chase && K != calloway::EStep::Fight && K != calloway::EStep::Watch;
-	if (Hard < 1500.f || !bDriving || !bCalm || bTest || bFadeOut || bCall || Ui != ECallowayUi::Play || Now < NextBlack || InCombat() || Game().Heat > 0.f || Boss->bDown) return;
+	if (Hard < 1900.f || !bDriving || !bCalm || bTest || bFadeOut || bCall || Ui != ECallowayUi::Play || Now < NextBlack || InCombat() || Game().Heat > 0.f || Boss->bDown) return;
 	bBlacked = true; BlackAt = Now; NextBlack = Now + 240.f; Car->KnockOut(60.f); Boss->Phone = ECallowayPhone::Away; Boss->Slump(true, 1.f, .5f); // mit Hut nur halb, sonst stiesse die Krempe ans Lenkrad
 }

@@ -93,6 +93,10 @@ Gehört dir der Bezirk, sind dort alle Waren 20 % billiger. Die Pistole hat imme
 Fremde Wagen       An einen haltenden, langsamen oder geparkten Wagen gehen und F drücken. Mit C kommt dein eigener zurück
 Straßen            Voll mit Leuten und Wagen. Schafft der Rechner es nicht flüssig, werden es von selbst etwas weniger
 Verkehr            Die anderen blinken vor dem Abbiegen, halten Abstand, lassen Vorfahrt und fahren um Hindernisse herum
+                   Stehst du im Weg oder rammst sie, hupen und schimpfen sie. Wer nach einem Unfall bewusstlos ist, kommt nach einer Weile zu sich
+Rutschen           Leertaste in der Kurve lässt das Heck kommen, Gegenlenken fängt den Wagen. Bei Nässe rutscht er etwas früher
+Reifen             Getroffene Reifen verlieren Luft. Heil werden sie in Werkstatt, Autohaus und Versteck oder wenn du den Wagen neu rufst (C)
+Harter Unfall      Lucian kann ein paar Sekunden weg sein. Das kostet nichts und passiert nie im Rennen oder im Kampf
 Passanten          Gehen bei Grün über den Zebrastreifen. Wer angerempelt oder verfolgt wird, schimpft
 Kennzeichen        Jeder Wagen hat eine eigene Nummer: PH für Port Halden, Initialen und Zahl
 Zuschlagen         V drücken. Getroffene zucken zusammen und halten sich danach eine Weile den Arm. Gegner gehen nach vier Schlägen zu Boden, Passanten stehen wieder auf und rennen weg

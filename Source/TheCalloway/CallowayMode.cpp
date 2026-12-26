@@ -679,7 +679,7 @@ void ACallowayMode::SpawnRunner()
 	if (!Runner)
 	{
 		Runner = ACallowayCar::Make(GetWorld()); if (!Runner) return;
-		// Geldtransporter und Lieferwagen sehen auch so aus, alle anderen fliehen in Rot
+		// Geldtransporter und Lieferwagen sind grau, alle anderen fliehen in Rot. Ein eigenes Kastenwagen-Modell fehlt noch, bis dahin der Kompaktwagen.
 		const auto Is = [](const std::string& T) { return T.find("ransporter") != std::string::npos || T.find("ieferwagen") != std::string::npos; }; const bool bVan = Is(Game().Mission().Title) || Is(Game().Step().Goal);
 		Runner->Paint(bVan ? FLinearColor(.20f, .205f, .21f) : FLinearColor(.25f, .006f, .01f), false, bVan ? 3 : 0);
 	}
