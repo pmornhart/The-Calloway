@@ -598,6 +598,31 @@ template <class TSkelett> void RedeImWagen(TSkelett& S, const FSitz& P, double H
 	const V Schoss = Misch(S.Ort(bRechts ? Schenkel : SchenkelL), S.Ort(bRechts ? Wade : WadeL), .42);
 	ArmZu(S, A, Schoss + Oben * (17. + 3.5 * Takt) + Vorn * 2. + Aus * (1. + 2. * Takt), Aus * .8 - Vorn * .6 - Oben * .5, Vorn * .88 - Aus * .16 + Oben * .34, Oben * .84 - Aus * .5 - Vorn * .2, Auf); Finger(S, A, .22 + .12 * Takt, .16, Auf);
 }
+/** Bewusstlos am Steuer: Der Oberkoerper sinkt nach vorn, bis Stirn oder Brust am Lenkrad liegen, der Kopf kippt zur Seite, die Haende rutschen vom Kranz in den Schoss. An 0 sitzt noch, 1 liegt. Seite -1 oder 1: wohin der Kopf rollt. Atem 0 bis 1. Ohne Lenkrad sinkt er nur in sich zusammen. */
+template <class TSkelett> void Schlaff(TSkelett& S, const FSitz& P, double An, double Seite = 1, double Atem = 0, double Zeit = 0, double Lenk = 0)
+{
+	An = std::clamp(An, 0., 1.); FHaltung H = ImSitz(P); const V R{-1, 0, 0}, Oben{0, 0, 1}; const V Mitte = (S.Ort(Schenkel) + S.Ort(SchenkelL)) * .5; const double Von1 = H.Beug;
+	// Wie weit kann er nach vorn? Kopf und Brust als Kugeln gegen die Scheibe des Lenkrads, in der Ebene durch die Mitte
+	const V Teile[5] = {S.Ort(Becken) - Mitte, S.Ort(Bauch) - Mitte, S.Ort(Brust) - Mitte, S.Ort(Hals) - Mitte, S.Ort(Kopf) - Mitte}; const V Rad = P.Lenkrad - P.Huefte, Auf = Quer(Oben, Eins(P.Neig)) * P.Kranz;
+	const auto Weit = [](V X, V A, V B) { X.X = A.X = B.X = 0; const V D = B - A; return Lang(X - A - D * std::clamp(Punkt(X - A, D) / Punkt(D, D), 0., 1.)); };
+	const auto Frei1 = [&](double B)
+	{
+		const double W[5] = {B * .25, B * .70, B, B * 1. + .25, B + .55}; V O = Dreh(Um(R, W[0]), Teile[0]); V X[5]; X[0] = O; for (int I = 1; I < 5; ++I) X[I] = X[I - 1] + Dreh(Um(R, W[I - 1]), Teile[I] - Teile[I - 1]);
+		const V Kopf1 = X[4] + Dreh(Um(R, W[4]), {0, 2.5, 8.}), Brust1 = X[2] + Dreh(Um(R, W[2]), {0, 1., 9.}), Bauch1 = X[1] + Dreh(Um(R, W[1]), {0, 1., 8.}); const V A = Rad - Auf, C = Rad + Auf;
+		return std::min({Weit(Kopf1, A, C) - 11., Weit(Brust1, A, C) - 13., Weit(Bauch1, A, C) - 13.});
+	};
+	double Bis1 = P.bLenkt ? 1.05 : .30; if (P.bLenkt) { Bis1 = Von1; while (Bis1 < 1.05 && Frei1(Bis1 + .01) > 0) Bis1 += .01; }
+	const double Eng = Glatt((85. - (P.Himmel - P.Huefte.Z)) / 6.); Bis1 = Zwischen(Bis1, Von1 - .05, Eng); // unter einem ganz flachen Dach kommt er nicht nach vorn: Er bleibt liegen, das Kinn sinkt auf die Brust
+	H.Beug = Zwischen(Von1, Bis1, An) + .010 * Atem * An * std::sin(Zeit * 1.7); H.Seit = -.05 * Lenk * (1 - An) - Seite * (.07 + .07 * Eng) * An; KoerperZu(S, H);
+	const double Rest1 = std::max(0., H.Beug) * An; S.Drehe(Hals, Um(R, .10 * Rest1 + .25 * An) * Um({0, 1, 0}, Seite * .10 * An)); S.Drehe(Kopf, Um(Oben, -Seite * .30 * An + .16 * Lenk * (1 - An)) * Um(R, .45 * Rest1 + (.30 + .14 * Eng) * An) * Um({0, 1, 0}, Seite * .16 * An));
+	SitzHand(S, P, false, Lenk, 1.); SitzHand(S, P, true, Lenk, 1.); if (!P.bLenkt || An <= 0) return;
+	for (const bool bRechts : {false, true})
+	{	// eine Hand bleibt auf dem Schenkel liegen, die andere rutscht daneben auf den Sitz
+		const Arm A{bRechts}; const V Aus = A.Aussen(), Vorn{0, 1, 0}; const bool bInnen = bRechts == P.bLinks; const double Los = Glatt((An - (bInnen ? .10 : .22)) / .78);
+		const V Bein = Misch(S.Ort(bRechts ? Schenkel : SchenkelL), S.Ort(bRechts ? Wade : WadeL), bInnen ? .52 : .46), Ziel = bInnen ? Bein + Aus * 12.5 + Oben * 1. : Bein + Oben * 11. + Aus * 1.;
+		ArmZu(S, A, Ziel, Aus * .7 - Vorn * .7 - Oben * .3, bInnen ? Vorn * .9 - Oben * .38 : Vorn * .92 - Aus * .38 - Oben * .10, bInnen ? Aus * -.25 + Oben * .6 - Vorn * .1 : Aus * -.9 - Vorn * .3 + Oben * .25, Los); Finger(S, A, .34, .24, Los);
+	}
+}
 /** Zum eigenen Fenster hin positiv, 0 ist geradeaus. */
 inline double Schusswinkel(const FSitz& P, V Richtung) { return std::atan2(Richtung.X * (P.bLinks ? 1. : -1.), Richtung.Y); }
 /** Welche Hand schiesst: 1 die linke, -1 die rechte. Aus dem eigenen Fenster die aeussere, sonst am Steuer die innere, daneben die rechte. Vorher: die Hand von eben, damit sie an der Grenze nicht hin und her wechselt. */

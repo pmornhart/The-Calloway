@@ -36,12 +36,15 @@ inline double TempoVorBogen(double Rest, int Wende) { const double V = Wende == 
 /** Beschleunigung in cm/s2 wie bei einem ruhigen Fahrer. Luecke: von Stossstange zu Stossstange, Vor: Tempo des Vordermanns in Fahrtrichtung. Ohne Vordermann eine riesige Luecke. */
 inline double Folge(double Tempo, double Wunsch, double Luecke, double Vor)
 {
-	constexpr double Anzug = 260., Sanft = 380., Steht = 230., Zeit = 1.05;
+	constexpr double Anzug = 260., Sanft = 300., Steht = 230., Zeit = 1.2; // schaut weit voraus und bremst lieber frueh als hart
 	const double Frei = 1. - std::pow(std::max(0., Tempo) / std::max(60., Wunsch), 4.); if (Luecke > 20000.) return std::clamp(Anzug * Frei, -900., Anzug);
 	if (Luecke < Steht + 90. && Tempo < 60. && Vor < 40.) return -300.; // das letzte Stueck: stehen statt kriechen
 	const double Soll = Steht + std::max(0., Tempo * Zeit + Tempo * (Tempo - Vor) / (2. * std::sqrt(Anzug * Sanft))), S = Soll / std::max(20., Luecke);
 	return std::clamp(Anzug * (Frei - S * S), -2200., Anzug);
 }
+
+/** Der Fuss auf dem Pedal: Gas und Bremse kommen weich, nur in der Not tritt er sofort zu. */
+inline double Fuss(double Ist, double Soll, double DT) { return Soll < -650. ? Soll : Ist + (Soll - Ist) * (1. - std::exp(-(Soll < Ist ? 9. : 4.) * DT)); }
 
 /** Linksabbieger: kommt jemand entgegen? Weit und Quer: wo der andere steht, von mir aus nach vorn und nach rechts. Gegen: Er faehrt mir entgegen, Tempo cm/s. */
 inline bool Gegenverkehr(double Weit, double Quer, double Tempo) { return Weit > -100. && Weit < 2. * kEcke + 350. + std::max(0., Tempo) * 2.4 && Quer < -330. && Quer > -1150.; }

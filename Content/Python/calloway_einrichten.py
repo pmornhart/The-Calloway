@@ -747,6 +747,6 @@ for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Pl
     if bild:  # sofort scharf, nicht erst nach und nach geladen
         setze(bild, "never_stream", True)
         EAL.save_loaded_asset(bild)
-importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Rollen", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))
+importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Rollen", "Felge", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))
 importiere("Stimmen", "/Game/Stimmen", nur_neue=True)
 unreal.log("Calloway: EINRICHTEN FERTIG")

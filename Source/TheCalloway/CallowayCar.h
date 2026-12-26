@@ -56,6 +56,10 @@ public:
 	static int32 PlateFor(int32 Key) { return PlateOther + static_cast<int32>(static_cast<uint32>(Key) * 2654435761u >> 8) % (PlateCount - PlateOther); }
 	/** Wann zuletzt der Spieler darin sass, vom Spielmodus gesetzt. */
 	float DrivenAt = -10.f;
+	/** Wer am Steuer sitzt, hat Aerger: wann er losschimpft (0: gar nicht) und ab wann er wieder etwas sagen mag. */
+	float AngryAt = 0.f, NextWord = 0.f;
+	/** Kurz auf die Hupe. */
+	void Beep(float Seconds) { HornUntil = GetWorld()->GetTimeSeconds() + Seconds; }
 	bool IsMine() const { return bMine; }
 	bool IsPolice() const { return bPolice; }
 	/** Wen der Wagen gerade erwischt hat, dazu Richtung und Tempo. Der Spielmodus liest und leert das. */
@@ -63,8 +67,43 @@ public:
 	TArray<FStruck> Struck;
 	/** Festgefahren? Setzt den Wagen dicht daneben frei. false: nirgends Platz. */
 	bool Free();
-	/** Ein Schuss auf dem Weg durch den Wagen: Scheiben bekommen Loecher und fallen heraus, Blech bekommt Einschuesse. true: getroffen. */
-	bool Pierce(const FVector& From, const FVector& To);
+	/** Ein Schuss auf dem Weg durch den Wagen: Scheiben bekommen Loecher und fallen heraus, Blech bekommt Einschuesse, Reifen platzen (bTyres), wer am Steuer sitzt, wird getroffen (bDriver). true: getroffen. */
+	bool Pierce(const FVector& From, const FVector& To, bool bTyres = true, bool bDriver = false);
+	/** Platte Reifen, 0 bis 4. Geheilt wird mit Repair. */
+	int32 Flats() const { int32 N = 0; for (const bool b : Rubber.Loch) N += b ? 1 : 0; return N; }
+	/** Reifen platzen lassen, Reihenfolge wie Wheels. */
+	void Burst(int32 Wheel);
+	/** Haelt bei naechster Gelegenheit mit Warnblinker rechts am Rand und bleibt dort. */
+	void PullOver() { bPullsOver = true; }
+	/** Steht mit Warnblinker am Rand und faehrt nicht mehr weiter: Der Verkehr faehrt darum herum. */
+	bool Stranded() const { return bStranded; }
+	// --- Fahrer (CallowayInsassen.cpp): Bewusstlos oder tot lenkt und bremst niemand mehr, der Wagen rollt aus
+	/** Seconds bis er zu sich kommt, 0 oder weniger: gar nicht mehr. Bei Lucian selbst beendet das der Spielmodus. */
+	void KnockOut(float Seconds);
+	/** Wieder bei sich. Im Verkehr findet er weich in seine Spur zurueck. */
+	void WakeUp();
+	bool IsOut() const { return OutState > 0; }
+	bool IsDead() const { return OutState == 2; }
+	/** So lange ist er noch weg, 0: Er koennte aufwachen. */
+	float OutFor() const;
+	/** Steht er noch brauchbar in seiner Spur, sodass er weiterfahren koennte? */
+	bool CanGoOn() const;
+	/** Fahrer ausgestiegen: Der Wagen bleibt mit Warnblinker stehen. */
+	void Abandon();
+	/** Den festen Fahrer ausblenden, solange eine bewegliche Figur dort sitzt. */
+	void HideDriver();
+	/** Fluchtwagen: Schuesse machen ihn nur bewusstlos, Unfaelle gar nicht. Er wird in der Geschichte noch gebraucht. */
+	bool bSpared = false;
+	/** Frisch getroffen, Richtung der Kugel. Der Spielmodus liest und leert das. */
+	bool bShot = false; FVector ShotWay = FVector::ZeroVector;
+	/** Wie nass die Strasse ist, 0 bis 1, vom Spielmodus gesetzt. */
+	float Wet = 0.f;
+	/** Kraefte fuer die Kamera, weich nachgefuehrt: laengs und quer in cm/s2, dazu der Winkel, um den er gerade quer rutscht, in Grad. */
+	float PullAhead() const { return CamAhead; }
+	float PullSide() const { return CamSide; }
+	float SlideAngle() const { return CamSlide; }
+	/** Haertester Aufprall seit dem letzten Blick des Spielmodus, nur beim eigenen Wagen. */
+	float HardHit = 0.f;
 	/** Scheibe an dieser Seite einschlagen, um hinauszuschiessen. Art wie in calloway::glas::FScheibe. */
 	void BreakPane(int32 Art, const FVector& Outward);
 	/** Aufbau des Modells, daran haengen die sichtbaren Insassen. nullptr: nur einfache Formen, dann bleibt jeder unsichtbar. */
@@ -123,6 +162,19 @@ private:
 	/** Tonquelle am Wagen, von weitem leiser. nullptr: Den Ton gibt es nicht. */
 	UAudioComponent* Voice(const TCHAR* Name, float Reach);
 	void Hear(float DeltaSeconds);
+	/** Ist der Spieler in der Naehe? Nur dann gibt es Toene und Funken. */
+	void Listen();
+	// --- Reifen, gerechnet in Core/CallowayFahrt.h
+	calloway::fahrt::FReifen Rubber;
+	float FlatAt = -99.f, SagUntil = 0.f; bool bStranded = false, bPullsOver = false;
+	struct FFunke { FVector At = FVector::ZeroVector, Way = FVector::ZeroVector; float Life = 0.f; };
+	TArray<FFunke> Sparks;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SparkParts;
+	UPROPERTY() TObjectPtr<UAudioComponent> Rim;
+	/** Fahrer: 0 wach, 1 bewusstlos, 2 tot. */
+	int32 OutState = 0; float OutUntil = 0.f, OutSince = 0.f, OutPull = 0.f, HornFrom = -1.f;
+	void UpdateTyres(float DeltaSeconds);
+	void MendTyres();
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BrakeLights;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BlueLights;
@@ -134,7 +186,7 @@ private:
 	bool bBrake = false, bRoams = false;
 	int32 NX = 0, NY = 0, Dir = 0, Turn = 0;
 	TArray<FVector> Way;
-	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f;
+	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f, Foot = 0.f;
 	/** Blinker: -1 links, 1 rechts, 2 beide, 0 aus. */
 	int32 Blink = 0; float BlinkUntil = 0.f, BlinkSeed = 0.f;
 	int32 PickTurn() const;
@@ -146,6 +198,7 @@ private:
 	// --- Fahrphysik
 	calloway::fahrt::FWagen Body;
 	calloway::fahrt::FFeder Spring;
+	float LongPull = 0.f, SidePull = 0.f, CamAhead = 0.f, CamSide = 0.f, CamSlide = 0.f;
 	float Wear = 0.f, DazedUntil = 0.f, NextCrash = 0.f, NextForget = 0.f, JamAhead = 0.f, JamBack = 0.f, Shake = 0.f, ShakeAt = 0.f;
 	/** Beulen: Ort im Wagen und Tiefe in cm. */
 	TArray<FVector4> Dents;

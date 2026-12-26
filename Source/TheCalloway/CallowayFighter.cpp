@@ -292,7 +292,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 {
 	if (!bFigure || (bRiding && RideNow == ECallowayRide::None)) return;
 	const float Now = GetWorld()->GetTimeSeconds(), Pace = static_cast<float>(GetVelocity().Size2D());
-	const bool bFree = !bDown && !bLies && (Now >= CombatUntil || bRiding) && Now - PunchAt > PunchTime;
+	const bool bFree = !bDown && !bLies && !(bRiding && SlumpNow > .001f) && (Now >= CombatUntil || bRiding) && Now - PunchAt > PunchTime;
 	const auto Ease = [DeltaSeconds](float& What, float To, float Seconds) { What = FMath::FInterpConstantTo(What, To, DeltaSeconds, 1.f / Seconds); return What * What * (3.f - 2.f * What); };
 	const float Hold = Ease(PhoneHold, bFree && Pace < 480.f && Phone != ECallowayPhone::Away && (!bRiding || (RideNow == ECallowayRide::Sits && CarAim <= .001f)) ? 1.f : 0.f, .42f), Ear = Ease(PhoneEar, Phone == ECallowayPhone::Ear ? 1.f : 0.f, .55f);
 	const float Raise = Ease(GunHold, !bDown && !bLies && !bRiding && !bCuffed && Now < CombatUntil && (Kind != ECallowayRole::Civilian || bPistol) ? 1.f : 0.f, .22f), Guard = Ease(GuardHold, !bDown && !bLies && !bRiding && Now >= CombatUntil && Now - PunchAt < PunchTime + .9f ? 1.f : 0.f, Now - PunchAt < PunchTime ? .13f : .35f), Wave = Ease(WaveHold, bFree && !bRiding && Now < WaveUntil ? 1.f : 0.f, .35f);
@@ -352,7 +352,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	// Gesicht: nur in der Naehe, von weitem sieht es niemand
 	if (!bFar && !bLies && Mimic.Da() && Cam && FVector::Dist(Cam->GetCameraLocation(), GetActorLocation()) < 1600.0)
 	{
-		calloway::szene::FGesicht Face; Face.Mund = Mouth; Face.Mund.Offen = FMath::Min(1., Mouth.Offen * 1.25); /* im Spiel steht die Kamera weiter weg */ Face.Laune = Play.Laune; Face.Lidschlag = bDown ? 1. : calloway::szene::Blinzeln(Now, Seed); const FPoint3 Eyes = calloway::szene::Augenspiel(Now, Seed); Face.BlickX = Eyes.X; Face.BlickY = Eyes.Y - .22 * Hold * (1.f - Ear);
+		calloway::szene::FGesicht Face; Face.Mund = Mouth; Face.Mund.Offen = FMath::Min(1., Mouth.Offen * 1.25); /* im Spiel steht die Kamera weiter weg */ Face.Laune = Play.Laune; Face.Lidschlag = bDown ? 1. : SlumpNow > .15f ? FMath::Min(1.f, SlumpNow * 1.6f) : calloway::szene::Blinzeln(Now, Seed); const FPoint3 Eyes = calloway::szene::Augenspiel(Now, Seed); Face.BlickX = Eyes.X; Face.BlickY = Eyes.Y - .22 * Hold * (1.f - Ear);
 		Mimic.Lege(Rig, Face);
 	}
 	const std::vector<calloway::figur::FKnochen>& Rest = Rig.Grund(); TArray<FTransform>& To = Body->BoneSpaceTransforms; TArray<FTransform> All; All.Reserve(To.Num());
@@ -419,7 +419,7 @@ void ACallowayFighter::StandUp()
 	GetMesh()->SetSimulatePhysics(false); GetMesh()->SetCollisionProfileName(TEXT("CharacterMesh"));
 	SetActorLocation(FVector(Hip.X, Hip.Y, FMath::Max(Hip.Z, 0.0) + 100.0)); GetMesh()->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -92), FRotator(0, -90, 0)); GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-	Loosen(World, 1.1f); bLies = false; HoldUntil = UpSince + 1.f; HurtUntil = UpSince + 14.f;
+	Loosen(World, 1.1f); bLies = bLimp = false; HoldUntil = UpSince + 1.f; HurtUntil = UpSince + 14.f;
 }
 void ACallowayFighter::Greet(const FVector& To, float Seconds, bool bWave) { const float Now = GetWorld()->GetTimeSeconds(); GreetPoint = To; HoldUntil = Now + Seconds; if (bWave) WaveUntil = Now + Seconds - .4f; }
 void ACallowayFighter::AimAt(const FVector& Point) { if (bDown || bRiding) return; AimPoint = Point; CombatUntil = FMath::Max(CombatUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + .35f); }
@@ -443,7 +443,7 @@ void ACallowayFighter::TakePlace(USceneComponent* On)
 {
 	if (bDown || bLies) Revive();
 	const FTransform World = Freeze(); bRiding = true; RideOn = On; SetActorHiddenInGame(false); GetCharacterMovement()->StopMovementImmediately(); GetCharacterMovement()->DisableMovement(); SetActorEnableCollision(false);
-	Play.Ende(); CarAim = SteerNow = 0.f; CarSide = 0; ReloadAt = -1.f; ShowMags({});
+	Play.Ende(); CarAim = SteerNow = SlumpNow = 0.f; bSlumps = false; CarSide = 0; ReloadAt = -1.f; ShowMags({});
 	AttachToComponent(On, FAttachmentTransformRules::SnapToTargetNotIncludingScale); RootComponent->SetRelativeLocationAndRotation(FVector(RidePlace.Hip.X, RidePlace.Hip.Y, RidePlace.Ground + 92.f), FRotator::ZeroRotator);
 	Loosen(World, .40f);
 }
@@ -471,6 +471,7 @@ void ACallowayFighter::LeaveCar(float Seconds)
 	RideTime = FMath::Max(.6f, Seconds * static_cast<float>(calloway::griff::Dauer(RideSeat))); const FTransform World = Freeze(); Loosen(World, .25f); RideNow = ECallowayRide::Out; CarAim = 0.f; Phone = ECallowayPhone::Away;
 }
 float ACallowayFighter::DoorOpen() const { return RideNow == ECallowayRide::In || RideNow == ECallowayRide::Out ? static_cast<float>(calloway::griff::Tuer(RideAt)) : 0.f; }
+void ACallowayFighter::LieFor(float Seconds) { if (!bLies) return; UpAt = GetWorld()->GetTimeSeconds() + Seconds; bLimp = true; }
 /** Steht wieder auf der Strasse, genau dort, wo die Bewegung aufhoert. */
 void ACallowayFighter::StepOut()
 {
@@ -501,7 +502,7 @@ void ACallowayFighter::StepRide(float DeltaSeconds)
 }
 void ACallowayFighter::AimFromCar(const FVector& Point, bool bAim)
 {
-	if (!bAim || RideNow != ECallowayRide::Sits) return;
+	if (!bAim || bSlumps || RideNow != ECallowayRide::Sits) return;
 	CarPoint = Point; CarAimUntil = FMath::Max(CarAimUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + .15f);
 }
 FVector ACallowayFighter::Muzzle() const { return Gun->GetComponentTransform().TransformPosition(FVector(Barrel[GunForm], 0, 3.5)); }
@@ -524,6 +525,9 @@ void ACallowayFighter::PoseInCar(float DeltaSeconds, float Hold, float Ear)
 	{
 		const calloway::griff::Waffe W = calloway::griff::AmSteuerZiele(Rig, RideSeat, SteerNow, In(CarWay), CarSide, CarAim, GunForm, Now); Gun->SetRelativeTransform(Placed(W.Ort, W.Vorn, W.Oben)); return;
 	}
+	// Bewusstlos: Er sackt schnell zusammen und kommt nur langsam wieder hoch
+	SlumpNow = FMath::FInterpConstantTo(SlumpNow, bSlumps ? 1.f : 0.f, DeltaSeconds, bSlumps ? 1.f / .75f : 1.f / 2.1f);
+	if (SlumpNow > .001f) { const float X = SlumpNow; calloway::griff::Schlaff(Rig, RideSeat, SlumpMost * (bSlumps ? X * X * (1.6f - .6f * X) : X * X * (3.f - 2.f * X)), SlumpSide, bBreathes ? 1. : 0., Now, SteerNow); return; }
 	const calloway::griff::Telefon T = calloway::griff::AmSteuer(Rig, RideSeat, SteerNow, Hold, Ear, Now);
 	if (Hold > .001f) { Handset->SetRelativeTransform(Placed(T.Mitte, T.Schirm, T.Oben)); ScreenGlow->SetRelativeLocation(Out(T.Mitte + T.Schirm * 7.)); }
 	// Unterhaltung: Wer spricht, redet mit Kopf und Hand, der andere schaut hinueber. Am Steuer geht der Blick nach einem Moment wieder auf die Strasse.

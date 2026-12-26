@@ -41,6 +41,15 @@ class Band:
         x = np.tile(tief(s.m, dunkel), 2); x = hall(x, 1.6, raum)[s.L:2 * s.L]; x /= np.abs(x).max(); x = np.tanh(1.7 * x); sichern(name, x, .72, True)
         if shutil.which("ffmpeg"):  # als OGG, sonst waeren es je 5 MB
             w = OUT / f"{name}.wav"; subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(w), "-c:a", "libvorbis", "-q:a", "5", "-bitexact", str(w.with_suffix(".ogg"))], check=True); w.unlink()  # nosec B603 B607
+def reifen():
+    """Platzender Reifen und die blanke Felge auf dem Asphalt. Eigener Zufall, die anderen Toene bleiben gleich."""
+    G = np.random.default_rng(37); x = t(1.7); n = lambda: G.normal(size=len(x))
+    knall = 1.5 * tief(n(), 900) * np.exp(-x * 34) + .9 * np.sin(2 * np.pi * (70 * x + 2.2 * (1 - np.exp(-x * 30)))) * np.exp(-x * 17) + .5 * hoch(n(), 2500) * np.exp(-x * 75)
+    zisch = hoch(tief(n(), 8500), 2300) * np.minimum(1, x / .03) * np.exp(-x * 1.9) * (.75 + .25 * np.sin(2 * np.pi * (31 - 9 * x) * x))  # die Luft geht raus, der Gummi flattert
+    sichern("Reifen_Knall", hall((knall + .5 * zisch) * huelle(len(x), .0005, .25), .5, .12), .85)
+    x = t(4.8); n = lambda: G.normal(size=len(x)); reib = hoch(tief(n(), 5200), 700); klirr = sum(np.sin(2 * np.pi * f * x + 5 * tief(n(), 14)) * a for f, a in ((1130, .30), (1710, .24), (2540, .17), (3890, .10)))
+    rau = np.abs(tief(n(), 46)); rau /= rau.mean(); schlag = .55 + .45 * np.maximum(0, np.sin(2 * np.pi * 9.25 * x)) ** 3  # die Felge laeuft unrund
+    sichern("Felge", schleife((reib + klirr * (.4 + .6 * rau)) * (.45 + .4 * rau) * schlag, .8), .55)
 def radio():
     # Samt und Suende: langsamer Soul, schleppende Trommeln
     s = Band(74, 16); akk = [(41, (60, 64, 67, 72)), (40, (59, 62, 67, 71)), (38, (57, 60, 65, 69)), (43, (58, 62, 65, 69)), (41, (60, 64, 67, 72)), (45, (60, 64, 67, 71)), (38, (60, 65, 69, 72)), (43, (59, 65, 69, 74))]
@@ -140,6 +149,6 @@ def main():
     x = t(2)  # zwei Fanfaren, 405 und 511 Hz: ganze Schwingungen, darum ohne Naht. Die Membran schnarrt, der Trichter hebt 1 bis 3 kHz.
     horn = sum(np.tanh(3.2 * np.sin(2 * np.pi * f * x + .06 * np.sin(2 * np.pi * 6 * x)) + .9 * np.sin(4 * np.pi * f * x + .7)) for f in (405, 511)); X = np.fft.rfft(horn); fr = np.fft.rfftfreq(len(horn), 1 / SR)
     sichern("Hupe_Ton", np.fft.irfft(X * (.35 + 1.0 * np.exp(-((fr - 1250) / 520) ** 2) + .75 * np.exp(-((fr - 2700) / 800) ** 2)) / (1 + (fr / 6500) ** 6) * (fr > 180), len(horn)), .7)
-    radio()
+    reifen(); radio()
     print("Sounds:", ", ".join(sorted(p.stem for p in OUT.iterdir())))
 if __name__ == "__main__": main()

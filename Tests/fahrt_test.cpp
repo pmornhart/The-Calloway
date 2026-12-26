@@ -7,6 +7,29 @@
 using namespace calloway::fahrt;
 #define PRUEFE(X) do { if (!(X)) { std::printf("FEHLER Zeile %d: %s\n", __LINE__, #X); std::exit(1); } } while (0)
 static double Energie(const FWagen& W) { return .5 * W.Masse * Punkt(W.Tempo, W.Tempo) + .5 * W.Traege() * W.Drall * W.Drall; }
+/** So fuhr es sich frueher. Nur zum Vergleich der Rennzeiten: Schwieriger darf es nie werden. */
+static void FahreFrueher(FWagen& W, const FPedal& P, double DT)
+{
+	double Vor = W.Fahrt(); const double Anteil = std::min(1., std::abs(Vor) / P.Spitze); if (P.Gas * Vor < 0) Vor += P.Gas * 2400 * DT; else if (std::abs(P.Gas) > .01) Vor = std::clamp(Vor + P.Gas * P.Anzug * (1 - Anteil * .75) * DT, -700., P.Spitze); else Vor = Naeher(Vor, 0, 420 * DT);
+	const double Seit = Naeher(W.Rutscht(), 0, 1750 * DT); W.Drall = Naeher(W.Drall, P.Lenk * P.Wende * 3.14159265358979 / 180 * std::min(1., std::abs(Vor) / 500) * (1 - .5 * Anteil) * (Vor < 0 ? -1 : 1), 9. * DT);
+	W.Tempo = W.Vorn() * Vor + W.Rechts() * Seit; W.Yaw += W.Drall * DT; W.Ort = W.Ort + W.Tempo * DT;
+}
+/** Eine Runde durch neun Ecken wie im Strassennetz. Mut: Tempo in der Ecke. Form -1: wie frueher. Ergebnis: Sekunden, Raus: am weitesten neben der Linie. */
+static double Runde(double Mut, bool bTasten, int Form, double Nass, double& Raus)
+{
+	static const V2 Weg[] = {{0, 0}, {9000, 0}, {9000, 6000}, {15000, 6000}, {15000, -6000}, {27000, -6000}, {27000, -3000}, {30000, -3000}, {33000, 3000}, {45000, 3000}}; std::vector<V2> Fein; for (int I = 0; I < 9; ++I) { const V2 D = Weg[I + 1] - Weg[I]; const int N = static_cast<int>(Lang(D) / 50); for (int K = 0; K < N; ++K) Fein.push_back(Weg[I] + D * (static_cast<double>(K) / N)); }
+	const auto Winkel = [](V2 A) { return std::atan2(A.Y, A.X); }; constexpr double DT = 1. / 60; FWagen W; double Rad = 0, T = 0; int Hier = 0; const int Ende = static_cast<int>(Fein.size()) - 1; Raus = 0;
+	while (Hier < Ende - 12 && T < 200)
+	{
+		double Nah = 1e9; for (int I = Hier, Bis = std::min(Ende, Hier + 40); I < Bis; ++I) if (const double D = Lang(Fein[static_cast<size_t>(I)] - W.Ort); D < Nah) { Nah = D; Hier = I; }
+		Raus = std::max(Raus, Nah); const double V = W.Fahrt(), Quer = std::remainder(Winkel(Fein[static_cast<size_t>(std::min(Ende, Hier + static_cast<int>((250 + V * .45) / 50)))] - W.Ort) - W.Yaw, 6.28318530718); double Grenze = 1e9;
+		for (int I = Hier; I + 12 < std::min(Ende, Hier + 120); ++I) { const size_t K = static_cast<size_t>(I); if (std::abs(std::remainder(Winkel(Fein[K + 3] - Fein[K + 2]) - Winkel(Fein[K + 1] - Fein[K]), 6.28318530718)) > .3) { Grenze = std::sqrt(Mut * Mut + 4000. * std::max(0., (I - Hier) * 50. - 300)); break; } }
+		FPedal P; P.Gas = V > Grenze ? -1 : std::abs(Quer) > .5 && V > Mut ? 0 : 1; const double Hand = bTasten ? (std::abs(Quer) < .05 ? 0. : Quer > 0 ? 1. : -1.) : std::clamp(Quer * 2.6, -1., 1.);
+		if (Form < 0) { Rad += (Hand - Rad) * 7 * DT; P.Lenk = Rad; FahreFrueher(W, P, DT); } else { Rad = Lenkrad(Rad, Hand, V, DT); P.Lenk = Rad; P.Nass = Nass; P.Heck = Art(Form).Heck; P.Traege = Art(Form).Traege; Fahre(W, P, DT); }
+		T += DT;
+	}
+	return T;
+}
 int main()
 {
 	const double DT = 1. / 60; FPedal Voll; Voll.Gas = 1;
@@ -19,6 +42,24 @@ int main()
 	}
 	{	// Kurve: dreht in die richtige Richtung, rutscht wenig. Mit Handbremse bricht das Heck deutlich staerker aus.
 		double Rutsch[2] = {0, 0}; for (const int H : {0, 1}) { FWagen W; W.Tempo = {1500, 0}; FPedal P; P.Gas = 1; P.Lenk = 1; P.bBremse = H; for (int I = 0; I < 40; ++I) { Fahre(W, P, DT); Rutsch[H] = std::max(Rutsch[H], std::abs(W.Rutscht())); } PRUEFE(W.Yaw > .3 && W.Ort.Y > 0); } PRUEFE(Rutsch[0] < 420 && Rutsch[1] > Rutsch[0] * 1.5);
+	}
+	{	// Dieselbe Runde ist mit jedem Wagen mindestens so gut zu schaffen wie frueher, auch bei Regen
+		for (const double Mut : {700., 1000., 1300., 1600.}) for (const bool bTasten : {false, true})
+		{
+			double Frueher, Neu; const double Soll = Runde(Mut, bTasten, -1, 0, Frueher);
+			for (int Form = 0; Form < 5; ++Form) for (const double Nass : {0., .5, 1.}) { const double Zeit = Runde(Mut, bTasten, Form, Nass, Neu); if (!(Zeit < Soll * (Mut > 1500 && Nass > .9 ? 1.025 : 1.012) && Neu < Frueher + 90 + (Mut > 1500 ? 420 : 0))) { std::printf("Mut %.0f Tasten %d Form %d Nass %.1f: %.2f statt %.2f s, daneben %.0f statt %.0f\n", Mut, bTasten, Form, Nass, Zeit, Soll, Neu, Frueher); PRUEFE(false); } }
+		}
+	}
+	{	// Handbremse in der Kurve: Das Heck kommt, bei Naesse und leichtem Heck weiter. Loslassen und gegenlenken faengt ihn, niemand dreht sich im Kreis. Rueckwaerts genauso.
+		double Vorher = 0; for (const double Nass : {0., 1.}) for (const int Form : {3, 0, 2}) for (const double Los : {1500., -650.})
+		{
+			FWagen W; W.Tempo = {Los, 0}; double Rad = 0, Weit = 0; const FArt A = Art(Form); for (int I = 0; I < 150; ++I) { const double Quer = std::atan2(W.Rutscht(), std::abs(W.Fahrt())); FPedal P; P.Nass = Nass; P.Heck = A.Heck; P.Traege = A.Traege; P.bBremse = I < 36 && Los > 0; P.Gas = Los > 0 ? 1 : -1; Rad = Lenkrad(Rad, I < 36 ? 1 : std::abs(Quer) > .15 ? (Quer > 0 ? 1 : -1) : 0, W.Fahrt(), DT); P.Lenk = Rad; Fahre(W, P, DT); Weit = std::max(Weit, std::abs(Quer)); }
+			PRUEFE(std::abs(W.Rutscht()) < 20 && std::abs(W.Drall) < .08 && std::abs(W.Yaw) < 1.4); if (Los < 0) continue;
+			PRUEFE(Weit > .45 && Weit < 1.05 && W.Yaw > .4 && W.Fahrt() > 1200 && (Form == 3 || Weit > Vorher)); Vorher = Weit;
+		}
+	}
+	{	// Aufbau: taucht beim Bremsen vorn ein, geht beim Gasgeben hoch, legt sich nach aussen, weich mehr als hart
+		PRUEFE(Nicken(-2400, 1) < -.03 && Nicken(1050, 1) > .015 && Neigen(1500, 1) < -.03 && Neigen(1500, Art(3).Weich) < Neigen(1500, Art(2).Weich) && std::abs(Nicken(-9999, 1.35)) < .08);
 	}
 	{	// Frontal gegen die Mauer: bleibt fast stehen, prallt etwas zurueck, dreht sich nicht. Schraeg: wird herumgerissen und faehrt weiter.
 		FWagen W; W.Tempo = {1800, 0}; const double Wucht = Stoss(W, Kante(W, {-1, 0}), {-1, 0}); PRUEFE(Wucht > 1800 && W.Tempo.X < 0 && W.Tempo.X > -500 && std::abs(W.Drall) < .01);
@@ -79,5 +120,25 @@ int main()
 		PRUEFE(Hoch == 4 && M.Gang == 5 && Sprung < .12); for (int I = 0; I < 60 * 6; ++I) M.Weiter(DT, std::max(0., 1. - I / 200.), 0); PRUEFE(M.Gang == 1 && M.Dreh < .02 && M.Laut(0) < .35);
 		int Wechsel = 0; Alt = M.Gang; for (int I = 0; I < 60 * 20; ++I) { M.Weiter(DT, .45 + .02 * std::sin(I * .05), .4); Wechsel += M.Gang != Alt; Alt = M.Gang; } PRUEFE(Wechsel <= 4); // kein Hin und Her bei gleichem Tempo
 	}
-	std::puts("OK (fahrt): Fahren, Bremsen, Rutschen, Mauer, Zusammenstoss, Laterne, Bordstein und Truemmer geprueft"); return 0;
+	{	// Reifen: Der Schuss trifft das vordere Rad der Reihe, geht ueber und zwischen den Raedern vorbei, und ein Reifen platzt nur einmal
+		using F = FReifen; const auto T = [](V3 A, V3 B) { return F::Getroffen(A, B, 155, -148, 74); };
+		PRUEFE(T({155, -600, 60}, {155, 600, 10}) == 0 && T({155, 600, 60}, {155, -600, 10}) == 1 && T({-148, -600, 40}, {-148, -80, 38}) == 2 && T({-148, 900, 140}, {-140, 30, 20}) == 3);
+		PRUEFE(T({155, -600, 90}, {155, 600, 90}) == -1 && T({0, -600, 40}, {0, 600, 40}) == -1 && T({155, -600, 40}, {155, -200, 40}) == -1 && T({700, 74, 40}, {-700, 74, 40}) == 1 && T({700, 0, 40}, {-700, 0, 40}) == -1);
+		F R; PRUEFE(R.Heil() && R.Stich(1) && !R.Stich(1) && !R.Heil() && !R.Stich(-1)); double Alt = 1; int N = 0; while (R.Luft[1] > 0 && ++N < 600) { R.Weiter(DT); PRUEFE(R.Luft[1] <= Alt && R.Luft[0] == 1); Alt = R.Luft[1]; } PRUEFE(N > 30 && N < 100);
+		// Heil aendert sich am Fahren nichts
+		FWagen A, B; for (int I = 0; I < 400; ++I) { FPedal P; P.Gas = 1; P.Lenk = std::sin(I * .02); Fahre(A, P, DT); F().Wirke(P, B.Fahrt()); Fahre(B, P, DT); } PRUEFE(A.Ort.X == B.Ort.X && A.Yaw == B.Yaw);
+		// Rechts vorn platt: zieht nach rechts, ist langsamer, laesst sich aber halten und dreht sich nicht weg
+		const auto Fahrt = [&](std::initializer_list<int> Welche, double Halten) { F P4; for (const int I : Welche) P4.Stich(I); FWagen W; W.Tempo = {1500, 0}; for (int I = 0; I < 60 * 10; ++I) { P4.Weiter(DT); FPedal P; P.Gas = 1; P.Lenk = std::clamp(-W.Yaw * 4 * Halten - W.Drall * Halten, -1., 1.); P4.Wirke(P, W.Fahrt()); Fahre(W, P, DT); PRUEFE(std::abs(W.Drall) < 2); } return W; };
+		const FWagen Rechts = Fahrt({1}, 0), Links = Fahrt({0}, 0), Hinten = Fahrt({3}, 0), Gehalten = Fahrt({1}, 1), Alle = Fahrt({0, 1, 2, 3}, 0);
+		PRUEFE(Rechts.Yaw > .8 && Links.Yaw < -.8 && Hinten.Yaw > .2 && Hinten.Yaw < Rechts.Yaw && std::abs(Gehalten.Yaw) < .15 && Gehalten.Fahrt() > 1450 && Gehalten.Fahrt() < 1700 && Alle.Fahrt() > 750 && Alle.Fahrt() < 1000 && std::abs(Alle.Yaw) < .01);
+		// Die Ecke haengt, alle Raeder bleiben auf der Strasse: Federung plus Rest ergibt genau die platte Ecke
+		FFeder S; double H[4]; for (int I = 0; I < 4; ++I) H[I] = -R.Sack(I); for (int I = 0; I < 400; ++I) S.Schritt(H, 303, 148, 0, 0, DT); PRUEFE(S.Roll > .015 && S.Nick < -.005);
+		for (int I = 0; I < 4; ++I) { const double Aufbau = S.Hoch + (I < 2 ? 1 : -1) * 151.5 * std::tan(S.Nick) + (I % 2 ? -1 : 1) * 74 * std::tan(S.Roll); PRUEFE(std::abs(Aufbau - R.Rest(I) + R.Sack(I)) < .1); }
+	}
+	{	// Ohne Fahrer rollt der Wagen aus: viel weiter als mit Bremse, zieht zur Seite, dreht sich nicht im Kreis und steht am Ende wirklich
+		for (const double Zieh : {-.0003, 0., .0003}) { FWagen W; W.Tempo = {1000, 0}; double Zeit = 0; while (Lang(W.Tempo) > 0 && Zeit < 20) { RolltAus(W, Zieh, DT); Zeit += DT; } PRUEFE(Zeit > 3 && Zeit < 5 && Lang(W.Ort) > 1500 && Lang(W.Ort) < 2200 && W.Drall == 0 && std::abs(W.Yaw) < 1 && (Zieh > 0 ? W.Ort.Y > 150 : Zieh < 0 ? W.Ort.Y < -150 : std::abs(W.Ort.Y) < 1)); }
+		PRUEFE(Schwarz(0) <= 0 && Schwarz(1) >= 1 && Schwarz(SchwarzZeit) <= 0); for (double T = .2; T < 5; T += .01) PRUEFE(std::abs(Schwarz(T) - Schwarz(T + .01)) < .03);
+		PRUEFE(Ohnmacht(800, 0) <= 0 && Ohnmacht(900, .9) <= 0 && Ohnmacht(1800, .85) > 15 && Ohnmacht(1800, .95) <= 0); for (int I = 0; I < 100; ++I) for (int K = 0; K < 100; ++K) { const double O = Ohnmacht(I * 25, K * .01); PRUEFE(O <= 0 || (O >= 7 && O <= 21)); }
+	}
+	std::puts("OK (fahrt): Fahren, Bremsen, Rutschen, Mauer, Zusammenstoss, Laterne, Bordstein, Truemmer und platte Reifen geprueft"); return 0;
 }
