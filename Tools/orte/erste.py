@@ -43,8 +43,8 @@ def uhrmacher():
     k(-.36, .36, -.42, 0, 8.72, 9.12, "Nussholz", .02)  # Vogelhaus: der Zeisig schaut aus der Klappe
     with lage(0, -.42, 9.12): dach_sattel(.72, .5, 0, .3, "Holzschindel", ueber=.14, laengs=True, giebel="Nussholz", dick=.05)
     k(-.13, .13, -.43, -.42, 8.78, 9.05, "Lack_Schwarz"); kugel(0, -.55, 8.92, .085, "Lack_Gelb", sy=1.5, n=12, m=8); kugel(0, -.66, 9.0, .055, "Lack_Gruen", n=10, m=6); drehen(0, -.71, 9.0, [(.018, 0), (0, .05)], "Lack_Orange", 6, (0, -1, 0)); k(-.02, .02, -.62, -.38, 8.80, 8.83, "Nussholz")
-    rohr([(-2.0, 0, 4.0), (-2.0, -1.0, 4.35), (-2.0, -1.5, 4.12)], .035, "Eisen", 7, True); rohr([(-2.0, 0, 3.75), (-2.0, -.7, 4.0), (-2.0, -1.1, 4.32)], .02, "Eisen", 6, True)
-    with lage(-2.0, -1.45, 0):  # Taschenuhr am Ausleger
+    rohr([(-3.85, 0, 5.75), (-3.85, -1.0, 6.1), (-3.85, -1.5, 5.87)], .035, "Eisen", 7, True); rohr([(-3.85, 0, 5.5), (-3.85, -.7, 5.75), (-3.85, -1.1, 6.07)], .02, "Eisen", 6, True)
+    with lage(-3.85, -1.45, 1.75):  # Taschenuhr am Ausleger
         for d in (90, -90):
             with lage(0, 0, 3.15, d): uhr(0, -.07, 0, .60, "Gold")
         drehen(0, 0, 3.15, [(0, -.07), (.68, -.07), (.72, 0), (.68, .07), (0, .07)], "Gold", 28, (1, 0, 0)); z(0, 0, 3.82, 3.98, .07, "Gold", n=12); rohr([(0, .13 * math.sin(a), 4.08 + .13 * math.cos(a)) for a in [2 * PI * i / 12 for i in range(12)]], .02, "Gold", 6, zu=True)
@@ -98,7 +98,7 @@ def kino():
         k(-3.0, 3.0, 7.0, 7.7, 0, 1.0, "Mahagoni", .02); k(-3.1, 3.1, 6.9, 7.8, 1.0, 1.05, "Marmor_Schwarz", .01); [kassette(-3 + i, -2 + i, .12, .9, 6.98, "Mahagoni") for i in range(6)]; stoss(-3.1, 3.1, 6.9, 7.8); stoss(-3.1, 3.1, 9.0, 9.6, 0, 2.5)
         with lage(-2.1, 7.4, 1.05): popcorn()
         moebel("Kasse", 0, 7.35, z_=1.05); moebel("Zapfen", 1.6, 7.35, z_=1.05); moebel("Barregal", -1.5, 9.25, fest=False); moebel("Barregal", 1.5, 9.25, fest=False)
-        for i, x in enumerate((-2, 0, 2)): k(x - .85, x + .85, 9.4, 9.5, 2.75, 3.95, "Milchlicht", .02); schrift(("POPCORN", "ASTORIA", "GETRÄNKE")[i], x, 9.38, 3.35, .24, "Lack_Rot", "Limelight-Regular", .03)
+        for i, x in enumerate((-2, 0, 2)): k(x - .85, x + .85, 9.4, 9.5, 2.75, 3.95, "Milchlicht", .02); schrift(("POPCORN", "ASTORIA", "GETRÄNKE")[i], x, 9.38, 3.35, .165, "Lack_Rot", "Limelight-Regular", .03)
         for x in (-7.6, 7.6): moebel("Sofa", x, 4.6, 90 if x < 0 else -90); moebel("Palme", x, 6.6)
         for x, y in ((-4.2, 3.6), (4.2, 3.6)): saeule(x, y, 0, 4.6, .24, "Marmor_Rot", "glatt")
         for v_ in (-1, 1):
@@ -263,9 +263,18 @@ def hutwand(x, y, b, dreh=0, s="Lack_Creme"):
         platte([(-b / 2, 2.62)] + [(-b / 2 * math.cos(PI * i / 12) * .96, 2.62 + .30 * math.sin(PI * i / 12)) for i in range(13)] + [(b / 2, 2.62), (b / 2, 3.1), (-b / 2, 3.1)], -.40, -.34, s); hs = ["Fedora", "Melone", "Zylinder", "Stroh"]
         for j, h in enumerate((.95, 1.40, 1.85, 2.28)):
             k(-b / 2, b / 2, -.36, -.05, h, h + .025, s, .005); k(-b / 2 + .05, b / 2 - .05, -.35, -.335, h - .02, h, "Lampenschirm")
-            for i in range(3): moebel("Hut_" + hs[(i + j * 2 + int(abs(x) * 3)) % 4], -b / 3 + i * b / 3, -.21, 15 * (i - 1), h + .03, .92, False)
+            for i in range(4): q = i + j * 3 + int(abs(x) * 4) + (x > 0) * 5; hut(-b * .375 + i * b / 4, -.20, h + .03, q % 5, *HUTFARBEN[(q * 3 + j) % len(HUTFARBEN)])
         for i in range(3): drehen(-b / 3 + i * b / 3, -.21, .55, [(0, 0), (.17, 0), (.17, .20), (.18, .20), (.18, .27), (0, .27)], ("Tuch_Rosa", "Tuch_Creme", "Tuch_Petrol")[i], 14)
         auslage(0, -.30, 1.45)
+
+
+HUTFARBEN = [("Tuch_Rot", "Lack_Schwarz"), ("Tuch_Creme", "Tuch_Rot"), ("Lack_Grau", "Lack_Schwarz"), ("Tuch_Petrol", "Gold"), ("Tuch_Gold", "Tuch_Pflaume"), ("Tuch_Rosa", "Lack_Schwarz"), ("Lack_Schwarz", "Tuch_Rosa"), ("Lack_Braun", "Tuch_Creme"), ("Tuch_Gruen", "Gold"), ("Lack_Weiss", "Tuch_Blau"), ("Kornblond", "Tuch_Rot")]
+
+
+def hut(x, y, z_, art, s, band, g=1.):
+    """Hut im Regal: 0 Fedora, 1 Melone, 2 Zylinder, 3 Strohhut, 4 Glocke"""
+    k_ = {0: [(.0, .012), (.185, .035), (.17, .008), (.105, .012), (.10, .05), (.088, .125), (.05, .135), (0, .115)], 1: [(0, .01), (.16, .035), (.155, .012), (.10, .012), (.102, .06), (.08, .115), (.045, .135), (0, .14)], 2: [(0, .01), (.165, .035), (.155, .010), (.092, .012), (.088, .10), (.102, .20), (.10, .205), (0, .205)], 3: [(0, .01), (.19, .012), (.19, .02), (.10, .022), (.10, .09), (.095, .095), (0, .095)], 4: [(0, .0), (.145, .0), (.13, .03), (.105, .06), (.10, .11), (.06, .15), (0, .16)]}[art]
+    with lage(x, y, z_ + .005, 0, 1.12 * g): drehen(0, 0, 0, k_, s, 18, glatt=50); r = {0: .104, 1: .104, 2: .094, 3: .103, 4: .121}[art]; q = .062 if art == 4 else .02; drehen(0, 0, q, [(r + .002, 0), (r + .002, .026)], band, 18)
 
 
 def spiegel(x, y, dreh, b=.9, h=1.9, s="Gold"):

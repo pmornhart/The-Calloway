@@ -217,8 +217,12 @@ SIMS = {"klein": [(0, 0), (.05, 0), (.06, .05), (.12, .09), (.12, .14), (0, .16)
         "kehle": [(0, 0), (.04, .02), (.07, .12), (.16, .24), (.30, .30), (.30, .38), (0, .40)], "sockel": [(0, 0), (.10, 0), (.10, .42), (.05, .50), (0, .52)], "decke": [(0, 0), (.03, 0), (.05, .06), (.14, .15), (.16, .16), (.16, .18), (0, .18)], "fuss": [(0, 0), (.022, 0), (.022, .11), (.010, .14), (0, .14)]}
 
 
+LEUCHTSCHRIFT = {"Gold": "Schrift_Gold", "Messing": "Schrift_Gold", "Bronze": "Schrift_Gold", "Sandstein": "Schrift_Gold", "Lack_Creme": "Schrift_Weiss", "Lack_Weiss": "Schrift_Weiss", "Weisslack": "Schrift_Weiss", "Zinn": "Schrift_Weiss", "Lack_Gelb": "Schrift_Gold"}
+
+
 def schrift(t, x, y, z_, hoch, s, art="Limelight-Regular", tief=.05, luft=1., bogen=0., fett=0., fein=2):
     """Buchstaben als Koerper, Mitte bei x, z_, Vorderseite bei y. bogen: Halbmesser, auf dem sie stehen (nach oben gewoelbt)"""
+    if Z.teil == "haus" and hoch >= .18 and y < .5 and tief > .015: s = LEUCHTSCHRIFT.get(s, s)  # der Name am Haus leuchtet nachts selbst
     datei = os.path.join(SCHRIFTEN, art + ".ttf") if not art.startswith("Libre") else os.path.join(SCHRIFTEN, "..", "..", "Content", "Schriften", art + ".ttf")
     c = bpy.data.curves.new("Schrift", "FONT"); c.font = bpy.data.fonts.load(datei, check_existing=True); c.size = hoch / .7
     if bogen:
