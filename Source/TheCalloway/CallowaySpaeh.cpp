@@ -83,7 +83,7 @@ void ACallowayMode::WalkOff(ACallowayFighter& X, bool bFlees)
 {
 	X.Stage(false); X.Phone = ECallowayPhone::Away; X.DuckWish = 0.f; X.Kind = ECallowayRole::Civilian; X.Target = nullptr; X.bGreeted = true; X.Rush = 1.f; X.WalkPace = FMath::FRandRange(150.f, 185.f); X.EndWait();
 	if (bFlees) X.FearUntil = GetWorld()->GetTimeSeconds() + 12.f;
-	SendOff(X); WalkerGoals[WalkerGoals.Num() - 1].Z = FMath::RandRange(0, 1); // zur Strasse hin, nicht durchs Haus
+	SendOff(X);
 }
 bool ACallowayMode::NeedsSubject() const
 {

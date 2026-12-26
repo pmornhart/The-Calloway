@@ -101,8 +101,7 @@ void ACallowayMode::CarGone(ACallowayCar& C)
 		// Wer darin sass, ist laengst an Land geschwommen
 		if (!C.Seated().IsEmpty() && !C.IsPolice())
 		{
-			ACallowayFighter* W = SpawnFighter(Land); W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.03f, .03f, .035f), false, C.Seated().StartsWith(TEXT("Frau")), C.Seated()); W->bWalks = true; const FVector Spot = ACallowayCity::ToPlan(Land);
-			WalkerSide.Add(0.f); Walkers.Add(W); WalkerGoals.Add(FIntVector(FMath::Clamp(FMath::FloorToInt32(Spot.X / ACallowayCity::CellSize + ACallowayCity::CellsX * .5f), 0, ACallowayCity::CellsX - 1), FMath::Clamp(FMath::FloorToInt32(Spot.Y / ACallowayCity::CellSize + ACallowayCity::CellsY * .5f), 0, ACallowayCity::CellsY - 1), FMath::RandRange(0, 3)));
+			ACallowayFighter* W = SpawnFighter(Land); W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.03f, .03f, .035f), false, C.Seated().StartsWith(TEXT("Frau")), C.Seated()); AddWalker(W);
 		}
 		Traffic.Remove(&C); Parked.Remove(&C); C.Destroy(); return;
 	}

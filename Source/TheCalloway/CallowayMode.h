@@ -13,6 +13,7 @@
 #include "Core/CallowayRaum.h"
 #include "Core/CallowaySzene.h"
 #include "Core/CallowayWetter.h"
+#include "Core/CallowayFluss.h"
 #include "CallowayMode.generated.h"
 
 class ACallowayCar;
@@ -372,8 +373,12 @@ private:
 	std::vector<calloway::FLine> Lines;
 	int32 LineIndex = 0, Chosen = -1, FadeRide = -1;
 	FString LastKey;
-	TArray<FIntVector> WalkerGoals; // Block x, Block y, Ecke
-	TArray<float> WalkerSide;       // Abstand zur Mitte des Gehwegs, damit Paare nebeneinander gehen
+	/** Wie die Passanten laufen, gleiche Reihenfolge wie Walkers. Immer ueber AddWalker und DropWalker aendern. */
+	struct FGehen { calloway::fluss::FGang Gang; std::vector<calloway::FPoint> Weg; size_t An = 0; };
+	std::vector<FGehen> WalkerWays;
+	/** Ab hier laeuft er auf dem naechsten Gehsteig seiner Wege. */
+	void AddWalker(ACallowayFighter* W);
+	void DropWalker(int32 Index);
 	float LineTime = 0.f, LineLength = 0.f, NextSpawn = 0.f, ToastUntil = 0.f, FadeAlpha = 0.f, BlackTime = 0.f, DownSince = -1.f, NextNavi = 0.f, NextPages = 0.f, NextLife = 0.f, PanicUntil = 0.f;
 	bool bCall = false, bChoosing = false, bFadeOut = false, bDriving = false, bPartnerIsGuard = false;
 	FString ToastText;
@@ -408,8 +413,8 @@ private:
 	void UpdateTraffic();
 	/** Haelt die Stadt so voll, wie der Rechner es fluessig schafft: 1 = voll, darunter weniger Leute und Wagen. */
 	float Crowd = 1.f, FrameTime = .0125f, NextWalker = 0.f, NextRuf = 0.f, NextHello = 0.f; int32 LastRuf = -1;
-	/** Darf jemand jetzt an dieser Kreuzung hinueber? bAlongX: Er geht in X-Richtung. */
-	bool CanCross(int32 NodeX, int32 NodeY, bool bAlongX) const;
+	/** Darf er am Ende seiner Strasse jetzt hinueber? */
+	bool CanCross(const calloway::fluss::FGang& Gang) const;
 	/** Ein Passant ruft etwas, mit Stimme und Mundbewegung. bSure: auch wenn gerade erst jemand gerufen hat. */
 	bool Shout(ACallowayFighter& Who, calloway::ERuf Why, bool bSure = false);
 	bool Hello(ACallowayFighter& Who, int32 Mood);
