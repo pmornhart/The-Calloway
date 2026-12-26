@@ -41,6 +41,8 @@ bool Naechste(FPoint Welt, float Hoch, float Weit, FAuf& Aus);
 /** Anschlussstelle: Autobahn, Stelle darauf, Mitte, Name auf den Schildern. bKreuz: hier faengt die Querspange an. */
 struct FStelle { int Bahn; float S; FPoint Ort, Rechts; std::string Name; bool bKreuz; };
 const std::vector<FStelle>& Stellen();
+/** Nummer der Rampe in Bahnen(), -1 wo es sie nicht gibt. bVor: vor der Stelle, gezaehlt in Richtung der Autobahn. */
+int Rampe(int Stelle, bool bRechts, bool bVor);
 
 /** Netze, Uv: quer und laengs in Metern. A[0] Art wie im Shader RINGBAHN: 0 Ring, 1 Rampe, 2 Zubringer und Landstrasse, 3 Beton, 4 Kante. A[1] halbe Breite. */
 enum class ENetz { Fahrbahn, Beton, Glas, Planke };

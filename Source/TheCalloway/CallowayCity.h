@@ -42,6 +42,8 @@ public:
 	static float Twist(const FVector& Plan);
 	/** Vom echten Ort aus ein Stueck weiter, gemessen in den Richtungen der Strassen dort: X laengs, Y quer. */
 	static FVector Off(const FVector& World, const FVector& Offset);
+	/** Die naechste Stelle, an der wirklich Platz ist: nicht im Haus, nicht im Kanal. Hoehe und alles andere bleibt. */
+	static FVector Clearing(const FVector& World);
 	/** Oertlicher Massstab: ueber 1 sind die Strassen dort laenger als auf dem Plan. */
 	static float Stretch(const FVector& World);
 	/** Blickrichtung, gemessen an den Strassen dort. */
@@ -96,6 +98,10 @@ public:
 	void Kick(calloway::fahrt::FWagen& By);
 	/** Hoehe von Strasse, Gehweg, Wiese oder Bruecke an dieser Stelle. */
 	static float GroundAt(const UWorld* In, const FVector& At, const AActor* Ignore = nullptr);
+	/** Mitte einer Figur, die hier auf dem Boden steht, auch am Berg, am Strand und oben auf der Autobahn. */
+	static FVector Stand(const UWorld* In, const FVector& At) { return FVector(At.X, At.Y, GroundAt(In, At) + 112.0); }
+	/** Neben jemandem: am Hang auf eigener Hoehe, im Zimmer hoch ueber der Stadt auf seiner. */
+	static FVector Beside(const UWorld* In, const FVector& Whom, const FVector& At) { return FMath::Abs(Whom.Z - Stand(In, Whom).Z) < 150.0 ? Stand(In, At) : At; }
 
 private:
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Moon;

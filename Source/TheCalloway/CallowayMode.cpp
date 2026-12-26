@@ -1,6 +1,8 @@
 ﻿#include "CallowayMode.h"
 #include "Core/CallowayLage.h"
+#include "Core/CallowayLand.h"
 #include "Core/CallowayNetz.h"
+#include "Core/CallowayWeiser.h"
 #include "CallowayCar.h"
 #include "CallowayCity.h"
 #include "CallowayFighter.h"
@@ -26,6 +28,7 @@
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/HitResult.h"
+#include <utility>
 
 struct FCallowayLook { const TCHAR* Name; FLinearColor Suit; bool bWoman; };
 static FCallowayLook CallowayLookOf(const FString& Name)
@@ -52,7 +55,7 @@ bool ACallowayMode::Save() const
 {
 	if (bPhotos || Ui == ECallowayUi::Menu) return false;
 	FCallowayOptions& O = UCallowayInstance::Options(); O.Clock = FMath::RoundToInt32(Hours * 60.0);
-	if (Boss && !bInRoom && !Boss->bDown) { const FVector P = View()->GetActorLocation(); O.PlaceX = FMath::RoundToInt32(P.X); O.PlaceY = FMath::RoundToInt32(P.Y); O.PlaceYaw = FMath::RoundToInt32(View()->GetActorRotation().Yaw); O.bPlace = true; }
+	if (Boss && !bInRoom && !Boss->bDown) { const FVector P = View()->GetActorLocation(); O.PlaceX = FMath::RoundToInt32(P.X); O.PlaceY = FMath::RoundToInt32(P.Y); O.PlaceZ = FMath::RoundToInt32(P.Z); O.PlaceYaw = FMath::RoundToInt32(View()->GetActorRotation().Yaw); O.bPlace = true; }
 	UCallowayInstance::SaveOptions(); return Instance().SaveGame();
 }
 void ACallowayMode::Blip(const TCHAR* Name) const { if (USoundBase* S = UCallowayInstance::Sound(Name)) UGameplayStatics::PlaySound2D(this, S, .7f * UCallowayInstance::Options().WorldLevel()); }
@@ -138,11 +141,11 @@ void ACallowayMode::StartGame(bool bNew)
 	LastKey.Reset(); ResetCalm(); CutDone = bLoaded ? Game().MissionIndex : -1; OutOfCar();
 	OutfitKey.Reset(); bWaypoint = bLoose = bThenPlace = false; SyncCar(); SyncOutfit(); Car->SetActorHiddenInGame(false);
 	const int32 Loc = Game().MissionLocation();
-	const FVector Door = ACallowayCity::LocationPoint(Loc < 0 ? 0 : Loc); Boss->TeleportTo(ACallowayCity::Off(Door, FVector(-1500, 0, 110)), ACallowayCity::Facing(Door, 0.f));
+	const FVector Door = ACallowayCity::LocationPoint(Loc < 0 ? 0 : Loc); Boss->TeleportTo(ACallowayCity::Clearing(ACallowayCity::Off(Door, FVector(-1500, 0, 110))), ACallowayCity::Facing(Door, 0.f));
 	// Fortsetzen: genau dort, wo man aufgehoert hat, nicht vor irgendeiner Haustuer
 	if (const FCallowayOptions& O = UCallowayInstance::Options(); bLoaded && O.bPlace && !bPhotos)
 	{
-		const FVector Spot(O.PlaceX, O.PlaceY, 112); if (!calloway::AnLand({static_cast<float>(Spot.X) / 100.f, static_cast<float>(Spot.Y) / 100.f}) || !Boss->TeleportTo(Spot, FRotator(0, O.PlaceYaw, 0))) SetOnStreet(Spot);
+		const FVector Spot = ACallowayCity::Stand(GetWorld(), FVector(O.PlaceX, O.PlaceY, O.PlaceZ)); if (!calloway::AnLand({static_cast<float>(Spot.X) / 100.f, static_cast<float>(Spot.Y) / 100.f}) || !Boss->TeleportTo(Spot, FRotator(0, O.PlaceYaw, 0))) SetOnStreet(Spot);
 	}
 	CallCar(); if (FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) < 330.0) Boss->TeleportTo(Car->GetActorLocation() + Car->GetActorRightVector() * 260.f + FVector(0, 0, 37), FRotator(0, Car->GetActorRotation().Yaw, 0));
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetControlRotation(FRotator(-8, Boss->GetActorRotation().Yaw, 0));
@@ -188,7 +191,7 @@ void ACallowayMode::RestartMission()
 	OutOfCar();
 	DownSince = -1.f; FadeRide = FadeRevive; bFadeOut = false; FadeAlpha = 1.f; bWaypoint = false; // kurz schwarz, dann blendet es von selbst auf
 	ResetCalm(); Game().RestartMission(); CutDone = -1; Boss->Revive();
-	if (const FVector* From = MissionFrom.Find(MissionKey())) { const FRotator Yaw(0, Boss->GetActorRotation().Yaw, 0); Boss->TeleportTo(FVector(From->X, From->Y, 112), Yaw); PlaceTeam(Boss->GetActorLocation(), Yaw.Yaw); CallCar(); }
+	if (const FVector* From = MissionFrom.Find(MissionKey())) { const FRotator Yaw(0, Boss->GetActorRotation().Yaw, 0); Boss->TeleportTo(ACallowayCity::Stand(GetWorld(), *From), Yaw); PlaceTeam(Boss->GetActorLocation(), Yaw.Yaw); CallCar(); }
 	LastKey.Reset(); SyncStep(); Say(TEXT("Mission beginnt von vorn:\n") + UStr(Game().Mission().Title));
 }
 void ACallowayMode::ToMenu()
@@ -603,7 +606,7 @@ void ACallowayMode::Unstick()
 void ACallowayMode::PlaceTeam(const FVector& At, float Yaw)
 {
 	const FRotator R(0, Yaw, 0); Trail.Reset();
-	for (int32 I = 0; I < Guards.Num(); ++I) if (Guards[I]) { Guards[I]->Ride(nullptr); Guards[I]->TeleportTo(At - R.Vector() * (170.f + 120.f * (I / 2)) + FRotationMatrix(R).GetUnitAxis(EAxis::Y) * (I % 2 ? 150.f : -150.f), R); }
+	for (int32 I = 0; I < Guards.Num(); ++I) if (Guards[I]) { Guards[I]->Ride(nullptr); Guards[I]->TeleportTo(ACallowayCity::Beside(GetWorld(), At, At - R.Vector() * (170.f + 120.f * (I / 2)) + FRotationMatrix(R).GetUnitAxis(EAxis::Y) * (I % 2 ? 150.f : -150.f)), R); }
 }
 /** Der Platz neben dem Fahrer ist sichtbar besetzt: erst wer mitfaehrt, sonst ein Leibwaechter. Alle anderen fahren unsichtbar mit. */
 void ACallowayMode::SeatNext(ACallowayFighter& Who)
@@ -1082,15 +1085,18 @@ void ACallowayMode::UpdatePages()
 }
 void ACallowayMode::UpdateNavi()
 {
-	Road.clear(); TArray<FVector> Points; const calloway::EStep K = Game().Step().Kind; const int32 L = Game().MissionLocation();
+	Road.clear(); ExitName.Reset(); ExitAt = 0.f; TArray<FVector> Points; const calloway::EStep K = Game().Step().Kind; const int32 L = Game().MissionLocation();
 	if (bWaypoint && FVector::Dist2D(Boss->GetActorLocation(), Waypoint) < 1500.f) bWaypoint = false;
 	if (bWaypoint || (L >= 0 && K != calloway::EStep::Chase && K != calloway::EStep::Call && TargetMeters() > 45.f))
 	{
 		// Route rechnet auf den echten Strassen. Die Pfeile liegen auf der Fahrbahn, auch auf Rampen und Bruecken.
 		const FVector B = Boss->GetActorLocation(), T = bWaypoint ? Waypoint : GoalPoint(L); const calloway::FPoint From{static_cast<float>(B.X) / 100.f, static_cast<float>(B.Y) / 100.f};
-		Road = calloway::Route(From, {static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f}); const bool bCityRoad = calloway::netz::Nah(From, 60.f).Strasse >= 0; double High = B.Z;
+		// Im Wagen auch ueber Autobahn und Landstrassen, zu Fuss nur, wo man laufen kann
+		const calloway::FPoint To{static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f}; float Tall = 0.f; if (!calloway::land::Boden(To, Tall) || calloway::netz::AufPlatte(To)) Tall = 0.f;
+		calloway::weiser::FWeg Best = calloway::weiser::Weg(From, FMath::Max(static_cast<float>(B.Z) / 100.f - .9f, 0.f), To, Tall, bDriving); Road = std::move(Best.P); ExitName = UStr(Best.Ausfahrt); ExitAt = Best.Bis;
+		const bool bNear = !Road.empty() && FVector::Dist2D(B, FVector(Road[0].X * 100.f, Road[0].Y * 100.f, 0)) < 6000.0; double High = B.Z;
 		float Rest = 600.f;
-		for (size_t I = 1; I < Road.size() && bCityRoad && Points.Num() < 27; ++I)
+		for (size_t I = 1; I < Road.size() && bNear && Points.Num() < 27; ++I)
 		{
 			const FVector P(Road[I - 1].X * 100.f, Road[I - 1].Y * 100.f, 0), Q(Road[I].X * 100.f, Road[I].Y * 100.f, 0); const float Len = FVector::Dist2D(P, Q);
 			while (Rest < Len && Points.Num() < 27) { FVector At = P + (Q - P) * (Rest / Len); At.Z = High; High = At.Z = ACallowayCity::GroundAt(GetWorld(), At, View()); Points.Add(At); Rest += 900.f; }
@@ -1127,7 +1133,7 @@ void ACallowayMode::UpdateFade(float DeltaSeconds)
 	{
 		// Eine kurze Strecke vor dem Ziel aussteigen, der Auftritt gehoert dazu.
 		OutOfCar();
-		const FVector Door = ACallowayCity::LocationPoint(FadeRide), P = ACallowayCity::Off(Door, FVector(-1500, 0, 110)); const FRotator Look = ACallowayCity::Facing(Door, 0.f);
+		const FVector Door = ACallowayCity::LocationPoint(FadeRide), P = ACallowayCity::Clearing(ACallowayCity::Off(Door, FVector(-1500, 0, 110))); const FRotator Look = ACallowayCity::Facing(Door, 0.f);
 		Boss->TeleportTo(P, Look); PlaceTeam(P, Look.Yaw); CallCar();
 		if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetControlRotation(FRotator(-6, Look.Yaw, 0));
 		FadeRide = -1;

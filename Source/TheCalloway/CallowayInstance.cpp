@@ -92,7 +92,7 @@ FCallowayOptions& UCallowayInstance::Options()
 		if (Key == "untertitel") O.bSubtitles = Value != 0; else if (Key == "helligkeit") O.Bright = FMath::Clamp(Value, 70, 140); else
 		if (Key == "gesamt") O.Master = FMath::Clamp(Value, 0, 100); else if (Key == "stimmen") O.Voices = FMath::Clamp(Value, 0, 100); else if (Key == "musik") O.Music = FMath::Clamp(Value, 0, 100);
 		else if (Key == "stadt") O.World = FMath::Clamp(Value, 0, 100); else if (Key == "maus") O.Mouse = FMath::Clamp(Value, 20, 300); else if (Key == "umkehren") O.bInvert = Value != 0; else if (Key == "uhr") O.Clock = FMath::Clamp(Value, 1305, 500000000);
-		else if (Key == "ort_x") { O.PlaceX = Value; O.bPlace = true; } else if (Key == "ort_y") O.PlaceY = Value; else if (Key == "ort_blick") O.PlaceYaw = Value;
+		else if (Key == "insel_x") { O.PlaceX = Value; O.bPlace = true; } else if (Key == "insel_y") O.PlaceY = Value; else if (Key == "insel_z") O.PlaceZ = Value; else if (Key == "insel_blick") O.PlaceYaw = Value;
 	}
 	return O;
 }
@@ -100,7 +100,7 @@ void UCallowayInstance::SaveOptions()
 {
 	const FCallowayOptions& O = Options();
 	FString Out = FString::Printf(TEXT("gesamt %d\nstimmen %d\nmusik %d\nstadt %d\nmaus %d\numkehren %d\nuhr %d\nuntertitel %d\nhelligkeit %d\n"), O.Master, O.Voices, O.Music, O.World, O.Mouse, O.bInvert ? 1 : 0, O.Clock, O.bSubtitles ? 1 : 0, O.Bright);
-	if (O.bPlace) Out = Out + FString::Printf(TEXT("ort_x %d\nort_y %d\nort_blick %d\n"), O.PlaceX, O.PlaceY, O.PlaceYaw);
+	if (O.bPlace) Out = Out + FString::Printf(TEXT("insel_x %d\ninsel_y %d\ninsel_z %d\ninsel_blick %d\n"), O.PlaceX, O.PlaceY, O.PlaceZ, O.PlaceYaw); // "ort_x" stammt aus der alten Stadt und gilt auf der Insel nicht mehr
 	if (!O.Output.IsEmpty()) Out = Out + TEXT("ausgabe ") + O.Output + TEXT("\n");
 	for (int32 I = 0; I < CallowayActions().Num(); ++I) if (O.Keys[I] != CallowayActions()[I].Start) Out = Out + TEXT("taste_") + CallowayActions()[I].Id + TEXT(" ") + O.Keys[I].GetFName().ToString() + TEXT("\n");
 	FFileHelper::SaveStringToFile(Out, *CallowayOptionsPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);

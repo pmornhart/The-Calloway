@@ -13,7 +13,7 @@ los stimmen python3 Tests/stimmen_test.py
 los szenen python3 Tools/szenen_bauen.py --check
 los lippen python3 Tools/lippen_bauen.py pruefe
 for t in figur fahrt_test verkehr_test glas_test deckung_test spaeh_test; do los "$t" einzeln "$t"; done
-TS=(); for t in Tests/{core,stadtbild,laden,orte,ufer,raum,fluss,netz,ring}_test.cpp; do [[ -f $t ]] && TS+=("$(basename "$t" _test.cpp)"); done
+TS=(); for t in Tests/{core,stadtbild,laden,orte,ufer,raum,fluss,netz,ring,weiser}_test.cpp; do [[ -f $t ]] && TS+=("$(basename "$t" _test.cpp)"); done
 O=(); for n in Source/TheCalloway/Core/*.cpp; do g++ "${F[@]}" -c "$n" -o "$T/kern_$(basename "$n" .cpp).o" & O+=($!); done
 for n in "${TS[@]}"; do g++ "${F[@]}" -c "Tests/${n}_test.cpp" -o "$T/${n}_test.o" & O+=($!); done
 R=0; for i in "${O[@]}"; do wait "$i" || R=1; done

@@ -45,7 +45,8 @@ const FAlles& Alles()
 			const auto Lage = [&](float S) { float Q = ring::kRechts; if (!R.bRund) { const float X = std::clamp(std::min(S, L - S) / 60.f, 0.f, 1.f); Q = ring::kSpurZu + (Q - ring::kSpurZu) * X * X * (3.f - 2.f * X); } return ring::Quer(ring::Schnitt(R, R.bRund ? std::fmod(S + L, L) : S), Seite * Q); };
 			for (size_t I = 0; I < St.size(); ++I) if (St[I].Bahn == C) for (const bool bVor : {true, false})
 			{
-				const size_t N = static_cast<size_t>(ring::kAutobahnen) + I * 4 + (Seite > 0.f ? 0u : 2u) + (bVor ? 0u : 1u); std::vector<FPoint> P; for (const ring::FSchnitt& X : B[N].P) P.push_back(X.M);
+				const int Nr = ring::Rampe(static_cast<int>(I), Seite > 0.f, bVor); if (Nr < 0) continue;
+				const size_t N = static_cast<size_t>(Nr); std::vector<FPoint> P; for (const ring::FSchnitt& X : B[N].P) P.push_back(X.M);
 				const float Oben = bVor ? St[I].S - B[N].Lang() - ring::kZubringer : St[I].S + B[N].Lang() + ring::kZubringer; const float S = R.bRund ? std::fmod(Oben + L, L) : std::clamp(Oben, 1.f, L - 1.f); const int K = Knoten(Lage(S)); E.push_back({S, K});
 				const bool bAb = bVor == (Seite > 0.f); if (Seite < 0.f) std::reverse(P.begin(), P.end()); const int F = Fuss[I * 2 + (Seite > 0.f ? 0 : 1)]; // bAb: herunter in die Stadt
 				if (bAb) Strasse(K, F, P, EKlasse::Werk, ring::kRampe, 0.f, 3.f); else Strasse(F, K, P, EKlasse::Werk, ring::kRampe, 0.f, 3.f);

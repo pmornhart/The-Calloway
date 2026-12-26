@@ -38,6 +38,7 @@ FString ACallowayMode::FarText() const { const std::string T = calloway::navi::T
 FString ACallowayMode::TurnText() const
 {
 	if (Road.empty()) return PlanNow >= 0 && bPlanThere ? TEXT("Du bist da") : bWaypoint ? TEXT("Gleich da") : TEXT("Such dir ein Ziel auf der Karte");
+	if (bExit) return TurnShown <= 0 ? TEXT("Ausfahrt ") + ExitName : TEXT("In ") + UStr(calloway::navi::Text(TurnShown)) + TEXT(" Ausfahrt ") + ExitName;
 	if (TurnWay == 0) return FarShown == 0 ? TEXT("Gleich da") : TEXT("Geradeaus bis zum Ziel");
 	const FString Way = TurnWay > 0 ? TEXT("rechts") : TEXT("links");
 	return TurnShown == 0 ? TEXT("Jetzt ") + Way : TEXT("In ") + UStr(calloway::navi::Text(TurnShown)) + TEXT(" ") + Way;
@@ -46,7 +47,9 @@ void ACallowayMode::UpdateNaviText()
 {
 	const float D = TargetMeters(), W = RouteMeters(), Far = W >= 0.f ? W : bWaypoint ? static_cast<float>(FVector::Dist2D(Boss->GetActorLocation(), Waypoint)) / 100.f : D;
 	FarShown = Far < 0.f ? -1 : calloway::navi::Ruhig(Far, FarShown);
-	const calloway::navi::FAnsage A = calloway::navi::Ansage(Road); if (A.Art != TurnWay) TurnShown = -1;
+	calloway::navi::FAnsage A = calloway::navi::Ansage(Road); const bool bOff = !ExitName.IsEmpty() && (A.Art == 0 || A.Nach >= ExitAt - 1.f); if (bOff) { A.Art = 1; A.Nach = ExitAt; } // Ausfahrten liegen immer rechts
+	if (A.Art != TurnWay || bOff != bExit) TurnShown = -1;
+	bExit = bOff;
 	TurnWay = A.Art; TurnShown = A.Art == 0 ? -1 : calloway::navi::Ruhig(A.Nach, TurnShown);
 }
 
@@ -168,7 +171,7 @@ void ACallowayMode::UpdateStuck(float DeltaSeconds)
 {
 	if (bDriving || bSwims || Boss->bDown || bInRoom || bBench || Boss->IsRiding() || Boss->IsKnockedDown()) { InWall = 0.f; return; }
 	const FVector P = Boss->GetActorLocation(); FCollisionQueryParams Q; Q.AddIgnoredActor(Boss);
-	const bool bInside = GetWorld()->OverlapBlockingTestByChannel(P + FVector(0, 0, 8), FQuat(FVector(0, 0, 1), 0.0), ECC_Pawn, FCollisionShape::MakeBox(FVector(17, 17, 62)), Q), bLost = P.Z < -60.0 && !InSea(P);
+	const bool bInside = GetWorld()->OverlapBlockingTestByChannel(P + FVector(0, 0, 8), FQuat(FVector(0, 0, 1), 0.0), ECC_Pawn, FCollisionShape::MakeBox(FVector(17, 17, 62)), Q), bLost = P.Z < ACallowayCity::GroundAt(GetWorld(), P, Boss) - 60.0 && !InSea(P);
 	if (!bInside && !bLost)
 	{
 		InWall = 0.f; const float Now = GetWorld()->GetTimeSeconds();
