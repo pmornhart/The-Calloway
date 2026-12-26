@@ -21,16 +21,18 @@ Die Stadt gehört anderen. Noch. Ruhig, höflich, immer einen Schritt voraus: So
 
 ![Lucian Calloway am Bahnhof von Port Halden](Doku/Bilder/lucian.jpg)
 
-Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder sind in 3D gerendert. Es sind keine Aufnahmen aus dem Spiel. Wie das Spiel gerade wirklich aussieht, zeigen die Bilder in [Doku/Bilder/Spiel](Doku/Bilder/Spiel). 
+Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder sind in 3D gerendert. Es sind keine Aufnahmen aus dem Spiel. Wie das Spiel wirklich aussieht, zeigen die Bilder in [Doku/Bilder/Spiel](Doku/Bilder/Spiel), zum Beispiel dieses:
+
+![Skyline von Port Halden bei Nacht (echte Spielaufnahme vom 26.12.2026)](Doku/Bilder/Spiel/29_skyline.jpg)
 
 ## Was drin ist
 
 - **Offene Stadt:** Port Halden mit 12 Bezirken, 60 Orten, Verkehr, Fußgängern, Regen, Nacht und Neon. Zu Fuß oder im Wagen, mit Navi.
 - **Himmel und Wetter:** Sonne, Mond und Sterne, ziehende Wolken, Regen, Gewitter mit Blitz und Donner, Nebel. Die Uhr läuft mit, abends gehen Fenster und Laternen an.
 - **Skyline:** Jeder Bezirk baut anders, von Villen mit Ziegeldach bis zu Türmen mit Stufen, Kuppeln und Kupferspitzen, dahinter das andere Ufer.
-- **Gebogene Stadt:** Straßen, Häuser und Küste schwingen, statt auf einem Raster zu liegen. Dazu 56 Parks mit Brunnen und Bäumen, Uferwiesen und Piers.
+- **Gebogene Stadt:** Straßen, Häuser und Küste schwingen, statt auf einem Raster zu liegen. Dazu 56 Parks mit Springbrunnen, Denkmälern und Bäumen, Uferpromenade und Piers.
 - **Karte:** Gemalter Stadtplan im Telefon zum Ziehen und Zoomen, ein Klick setzt das Ziel. Im Wagen ein Navi unten links, das sich mitdreht.
-- **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut, sieben Wagen im Stil der Dreißiger mit Fahrer und drehenden Rädern. Passanten grüßen, reden und telefonieren.
+- **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut mit gekämmten Frisuren, sieben Wagen im Stil der Dreißiger mit Fahrer und drehenden Rädern. Passanten grüßen, reden und telefonieren.
 - **Nasse Straßen:** Kopfsteinpflaster, geflickter Asphalt mit Rinne, Gehwegplatten und Pfützen, in denen sich die Lichter spiegeln.
 - **Faust und fremde Wagen:** Zuschlagen mit V, Getroffene zucken zusammen und schonen danach eine Weile den Arm, mit F in haltende oder geparkte Wagen steigen. Die Polizei merkt sich das.
 - **Hauptgeschichte:** 29 Missionen in 8 Kapiteln, drei Enden, 1665 Zeilen Dialog von 94 Figuren.

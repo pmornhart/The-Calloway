@@ -1,8 +1,8 @@
 """Malt Lucian einen kurzen grauen Bart und Falten auf die Haut, damit er wie Ende fuenfzig aussieht.
 
 Aufruf: python3 Tools/bart_malen.py quelle.jpg ziel.jpg
-Quelle ist die Haut frisch aus Tools/menschen_bauen.py (nicht schon bemalt, sonst wird es doppelt). Nach jedem neuen Bau der Figur
-noch einmal laufen lassen. Masse gelten fuer das MakeHuman-Hautbild mit 1024 Punkten: Das Gesicht liegt quer, +x zeigt zum Kinn, y = 528 ist die Mitte.
+Quelle ist die Haut frisch aus Tools/menschen_bauen.py (nicht schon bemalt, sonst wird es doppelt). Tools/menschen_bauen.py
+ruft es fuer Lucian von selbst auf. Masse gelten fuer das MakeHuman-Hautbild mit 1024 Punkten: Das Gesicht liegt quer, +x zeigt zum Kinn, y = 528 ist die Mitte.
 """
 import random
 import sys

@@ -14,6 +14,7 @@ STOFFE.update({"Filz": ((.022, .020, .020), 0, .95), "Band": ((.008, .008, .01),
                "Rot": ((.32, .012, .012), .1, .4), "Gruen": ((.012, .05, .03), .1, .4), "Stroh": ((.5, .36, .17), 0, .8), "Papier": ((.55, .5, .42), 0, .9), "Markise": ((.25, .02, .025), 0, .85), "Geruest": ((.02, .02, .022), .6, .6),
                "Leder": ((.085, .028, .014), 0, .45), "Glas": ((.5, .55, .55), 0, .05), "Bernstein": ((.42, .13, .015), 0, .12), "Flaschengruen": ((.01, .07, .025), 0, .12), "Marmor": ((.10, .095, .09), 0, .18), "Dielen": ((.075, .036, .016), 0, .38), "Teppich": ((.13, .012, .014), 0, .95), "Samt": ((.20, .008, .012), 0, .9), "Spiegel": ((.5, .5, .5), 1, .05),
                "Tapete": ((.025, .055, .035), 0, .85), "Wandblau": ((.018, .032, .055), 0, .8), "Wandrot": ((.10, .018, .016), 0, .85), "Kachel": ((.42, .40, .34), 0, .25), "Kachelgruen": ((.02, .085, .055), 0, .22), "Decke": ((.16, .145, .12), 0, .9), "Gemaelde": ((.10, .07, .04), 0, .6), "Lampenschirm": ((1, .62, .26), 0, .7), "Gluehbirne": ((1, .74, .40), 0, .4), "Glut": ((1, .22, .03), 0, .8), "Stadtnacht": ((.012, .02, .045), 0, .9), "Fensterlicht": ((1, .66, .30), 0, .5), "Taefelholz": ((.095, .042, .018), 0, .40), "Kachelwand": ((.40, .38, .32), 0, .25), "Buchrot": ((.10, .014, .014), 0, .6), "Buchgruen": ((.014, .045, .028), 0, .6), "Buchhell": ((.26, .20, .12), 0, .7)})
+STOFFE.update({"Meer": ((.01, .03, .04), 0, .08), "Haeuserzeile": ((.012, .014, .02), 0, .85)})
 STOFFE.update({"Rinde": ((.045, .034, .026), 0, .9), "Laub": ((.030, .075, .022), 0, .75), "Laubkern": ((.008, .020, .007), 0, .9)})
 STOFFE.update({"Ziegel": ((.16, .045, .025), 0, .8), "Schiefer": ((.035, .04, .05), 0, .5), "Kupfer": ((.07, .17, .13), .2, .6), "Kronenlicht": ((1, .7, .35), 0, .5), "Fensterlicht": ((1, .66, .3), 0, .5)})
 
@@ -152,6 +153,11 @@ def zeitung():
     for i in range(6):
         kasten("Stapel", (.12, -.85 + i * .34, .99 + (i % 3) * .02), (.42, .28, .05 + (i % 3) * .04), "Papier", .004)
         for j in range(3): kasten("Heft", (-.36 + .02 * j, -.86 + i * .345, 1.30 + j * .36), (.012, .25, .32), ("Papier", "Rot", "Gruen", "Weisswand")[(i * 3 + j * 2) % 4], .002, (0, -.12, 0))
+    # Rueckseite zur Strasse: Sockel, Leisten und Plakate, sonst steht dort eine leere gruene Wand
+    kasten("Sockel", (-.47, 0, .16), (.05, 2.24, .32), "Dunkel", .01); kasten("Leiste", (-.475, 0, 2.30), (.05, 2.24, .07), "Messing", .008)
+    for i, (f, g) in enumerate((("Papier", "Rot"), ("Weisswand", "Dunkel"), ("Papier", "Gruen"))):
+        y = -.70 + i * .70; kasten("Rahmen", (-.468, y, 1.34), (.03, .60, 1.52), "Messing", .006); kasten("Plakat", (-.482, y, 1.34), (.02, .53, 1.45), f, 0); kasten("Kopf", (-.494, y, 1.88), (.008, .46, .24), g, 0); kasten("Bild", (-.494, y, 1.34), (.008, .40, .62), g, 0)
+        for j in range(3): kasten("Zeile", (-.494, y, .92 - j * .09), (.008, .42 - .08 * j, .035), "Dunkel", 0)
 
 
 # --- Hausteile. Die Hauswand liegt bei X = 0, aussen ist +X.
@@ -162,6 +168,41 @@ def fenster():
     for s in (-1, 1): kasten("Konsole", (.07, s * .52, -.585), (.14, .10, .07), "Stein", 0)
     for z in (-.485, .02, .485): kasten("Rahmen", (.018, 0, z), (.036, 1.0, .030), "Holz", 0)
     for s in (-1, 0, 1): kasten("Rahmen", (.018, s * .482, 0), (.036, .036, 1.0), "Holz", 0)
+
+
+def lisene():
+    """Mauerstreifen fuer die Hausecke, 1 x 1 m, im Spiel auf Breite und Hoehe gestreckt. Verdeckt Fenster, die sonst um die Ecke abgeschnitten waeren."""
+    kasten("Grund", (.03, 0, .5), (.06, 1.0, 1.0), "Stein", 0)
+    for y in (-.36, 0, .36): kasten("Streifen", (.06, y, .5), (.12, .22, 1.0), "Stein", 0)
+
+
+def brunnen():
+    """Brunnen im Park: profilierter Rand um das Becken (Radius 7,5 m wie kTeichRadius), zwei Schalen auf einem Fuss, Wasserstrahlen"""
+    drehteil("Rand", [(8.10, .22), (8.30, .22), (8.30, .34), (8.18, .40), (8.18, .58), (8.34, .64), (8.36, .74), (7.62, .74), (7.50, .70), (7.50, .45)], (0, 0, 0), (0, 0, 1), "Stein", 72)
+    drehteil("Fuss", [(1.5, .5), (1.5, .84), (1.25, .92), (.80, 1.02), (.52, 1.25), (.42, 1.62), (.50, 1.95), (.78, 2.12), (1.75, 2.42), (2.18, 2.70), (2.30, 2.72), (2.32, 2.84), (2.14, 2.84), (1.95, 2.70), (.40, 2.62)], (0, 0, 0), (0, 0, 1), "Stein", 48)
+    drehteil("Aufsatz", [(.46, 2.6), (.40, 2.8), (.26, 3.0), (.20, 3.4), (.28, 3.62), (.78, 3.78), (1.02, 3.96), (1.08, 3.98), (1.08, 4.06), (.96, 4.06), (.86, 3.98), (.20, 3.94)], (0, 0, 0), (0, 0, 1), "Stein", 40)
+    drehteil("Knauf", [(.20, 3.9), (.16, 4.10), (.10, 4.22), (.17, 4.36), (.18, 4.48), (.11, 4.60), (.04, 4.72), (0, 4.74)], (0, 0, 0), (0, 0, 1), "Messing", 24)
+    for r, z in ((2.08, 2.78), (.94, 4.02)): drehteil("Wasser", [(r, z), (0, z)], (0, 0, 0), (0, 0, 1), "Meer", 40)
+    def strahl(w, r0, z0, r1, z1, hoch, d):
+        q = [(i / 8, r0 + (r1 - r0) * i / 8) for i in range(9)]; rohr("Strahl", [(math.cos(w) * r, math.sin(w) * r, z0 + (z1 - z0) * t + 4 * hoch * t * (1 - t)) for t, r in q], d, "Glas", weich=False)
+    for i in range(18): strahl(math.tau * i / 18, 2.28, 2.82, 3.35, .70, .22, .020)
+    for i in range(10): strahl(math.tau * (i + .5) / 10, 1.06, 4.05, 1.62, 2.80, .10, .014)
+    for i in range(12):
+        w = math.tau * (i + .5) / 12; drehteil("Duese", [(.09, .5), (.07, .74), (.035, .82), (0, .83)], (math.cos(w) * 6.4, math.sin(w) * 6.4, 0), (0, 0, 1), "Messing", 12); strahl(w, 6.38, .82, 2.9, .70, 1.5, .022)
+
+
+def denkmal():
+    """Denkmal in kleinen Parks: Stufen, Sockel mit Tafel, Saeule, oben eine Weltkugel aus Messing"""
+    for i, b in enumerate((4.6, 3.9, 3.2)): kasten("Stufe", (0, 0, .30 + i * .20), (b, b, .20), "Stein", .02)
+    kasten("Plinthe", (0, 0, .90), (2.3, 2.3, .26), "Stein", .03); kasten("Sockel", (0, 0, 1.85), (1.8, 1.8, 1.7), "Stein", .03); kasten("Kranz", (0, 0, 2.78), (2.2, 2.2, .14), "Stein", .03); kasten("Kranz2", (0, 0, 2.90), (1.95, 1.95, .12), "Stein", .03)
+    for i in range(4): w = i * math.pi / 2; kasten("Tafel", (.91 * math.cos(w), .91 * math.sin(w), 1.9), (.05, 1.15, .85), "Messing", .012, (0, 0, w))
+    drehteil("Basis", [(.78, 2.95), (.78, 3.06), (.70, 3.12), (.74, 3.20), (.60, 3.28)], (0, 0, 0), (0, 0, 1), "Stein", 40)
+    n, e = 64, []
+    for z, r in ((3.25, .58), (5.0, .56), (6.8, .52), (8.3, .47)): e += [((r - (.028 if i % 4 in (1, 2) else 0)) * math.cos(math.tau * i / n), (r - (.028 if i % 4 in (1, 2) else 0)) * math.sin(math.tau * i / n), z) for i in range(n)]
+    netz("Saeule", e, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(3) for i in range(n)], ["Stein"], glatt=False)
+    drehteil("Kapitell", [(.47, 8.25), (.52, 8.34), (.50, 8.42), (.62, 8.62), (.80, 8.80)], (0, 0, 0), (0, 0, 1), "Stein", 40); kasten("Abakus", (0, 0, 8.88), (1.7, 1.7, .16), "Stein", .03)
+    drehteil("Fuss", [(.42, 8.96), (.40, 9.04), (.16, 9.14), (.10, 9.34), (0, 9.34)], (0, 0, 0), (0, 0, 1), "Messing", 24); drehteil("Kugel", [(.52 * math.sin(math.pi * i / 14), 9.82 - .52 * math.cos(math.pi * i / 14)) for i in range(15)], (0, 0, 0), (0, 0, 1), "Messing", 28)
+    for k in range(3): M = Matrix.Rotation(.5 + k * 1.05, 3, "X"); rohr("Reif", [tuple(M @ Vector((.62 * math.cos(math.tau * i / 28), .62 * math.sin(math.tau * i / 28), 0)) + Vector((0, 0, 9.82))) for i in range(29)], .022, "Messing", weich=False)
 
 
 def feuertreppe():
@@ -294,11 +335,12 @@ def skyline(y, hoch):
     for weit, breite, oben in ((5, 2.2, 1.2), (10, 3.2, 4.2), (18, 4.6, 8.5)):
         x = -weit * 1.5 - 5
         while x < weit * 1.5 + 5:
-            b1, h1 = breite * z1.uniform(.7, 1.3), oben * z1.uniform(.35, 1.2) - hoch * .35; v = y - weit; kasten("Haus", (x, v - 1, h1 / 2 - 12), (b1, 2, h1 + 24), "Geruest", 0)
+            b1, h1 = breite * z1.uniform(.7, 1.3), oben * z1.uniform(.35, 1.2) - hoch * .35; v = y - weit; kasten("Haus", (x, v - 1, h1 / 2 - 12), (b1, 2, h1 + 24), "Haeuserzeile", 0); q = b1 * z1.uniform(.55, .75); g = b1 * z1.uniform(.25, .6); kasten("Stufe", (x, v - 1.2, h1 + g / 2), (q, 1.5, g), "Haeuserzeile", 0); spitz = z1.random()
+            if spitz < .45: kasten("Turm", (x, v - 1.2, h1 + g * 1.5), (q * .5, 1.0, g), "Haeuserzeile", 0); rohr("Mast", [(x, v - 1.2, h1 + g * 2), (x, v - 1.2, h1 + g * 2 + b1 * .5)], .02 + weit * .002, "Haeuserzeile", weich=False)
             s = .24 + weit * .010
             for i in range(int(b1 / s) - 1):
                 for j in range(int(9 / (s * 1.35))):
-                    if z1.random() < .20:
+                    if z1.random() < .30:
                         a, c = x - b1 / 2 + s * (i + .75), h1 - s * 1.35 * (j + .8); k = len(e); w, g = s * .26, s * .40; e += [(a - w, v + .02, c - g), (a + w, v + .02, c - g), (a + w, v + .02, c + g), (a - w, v + .02, c + g)]; f.append((k + 3, k + 2, k + 1, k))
             x += b1 + z1.uniform(.05, .5)
     netz("Fensterlicht", e, f, ["Fensterlicht"])
@@ -434,12 +476,12 @@ def baum():
         netz("Kern", e, [(j * 8 + i, j * 8 + 8 + i, j * 8 + 8 + (i + 1) % 8, j * 8 + (i + 1) % 8) for j in range(5) for i in range(8)], ["Laubkern"])
     e, f = [], []
     for m, g in alle:
-        n = int(34 * g * g)
+        n = int(66 * g * g)
         for i in range(n):
             # Gleichmaessig verteilt, damit keine kahle Stelle bleibt
-            h = 1 - 2 * (i + .5) / n; w = i * 2.39996 + z.uniform(-.3, .3); d = Vector((math.sqrt(1 - h * h) * math.cos(w), math.sqrt(1 - h * h) * math.sin(w), h)); v = m + d * g * z.uniform(.78, .98)
+            h = 1 - 2 * (i + .5) / n; w = i * 2.39996 + z.uniform(-.3, .3); d = Vector((math.sqrt(1 - h * h) * math.cos(w), math.sqrt(1 - h * h) * math.sin(w), h)); v = m + d * g * (z.uniform(.74, 1.02) + .16 * max(0, z.gauss(0, .6)))
             if any((v - q).length < r * .62 for q, r in alle): continue
-            quer = (d.cross(Vector((z.gauss(0, 1), z.gauss(0, 1), z.gauss(0, 1)))).normalized() + d * z.uniform(-.45, .45)).normalized(); lang = (d.cross(quer).normalized() + d * z.uniform(-.3, .3)).normalized(); t = z.uniform(.42, .62); k = len(e)
+            quer = (d.cross(Vector((z.gauss(0, 1), z.gauss(0, 1), z.gauss(0, 1)))).normalized() + d * z.uniform(-.75, .75)).normalized(); lang = (d.cross(quer).normalized() + d * z.uniform(-.3, .3)).normalized(); t = z.uniform(.27, .46); k = len(e)
             e += [v - quer * t - lang * t, v + quer * t - lang * t, v + quer * t + lang * t, v - quer * t + lang * t]; f.append((k, k + 1, k + 2, k + 3))
     o = netz("Laub", e, f, ["Laub"]); u = o.data.uv_layers.new(name="UVMap")
     for l in o.data.loops: u.data[l.index].uv = ((0, 0), (1, 0), (1, 1), (0, 1))[l.vertex_index % 4]
@@ -462,7 +504,7 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Hut_Fedora": lambda: hut("Fedora"), "Hut_Melone": lambda: hut("Melone"), "Hut_Zylinder": lambda: hut("Zylinder"), "Hut_Stroh": lambda: hut("Stroh"), "Telefon": telefon,
          **{"Waffe_" + n: (lambda n=n: waffe(n)) for n in ("Pistole", "Revolver", "Flinte", "Karabiner", "Trommel", "Fluester")},
          "Bank": bank, "Hydrant": hydrant, "Tonne": tonne, "Briefkasten": briefkasten, "Zelle": zelle, "Laterne": laterne, "Gully": gully, "Kisten": kisten, "Zeitung": zeitung,
-         "Fenster": fenster, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
+         "Fenster": fenster, "Lisene": lisene, "Brunnen": brunnen, "Denkmal": denkmal, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
          "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm")}}
 
 

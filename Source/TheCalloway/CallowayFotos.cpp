@@ -60,8 +60,8 @@ void ACallowayMode::PreparePhoto()
 		const FVector Spot = ACallowayCity::ToPlan(Shop); const FIntVector Goal(FMath::FloorToInt32(Spot.X / ACallowayCity::CellSize + ACallowayCity::CellsX * .5f), FMath::FloorToInt32(Spot.Y / ACallowayCity::CellSize + ACallowayCity::CellsY * .5f), 0);
 		for (int32 I = 0; I < (PhotoStep == 12 ? 6 : 1); ++I)
 		{
-			ACallowayFighter* W = SpawnFighter(PhotoStep == 12 ? ACallowayCity::Off(Shop, FVector(-1150.f + I * 190.f, I % 2 ? 70.f : -40.f, 0)) : ACallowayCity::Off(Shop, FVector(-804, -2, 0))); const bool bWoman = I % 2 == 1;
-			W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.04f, .04f, .045f), I % 3 == 0, bWoman, TEXT("Passant 1")); W->bWalks = true; W->FollowTarget = ACallowayCity::Off(W->GetActorLocation(), FVector(PhotoStep == 12 ? 900 : -900, 0, 0)); W->SetActorRotation(ACallowayCity::Facing(Shop, PhotoStep == 12 ? 0.f : 180.f)); W->bGreeted = PhotoStep == 13;
+			ACallowayFighter* W = SpawnFighter(PhotoStep == 12 ? ACallowayCity::Off(Shop, FVector(-1150.f + I * 215.f + (I * 37 % 5) * 28.f, I % 2 ? 78.f + I * 9.f : -58.f + I * 11.f, 0)) : ACallowayCity::Off(Shop, FVector(-804, -2, 0))); const bool bWoman = I % 2 == 1;
+			W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.04f, .04f, .045f), I % 3 == 0, bWoman, TEXT("Passant 1")); W->bWalks = PhotoStep == 12; W->FollowTarget = ACallowayCity::Off(W->GetActorLocation(), FVector(PhotoStep == 12 ? 900 : -900, 0, 0)); W->SetActorRotation(ACallowayCity::Facing(Shop, PhotoStep == 12 ? 0.f : 180.f)); W->bGreeted = PhotoStep == 13;
 			if (PhotoStep == 13) W->Greet(Boss->GetActorLocation(), 8.f, false);
 			Walkers.Add(W); WalkerGoals.Add(Goal);
 		}
@@ -78,6 +78,7 @@ void ACallowayMode::PreparePhoto()
 	case 16:
 		// Roccos Szene aus dem Theater: hinsetzen, Hut ab, Waffe auf den Tisch, Hut darueber, dann das Gesicht beim Sprechen
 		for (ACallowayCar* C : Parked) if (C) C->SetActorHiddenInGame(true);
+		Game().Heat = 0.f; // die Schlaegerei von eben soll nicht in den naechsten Bildern stehen
 		for (const calloway::FMission& M : calloway::Missions()) for (const calloway::FStep& S : M.Steps) if (S.Kind == calloway::EStep::Talk && S.Who == "Rocco Krahl" && Lines.empty()) Lines = S.Lines;
 		if (Lines.size() < 3) break;
 		if (Partner && !bPartnerIsGuard) Partner->Destroy();

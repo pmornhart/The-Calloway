@@ -7,6 +7,7 @@ Ein Meter sind im FBX 100 Einheiten, die Figur blickt in Unreal nach +Y wie Mann
 import glob, math, os, sys
 import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import haare_bauen as HA
 import bmesh
 import numpy as np
 from mathutils import Matrix, Vector, Quaternion
@@ -14,25 +15,25 @@ from mathutils import Matrix, Vector, Quaternion
 HERREN = dict(gender=1, age=.65, muscle=.55, weight=.5, proportions=.62, height=.55)
 DAMEN = dict(gender=0, age=.55, muscle=.45, weight=.45, proportions=.72, height=.5, cupsize=.5, firmness=.6)
 # Name: Koerper, Haut, Haar, Kleider, Gesicht, Haarfarbe, Stofffarbe (None = Originalfarbe)
-GRAUHAAR, SCHWARZ, BRAUN, BLOND, ROT, WEISS = (.15, .145, .14), (.012, .010, .009), (.055, .03, .018), (.36, .22, .10), (.17, .05, .02), (.48, .47, .455)
+GRAUHAAR, SCHWARZ, BRAUN, BLOND, ROT, WEISS = (.090, .088, .087), (.010, .0085, .008), (.042, .023, .014), (.225, .135, .060), (.105, .032, .014), (.30, .295, .285)
 FIGUREN = {
     # Koerper, Haut, Haar, Kleider, Gesicht, Haarfarbe, Farbe des Stoffs (None = wie gemalt, sonst entsaettigt und getoent), Extra
-    "Lucian": (dict(HERREN, age=.74, muscle=.55, height=.57), "middleage_caucasian_male", "short01", ["toigo_male_suit_tie_and_jacket", "shoes02"], {"head-rectangular": .35, "nose-hump-incr": .25, "chin-jaw-drop-incr": .25, "eye-scale-decr": .2, "eye-bag-incr": .25, "head-age-incr": .25}, GRAUHAAR, None),
-    "Leib1": (dict(HERREN, muscle=.88, weight=.66, height=.74, rasse=dict(african=1, caucasian=0)), "middleage_african_male", "short04", ["toigo_male_double-breasted_suit", "shoes02"], {"head-square": .4, "eye-scale-decr": .15}, SCHWARZ, (.55, .56, .62)),
-    "Leib2": (dict(HERREN, muscle=.85, weight=.68, height=.70), "young_caucasian_male", "short04", ["toigo_male_suit_3", "shoes02"], {"head-square": .5, "chin-width-incr": .4, "nose-scale-horiz-incr": .3, "eye-scale-decr": .2}, BRAUN, None),
-    "LeibF": (dict(DAMEN, muscle=.62, height=.62), "young_asian_female", "ponytail01", ["toigo_female_double-breasted_suit", "toigo_ankle_boots_female"], {"head-oval": .4}, SCHWARZ, (.7, .7, .75)),
-    "Gang1": (dict(HERREN, age=.5, muscle=.6, weight=.45), "young_caucasian_male2", "short01", ["male_worksuit01", "shoes01"], {"head-triangular": .4, "nose-hump-incr": .4, "eye-scale-decr": .2}, SCHWARZ, (.75, .68, .58)),
-    "Gang2": (dict(HERREN, muscle=.75, weight=.66), "old_caucasian_male", "short04", ["toigo_male_double-breasted_suit", "shoes01"], {"head-square": .6, "nose-scale-horiz-incr": .4, "eye-scale-decr": .25}, ROT, (1.5, 1.15, .85)),
-    "Gang3": (dict(HERREN, age=.55, muscle=.6, rasse=dict(asian=1, caucasian=0)), "young_asian_male", "short02", ["toigo_suit_with_dinner_jacket", "shoes02"], {"head-diamond": .3}, SCHWARZ, None),
-    "Mann1": (dict(HERREN, age=.95, muscle=.4, weight=.6, height=.48), "old_caucasian_male", "short04", ["male_elegantsuit01", "shoes02"], {"nose-hump-incr": .3}, WEISS, (1.5, 1.4, 1.25)),
-    "Mann2": (dict(HERREN, age=.6, rasse=dict(african=1, caucasian=0)), "young_african_male", "afro01", ["toigo_suit_with_jacket_and_bowtie", "shoes02"], {"head-oval": .3}, SCHWARZ, None),
-    "Mann3": (dict(HERREN, age=.7, weight=.72, height=.5), "middleage_caucasian_male", "short01", ["toigo_male_suit_3", "shoes01"], {"head-round": .5}, BRAUN, (1.9, 1.5, 1.1)),
-    "Mann4": (dict(HERREN, age=.75, height=.46, rasse=dict(asian=1, caucasian=0)), "middleage_asian_male", "short02", ["male_casualsuit05", "shoes01"], {}, SCHWARZ, (.8, .72, .6)),
-    "Frau1": (dict(DAMEN), "young_caucasian_female", "long01", ["female_elegantsuit01", "shoes04"], {"head-oval": .5}, BRAUN, None),
-    "Frau2": (dict(DAMEN, rasse=dict(african=1, caucasian=0)), "young_african_female", "afro01", ["toigo_female_suit", "toigo_ankle_boots_female"], {}, SCHWARZ, (1.3, .95, .85)),
-    "Frau3": (dict(DAMEN, age=.72, weight=.55), "middleage_caucasian_female", "ponytail01", ["toigo_female_suit_2", "toigo_flats"], {}, ROT, (.62, .2, .24)),
-    "Frau4": (dict(DAMEN, age=.5, height=.58), "young_caucasian_female2", "long01", ["toigo_female_suit", "toigo_ankle_boots_female"], {"head-oval": .3}, BLOND, (.75, 1.05, 1.25)),
-    "Frau5": (dict(DAMEN, age=.9, weight=.58, height=.44), "old_asian_female", "ponytail01", ["female_elegantsuit01", "toigo_flats"], {}, GRAUHAAR, (1.1, 1.0, .8)),
+    "Lucian": (dict(HERREN, age=.74, muscle=.55, height=.57), "middleage_caucasian_male", "scheitel", ["toigo_male_suit_tie_and_jacket", "shoes02"], {"head-rectangular": .35, "nose-hump-incr": .25, "chin-jaw-drop-incr": .25, "eye-scale-decr": .2, "eye-bag-incr": .25, "head-age-incr": .25}, GRAUHAAR, None),
+    "Leib1": (dict(HERREN, muscle=.88, weight=.66, height=.74, rasse=dict(african=1, caucasian=0)), "middleage_african_male", "kraus", ["toigo_male_double-breasted_suit", "shoes02"], {"head-square": .4, "eye-scale-decr": .15}, SCHWARZ, (.55, .56, .62)),
+    "Leib2": (dict(HERREN, muscle=.85, weight=.68, height=.70), "young_caucasian_male", "kurz", ["toigo_male_suit_3", "shoes02"], {"head-square": .5, "chin-width-incr": .4, "nose-scale-horiz-incr": .3, "eye-scale-decr": .2}, BRAUN, None),
+    "LeibF": (dict(DAMEN, muscle=.62, height=.62), "young_asian_female", "dutt", ["toigo_female_double-breasted_suit", "toigo_ankle_boots_female"], {"head-oval": .4}, SCHWARZ, (.7, .7, .75)),
+    "Gang1": (dict(HERREN, age=.5, muscle=.6, weight=.45), "young_caucasian_male2", "zurueck", ["male_worksuit01", "shoes01"], {"head-triangular": .4, "nose-hump-incr": .4, "eye-scale-decr": .2}, SCHWARZ, (.75, .68, .58)),
+    "Gang2": (dict(HERREN, muscle=.75, weight=.66), "old_caucasian_male", "kurz", ["toigo_male_double-breasted_suit", "shoes01"], {"head-square": .6, "nose-scale-horiz-incr": .4, "eye-scale-decr": .25}, ROT, (1.5, 1.15, .85)),
+    "Gang3": (dict(HERREN, age=.55, muscle=.6, rasse=dict(asian=1, caucasian=0)), "young_asian_male", "zurueck", ["toigo_suit_with_dinner_jacket", "shoes02"], {"head-diamond": .3}, SCHWARZ, None),
+    "Mann1": (dict(HERREN, age=.95, muscle=.4, weight=.6, height=.48), "old_caucasian_male", "scheitel", ["male_elegantsuit01", "shoes02"], {"nose-hump-incr": .3}, WEISS, (1.5, 1.4, 1.25)),
+    "Mann2": (dict(HERREN, age=.6, rasse=dict(african=1, caucasian=0)), "young_african_male", "kraus", ["toigo_suit_with_jacket_and_bowtie", "shoes02"], {"head-oval": .3}, SCHWARZ, None),
+    "Mann3": (dict(HERREN, age=.7, weight=.72, height=.5), "middleage_caucasian_male", "zurueck", ["toigo_male_suit_3", "shoes01"], {"head-round": .5}, BRAUN, (1.9, 1.5, 1.1)),
+    "Mann4": (dict(HERREN, age=.75, height=.46, rasse=dict(asian=1, caucasian=0)), "middleage_asian_male", "scheitel", ["male_casualsuit05", "shoes01"], {}, SCHWARZ, (.8, .72, .6)),
+    "Frau1": (dict(DAMEN), "young_caucasian_female", "wellen", ["female_elegantsuit01", "shoes04"], {"head-oval": .5}, BRAUN, None),
+    "Frau2": (dict(DAMEN, rasse=dict(african=1, caucasian=0)), "young_african_female", "wellen", ["toigo_female_suit", "toigo_ankle_boots_female"], {}, SCHWARZ, (1.3, .95, .85)),
+    "Frau3": (dict(DAMEN, age=.72, weight=.55), "middleage_caucasian_female", "dutt", ["toigo_female_suit_2", "toigo_flats"], {}, ROT, (.62, .2, .24)),
+    "Frau4": (dict(DAMEN, age=.5, height=.58), "young_caucasian_female2", "wellen", ["toigo_female_suit", "toigo_ankle_boots_female"], {"head-oval": .3}, BLOND, (.75, 1.05, 1.25)),
+    "Frau5": (dict(DAMEN, age=.9, weight=.58, height=.44), "old_asian_female", "dutt", ["female_elegantsuit01", "toigo_flats"], {}, GRAUHAAR, (1.1, 1.0, .8)),
 }
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -82,13 +83,11 @@ def baue(name):
     for teil, art, was, typ in (("Zaehne", "teeth", "teeth_shape01", "Teeth"), ("Zunge", "tongue", "tongue01", "Tongue")):
         teile[teil] = HS.add_mhclo_asset(datei(art, was, "mhclo"), b, asset_type=typ, subdiv_levels=0, material_type="MAKESKIN")
     fest_im_kopf(teile)
-    teile["Haar"] = HS.add_mhclo_asset(datei("hair", haar, "mhclo"), b, asset_type="Hair", subdiv_levels=0)
     for i, kl in enumerate(kleider):
         teile["Schuhe" if i else "Stoff"] = HS.add_mhclo_asset(datei("clothes", kl, "mhclo"), b, asset_type="Clothes", subdiv_levels=0)
-    faerbe(teile["Haar"], haarfarbe, 1.0)
     faerbe(teile["Brauen"], [c * .8 for c in haarfarbe], 1.0)
     if kleider[1] in ("toigo_ankle_boots_female", "toigo_flats"): faerbe(teile["Schuhe"], (.03, .02, .018), 1.0)
-    teile["Straehnen"] = straehnen(teile["Haar"], haar, 1100 if name == "Lucian" else 420)
+    bpy.context.view_layer.update(); teile["Haar"] = HA.baue(b, rig, haar, haarfarbe, .45 if "fahrer" in sys.argv else 1. if name in ("Lucian", "Leib1", "Leib2", "LeibF") else .7)  # Passanten laufen zu Dutzenden herum: weniger, dafuer breitere Straehnen
     if name == "Lucian":  # bunte Krawatte wird dunkles Weinrot, der Anzug bleibt
         i = farbbild(teile["Stoff"].data.materials[0]); p = np.empty(len(i.pixels), np.float32); i.pixels.foreach_get(p); p = p.reshape(-1, 4); c = p[:, :3]
         xy = np.indices((i.size[1], i.size[0])).reshape(2, -1) // 24; feld = xy[0] * 4096 + xy[1]; satt = (c.max(1) - c.min(1) > .18).astype(np.float32); _, nr = np.unique(feld, return_inverse=True); krawatte = (np.bincount(nr, satt) / np.bincount(nr) > .30)[nr]
@@ -270,27 +269,6 @@ def unterm_hut(o, rig, m):
     return {p.index for p in o.data.polygons if (p.center - ort).dot(n) > 0}
 
 
-def straehnen(o, haar, zahl):
-    """Einzelne lose Haarbueschel, die aus der Frisur stehen, damit sie nicht wie ein Helm wirkt"""
-    rng = np.random.default_rng(7); me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; uv = me.uv_layers.active.data
-    lang = haar in ("long01",); kraus = haar == "afro01"; glatt = haar == "ponytail01"  # streng nach hinten gekaemmt: Straehnen liegen an
-    alle = np.array([v.co for v in me.vertices]); oben = alle[:, 2].max(); mitte = Vector(alle[alle[:, 2] > oben - .12].mean(0))
-    fl = [p for p in me.polygons if (p.center - mitte).dot(p.normal) > 0 and p.center.z > oben - (.17 if lang else .11)]
-    w = np.array([p.area for p in fl]); wahl = rng.choice(len(fl), zahl, p=w / w.sum()); e, f, u = [], [], []
-    for i in wahl:
-        p = fl[i]; k = rng.dirichlet(np.ones(len(p.vertices))); ort = sum((me.vertices[v].co * float(a) for v, a in zip(p.vertices, k)), Vector()); t = sum((Vector(uv[l].uv) * float(a) for l, a in zip(p.loop_indices, k)), Vector((0, 0)))
-        n = p.normal.normalized(); zug = Vector(rng.normal(0, 1, 3)) if kraus else Vector((rng.normal(0, .14), .15 if lang else 1, -1 if lang else -.18 + rng.normal(0, .08)))
-        d = (zug - n * zug.dot(n)).normalized(); s = n.cross(d).normalized(); L = float(rng.uniform(.012, .02) if kraus else rng.uniform(.028, .052)); b = float(rng.uniform(.0007, .0015)); hub = float(rng.uniform(.002, .006) if kraus else rng.uniform(.0012, .0034)); x0 = len(e)
-        for q, breit in ((0, .8), (.35, 1), (.7, .75), (1, .06)):
-            m = ort - n * .0015 + d * (L * q) + n * (hub * math.sin(q * 2.6) * 1.1 - (0 if kraus else L * L * q * q * (4.6 if glatt else 2.2))) + s * float(rng.normal(0, .0012)); e += [m - s * b * breit, m + s * b * breit]
-        for q in range(3): f.append((x0 + 2 * q, x0 + 2 * q + 1, x0 + 2 * q + 3, x0 + 2 * q + 2)); u += [t] * 4
-    m = bpy.data.meshes.new("Straehnen"); m.from_pydata(e, [], f); l = m.uv_layers.new(name=me.uv_layers.active.name)
-    for a, b in zip(l.data, u): a.uv = b
-    m.materials.append(o.data.materials[0]); q = bpy.data.objects.new("Straehnen", m); bpy.context.scene.collection.objects.link(q)
-    rig = next(x.object for x in o.modifiers if x.type == "ARMATURE"); q.vertex_groups.new(name="head").add(list(range(len(e))), 1, "REPLACE"); q.parent = rig; q.modifiers.new("Armature", "ARMATURE").object = rig
-    return q
-
-
 def bildkopie(i):
     """Kopie mit den umgefaerbten Bildpunkten. i.copy() laedt sonst wieder die Originaldatei."""
     k = bpy.data.images.new(i.name + "_k", i.size[0], i.size[1], alpha=True); p = np.empty(len(k.pixels), np.float32)
@@ -316,9 +294,10 @@ def ausgeben(rig, teile, ordner, name):
         f = fach.get(t, t); i = next((farbbild(m) for m in o.data.materials if m and farbbild(m)), None)
         if f not in neu:
             neu[f] = bpy.data.materials.new(f)
-            if i and t != "Straehnen":  # die Straehnen nehmen im Spiel das Bild der Haare und verschwinden unter dem Hut
-                k = bildkopie(i); g = min(1024, k.size[0]) if f in ("Haut", "Stoff") else min(512, k.size[0]); k.scale(g, max(1, g * i.size[1] // i.size[0])); art = "PNG" if f.startswith(("Haar", "Augen")) else "JPEG"
+            if i:
+                k = bildkopie(i); g = min(1024, k.size[0]) if f in ("Haut", "Stoff", "Haar") else min(512, k.size[0]); k.scale(g, max(1, g * i.size[1] // i.size[0])); art = "PNG" if f.startswith(("Haar", "Augen")) else "JPEG"
                 k.file_format = art; bpy.context.scene.render.image_settings.file_format = art; k.save(filepath=f"{ordner}/T_{name}_{f}.{'png' if art == 'PNG' else 'jpg'}", quality=88)
+                if name == "Lucian" and f == "Haut": import bart_malen; bart_malen.main(f"{ordner}/T_Lucian_Haut.jpg", f"{ordner}/T_Lucian_Haut.jpg")  # Bart und Falten gehoeren immer dazu
         n = len(o.data.materials); o.data.materials.clear(); o.data.materials.append(neu[f]); o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
         for l in o.data.uv_layers: l.name = "UVMap" if l == o.data.uv_layers.active else l.name
         while len(o.data.uv_layers) > 1: o.data.uv_layers.remove(next(l for l in o.data.uv_layers if l.name != "UVMap"))
@@ -368,16 +347,22 @@ def sitze(rig):
 
 def als_fahrer(rig, teile, ordner, name):
     """Sitzende Figur als festes Modell fuer die Wagen, Ursprung an der Huefte, Blick nach +X, Meter wie bei den Wagen"""
-    sitze(rig); h = rig.matrix_world @ rig.pose.bones["pelvis"].head; dg = bpy.context.evaluated_depsgraph_get(); b = bmesh.new(); neu = bpy.data.meshes.new("SM_Fahrer_" + name); fach = {"Brauen": "Haarkarte", "Wimpern": "Haarkarte2", "Straehnen": "Haar", "Manschetten": "Stoff"}; namen = []
+    sitze(rig); h = rig.matrix_world @ rig.pose.bones["pelvis"].head; dg = bpy.context.evaluated_depsgraph_get(); b = bmesh.new(); neu = bpy.data.meshes.new("roh"); fach = {"Brauen": "Haarkarte", "Wimpern": "Haarkarte2", "Straehnen": "Haar", "Manschetten": "Stoff"}; namen = []
     for t, o in teile.items():
-        if t in ("Wimpern", "Straehnen"): continue
+        if t in ("Wimpern", "Haar"): continue
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.transform(o.matrix_world); f = fach.get(t, t)
         while len(me.uv_layers) > 1: me.uv_layers.remove(next(l for l in me.uv_layers if l != me.uv_layers.active))
         me.uv_layers[0].name = "UVMap"; namen.append(f); neu.materials.append(bpy.data.materials.get("F_" + f) or bpy.data.materials.new("F_" + f))
         for p in me.polygons: p.material_index = len(namen) - 1; p.use_smooth = True
         b.from_mesh(me)
+    # Erst den Koerper vereinfachen, dann das Haar dazu: Straehnen vertragen kein Vereinfachen
+    b.to_mesh(neu); b.free(); k = bpy.data.objects.new("koerper", neu); bpy.context.scene.collection.objects.link(k); d = k.modifiers.new("d", "DECIMATE"); d.ratio = min(1, 11000 / max(1, sum(len(p.vertices) - 2 for p in neu.polygons)))
+    klein = bpy.data.meshes.new_from_object(k.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(k); haar = bpy.data.meshes.new_from_object(teile["Haar"].evaluated_get(dg), depsgraph=dg); haar.transform(teile["Haar"].matrix_world)
+    neu = bpy.data.meshes.new("SM_Fahrer_" + name)
+    for f in namen + ["Haar"]: neu.materials.append(bpy.data.materials["F_" + f] if "F_" + f in bpy.data.materials else bpy.data.materials.new("F_" + f))
+    for p in haar.polygons: p.material_index = len(namen); p.use_smooth = True
+    b = bmesh.new(); b.from_mesh(klein); b.from_mesh(haar)
     b.to_mesh(neu); b.free(); neu.transform(Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Translation(-h)); o = bpy.data.objects.new(neu.name, neu); bpy.context.scene.collection.objects.link(o)
-    d = o.modifiers.new("d", "DECIMATE"); d.ratio = min(1, 14000 / max(1, sum(len(p.vertices) - 2 for p in neu.polygons)))
     neu.transform(Matrix.Scale(100, 4)); s = bpy.context.scene; s.unit_settings.system = "METRIC"; s.unit_settings.scale_length = .01
     bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.export_scene.fbx(filepath=f"{ordner}/{o.name}.fbx", use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False, axis_forward="-Y", axis_up="Z")
@@ -419,7 +404,7 @@ def bild(rig, pfad, kopf=False, von=(-.35, -1.2, .02)):
     ziel = k + Vector((0, 0, .06)) if kopf else Vector((k.x, k.y, k.z * .56))
     c.location = ziel + (Vector(von) if kopf else Vector((-1.1, -4, .25)))
     c.rotation_euler = (ziel - c.location).to_track_quat("-Z", "Y").to_euler(); c.data.lens = 85 if kopf else 62
-    s.render.engine = "CYCLES"; s.cycles.samples = 12; s.cycles.use_denoising = True; s.cycles.max_bounces = 3
+    s.render.engine = "CYCLES"; s.cycles.samples = 12; s.cycles.use_denoising = True; s.cycles.max_bounces = 3; s.cycles.transparent_max_bounces = 40
     s.render.resolution_x, s.render.resolution_y = 400, 620 if not kopf else 460
     s.view_settings.view_transform = "AgX"; s.render.filepath = pfad
     bpy.ops.render.render(write_still=True)
@@ -434,7 +419,7 @@ if __name__ == "__main__":
         print("TEIL", name, t, "Ecken", len(dg.vertices), "Dreiecke", sum(len(p.vertices) - 2 for p in dg.polygons), [(m.name, farbbild(m) and (farbbild(m).name, tuple(farbbild(m).size))) for m in o.data.materials if m])
     if "hut" in sys.argv:  # nur fuers Bild: Hut wie im Spiel auf dem Kopfknochen
         import requisiten_bauen as RQ
-        teile["Straehnen"].hide_render = True; bpy.ops.object.select_all(action="DESELECT"); h = teile["Haar"]; bpy.context.view_layer.objects.active = h
+        bpy.ops.object.select_all(action="DESELECT"); h = teile["Haar"]; bpy.context.view_layer.objects.active = h
         mass = hutmass(b, rig)
         for h in (teile["Haar"], teile["Haut"]):
             fertig = bpy.data.meshes.new_from_object(h.evaluated_get(bpy.context.evaluated_depsgraph_get())); h.modifiers.clear(); h.data = fertig; weg = unterm_hut(h, rig, mass)
@@ -445,6 +430,12 @@ if __name__ == "__main__":
         bild(rig, f"{ziel}/{name}_bild.png")
         bild(rig, f"{ziel}/{name}_kopf.png", True)
         if "hut" in sys.argv: bild(rig, f"{ziel}/{name}_seite.png", True, (-1.2, -.25, .06)); bild(rig, f"{ziel}/{name}_vorn.png", True, (.1, -1.24, .10)); bild(rig, f"{ziel}/{name}_hinten.png", True, (.8, .95, .14)); bild(rig, f"{ziel}/{name}_oben.png", True, (-.7, -.7, .75))
+    if name == "Lucian" and "frisur" in sys.argv:  # mit Bart und Falten beurteilen, so wie im Spiel
+        for m in [m for o in bpy.data.objects if o.type == "MESH" for m in o.data.materials if m and farbbild(m)]:
+            i = farbbild(m)
+            if "skin" in i.filepath.lower() or "skin" in m.name.lower() or "caucasian" in i.name.lower(): i.filepath = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Rohdaten", "Modelle", "T_Lucian_Haut.jpg"); i.source = "FILE"; i.reload()
+    if "frisur" in sys.argv:  # nah und von vier Seiten, zum Beurteilen der Haare
+        for n, von in (("a", (-.30, -.80, .10)), ("b", (-.86, -.05, .10)), ("c", (.45, .75, .12)), ("d", (.18, -.72, .42))): bild(rig, f"{ziel}/{name}_{n}.png", True, von)
     if "fahrer" in sys.argv:
         s = bpy.context.scene; als_fahrer(rig, teile, ziel, name); s.unit_settings.scale_length = 1; bpy.data.objects["SM_Fahrer_" + name].hide_render = True; bild(rig, f"{ziel}/{name}_sitzt.png")
         for x in rig.pose.bones: x.matrix_basis = Matrix()

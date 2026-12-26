@@ -280,8 +280,8 @@ void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, c
 	Focus(At, Target, 0.f); Film->SetActorLocationAndRotation(At, (Target - At).Rotation()); Film->GetCameraComponent()->SetFieldOfView(Fov); PC->SetViewTarget(Film);
 	const ACallowayFighter* Who = Cast<const ACallowayFighter>(About); FilmLight(Who && !bFree); if (!Who || !KeyLight || !RimLight) return;
 	const FVector On = Who->HeadPoint() - FVector(0, 0, 14), To = (At - On).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To);
-	KeyLight->SetWorldLocation(On + To * 150.f + Across * 120.f + FVector(0, 0, 60)); RimLight->SetWorldLocation(On - To * 135.f - Across * 95.f + FVector(0, 0, 70));
-	if (bInRoom) { KeyLight->SetIntensity(4.5f); RimLight->SetIntensity(9.f); RimLight->SetLightColor(FLinearColor(1.f, .62f, .34f)); }
+	KeyLight->SetWorldLocation(On + To * 165.f + Across * 125.f + FVector(0, 0, 44)); RimLight->SetWorldLocation(On - To * 135.f - Across * 95.f + FVector(0, 0, 70));
+	if (bInRoom) { KeyLight->SetIntensity(3.6f); RimLight->SetIntensity(9.f); RimLight->SetLightColor(FLinearColor(1.f, .62f, .34f)); }
 }
 void ACallowayMode::Frame()
 {
@@ -315,7 +315,7 @@ void ACallowayMode::Frame()
 	case Sz::Tief: On = Head - FVector(0, 0, 22.f - 8.f * Ease); Eye = Me + Dir * (152.f - 14.f * Ease) + Side * 58.f + FVector(0, 0, -42.f + 8.f * Ease); Fov = 44.f; Blende = 2.8f; break;
 	case Sz::Haende:
 	{	// Erst die Haende mit Hut und Waffe, dann hinauf zum Gesicht
-		const float Up = FMath::Clamp((T - .45f) / .4f, 0.f, 1.f), Rise = Up * Up * (3.f - 2.f * Up); const FVector HeadB = A + FVector(0, 0, 72);
+		const float Up = FMath::Clamp((T - .45f) / .4f, 0.f, 1.f), Rise = Up * Up * (3.f - 2.f * Up); const FVector HeadB = Boss->HeadPoint() - FVector(0, 0, 3);
 		On = FMath::Lerp(A + Way * 22.f + FVector(0, 0, 22), HeadB, Rise); Eye = A + Way * 140.f + Side * (72.f - 12.f * T) + FVector(0, 0, 26.f + 34.f * Rise); Fov = 36.f; Blende = 2.f; Who = Boss; break;
 	}
 	default: On = Head - FVector(0, 0, 9); Eye = Head + Dir * (158.f - 16.f * Ease) + Side * 52.f + FVector(0, 0, 2); Fov = 33.f; Blende = 2.2f; break;
@@ -330,7 +330,7 @@ void ACallowayMode::FrameCall()
 	const float T = FMath::Clamp(LineTime / FMath::Max(1.f, LineLength), 0.f, 1.f); const int32 Take = bChoosing ? 2 : LineIndex % 4;
 	const FVector F = View()->GetActorForwardVector(), R = View()->GetActorRightVector(), C = View()->GetActorLocation();
 	if (bDriving) { const FVector On = C + FVector(0, 0, 60); Shot(On + F * (Take % 2 ? 620.f - 60.f * T : 200.f) + R * (Take % 2 ? 260.f : 480.f - 40.f * T) + FVector(0, 0, 70), On, 40.f, Car); return; }
-	const FVector Head = C + FVector(0, 0, 64);
+	const FVector Head = Boss->HeadPoint();
 	// Das Handy ist rechts. Nahe Bilder kommen von vorn links, damit Gesicht und Handy zu sehen sind.
 	switch (Take)
 	{
@@ -974,7 +974,8 @@ void ACallowayMode::Strike()
 	float Reach = 999.f;
 	if (const ACallowayFighter* X = InReach(260.f, -.2f))
 	{
-		Reach = static_cast<float>(FVector::Dist2D(X->GetActorLocation(), Boss->GetActorLocation())) - 19.f; Boss->SetActorRotation((X->GetActorLocation() - Boss->GetActorLocation()).GetSafeNormal2D().Rotation());
+		Reach = static_cast<float>(FVector::Dist2D(X->GetActorLocation(), Boss->GetActorLocation())) - 19.f; const FVector To = (X->GetActorLocation() - Boss->GetActorLocation()).GetSafeNormal2D(); Boss->SetActorRotation(To.Rotation());
+		if (Reach < 58.f) { Boss->AddActorWorldOffset(To * (Reach - 58.f), true); Reach = 58.f; } // Nase an Nase kann niemand ausholen: einen Schritt zurueck
 	}
 	if (Boss->Punch(Reach)) UCallowayInstance::SoundAt(this, TEXT("Schritt3"), Boss->GetActorLocation(), .25f, 1500.f, 1.7f);
 }

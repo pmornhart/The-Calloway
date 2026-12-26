@@ -225,7 +225,11 @@ void ACallowayFighter::CutScene()
 	Play = calloway::szene::FSpiel(); Chair->SetVisibility(false); Gun->SetVisibility(false); Hush();
 }
 float ACallowayFighter::Seated() const { return static_cast<float>(calloway::szene::Weich(Play.Sitz)); }
-FVector ACallowayFighter::HeadPoint() const { const float S = Seated(); return GetActorLocation() + FVector(0, 0, 74.f - 37.f * S) - GetActorForwardVector() * (12.f * S); }
+FVector ACallowayFighter::HeadPoint() const
+{
+	if (bFigure && !HeadAt.IsZero()) return Body->GetComponentTransform().TransformPosition(HeadAt); // wo der Kopf wirklich ist
+	const float S = Seated(); return GetActorLocation() + FVector(0, 0, 74.f - 37.f * S) - GetActorForwardVector() * (12.f * S);
+}
 void ACallowayFighter::Act(const std::string& Word)
 {
 	const bool bProp = Word.rfind("hut", 0) == 0 || Word.rfind("waffe", 0) == 0; if (bProp && (!bFigure || !Headgear->IsVisible())) return;
@@ -297,6 +301,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		const int32 E = Rest[N].Eltern; const FTransform Local = E < 0 ? All[I] : All[I].GetRelativeTransform(All[E]);
 		if (bBlend) To[I].Blend(GetUpFrom[I], Local, Mix); else To[I] = Local;
 	}
+	if (BoneHead >= 0) { const FVector Eyes = All[BoneHead].GetLocation() + FVector(0, 0, 4); HeadAt = HeadAt.IsZero() || FVector::Dist(HeadAt, Eyes) > 25.f ? Eyes : FMath::Lerp(HeadAt, Eyes, FMath::Clamp(DeltaSeconds * 3.f, 0.f, 1.f)); }
 	Body->SetBoneTransformByName(Body->GetBoneName(0), FTransform(To[0]), EBoneSpaces::ComponentSpace); // meldet die neue Pose an
 	if (Headgear->IsVisible() && bActing && (Play.Hut > 0. || Play.Sitz > 0.))
 	{

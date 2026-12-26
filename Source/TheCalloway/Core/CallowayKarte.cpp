@@ -94,10 +94,19 @@ std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 	{
 		// Grossbuchstaben mit Luft dazwischen wie auf einem alten Stadtplan, eigene Bezirke in Gold
 		const int Nr = DistrictAt(X * 8 + 4, Y * 8 + 4); const FPoint Q = M.Bild(Biegung({(static_cast<float>(X) - 1.5f) * 8.f * kCellMeters, (static_cast<float>(Y) - 1.f) * 8.f * kCellMeters - (bZeichen ? 0.f : 60.f)}).Ort); if (!M.Sichtbar(Q, 90.f)) continue;
-		std::string Weit; const std::string& Name = Districts()[static_cast<size_t>(Nr)].Name; for (size_t I = 0; I < Name.size();) { const size_t N = (static_cast<unsigned char>(Name[I]) & 0xE0u) == 0xC0u ? 2 : 1; std::string C = Name.substr(I, N); if (N == 1 && C[0] >= 'a' && C[0] <= 'z') C[0] = static_cast<char>(C[0] - 32); else if (C == "\303\244") C = "\303\204"; else if (C == "\303\266") C = "\303\226"; else if (C == "\303\274") C = "\303\234"; Weit += (I ? "\342\200\211" : "") + C; I += N; }
-		const float Gross = bNah ? 13.f : B.Mass > .2f ? 11.f : 6.2f; const uint32_t F = Spiel.OwnsDistrict(Nr) ? 0xFFD27AFFu : Nr == B.Bezirk ? kWeiss : 0xE9DCC4E6u;
-		for (const FPoint& V : {FPoint{1.2f, 1.2f}, FPoint{-1.2f, 0.f}, FPoint{0.f, -1.2f}, FPoint{0.f, 1.6f}}) Aus.push_back({EArt::Text, Q.X + V.X, Q.Y + V.Y, 0.f, 0.f, Gross, 0.f, 0x05070BD0u, Weit});
-		Aus.push_back({EArt::Text, Q.X, Q.Y, 0.f, 0.f, Gross, 0.f, F, Weit});
+		const std::string& Name = Districts()[static_cast<size_t>(Nr)].Name; std::vector<std::string> Zeichen;
+		for (size_t I = 0; I < Name.size();) { const size_t N = (static_cast<unsigned char>(Name[I]) & 0xE0u) == 0xC0u ? 2 : 1; std::string C = Name.substr(I, N); if (N == 1 && C[0] >= 'a' && C[0] <= 'z') C[0] = static_cast<char>(C[0] - 32); else if (C == "\303\244") C = "\303\204"; else if (C == "\303\266") C = "\303\226"; else if (C == "\303\274") C = "\303\234"; Zeichen.push_back(C); I += N; }
+		const float Gross = bNah ? 13.f : B.Mass > .2f ? 11.f : 7.f, Platz = B.Mass * 8.f * kCellMeters * .9f; const uint32_t F = Spiel.OwnsDistrict(Nr) ? 0xFFD27AFFu : Nr == B.Bezirk ? kWeiss : 0xE9DCC4E6u;
+		// Passt der Name nicht in seinen Bezirk, steht er ohne Luft und lange Namen in zwei Zeilen, sonst laufen die Nachbarn ineinander
+		const size_t Laenge = Zeichen.size(); const bool bEng = B.Mass <= .2f || static_cast<float>(Laenge) * Gross * 1.6f > Platz; const size_t Schnitt = !bEng || Laenge < 9 ? 0 : Name.size() > 7 && Name.compare(Name.size() - 7, 7, "viertel") == 0 ? Laenge - 7 : Name.size() > 5 && Name.compare(Name.size() - 5, 5, "stadt") == 0 ? Laenge - 5 : 0;
+		std::string Zeile[2]; for (size_t I = 0; I < Laenge; ++I) { std::string& Z = Zeile[Schnitt && I >= Schnitt ? 1 : 0]; Z += (Z.empty() || bEng ? "" : "\342\200\211") + Zeichen[I]; }
+		if (Schnitt) Zeile[0] += "-";
+		for (int Z = 0; Z < (Schnitt ? 2 : 1); ++Z)
+		{
+			const float Hoch = Schnitt ? (static_cast<float>(Z) - .5f) * Gross * 1.3f : 0.f;
+			for (const FPoint& V : {FPoint{1.2f, 1.2f}, FPoint{-1.2f, 0.f}, FPoint{0.f, -1.2f}, FPoint{0.f, 1.6f}}) Aus.push_back({EArt::Text, Q.X + V.X, Q.Y + Hoch + V.Y, 0.f, 0.f, Gross, 0.f, 0x05070BD0u, Zeile[Z]});
+			Aus.push_back({EArt::Text, Q.X, Q.Y + Hoch, 0.f, 0.f, Gross, 0.f, F, Zeile[Z]});
+		}
 	}
 	if (B.bZiel)
 	{

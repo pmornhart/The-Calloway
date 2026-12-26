@@ -10,7 +10,7 @@ from mathutils import Vector, Matrix
 STOFFE = {  # Name: Grundfarbe, Metall, Rauheit (nur fuer die Vorschau, im Spiel kommen die Materialien aus calloway_einrichten.py)
     "Lack": ((.012, .014, .02), .3, .16), "Lack2": ((.55, .54, .5), .1, .2), "Chrom": ((.75, .75, .77), 1, .12), "Gummi": ((.012, .012, .012), 0, .75),
     "Weisswand": ((.62, .6, .55), 0, .6), "Scheibe": ((.01, .013, .016), 0, .03), "Leder": ((.16, .05, .025), 0, .5), "Dunkel": ((.01, .01, .011), 0, .7),
-    "Lampe": ((1, .85, .6), 0, .1), "Ruecklicht": ((.5, .005, .01), 0, .2), "Holz": ((.14, .06, .025), 0, .35), "Blaulicht": ((.02, .08, .6), 0, .15), "Taxischild": ((.9, .6, .12), 0, .4),
+    "Lampe": ((1, .85, .6), 0, .1), "Ruecklicht": ((.5, .005, .01), 0, .2), "Holz": ((.14, .06, .025), 0, .35), "Blaulicht": ((.02, .08, .6), 0, .15), "Taxischild": ((.9, .6, .12), 0, .4), "Innen": ((.13, .105, .08), 0, .9),
 }
 # Achsen, Hauben- und Dachmasse je Form
 WAGEN = {
@@ -53,7 +53,7 @@ def netz(name, ecken, flaechen, stoffe, wahl=None, glatt=True, mods=()):
 def kasten(name, mitte, mass, s, rund=.02, dreh=(0, 0, 0)):
     x, y, z = (k / 2 for k in mass); M = Matrix.Translation(mitte) @ __import__("mathutils").Euler(dreh).to_matrix().to_4x4()
     e = [M @ Vector((a, b, c)) for a in (-x, x) for b in (-y, y) for c in (-z, z)]
-    return netz(name, e, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], [s], mods=[("BEVEL", dict(width=min(rund, min(mass) * .45), segments=2))] if rund else ())
+    return netz(name, e, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], [s], glatt=bool(rund), mods=[("BEVEL", dict(width=min(rund, min(mass) * .45), segments=2))] if rund else ())
 
 
 def drehteil(name, profil, mitte, achse, s, n=28, wahl=None, stoffe=None):
@@ -146,16 +146,22 @@ def karosserie(k):
         kaefig = [[b.faces[i * (n - 1) + j] for i, j in paare]] + [[b.faces[i * (n - 1) + j]] for i, j in paare_seite]
         if not k.get("kasten"):
             ih = next(i for i in range(len(s) - 1) if xs[i] <= dh - .11); kaefig.append([b.faces[ih * (n - 1) + 8]])
+        fertig = set()
         for nr, g in enumerate(kaefig):
             r = bmesh.ops.inset_region(b, faces=g, thickness=.02 if nr else .024, depth=0, use_even_offset=True)
+            for f in g: f.material_index = 1  # Raster hineinlegen: so werden die Fenster Rechtecke mit runden Ecken statt Bullaugen
+            bmesh.ops.subdivide_edges(b, edges=list({e for f in g for e in f.edges}), cuts=3, use_grid_fill=True); alle = {f for f in b.faces if f.material_index == 1}; g = [f for f in alle if f not in fertig]
             r2 = bmesh.ops.inset_region(b, faces=g, thickness=.008, depth=-.014, use_even_offset=True)
             for f in r2["faces"]:
                 f.material_index = 4
-                for e in f.edges: e[cr] = max(e[cr], .82)
+            for f in r2["faces"]:  # nur die beiden Ringe scharf, nicht die Stege dazwischen: sonst stehen an den Ecken Zacken heraus
+                for e in f.edges:
+                    if any(x.material_index != 4 for x in e.link_faces): e[cr] = max(e[cr], .9)
             for f in g:
                 f.material_index = 1
                 for e in f.edges:
-                    if any(x not in g for x in e.link_faces): e[cr] = .82
+                    if any(x not in g for x in e.link_faces): e[cr] = .9
+            fertig |= set(g)
     # Gurtlinie und Unterkante scharf halten
     b.to_mesh(me); b.free()
     o = bpy.data.objects.new("Karosserie", me); bpy.context.scene.collection.objects.link(o)
@@ -266,7 +272,8 @@ def baue(name):
     rohr("Lenkrad", kreis, .012, "Dunkel", weich=False)
     for i in range(3): rohr("Lenkspeiche", [tuple(c), tuple(c + q @ Vector((.2 * math.cos(i * 2.094 + .5), .2 * math.sin(i * 2.094 + .5), 0)))], .007, "Chrom")
     rohr("Lenksaeule", [tuple(c), tuple(c - n * .42)], .02, "Dunkel")
-    if not dach: offen(k)
+    if dach: himmel(body, dg, k)
+    else: offen(k)
     if k.get("kasten"): pass
     if k.get("ersatzrad"):
         for s in (1, -1):
@@ -283,6 +290,18 @@ def baue(name):
         oben = baum.ray_cast(Vector((0, .001, 3)), Vector((0, 0, -1)))[0].z
         kasten("Schildfuss", (-.02, 0, oben + .02), (.12, .4, .04), "Chrom", .01); kasten("Taxischild", (-.02, 0, oben + .10), (.1, .46, .14), "Taxischild", .03)
     return k
+
+
+def himmel(body, dg, k):
+    """Innenverkleidung der Kabine: die Schale von innen, mit denselben Fensterloechern. Ohne sie schaut man durch das Blech hindurch."""
+    me = bpy.data.meshes.new_from_object(body.evaluated_get(dg), depsgraph=dg); mitte = Vector(((k["dachv"] + k["dachh"]) / 2, 0, 1.25)); b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table()
+    hin = [i for i, m in enumerate(me.materials) if m.name in ("Scheibe", "Dunkel")]
+    weg = [f for f in b.faces if f.material_index in hin or f.calc_center_median().z < .60 or not (k["dachh"] - .75 if not k.get("kasten") else k["heck"] + .02) < f.calc_center_median().x < k["dachv"] + .10]
+    for v in b.verts: v.co = mitte + Vector((v.co.x - mitte.x, v.co.y, v.co.z - mitte.z)) * .962
+    bmesh.ops.delete(b, geom=weg, context="FACES"); bmesh.ops.reverse_faces(b, faces=b.faces); b.to_mesh(me); b.free()
+    me.materials.clear(); me.materials.append(stoff("Innen"))
+    for p in me.polygons: p.material_index = 0; p.use_smooth = True
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new("Himmel", me))
 
 
 def offen(k):

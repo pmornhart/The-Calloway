@@ -40,7 +40,7 @@ namespace
 	}
 	/** Reihenfolge wie EKit. Cull: ab dieser Entfernung (cm) nicht mehr gezeichnet. Halb: Grundriss des Hindernisses (halbe Laenge, halbe Breite), 0 = keins. */
 	struct FKit { const TCHAR* Model; float Cull; bool bShadow; float HalfX, HalfY, High; };
-	const FKit Kits[] = {{TEXT("SM_Fenster"), 13000, false, 0, 0, 0}, {TEXT("SM_Eingang"), 20000, true, 0, 0, 0}, {TEXT("SM_Feuertreppe"), 20000, true, 0, 0, 0}, {TEXT("SM_Markise"), 18000, true, 0, 0, 0}, {TEXT("SM_Bank"), 9000, true, 30, 85, 90},
+	const FKit Kits[] = {{TEXT("SM_Fenster"), 13000, false, 0, 0, 0}, {TEXT("SM_Eingang"), 20000, true, 0, 0, 0}, {TEXT("SM_Feuertreppe"), 20000, true, 0, 0, 0}, {TEXT("SM_Lisene"), 40000, false, 0, 0, 0}, {TEXT("SM_Markise"), 18000, true, 0, 0, 0}, {TEXT("SM_Bank"), 9000, true, 30, 85, 90},
 		{TEXT("SM_Hydrant"), 8000, true, 16, 16, 72}, {TEXT("SM_Tonne"), 8000, true, 30, 30, 90}, {TEXT("SM_Briefkasten"), 9000, true, 22, 26, 130}, {TEXT("SM_Zeitung"), 12000, true, 42, 110, 240}, {TEXT("SM_Zelle"), 14000, true, 50, 50, 250}, {TEXT("SM_Kisten"), 9000, true, 32, 60, 100}, {TEXT("SM_Gully"), 5000, false, 0, 0, 0},
 		{TEXT("SM_Limousine"), 22000, true, 236, 92, 150}, {TEXT("SM_Coupe"), 22000, true, 236, 92, 140}, {TEXT("SM_Lieferwagen"), 22000, true, 236, 92, 190}, {TEXT("SM_Staatskarosse"), 22000, true, 265, 92, 150}, {TEXT("SM_Rad"), 15000, false, 0, 0, 0}};
 	/** Parkwagen: Form wie im Spielkern, Achsen aus Tools/autos_bauen.py, Lack. */
@@ -69,6 +69,9 @@ ACallowayCity::ACallowayCity()
 	Skyglow->SetupAttachment(RootComponent); Skyglow->SetMobility(EComponentMobility::Movable);
 	Skyglow->SetRelativeRotation(FRotator(-55.f, -130.f, 0.f));
 	Skyglow->Intensity = .22f; Skyglow->LightColor = FColor(90, 130, 235); Skyglow->CastShadows = false;
+	// Am Tag kommt das Himmelslicht von zwei Seiten, sonst waeren die Haeuser im Schatten schwarz
+	Fill = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Gegenschein"));
+	Fill->SetupAttachment(RootComponent); Fill->SetMobility(EComponentMobility::Movable); Fill->Intensity = 0.f; Fill->CastShadows = false; Fill->SetVisibility(false);
 	Sky = CreateDefaultSubobject<USkyLightComponent>(TEXT("Himmel"));
 	Sky->SetupAttachment(RootComponent); Sky->SetMobility(EComponentMobility::Movable); Sky->Intensity = 1.2f;
 	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Nebel"));
@@ -179,13 +182,14 @@ void ACallowayCity::Panel(FPanels& To, const FVector& Center, float Side, const 
 	To.Points.Append({Mid - Right + Up, Mid + Right + Up, Mid + Right - Up, Mid - Right - Up});
 	To.Uv.Append({FVector2D(Uv.Min.X, Uv.Min.Y), FVector2D(Uv.Max.X, Uv.Min.Y), FVector2D(Uv.Max.X, Uv.Max.Y), FVector2D(Uv.Min.X, Uv.Max.Y)});
 	for (int32 I = 0; I < 4; ++I) { To.Normals.Add(Front); To.Info.Add(Info); To.Size.Add(Size / 100.f); To.Tint.Add(Tint); }
-	To.Corners.Append({First, First + 1, First + 2, First, First + 2, First + 3});
+	To.Corners.Append({First, First + 2, First + 1, First, First + 3, First + 2}); // Unreal zeigt ein Dreieck von der Seite, von der es gegen den Uhrzeigersinn laeuft
 }
 void ACallowayCity::Quad(FPanels& To, const FVector& A, const FVector& B, const FVector& C, const FVector& D, const FVector& Normal)
 {
 	const int32 First = To.Points.Num(); To.Points.Append({A, B, C, D}); To.Uv.Append({FVector2D(0, 0), FVector2D(1, 0), FVector2D(1, 1), FVector2D(0, 1)});
 	for (int32 I = 0; I < 4; ++I) { To.Normals.Add(Normal); To.Info.Add(FVector2D(0, 0)); To.Size.Add(FVector2D(1, 1)); To.Tint.Add(FColor::White); }
-	To.Corners.Append({First, First + 1, First + 2, First, First + 2, First + 3});
+	// Die Ecken duerfen in beiden Richtungen kommen: Sichtbar ist immer die Seite, in die Normal zeigt
+	if (FVector::DotProduct(FVector::CrossProduct(B - A, C - A), Normal) < 0.) To.Corners.Append({First, First + 1, First + 2, First, First + 2, First + 3}); else To.Corners.Append({First, First + 2, First + 1, First, First + 3, First + 2});
 }
 void ACallowayCity::Finish(FPanels& From, const TCHAR* Material)
 {
@@ -278,7 +282,7 @@ void ACallowayCity::BeginPlay()
 		Pool.Add(L); Lit.Add(-1);
 	}
 
-	const float Block = CellSize - Street; BuildShore();
+	const float Block = CellSize - Street;
 	UInstancedStaticMeshComponent* Sea = Batch(TEXT("Cube"), TEXT("M_Meer"), false, false); Sea->AddInstance(FTransform(FRotator::ZeroRotator, FVector(0, 0, -400), FVector(12000, 12000, 1))); // bis zum Horizont
 	// Himmelskuppel: wandert mit der Kamera, wirft keinen Schatten und zaehlt nicht als Gegenstand
 	Dome = Batch(TEXT("Sphere"), TEXT("M_Himmel"), false, false); Dome->bAffectDistanceFieldLighting = false; Dome->bAffectDynamicIndirectLighting = false; Dome->MarkRenderStateDirty();
@@ -296,7 +300,8 @@ void ACallowayCity::BeginPlay()
 	UInstancedStaticMeshComponent* Lawn = Batch(TEXT("Cube"), TEXT("M_Rasen"), true, false); Mood(Lawn); UInstancedStaticMeshComponent* Rounds = Batch(TEXT("Cylinder"), TEXT("M_Stein"), true, true); UInstancedStaticMeshComponent* Pond = Batch(TEXT("Cylinder"), TEXT("M_Meer"), false, false);
 	TArray<FTransform> Trees, Masts; const auto Tree = [&](const FVector& Foot, float Tall, float Yaw) { Trees.Add(FTransform(FRotator(0, Yaw, 0), Foot, FVector(Tall))); Solid->AddInstance(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 150), FVector(.45f * Tall, .45f * Tall, 3.f))); };
 	const auto Disc = [&](UInstancedStaticMeshComponent* To, const FVector& Foot, float Radius, float High) { To->AddInstance(Bent(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, High * .5f), FVector(Radius / 50.f, Radius / 50.f, High / 100.f)), true)); };
-	const bool bLampModel = UCallowayInstance::Model(TEXT("SM_Laterne")) != nullptr;
+	TArray<FTransform> Springs, Statues; const bool bSpringModel = UCallowayInstance::Model(TEXT("SM_Brunnen")) && UCallowayInstance::Model(TEXT("SM_Denkmal"));
+	const bool bLampModel = UCallowayInstance::Model(TEXT("SM_Laterne")) != nullptr; BuildShore(Masts, Solid);
 	for (int32 X = 0; X < CellsX; ++X) for (int32 Y = 0; Y < CellsY; ++Y)
 	{
 		const FVector C = PlanCell(X, Y); const calloway::EBlock Plot = calloway::Block(X, Y); FirstHouse.Add(Houses.Num());
@@ -343,7 +348,9 @@ void ACallowayCity::BeginPlay()
 			// Park: vier Rasenstuecke, Wege als Kreuz, in der Mitte ein Brunnen oder ein Denkmal
 			for (const float SX : {-1.f, 1.f}) for (const float SY : {-1.f, 1.f}) Box(Lawn, C + FVector(SX * 1525.f, SY * 1525.f, 12), FVector(2450, 2450, 24));
 			Disc(Rounds, C, 1200.f, 26.f);
-			if (calloway::Teich(X, Y)) { const float Edge = calloway::kTeichRadius * 100.f; Disc(Rounds, C, Edge + 55.f, 66.f); Disc(Pond, C, Edge, 68.f); Disc(Rounds, C, 70.f, 190.f); Disc(Rounds, C + FVector(0, 0, 180), 210.f, 26.f); Disc(Pond, C + FVector(0, 0, 180), 190.f, 28.f); Disc(Rounds, C + FVector(0, 0, 200), 30.f, 110.f); }
+			if (calloway::Teich(X, Y) && bSpringModel) { const float Edge = calloway::kTeichRadius * 100.f; Disc(Rounds, C, Edge + 55.f, 66.f); Disc(Pond, C, Edge, 68.f); Springs.Add(Bent(FTransform(FRotator::ZeroRotator, C), false)); Post(C, 3.f); }
+			else if (calloway::Teich(X, Y)) { const float Edge = calloway::kTeichRadius * 100.f; Disc(Rounds, C, Edge + 55.f, 66.f); Disc(Pond, C, Edge, 68.f); Disc(Rounds, C, 70.f, 190.f); Disc(Rounds, C + FVector(0, 0, 180), 210.f, 26.f); Disc(Pond, C + FVector(0, 0, 180), 190.f, 28.f); Disc(Rounds, C + FVector(0, 0, 200), 30.f, 110.f); }
+			else if (bSpringModel) { Statues.Add(Bent(FTransform(FRotator::ZeroRotator, C), false)); Post(C, 4.4f); }
 			else { Box(Trim, C + FVector(0, 0, 45), FVector(420, 420, 40)); Box(Trim, C + FVector(0, 0, 80), FVector(330, 330, 40)); Box(Trim, C + FVector(0, 0, 190), FVector(210, 210, 200)); Box(Trim, C + FVector(0, 0, 300), FVector(250, 250, 22)); Box(Trim, C + FVector(0, 0, 640), FVector(105, 105, 660)); Box(Brass, C + FVector(0, 0, 985), FVector(60, 60, 60)); Post(C, 2.6f); }
 			for (const calloway::FBaum& T : calloway::Baeume(X, Y)) { const FVector Foot = C + FVector(T.X * 100.f, T.Y * 100.f, FMath::Max(FMath::Abs(T.X), FMath::Abs(T.Y)) > 30.f ? 10.f : 20.f); Tree(ToWorld(Foot), T.Gross, T.Gross * 977.f); }
 			for (int32 S = 0; S < 4; ++S)
@@ -403,7 +410,7 @@ void ACallowayCity::BeginPlay()
 		if (bTank) Tanks.Add(Bent(FTransform(FRotator(0, Q.FRandRange(0.f, 90.f), 0), Roof + FVector(Q.FRandRange(-.5f, .5f) * DX, Q.FRandRange(-.5f, .5f) * DY, 0)), false));
 		for (int32 K = Q.RandRange(H.bVilla ? 1 : 0, 2); K > 0; --K) Chimneys.Add(Bent(FTransform(FRotator(0, Q.FRand() < .5f ? 0 : 90, 0), Roof + FVector((K == 1 ? -1.f : 1.f) * DX, (Q.FRand() < .5f ? -1.f : 1.f) * DY, 0)), false));
 	}
-	Swarm(TEXT("SM_Wasserturm"), Tanks, 90000.f, true); Swarm(TEXT("SM_Schornstein"), Chimneys, 60000.f, false);
+	Swarm(TEXT("SM_Brunnen"), Springs, 60000.f, true); Swarm(TEXT("SM_Denkmal"), Statues, 60000.f, true); Swarm(TEXT("SM_Wasserturm"), Tanks, 90000.f, true); Swarm(TEXT("SM_Schornstein"), Chimneys, 60000.f, false);
 	// Strassen: Mittelstreifen und Laternen, erst alle in X-Richtung, dann alle in Y-Richtung
 	for (int32 Axis = 0; Axis < 2; ++Axis)
 	{
@@ -442,7 +449,7 @@ void ACallowayCity::BeginPlay()
 	SetWorld(calloway::Welt(calloway::kErsteStunde), 0.f, true);
 }
 
-void ACallowayCity::BuildShore()
+void ACallowayCity::BuildShore(TArray<FTransform>& Masts, UInstancedStaticMeshComponent* Solid)
 {
 	// Sichtbarer Boden: je Feld eine gedrehte Platte, etwas groesser als das Feld, dazu Streifen am Stadtrand. Gelaufen und gefahren wird auf einer einzigen unsichtbaren Platte darunter.
 	UInstancedStaticMeshComponent* Floor = Batch(TEXT("Cube"), TEXT("M_NasserAsphalt"), true, false); Floor->SetVisibility(false); Floor->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-12600, 900, -50), FVector(3700, 2700, 1)));
@@ -456,22 +463,29 @@ void ACallowayCity::BuildShore()
 	}
 	// Vom Stadtrand bis ans Wasser: Pflaster, darauf die Wiesen, aussen die Kaimauer mit Bruestung
 	UInstancedStaticMeshComponent* Wall = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Wall->SetVisibility(false); UInstancedStaticMeshComponent* Rim = Batch(TEXT("Cube"), TEXT("M_Stein"), false, true);
-	FPanels Pave, Green, Quay; const auto At = [](const calloway::FPoint& P, float Z) { return FVector(P.X * 100.f, P.Y * 100.f, Z); }; const FVector Up(0, 0, 1);
+	FPanels Pave, Green, Quay, Walk; TArray<FTransform> Benches; const auto At = [](const calloway::FPoint& P, float Z) { return FVector(P.X * 100.f, P.Y * 100.f, Z); }; const FVector Up(0, 0, 1);
 	const std::vector<calloway::FUfer>& Line = calloway::Ufer();
 	for (size_t I = 0; I < Line.size(); ++I)
 	{
-		const calloway::FUfer& P = Line[I]; const calloway::FUfer& Q = Line[(I + 1) % Line.size()]; Quad(Pave, At(P.Innen, 0), At(P.Aussen, 0), At(Q.Aussen, 0), At(Q.Innen, 0), Up);
+		const calloway::FUfer& P = Line[I]; const calloway::FUfer& Q = Line[(I + 1) % Line.size()]; Quad(Pave, At(P.Innen, -2), At(P.Aussen, -2), At(Q.Aussen, -2), At(Q.Innen, -2), Up);
 		if (P.bWiese && Q.bWiese) Quad(Green, At(P.Wiese0, 4), At(P.Wiese1, 4), At(Q.Wiese1, 4), At(Q.Wiese0, 4), Up);
 		const FVector A = At(P.Aussen, 0), B = At(Q.Aussen, 0), Along = B - A; const float Long = static_cast<float>(Along.Size2D()); if (Long < 1.f) continue;
-		Quad(Quay, B, A, A - Up * 450.f, B - Up * 450.f, FVector(Along.Y, -Along.X, 0) / Long);
+		const FVector Sea = FVector(Along.Y, -Along.X, 0) / Long; Quad(Quay, B, A, A - Up * 450.f, B - Up * 450.f, Sea);
+		// Uferweg: sechs Meter Gehweg an der Bruestung, darauf Laternen und Baenke mit Blick aufs Wasser
+		if (P.bWiese && Q.bWiese)
+		{
+			const FVector InP = (At(P.Innen, 0) - A).GetSafeNormal2D(), InQ = (At(Q.Innen, 0) - B).GetSafeNormal2D(); Quad(Walk, A + Up * 3.f, B + Up * 3.f, B + InQ * 620.f + Up * 3.f, A + InP * 620.f + Up * 3.f, Up);
+			if (I % 2 == 0) { const FVector Foot = A + InP * 560.f; Masts.Add(FTransform(Sea.Rotation(), Foot)); Solid->AddInstance(FTransform(FRotator::ZeroRotator, Foot + Up * 150.f, FVector(.3f, .3f, 3.f))); Spots.Add({Foot + Sea * 135.f + Up * 530.f, FLinearColor(1.f, .66f, .36f), 300.f, 2200.f}); }
+			else Benches.Add(FTransform(Sea.Rotation(), A + InP * 430.f + Up * 3.f));
+		}
 		Wall->AddInstance(FTransform(Along.Rotation(), (A + B) * .5f + Up * 1000.f, FVector(Long + 60.f, 80, 2000) / 100.f)); Rim->AddInstance(FTransform(Along.Rotation(), (A + B) * .5f + Up * 28.f, FVector(Long + 36.f, 55, 56) / 100.f));
 	}
-	Finish(Pave, TEXT("M_NasserAsphalt")); Mood(PanelMeshes.Last()); Finish(Green, TEXT("M_Rasen")); Mood(PanelMeshes.Last()); Finish(Quay, TEXT("M_Stein"));
+	Finish(Pave, TEXT("M_NasserAsphalt")); Mood(PanelMeshes.Last()); Finish(Green, TEXT("M_Rasen")); Mood(PanelMeshes.Last()); Finish(Quay, TEXT("M_Stein")); Finish(Walk, TEXT("M_Gehweg")); Mood(PanelMeshes.Last()); Swarm(TEXT("SM_Bank"), Benches, 9000.f, true);
 }
 
 void ACallowayCity::Indoors(bool bOn)
 {
-	bIndoors = bOn; NextWorld = 0.f; for (USceneComponent* C : {static_cast<USceneComponent*>(Moon.Get()), static_cast<USceneComponent*>(Skyglow.Get()), static_cast<USceneComponent*>(Sky.Get()), static_cast<USceneComponent*>(Dome.Get())}) if (C) C->SetVisibility(!bOn);
+	bIndoors = bOn; NextWorld = 0.f; for (USceneComponent* C : {static_cast<USceneComponent*>(Moon.Get()), static_cast<USceneComponent*>(Skyglow.Get()), static_cast<USceneComponent*>(Fill.Get()), static_cast<USceneComponent*>(Sky.Get()), static_cast<USceneComponent*>(Dome.Get())}) if (C) C->SetVisibility(!bOn);
 	if (Rain) Rain->SetVisibility(!bOn && World0.Regen > .02f);
 }
 
@@ -485,12 +499,17 @@ UMaterialInstanceDynamic* ACallowayCity::Mood(UPrimitiveComponent* Of, int32 Slo
 void ACallowayCity::SetWorld(const calloway::FWelt& In, float Blitz, bool bNow)
 {
 	World0 = In; const float Day = bIndoors ? 0.f : In.Tag, T = GetWorld()->GetTimeSeconds(); const bool bFlash = Blitz > .001f || LastFlash > .001f; const auto Tone = [](const calloway::FTon& C) { return FLinearColor(C.R, C.G, C.B); };
-	if (bFlash) { Skyglow->SetIntensity(.22f * (1.f - In.Tag) + 9.f * Blitz); LastFlash = Blitz; }
+	// Helligkeit im Schatten: nachts ein Hauch, am Tag so viel, wie ein heller Himmel gibt. Wolken nehmen der Sonne Kraft, dem Himmel kaum.
+	const float Glow0 = .22f * (1.f - In.Tag) + 1.35f * In.Tag;
+	if (bFlash) { Skyglow->SetIntensity(Glow0 + 9.f * Blitz); LastFlash = Blitz; }
 	if (T < NextWorld && !bNow) { if (bFlash) for (UMaterialInstanceDynamic* M : Moods) if (M) M->SetScalarParameterValue(TEXT("Blitz"), Blitz); return; }
-	NextWorld = T + .5f; Lamps = In.Laternen; Skyglow->SetIntensity(.22f * (1.f - In.Tag) + 9.f * Blitz);
+	NextWorld = T + .5f; Lamps = In.Laternen; Skyglow->SetIntensity(Glow0 + 9.f * Blitz);
 	// Richtung zur Sonne und zum Mond: genau gegen die Laufrichtung ihres Lichts
 	const auto Toward = [](float High, float Yaw) { const FVector D = -FRotator(-High, Yaw, 0.f).Vector(); return FLinearColor(D.X, D.Y, D.Z); };
 	const FLinearColor Light = Tone(In.LichtTon); Moon->SetWorldRotation(FRotator(-In.Hoch, In.Seit, 0.f)); Moon->SetIntensity(In.LichtStark); Moon->SetLightColor(Light);
+	const FLinearColor Shade = FMath::Lerp(FLinearColor(.10f, .22f, .84f), FLinearColor(.62f, .74f, 1.f), In.Tag); Skyglow->SetLightColor(Shade); Fill->SetLightColor(Shade);
+	Skyglow->SetWorldRotation(FRotator(-FMath::Lerp(55.f, 38.f, In.Tag), In.Tag > .02f ? In.Seit + 138.f : -130.f, 0.f)); Fill->SetWorldRotation(FRotator(-24.f, In.Seit - 112.f, 0.f)); Fill->SetIntensity(.95f * In.Tag); Fill->SetVisibility(!bIndoors && In.Tag > .02f);
+	Sky->SetIntensity(FMath::Lerp(1.2f, 2.f, Day)); Sky->SetLowerHemisphereColor(Tone(In.Horizont) * (.30f * Day));
 	const FLinearColor Glare = In.bSonne ? Light * (In.LichtStark / 7.5f) : FLinearColor(0.f, 0.f, 0.f);
 	struct FSet { const TCHAR* Name; float Value; }; const FSet Values[] = {{TEXT("Feucht"), In.Nass}, {TEXT("Regen"), In.Regen}, {TEXT("Menge"), In.Regen}, {TEXT("Licht"), In.Fenster}, {TEXT("Lampen"), In.Laternen}, {TEXT("Hell"), FMath::Max(In.Laternen, .04f)},
 		{TEXT("Phase"), In.MondPhase}, {TEXT("Wolken"), In.Wolken}, {TEXT("Sterne"), In.Sterne}, {TEXT("Tag"), In.Tag}, {TEXT("Blitz"), Blitz}, {TEXT("Dunst"), In.Nebel}};
@@ -502,11 +521,12 @@ void ACallowayCity::SetWorld(const calloway::FWelt& In, float Blitz, bool bNow)
 	}
 	// Nebel: klare Luft laesst die andere Uferseite sehen, bei Regen verschwindet sie im Dunst
 	Fog->SetFogInscatteringColor(Tone(In.Horizont)); Fog->SetFogDensity(FMath::Lerp(FMath::Lerp(.0045f, .003f, Day), .028f, FMath::Clamp(FMath::Max(In.Regen * 1.33f, In.Wolken * .22f), 0.f, 1.f)) + .055f * In.Nebel * In.Nebel); Fog->SetVolumetricFogExtinctionScale(FMath::Lerp(1.4f, .7f, Day));
-	FPostProcessSettings& P = Look->Settings; P.AutoExposureMinBrightness = FMath::Lerp(-1.f, .5f, Day); P.AutoExposureMaxBrightness = FMath::Lerp(2.f, 3.4f, Day); P.AutoExposureBias = FMath::Lerp(-.6f, -.2f, Day);
+	FPostProcessSettings& P = Look->Settings; P.AutoExposureMinBrightness = FMath::Lerp(-1.f, .2f, Day); P.AutoExposureMaxBrightness = FMath::Lerp(2.f, 3.4f, Day); P.AutoExposureBias = FMath::Lerp(-.6f, .55f, Day);
 	P.ColorGainShadows = FVector4(FMath::Lerp(.82f, .96f, Day), FMath::Lerp(.95f, .98f, Day), FMath::Lerp(1.25f, 1.06f, Day), 1.f);
+	const float Hard = FMath::Lerp(1.08f, .98f, Day); P.ColorContrast = FVector4(Hard, Hard, Hard, 1.f);
 	if (Rain) Rain->SetVisibility(!bIndoors && In.Regen > .02f);
 	// Das Umgebungslicht nimmt der Himmel selbst auf. Das kostet, deshalb nur wenn sich sichtbar etwas geaendert hat.
-	const float Key = In.Tag * 3.f + In.Wolken + In.Nebel; if (bNow || (T > NextSky && FMath::Abs(Key - SkyKey) > .06f)) { NextSky = T + 20.f; SkyKey = Key; Sky->RecaptureSky(); }
+	const float Key = In.Tag * 3.f + In.Wolken + In.Nebel; if (bNow || (T > NextSky && FMath::Abs(Key - SkyKey) > .06f)) { NextSky = T + (bNow ? 1.5f : 20.f); SkyKey = bNow ? -9.f : Key; Sky->RecaptureSky(); } // nach einem harten Wechsel gleich noch einmal, dann ist die Kuppel sicher schon neu gezeichnet
 }
 void ACallowayCity::BuildPieces(int32 OnPlan)
 {
@@ -615,7 +635,13 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 			// Rahmen genau um die gemalten Fenster: gleiches Raster wie im Fassadenmaterial
 			for (int32 K = FMath::FloorToInt32((Mid - Half) / G.Breite); K <= FMath::FloorToInt32((Mid + Half) / G.Breite); ++K)
 			{
-				const double U = (K + .5) * G.Breite, Off = U - Mid; if (FMath::Abs(Off) + G.Breite * G.Offen * .75 > Half) continue;
+				const double U = (K + .5) * G.Breite, Off = U - Mid, Wide = G.Breite * G.Offen;
+				if (FMath::Abs(Off) + Wide * .75 > Half)
+				{	// Hier waere das Fenster an der Hausecke abgeschnitten: ein Mauerstreifen verdeckt es
+					const double From = FMath::Abs(Off) - Wide * .5 - 10., Base = bFront && H.bShop ? Storey : 16.; const double High = FMath::Min<double>(H.H, Floors * Storey) - Base;
+					if (From < Half && High > 0.) Put(KLisene, Foot + Along * ((Off < 0. ? -.5 : .5) * (From + Half)) + FVector(0, 0, Base), Yaw, FVector(1.f, (Half - From) / 100., High / 100.));
+					continue;
+				}
 				for (int32 F = 0; F < Floors; ++F)
 				{
 					if (F == 0 && ((bFront && H.bShop && FMath::Abs(FMath::Abs(Off) - H.Step) < (H.bPlace ? H.W * .35f : FrontWidth(H.W) * .5f) + 170.0) || (bEntry && FMath::Abs(Off) < 118.0 + G.Breite * G.Offen * .5))) continue;
@@ -631,10 +657,11 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 	{
 		const bool bX = S % 2 == 0; const float Yaw = S * 90.f; const FVector Out = bX ? FVector(S == 0 ? 1 : -1, 0, 0) : FVector(0, S == 1 ? 1 : -1, 0), Along = bX ? FVector(0, 1, 0) : FVector(1, 0, 0);
 		const auto Free = [&](float A, float Room) { return S != 3 || (FMath::Abs(A) > 380.f + Room && FMath::Abs(A + 1450.f) > 330.f + Room && (!bPlace || FMath::Abs(A) > 900.f)); };
-		for (const float Slot : {-2450.f, -2080.f, -1150.f, -640.f, 640.f, 1150.f, 2080.f, 2450.f})
+		EKit Before = KitCount; for (const float Slot : {-2450.f, -2080.f, -1150.f, -640.f, 640.f, 1150.f, 2080.f, 2450.f})
 		{
 			const float A = Slot + R.FRandRange(-70.f, 70.f), Dice = R.FRand(), Turn = R.FRandRange(-6.f, 6.f); if (!Free(A, 0.f) || R.FRand() > (bVilla ? .3f : .62f)) continue;
-			const EKit Kit = Dice < .30f ? KBank : Dice < .55f ? KTonne : Dice < .68f ? KHydrant : Dice < .78f ? KBriefkasten : Dice < .86f ? KZeitung : Dice < .92f ? KZelle : KKisten;
+			EKit Kit = Dice < .30f ? KBank : Dice < .55f ? KTonne : Dice < .68f ? KHydrant : Dice < .78f ? KBriefkasten : Dice < .86f ? KZeitung : Dice < .92f ? KZelle : KKisten;
+			if (Kit == Before && (Kit == KZeitung || Kit == KZelle || Kit == KBriefkasten)) Kit = KBank; Before = Kit; // nie zwei Kioske nebeneinander
 			// Baenke, Tonnen und Hydranten blicken zur Strasse, Briefkasten, Kiosk und Zelle zum Gehweg
 			const bool bBack = Kit == KBriefkasten || Kit == KZeitung || Kit == KZelle; Put(Kit, C + Out * (Edge - (Kit == KZelle || Kit == KZeitung ? 62.f : 52.f)) + Along * A + FVector(0, 0, 16), Yaw + (bBack ? 180.f : 0.f) + (Kit == KTonne || Kit == KKisten ? Turn * 5.f : 0.f), One);
 		}

@@ -140,6 +140,7 @@ private:
 	TArray<FVector> BoneScale;
 	TArray<FTransform> GetUpFrom;
 	int32 FigureIndex = -1, SourceBones = 0, BoneHead = -1, SkipPose = 0;
+	FVector HeadAt = FVector::ZeroVector; // Augenhoehe im Raum der Figur, sanft nachgefuehrt fuer die Filmkamera
 	bool bFigure = false, bPunchRight = true, bPunchOpen = false, bLies = false, bGunReady = false;
 	float PhoneHold = 0.f, PhoneEar = 0.f, GunHold = 0.f, GuardHold = 0.f, StandHold = 0.f, WaveHold = 0.f, PunchAt = -9.f, PunchReach = 999.f, FlinchAt = -9.f, HurtHold = 0.f, HurtUntil = -9.f, FlinchForce = 0.f, FlinchSide = 1.f, HoldUntil = 0.f, WaveUntil = 0.f, UpAt = 0.f, UpSince = -9.f;
 	FVector GreetPoint = FVector::ZeroVector;

@@ -69,16 +69,16 @@ return float3(1.0,.60,.28)*weit*Lampen*(hell*(.55+z.f(p*.8)*.7)*STARK+glanz*STAR
 # --- Rasen und Laub: Halme aus der Naehe, Flecken aus der Ferne. Nass etwas dunkler und mit Glanz.
 RASEN = ZUFALL + "float2 p=Pos.xy/100.0; float nah=saturate(1.0-(length(Cam-Pos)-300.0)/2600.0); float halm=z.n(float2(p.x*46.0+z.n(p*3.0)*5.0,p.y*17.0))*.6+z.n(p.yx*float2(52.0,19.0))*.4; float fleck=z.f(p*.23), klee=smoothstep(.60,.72,z.f(p*1.3+9.0)); "
 RASEN_FARBE = RASEN + "float3 c=lerp(float3(.018,.046,.014),float3(.046,.074,.020),fleck); c=lerp(c,float3(.060,.056,.026),smoothstep(.60,.80,z.f(p*.09+40.0))*.55); c=lerp(c,float3(.014,.056,.020),klee*.5); return c*lerp(.95,.45+halm*1.15,nah)*lerp(1.0,.72,Feucht);"
-RASEN_RAU = RASEN + "return lerp(.92,.55+halm*.25,Feucht*.8);"
+RASEN_RAU = RASEN + "return lerp(.94,.72+halm*.2,Feucht*.8);"
 RASEN_NORMALE = RASEN + "if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(z.n(p*float2(46.0,17.0)+3.0),z.n(p.yx*float2(46.0,17.0)+11.0))-.5; return normalize(float3(g*1.1*nah,1.0));"
 LAUB = ZUFALL + "float3 p=Pos/100.0; float baum=z.h(int2(floor(p.xy/6.5))), t=z.f(p.xy*.9+p.z*.7); float3 c=Texture2DSample(Bild,BildSampler,Uv).rgb; return c*lerp(float3(.52,.78,.55),float3(1.05,.92,.48),baum*.7+t*.3)*(.22+t*.45)*lerp(.55,1.15,smoothstep(2.0,5.4,p.z));"
 LAUB_DECKT = "return Texture2DSample(Bild,BildSampler,Uv).a;"
 RINDE = ZUFALL + "float3 p=Pos/100.0; float w=(p.x+p.y)*9.0; float r=z.n(float2(w*2.2,p.z*3.0))*.6+z.n(float2(w*6.0,p.z*11.0))*.4; return float3(.052,.040,.030)*(.35+r*1.3);"
 # --- Stein: Simse, Pfosten und Daecher. Auf Daechern liegt Teerpappe mit Naehten, Pfuetzen und hier und da ein Oberlicht.
-DACH = ZUFALL + "float3 p=Pos/100.0; bool dach=Nrm.z>.5&&p.z>7.5&&p.z<300.0; float2 q=p.xy; float2 k=floor(q/float2(13.0,11.0)), l=q-k*float2(13.0,11.0)-float2(6.5,5.5); float los=z.h(int2(k)+int2(int(p.z*3.0),41)); float2 e=abs(l)-float2(1.9,1.2); float licht=dach&&los<.16?step(max(e.x,e.y),0.0):0.0; float rand=dach&&los<.16?step(max(e.x,e.y),.16)-licht:0.0; float nass=dach?smoothstep(.56,.70,z.f(q*.27+p.z))*.9:0.0; "
+DACH = ZUFALL + "float3 p=Pos/100.0; bool dach=Nrm.z>.5&&p.z>7.5&&p.z<300.0; float2 q=p.xy; float2 k=floor(q/float2(13.0,11.0)), l=q-k*float2(13.0,11.0)-float2(6.5,5.5); float los=z.h(int2(k)+int2(int(p.z*3.0),41)); float2 e=abs(l)-float2(1.9,1.2); float licht=dach&&los<.07?step(max(e.x,e.y),0.0):0.0; float rand=dach&&los<.07?step(max(e.x,e.y),.16)-licht:0.0; float nass=dach?smoothstep(.56,.70,z.f(q*.27+p.z))*.9:0.0; "
 DACH_FARBE = DACH + "if(!dach) return float3(.06,.056,.052)*(.75+z.f(float2(p.x+p.y,p.z)*1.7)*.55); float naht=smoothstep(.0,.05,abs(frac(q.x/1.05)-.5)-.44); float ton=.7+z.f(q*.5)*.7+(z.h(int2(int(floor(q.x/1.05+.5)),int(floor(q.y/8.0))))-.5)*.22; return lerp(lerp(float3(.050,.052,.058)*ton,float3(.020,.021,.024),naht*.6)*lerp(1.0,.5,nass),float3(.10,.10,.10),rand);"
 DACH_RAU = DACH + "return !dach?.7:(licht>.5?.12:lerp(.62,.06,nass));"
-DACH_LICHT = DACH + "if(licht<.5) return float3(0.0,0.0,0.0); float2 s=abs(frac(l/float2(.95,1.2))-.5); float steg=step(max(s.x,s.y),.46); return lerp(float3(1.0,.62,.30),float3(.55,.75,1.0),step(.13,los))*steg*(.35+z.n(q*1.3)*.5);"
+DACH_LICHT = DACH + "if(licht<.5) return float3(0.0,0.0,0.0); float2 s=abs(frac(l/float2(.95,1.2))-.5); float steg=step(max(s.x,s.y),.46); return lerp(float3(1.0,.62,.30),float3(.55,.75,1.0),step(.055,los))*steg*(.18+z.n(q*1.3)*.28);"
 
 # --- Fassaden
 FENSTER = ZUFALL + """
@@ -175,6 +175,10 @@ HAUT_NORMALE = HAUT_HOEHE + "float nah=saturate(1.0-(length(Cam-Pos)-45.0)/230.0
 HAUT_RAU = ZUFALL + "float lippe=saturate((Bild.r-Bild.g*1.9)*5.0); return lerp(.50,.38,lippe)+(z.f(Uv*46.0)-.47)*.20+(z.n(Uv*620.0)-.5)*.06;"
 SCHUH = "float l=dot(Bild,float3(.30,.59,.11)); return lerp(Bild,Farbe*clamp(l/.03,.4,2.0),Stark);"
 
+# --- Glas: von vorn klar, am Rand dicht und hell
+GLAS_DICHTE = "float k=1.0-saturate(abs(dot(normalize(Nrm),normalize(Cam-Pos)))); return lerp(Mitte,Rand,pow(k,2.2));"
+GLAS_GLANZ = "float k=1.0-saturate(abs(dot(normalize(Nrm),normalize(Cam-Pos)))); return Farbe*Leucht*(.35+1.4*k*k);"
+
 # --- Dampf ueber dem Gully: Mantel eines Zylinders, weich an den Raendern, zieht nach oben
 DAMPF = ZUFALL + """
 if(abs(Nrm.z)>.5) return 0.0; float3 V=normalize(Pos-Cam); float rand=abs(dot(normalize(Nrm.xy+.0001),normalize(V.xy+.0001))); float h=1.0-Uv.y; float2 p=float2(Pos.x+Pos.y,Pos.z)/100.0;
@@ -188,6 +192,6 @@ INNEN_DIELEN = FLAECHE + "float r=floor(q.y/.14), los=z.h(int2(int(r),3)); float
 INNEN_HOLZ = FLAECHE + "float los=z.h(int2(int(floor(q.x/.55)),int(floor(p.z/1.2)))); float2 e=N.z>.5?q:q.yx; " + MASER + "return Farbe*ton*(.85+los*.3);"
 INNEN_TAPETE = FLAECHE + "float2 g=q/float2(.32,.46); g.x+=frac(floor(g.y)*.5)>.25?.5:0.0; float2 l=frac(g)-.5; float w=atan2(l.y,l.x), d=length(l*float2(1.0,1.15)); float blatt=smoothstep(.02,-.02,d-.30-.11*cos(w*4.0)-.05*cos(w*8.0)); float kern=smoothstep(.02,-.02,abs(d-.17)-.025); float streif=.5+.5*cos(q.x/.32*12.566); float m=saturate(blatt-kern*.7); return Farbe*(.82+.18*streif+z.n(q*90.0)*.12)*lerp(1.0,1.75,m*.55)*lerp(.75,1.05,saturate(z.f(q*.9)*1.4));"
 INNEN_KACHEL = FLAECHE + "float g=N.z>.5?.30:.15; float2 c=q/g; float2 i=floor(c), l=min(frac(c),1.0-frac(c)); float fuge=smoothstep(.0,.05,min(l.x,l.y)); float los=z.h(int2(i)); float schach=N.z>.5&&frac((i.x+i.y)*.5)>.25?.09:1.0; return lerp(Farbe*.30,Farbe*schach*(.86+los*.24),fuge);"
-INNEN_MARMOR = FLAECHE + "float2 v=q*1.6+float2(z.f(q*1.1),z.f(q*1.1+9.0))*2.2; float ader=1.0-abs(2.0*z.f(v)-1.0)*1.0; ader=pow(saturate(ader),14.0); float fein=pow(saturate(1.0-abs(2.0*z.f(v*2.7+4.0)-1.0)),22.0); return Farbe*(.7+z.f(q*3.0)*.6)+float3(.42,.38,.32)*(ader*.55+fein*.25);"
+INNEN_MARMOR = FLAECHE + "float2 v=q*2.6+float2(z.f(q*1.9),z.f(q*1.9+9.0))*1.5; float ader=1.0-abs(2.0*z.f(v)-1.0)*1.0; ader=pow(saturate(ader),34.0); float fein=pow(saturate(1.0-abs(2.0*z.f(v*2.7+4.0)-1.0)),22.0); return Farbe*(.75+z.f(q*3.0)*.5)+float3(.42,.38,.32)*(ader*.24+fein*.09);"
 INNEN_STOFF = FLAECHE + "float2 f=q*140.0; float web=.5+.25*sin(f.x*6.2831853)+.25*sin(f.y*6.2831853); float2 m=abs(frac(q/float2(.62,.62))-.5); float raute=smoothstep(.02,.0,abs(m.x+m.y-.36)-.02)+smoothstep(.02,.0,abs(m.x+m.y-.22)-.008); return Farbe*(.75+web*.3+z.f(q*6.0)*.4)+float3(.16,.10,.035)*saturate(raute)*(N.z>.5?1.0:0.0);"
-INNEN_BILD = FLAECHE + "float2 g=q*float2(1.4,2.4); float wolke=z.f(g*1.7+z.f(g*3.0)*1.5); float berg=z.f(float2(q.x*2.2,3.0))*.5; float unten=smoothstep(.02,-.02,frac(q.y/1.3)-.32-berg*.5); float3 himmel=lerp(float3(.10,.085,.05),float3(.36,.24,.11),wolke); float3 land=lerp(float3(.018,.022,.012),float3(.07,.055,.025),z.f(g*4.0)); return lerp(himmel,land,unten)*(.8+z.n(q*160.0)*.25);"
+INNEN_BILD = FLAECHE + "float2 g=q*float2(1.4,2.4); float wolke=z.f(g*1.7+z.f(g*3.0)*1.5); float berg=z.f(float2(q.x*2.2,3.0))*.5; float unten=smoothstep(.015,-.015,q.y-401.62-berg*.34); float3 himmel=lerp(float3(.10,.085,.05),float3(.36,.24,.11),wolke); float3 land=lerp(float3(.018,.022,.012),float3(.07,.055,.025),z.f(g*4.0)); return lerp(himmel,land,unten)*(.8+z.n(q*160.0)*.25);"

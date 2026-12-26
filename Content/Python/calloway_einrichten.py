@@ -227,6 +227,7 @@ def materialien():
     ein = dict(Pos=rasen.weltposition(), Cam=rasen.kamera(), Feucht=rasen.regler("Feucht"))
     rasen.an(P.MP_BASE_COLOR, rasen.hlsl(S.RASEN_FARBE, F3, **ein))
     rasen.an(P.MP_ROUGHNESS, rasen.hlsl(S.RASEN_RAU, F1, **ein))
+    rasen.an(P.MP_SPECULAR, rasen.zahl(.16))
     rasen.an(P.MP_NORMAL, rasen.hlsl(S.RASEN_NORMALE, F3, Nrm=rasen.node("VertexNormalWS"), **ein))
     rasen.fertig()
     einfach("M_Laubkern", (.012, .030, .010), .95)
@@ -236,7 +237,8 @@ def materialien():
     blatt, uv0 = laub.bild("T_Laub"), laub.uv(0)
     laub.an(P.MP_BASE_COLOR, laub.hlsl(S.LAUB, F3, Pos=laub.weltposition(), Bild=blatt, Uv=uv0))
     laub.an(P.MP_OPACITY_MASK, laub.hlsl(S.LAUB_DECKT, F1, Bild=blatt, Uv=uv0))
-    laub.an(P.MP_ROUGHNESS, laub.zahl(.62))
+    laub.an(P.MP_ROUGHNESS, laub.zahl(.88))
+    laub.an(P.MP_SPECULAR, laub.zahl(.12))
     # Unreal dreht die Normale auf Rueckseiten um. Hier zurueck, sonst sind Blaetter von hinten schwarz.
     laub.an(P.MP_NORMAL, laub.hlsl("return float3(0.0,0.0,Seite);", F3, Seite=laub.node("TwoSidedSign")))
     laub.fertig()
@@ -310,6 +312,7 @@ def modellmaterialien():
     einfach("M_Leder", (.085, .028, .014), .45)
     einfach("M_Dunkel", (.010, .010, .012), .4)
     einfach("M_Holz", (.13, .055, .020), .45)
+    einfach("M_Innen", (.115, .092, .070), .92)
     einfach("M_Filz", (.016, .015, .015), .92)
     einfach("M_Band", (.006, .006, .007), .5)
     einfach("M_Stahl", (.10, .10, .11), .30, 1.0)
@@ -334,9 +337,8 @@ def modellmaterialien():
         m.an(P.MP_ROUGHNESS, m.zahl(rau))
         m.fertig()
     einfach("M_Decke", (.16, .145, .12), .9)
-    einfach("M_Spiegel", (.62, .62, .64), .04, 1.0)
-    einfach("M_Bernstein", (.30, .085, .010), .08, 0, (.10, .030, .003))
-    einfach("M_Flaschengruen", (.010, .06, .022), .08)
+    einfach("M_Spiegel", (.50, .50, .52), .16, 1.0)
+    einfach("M_Haeuserzeile", (.010, .012, .018), .85, 0, (.0045, .006, .012))
     einfach("M_Buchrot", (.10, .014, .014), .6)
     einfach("M_Buchgruen", (.014, .045, .028), .6)
     einfach("M_Buchhell", (.26, .20, .12), .7)
@@ -345,13 +347,18 @@ def modellmaterialien():
     einfach("M_Glut", (1, .22, .03), .8, 0, (8, 1.5, .16))
     einfach("M_Stadtnacht", (.004, .006, .012), .9, 0, (.010, .018, .042))
     einfach("M_Fensterlicht", (1, .66, .30), .5, 0, (2.4, 1.45, .62), True)
-    kristall = Mat("M_Glas")
-    setze(kristall.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-    setze(kristall.m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
-    kristall.an(P.MP_BASE_COLOR, kristall.farbe(.55, .60, .60))
-    kristall.an(P.MP_ROUGHNESS, kristall.zahl(.03))
-    kristall.an(P.MP_OPACITY, kristall.zahl(.12))
-    kristall.fertig()
+    # Glas: durchsichtig, am Rand dichter und heller, wie echtes. Fluessigkeit und Flaschen haben ihre eigene Farbe.
+    for name, (r, g, b), mitte, rand, leucht in (("M_Glas", (.62, .68, .70), .07, .62, .05), ("M_Bernstein", (.34, .085, .008), .66, .95, .16), ("M_Flaschengruen", (.012, .085, .028), .62, .95, .10)):
+        kristall = Mat(name)
+        setze(kristall.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+        setze(kristall.m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+        blick = dict(Pos=kristall.weltposition(), Cam=kristall.kamera(), Nrm=kristall.node("VertexNormalWS"))
+        kristall.an(P.MP_BASE_COLOR, kristall.farbe(r, g, b))
+        kristall.an(P.MP_ROUGHNESS, kristall.zahl(.05))
+        kristall.an(P.MP_SPECULAR, kristall.zahl(.7))
+        kristall.an(P.MP_OPACITY, kristall.hlsl(S.GLAS_DICHTE, F1, Mitte=kristall.zahl(mitte), Rand=kristall.zahl(rand), **blick))
+        kristall.an(P.MP_EMISSIVE_COLOR, kristall.hlsl(S.GLAS_GLANZ, F3, Farbe=kristall.farbe(r, g, b), Leucht=kristall.zahl(leucht), **blick))
+        kristall.fertig()
 
     glas = Mat("M_Scheibe")
     setze(glas.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
@@ -374,7 +381,7 @@ def modellmaterialien():
     dampf.fertig()
 
     # Figuren: ein Material je Fach, das Bild kommt je Figur dazu
-    for fach, rau in (("Haut", .52), ("Stoff", .80), ("Schuhe", .46), ("Augen", .10), ("Zaehne", .22), ("Zunge", .30), ("Haar", .48), ("Haarkarte", .7), ("Haarkarte2", .7)):
+    for fach, rau in (("Haut", .52), ("Stoff", .80), ("Schuhe", .46), ("Augen", .10), ("Zaehne", .22), ("Zunge", .30), ("Haar", .56), ("Haarkarte", .7), ("Haarkarte2", .7)):
         m = Mat("M_Fig_" + fach)
         if fach.startswith(("Haar", "Augen")):
             setze(m.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -388,7 +395,7 @@ def modellmaterialien():
             unreal.log_error(f"Calloway: Bild T_Lucian_{fach} fehlt")
         if fach in ("Stoff", "Schuhe"):
             dazu = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS")) if fach == "Stoff" else {}
-            m.an(P.MP_BASE_COLOR, m.hlsl(S.TUCH_WOLLE if fach == "Stoff" else S.SCHUH, F3, Bild=bild, Farbe=m.farbe(.03, .03, .035, "Farbe"), Stark=m.node("ScalarParameter", parameter_name="Stark", default_value=0.0), **dazu))
+            m.an(P.MP_BASE_COLOR, m.hlsl(S.TUCH_WOLLE if fach == "Stoff" else S.SCHUH, F3, Bild=bild, Farbe=m.farbe(*((.03, .03, .035) if fach == "Stoff" else (.026, .013, .008)), "Farbe"), Stark=m.node("ScalarParameter", parameter_name="Stark", default_value=0.0 if fach == "Stoff" else .85), **dazu))
         else:
             m.an(P.MP_BASE_COLOR, bild, "RGB")
         if fach.startswith(("Haar", "Augen")):
@@ -403,7 +410,9 @@ def modellmaterialien():
             m.an(P.MP_NORMAL, m.hlsl(S.HAUT_NORMALE if fach == "Haut" else S.TUCH_NORMALE, F3, Pos=m.weltposition(), Cam=m.kamera(), Uv=m.uv(0)))
         if fach == "Zaehne":  # ein Hauch Eigenlicht, sonst verschwinden sie nachts im Mundschatten
             m.an(P.MP_EMISSIVE_COLOR, m.hlsl("return Bild*.035;", F3, Bild=bild))
-        m.an(P.MP_SPECULAR, m.zahl(.5 if fach in ("Augen", "Zaehne", "Zunge") else .3))
+        if fach == "Haar":  # Rueckseiten der Straehnen nicht umgekehrt beleuchten, sonst stehen schwarze Flecken im Haar
+            m.an(P.MP_NORMAL, m.hlsl("return float3(0.0,0.0,Seite);", F3, Seite=m.node("TwoSidedSign")))
+        m.an(P.MP_SPECULAR, m.zahl(.5 if fach in ("Augen", "Zaehne", "Zunge") else .22 if fach == "Haar" else .3))
         m.fertig()
 
 

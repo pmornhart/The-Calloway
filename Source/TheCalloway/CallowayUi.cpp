@@ -62,7 +62,14 @@ namespace CallowayUi
 	}
 	TSharedRef<STextBlock> Label(const FString& T, int32 Size, const FLinearColor& C = Bone, bool bBold = false, bool bWrap = true) { return SNew(STextBlock).Text(FText::FromString(T)).Font(Font(Size, bBold)).ColorAndOpacity(C).AutoWrapText(bWrap); }
 	const TCHAR* const CallowayKeys = TEXT("Zu Fuß: WASD gehen, Umschalt rennen. Rechte Maustaste zielen, linke schießen, V zuschlagen, R nachladen, Q nächste Waffe.\n\nIm Wagen: WASD fahren, Leertaste bremsen.\n\nE sprechen, abheben, Laden oder Versteck betreten. F ein- und aussteigen, auch in fremde Wagen. C den eigenen Wagen rufen.\n\nTab Telefon, Escape Pause mit Einstellungen, F5 speichern. In Gesprächen Leertaste weiter, 1 bis 3 antworten.\n\nEin Controller geht auch, nur in den Menüs brauchst du die Maus.");
-	FString Mark(int64 M) { return FText::AsNumber(M).ToString() + TEXT(" Mark"); }
+	/** 1234567 wird 1.234.567. Unreal trennt je nach Sprache mit einem schmalen Leerzeichen, das unsere Schrift nicht hat. */
+	FString Digits(int64 M)
+	{
+		FString T = FString::Printf(TEXT("%lld"), static_cast<long long>(M < 0 ? -M : M));
+		for (int32 I = T.Len() - 3; I > 0; I -= 3) T.InsertAt(I, TEXT("."));
+		return M < 0 ? TEXT("-") + T : T;
+	}
+	FString Mark(int64 M) { return Digits(M) + TEXT(" Mark"); }
 }
 using namespace CallowayUi;
 
@@ -232,7 +239,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	]
 	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0, 40)
 	[
-		SNew(SVerticalBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Game().Wanted() > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		SNew(SVerticalBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Game().Wanted() > 0 && (Mode->Ui == ECallowayUi::Play || Mode->Ui == ECallowayUi::Phone) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Lamps]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)[Live([](ACallowayMode& M) { return FString(M.Game().Seen() ? TEXT("GESUCHT. Sie sehen dich.") : TEXT("GESUCHT. Außer Sicht.")); }, 14, Bone, true)]
 	]
@@ -370,7 +377,7 @@ TSharedRef<SWidget> SCallowayUi::HomeScreen()
 	struct FEntry { EApp Id; const TCHAR* Name; const TCHAR* Picture; FLinearColor Color; };
 	const FEntry Apps[] = {{EApp::Jobs, TEXT("Aufträge"), TEXT("App_Auftraege"), Red}, {EApp::Messages, TEXT("Nachrichten"), TEXT("App_Nachrichten"), Green}, {EApp::Social, TEXT("Hafenblick"), TEXT("App_Hafenblick"), FLinearColor(.55f, .06f, .2f)}, {EApp::Radio, TEXT("Radio"), TEXT("App_Radio"), FLinearColor(.45f, .12f, .02f)}, {EApp::Estate, TEXT("Immobilien"), TEXT("App_Immobilien"), FLinearColor(.03f, .1f, .24f)}, {EApp::Map, TEXT("Karte"), TEXT("App_Karte"), FLinearColor(.02f, .12f, .4f)}, {EApp::Guards, TEXT("Bodyguards"), TEXT("App_Bodyguards"), FLinearColor(.05f, .05f, .06f)}, {EApp::Empire, TEXT("Imperium"), TEXT("App_Imperium"), FLinearColor(.5f, .24f, .03f)}, {EApp::Gear, TEXT("Schneider"), TEXT("App_Schneider"), FLinearColor(.2f, .03f, .28f)}, {EApp::Garage, TEXT("Garage"), TEXT("App_Garage"), FLinearColor(.02f, .2f, .2f)}, {EApp::City, TEXT("Stadt"), TEXT("App_Stadt"), FLinearColor(.3f, .08f, .02f)}, {EApp::Settings, TEXT("System"), TEXT("App_System"), Dim}};
 	int32 Unread = Mode->Game().ChatsWaiting(); for (const calloway::FSms& S : Mode->Game().Inbox) Unread += S.Read ? 0 : 1;
-	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(6, 10));
+	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(6, 3));
 	int32 I = 0;
 	for (const FEntry& E : Apps)
 	{
@@ -384,15 +391,15 @@ TSharedRef<SWidget> SCallowayUi::HomeScreen()
 		Grid->AddSlot(I % 3, I / 3)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(82).HeightOverride(82)[Whole]]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)[Label(Name, 10, Bone, false, false)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(78).HeightOverride(78)[Whole]]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4)[Label(Name, 10, Bone, false, false)]
 		];
 		++I;
 	}
 	return SNew(SVerticalBox)
-	+ SVerticalBox::Slot().AutoHeight().Padding(8, 18, 0, 0)[Label(UStr(Mode->Game().RankTitle()), 22, Bone, true)]
+	+ SVerticalBox::Slot().AutoHeight().Padding(8, 8, 0, 0)[Label(UStr(Mode->Game().RankTitle()), 22, Bone, true)]
 	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 0)[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Gold).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Clock() + TEXT(" Uhr, ") + Mode->Sky()) : FText::GetEmpty(); })]
-	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 26)[Label(FString::Printf(TEXT("%s, +%s pro Minute\n%d von %d Bezirken, %d von %d Buchseiten, %.0f %% geschafft, Sammlung %.0f %%"), *Mark(Mode->Game().Money), *Mark(Mode->Game().IncomePerMinute()), Mode->Game().DistrictsOwned(), calloway::kDistricts, static_cast<int32>(Mode->Game().Pages.size()), calloway::kPages, Mode->Game().Completion(), Mode->Game().Collection()), 12, Gold)]
+	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 14)[Label(FString::Printf(TEXT("%s, +%s pro Minute\n%d von %d Bezirken, %d von %d Buchseiten\n%.0f %% geschafft, Sammlung %.0f %%"), *Mark(Mode->Game().Money), *Mark(Mode->Game().IncomePerMinute()), Mode->Game().DistrictsOwned(), calloway::kDistricts, static_cast<int32>(Mode->Game().Pages.size()), calloway::kPages, Mode->Game().Completion(), Mode->Game().Collection()), 12, Gold)]
 	+ SVerticalBox::Slot().AutoHeight()[Grid];
 }
 
@@ -520,7 +527,7 @@ TSharedRef<SWidget> SCallowayUi::MapScreen()
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[Key]
-			+ SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Right)[Label(TEXT("Rad: Zoom   Ziehen: verschieben   Klick: Ziel setzen   Rechtsklick: Ziel löschen"), 10, Dim, false, false)]
+			+ SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Right)[Label(TEXT("Rad: Zoom   Klick: Ziel   Rechtsklick: Ziel weg"), 10, Dim, false, false)]
 		]
 	]
 	+ SHorizontalBox::Slot().FillWidth(1).Padding(18, 0, 0, 0)
@@ -675,7 +682,7 @@ void SCallowayUi::SocialScreen(SScrollBox& List)
 	const calloway::FGame& G = Mode->Game(); const auto Add = [&List](TSharedRef<SWidget> W) { List.AddSlot()[W]; };
 	const auto& All = calloway::Posts(); const int32 N = static_cast<int32>(All.size());
 	Add(SNew(SBox).Padding(FMargin(6, 8, 0, 2))[Label(TEXT("Hafenblick"), 26, Bone, true)]);
-	Add(SNew(SBox).Padding(FMargin(6, 0, 0, 16))[Label(FString::Printf(TEXT("lucian.calloway, %s Follower"), *FText::AsNumber(G.Followers()).ToString()), 12, Gold)]);
+	Add(SNew(SBox).Padding(FMargin(6, 0, 0, 16))[Label(FString::Printf(TEXT("lucian.calloway, %s Follower"), *Digits(G.Followers())), 12, Gold)]);
 	for (int32 I = 0; I < N; ++I) if (G.CanPublish(I)) { const calloway::FPost& P = All[static_cast<size_t>(I)]; Add(Row(TEXT("Neuer Beitrag: ") + UStr(P.Picture), UStr(P.Text), TEXT("Posten"), true, [this, I]() { Mode->Game().Publish(I); Mode->Blip(TEXT("Erfolg")); Mode->Save(); }, false)); }
 	const auto Post = [&](int32 I)
 	{
@@ -691,8 +698,8 @@ void SCallowayUi::SocialScreen(SScrollBox& List)
 			+ SOverlay::Slot().VAlign(VAlign_Bottom).HAlign(HAlign_Left).Padding(FMargin(14, 12))[Label(UStr(P.Picture), Photo ? 11 : 17, FLinearColor(1.f, 1.f, 1.f, .85f), true)]
 		]];
 		B->AddSlot().AutoHeight()[Label(UStr(P.Text), 13, Bone)];
-		if (P.Own) B->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Label(FString::Printf(TEXT("%s Herzen"), *FText::AsNumber(G.Likes(I)).ToString()), 12, Gold, true)];
-		else B->AddSlot().AutoHeight().Padding(0, 10, 0, 0).HAlign(HAlign_Left)[Tap(FString::Printf(TEXT("♥ %s"), *FText::AsNumber(G.Likes(I)).ToString()), bLiked ? Red : FLinearColor(.05f, .045f, .05f), true, [this, I]() { Mode->Game().Like(I); })];
+		if (P.Own) B->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Label(FString::Printf(TEXT("%s Herzen"), *Digits(G.Likes(I))), 12, Gold, true)];
+		else B->AddSlot().AutoHeight().Padding(0, 10, 0, 0).HAlign(HAlign_Left)[Tap(FString::Printf(TEXT("♥ %s"), *Digits(G.Likes(I))), bLiked ? Red : FLinearColor(.05f, .045f, .05f), true, [this, I]() { Mode->Game().Like(I); })];
 		for (const calloway::FLine& C : P.Comments) B->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Label(UStr(C.Who) + TEXT(": ") + UStr(C.Text), 12, FLinearColor(.6f, .54f, .48f))];
 		if (bSaid) B->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Label(TEXT("Du: ") + UStr(P.Reply), 12, Bone, true)];
 		else if (!P.Reply.empty()) B->AddSlot().AutoHeight().Padding(0, 10, 0, 0)[Tap(TEXT("Schreiben: ") + UStr(P.Reply), FLinearColor(.05f, .045f, .05f), true, [this, I]() { Mode->Game().Comment(I); })];

@@ -66,6 +66,7 @@ public:
 private:
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Moon;
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Skyglow;
+	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Fill;
 	UPROPERTY() TObjectPtr<USkyLightComponent> Sky;
 	UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog;
 	UPROPERTY() TObjectPtr<UPostProcessComponent> Look;
@@ -83,7 +84,7 @@ private:
 	/** Die ersten Teile (Stadt und Hafen) stehen auf dem Plan, der Rest (anderes Ufer) schon am echten Ort. */
 	void BuildPieces(int32 OnPlan);
 	/** Boden, Ufer, Wiesen, Kaimauer und die unsichtbare Grenze am Wasser. */
-	void BuildShore();
+	void BuildShore(TArray<FTransform>& Masts, UInstancedStaticMeshComponent* Solid);
 	// Tausende Laternen und Schilder leuchten, aber nur die naechsten bekommen ein echtes Licht.
 	struct FSpot { FVector At; FLinearColor Color; float Candela, Radius; };
 	static constexpr int32 PoolSize = 72, NaviSize = 26;
@@ -110,7 +111,7 @@ private:
 	void Storefront(const FVector& Foot, float Side, float Width, int32 Kind, UInstancedStaticMeshComponent* Frame, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Brass);
 	// --- Feine Teile: Fensterrahmen, Eingaenge, Feuertreppen, Markisen, Baenke, Hydranten, Parkwagen. Sie stehen nur rund um die Kamera.
 	/** Reihenfolge wie Kits in CallowayCity.cpp. */
-	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KZelle, KKisten, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KitCount };
+	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KLisene, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KZelle, KKisten, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KitCount };
 	struct FHouse { FVector At; float W, D, H; int32 Art; float Side; bool bShop, bVilla, bPlace; float Roof; bool bFlat; float Step; };
 	TArray<FHouse> Houses;
 	TArray<int32> FirstHouse; // je Feld, dazu das Ende

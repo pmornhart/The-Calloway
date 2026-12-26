@@ -154,7 +154,7 @@ template <class TSkelett> Telefon Greife(TSkelett& S, double Menge, double Ohr)
 
 	// Wo das Telefon hin soll
 	const V VorMitte = K + Rechts * 2 + Vorn * 31 - Oben * 17, Auge = K + AmKopf(Vorn * 9 + Oben * 8), VorN = Eins(Auge - VorMitte), VorU = Quer(Oben - Rechts * .04, VorN); // Oberkante leicht zur Mitte geneigt, wie man es wirklich haelt
-	const V OhrU = Eins(AmKopf(Rechts * .06 - Vorn * .50 + Oben * .86)), OhrN = Quer(AmKopf(Rechts * -.95 - Vorn * .26), OhrU), OhrMitte = K + AmKopf(Rechts * 9.3 + Vorn * 1.5 + Oben * 6.5) - OhrU * 5.2;
+	const V OhrU = Eins(AmKopf(Rechts * .06 - Vorn * .50 + Oben * .86)), OhrN = Quer(AmKopf(Rechts * -.95 - Vorn * .26), OhrU), OhrMitte = K + AmKopf(Rechts * 9.3 + Vorn * 1.0 + Oben * 3.6) - OhrU * 5.2;
 	const V N = Eins(Misch(VorN, OhrN, Ohr)), U = Quer(Misch(VorU, OhrU, Ohr), N), E = Kreuz(U, N); // E: weg vom Daumen, dorthin zeigen die Finger
 	const V Mitte = Misch(VorMitte, OhrMitte, Ohr) + Rechts * (7 * std::sin(Pi * Ohr));
 
@@ -321,7 +321,7 @@ template <class TSkelett> void Schlage(TSkelett& S, double Deckung, double Ablau
 		S.Drehe(A.Knochen(Oberarm) == Oberarm ? Schluessel : SchluesselL, Um(Oben, (bSeite ? -1. : 1.) * (.06 + .22 * G) * Deckung) * Um(Vorn, (bSeite ? 1. : -1.) * (.08 + .10 * G) * Deckung));
 		const EKnochen Ob = A.Knochen(Oberarm), Un = A.Knochen(Unterarm), Ha = A.Knochen(Hand); const double L1 = Lang(S.Ort(Un) - S.Ort(Ob)), L2 = Lang(S.Ort(Ha) - S.Ort(Un)), LH = Lang(S.Ort(A.Knochen(Mittel1)) - S.Ort(Ha));
 		// Vordere Hand etwas weiter vorn, hintere am Kinn. Die Faust fliegt gerade auf das Gesicht gegenueber zu.
-		const V Wache = K + Vorn * ((bSeite ? 15. : 24.) - 5. * H + .6 * Wipp) + Aussen * (bSeite ? 9.5 : 8.5) - Oben * ((bSeite ? 5. : 4.) + .7 * Wipp + 2. * H), Treffer = V{K.X, std::clamp(Weite, K.Y + 38., K.Y + 80.), K.Z} + Aussen * 1.5 - Oben * 5.; // Weite: so weit vorn ist das Kinn des anderen
+		const V Wache = K + Vorn * ((bSeite ? 15.5 : 24.) - 5. * H + .6 * Wipp) + Aussen * (bSeite ? 11. : 9.5) - Oben * ((bSeite ? 5. : 4.) + .7 * Wipp + 2. * H), Treffer = V{K.X, std::clamp(Weite, K.Y + 38., K.Y + 80.), K.Z} + Aussen * 1.5 - Oben * 5.; // Weite: so weit vorn ist das Kinn des anderen
 		const V Faust = Misch(Wache, Treffer, G), Schulter = S.Ort(Ob), Pol = Misch(Aussen * .42 - Oben - Vorn * .15, Aussen * .9 - Oben * .75, G); V F = Eins(Faust - Knick(Schulter, Faust, Pol, L1, L2 + LH));
 		const V T = Misch(Aussen * -.35 - Vorn * .75 + Oben * .35, Aussen * -1. + Oben * .25, G); // Handruecken dreht im Flug nach oben
 		ArmZu(S, A, Faust - F * LH, Pol, F, T, Deckung); Finger(S, A, 1., 1., Deckung);
