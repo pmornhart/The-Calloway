@@ -197,7 +197,10 @@ void ACallowayMode::Bullet(const FVector& From, const FVector& To, ACallowayFigh
 			ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) break; C->Paint(Color, false, Form); C->Plate(Plate); C->SetActorTransform(T); KeepParked(C); break;
 		}
 	}
-	const auto Through = [&](ACallowayCar* C) { if (C) C->Pierce(From, End); };
+	// Die eigenen Reifen platzen in Rennen und Verfolgungen nur, wenn Lucian selbst hineinschiesst: Da waere es sonst reines Pech
+	const calloway::EStep K = Game().Step().Kind; const bool bHeld = Shooter != Boss && (K == calloway::EStep::Race || K == calloway::EStep::Chase || K == calloway::EStep::Ride);
+	const auto Through = [&](ACallowayCar* C) { if (C) C->Pierce(From, End, !(bHeld && (C == Car || C == OwnCar))); };
+	Through(Runner);
 	for (ACallowayCar* C : Traffic) Through(C);
 	for (ACallowayCar* C : Parked) Through(C);
 	for (ACallowayCar* C : Show) Through(C);

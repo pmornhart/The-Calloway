@@ -357,6 +357,9 @@ private:
 	void TakeTill();
 	void UpdateStreetStory();
 	bool MeetTeller();
+	// --- Fahrer und Reifen (CallowayInsassen.cpp)
+	void UpdateInsassen(float DeltaSeconds);
+	int32 FlatsWas = 0; bool bMended = false;
 	// --- Strasse (CallowayStreet.cpp)
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Officers;
 	TArray<FVector> LastGood;

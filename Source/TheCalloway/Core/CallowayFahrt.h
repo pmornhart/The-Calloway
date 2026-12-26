@@ -32,8 +32,8 @@ struct FWagen
 	std::array<V2, 4> Ecken() const { const V2 F = Vorn() * HalbL, R = Rechts() * HalbB; return {Ort + F - R, Ort + F + R, Ort - F + R, Ort - F - R}; }
 };
 
-/** Was der Fahrer will. Spitze in cm/s, Anzug in cm/s^2, Wende in Grad je Sekunde. */
-struct FPedal { double Gas = 0, Lenk = 0; bool bBremse = false; double Spitze = 2200, Anzug = 1050, Wende = 92, Haftung = 1; };
+/** Was der Fahrer will. Spitze in cm/s, Anzug in cm/s^2, Wende in Grad je Sekunde. Traege ueber 1: Die Lenkung antwortet schwammig. */
+struct FPedal { double Gas = 0, Lenk = 0; bool bBremse = false; double Spitze = 2200, Anzug = 1050, Wende = 92, Haftung = 1, Traege = 1; };
 
 /** Ein Schritt Fahren: Motor, Bremse, Reifen. Die Reifen halten nur bis zu einer Grenze, danach rutscht der Wagen. Die Handbremse laesst das Heck ausbrechen. */
 inline void Fahre(FWagen& W, const FPedal& P, double DT)
@@ -48,7 +48,7 @@ inline void Fahre(FWagen& W, const FPedal& P, double DT)
 	Seit = Naeher(Seit, 0, (P.bBremse ? 620 : 1750) * P.Haftung * DT);
 	const double Griff = std::min(1., std::abs(Vor) / 500) * (1 - .5 * Anteil) * (P.bBremse ? 1.45 : 1), Soll = P.Lenk * P.Wende * 3.14159265358979 / 180 * Griff * (Vor < 0 ? -1 : 1);
 	const double Wild = std::max(0., std::abs(W.Drall) - 1.8); // nach einem Schlag dreht er sich erst einmal weiter
-	W.Drall = Naeher(W.Drall, Soll, (Wild > 0 ? 3.4 : 9.) * P.Haftung * DT);
+	W.Drall = Naeher(W.Drall, Soll, (Wild > 0 ? 3.4 : 9. / P.Traege) * P.Haftung * DT);
 	W.Tempo = W.Vorn() * Vor + W.Rechts() * Seit; if (Lang(W.Tempo) < 2 && std::abs(P.Gas) < .01) W.Tempo = {};
 	W.Yaw += W.Drall * DT; W.Ort = W.Ort + W.Tempo * DT;
 }
@@ -130,6 +130,51 @@ inline V3 Kreuz(V3 A, V3 B) { return {A.Y * B.Z - A.Z * B.Y, A.Z * B.X - A.X * B
 struct Q4 { double X = 0, Y = 0, Z = 0, W = 1; };
 inline Q4 Mal(Q4 A, Q4 B) { return {A.W * B.X + A.X * B.W + A.Y * B.Z - A.Z * B.Y, A.W * B.Y - A.X * B.Z + A.Y * B.W + A.Z * B.X, A.W * B.Z + A.X * B.Y - A.Y * B.X + A.Z * B.W, A.W * B.W - A.X * B.X - A.Y * B.Y - A.Z * B.Z}; }
 inline V3 Dreh(Q4 Q, V3 P) { const V3 U{Q.X, Q.Y, Q.Z}, T = Kreuz(U, P) * 2.; return P + T * Q.W + Kreuz(U, T); }
+
+/** Vier Reifen, Reihenfolge wie die Raeder: vorn links, vorn rechts, hinten links, hinten rechts. Nach einem Treffer ist die Luft in etwa einer Sekunde heraus:
+	Die Ecke haengt, der Wagen zieht hinueber, wird langsamer und schwammig. Auf der blanken Felge faehrt er trotzdem weiter. */
+struct FReifen
+{
+	static constexpr double kRadius = 37.5, kHalbBreit = 15., kTief = 8.; // Rad, halbe Breite samt etwas Nachsicht beim Zielen, so tief sackt eine Ecke
+	double Luft[4] = {1, 1, 1, 1}; bool Loch[4] = {};
+	bool Heil() const { return !(Loch[0] || Loch[1] || Loch[2] || Loch[3]); }
+	double Platt(int I) const { return 1 - Luft[I]; }
+	double Summe() const { return Platt(0) + Platt(1) + Platt(2) + Platt(3); }
+	/** Welches Rad trifft die Strecke A bis B zuerst? Im Raum des Wagens, Boden bei 0. -1: keines. */
+	static int Getroffen(V3 A, V3 B, double Vorn, double Hinten, double Spur)
+	{
+		int Best = -1; double Frueh = 2; const V3 D = B - A;
+		for (int I = 0; I < 4; ++I)
+		{
+			const double X = I < 2 ? Vorn : Hinten, Y = I % 2 ? Spur : -Spur; double S0 = 0, S1 = 1; // Teil der Strecke zwischen den Flanken
+			if (std::abs(D.Y) > 1e-9) { const double P = (Y - kHalbBreit - A.Y) / D.Y, Q = (Y + kHalbBreit - A.Y) / D.Y; S0 = std::max(S0, std::min(P, Q)); S1 = std::min(S1, std::max(P, Q)); } else if (std::abs(A.Y - Y) > kHalbBreit) continue;
+			if (S0 > S1) continue;
+			const double Q = D.X * D.X + D.Z * D.Z, S = Q > 1e-9 ? std::clamp(((X - A.X) * D.X + (kRadius - A.Z) * D.Z) / Q, S0, S1) : S0, DX = A.X + D.X * S - X, DZ = A.Z + D.Z * S - kRadius;
+			if (DX * DX + DZ * DZ < kRadius * kRadius && S < Frueh) { Frueh = S; Best = I; }
+		}
+		return Best;
+	}
+	/** true: Der war noch heil. */
+	bool Stich(int I) { if (I < 0 || I > 3 || Loch[I]) return false; Loch[I] = true; return true; }
+	void Weiter(double DT) { for (int I = 0; I < 4; ++I) if (Loch[I]) Luft[I] = std::max(0., Luft[I] - DT * (.5 + 1.1 * Luft[I])); }
+	/** So viel von seinem Hoechsttempo schafft er noch. */
+	double Tempo() const { return 1 / (1 + .36 * Summe()); }
+	/** Dahin zieht er: 1 waere voll nach rechts gelenkt. Vorn viel, hinten wenig. */
+	double Zug() const { return .17 * (Platt(1) - Platt(0)) + .06 * (Platt(3) - Platt(2)); }
+	/** Der Ruck, wenn der Reifen platzt: Drehung in rad/s. */
+	static double Ruck(int I, double Fahrt) { return (I % 2 ? 1. : -1.) * (I < 2 ? .55 : .3) * std::min(1., std::abs(Fahrt) / 1800); }
+	/** Was die Raeder aus dem machen, was der Fahrer will. */
+	void Wirke(FPedal& P, double Fahrt) const
+	{
+		if (Heil()) return;
+		const double Vorne = Platt(0) + Platt(1), Alle = Summe();
+		P.Spitze *= Tempo(); P.Anzug *= 1 - .09 * Alle; P.Haftung *= 1 - .085 * Alle; P.Lenk = std::clamp(P.Lenk * (1 - .16 * Vorne) + Zug() * std::min(1., std::abs(Fahrt) / 500), -1., 1.); P.Traege = 1 + .8 * Vorne;
+	}
+	/** Um so viel liegt der Aufbau an dieser Ecke tiefer. */
+	double Sack(int I) const { return kTief * Platt(I); }
+	/** Der starre Aufbau kann nicht allen vier Raedern folgen: So viel tiefer als er sitzt dieses Rad. */
+	double Rest(int I) const { return (I == 0 || I == 3 ? .25 : -.25) * (Sack(0) - Sack(1) - Sack(2) + Sack(3)); }
+};
 
 /** Fester Quader, der faellt, prallt, kippt und liegen bleibt: Laterne, Hydrant, Tonne, Bank, Splitter. */
 struct FKoerper

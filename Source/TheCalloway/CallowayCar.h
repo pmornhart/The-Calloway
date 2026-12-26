@@ -63,8 +63,14 @@ public:
 	TArray<FStruck> Struck;
 	/** Festgefahren? Setzt den Wagen dicht daneben frei. false: nirgends Platz. */
 	bool Free();
-	/** Ein Schuss auf dem Weg durch den Wagen: Scheiben bekommen Loecher und fallen heraus, Blech bekommt Einschuesse. true: getroffen. */
-	bool Pierce(const FVector& From, const FVector& To);
+	/** Ein Schuss auf dem Weg durch den Wagen: Scheiben bekommen Loecher und fallen heraus, Blech bekommt Einschuesse, Reifen platzen (bTyres). true: getroffen. */
+	bool Pierce(const FVector& From, const FVector& To, bool bTyres = true);
+	/** Platte Reifen, 0 bis 4. Geheilt wird mit Repair. */
+	int32 Flats() const { int32 N = 0; for (const bool b : Rubber.Loch) N += b ? 1 : 0; return N; }
+	/** Reifen platzen lassen, Reihenfolge wie Wheels. */
+	void Burst(int32 Wheel);
+	/** Steht mit Warnblinker am Rand und faehrt nicht mehr weiter: Der Verkehr faehrt darum herum. */
+	bool Stranded() const { return bStranded; }
 	/** Scheibe an dieser Seite einschlagen, um hinauszuschiessen. Art wie in calloway::glas::FScheibe. */
 	void BreakPane(int32 Art, const FVector& Outward);
 	/** Aufbau des Modells, daran haengen die sichtbaren Insassen. nullptr: nur einfache Formen, dann bleibt jeder unsichtbar. */
@@ -123,6 +129,17 @@ private:
 	/** Tonquelle am Wagen, von weitem leiser. nullptr: Den Ton gibt es nicht. */
 	UAudioComponent* Voice(const TCHAR* Name, float Reach);
 	void Hear(float DeltaSeconds);
+	/** Ist der Spieler in der Naehe? Nur dann gibt es Toene und Funken. */
+	void Listen();
+	// --- Reifen, gerechnet in Core/CallowayFahrt.h
+	calloway::fahrt::FReifen Rubber;
+	float FlatAt = -99.f, SagUntil = 0.f; bool bStranded = false;
+	struct FFunke { FVector At = FVector::ZeroVector, Way = FVector::ZeroVector; float Life = 0.f; };
+	TArray<FFunke> Sparks;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SparkParts;
+	UPROPERTY() TObjectPtr<UAudioComponent> Rim;
+	void UpdateTyres(float DeltaSeconds);
+	void MendTyres();
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BrakeLights;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BlueLights;

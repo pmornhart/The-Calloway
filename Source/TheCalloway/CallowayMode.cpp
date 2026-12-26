@@ -851,6 +851,7 @@ bool ACallowayMode::StepActive() const
 struct FCallowayFoot { FVector At, Way; };
 void ACallowayMode::UpdateTraffic()
 {
+	UpdateInsassen(GetWorld()->GetDeltaSeconds());
 	const FVector B = Boss->GetActorLocation(); const float Now = GetWorld()->GetTimeSeconds(), S = ACallowayCity::CellSize;
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const auto Seen = [Cam](const FVector& At) { return Cam && FVector::DotProduct((At - Cam->GetCameraLocation()).GetSafeNormal(), Cam->GetCameraRotation().Vector()) > .45; };
 	for (int32 I = Traffic.Num() - 1; I >= 0; --I)
@@ -909,7 +910,7 @@ void ACallowayMode::UpdateTraffic()
 				if (!ACallowayCity::HasSignal(C->Node().X, C->Node().Y) && FVector::DotProduct(OF, R) < -.7 && !O->bYields && O->Speed > 60.f && V::VonRechts(W, Side0, O->Speed)) bYield = true;
 			}
 			// Steht da etwas, das nicht mehr weiterfaehrt? Dann im Bogen daran vorbei.
-			const bool bFixed = FMath::Abs(O->Speed) < 20.f && (!O->Roams() || O->IsDazed() || O->Damage() > .25f), bAcross = FMath::Abs(Same) < .6; const double Broad = bAcross ? 365. : 215.;
+			const bool bFixed = FMath::Abs(O->Speed) < 20.f && (!O->Roams() || O->IsDazed() || O->Stranded() || O->Damage() > .25f), bAcross = FMath::Abs(Same) < .6; const double Broad = bAcross ? 365. : 215.;
 			if (bFixed && !bCurve && W > -620. && FMath::Abs(Lane) < Broad - 5.) { if (W < 2400.) { const double Go = V::Vorbei(Lane, Broad); bBeside |= W < 1000.; if (W + 700. < Rest && FMath::Abs(Go) > FMath::Abs(Wish)) { Wish = Go; bWay = true; } } }
 			if (W <= 100. || W > (bCurve ? FMath::Min(Sight, 800.) : Sight) || FMath::Abs(Lane - C->Aside) > (bAcross ? 330. : 185.) || (bCurve && Same < -.2 && W > 560.)) continue;
 			const double Space = W - 245. - (bAcross ? 100. : 245.); if (Space < Gap) { Gap = Space; Lead = FMath::Max(0., Pace); bQueue = O->Heading() == C->Heading() && O->Roams() && (O->bAtLight || O->bQueued || O->bYields); }

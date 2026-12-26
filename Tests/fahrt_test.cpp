@@ -79,5 +79,20 @@ int main()
 		PRUEFE(Hoch == 4 && M.Gang == 5 && Sprung < .12); for (int I = 0; I < 60 * 6; ++I) M.Weiter(DT, std::max(0., 1. - I / 200.), 0); PRUEFE(M.Gang == 1 && M.Dreh < .02 && M.Laut(0) < .35);
 		int Wechsel = 0; Alt = M.Gang; for (int I = 0; I < 60 * 20; ++I) { M.Weiter(DT, .45 + .02 * std::sin(I * .05), .4); Wechsel += M.Gang != Alt; Alt = M.Gang; } PRUEFE(Wechsel <= 4); // kein Hin und Her bei gleichem Tempo
 	}
-	std::puts("OK (fahrt): Fahren, Bremsen, Rutschen, Mauer, Zusammenstoss, Laterne, Bordstein und Truemmer geprueft"); return 0;
+	{	// Reifen: Der Schuss trifft das vordere Rad der Reihe, geht ueber und zwischen den Raedern vorbei, und ein Reifen platzt nur einmal
+		using F = FReifen; const auto T = [](V3 A, V3 B) { return F::Getroffen(A, B, 155, -148, 74); };
+		PRUEFE(T({155, -600, 60}, {155, 600, 10}) == 0 && T({155, 600, 60}, {155, -600, 10}) == 1 && T({-148, -600, 40}, {-148, -80, 38}) == 2 && T({-148, 900, 140}, {-140, 30, 20}) == 3);
+		PRUEFE(T({155, -600, 90}, {155, 600, 90}) == -1 && T({0, -600, 40}, {0, 600, 40}) == -1 && T({155, -600, 40}, {155, -200, 40}) == -1 && T({700, 74, 40}, {-700, 74, 40}) == 1 && T({700, 0, 40}, {-700, 0, 40}) == -1);
+		F R; PRUEFE(R.Heil() && R.Stich(1) && !R.Stich(1) && !R.Heil() && !R.Stich(-1)); double Alt = 1; int N = 0; while (R.Luft[1] > 0 && ++N < 600) { R.Weiter(DT); PRUEFE(R.Luft[1] <= Alt && R.Luft[0] == 1); Alt = R.Luft[1]; } PRUEFE(N > 30 && N < 100);
+		// Heil aendert sich am Fahren nichts
+		FWagen A, B; for (int I = 0; I < 400; ++I) { FPedal P; P.Gas = 1; P.Lenk = std::sin(I * .02); Fahre(A, P, DT); F().Wirke(P, B.Fahrt()); Fahre(B, P, DT); } PRUEFE(A.Ort.X == B.Ort.X && A.Yaw == B.Yaw);
+		// Rechts vorn platt: zieht nach rechts, ist langsamer, laesst sich aber halten und dreht sich nicht weg
+		const auto Fahrt = [&](std::initializer_list<int> Welche, double Halten) { F P4; for (const int I : Welche) P4.Stich(I); FWagen W; W.Tempo = {1500, 0}; for (int I = 0; I < 60 * 10; ++I) { P4.Weiter(DT); FPedal P; P.Gas = 1; P.Lenk = std::clamp(-W.Yaw * 4 * Halten - W.Drall * Halten, -1., 1.); P4.Wirke(P, W.Fahrt()); Fahre(W, P, DT); PRUEFE(std::abs(W.Drall) < 2); } return W; };
+		const FWagen Rechts = Fahrt({1}, 0), Links = Fahrt({0}, 0), Hinten = Fahrt({3}, 0), Gehalten = Fahrt({1}, 1), Alle = Fahrt({0, 1, 2, 3}, 0);
+		PRUEFE(Rechts.Yaw > .8 && Links.Yaw < -.8 && Hinten.Yaw > .2 && Hinten.Yaw < Rechts.Yaw && std::abs(Gehalten.Yaw) < .15 && Gehalten.Fahrt() > 1450 && Gehalten.Fahrt() < 1700 && Alle.Fahrt() > 750 && Alle.Fahrt() < 1000 && std::abs(Alle.Yaw) < .01);
+		// Die Ecke haengt, alle Raeder bleiben auf der Strasse: Federung plus Rest ergibt genau die platte Ecke
+		FFeder S; double H[4]; for (int I = 0; I < 4; ++I) H[I] = -R.Sack(I); for (int I = 0; I < 400; ++I) S.Schritt(H, 303, 148, 0, 0, DT); PRUEFE(S.Roll > .015 && S.Nick < -.005);
+		for (int I = 0; I < 4; ++I) { const double Aufbau = S.Hoch + (I < 2 ? 1 : -1) * 151.5 * std::tan(S.Nick) + (I % 2 ? -1 : 1) * 74 * std::tan(S.Roll); PRUEFE(std::abs(Aufbau - R.Rest(I) + R.Sack(I)) < .1); }
+	}
+	std::puts("OK (fahrt): Fahren, Bremsen, Rutschen, Mauer, Zusammenstoss, Laterne, Bordstein, Truemmer und platte Reifen geprueft"); return 0;
 }
