@@ -1,4 +1,5 @@
 ﻿#include "CallowayFighter.h"
+#include "CallowayCity.h"
 #include "AIController.h"
 #include "CallowayInstance.h"
 #include "CallowayMode.h"
@@ -444,7 +445,7 @@ void ACallowayFighter::StandUp()
 {
 	const FVector Hip = GetMesh()->GetSocketLocation(TEXT("pelvis")); const FTransform World = Freeze();
 	GetMesh()->SetSimulatePhysics(false); GetMesh()->SetCollisionProfileName(TEXT("CharacterMesh"));
-	SetActorLocation(FVector(Hip.X, Hip.Y, FMath::Max(Hip.Z, 0.0) + 100.0)); GetMesh()->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	SetActorLocation(FVector(Hip.X, Hip.Y, FMath::Max(Hip.Z, static_cast<double>(ACallowayCity::GroundAt(GetWorld(), Hip, this))) + 100.0)); GetMesh()->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -92), FRotator(0, -90, 0)); GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	Loosen(World, 1.1f); bLies = bLimp = false; HoldUntil = UpSince + 1.f; HurtUntil = UpSince + 14.f;
 }

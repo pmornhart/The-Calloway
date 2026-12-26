@@ -41,7 +41,7 @@ struct FCallowayOptions
 	/** Spieluhr in Minuten seit Mitternacht des ersten Tages. Steht hier und nicht im Spielstand, damit alte Staende gueltig bleiben. */
 	int32 Clock = 1305;
 	/** Wo Lucian beim Speichern stand (Zentimeter). Beim Fortsetzen steht er wieder dort. */
-	int32 PlaceX = 0, PlaceY = 0, PlaceYaw = 0;
+	int32 PlaceX = 0, PlaceY = 0, PlaceZ = 0, PlaceYaw = 0;
 	bool bPlace = false;
 	float VoiceLevel() const { return Master * Voices * .0001f; }
 	float MusicLevel() const { return Master * Music * .0001f; }

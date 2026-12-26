@@ -168,7 +168,7 @@ void ACallowayMode::UpdateStuck(float DeltaSeconds)
 {
 	if (bDriving || bSwims || Boss->bDown || bInRoom || bBench || Boss->IsRiding() || Boss->IsKnockedDown()) { InWall = 0.f; return; }
 	const FVector P = Boss->GetActorLocation(); FCollisionQueryParams Q; Q.AddIgnoredActor(Boss);
-	const bool bInside = GetWorld()->OverlapBlockingTestByChannel(P + FVector(0, 0, 8), FQuat(FVector(0, 0, 1), 0.0), ECC_Pawn, FCollisionShape::MakeBox(FVector(17, 17, 62)), Q), bLost = P.Z < -60.0 && !InSea(P);
+	const bool bInside = GetWorld()->OverlapBlockingTestByChannel(P + FVector(0, 0, 8), FQuat(FVector(0, 0, 1), 0.0), ECC_Pawn, FCollisionShape::MakeBox(FVector(17, 17, 62)), Q), bLost = P.Z < ACallowayCity::GroundAt(GetWorld(), P, Boss) - 60.0 && !InSea(P);
 	if (!bInside && !bLost)
 	{
 		InWall = 0.f; const float Now = GetWorld()->GetTimeSeconds();

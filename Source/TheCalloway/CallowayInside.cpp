@@ -53,11 +53,11 @@ void ACallowayMode::Invite(const FString& Name, const FVector& At)
 {
 	if (Partner) return;
 	for (ACallowayFighter* X : Guards) if (X && X->DisplayName == Name) { Partner = X; bPartnerIsGuard = true; }
-	if (bPartnerIsGuard) { Partner->Ride(nullptr); Partner->TeleportTo(FVector(At.X, At.Y, 110), Partner->GetActorRotation()); Partner->FollowTarget = At; return; }
+	if (bPartnerIsGuard) { Partner->Ride(nullptr); Partner->TeleportTo(ACallowayCity::Stand(GetWorld(), At), Partner->GetActorRotation()); Partner->FollowTarget = At; return; }
 	if (Rider && Rider->DisplayName == Name)
 	{
 		Partner = Rider; Rider = nullptr; Partner->bWalks = false; const bool bFar = Partner->IsRiding() || FVector::Dist2D(Partner->GetActorLocation(), At) > 1500.0;
-		Partner->Ride(nullptr); if (bFar) Partner->TeleportTo(FVector(At.X, At.Y, 110), Partner->GetActorRotation()); return;
+		Partner->Ride(nullptr); if (bFar) Partner->TeleportTo(ACallowayCity::Stand(GetWorld(), At), Partner->GetActorRotation()); return;
 	}
 	Partner = SpawnNamed(Name, At);
 }
@@ -124,7 +124,7 @@ void ACallowayMode::DropRider()
 {
 	if (!Rider) return;
 	ACallowayFighter* W = Rider; Rider = nullptr;
-	if (W->IsRiding()) { const FVector C = Car->GetActorLocation(); W->Ride(nullptr); W->TeleportTo(FVector(C.X, C.Y, 112) + Car->GetActorRightVector() * 210.f, FRotator(0, Car->GetActorRotation().Yaw, 0)); }
+	if (W->IsRiding()) { const FVector C = Car->GetActorLocation(); W->Ride(nullptr); W->TeleportTo(ACallowayCity::Stand(GetWorld(), C + Car->GetActorRightVector() * 210.f), FRotator(0, Car->GetActorRotation().Yaw, 0)); }
 	W->WalkPace = 150.f; AddWalker(W);
 }
 void ACallowayMode::Voiced(const calloway::FLine& L, float Seconds)
@@ -141,9 +141,9 @@ void ACallowayMode::UpdateRide()
 	else if (Rider)
 	{
 		if (bDriving && !Rider->IsRiding()) { if (FVector::Dist2D(Rider->GetActorLocation(), Car->GetActorLocation()) < 900.0 || FMath::Abs(Car->Speed) > 300.f) { SeatNext(*Rider); Blip(TEXT("Wagentuer")); } }
-		else if (!bDriving && Rider->IsRiding()) { const FVector C = Car->GetActorLocation(); Rider->Ride(nullptr); Rider->TeleportTo(FVector(C.X, C.Y, 112) + Car->GetActorRightVector() * 210.f, FRotator(0, Car->GetActorRotation().Yaw, 0)); }
+		else if (!bDriving && Rider->IsRiding()) { const FVector C = Car->GetActorLocation(); Rider->Ride(nullptr); Rider->TeleportTo(ACallowayCity::Stand(GetWorld(), C + Car->GetActorRightVector() * 210.f), FRotator(0, Car->GetActorRotation().Yaw, 0)); }
 		const FVector B = Boss->GetActorLocation(); const double D = FVector::Dist2D(Rider->GetActorLocation(), B); Rider->bWalks = !Rider->IsRiding() && D > 210.0; Rider->WalkPace = D > 600.0 ? 640.f : 330.f; Rider->FollowTarget = ShopWay(Rider->GetActorLocation(), B);
-		if (!Rider->IsRiding() && D > 4000.0) Rider->TeleportTo(FVector(B.X, B.Y, 112) - Boss->GetActorForwardVector() * 260.f, Boss->GetActorRotation());
+		if (!Rider->IsRiding() && D > 4000.0) Rider->TeleportTo(ACallowayCity::Stand(GetWorld(), B - Boss->GetActorForwardVector() * 260.f), Boss->GetActorRotation());
 	}
 	// Unterwegs reden: erst wenn der Wagen rollt, mit Pausen. Wer frueher ankommt, hoert den Rest noch zu Ende.
 	if (bStay || Ui == ECallowayUi::Talk) RideLines.clear();
