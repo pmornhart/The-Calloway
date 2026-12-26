@@ -15,7 +15,7 @@ from mathutils import Matrix, Vector, Quaternion
 HERREN = dict(gender=1, age=.65, muscle=.55, weight=.5, proportions=.62, height=.55)
 DAMEN = dict(gender=0, age=.55, muscle=.45, weight=.45, proportions=.72, height=.5, cupsize=.5, firmness=.6)
 # Name: Koerper, Haut, Haar, Kleider, Gesicht, Haarfarbe, Stofffarbe (None = Originalfarbe)
-GRAUHAAR, DUNKELBRAUN, SCHWARZ, BRAUN, BLOND, ROT, WEISS = (.090, .088, .087), (.026, .0175, .0125), (.010, .0085, .008), (.042, .023, .014), (.225, .135, .060), (.105, .032, .014), (.30, .295, .285)
+GRAUHAAR, DUNKELBRAUN, SCHWARZ, BRAUN, BLOND, ROT, WEISS = (.090, .088, .087), (.026, .0175, .0125), (.010, .0085, .008), (.042, .023, .014), (.150, .100, .056), (.105, .032, .014), (.30, .295, .285)
 FIGUREN = {
     # Koerper, Haut, Haar, Kleider, Gesicht, Haarfarbe, Farbe des Stoffs (None = wie gemalt, sonst entsaettigt und getoent), Extra
     "Lucian": (dict(HERREN, age=.655, muscle=.62, weight=.48, height=.57), "young_caucasian_male2", "scheitel", ["toigo_male_suit_tie_and_jacket", "shoes02"], {"head-rectangular": .35, "nose-hump-incr": .25, "chin-jaw-drop-incr": .25, "eye-scale-decr": .2}, DUNKELBRAUN, None),

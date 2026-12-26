@@ -312,11 +312,12 @@ def garage():
     bpy.context.view_layer.update()
     # Die Raeder sitzen dort, wo sie auch im Spiel sitzen (CallowayCar.cpp)
     eins = 1. if max(max(o.matrix_world @ Vector(c)) for o in bpy.data.objects if o.type == "MESH" for c in o.bound_box) < 20 else 100.
-    da = set(bpy.data.objects)
-    bpy.ops.import_scene.fbx(filepath=os.path.join(modelle, "SM_Staatskarosse_Tuer.fbx"))
-    for o in set(bpy.data.objects) - da:
-        if o.parent is None:
-            o.location = Vector((mass[6], -mass[7], mass[8])) * eins
+    for datei, seite in (("Tuer", -1), ("Tuer2", 1)):
+        da = set(bpy.data.objects)
+        bpy.ops.import_scene.fbx(filepath=os.path.join(modelle, f"SM_Staatskarosse_{datei}.fbx"))
+        for o in set(bpy.data.objects) - da:
+            if o.parent is None:
+                o.location = Vector((mass[6], seite * mass[7], mass[8])) * eins
     for x in mass[3:5]:
         for y in (-.74, .74):
             da = set(bpy.data.objects)

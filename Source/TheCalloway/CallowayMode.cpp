@@ -97,7 +97,7 @@ void ACallowayMode::BeginPlay()
 		UPointLightComponent* L = NewObject<UPointLightComponent>(Film); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Film->GetCameraComponent()); L->SetUsingAbsoluteLocation(true);
 		L->IntensityUnits = ELightUnits::Candelas; L->Intensity = Candela; L->LightColor = Color.ToFColor(true); L->AttenuationRadius = 480.f; L->SourceRadius = 18.f; L->CastShadows = false; L->VolumetricScatteringIntensity = 0.f; L->SetVisibility(false); L->RegisterComponent(); return L;
 	};
-	KeyLight = Light(FLinearColor(1.f, .76f, .54f), 9.f); RimLight = Light(FLinearColor(.36f, .56f, 1.f), 26.f);
+	KeyLight = Light(FLinearColor(1.f, .87f, .74f), 9.f); RimLight = Light(FLinearColor(.36f, .56f, 1.f), 11.f);
 	Beam = SpawnProp(TEXT("Cylinder"), TEXT("M_Ziel"), Start, FVector(2.6f, 2.6f, 1.1f));
 	if (Beam) Beam->SetActorHiddenInGame(true); // erst ein Auftrag zeigt den Ring am Boden, nie das Menue
 	Boss->GetCharacterMovement()->JumpZVelocity = 470.f; Boss->GetCharacterMovement()->AirControl = .3f;
@@ -244,7 +244,7 @@ FString ACallowayMode::Caller() const
 	if (Ui == ECallowayUi::Talk && bLoose) for (const calloway::FLine& L : Lines) if (L.Who != "Lucian") return UStr(L.Who);
 	return Game().Offered() ? FString(TEXT("Unbekannt")) : UStr(Game().Step().Who);
 }
-bool ACallowayMode::CanTalk() const { return bStay ? RoomTalks() : Ui == ECallowayUi::Play && !bDriving && Partner && Game().Step().Kind == calloway::EStep::Talk && FVector::Dist2D(Partner->GetActorLocation(), Boss->GetActorLocation()) < 480.f; }
+bool ACallowayMode::CanTalk() const { return bStay ? RoomTalks() : Ui == ECallowayUi::Play && !bDriving && Partner && !Partner->IsRiding() && !Partner->IsBoarding() && Game().Step().Kind == calloway::EStep::Talk && FVector::Dist2D(Partner->GetActorLocation(), Boss->GetActorLocation()) < 480.f; }
 void ACallowayMode::Interact()
 {
 	if (Ui == ECallowayUi::Talk) NextLine();
@@ -269,6 +269,7 @@ void ACallowayMode::BeginTalk(bool bOnPhone)
 {
 	bLoose = false; bCall = bOnPhone; bChoosing = false; Chosen = -1; LineIndex = 0; Lines = Game().VisibleLines(Game().Step().Lines);
 	if (RingPlayer) { RingPlayer->Stop(); RingPlayer = nullptr; }
+	if (Partner && !bOnPhone) Partner->bWalks = false; // vielleicht war er noch auf dem Weg vom Wagen hierher
 	Boss->GetCharacterMovement()->StopMovementImmediately(); bCallFree = bOnPhone && bDriving; if (bDriving && !bOnPhone) Car->Drive(0, 0, true);
 	SetUi(ECallowayUi::Talk);
 	if (Lines.empty()) { EndTalk(); return; }
@@ -338,7 +339,7 @@ void ACallowayMode::LeaveRoom()
 	bInRoom = false; City->Indoors(false);
 	for (AStaticMeshActor* A : RoomProps) if (A) A->Destroy();
 	for (UPointLightComponent* L : RoomLights) if (L) L->DestroyComponent();
-	RoomProps.Reset(); RoomLights.Reset(); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(26.f); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
+	RoomProps.Reset(); RoomLights.Reset(); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(11.f); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
 	Boss->CutScene(); Boss->SetActorTransform(BossBack); Boss->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	if (Partner) { Partner->CutScene(); Partner->SetActorTransform(PartnerBack); Partner->GetCharacterMovement()->SetMovementMode(MOVE_Walking); }
 	FadeAlpha = 1.f; bFadeOut = false;
@@ -366,6 +367,23 @@ void ACallowayMode::Focus(const FVector& Eye, const FVector& On, float Blende)
 	P.bOverride_DepthOfFieldFstop = P.bOverride_DepthOfFieldFocalDistance = P.bOverride_VignetteIntensity = bSoft; if (!bSoft) return;
 	P.DepthOfFieldFstop = Blende; P.DepthOfFieldFocalDistance = static_cast<float>(FVector::Dist(Eye, On)); P.VignetteIntensity = .55f;
 }
+/** Belichtungsmesser wie am Filmset: zaehlt zusammen, was gerade auf das Gesicht faellt, und haelt die Kamera so, dass Haut wie Haut aussieht. Null: normale Belichtung. */
+void ACallowayMode::Meter(const FVector* Face)
+{
+	FPostProcessSettings& P = Film->GetCameraComponent()->PostProcessSettings; const bool bOn = Face && City;
+	P.bOverride_AutoExposureMinBrightness = P.bOverride_AutoExposureMaxBrightness = P.bOverride_AutoExposureSpeedUp = P.bOverride_AutoExposureSpeedDown = bOn; if (!bOn) return;
+	for (ACallowayCar* C : Traffic) if (C) C->Shade(*Face);
+	for (ACallowayCar* C : Parked) if (C) C->Shade(*Face);
+	if (Car) Car->Shade(*Face);
+	if (OwnCar && OwnCar != Car) OwnCar->Shade(*Face);
+	float Lux = City->LuxAt(*Face);
+	const auto Add = [&Lux, Face](const UPointLightComponent* L) { if (L && L->IsVisible()) Lux += ACallowayCity::LampLux(*L, *Face); };
+	Add(KeyLight); for (const UPointLightComponent* L : RoomLights) Add(L);
+	for (const UPointLightComponent* L : ReelLamps) Add(L);
+	// Haut wirft rund 14 % als Leuchtdichte zurueck und soll im Bild bei etwa 0,3 liegen
+	const FVector Usual = City->Exposure(); const float Need = FMath::Log2(FMath::Max(.01f, FMath::Pow(2.f, static_cast<float>(Usual.Z)) * Lux * .143f / (1.2f * .30f)));
+	P.AutoExposureMinBrightness = FMath::Clamp(Need, static_cast<float>(Usual.X), 5.f); P.AutoExposureMaxBrightness = FMath::Max(static_cast<float>(Usual.Y), P.AutoExposureMinBrightness + .1f); P.AutoExposureSpeedUp = P.AutoExposureSpeedDown = 8.f;
+}
 void ACallowayMode::FilmLight(bool bOn) { for (UPointLightComponent* L : {KeyLight.Get(), RimLight.Get()}) if (L) L->SetVisibility(bOn); }
 void ACallowayMode::FrameMenu()
 {
@@ -379,10 +397,11 @@ void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, c
 	if (bStay) At = KeepInside(Eye); else if (!bFree && GetWorld()->LineTraceSingleByObjectType(Hit, Target, Eye, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) At = Hit.ImpactPoint + (Target - Eye).GetSafeNormal() * 25.f;
 	FVector To0 = Target; float Wide = Fov; EaseShot(At, To0, Wide);
 	Focus(At, To0, 0.f); Film->SetActorLocationAndRotation(At, (To0 - At).Rotation()); Film->GetCameraComponent()->SetFieldOfView(Wide); PC->SetViewTarget(Film);
-	const ACallowayFighter* Who = Cast<const ACallowayFighter>(About); FilmLight(Who && !bFree); if (!Who || !KeyLight || !RimLight) return;
+	const ACallowayFighter* Who = Cast<const ACallowayFighter>(About); FilmLight(Who && !bFree); if (!Who || !KeyLight || !RimLight) { Meter(nullptr); return; }
 	const FVector On = Who->HeadPoint() - FVector(0, 0, 14), To = (At - On).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To);
 	KeyLight->SetWorldLocation(On + To * 165.f + Across * 125.f + FVector(0, 0, 44)); RimLight->SetWorldLocation(On - To * 135.f - Across * 95.f + FVector(0, 0, 70));
-	if (bInRoom) { KeyLight->SetIntensity(3.6f); RimLight->SetIntensity(9.f); RimLight->SetLightColor(FLinearColor(1.f, .62f, .34f)); }
+	if (bInRoom) { KeyLight->SetIntensity(3.6f); RimLight->SetIntensity(4.5f); RimLight->SetLightColor(FLinearColor(1.f, .74f, .50f)); }
+	const FVector Skin = Who->HeadPoint(); Meter(bFree ? nullptr : &Skin);
 }
 void ACallowayMode::Frame()
 {
@@ -519,6 +538,7 @@ FString ACallowayMode::Hint() const
 	if (Dials()) return Tag(EK::Interact, TEXT("")) + Caller() + TEXT(" anrufen");
 	if (bSwims) return WaterHint();
 	if (bDriving && Car->bAfloat) return Tag(EK::Car, TEXT("Raus hier!"));
+	if (Waits()) return bWaitOut ? WaitName + TEXT(" steigt aus.") : TEXT("Warte auf ") + WaitName + TEXT(".");
 	if (CanTalk()) return Tag(EK::Interact, TEXT("Mit ")) + Partner->DisplayName + TEXT(" sprechen");
 	if (Ringing()) return Tag(EK::Interact, TEXT("Anruf annehmen"));
 	if (bTalksBeside) return FString();
@@ -625,14 +645,20 @@ void ACallowayMode::SeatNext(ACallowayFighter& Who)
 	bool bFree = Car->Cabin() && Who.HasFigure();
 	for (ACallowayFighter* G : Guards) if (G && G != &Who && G->RideStage() == ECallowayRide::Sits) { if (&Who == Rider) G->Ride(nullptr), G->Ride(Car); else bFree = false; }
 	if (Rider && Rider != &Who && Rider->RideStage() == ECallowayRide::Sits) bFree = false;
-	if (bFree) Who.SitInCar(Car->Cabin(), Car->Place(false)); else Who.Ride(Car);
+	if (FrontSeat.IsValid() && FrontSeat.Get() != &Who && FrontSeat->RideStage() != ECallowayRide::None) bFree = false; // dort steigt gerade jemand ein oder aus
+	if (bFree) { FrontSeat = &Who; FrontCar = Car; Who.SitInCar(Car->Cabin(), Car->Place(false)); } else Who.Ride(Car);
 }
-void ACallowayMode::GetIn()
+void ACallowayMode::GetIn(bool bAtOnce)
 {
 	bBoards = false; bDriving = true; SeatDriver();
 	if (Boss->RideStage() != ECallowayRide::Sits) { if (Car->Cabin()) Boss->SitInCar(Car->Cabin(), Car->Place(true)); else Boss->Ride(Car); Blip(TEXT("Wagentuer")); }
 	Car->SwingDoor(0.f); DoorWas = 0.f;
-	for (ACallowayFighter* G : Guards) if (G && G != Partner) SeatNext(*G);
+	if (bAtOnce || bPhotos)
+	{
+		if (Rider && !bStay && !Rider->IsRiding() && FVector::Dist2D(Rider->GetActorLocation(), Car->GetActorLocation()) < 900.0) SeatNext(*Rider);
+		for (ACallowayFighter* G : Guards) if (G && G != Partner && !G->IsRiding()) SeatNext(*G);
+	}
+	else WaitForTeam(8.f); // sie laufen zu ihren Tueren, siehe UpdateRiders
 	Blip(TEXT("Wagen"));
 }
 /** Dort aussteigen, wo wirklich Platz ist: links, rechts, hinten, vorn. */
@@ -659,8 +685,8 @@ void ACallowayMode::EnterOrLeaveCar(bool bAtOnce)
 	if (bDriving)
 	{
 		bDriving = false; SeatDriver(); Car->Drive(0, 0, true); Car->Halt(); const FRotator Yaw(0, Car->GetActorRotation().Yaw, 0);
-		if (!bAtOnce && Boss->RideStage() == ECallowayRide::Sits && Car->DoorFree()) { Boss->LeaveCar(Pace); PlaceTeam(Car->GetActorLocation() + FVector(0, 0, 37) - Car->GetActorRightVector() * 200.f - Car->GetActorForwardVector() * 60.f, Yaw.Yaw); }
-		else { Blip(TEXT("Wagentuer")); StepBeside(); PlaceTeam(Boss->GetActorLocation(), Yaw.Yaw); }
+		if (!bAtOnce && Boss->RideStage() == ECallowayRide::Sits && Car->DoorFree()) { Boss->LeaveCar(Pace); if (!bPhotos) Trail.Reset(); else PlaceTeam(Car->GetActorLocation() + FVector(0, 0, 37) - Car->GetActorRightVector() * 200.f - Car->GetActorForwardVector() * 60.f, Yaw.Yaw); }
+		else { Blip(TEXT("Wagentuer")); StepBeside(); Trail.Reset(); if (bAtOnce) { for (ACallowayFighter* X : {Rider.Get(), Goes.Get()}) if (X && X->IsRiding()) PutBeside(*X); PlaceTeam(Boss->GetActorLocation(), Yaw.Yaw); } }
 	}
 	else
 	{
@@ -673,7 +699,7 @@ void ACallowayMode::EnterOrLeaveCar(bool bAtOnce)
 		if (!CanEnterCar()) { if (FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) > 480.f) CallCar(); return; }
 		// Erst wenn er sitzt, wechselt die Kamera nach draussen, siehe UpdateBoarding
 		if (!bAtOnce && Boss->HasFigure() && Car->Cabin() && Car->DoorFree()) { Car->Drive(0, 0, true); Car->Halt(); bBoards = true; Boss->EnterCar(Car->Cabin(), Car->Place(true), Pace); return; }
-		GetIn();
+		GetIn(bAtOnce);
 	}
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetControlRotation(FRotator(-8, Car->GetActorRotation().Yaw, 0)); if (Ui == ECallowayUi::Play || Ui == ECallowayUi::Phone) PC->SetViewTargetWithBlend(View(), .35f); }
 }
@@ -688,7 +714,7 @@ void ACallowayMode::UpdateBoarding()
 	if (Boss->bDown && Stage == ECallowayRide::Walk) Boss->LeaveCar();
 	else if (Stage == ECallowayRide::Sits)
 	{
-		GetIn(); APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC) return;
+		GetIn(false); APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC) return;
 		PC->SetControlRotation(FRotator(-8, Car->GetActorRotation().Yaw, 0)); if (Ui == ECallowayUi::Play || Ui == ECallowayUi::Phone || bCall) PC->SetViewTargetWithBlend(View(), .7f);
 	}
 	else if (Stage == ECallowayRide::None) bBoards = false;
@@ -719,7 +745,7 @@ void ACallowayMode::ClearStep()
 		else
 		{
 			if (bStay && !bVisit && Ui != ECallowayUi::Menu) HostStays();
-			else if (bPartnerIsGuard) { if (bDriving && Partner) SeatNext(*Partner); }
+			else if (bPartnerIsGuard) { if (bDriving) WaitForTeam(8.f); }
 			else if (bStay || Ui == ECallowayUi::Menu) Partner->Destroy();
 			else { ACallowayFighter* Old = Rider; Rider = Partner; Rider->CutScene(); if (K != calloway::EStep::Ride || !bSame) { DropRider(); Rider = Old; } else if (Old) Old->Destroy(); }
 			Partner = nullptr; bPartnerIsGuard = false;
@@ -751,7 +777,7 @@ void ACallowayMode::SyncStep()
 		if (!Partner)
 		{
 			if (bStay) TakeHost(UStr(S.Who)); // wer schon im Zimmer ist, bleibt einfach da
-			else if (!TakeSubject(UStr(S.Who))) { Invite(UStr(S.Who), ACallowayCity::Off(P, FVector(0, 160, 0))); Partner->SetActorRotation(ACallowayCity::Facing(P, -90.f)); }
+			else if (!TakeSubject(UStr(S.Who))) { Invite(UStr(S.Who), ACallowayCity::Off(P, FVector(0, 160, 0)), false); if (!Partner->IsRiding() && !Partner->IsBoarding()) Partner->SetActorRotation(ACallowayCity::Facing(P, -90.f)); }
 		}
 	}
 	if (S.Kind == calloway::EStep::Ride) StartRide(); else if (Rider && !(S.Kind == calloway::EStep::Enter && UStr(G.RoomPerson()) == Rider->DisplayName))
@@ -775,7 +801,8 @@ void ACallowayMode::SyncStep()
 }
 ACallowayFighter* ACallowayMode::SpawnNamed(const FString& Name, const FVector& At)
 {
-	// Wer eben noch als Fussgaenger unterwegs war, soll nicht doppelt herumlaufen
+	// Wer eben noch als Fussgaenger unterwegs war oder gerade aussteigt, soll nicht doppelt herumlaufen
+	if (Goes && Goes->DisplayName == Name) { Goes->Destroy(); Goes = nullptr; }
 	for (int32 I = Walkers.Num() - 1; I >= 0; --I) if (Walkers[I] && Walkers[I]->DisplayName == Name) { Walkers[I]->Destroy(); DropWalker(I); }
 	return SpawnLike(Name, At.Z > 20000.0 ? FVector(At.X, At.Y, 0) : At);
 }
@@ -800,7 +827,7 @@ void ACallowayMode::SyncGuards()
 		ACallowayFighter* Same = Rider && Rider->DisplayName == Name ? Rider.Get() : nullptr;
 		if (!Same) for (const FRoomGuest& Y : RoomGuests) if (Y.Who.IsValid() && Y.Who->DisplayName == Name) Same = Y.Who.Get(); // sitzt schon mit im Zimmer
 		if (Same) { if (Same == Rider) Rider = nullptr; } else for (int32 I = Walkers.Num() - 1; I >= 0 && !Same; --I) if (Walkers[I] && !Walkers[I]->bDown && Walkers[I]->DisplayName == Name) { Same = Walkers[I]; DropWalker(I); }
-		if (Same) { Same->Enlist(G.GuardStats(X)); Guards.Add(Same); if (bDriving && !Same->IsRiding()) SeatNext(*Same); continue; }
+		if (Same) { Same->Enlist(G.GuardStats(X)); Guards.Add(Same); if (bDriving && !Same->IsRiding()) WaitForTeam(8.f); continue; }
 		ACallowayFighter* A = SpawnFighter((bStay ? BossBack.GetLocation() : Boss->GetActorLocation() - Boss->GetActorForwardVector() * 260.f) - FVector(0, 0, 90));
 		A->Setup(ECallowayRole::Guard, G.GuardStats(X), Look.Suit, false, Look.bWoman, Name); Guards.Add(A); if (bDriving) SeatNext(*A);
 	}
@@ -1106,11 +1133,13 @@ void ACallowayMode::UpdateNavi()
 		const calloway::FPoint To{static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f}; float Tall = 0.f; if (!calloway::land::Boden(To, Tall) || calloway::netz::AufPlatte(To)) Tall = 0.f;
 		calloway::weiser::FWeg Best = calloway::weiser::Weg(From, FMath::Max(static_cast<float>(B.Z) / 100.f - .9f, 0.f), To, Tall, bDriving); Road = std::move(Best.P); ExitName = UStr(Best.Ausfahrt); ExitAt = Best.Bis;
 		const bool bNear = !Road.empty() && FVector::Dist2D(B, FVector(Road[0].X * 100.f, Road[0].Y * 100.f, 0)) < 6000.0; double High = B.Z;
-		float Rest = 600.f;
-		for (size_t I = 1; I < Road.size() && bNear && Points.Num() < 27; ++I)
+		// Vom Ziel aus abgezaehlt: So liegen die Pfeile fest auf der Strasse und rutschen nicht mit dem Wagen mit
+		float Whole = 0.f; for (size_t I = 1; I < Road.size(); ++I) Whole += FMath::Sqrt(FMath::Square(Road[I].X - Road[I - 1].X) + FMath::Square(Road[I].Y - Road[I - 1].Y)) * 100.f;
+		float Rest = 600.f + FMath::Fmod(FMath::Max(Whole - 600.f, 0.f), 900.f);
+		for (size_t I = 1; I < Road.size() && bNear && Points.Num() < 28; ++I)
 		{
 			const FVector P(Road[I - 1].X * 100.f, Road[I - 1].Y * 100.f, 0), Q(Road[I].X * 100.f, Road[I].Y * 100.f, 0); const float Len = FVector::Dist2D(P, Q);
-			while (Rest < Len && Points.Num() < 27) { FVector At = P + (Q - P) * (Rest / Len); At.Z = High; High = At.Z = ACallowayCity::GroundAt(GetWorld(), At, View()); Points.Add(At); Rest += 900.f; }
+			while (Rest < Len && Points.Num() < 28) { FVector At = P + (Q - P) * (Rest / Len); At.Z = High; High = At.Z = ACallowayCity::GroundAt(GetWorld(), At, View()); Points.Add(At); FVector Ahead = At + (Q - P).GetSafeNormal2D() * 100.; Ahead.Z = ACallowayCity::GroundAt(GetWorld(), Ahead, View()); Points.Add(Ahead); Rest += 900.f; }
 			Rest -= Len;
 		}
 	}
@@ -1390,7 +1419,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 	const float Now = GetWorld()->GetTimeSeconds(); calloway::FGame& G = Game();
 	if (G.InPast()) G.Heat = 0.f; // in der Vorgeschichte sucht ihn noch keiner
 	FilmBars = FMath::FInterpConstantTo(FilmBars, Ui == ECallowayUi::Talk && !bCall && !bLoose && Partner ? 1.f : 0.f, DeltaSeconds, 2.2f); if (Reel || Now < CardUntil) FilmBars = 1.f;
-	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds); UpdatePhone(); UpdateFists(); UpdateBoarding(); UpdateHouse(DeltaSeconds); UpdateShop(DeltaSeconds); UpdateCover(); UpdateWitness(); UpdateArrest(DeltaSeconds); UpdateRoom(DeltaSeconds);
+	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds); UpdatePhone(); UpdateFists(); UpdateBoarding(); UpdateRiders(); UpdateHouse(DeltaSeconds); UpdateShop(DeltaSeconds); UpdateCover(); UpdateWitness(); UpdateArrest(DeltaSeconds); UpdateRoom(DeltaSeconds);
 	if (Reel) TickReel(DeltaSeconds);
 	else if (Ui == ECallowayUi::Talk)
 	{
@@ -1514,8 +1543,9 @@ void ACallowayPlayer::Drive(ACallowayCar& Car, float DeltaTime)
 	// Die Pfeile lenken immer mit, solange sie nicht mit etwas anderem belegt sind
 	const FCallowayOptions& O = UCallowayInstance::Options(); const auto Down = [this, &O](ECallowayKey A, const FKey& Arrow) { return IsInputKeyDown(O.Key(A)) || (!O.Uses(Arrow) && IsInputKeyDown(Arrow)) ? 1.f : 0.f; };
 	if (const ACallowayMode* M = GetWorld()->GetAuthGameMode<ACallowayMode>(); M && M->Blacked()) { Car.Drive(0.f, 0.f, false); return; } // bewusstlos: keiner lenkt
+	const ACallowayMode* Holds = GetWorld()->GetAuthGameMode<ACallowayMode>(); const bool bHolds = Holds && Holds->Waits(); // einer fehlt noch: der Fuss bleibt auf der Bremse
 	const float Gas = Down(ECallowayKey::Forward, EKeys::Up) - Down(ECallowayKey::Back, EKeys::Down) + Pad(EKeys::Gamepad_RightTriggerAxis) - Pad(EKeys::Gamepad_LeftTriggerAxis), Turn = Down(ECallowayKey::Right, EKeys::Right) - Down(ECallowayKey::Left, EKeys::Left) + Pad(EKeys::Gamepad_LeftX);
-	Car.Drive(FMath::Clamp(Gas, -1.f, 1.f), FMath::Clamp(Turn, -1.f, 1.f), IsInputKeyDown(O.Key(ECallowayKey::Brake)) || IsInputKeyDown(EKeys::Gamepad_RightShoulder));
+	if (bHolds) Car.Drive(0.f, 0.f, true); else Car.Drive(FMath::Clamp(Gas, -1.f, 1.f), FMath::Clamp(Turn, -1.f, 1.f), IsInputKeyDown(O.Key(ECallowayKey::Brake)) || IsInputKeyDown(EKeys::Gamepad_RightShoulder));
 	if (IsInputKeyDown(O.Key(ECallowayKey::Horn)) || IsInputKeyDown(EKeys::Gamepad_LeftThumbstick)) Car.PressHorn();
 	// Kamera: frei mit der Maus, nach kurzer Pause schwenkt sie wieder hinter den Wagen.
 	float DX = 0.f, DY = 0.f; MouseMove(DX, DY); DX += Pad(EKeys::Gamepad_RightX) * 110.f * DeltaTime; DY += Pad(EKeys::Gamepad_RightY) * 80.f * DeltaTime;

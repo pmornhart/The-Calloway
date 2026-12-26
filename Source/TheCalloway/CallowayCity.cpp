@@ -60,8 +60,9 @@ namespace
 		{TEXT("SM_Haltestelle"), 20000, true, 59, 190, 245}, {TEXT("SM_Litfass"), 16000, true, 58, 58, 340}, {TEXT("SM_Fahrrad"), 7000, true, 88, 50, 100}, {TEXT("SM_Automat"), 8000, true, 15, 18, 200}, {TEXT("SM_Ampel"), 26000, true, 14, 14, 600}, {TEXT("SM_Gully"), 5000, false, 0, 0, 0},
 		{TEXT("SM_Limousine"), 22000, true, 255, 92, 147}, {TEXT("SM_Coupe"), 22000, true, 241, 92, 139}, {TEXT("SM_Lieferwagen"), 22000, true, 204, 90, 147}, {TEXT("SM_Staatskarosse"), 22000, true, 216, 91, 129}, {TEXT("SM_Rad"), 15000, false, 0, 0, 0},
 		{TEXT("SM_Limousine_Tuer"), 22000, false, 0, 0, 0}, {TEXT("SM_Coupe_Tuer"), 22000, false, 0, 0, 0}, {TEXT("SM_Lieferwagen_Tuer"), 22000, false, 0, 0, 0}, {TEXT("SM_Staatskarosse_Tuer"), 22000, false, 0, 0, 0},
+		{TEXT("SM_Limousine_Tuer2"), 22000, false, 0, 0, 0}, {TEXT("SM_Coupe_Tuer2"), 22000, false, 0, 0, 0}, {TEXT("SM_Lieferwagen_Tuer2"), 22000, false, 0, 0, 0}, {TEXT("SM_Staatskarosse_Tuer2"), 22000, false, 0, 0, 0},
 		{TEXT("SM_Rad_Coupe"), 15000, false, 0, 0, 0}, {TEXT("SM_Rad_Lieferwagen"), 15000, false, 0, 0, 0}, {TEXT("SM_Rad_Staatskarosse"), 15000, false, 0, 0, 0}};
-	/** Parkwagen: Form wie im Spielkern, Lack. Achsen und Tuerangel stehen in Core/WagenData.inl. Die Fahrertuer ist ein eigenes Modell. */
+	/** Parkwagen: Form wie im Spielkern, Lack. Achsen und Tuerangel stehen in Core/WagenData.inl. Beide Vordertueren sind eigene Modelle. */
 	struct FParkCar { int32 Form; const char* Name; FLinearColor Color; };
 	const FParkCar ParkCars[] = {{0, "SM_Limousine", FLinearColor(.010f, .012f, .016f)}, {1, "SM_Coupe", FLinearColor(.20f, .21f, .22f)}, {3, "SM_Lieferwagen", FLinearColor(.48f, .48f, .46f)}, {4, "SM_Staatskarosse", FLinearColor(.012f, .032f, .075f)}};
 	constexpr float Storey = 350.f;
@@ -163,10 +164,15 @@ FTransform ACallowayCity::Parking(const FVector& Near)
 void ACallowayCity::ShowRoute(const TArray<FVector>& Points)
 {
 	if (!Navi) return;
+	// Pfeile auf der Fahrbahn: je zwei schmale Schenkel. Die Richtung steckt in Points: immer Ort, dann ein Punkt knapp davor.
 	for (int32 I = 0; I < NaviSize; ++I)
 	{
-		FTransform T(FRotator::ZeroRotator, FVector(0, 0, -5000), FVector(.01f));
-		if (I + 1 < Points.Num()) T = FTransform((Points[I + 1] - Points[I]).Rotation(), Points[I] + FVector(0, 0, 3), FVector(2.2f, .22f, .02f));
+		FTransform T(FRotator::ZeroRotator, FVector(0, 0, -5000), FVector(.01f)); const int32 K = I / 2 * 2; const float Side = I % 2 ? 1.f : -1.f;
+		if (K + 1 < Points.Num())
+		{
+			const FQuat Along = (Points[K + 1] - Points[K]).Rotation().Quaternion(); constexpr float Long = 95.f, Bend = 40.f;
+			const FQuat Leg = Along * FRotator(0, Side * Bend * -1.f, 0).Quaternion(); T = FTransform(Leg, Points[K] + FVector(0, 0, 3) - Leg.RotateVector(FVector(Long * .5f, 0, 0)), FVector(Long * .01f, .15f, .02f));
+		}
 		Navi->UpdateInstanceTransform(I, T, true, I + 1 == NaviSize, true);
 	}
 }
@@ -210,6 +216,16 @@ void ACallowayCity::UpdateLights(const FVector& Eye)
 	}
 	for (const int32 I : Free) Pool[I]->SetVisibility(false);
 }
+float ACallowayCity::LampLux(const UPointLightComponent& L, const FVector& Face)
+{
+	const float D = static_cast<float>(FVector::Dist(L.GetComponentLocation(), Face)), Edge = FMath::Clamp(1.f - FMath::Pow(D / FMath::Max(1.f, L.AttenuationRadius), 4.f), 0.f, 1.f); return L.Intensity * Edge * Edge / FMath::Square(FMath::Max(.3f, D / 100.f));
+}
+float ACallowayCity::LuxAt(const FVector& Face) const
+{
+	if (bIndoors) return .1f;
+	float Lux = Moon->Intensity * .8f + Skyglow->Intensity * .4f + (Fill->IsVisible() ? Fill->Intensity * .5f : 0.f); for (const UPointLightComponent* L : Pool) if (L && L->IsVisible()) Lux += LampLux(*L, Face); return Lux;
+}
+FVector ACallowayCity::Exposure() const { const FPostProcessSettings& P = Look->Settings; return FVector(P.AutoExposureMinBrightness, P.AutoExposureMaxBrightness, P.AutoExposureBias); }
 void ACallowayCity::Panel(FPanels& To, const FVector& Center, float Side, const FVector2D& Size, const FBox2D& Uv, const FVector2D& Info, const FColor& Tint)
 {
 	// Von vorn gesehen links oben, rechts oben, rechts unten, links unten. Wer nach Sueden schaut (Side -1), hat Osten (+X) links.
@@ -916,7 +932,7 @@ void ACallowayCity::BuildPatch(int32 Tile)
 	{
 		const FParkCar& M = ParkCars[P.Car]; Stand(static_cast<EKit>(KLimousine + P.Car), FTransform(FRotator(0, P.Yaw, 0), P.At, One)); const FRotator Turn(0, P.Yaw, 0);
 		const calloway::glas::FWagenmass* Size = calloway::glas::Finde(M.Name); if (!Size) continue;
-		To[KTuerLimousine + P.Car].Add(FTransform(FRotator(0, P.Yaw, 0), P.At + Turn.RotateVector(FVector(Size->AngelX, Size->AngelY, Size->AngelZ))));
+		To[KTuerLimousine + P.Car].Add(FTransform(FRotator(0, P.Yaw, 0), P.At + Turn.RotateVector(FVector(Size->AngelX, Size->AngelY, Size->AngelZ)))); To[KTuer2Limousine + P.Car].Add(FTransform(FRotator(0, P.Yaw, 0), P.At + Turn.RotateVector(FVector(Size->AngelX, -Size->AngelY, Size->AngelZ))));
 		for (const double WX : {Size->Vorn, Size->Hinten}) for (const float WY : {-74.f, 74.f}) To[Rims(P.Car)].Add(FTransform(FRotator(0, P.Yaw + (WY < 0.f ? 0.f : 180.f), 0), P.At + Turn.RotateVector(FVector(WX, WY, 37.5))));
 	}
 	const auto Keep = [&](UInstancedStaticMeshComponent* Part) { if (Part) { PatchParts.Add(Part); PartCell.Add(Cell); } };
@@ -924,8 +940,8 @@ void ACallowayCity::BuildPatch(int32 Tile)
 	for (int32 K = 0; K < KitCount; ++K)
 	{
 		UInstancedStaticMeshComponent* Part = Swarm(Kits[K].Model, To[K], Kits[K].Cull, Kits[K].bShadow); Keep(Part); bAny |= Part != nullptr;
-		for (int32 I = First; I < Looses.Num(); ++I) { if (Looses[I].Kit == K) Looses[I].Part = Part; if (Looses[I].Wheel >= 0 && K == Rims(Looses[I].Kit - KLimousine)) Looses[I].Wheels = Part; if (K >= KTuerLimousine && K < KRadCoupe && Looses[I].Kit == K - KTuerLimousine + KLimousine) Looses[I].Door = Part; }
-		if (Part && K >= KLimousine && K != KRad && K < KRadCoupe) if (const int32 Slot = Part->GetMaterialIndex(TEXT("Lack")); Slot >= 0) Part->SetMaterial(Slot, ParkedPaint[K > KRad ? K - KTuerLimousine : K - KLimousine]);
+		for (int32 I = First; I < Looses.Num(); ++I) { if (Looses[I].Kit == K) Looses[I].Part = Part; if (Looses[I].Wheel >= 0 && K == Rims(Looses[I].Kit - KLimousine)) Looses[I].Wheels = Part; if (K >= KTuerLimousine && K < KRadCoupe && Looses[I].Kit == (K - KTuerLimousine) % 4 + KLimousine) (K < KTuer2Limousine ? Looses[I].Door : Looses[I].Door2) = Part; }
+		if (Part && K >= KLimousine && K != KRad && K < KRadCoupe) if (const int32 Slot = Part->GetMaterialIndex(TEXT("Lack")); Slot >= 0) Part->SetMaterial(Slot, ParkedPaint[K > KRad ? (K - KTuerLimousine) % 4 : K - KLimousine]);
 		if (const int32 Slot = Part && K >= KLimousine && K < KRad ? Part->GetMaterialIndex(TEXT("Kennzeichen")) : -1; Slot >= 0)
 		{	// Jeder geparkte Wagen hat sein eigenes Kennzeichen. Wer ihn mitnimmt, behaelt es, siehe TakeParked
 			Part->SetMaterial(Slot, UCallowayInstance::Material(TEXT("M_Kennzeichen_Park"))); Part->SetNumCustomDataFloats(1); int32 N = 0;
@@ -1004,7 +1020,7 @@ void ACallowayCity::Vanish(FLoose& L)
 	// Nicht loeschen, nur wegstellen: Sonst rutschen die Nummern der anderen durch
 	const FTransform Gone(FRotator::ZeroRotator, Away, FVector(.01f)); L.bGone = true;
 	if (L.Part) L.Part->UpdateInstanceTransform(L.Index, Gone, true, true, true);
-	if (L.Door) L.Door->UpdateInstanceTransform(L.Index, Gone, true, true, true); // je Wagen eine Tuer, gleiche Nummer
+	for (UInstancedStaticMeshComponent* D : {L.Door, L.Door2}) if (D) D->UpdateInstanceTransform(L.Index, Gone, true, true, true); // je Wagen eine Tuer auf jeder Seite, gleiche Nummer
 	if (L.Wall) L.Wall->UpdateInstanceTransform(L.WallIndex, Gone, true, true, true);
 	if (L.Wheels) for (int32 I = 0; I < 4; ++I) L.Wheels->UpdateInstanceTransform(L.Wheel + I, Gone, true, I == 3, true);
 	if (L.Spot >= 0) Spots[L.Spot].Candela = 0.f;

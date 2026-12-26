@@ -89,8 +89,10 @@ bool ACallowayCar::BuildModel(const FLinearColor& Color, int32 Form)
 	if (Size)
 	{
 		Measure = Size; for (const calloway::glas::FScheibe& S : Size->Scheiben) Panes.Add(S);
-		PaneState.SetNum(Panes.Num()); PaneSkin.SetNum(Panes.Num()); Hinge = FVector(Size->AngelX, Size->AngelY, Size->AngelZ);
-		Door = Attach(*(FString(M.Name) + TEXT("_Tuer")), Shell, Hinge); if (Door) if (UMaterialInstanceDynamic* Lack = Own(Door, bPolice ? TEXT("Lack2") : TEXT("Lack"))) Lack->SetVectorParameterValue(TEXT("Color"), bPolice ? FLinearColor(.55f, .55f, .53f) : Color);
+		PaneState.SetNum(Panes.Num()); PaneSkin.SetNum(Panes.Num()); Hinge = FVector(Size->AngelX, Size->AngelY, Size->AngelZ); Hinge2 = FVector(Size->AngelX, -Size->AngelY, Size->AngelZ);
+		Door = Attach(*(FString(M.Name) + TEXT("_Tuer")), Shell, Hinge);
+		if (Shell->GetMaterialIndex(TEXT("ScheibeRechts")) < 0) Door2 = Attach(*(FString(M.Name) + TEXT("_Tuer2")), Shell, Hinge2); // aeltere Modelle haben die rechte Tuer noch fest am Wagen
+		for (UStaticMeshComponent* C : {Door.Get(), Door2.Get()}) if (C) if (UMaterialInstanceDynamic* Lack = Own(C, bPolice ? TEXT("Lack2") : TEXT("Lack"))) Lack->SetVectorParameterValue(TEXT("Color"), bPolice ? FLinearColor(.55f, .55f, .53f) : Color);
 	}
 	Hull->SetBoxExtent(FVector(Half.X, 95, 40)); Body.HalbL = Half.X; Body.HalbB = 95.; Body.Masse = M.Mass; Beams->SetRelativeLocation(FVector(Half.X + 12.f, 0, 8));
 	Driver = NewObject<UStaticMeshComponent>(this); Driver->SetupAttachment(Shell); Driver->SetCollisionProfileName(TEXT("NoCollision")); Driver->SetRelativeLocation(Size ? FVector(Size->SitzX, Size->SitzY, Size->SitzZ) : FVector(-5, -34, 47));
@@ -115,12 +117,29 @@ FCarPlace ACallowayCar::Place(bool bDriver) const
 	else { P.Hip.Y *= Side; P.Wheel.Y *= Side; P.Handle.Y *= Side; P.Hinge.Y *= Side; }
 	return P;
 }
-void ACallowayCar::SwingDoor(float Open) { if (Door) Door->SetRelativeRotation(FRotator(0, Place(true).DoorAngle * FMath::Clamp(Open, 0.f, 1.f), 0)); }
-bool ACallowayCar::DoorFree() const
+/** Platz hinter dem Fahrer oder dahinter rechts. Dort sieht man niemanden sitzen, es zaehlt nur der Weg bis zur Tuer. */
+FCarPlace ACallowayCar::RearPlace(bool bLeft) const
 {
-	const FVector C = GetActorLocation(), Out = GetActorRightVector() * -205.; FHitResult Hit; FCollisionQueryParams Q; Q.AddIgnoredActor(this);
+	FCarPlace P = Place(bLeft); P.bSteers = false; for (FVector* V : {&P.Hip, &P.Handle, &P.Hinge}) V->X -= 88.; return P;
+}
+void ACallowayCar::SwingDoor(float Open, bool bDriver)
+{
+	if (UStaticMeshComponent* D = bDriver ? Door.Get() : Door2.Get()) D->SetRelativeRotation(FRotator(0, Place(bDriver).DoorAngle * FMath::Clamp(Open, 0.f, 1.f) * (bDriver ? 1.f : -1.f), 0)); // rechts spiegelverkehrt
+}
+FVector ACallowayCar::PaneFrom(const calloway::glas::FScheibe& S) const { return S.bTuer ? Hinge : Door2 && calloway::glas::RechteTuer(S) ? Hinge2 : FVector::ZeroVector; }
+bool ACallowayCar::DoorFree(bool bDriver) const
+{
+	const FVector C = GetActorLocation(), Out = GetActorRightVector() * (bDriver ? -205. : 205.); FHitResult Hit; FCollisionQueryParams Q; Q.AddIgnoredActor(this);
 	for (const double X : {-25., 55.}) { const FVector A = C + GetActorForwardVector() * X; if (GetWorld()->LineTraceSingleByObjectType(Hit, A, A + Out, FCollisionObjectQueryParams(ECC_WorldStatic), Q) || GetWorld()->LineTraceSingleByObjectType(Hit, A, A + Out, FCollisionObjectQueryParams(ECC_Vehicle), Q)) return false; }
 	return true;
+}
+/** Blendet ab, solange eine Szene laeuft und die Scheinwerfer jemandem voll ins Gesicht leuchten. */
+void ACallowayCar::Shade(const FVector& Face)
+{
+	if (!Beams || (!Beams->IsVisible() && ShadeUntil <= 0.f)) return;
+	const FVector To = Face - Beams->GetComponentLocation(); const double D = FMath::Max(.5, To.Size() / 100.);
+	if (ShadeUntil <= 0.f) { if (D > 45. || FVector::DotProduct(To.GetSafeNormal(), Beams->GetForwardVector()) < .74) return; ShadeFrom = Beams->Intensity; }
+	ShadeUntil = GetWorld()->GetTimeSeconds() + .4f; Beams->SetIntensity(FMath::Min(ShadeFrom, static_cast<float>(.25 * D * D)));
 }
 void ACallowayCar::Seat(const FString& Figure)
 {
@@ -150,12 +169,13 @@ void ACallowayCar::Animate(float DT, bool bStopping)
 	if (bMine) { if (FMath::Abs(Steer) > .55f && FMath::Abs(Speed) > 60.f && FMath::Abs(Speed) < 1300.f) { Blink = Steer > 0.f ? 1 : -1; BlinkUntil = T + .9f; } else if (T > BlinkUntil) Blink = 0; }
 	const bool bWarns = !bMine && Wear > 900.f && FMath::Abs(Speed) < 60.f && !DriverName.IsEmpty(), bLit = calloway::verkehr::BlinktAn(T + BlinkSeed);
 	for (int32 I = 0; I < 2; ++I) if (BlinkGlow[I]) BlinkGlow[I]->SetScalarParameterValue(TEXT("Hell"), bLit && (bWarns || Blink == 2 || Blink == (I ? 1 : -1)) ? 5.f : .03f);
+	if (ShadeUntil > 0.f && T > ShadeUntil) { ShadeUntil = 0.f; Beams->SetIntensity(ShadeFrom); }
 	// Fremde Wagen in der Naehe werfen auch echtes Licht, ohne Schatten und ohne Strahlen im Nebel, damit es nichts kostet
 	if (bMine || T < NextBeams) return;
 	NextBeams = T + .25f + FMath::FRand() * .1f; const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	const bool bClose = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) < 4500.0;
 	if (bClose == Beams->IsVisible()) return;
-	Beams->SetCastShadows(false); Beams->SetIntensity(450.f); Beams->SetAttenuationRadius(2200.f); Beams->SetVolumetricScatteringIntensity(.15f); Beams->SetVisibility(bClose);
+	ShadeUntil = 0.f; Beams->SetCastShadows(false); Beams->SetIntensity(450.f); Beams->SetAttenuationRadius(2200.f); Beams->SetVolumetricScatteringIntensity(.15f); Beams->SetVisibility(bClose);
 }
 
 void ACallowayCar::Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form, bool bInPolice)
@@ -293,7 +313,7 @@ void ACallowayCar::Adopt()
 }
 void ACallowayCar::Recolor(const FLinearColor& Color)
 {
-	for (UStaticMeshComponent* C : {Shell.Get(), Door.Get()}) if (C) if (const int32 I = C->GetMaterialIndex(TEXT("Lack")); I >= 0) if (UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(C->GetMaterial(I))) M->SetVectorParameterValue(TEXT("Color"), Color);
+	for (UStaticMeshComponent* C : {Shell.Get(), Door.Get(), Door2.Get()}) if (C) if (const int32 I = C->GetMaterialIndex(TEXT("Lack")); I >= 0) if (UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(C->GetMaterial(I))) M->SetVectorParameterValue(TEXT("Color"), Color);
 }
 // ---------------------------------------------------------------- Reifen, gerechnet in Core/CallowayFahrt.h
 void ACallowayCar::Burst(int32 Wheel)
@@ -466,9 +486,9 @@ void ACallowayCar::Deform()
 {	// Erst jetzt bekommt der Wagen die verformbare Fassung seiner Materialien (M_Beule_<Fach> aus calloway_einrichten.py)
 	if (Skin.Num() > 0 || !Shell) return;
 	PaneSkin.SetNum(Panes.Num());
-	for (UStaticMeshComponent* C : {Shell.Get(), Door.Get()})
+	for (UStaticMeshComponent* C : {Shell.Get(), Door.Get(), Door2.Get()})
 	{
-		if (!C) continue; const FVector From = C == Door ? Hinge : FVector::ZeroVector;
+		if (!C) continue; const FVector From = C == Door ? Hinge : C == Door2 ? Hinge2 : FVector::ZeroVector;
 		const auto Swap = [&](const FString& Slot, const TCHAR* Material) -> UMaterialInstanceDynamic*
 		{
 			const int32 I = C->GetMaterialIndex(*Slot); if (I < 0) return nullptr;
@@ -482,7 +502,7 @@ void ACallowayCar::Deform()
 		for (const TCHAR* Slot : {TEXT("Lack"), TEXT("Lack2"), TEXT("Chrom"), TEXT("Glanz"), TEXT("Led"), TEXT("Kennzeichen"), TEXT("Dunkel"), TEXT("Ruecklicht"), TEXT("BlinkerL"), TEXT("BlinkerR"), TEXT("Lampe"), TEXT("Blaulicht"), TEXT("Taxischild")}) Swap(Slot, *(FString(TEXT("M_Beule_")) + Slot));
 		for (int32 I = 0; I < Panes.Num(); ++I)
 		{
-			const calloway::glas::FScheibe& S = Panes[I]; if (S.bTuer != (C == Door)) continue;
+			const calloway::glas::FScheibe& S = Panes[I]; if ((S.bTuer ? Door.Get() : Door2 && calloway::glas::RechteTuer(S) ? Door2.Get() : Shell.Get()) != C) continue;
 			UMaterialInstanceDynamic* M = Swap(UTF8_TO_TCHAR(S.Fach), TEXT("M_Beule_Scheibe")); PaneSkin[I] = M; if (!M) continue;
 			M->SetScalarParameterValue(TEXT("Seite"), S.Art >= 2 ? 1.f : 0.f);
 			M->SetVectorParameterValue(TEXT("MitteS"), FLinearColor(static_cast<float>(S.MX - From.X), static_cast<float>(S.MY - From.Y), static_cast<float>(S.MZ - From.Z), 0.f)); M->SetVectorParameterValue(TEXT("HalbS"), FLinearColor(static_cast<float>(S.HX), static_cast<float>(S.HY), static_cast<float>(S.HZ), 0.f));
@@ -492,7 +512,7 @@ void ACallowayCar::Deform()
 void ACallowayCar::HitPane(int32 Index, const FVector& Local, double Weight, const FVector& Flight)
 {
 	namespace G = calloway::glas; Deform(); if (!Panes.IsValidIndex(Index) || PaneState[Index].bWeg) return;
-	const G::FScheibe& S = Panes[Index]; G::FZustand& Z = PaneState[Index]; const bool bGone = Z.Treffer(S.Art, {Local.X, Local.Y, Local.Z}, Weight); const FVector From = S.bTuer ? Hinge : FVector::ZeroVector;
+	const G::FScheibe& S = Panes[Index]; G::FZustand& Z = PaneState[Index]; const bool bGone = Z.Treffer(S.Art, {Local.X, Local.Y, Local.Z}, Weight); const FVector From = PaneFrom(S);
 	if (UMaterialInstanceDynamic* M = PaneSkin.IsValidIndex(Index) ? PaneSkin[Index].Get() : nullptr)
 	{
 		for (int32 K = 0; K < static_cast<int32>(Z.Loecher.size()); ++K) { const G::FP& L = Z.Loecher[static_cast<size_t>(K)]; M->SetVectorParameterValue(*FString::Printf(TEXT("Loch%d"), K + 1), FLinearColor(static_cast<float>(L.X - From.X), static_cast<float>(L.Y - From.Y), static_cast<float>(L.Z - From.Z), 1.f)); }

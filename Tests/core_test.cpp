@@ -283,7 +283,7 @@ static void TestCity()
 	// Mitten in einer Mission ruft niemand an
 	while (G.StepIndex == 0 || G.Active != -1) PlayStep(G, 0);
 	{ FGame Mid = G; for (int T = 0; T < 2000; ++T) PRUEFE(!Mid.OnRoam(1.f, true, 3)); }
-	while (!(G.Step().Kind == EStep::Free || (G.StepIndex == 0 && (G.Step().Kind == EStep::Goto || G.Step().Kind == EStep::Talk)))) PlayStep(G, 0);
+	while (!(G.StoryLocked() && G.Active == -1)) { PRUEFE(!G.Offered() && !G.CanStreet()); PlayStep(G, 0); } // Anrufe von Fremden nur, wenn gerade keine Geschichte laeuft
 	for (int K = 0; K < 400; ++K)
 	{
 		const std::string Id = G.Mission().Id; const int St = G.StepIndex; int T = 0; const int Near = static_cast<int>(GRng() % kLocations); G.Heat = 0;
@@ -480,13 +480,13 @@ static void TestStreets()
 		const FStreet& S = Streets()[I]; PRUEFE(Who.insert(S.Who).second && !S.Look.empty() && S.District >= -1 && S.District < kDistricts && S.Mission.Steps.size() >= 2 && S.Mission.Steps.size() <= 4 && S.Mission.Steps[0].Kind == EStep::Talk && S.Mission.Steps[0].Who == S.Who); PRUEFE(S.Mission.Money <= 250);
 		bool bWork = false; for (const FStep& X : S.Mission.Steps) { bWork |= X.Kind == EStep::Collect || X.Kind == EStep::Race || X.Kind == EStep::Fight; for (const FLine& L : X.Lines) PRUEFE(L.Voice.rfind("VO_", 0) == 0); for (const FChoice& C : X.Choices) { PRUEFE(C.Voice.rfind("VO_", 0) == 0 && C.Money <= 0); for (const FLine& L : C.Reply) PRUEFE(L.Voice.rfind("VO_", 0) == 0); } } PRUEFE(bWork || S.Mission.Money == 0);
 	}
-	FGame G; PRUEFE(!G.CanStreet() && !G.StartStreet(0)); while (G.Mission().Id != "heimkehr") PlayStep(G, 0); while (G.Step().Kind != EStep::Goto) PlayStep(G, 0); PRUEFE(G.CanStreet() && !G.StreetOpen(-1) && !G.StreetOpen(99)); const float Done = G.Completion(); const int St = G.StepIndex;
+	FGame G; PRUEFE(!G.CanStreet() && !G.StartStreet(0)); while (G.Mission().Id != "heimkehr") PlayStep(G, 0); while (G.Step().Kind != EStep::Goto) PlayStep(G, 0); PRUEFE(!G.CanStreet() && !G.StartStreet(0)); while (!G.StoryLocked()) { if (G.StepIndex > 0) for (const int J : G.OpenJobs()) PRUEFE(!G.StartJob(J)); PlayStep(G, 0); } PRUEFE(G.CanStreet() && !G.StreetOpen(-1) && !G.StreetOpen(99)); const float Done = G.Completion(); const int St = G.StepIndex;
 	for (int I = 0; I < static_cast<int>(Streets().size()); ++I) for (int Pass = 0; Pass < 2; ++Pass)
 	{
 		PRUEFE(G.StreetOpen(I) && G.StartStreet(I) && G.Active == -4 && !G.CanStreet() && G.Step().Who == Streets()[static_cast<size_t>(I)].Who); PRUEFE(G.CanRestart()); PlayStep(G, Pass);
 		if (Pass == 0) { FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Active == -1 && L.StepIndex == St && L.StreetOpen(I)); PRUEFE(G.Active == -4 && G.LeaveJob() && G.StreetOpen(I) && G.StepIndex == St); continue; }
 		while (G.Active == -4) PlayStep(G, Pass);
-		PRUEFE(!G.StreetOpen(I) && !G.StartStreet(I) && G.Mission().Id == "heimkehr" && G.StepIndex == St);
+		PRUEFE(!G.StreetOpen(I) && !G.StartStreet(I) && G.Mission().Id == "frei" && G.StepIndex == St);
 	}
 	PRUEFE(G.Met.size() == Streets().size() && G.Completion() == Done); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Met == G.Met && L.Save() == G.Save());
 	PRUEFE(CrimeHeat(ECrime::Angefahren) > CrimeHeat(ECrime::Schlag) && CrimeHeat(ECrime::Angefahren) < CrimeHeat(ECrime::Diebstahl));

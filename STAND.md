@@ -3,6 +3,11 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Mitfahrer steigen selbst ein und aus (Vorgabe von Philip, 26.12.2026, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`, sonst bleibt die rechte Tür fest am Wagen wie bisher.
+  - Alle sieben Wagen haben auch rechts eine echte Tür: `SM_*_Tuer2`, gespiegelt aus der linken (`Tools/autos_bauen.py`). Der Wagen selbst ist jetzt auf beiden Seiten gleich ausgeschnitten, Maße unverändert. Auch bei parkenden Wagen (`KTuer2*`) und auf der Westbrücke.
+  - Ablauf in `CallowayMitfahrer.cpp` (`UpdateRiders`): Vorn sitzt der Mitfahrer, sonst ein Leibwächter. Alle anderen gehen zur hinteren Tür und verschwinden erst dort. `Waits` hält den Wagen gebremst, höchstens 8 Sekunden (12, wenn jemand Neues dazukommt). In Kampf, Verfolgung, Rennen und Fahndung wartet niemand.
+  - Harte Schnitte (Schwarzblende, Probefahrt, Fotolauf) setzen weiter sofort: `GetIn(true)`, `EnterOrLeaveCar(true)`, `DropRider(true)`.
+  - **Beim ersten Bau ansehen:** Drehrichtung der rechten Tür, Hand am rechten Griff, Weg um den Wagen, ob zwei sich an der Tür im Weg stehen.
 - **Fotolauf vom 26.12.2026, 22:05 Uhr: 78 Bilder, kein Absturz. Der ganze Umbau (Insel, Autobahn, 73 Häuser, Läden, Handteller, Film) baut in Unreal und läuft.** Wo weiter unten „noch nie in Unreal gebaut“ steht, ist das damit überholt, von Hand durchgespielt ist aber noch nichts. Bilder in `Doku/Bilder/Spiel`.
   - Tempo: Innenstadt 43 bis 65 Bilder pro Sekunde, draußen 80 bis 90. Ziel sind 60.
   - **Danach geändert, in Unreal noch nicht gebaut (0.3.1):**

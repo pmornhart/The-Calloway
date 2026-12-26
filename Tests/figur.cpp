@@ -484,6 +484,7 @@ int main(int Zahl, char** Arg)
 				A.Weiter(1 / 60., 0); Stehe(U, *F); const Sz::FAuftritt E1 = Sz::Spiele(U, A, {}, I / 60., .3); const int T = I / 240;
 				// Der Schopf erscheint genau dann, wenn der Hut sich hebt: vorher steckt er im Filz, spaeter fehlt der halbe Kopf
 				const V Lage1 = Dreh(Zurueck(U.Seit(Kopf)), E1.Hut.Ort - U.Ort(Kopf)); if (I == 0) { Lage0 = Lage1; bKahl = false; }
+				if (const double Tief = Sz::Hutimkopf(E1.Hut, U.Ort(Kopf), U.Seit(Kopf)); Tief > .15) { std::cerr << "Hut, " << (bTisch ? "Tisch" : "stehend") << ": steckt bei " << I / 60. << " s " << Tief << " cm tief im Kopf\n"; return 1; }
 				if (A.Barhaupt() != bKahl) { bKahl = !bKahl; const double Hub = Lang(Lage1 - Lage0); if (std::getenv("HUTWERTE")) std::cerr << "Schopf " << bKahl << " bei " << I / 60. << " s, Hut " << Hub << " cm gehoben\n"; if (Hub < .8 || Hub > 5.) { std::cerr << "Hut, " << (bTisch ? "Tisch" : "stehend") << ": Schopf wechselt bei " << Hub << " cm\n"; return 1; } }
 				const V S1 = U.Ort(OberarmL), E = U.Ort(UnterarmL), H = U.Ort(HandL), Un = Eins(H - E), Fi = Eins(U.Ort(MittelL1) - H), Da = Quer(U.Ort(ZeigeL1) - U.Ort(KleinL1), Fi), N = Kreuz(Da, Fi), Beuge = Quer(S1 - E, Un), Da1 = Quer(Da, Un);
 				const double Beug = 57.2958 * std::atan2(-Punkt(Un, N), Punkt(Un, Fi)), Roll = 57.2958 * std::atan2(Punkt(Kreuz(Beuge, Da1), Un), Punkt(Beuge, Da1)); Min[T] = std::min(Min[T], Beug); Max[T] = std::max(Max[T], Beug); Rolle1 = std::min(Rolle1, Roll); Rolle2 = std::max(Rolle2, Roll);
