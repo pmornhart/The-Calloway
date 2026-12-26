@@ -143,10 +143,10 @@ Stimmen (ElevenLabs)
 --------------------
     Stimmen.bat        doppelklicken
 
-Alle 1572 Sätze der Geschichte sind aufgenommen und liegen dabei (Rohdaten\Stimmen). Einrichten.bat holt sie
-ins Spiel. Für diese Sätze brauchst du Stimmen.bat nicht, es nimmt nur auf, was noch fehlt.
+Alle 1665 Sätze sind aufgenommen und liegen dabei (Rohdaten\Stimmen), Geschichte und offene Stadt.
+Einrichten.bat holt sie ins Spiel. Stimmen.bat brauchst du nur, wenn später neue Sätze dazukommen.
 Das Skript fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
-12 Zeilen an. Alle 1665 Zeilen sind rund 81.000 Zeichen. Danach Einrichten.bat starten.
+12 Zeilen an, es nimmt nur auf, was noch fehlt. Danach Einrichten.bat starten.
 Ohne Stimmen zeigt das Spiel die Texte als Untertitel.
 
 Stadt in Kinoqualität (optional)
