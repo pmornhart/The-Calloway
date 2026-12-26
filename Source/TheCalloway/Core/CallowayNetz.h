@@ -60,4 +60,8 @@ std::vector<FTeil> Bauteile(const FHaus& H, int Nummer);
 /** Haus eines Ortes nach Kennung. */
 FHaus Ortshaus(const FAdresse& A);
 bool Umschlossen(const std::vector<FPoint>& Ring, FPoint P);
+/** Kann man hier stehen: auf der Platte oder dem Land, nicht im Kanal und in keinem Haus, Rand Meter Abstand. */
+bool Frei(FPoint P, float Rand);
+/** Naechste freie Stelle, hoechstens Weit Meter weiter. Sonst der Punkt selbst. */
+FPoint Freistelle(FPoint P, float Rand = .8f, float Weit = 24.f);
 }

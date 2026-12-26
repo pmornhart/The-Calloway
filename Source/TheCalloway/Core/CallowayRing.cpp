@@ -192,6 +192,9 @@ FBau Bauen()
 			if (X.S < 14.f || B.P.back().S - S0 - X.S < 14.f) continue;
 			for (const float Q : {-1.f, 1.f}) { const float Unten = std::min(land::Natur(Aus3(X, Q * (W.Halb + 8.f))), land::Natur(Aus3(X, Q * (W.Halb + 14.f)))); if (Unten < X.Z - 2.4f) (Q < 0.f ? X.WandL : X.WandR) = 3; }
 		}
+		// Muendet sie ueber einen Gehweg, steigt sie sanft auf Bordsteinhoehe
+		std::vector<float> Hier; for (const FSchnitt& X : B.P) if (X.Z < .3f) for (const float Q : {-1.f, -.5f, 0.f, .5f, 1.f}) if (netz::AufBelag(Aus3(X, Q * (W.Halb + .3f)))) { Hier.push_back(X.S); break; }
+		for (FSchnitt& X : B.P) for (const float S : Hier) X.Z = std::max(X.Z, netz::kBordstein + .025f - std::max(std::fabs(X.S - S) - 1.f, 0.f) * .05f);
 		Land.push_back(B);
 	}
 	// --- Hoehe der Autobahnen: am Boden, wo Platz ist, sonst auf Stuetzen. Ueber jeder Strasse bleibt genug Luft.

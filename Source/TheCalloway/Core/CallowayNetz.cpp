@@ -1,4 +1,5 @@
 ﻿#include "CallowayNetz.h"
+#include "CallowayRing.h"
 #include "CallowayLage.h"
 #include <algorithm>
 #include <cmath>
@@ -25,7 +26,7 @@ const std::vector<FStrasse>& Strassen()
 		std::vector<FStrasse> V; size_t P = 0; for (size_t I = 0; I + 4 < Zahl(kStrassenkopf); I += 5)
 		{
 			const short* K = kStrassenkopf + I; const FMass& M = kMasse[K[2]]; FStrasse G{K[0], K[1], static_cast<EKlasse>(K[2]), M.Halb, M.Weg, M.Rang, kStrassennamen[K[3]], {}, {}}; float S = 0.f;
-			for (int J = 0; J < K[4]; ++J, P += 2) { const FPoint Q = Punkt(kStrassenpunkte + P); if (!G.P.empty()) { const float L = std::hypot(Q.X - G.P.back().X, Q.Y - G.P.back().Y); if (L < .05f) { G.P.back() = Q; continue; } S += L; } G.P.push_back(Q); G.S.push_back(S); } V.push_back(std::move(G));
+			for (int J = 0; J < K[4]; ++J, P += 2) { const FPoint Q = Punkt(kStrassenpunkte + P); if (!G.P.empty()) { const float L = std::hypot(Q.X - G.P.back().X, Q.Y - G.P.back().Y); if (L < .05f) { G.P.back() = Q; continue; } S += L; } G.P.push_back(Q); G.S.push_back(S); } if (G.A != G.B) V.push_back(std::move(G)); // kleine Schlaufen fuehren nirgends hin
 		}
 		return V;
 	}();
@@ -84,9 +85,18 @@ const std::vector<FBlock>& Bloecke()
 	static const std::vector<FBlock> Alle = [] { std::vector<FBlock> V; size_t P = 0; for (size_t I = 0; I + 2 < Zahl(kBlockkopf);) { FBlock B{kBlockkopf[I], static_cast<EBlockart>(kBlockkopf[I + 1]), {}}; const int N = kBlockkopf[I + 2]; I += 3; for (int R = 0; R < N; ++R) { std::vector<FPoint> K; for (int J = 0; J < kBlockkopf[I]; ++J, P += 2) K.push_back(Punkt(kBlockpunkte + P)); ++I; B.Ringe.push_back(std::move(K)); } V.push_back(std::move(B)); } return V; }();
 	return Alle;
 }
+namespace
+{
+/** Steht das Haus auf einer Landstrasse oder unter der Autobahn? */
+bool UnterStrasse(const FHaus& H)
+{
+	const float A = H.Dreh / 57.2957795f, C = std::cos(A), S = std::sin(A); for (float X = -.5f; X < .51f; X += .125f) for (float Y = -.5f; Y < .51f; Y += .125f) if (ring::ImWeg({H.Ort.X + C * X * H.W - S * Y * H.D, H.Ort.Y + S * X * H.W + C * Y * H.D}, .6f)) return true;
+	return false;
+}
+}
 const std::vector<FHaus>& Haeuser()
 {
-	static const std::vector<FHaus> Alle = [] { std::vector<FHaus> V; for (size_t I = 0; I + 6 < Zahl(kHaeuserreihe); I += 7) { const short* K = kHaeuserreihe + I; V.push_back({Punkt(K), static_cast<float>(K[2]) * .1f, static_cast<float>(K[3]) * .1f, static_cast<float>(K[4]) * .1f, static_cast<float>(K[5]) * .1f, K[6] / 2, K[6] % 2 == 1}); } return V; }();
+	static const std::vector<FHaus> Alle = [] { std::vector<FHaus> V; for (size_t I = 0; I + 6 < Zahl(kHaeuserreihe); I += 7) { const short* K = kHaeuserreihe + I; const FHaus H{Punkt(K), static_cast<float>(K[2]) * .1f, static_cast<float>(K[3]) * .1f, static_cast<float>(K[4]) * .1f, static_cast<float>(K[5]) * .1f, K[6] / 2, K[6] % 2 == 1}; if (!UnterStrasse(H)) V.push_back(H); } return V; }();
 	return Alle;
 }
 const std::vector<FAdresse>& Adressen()
@@ -217,5 +227,33 @@ float RouteMeters(int A, int B)
 {
 	if (A < 0 || B < 0 || A >= kLocations || B >= kLocations || A == B) return 0.f;
 	static std::vector<float> Tafel(static_cast<size_t>(kLocations * kLocations), -1.f); float& M = Tafel[static_cast<size_t>(std::min(A, B) * kLocations + std::max(A, B))]; if (M < 0.f) M = netz::Weg(Lage(Doorstep(std::min(A, B))).Ort, Lage(Doorstep(std::max(A, B))).Ort).Meter; return M;
+}
+namespace netz
+{
+bool Frei(FPoint P, float Rand)
+{
+	// Raster von 40 Metern mit allen Haeusern, die hineinreichen
+	constexpr float kMasche = 40.f; constexpr int kN = 130; const auto Zelle = [](float V) { return std::clamp(static_cast<int>(std::floor(V / kMasche)) + kN / 2, 0, kN - 1); };
+	static const std::vector<std::vector<FHaus>> Alle = [&]
+	{
+		std::vector<std::vector<FHaus>> V(static_cast<size_t>(kN * kN)); const auto Dazu = [&](const FHaus& H) { const float R = std::hypot(H.W, H.D) * .5f + 4.f; for (int Y = Zelle(H.Ort.Y - R); Y <= Zelle(H.Ort.Y + R); ++Y) for (int X = Zelle(H.Ort.X - R); X <= Zelle(H.Ort.X + R); ++X) V[static_cast<size_t>(X + Y * kN)].push_back(H); };
+		for (const FHaus& H : Haeuser()) Dazu(H);
+		for (const FAdresse& A : Adressen()) if (!Friedhof(A.CX, A.CY)) Dazu(Ortshaus(A));
+		return V;
+	}();
+	if (ImKanal(P) || !AnLand(P)) return false;
+	for (const float X : {-Rand, Rand}) if (ImKanal({P.X + X, P.Y}) || ImKanal({P.X, P.Y + X}) || !AnLand({P.X + X, P.Y}) || !AnLand({P.X, P.Y + X})) return false;
+	for (const FHaus& H : Alle[static_cast<size_t>(Zelle(P.X) + Zelle(P.Y) * kN)])
+	{
+		const float A = H.Dreh / 57.2957795f, X = P.X - H.Ort.X, Y = P.Y - H.Ort.Y; if (std::fabs(X * std::cos(A) + Y * std::sin(A)) < H.W * .5f + Rand && std::fabs(Y * std::cos(A) - X * std::sin(A)) < H.D * .5f + Rand) return false;
+	}
+	return true;
+}
+FPoint Freistelle(FPoint P, float Rand, float Weit)
+{
+	if (Frei(P, Rand)) return P;
+	for (float R = 1.f; R <= Weit; R += 1.f) for (int I = 0; I < 24; ++I) { const float A = static_cast<float>(I) * .2617994f; const FPoint Q{P.X + std::cos(A) * R, P.Y + std::sin(A) * R}; if (Frei(Q, Rand)) return Q; }
+	return P;
+}
 }
 }
