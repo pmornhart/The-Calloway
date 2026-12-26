@@ -90,7 +90,7 @@ Nach der kurzen Vorgeschichte kannst du machen, was du willst. Die Geschichte wa
 
 Die Insel          Zwölf Viertel, jedes mit eigenem Gesicht. Dazwischen liegen Berge, Wald und Küste
 Autobahn           Der Ring verbindet alle Viertel. Über die Auffahrten geht es drauf und wieder herunter, Landstraßen führen ins Umland
-Navi               Das Navi nimmt die Autobahn von selbst, wenn sie schneller ist, und sagt dir die Ausfahrt an
+Ausfahrten         Das Navi nimmt die Autobahn von selbst, wenn sie schneller ist, und sagt dir die Ausfahrt an
 Läden              32 Stück: Schuhe, Anzüge, Hüte, Uhren, Schmuck, Waffen, Wagen, Essen, Barbier, Blumen und mehr
 Einkaufen          In 27 Läden läufst du einfach hinein. Hinter dem Tresen steht jemand: E drücken, aussuchen, bezahlen
 Essen und Trinken  Füllt dein Leben wieder auf. Gibt es im Imbiss, in der Bar, in der Konditorei und an vielen anderen Tresen
