@@ -201,8 +201,8 @@ void ACallowayMode::UpdateStreetStory()
 	NextStreet = Now + 1.f; calloway::FGame& G = Game(); const FVector B = View()->GetActorLocation();
 	if (Teller)
 	{
-		const double D = FVector::Dist2D(Teller->GetActorLocation(), B); if (D > 17000.0 || !G.StreetOpen(TellerStory) || Teller->bPanic) { Teller->Destroy(); Teller = nullptr; NextStreet = Now + 20.f; }
-		else if (D < 1200.0 && !bDriving) Teller->Greet(B, 1.4f, D > 500.0);
+		const double D = FVector::Dist2D(Teller->GetActorLocation(), B); if (D > 17000.0 || !G.StreetOpen(TellerStory) || Teller->bPanic || (!G.CanStreet() && D > 2500.0)) { Teller->Destroy(); Teller = nullptr; NextStreet = Now + 20.f; }
+		else if (D < 1200.0 && !bDriving && G.CanStreet()) Teller->Greet(B, 1.4f, D > 500.0);
 		return;
 	}
 	if (!G.CanStreet() || InCombat() || Now < TellerFrom) return;

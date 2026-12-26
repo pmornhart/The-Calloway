@@ -573,6 +573,7 @@ private:
 	/** Laesst die Filmkamera aus dem letzten Bild an ihren Platz fahren, statt zu springen. */
 	void EaseShot(FVector& Eye, FVector& On, float& Fov);
 	bool MeetTeller();
+	bool EatsHere() const;
 	// --- Filmszenen, Besuch und Saetze nebenbei (CallowayFilm.cpp)
 	const calloway::film::FFilm* Reel = nullptr;
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> ReelCast;
