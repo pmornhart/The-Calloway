@@ -30,9 +30,9 @@ def main(quelle, ziel, glatt=False):
     r = np.random.default_rng(7)
     fleck = np.asarray(Image.fromarray((r.random((128, 128)) * 255).astype(np.uint8)).resize(bild.size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(6)), np.float32) / 255 - .5
     gesicht = (xs > 780) & (ab < 190)
-    p *= (1 + fleck * .16 * gesicht)[..., None]
+    p *= (1 + fleck * (.0 if glatt else .16) * gesicht)[..., None]
     if glatt:
-        p = p * (1 - bart[..., None] * .09) + np.array([.20, .19, .20], np.float32) * bart[..., None] * .09  # nur ein Hauch Bartschatten
+        p = p * (1 - bart[..., None] * .05) + np.array([.20, .19, .20], np.float32) * bart[..., None] * .05  # nur ein Hauch Bartschatten
         Image.fromarray((np.clip(p, 0, 1) * 255).astype(np.uint8)).save(ziel, quality=88)
         return
     # Falten: Stirn, Augenwinkel, Traenensaecke, Nase zum Mund
