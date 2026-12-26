@@ -10,8 +10,7 @@ using raum::FPlatz; using raum::EHalt; using laden::FKasten; using laden::FOrt;
 struct FPlan
 {
 	const orte::FHaus* Haus = nullptr; FOrt Mitte; int Dreh = 0; // Dreh: Vierteldrehungen des Hauses im Zimmer
-	bool bTisch = false;    // hier stehen schon Tisch und Stuehle des Hauses
-	bool bEigener = false;  // die Szene bringt Tisch und Stuehle selbst mit
+	bool bTisch = false;    // mit Tisch: Die Szene stellt ihren eigenen hin, auch dort, wo das Haus schon einen hat (Weg)
 	bool bTheke = false;    // der andere steht hinter seiner Theke
 	float X0 = 0, X1 = 0, Y0 = 0, Y1 = 0, Hoch = 0; FOrt Tuer, Davor; float TuerBlick = 0; // Blick beim Hereinkommen
 	FPlatz Andere, Lucian, Sitz; std::vector<FPlatz> Gaeste; std::vector<FKasten> Moebel;
@@ -19,8 +18,38 @@ struct FPlan
 	FOrt Raus(FOrt P) const;   // Zimmer -> Haus
 	float Winkel(float Grad) const { return std::remainder(Grad + 90.f * static_cast<float>(Dreh), 360.f); }
 	FKasten Rein(const FKasten& K) const;
+	/** Moebel des Hauses, das dem Tisch der Szene Platz macht. Z: Hoehe, in der es steht. */
+	bool Weicht(FOrt ImHaus, float Z) const { return bTisch && Z < 170.f && raum::Weite(ImHaus, Mitte) < 128.f; }
 	explicit operator bool() const { return Haus != nullptr; }
 };
 /** Art wie in szene::FRaum: 0 er sitzt schon, 1 er steht am Tisch, 2 kein Tisch. bWirt: die Person gehoert hinter die Theke. */
 FPlan Plan(const orte::FHaus& H, int Art, bool bWirt = false);
+
+// ---------------------------------------------------------------- Dieselben Fragen wie in CallowayRaum.h
+// Name "haus:<Kennung>" oder "wirt:<Kennung>" meint ein echtes Haus, alles andere die gebauten Zimmer. Was hier nicht steht, kommt aus raum.
+using namespace raum;
+/** Plan zu diesem Namen, nullptr: gebautes Zimmer. Einmal gerechnet, dann gemerkt. */
+const FPlan* Zu(const std::string& Name, int Art);
+inline bool ImHaus(const std::string& Name) { return Name.size() > 5 && Name[4] == ':'; }
+FPlatz Gastgeber(const std::string& Name, int Art);
+FPlatz Lucian(const std::string& Name, int Art);
+FPlatz Sitzplatz(const std::string& Name, int Art);
+std::vector<FPlatz> Gaeste(const std::string& Name, int Art);
+std::vector<FKasten> Hindernisse(const std::string& Name, int Art, bool bStufen = false);
+std::vector<FKasten> Huelle(const std::string& Name);
+std::vector<FKasten> Hohes(const std::string& Name);
+/** Wo steht, wer hereinkommt, und wohin er schaut. */
+FPlatz Eingang(const std::string& Name);
+bool AnTuer(const std::string& Name, FOrt P, float Weit = 100.f);
+bool InTuer(const std::string& Name, FOrt P);
+/** Richtung zur Tuer hinaus. */
+FOrt Hinaus(const std::string& Name);
+FOrt Tuer(const std::string& Name);
+std::vector<FOrt> Weg(const std::string& Name, const std::vector<FKasten>& K, FOrt Von, FOrt Nach);
+FOrt Davor(const std::string& Name, const std::vector<FKasten>& K, const FPlatz& P, FOrt Von);
+bool Sichtbar(const std::vector<FKasten>& Hoch, const std::string& Name, FPunkt P, float Rand = kLinse);
+FPunkt Halte(const std::vector<FKasten>& Hoch, const std::string& Name, FPunkt P);
+FArm Arm(const std::vector<FKasten>& Hohes, const std::string& Name, FPunkt Ich, float Blick, float Neig, float Wunsch, float Seite, float Hoeher);
+/** Name des Zimmers fuer diesen Ort: das echte Haus, wenn es begehbar ist und Platz fuer die Szene hat, sonst leer. Wer: die Hauptperson. */
+std::string Fuer(const std::string& Ort, const std::string& Wer, int Art);
 }

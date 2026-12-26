@@ -1,4 +1,5 @@
 #include "CallowayHausraum.h"
+#include <map>
 
 namespace calloway::hausraum
 {
@@ -43,9 +44,9 @@ FPlan Plan(const orte::FHaus& H, int Art, bool bWirt)
 			if (std::abs(raum::Drehung(raum::Richtung(PX, PY), X.Blick)) > 12.f || std::abs(raum::Drehung(raum::Richtung(PY, PX), Y.Blick)) > 12.f || std::abs(std::remainder(raum::Richtung(PX, PY), 90.f)) > 3.f) continue;
 			FOrt VX, VY; if (!S.Neben(PX, X.Blick, VX) || !S.Neben(PY, Y.Blick, VY)) continue;
 			const float Wert = (X.bGast ? 0.f : 1.f) + (Y.bGast ? 0.f : 1.f) + std::abs(PX.Y + PY.Y - H.Tief) * .0001f + (PX.Y > PY.Y ? 0.f : .01f) + (PX.X < PY.X ? 0.f : .001f); if (Wert >= Best) continue;
-			Best = Wert; bDa = P.bTisch = true; SitzEr = A; SitzIch = B; Er = PX; Ich = PY; ErVor = VX; IchVor = VY;
+			Best = Wert; bDa = true; SitzEr = A; SitzIch = B; Er = PX; Ich = PY; ErVor = VX; IchVor = VY;
 		}
-		if (bDa) Achse(Er, Ich);
+		if (bDa) { Achse(Er, Ich); const FOrt M = P.Mitte; const float G = raum::Richtung(M, Er); Er = raum::Voran(M, G, 60.f); Ich = raum::Voran(M, G + 180.f, 60.f); }
 	}
 	if (!bDa && Art >= 2 && bWirt && H.bTheke)
 	{	// Hinter der eigenen Theke, Lucian steht davor
@@ -62,17 +63,17 @@ FPlan Plan(const orte::FHaus& H, int Art, bool bWirt)
 			Best = Wert; bDa = true; if (bQuer) { Er = {X, Y + Halb}; Ich = {X, Y - Halb}; } else { const float V = X > 0.f ? 1.f : -1.f; Er = {X + Halb * V, Y}; Ich = {X - Halb * V, Y}; }
 		}
 		if (!bDa) return P;
-		Achse(Er, Ich); P.bEigener = Art < 2; if (P.bEigener && (!S.Neben(Er, 90.f, ErVor) || !S.Neben(Ich, 90.f, IchVor))) return P;
+		Achse(Er, Ich); if (Art < 2 && (!S.Neben(Er, 90.f, ErVor) || !S.Neben(Ich, 90.f, IchVor))) return P;
 	}
-	P.Haus = &H; const auto Hin = [&P](FOrt Ort, float Blick, EHalt Halt, FOrt Vor) { return FPlatz{P.Rein(Ort), P.Winkel(Blick), Halt, P.Rein(Vor)}; };
-	const float BlickEr = raum::Richtung(Er, Ich), BlickIch = raum::Richtung(Ich, Er); const EHalt Halt = P.bTisch ? EHalt::Sitz : P.bEigener ? EHalt::Stuhl : EHalt::Steht;
+	P.Haus = &H; P.bTisch = Art < 2; const auto Hin = [&P](FOrt Ort, float Blick, EHalt Halt, FOrt Vor) { return FPlatz{P.Rein(Ort), P.Winkel(Blick), Halt, P.Rein(Vor)}; };
+	const float BlickEr = raum::Richtung(Er, Ich), BlickIch = raum::Richtung(Ich, Er); const EHalt Halt = P.bTisch ? EHalt::Stuhl : EHalt::Steht;
 	P.Andere = Hin(Er, BlickEr, Halt, Halt == EHalt::Steht ? Er : ErVor); P.Lucian = Hin(Ich, BlickIch, Halt, Halt == EHalt::Steht ? Ich : IchVor);
 	// Raum, in dem gespielt wird
 	P.X0 = P.Y0 = 1e9f; P.X1 = P.Y1 = -1e9f; P.Hoch = 1e9f; for (const orte::FFlur& F : H.Flur) if (F.bDach) { const FKasten K = P.Rein(FKasten{F.X0, F.X1, F.Y0, F.Y1, 0.f, F.H}); P.X0 = std::min(P.X0, K.X0); P.X1 = std::max(P.X1, K.X1); P.Y0 = std::min(P.Y0, K.Y0); P.Y1 = std::max(P.Y1, K.Y1); if (F.H > 0.f) { const FOrt M = P.Mitte; if (M.X > F.X0 && M.X < F.X1 && M.Y > F.Y0 && M.Y < F.Y1) P.Hoch = std::min(P.Hoch, F.H); } }
 	if (P.Hoch > 1e8f) P.Hoch = 300.f;
 	P.Tuer = P.Rein(FOrt{0.f, 0.f}); P.Davor = P.Rein(S.Tuer); P.TuerBlick = P.Winkel(90.f);
-	for (const orte::TStueck<FKasten>* T : {&H.Huelle, &H.Hind}) for (const FKasten& K : *T) if (K.Z1 > 25.f && K.Z0 < 200.f) P.Moebel.push_back(P.Rein(K));
-	if (P.bEigener) P.Moebel.push_back(raum::Um({0.f, 0.f}, 40.f, 74.f));
+	for (const orte::TStueck<FKasten>* T : {&H.Huelle, &H.Hind}) for (const FKasten& K : *T) if (K.Z1 > 25.f && K.Z0 < 200.f && !(K.Z1 < 135.f && K.X1 - K.X0 < 160.f && K.Y1 - K.Y0 < 160.f && P.Weicht({(K.X0 + K.X1) * .5f, (K.Y0 + K.Y1) * .5f}, K.Z0))) P.Moebel.push_back(P.Rein(K));
+	if (P.bTisch) P.Moebel.push_back(raum::Um({0.f, 0.f}, 40.f, 74.f));
 	// Wo Lucian durchatmet: am Tisch, sonst auf dem naechsten Sitz des Hauses, zuletzt auf einem eigenen Stuhl
 	if (Art < 2) P.Sitz = P.Lucian;
 	else
@@ -90,5 +91,100 @@ FPlan Plan(const orte::FHaus& H, int Art, bool bWirt)
 		Steht.push_back(O); P.Gaeste.push_back(Hin(O, raum::Richtung(O, P.Mitte), EHalt::Steht, O));
 	}
 	return P;
+}
+
+// ---------------------------------------------------------------- Auskunft
+const FPlan* Zu(const std::string& Name, int Art)
+{
+	if (!ImHaus(Name)) return nullptr;
+	static std::map<std::string, FPlan> Alle; const std::string Key = Name + (Art < 2 ? "/0" : "/2"); const auto I = Alle.find(Key); if (I != Alle.end()) return I->second ? &I->second : nullptr;
+	const orte::FHaus* H = orte::Finde(Name.substr(5)); FPlan& P = Alle[Key]; if (H) P = Plan(*H, Art, Name[0] == 'w'); return P ? &P : nullptr;
+}
+/** Tuer, Grenzen und Kamera haengen am Haus, nicht an der Art. Es gilt der Plan, der gerade offen ist. */
+static int Offen = 2;
+static const FPlan* Jetzt(const std::string& Name) { const FPlan* P = Zu(Name, Offen); return P ? P : Zu(Name, Offen < 2 ? 2 : 0); }
+FPlatz Gastgeber(const std::string& Name, int Art) { if (const FPlan* P = Zu(Name, Art)) return P->Andere; return raum::Gastgeber(Name, Art); }
+FPlatz Lucian(const std::string& Name, int Art) { if (const FPlan* P = Zu(Name, Art)) return P->Lucian; return raum::Lucian(Name, Art); }
+FPlatz Sitzplatz(const std::string& Name, int Art) { if (const FPlan* P = Zu(Name, Art)) return P->Sitz; return raum::Sitzplatz(Name, Art); }
+std::vector<FPlatz> Gaeste(const std::string& Name, int Art) { if (const FPlan* P = Zu(Name, Art)) return P->Gaeste; return raum::Gaeste(Name, Art); }
+std::vector<FKasten> Hindernisse(const std::string& Name, int Art, bool bStufen)
+{
+	const FPlan* P = Zu(Name, Art); if (!P) return raum::Hindernisse(Name, Art, bStufen);
+	std::vector<FKasten> K = P->Moebel; if (P->bTisch) for (const FPlatz& X : {P->Lucian, P->Andere}) K.push_back(Um(Stuhl(X), 21.f, 96.f)); else if (P->Sitz.Halt == EHalt::Stuhl) K.push_back(Um(Stuhl(P->Sitz), 21.f, 96.f)); return K;
+}
+std::vector<FKasten> Huelle(const std::string& Name)
+{
+	const FPlan* P = Jetzt(Name); if (!P) return raum::Huelle(Name);
+	const float A = 40.f, X0 = P->X0 - A, X1 = P->X1 + A, Y0 = P->Y0 - A, Y1 = P->Y1 + A, H = 420.f; return {{X0, X1, Y0, Y1, -30.f, 0.f}, {X0, P->X0, Y0, Y1, 0.f, H}, {P->X1, X1, Y0, Y1, 0.f, H}, {X0, X1, Y0, P->Y0, 0.f, H}, {X0, X1, P->Y1, Y1, 0.f, H}};
+}
+std::vector<FKasten> Hohes(const std::string& Name)
+{
+	const FPlan* P = Jetzt(Name); if (!P) return raum::Hohes(Name);
+	std::vector<FKasten> K = P->Moebel; std::erase_if(K, [](const FKasten& X) { return X.Z1 < 100.f || X.X0 > 1100.f || X.X1 < -1100.f || X.Y0 > 1100.f || X.Y1 < -1100.f; }); return K;
+}
+FPlatz Eingang(const std::string& Name) { if (const FPlan* P = Jetzt(Name)) return {P->Davor, P->TuerBlick, EHalt::Steht, P->Davor}; return {kDavor, 180.f, EHalt::Steht, kDavor}; }
+FOrt Hinaus(const std::string& Name) { if (const FPlan* P = Jetzt(Name)) return Voran({0.f, 0.f}, P->TuerBlick + 180.f, 1.f); return {1.f, 0.f}; }
+FOrt Tuer(const std::string& Name) { if (const FPlan* P = Jetzt(Name)) return P->Tuer; return {kX - 28.f, kTuer.Y}; }
+bool AnTuer(const std::string& Name, FOrt Q, float Weit) { if (const FPlan* P = Jetzt(Name)) return Weite(Q, P->Tuer) < Weit + 60.f; return raum::AnTuer(Q, Weit); }
+bool InTuer(const std::string& Name, FOrt Q) { if (const FPlan* P = Jetzt(Name)) { const FOrt H = P->Raus(Q); return H.Y < 62.f && std::abs(H.X) < 90.f; } return raum::InTuer(Q); }
+static bool Platz(const FPlan& P, const std::vector<FKasten>& K, FOrt Q, float R)
+{
+	if (Q.X < P.X0 + R || Q.X > P.X1 - R || Q.Y < P.Y0 + R || Q.Y > P.Y1 - R) return false;
+	return std::none_of(K.begin(), K.end(), [Q, R](const FKasten& C) { const float X = Q.X - std::clamp(Q.X, C.X0, C.X1), Y = Q.Y - std::clamp(Q.Y, C.Y0, C.Y1); return X * X + Y * Y < R * R; });
+}
+std::vector<FOrt> Weg(const std::string& Name, const std::vector<FKasten>& K, FOrt Von, FOrt Nach)
+{
+	const FPlan* P = Jetzt(Name); if (!P) return raum::Weg(K, Von, Nach);
+	const float R = kMensch - 1.f, G = 15.f; const auto Gerade = [&](FOrt A, FOrt B) { const int N = 1 + static_cast<int>(Weite(A, B) / 6.f); for (int I = 1; I <= N; ++I) { const float T = static_cast<float>(I) / static_cast<float>(N); if (!Platz(*P, K, {A.X + (B.X - A.X) * T, A.Y + (B.Y - A.Y) * T}, R)) return false; } return true; };
+	if (Gerade(Von, Nach)) return {Nach};
+	// Nur der Teil des Hauses, der dafuer in Frage kommt
+	const float X0 = std::max(P->X0, std::min(Von.X, Nach.X) - 700.f), X1 = std::min(P->X1, std::max(Von.X, Nach.X) + 700.f), Y0 = std::max(P->Y0, std::min(Von.Y, Nach.Y) - 700.f), Y1 = std::min(P->Y1, std::max(Von.Y, Nach.Y) + 700.f);
+	const int NX = static_cast<int>((X1 - X0) / G) + 1, NY = static_cast<int>((Y1 - Y0) / G) + 1; if (NX < 2 || NY < 2) return {};
+	const auto Ort = [&](int I) { return FOrt{X0 + G * static_cast<float>(I % NX), Y0 + G * static_cast<float>(I / NX)}; };
+	std::vector<char> Frei(static_cast<size_t>(NX * NY)); for (int I = 0; I < NX * NY; ++I) Frei[static_cast<size_t>(I)] = Platz(*P, K, Ort(I), R);
+	const auto Nah = [&](FOrt Q) { int Best = -1; float W = 75.f; for (int I = 0; I < NX * NY; ++I) if (const float D = Weite(Q, Ort(I)); Frei[static_cast<size_t>(I)] && D < W) { W = D; Best = I; } return Best; };
+	const int A = Nah(Nach), B = Nah(Von); if (A < 0 || B < 0) return {};
+	std::vector<float> Lang(Frei.size(), 1e9f); std::vector<int> Weiter(Frei.size(), -1); using FEin = std::pair<float, int>; std::priority_queue<FEin, std::vector<FEin>, std::greater<FEin>> Q; Lang[static_cast<size_t>(A)] = 0.f; Q.push({0.f, A});
+	while (!Q.empty())
+	{
+		const auto [L, I] = Q.top(); Q.pop(); if (I == B) break; if (L > Lang[static_cast<size_t>(I)]) continue;
+		for (int DY = -1; DY <= 1; ++DY) for (int DX = -1; DX <= 1; ++DX) { const int X = I % NX + DX, Y = I / NX + DY, N = X + Y * NX; if ((!DX && !DY) || X < 0 || Y < 0 || X >= NX || Y >= NY || !Frei[static_cast<size_t>(N)]) continue; if (const float M = L + (DX && DY ? 1.42f : 1.f) * G; M < Lang[static_cast<size_t>(N)]) { Lang[static_cast<size_t>(N)] = M; Weiter[static_cast<size_t>(N)] = I; Q.push({M, N}); } }
+	}
+	if (Lang[static_cast<size_t>(B)] > 1e8f) return {};
+	std::vector<FOrt> Roh; for (int I = B; I >= 0; I = Weiter[static_cast<size_t>(I)]) Roh.push_back(Ort(I)); Roh.push_back(Nach);
+	std::vector<FOrt> W; FOrt Ich = Von; for (size_t I = 0; I < Roh.size();) { size_t J = I; for (size_t N = I + 1; N < Roh.size() && N < I + 80; ++N) if (Gerade(Ich, Roh[N])) J = N; W.push_back(Roh[J]); Ich = Roh[J]; I = J + 1; } return W;
+}
+FOrt Davor(const std::string& Name, const std::vector<FKasten>& K, const FPlatz& X, FOrt Von)
+{
+	const FPlan* P = Jetzt(Name); if (!P) return raum::Davor(K, X, Von);
+	for (const float Weit : {165.f, 145.f, 125.f, 105.f, 90.f, 78.f}) for (int I = 0; I < 35; ++I) { const FOrt S = Voran(X.Ort, X.Blick + 7.5f * static_cast<float>((I + 1) / 2) * (I % 2 ? 1.f : -1.f), Weit); if (Platz(*P, K, S, kMensch) && !Weg(Name, K, Von, S).empty()) return S; }
+	return Voran(X.Ort, X.Blick, 120.f);
+}
+bool Sichtbar(const std::vector<FKasten>& Hoch, const std::string& Name, FPunkt Q, float Rand)
+{
+	const FPlan* P = Jetzt(Name); if (!P) return raum::Sichtbar(Hoch, Name, Q, Rand);
+	if (Q.X < P->X0 + Rand || Q.X > P->X1 - Rand || Q.Y < P->Y0 + Rand || Q.Y > P->Y1 - Rand || Q.Z < Rand || Q.Z > P->Hoch - Rand) return false;
+	return std::none_of(Hoch.begin(), Hoch.end(), [Q, Rand](const FKasten& K) { return Q.X > K.X0 - Rand && Q.X < K.X1 + Rand && Q.Y > K.Y0 - Rand && Q.Y < K.Y1 + Rand && Q.Z < K.Z1 + Rand; });
+}
+/** Im Haus rueckt die Kamera auf der geraden Linie zum Gespraech heran, bis nichts mehr dazwischen ist. */
+FPunkt Halte(const std::vector<FKasten>& Hoch, const std::string& Name, FPunkt Q)
+{
+	const FPlan* P = Jetzt(Name); if (!P) return raum::Halte(Hoch, Name, Q);
+	const float R = kLinse + 1.f; Q.Z = std::clamp(Q.Z, R, P->Hoch - R); FPunkt Gut = Q; bool bGut = hausraum::Sichtbar(Hoch, Name, Q);
+	for (float T = 0.f; T <= .8f; T += .04f) { const FPunkt N{Q.X * (1.f - T), Q.Y * (1.f - T), Q.Z}; if (!hausraum::Sichtbar(Hoch, Name, N)) bGut = false; else if (!bGut) { Gut = N; bGut = true; } } return Gut;
+}
+FArm Arm(const std::vector<FKasten>& Hohes, const std::string& Name, FPunkt Ich, float Blick, float Neig, float Wunsch, float Seite, float Hoeher)
+{
+	if (!Jetzt(Name)) return raum::Arm(Hohes, Name, Ich, Blick, Neig, Wunsch, Seite, Hoeher);
+	const auto Gut = [&](float L, float S, float H) { return hausraum::Sichtbar(Hohes, Name, Verfolger(Ich, Blick, Neig, L, S, H)); };
+	FArm A{0.f, Seite, Hoeher}; while (A.Seite > 0.f && !Gut(0.f, A.Seite, A.Hoch)) A.Seite = std::max(0.f, A.Seite - 6.f);
+	while (A.Hoch > 0.f && !Gut(0.f, A.Seite, A.Hoch)) A.Hoch = std::max(0.f, A.Hoch - 6.f);
+	while (A.Lang < Wunsch && Gut(std::min(Wunsch, A.Lang + 5.f), A.Seite, A.Hoch)) A.Lang = std::min(Wunsch, A.Lang + 5.f); return A;
+}
+std::string Fuer(const std::string& Ort, const std::string& Wer, int Art)
+{
+	const orte::FHaus* H = orte::Finde(Ort); if (!H || !H->bBegehbar) return "";
+	bool bWirt = false; for (const FShop& S : Shops()) bWirt = bWirt || (!Wer.empty() && S.Keeper == Wer && orte::HausVon(S) == H); Offen = Art;
+	const std::string N = (bWirt ? "wirt:" : "haus:") + Ort; return Zu(N, Art) ? N : "";
 }
 }
