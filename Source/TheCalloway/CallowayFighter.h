@@ -86,6 +86,8 @@ public:
 	void Perch() { Play.Platz(); }
 	/** Hut auf oder ab, ohne Bewegung. Eine Maske bleibt. */
 	void Headwear(bool bOn);
+	/** 0 Fedora, 1 Melone, 2 Zylinder, 3 Stroh, 4 Eulenmaske. */
+	void WearHat(int32 Shape, const FLinearColor& Color);
 	/** Traegt einen aufgespannten Regenschirm. */
 	bool bBrolly = false;
 	/** 0 steht, 1 sitzt. */
@@ -228,7 +230,6 @@ private:
 	float PhoneHold = 0.f, PhoneEar = 0.f, GunHold = 0.f, GuardHold = 0.f, StandHold = 0.f, WaveHold = 0.f, PunchAt = -9.f, PunchReach = 999.f, FlinchAt = -9.f, HurtHold = 0.f, HurtUntil = -9.f, FlinchForce = 0.f, FlinchSide = 1.f, HoldUntil = 0.f, WaveUntil = 0.f, UpAt = 0.f, UpSince = -9.f;
 	FVector GreetPoint = FVector::ZeroVector;
 	bool WearFigure(int32 Index);
-	void WearHat(int32 Shape, const FLinearColor& Color);
 	void Pose(float DeltaSeconds);
 	void StandUp();
 	/** Merkt sich die Haltung in der Welt. Loosen gibt sie weich frei, auch wenn die Figur dazwischen umgesetzt wurde. */

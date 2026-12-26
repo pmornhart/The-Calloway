@@ -19,14 +19,16 @@ void ACallowayMode::Marks(TArray<FCallowayMark>& Out) const
 	const calloway::FGame& G = Game(); const calloway::EStep K = G.Step().Kind; const int32 L = G.MissionLocation(); const FVector Me = View()->GetActorLocation();
 	const auto Head = [](const ACallowayFighter& F) { return F.GetActorLocation() + FVector(0, 0, 122); };
 	for (const ACallowayFighter* E : Enemies) if (E && !E->bDown) Out.Add({Head(*E), ECallowayMark::Enemy});
-	for (const ACallowayFighter* X : Suspects) if (X) Out.Add({Head(*X), ECallowayMark::Person});
-	for (const AStaticMeshActor* C : Crates) if (C) Out.Add({C->GetActorLocation() + FVector(0, 0, 90), ECallowayMark::Thing});
+	// Von weitem zeigt ein einziges Zeichen, wohin es geht. Erst vor Ort steht eines ueber jedem, um den es geht.
+	const bool bThere = L < 0 || TargetMeters() < 75.f;
+	if (K == calloway::EStep::Watch && bThere) { for (const ACallowayFighter* X : Suspects) if (X) Out.Add({Head(*X), ECallowayMark::Person}); if (Subject) Out.Add({Head(*Subject), ECallowayMark::Thing, Subject->DisplayName}); }
+	if (bThere) for (const AStaticMeshActor* C : Crates) if (C) Out.Add({C->GetActorLocation() + FVector(0, 0, 90), ECallowayMark::Thing});
 	if (Runner) Out.Add({Runner->GetActorLocation() + FVector(0, 0, 190), ECallowayMark::Enemy});
 	if (Teller && FVector::Dist2D(Teller->GetActorLocation(), Me) < 9000.0) Out.Add({Head(*Teller), ECallowayMark::Person});
-	if (Partner && !Ringing()) Out.Add({Head(*Partner), ECallowayMark::Person});
+	if (Partner && bThere && !Ringing()) Out.Add({Head(*Partner), ECallowayMark::Person});
 	if (bSwims) { const calloway::wasser::FLeiter& Way = calloway::wasser::Leitern()[static_cast<size_t>(calloway::wasser::Naechste({static_cast<float>(Me.X / 100.0), static_cast<float>(Me.Y / 100.0)}))]; Out.Add({FVector(Way.Wasser.X * 100.0, Way.Wasser.Y * 100.0, Way.Hoch * 100.0 + 130.0), ECallowayMark::Thing}); }
 	if (bWaypoint) Out.Add({Waypoint + FVector(0, 0, 230), ECallowayMark::Goal});
-	else if (L >= 0 && !Partner && Suspects.Num() == 0 && Crates.Num() == 0 && Enemies.Num() == 0 && K != calloway::EStep::Call && K != calloway::EStep::Free && K != calloway::EStep::Chase) Out.Add({GoalPoint(L) + FVector(0, 0, 230), ECallowayMark::Goal});
+	else if (L >= 0 && !G.Inside() && Enemies.Num() == 0 && (!bThere || (!Partner && K != calloway::EStep::Watch && Crates.Num() == 0)) && K != calloway::EStep::Call && K != calloway::EStep::Free && K != calloway::EStep::Chase) Out.Add({GoalPoint(L) + FVector(0, 0, 230), ECallowayMark::Goal});
 	if (!bDriving && Car) { const double D = FVector::Dist2D(Car->GetActorLocation(), Me); if (D > 700.0 && D < 9000.0) Out.Add({Car->GetActorLocation() + FVector(0, 0, 190), ECallowayMark::MyCar}); }
 }
 FString ACallowayMode::FarText() const { const std::string T = calloway::navi::Text(FarShown); return T.empty() ? FString(TEXT("Gleich da")) : UStr(T); }
@@ -98,7 +100,7 @@ void ACallowayMode::UpdateStruck()
 		{
 			ACallowayFighter* F = Cast<ACallowayFighter>(S.Who.Get()); if (!F || F->IsRiding() || F == Boss) continue;
 			if (Enemies.Contains(F)) { if (S.Pace > 450.f) F->Hurt(F->Stats.Health * 2.f); continue; }
-			if (S.Pace < 170.f || F->bDown || Guards.Contains(F) || F == Partner || F == Keeper || Suspects.Contains(F)) continue;
+			if (S.Pace < 170.f || F->bDown || Guards.Contains(F) || F == Partner || F == Keeper || F == Subject || Suspects.Contains(F)) continue;
 			F->KnockDown(S.Way, FMath::Clamp(S.Pace / 550.f, 1.f, 3.f)); UCallowayInstance::SoundAt(this, TEXT("Schlag"), F->GetActorLocation(), FMath::Clamp(S.Pace / 900.f, .4f, 1.f), 5000.f, .82f); if (Walkers.Contains(F)) Shout(*F, calloway::ERuf::Schlag);
 			if (!bMine) continue;
 			PanicUntil = FMath::Max(PanicUntil, Now + 5.f); Game().OnCrime(calloway::ECrime::Angefahren);

@@ -6,6 +6,7 @@ Vorn ist +X, oben +Z, Masse in Metern. Die Namen der Stoffe werden im Spiel zu M
 import math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
+import bmesh
 from mathutils import Vector, Matrix
 import autos_bauen as A
 from autos_bauen import netz, kasten, drehteil, rohr, zusammen, ausgeben, STOFFE
@@ -674,6 +675,22 @@ def brocken(name, liste, s, saat=3):
     return S.fertig(name, 0)
 
 
+def sargoffen():
+    """Derselbe Sarg ohne Deckel. Darin liegt niemand, nur Steine. Ursprung Mitte Unterkante."""
+    a, b = .985, .315; z = random.Random(12)
+    def offen(o):  # oben kein Boden
+        b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[f for f in b.faces if len(f.verts) > 8 and f.calc_center_median().z > .3], context="FACES"); b.to_mesh(o.data); b.free()
+    offen(ringe("Korpus", a, b, .055, [(.020, 0), (.030, .006), (.030, .045), (.022, .060), (.004, .072), (-.006, .085), (-.004, .30), (.004, .318), (.016, .328), (.024, .340), (.024, .362), (.018, .370), (-.010, .370)], "Edelholz", n=8, kante=.5))
+    offen(ringe("Futter", a, b, .055, [(-.010, .370), (-.022, .366), (-.030, .33), (-.034, .12), (-.060, .10), (-.20, .095), (-.26, .095)], "Leinen", n=8))
+    offen(ringe("Messingband", a, b, .055, [(.0245, .346), (.0275, .348), (.0275, .356), (.0245, .358)], "Messing", n=8))
+    for s in (-1, 1): rohr("Stange", [(-.86, s * (b + .056), .189), (.86, s * (b + .056), .189)], .0135, "Messing", weich=False, fein=3); [rohr("Arm", [(x, s * (b - .01), .235), (x, s * (b + .035), .235), (x, s * (b + .056), .195)], .0085, "Messing", fein=3) for x in (-.72, -.24, .24, .72)]
+    lage = [(-.80 + .23 * i + z.uniform(-.03, .03), y + z.uniform(-.03, .03), .17, z.uniform(.085, .125)) for i in range(8) for y in (-.15, .13)] + [(-.70 + .27 * i, z.uniform(-.09, .09), .29, z.uniform(.08, .115)) for i in range(6)]
+    for i, (x, y, h, r) in enumerate(lage):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1); o = bpy.context.object; e, f = [v.co.copy() for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]; bpy.data.objects.remove(o); k = (z.uniform(.95, 1.25), z.uniform(.8, 1.05), z.uniform(.62, .85)); w = z.uniform(0, 6)
+        for j, p in enumerate(e):
+            g = 1 + .22 * rauschen(p.x * 1.3 + i * 7, p.y * 1.3 + p.z, i) + .07 * rauschen(p.x * 4 + p.z * 2, p.y * 4, i + 3); q = Vector((p.x * k[0], p.y * k[1], p.z * k[2])) * r * g
+            e[j] = Vector((x + q.x * math.cos(w) - q.y * math.sin(w), y + q.x * math.sin(w) + q.y * math.cos(w), h + q.z))
+        netz("Feldstein", e, f, ["Stein" if i % 3 else "Kantenstein"])
 def graboffen():
     """Offenes Grab, 2,3 x 1,0 m, laengs X. Der Boden im Spiel hat kein Loch: Der Rand liegt 0,18 m hoch, die Waende laufen nach innen, unten ist es schwarz. Ursprung Mitte der Grube, Bodenhoehe."""
     lx, ly = 1.15, .50; z = random.Random(8); innen = lambda x, y: max(abs(x) - lx, abs(y) - ly)
@@ -1367,7 +1384,7 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Bank": bank, "Hydrant": hydrant, "Tonne": tonne, "Briefkasten": briefkasten, "Vitrine": vitrine, "Haltestelle": haltestelle, "Litfass": litfass, "Fahrrad": fahrrad, "Automat": automat, "Ampel": ampel, "Leuchte": leuchte, "Laterne": laterne, "Gully": gully, "Kisten": kisten, "Zeitung": zeitung,
          "Grab_Rund": lambda: grab("Rund"), "Grab_Kreuz": lambda: grab("Kreuz"), "Grab_Stele": lambda: grab("Stele"), "Zaun": zaun, "Friedhofstor": friedhofstor,
          "Fenster": fenster, "Lisene": lisene, "Brunnen": brunnen, "Denkmal": denkmal, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
-         "Sarg": sarg, "Schirm": schirm, "GrabOffen": graboffen, "Kranz": kranz, "Zug": zug, "Raum_Bahnsteig": bahnsteig, "Raum_Deck": deck, "Raum_Kai": kai,
+         "Sarg": sarg, "SargOffen": sargoffen, "Schirm": schirm, "GrabOffen": graboffen, "Kranz": kranz, "Zug": zug, "Raum_Bahnsteig": bahnsteig, "Raum_Deck": deck, "Raum_Kai": kai,
          "Maske_Eule": maske, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer")}}
 
 

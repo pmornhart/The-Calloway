@@ -133,7 +133,7 @@ void ACallowayMode::Voiced(const calloway::FLine& L, float Seconds)
 {
 	const FString Name = UStr(L.Who); TArray<ACallowayFighter*> All; All.Add(Boss); All.Add(Rider); All.Add(Partner); All.Add(Keeper); for (ACallowayFighter* G : Guards) All.Add(G);
 	ACallowayFighter* Who = nullptr; for (ACallowayFighter* F : All) if (F && !Who && (F == Boss ? Name == TEXT("Lucian") : F->DisplayName == Name)) Who = F;
-	if (!Who) return;
+	if (!Who) { Who = WatchedFor(Name); if (Who) All.Add(Who); else return; } // auch wer gerade beobachtet wird
 	Who->Talk(L.Voice, L.Text, Seconds); for (ACallowayFighter* F : All) if (F && F != Who) { F->Hush(); F->Listen(Seconds + 1.f); }
 }
 void ACallowayMode::UpdateRide()

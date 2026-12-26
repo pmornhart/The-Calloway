@@ -148,7 +148,7 @@ licht 12 -9.25 5.9 | FFC488 | 60 | 16
 licht -12 -9.25 5.9 | FFC488 | 60 | 16
 licht 0 14 9 | 5A7CB8 | 260 | 40
 licht -16 -11 -6 | FFFFFF | 90 | 26 | V
-bild 6 | von 5.8 -7.4 1.5 > 5.0 -7.0 1.5 | auf .6 -3.6 1.1 | 42 | auf
+bild 6 | von 5.0 -9.4 1.55 > 4.4 -8.9 1.55 | auf .5 -4.2 1.1 | 46 | auf
 ton Amb_Hafen
 ab 1.2
 Isaak Brandt: Schade um den Wagen.
@@ -159,7 +159,7 @@ bild 7 | von -5.9 -6.2 1.2 > -5.6 -4.6 1.0 | auf 0 -4.0 .85 > .2 -1.6 .7 | 46
 geht I | 0 -3.9 0 90 | 1.2 | 4.2
 geht W | 0 -.75 0 90 | 1.2 | 4.2
 geht W | 0 .35 -.25 90 -14 | 5.4 | 1.4
-bild 6 | von 6.8 4.8 -1.7 > 6.2 5.2 -1.9 | auf 0 1.6 -1.2 | 50
+bild 6 | von 8.4 6.4 -1.3 > 7.6 6.6 -1.5 | auf 0 2.4 -1.9 > 0 3.4 -2.7 | 52
 geht W | 0 3.4 -3.3 90 -52 | 0 | 1.2
 geht W | 0 4.2 -5.6 90 -38 | 1.4 | 4.6
 ton Wasser | 1
@@ -321,11 +321,11 @@ wer L | Lucian | -9.7 -14.6 0 | steht hut
 wer N | Noor Adler | -9.8 -15.6 10 | steht
 wer I | Isaak Brandt | -7.0 -12.4 -120 | steht
 ding A | SM_GrabOffen | -8.4 -14.9 .22 90 .85
-ding S | SM_Sarg | -8.4 -14.9 -.30 90 .9
+ding S | SM_SargOffen | -8.4 -14.9 .23 90 .85
 ding Z | SM_Beute_Spaten | -7.4 -16.6 .22 40
-licht -8.9 -15.3 2.2 | FFD9A0 | 34 | 6
+licht -8.0 -15.5 1.9 | FFD9A0 | 14 | 6
 bild 6 | von -5.0 -18.2 2.2 > -5.6 -17.6 2.0 | auf -9 -14.6 1.12 | 46 | auf
-bild 6 | von -9.2 -13.5 2.1 > -8.9 -13.8 1.9 | auf -8.4 -15.0 .2 | 46
+bild 6 | von -10.0 -14.2 2.0 > -9.7 -14.4 1.75 | auf -8.4 -14.95 .3 | 50
 ton Kiste | .6
 bild 6 | von -8.0 -14.9 1.45 > -8.1 -14.85 1.5 | auf -9.7 -14.6 1.64 | 32 | ab
 tut L | staunen
@@ -425,14 +425,14 @@ bild 5 | von .62 1.75 .92 > .85 1.95 .86 | auf 1.75 2.62 .66 | 38 | auf
 geht P | 1.50 2.74 .574 -35 90 | 0 | .01
 geht S | 1.50 2.70 .72 0 | 1.6 | .05
 ton Plopp | 1.6
-bild 6 | von 1.1 .85 1.25 > 1.25 .95 1.22 | auf 2.36 2.12 1.25 | 34
+bild 6 | von 1.1 .85 1.25 > 1.25 .95 1.22 | auf 2.36 2.12 1.27 | 34
 geht P | 1.62 2.72 -9 0 | 0 | .01
 geht S | 1.62 2.62 -9 0 | 0 | .01
 tut L | handy
 tut L | ohr | .8
 ab 2.4
 Lucian: Ja?
-bild 9 | von 1.35 1.05 1.2 > 1.55 1.25 1.2 | auf 2.36 2.12 1.29 | 30 | ab
+bild 9 | von 1.35 1.05 1.2 > 1.55 1.25 1.2 | auf 2.36 2.12 1.31 | 30 | ab
 tut L | ohr
 tut L | schmunzeln | 3.4
 ab .8

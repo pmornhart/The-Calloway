@@ -6,6 +6,7 @@
 #include "CallowayInstance.h"
 #include "CallowayMode.h"
 #include "Core/CallowayLage.h"
+#include "Core/CallowayNavi.h"
 #include "Engine/Texture2D.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Fonts/FontMeasure.h"
@@ -356,12 +357,12 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 		// Umbrechen nur, wo der Kasten eine feste Breite hat. Sonst bricht Slate nach jedem zweiten Wort um.
 		return SNew(STextBlock).Justification(bCenter ? ETextJustify::Center : ETextJustify::Left).Font(Font(Size, bBold)).ColorAndOpacity(C).ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .8f)).AutoWrapText(bWrap).Text_Lambda([this, Get]() { return Mode.IsValid() ? FText::FromString(Get(*Mode)) : FText::GetEmpty(); });
 	};
-	const auto Bar = [this](TFunction<float(ACallowayMode&)> Get, float Width, float Height, const FLinearColor& C)
+	const auto Bar = [this](TFunction<float(ACallowayMode&)> Get, float Width, float Height, const FLinearColor& C, bool bGround = true)
 	{
 		return SNew(SBox).WidthOverride(Width).HeightOverride(Height)
 		[
 			SNew(SOverlay)
-			+ SOverlay::Slot()[SNew(SImage).Image(Round(FLinearColor(0, 0, 0, .6f), 3.f))]
+			+ SOverlay::Slot()[SNew(SImage).Image(Round(FLinearColor(0, 0, 0, bGround ? .6f : 0.f), 3.f))]
 			+ SOverlay::Slot().HAlign(HAlign_Left)[SNew(SBox).WidthOverride_Lambda([this, Get, Width]() { return FOptionalSize(Mode.IsValid() ? FMath::Clamp(Get(*Mode), 0.f, 1.f) * Width : 0.f); })[SNew(SImage).Image(Round(C, 3.f))]]
 		];
 	};
@@ -382,7 +383,27 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	TSharedRef<SHorizontalBox> Lamps = SNew(SHorizontalBox);
 	for (int32 I = 0; I < calloway::kMaxWanted; ++I) Lamps->AddSlot().AutoWidth().Padding(4, 0, 0, 0)
 	[SNew(SBox).WidthOverride(26).HeightOverride(12)[SNew(SImage).Image(Round(FLinearColor::White, 4.f)).ColorAndOpacity_Lambda([this, I]() { return FSlateColor(Mode.IsValid() && Mode->Game().Wanted() > I ? FLinearColor(.05f, .3f, 1.f) : FLinearColor(.03f, .04f, .07f, .7f)); })]];
+	// Die grosse Ansage blendet am Ende weich aus
+	const auto Big = [this](TFunction<FString(ACallowayMode&)> Get, int32 Size, const FLinearColor& C)
+	{
+		return SNew(STextBlock).Font(Font(Size, true)).AutoWrapText(true).ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .8f)).ColorAndOpacity_Lambda([this, C]() { return FSlateColor(FLinearColor(C.R, C.G, C.B, Mode.IsValid() ? Mode->News() : 0.f)); }).Text_Lambda([this, Get]() { return Mode.IsValid() ? FText::FromString(Get(*Mode)) : FText::GetEmpty(); });
+	};
+	const auto Goal = [](ACallowayMode& M) { const FString Plan = M.PlanText(); const ACallowayFighter* By = M.Beside(); return By ? By->DisplayName + TEXT(" will dir etwas sagen") : Plan.IsEmpty() ? M.GoalLine() : Plan; };
+	const auto Fresh = [this]() { return Mode.IsValid() && Mode->News() > 0.f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; };
+	const auto Usual = [this]() { return Mode.IsValid() && Mode->News() > 0.f ? EVisibility::Collapsed : EVisibility::HitTestInvisible; };
 	return SNew(SOverlay)
+	// Verdacht: nur da, wenn beim Beobachten jemand etwas merkt. Er wird von Gold zu Rot.
+	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0, 84)
+	[
+		SNew(SVerticalBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Watching() && Mode->Suspicion() > .04f && Mode->Bars() < .05f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Live([](ACallowayMode& M) { return M.SuspicionText(); }, 15, Bone, true, false, true)]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 5, 0, 0)
+		[
+			SNew(SOverlay)
+			+ SOverlay::Slot()[Bar([](ACallowayMode& M) { return M.Suspicion(); }, 260, 7, Gold)]
+			+ SOverlay::Slot()[Bar([](ACallowayMode& M) { return M.Noticed() || M.Suspicion() > .55f ? M.Suspicion() : 0.f; }, 260, 7, Red, false)]
+		]
+	]
 	+ SOverlay::Slot()[SNew(SCallowayMarks).Mode(Mode.Get()).Visibility(EVisibility::HitTestInvisible)]
 	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(48, 44)
 	[
@@ -402,9 +423,19 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 		SNew(SBox).WidthOverride(480).Visibility_Lambda(NoScene)
 		[SNew(SBorder).BorderImage(Round(FLinearColor(.003f, .004f, .007f, .58f), 8.f)).Padding(FMargin(18, 13))[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode& M) { return UStr(M.Game().Mission().Title); }, 13, Gold, true, true)]
-			+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode& M) { const FString Plan = M.PlanText(); const ACallowayFighter* By = M.Beside(); return By ? By->DisplayName + TEXT(" will dir etwas sagen") : Plan.IsEmpty() ? UStr(M.Game().Objective()) : Plan; }, 17, Bone, true, true)]
+			// Neuer Schritt: ein paar Sekunden gross, was zu tun ist und wie weit es ist. Danach dieselben Zeilen klein.
+			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Fresh)[Big([](ACallowayMode& M) { return UStr(M.Game().Mission().Title); }, 17, Gold)]]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 4)[SNew(SBox).Visibility_Lambda(Fresh)[Big(Goal, 26, Bone)]]
+			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Fresh)[Big([](ACallowayMode& M) { return M.GoalWay(); }, 17, Gold)]]
+			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Usual)[Live([](ACallowayMode& M) { return UStr(M.Game().Mission().Title); }, 13, Gold, true, true)]]
+			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Usual)[Live(Goal, 17, Bone, true, true)]]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)[Live([](ACallowayMode& M) { return M.Hint(); }, 12, Bone, false, true)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 9, 0, 2)
+			[
+				SNew(SVerticalBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Watching() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode& M) { return FString::Printf(TEXT("Herausgefunden: %d %%"), FMath::RoundToInt32(M.Learned() * 100.f)); }, 12, Gold, true)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[Bar([](ACallowayMode& M) { return M.Learned(); }, 444, 6, Gold)]
+			]
 		]]
 	]
 	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(48, 40)
@@ -660,10 +691,18 @@ int32 SCallowayMarks::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 	TArray<FVector2f> Line; const uint32 L = static_cast<uint32>(Layer);
 	const auto Shape = [&](std::initializer_list<FVector2f> Points, const FLinearColor& C, float Thick) { Line.Reset(); for (const FVector2f& P : Points) Line.Add(P); FSlateDrawElement::MakeLines(Out, L + 1u, Geo.ToPaintGeometry(), Line, ESlateDrawEffect::None, C, true, Thick); };
 	const auto Dot = [&](float X, float Y, float R, const FLinearColor& C, uint32 On) { FSlateDrawElement::MakeBox(Out, On, Geo.ToPaintGeometry(FVector2f(R * 2.f, R * 2.f), FSlateLayoutTransform(FVector2f(X - R, Y - R))), Round(FLinearColor::White, R), ESlateDrawEffect::None, C); };
+	// Kleine Schrift am Zeichen: wie weit noch, oder wer das ist
+	const auto Words = [&](const FString& Text, float X, float Y, const FLinearColor& C)
+	{
+		const FSlateFontInfo Type = Font(11, true); const FVector2f S(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, Type));
+		for (const float Back : {1.f, 0.f}) FSlateDrawElement::MakeText(Out, L + (Back > 0.f ? 0u : 1u), Geo.ToPaintGeometry(S, FSlateLayoutTransform(FVector2f(X - S.X * .5f + Back, Y - S.Y * .5f + Back))), Text, Type, ESlateDrawEffect::None, Back > 0.f ? FLinearColor(0.f, 0.f, 0.f, C.A * .8f) : C);
+	};
+	const auto Metres = [](float Far) { return UStr(calloway::navi::Text(Far < 20.f ? 0 : Far < 100.f ? FMath::RoundToInt32(Far / 5.f) * 5 : Far < 950.f ? FMath::RoundToInt32(Far / 10.f) * 10 : FMath::RoundToInt32(Far / 100.f) * 100)); };
 	for (const FCallowayMark& M : All)
 	{
 		const float Far = static_cast<float>(FVector::Dist(Eye, M.At)) / 100.f; const bool bEnemy = M.Kind == ECallowayMark::Enemy, bGoal = M.Kind == ECallowayMark::Goal;
 		FLinearColor C = bEnemy ? FLinearColor(.85f, .05f, .04f) : M.Kind == ECallowayMark::Thing ? FLinearColor(.16f, .5f, .95f) : M.Kind == ECallowayMark::MyCar ? FLinearColor(.72f, .7f, .66f) : FLinearColor(1.f, .62f, .16f);
+		if (M.Kind == ECallowayMark::Person && Mode->Watching()) { const float Hot01 = FMath::Clamp(Mode->Suspicion(), 0.f, 1.f); C = FLinearColor(FMath::Lerp(1.f, .85f, Hot01), FMath::Lerp(.62f, .05f, Hot01), FMath::Lerp(.16f, .04f, Hot01)); }
 		// Nah am Ziel wird das Zeichen durchsichtig, damit es nie im Weg steht
 		C.A = bGoal ? FMath::Clamp((Far - 9.f) / 10.f, 0.f, .92f) : FMath::Clamp((Far - 1.5f) / 2.f, .25f, .92f); if (M.Kind == ECallowayMark::MyCar) C.A *= .6f; if (C.A < .02f) continue;
 		FLinearColor Shade(0.f, 0.f, 0.f, C.A * .55f); FVector2D Pixel; float X = 0.f, Y = 0.f;
@@ -678,16 +717,17 @@ int32 SCallowayMarks::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 			}
 			else if (bGoal)
 			{	// Raute mit Punkt
-				Shape({{X, Y - S}, {X + S, Y}, {X, Y + S}, {X - S, Y}, {X, Y - S}}, Shade, 6.f); Shape({{X, Y - S}, {X + S, Y}, {X, Y + S}, {X - S, Y}, {X, Y - S}}, C, 2.6f); Dot(X, Y, 3.f, C, L + 1u);
+				Shape({{X, Y - S}, {X + S, Y}, {X, Y + S}, {X - S, Y}, {X, Y - S}}, Shade, 6.f); Shape({{X, Y - S}, {X + S, Y}, {X, Y + S}, {X - S, Y}, {X, Y - S}}, C, 2.6f); Dot(X, Y, 3.f, C, L + 1u); if (Far >= 20.f) Words(Metres(Far), X, Y + S + 13.f, C);
 			}
 			else { Dot(X, Y, S * .75f + 2.f, Shade, L); Dot(X, Y, S * .75f, C, L + 1u); }
+			if (!M.Text.IsEmpty() && Far < 70.f) Words(M.Text, X, Y - S - 11.f, FLinearColor(1.f, .62f, .16f, C.A));
 			continue;
 		}
 		if (M.Kind == ECallowayMark::MyCar || M.Kind == ECallowayMark::Thing) continue;
 		// Ausserhalb: Pfeil auf einem Oval, in die Richtung, in die man sich drehen muss
 		const FVector To = Look.UnrotateVector(M.At - Eye); float DX = static_cast<float>(To.Y), DY = static_cast<float>(-To.Z) * .6f; if (To.X < 0.) DY = FMath::Abs(DX) * .35f + 1.f;
 		const float Len = FMath::Max(.001f, FMath::Sqrt(DX * DX + DY * DY)); DX /= Len; DY /= Len; const float EX = MX + DX * MX * .62f, EY = MY + DY * MY * .62f, S = bEnemy ? 10.f : 12.f;
-		const std::initializer_list<FVector2f> Arrow = {{EX - DX * S - DY * S, EY - DY * S + DX * S}, {EX, EY}, {EX - DX * S + DY * S, EY - DY * S - DX * S}}; C.A *= .85f; Shape(Arrow, Shade, 7.f); Shape(Arrow, C, 3.5f);
+		const std::initializer_list<FVector2f> Arrow = {{EX - DX * S - DY * S, EY - DY * S + DX * S}, {EX, EY}, {EX - DX * S + DY * S, EY - DY * S - DX * S}}; C.A *= .85f; Shape(Arrow, Shade, 7.f); Shape(Arrow, C, 3.5f); if (bGoal && Far >= 20.f) Words(Metres(Far), EX - DX * 30.f, EY - DY * 26.f, C);
 	}
 	return Layer + 1;
 }
