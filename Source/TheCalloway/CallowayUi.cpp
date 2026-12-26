@@ -30,6 +30,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Engine/World.h"
 
 namespace CallowayUi
 {

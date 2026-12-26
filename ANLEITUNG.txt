@@ -41,7 +41,8 @@ Linke Maustaste    schießen                 Rechte Maustaste zielen, beides auc
 E                  ansprechen, abheben, betreten, hinsetzen, Einnahmen abholen
 F                  ein- und aussteigen, auch in fremde Wagen (auf dem Weg zur Tür noch einmal F: doch nicht)
 C                  Wagen rufen, freisetzen  Tab              Telefon (Aufträge, Imperium, Karte, Hilfe)
-R                  nachladen                Q                nächste Waffe
+R                  nachladen                X oder Mausrad   nächste Waffe
+Strg links         ducken                   Q                in Deckung gehen: hinter Wagen, Mauern und Ecken, noch einmal Q: heraus
 V                  zuschlagen               Rechte Taste     am Gamepad oben (RB): zuschlagen
 1 2 3              Antwort im Gespräch      F5               speichern
 H                  Hupe, solange du drückst (am Gamepad im Wagen den linken Stick drücken)
@@ -49,6 +50,8 @@ Esc                Pause: speichern, Mission neu starten, Einstellungen, beenden
 Alle Tasten lassen sich unter Einstellungen, Tasten ändern.
 Linker Stick       am Gamepad drücken: sprinten, A springt
 LB und R3          am Gamepad im Wagen: zielen und schießen
+R3                 am Gamepad zu Fuß: ducken, Steuerkreuz links: Deckung
+Filmszenen         E: nächstes Bild, Eingabetaste: ganze Szene überspringen (am Gamepad A und B)
 Ein Gamepad geht auch, nur in den Menüs brauchst du die Maus. In Gesprächen antwortest du mit A, B und Y.
 
 Einstellungen         im Hauptmenü oder mit Esc: Ton, Tonausgabe, Bild, Maus und Tasten
@@ -64,12 +67,25 @@ Die Hauptgeschichte hat 31 Missionen in 9 Kapiteln, beginnt mit einer Vorgeschic
 Daneben: Aufträge, Kopfgelder, Kurierfahrten, 12 große Coups, Straßenrennen, Kampfabende.
 Die Schwierigkeit bleibt immer gleich leicht. Stirbst du, geht es am selben Punkt weiter.
 
+Missionen
+---------
+Ziel               Bei jedem neuen Schritt steht groß oben links, was zu tun ist und wie weit es ist. Die goldene Raute zeigt das Ziel mit Metern, am Bildrand ein Pfeil
+Hineingehen        In Häuser der Geschichte gehst du richtig hinein: Lauf bis an die Haustür. Drinnen läufst du frei herum
+Reden              Geh zu der Person und drück E. Am Tisch setzt sich Lucian von selbst dazu. Mit E stehst du wieder auf
+Hinaus             Zur Straße geht es durch dieselbe Tür. Spielt die Geschichte draußen weiter, wartet sie. Nur wenn es eilt, geht es von selbst hinaus
+Anrufen            Manchmal ruft Lucian selbst an: E drücken, es klingelt, dann wird abgehoben
+Beobachten         Halte Abstand oder versteck dich: Ducken mit Strg, Deckung mit Q. Hinter Autos und Mauern sehen sie dich nicht
+                   Der goldene Balken oben links zeigt, wie viel du herausgefunden hast. Oben in der Mitte siehst du, ob sie misstrauisch werden
+Entdeckt           Nicht schlimm: Versteck dich kurz, dann beruhigen sie sich, und es geht weiter
+Gegner             Kommen aus Seitenstraßen und rufen, bevor sie schießen. Oben links steht, zu wem sie gehören
+Zwischendurch      Ist gerade nichts zu tun, schlägt das Spiel dir etwas vor. Du kannst es lassen
+
 Offene Stadt
 ------------
 Das Spiel beginnt an einem Nachmittag im Regen, nicht mitten in der Nacht.
 Nach der kurzen Vorgeschichte kannst du machen, was du willst. Die Geschichte wartet auf dich, auch danach geht es weiter.
 
-Läden              20 Stück: Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen, Barbier, Blumen und mehr
+Läden              20 Stück: Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen, Barbier, Blumen und mehr. In 15 davon läufst du einfach hinein, am Tresen E drücken
 Waffen             6 Stück, alle gleich stark. Sie unterscheiden sich in Klang, Tempo und Magazin
 Autohaus           Die Wagen stehen vor der Tür. Hingehen, E drücken, Farbe wählen, Probe fahren, kaufen
 Garage             8 Wagen von 2015 mit eigenen Marken (Halden, Lüttje, Kormoran, Möwe, Stilett), neuer Lack in der Werkstatt. Wählen im Telefon unter "Garage"
@@ -87,7 +103,9 @@ Wagen im Wasser    Er treibt kurz und geht dann unter. Mit F kommst du heraus, d
 Wahrzeichen        Stahlwerk, Kraftwerk, Werft, Bahnhof, Oper, Casino und Bank erkennst du schon von weitem
 Tag und Nacht      Die Uhr läuft mit: ein heller Tag dauert 16 Minuten, Abend, Nacht und Morgen zusammen 32
 Wetter             Klar, Wolken, Regen, Gewitter und Nebel wechseln von selbst. Pfützen trocknen erst nach Stunden
-Schlafen           Im Versteck oder in der Wohnung schlafen, dann ist es acht Uhr morgens
+Schlafen           Im Versteck, in der Wohnung oder in deinem alten Zimmer schlafen, dann ist es acht Uhr morgens
+Blauer Reiher      Ab der Mission Heimkehr steht dir die Bar offen, solange du nicht kämpfst und die Polizei dich nicht jagt.
+                   Unten steht meist Mara am Tresen, die Treppe führt in dein altes Zimmer. E am Bett: schlafen und speichern
 Navi               Im Wagen unten links: dreht sich mit, zeigt den Weg blau, dazu Entfernung, Uhrzeit und Wetter
 Karte              Zu Fuß im Telefon (Tab) unter "Karte": gemalter Stadtplan mit Läden, Wohnungen und Ziel
 Plan bewegen       Mausrad zoomt, gedrückte Maustaste zieht. Die Knöpfe +, - und "Ich" gehen auch
@@ -111,7 +129,9 @@ Story-Szenen       Laufen von selbst im Spiel, viele in eigenen Zimmern am Tisch
 Fremde Wagen fahren genau wie deiner. Streifenwagen kannst du nicht nehmen. Beides fällt der Polizei auf.
 
 Polizei: Wer auf der Straße schießt, eine Streife rammt oder einen Geldtransporter überfällt, wird gesucht.
-Es gibt drei Stufen. Die Polizei schießt nie, sie nimmt dich höchstens fest. Das kostet etwas Geld, sonst nichts.
+Zeugen rufen die Polizei erst an. Bis dahin kannst du verschwinden. Am Anfang kennt sie deinen Namen nicht.
+Es gibt drei Stufen. Holen sie dich ein, nehmen sie dich fest: Hände auf den Rücken, zum Wagen, das kostet etwas Geld.
+Lauf weg, solange der Balken läuft. Wer sich wehrt oder schießt, auf den schießen sie zurück.
 Loswerden: außer Sicht fahren, ungesehen ein Versteck betreten, umziehen, zum Barbier gehen, den Wagen wechseln
 oder Helene Falk im Telefon anrufen und bezahlen. In Missionskämpfen hält sich die Polizei heraus.
 
@@ -164,7 +184,7 @@ Stimmen (ElevenLabs)
 --------------------
     Stimmen.bat        doppelklicken
 
-Alle 1858 Sätze sind aufgenommen und liegen dabei (Rohdaten\Stimmen).
+1997 von 2291 Sätzen sind aufgenommen und liegen dabei (Rohdaten\Stimmen), der Rest folgt.
 Einrichten.bat holt sie ins Spiel. Stimmen.bat brauchst du nur, wenn später neue Sätze dazukommen.
 Das Skript fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
 12 Zeilen an, es nimmt nur auf, was noch fehlt. Danach Einrichten.bat starten.

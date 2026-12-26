@@ -22,6 +22,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Sound/SoundBase.h"
+#include "Engine/World.h"
+#include "Engine/StaticMesh.h"
 
 struct FCallowayLook { const TCHAR* Name; FLinearColor Suit; bool bWoman; };
 static FCallowayLook CallowayLookOf(const FString& Name)

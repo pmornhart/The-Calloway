@@ -39,7 +39,10 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Scheiben und Schüsse:** Autoscheiben bekommen Löcher und Risse und fallen heraus. Kugeln gehen durch den Wagen durch, und aus dem fahrenden Wagen schießen du und deine Leibwächter auch.
 - **Einsteigen wie echt:** Hand an den Griff, Tür auf, setzen, Tür zu, in jedem Wagen passend. In flachen Wagen nimmt Lucian den Hut ab. Am Steuer telefoniert er und fährt dabei weiter.
 - **Autohaus:** Die Wagen stehen vor der Tür. Herumgehen, Farbe aussuchen, kostenlos Probe fahren, kaufen.
-- **Polizei zu Fuß:** Beamte steigen aus, laufen hinterher und nehmen fest. Bei der höchsten Stufe steht eine Straßensperre. Geschossen wird nie.
+- **Polizei zu Fuß:** Zeugen rufen an, Beamte steigen aus, laufen hinterher und nehmen richtig fest, mit Händen auf dem Rücken. Wer sich wehrt, auf den schießen sie zurück. Bei der höchsten Stufe steht eine Straßensperre.
+- **Ducken und Deckung:** Mit Strg ducken, mit Q hinter Wagen, Mauern und Ecken. Wer beobachtet, bleibt so unentdeckt.
+- **Läden und Zimmer zum Hineingehen:** 15 Läden mit Tresen und Ware, die Zimmer der Geschichte und die Bar „Blauer Reiher“ mit Treppe, eigenem Zimmer und Bett.
+- **Filmszenen im Spiel:** 15 Szenen mit 66 Einstellungen, gespielt von den Spielfiguren.
 - **Ruhige Momente:** Lucian geht durch Türen, setzt sich, fährt mit Leuten herum, die dabei erzählen. Zwischen den Missionen ist freie Zeit, wer nicht warten will, macht am Telefon sofort weiter.
 - **Geschichten von der Straße:** Leute mit goldenem Zeichen haben etwas zu erzählen. Ansprechen, und es geht los.
 - **Nasse Straßen:** Kopfsteinpflaster, geflickter Asphalt mit Rinne, Gehwegplatten und Pfützen, in denen sich die Lichter spiegeln.
@@ -56,7 +59,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Volle Straßen:** Bis zu 84 Passanten und 48 Wagen um dich herum, je nach Rechner. Fahrer blinken, halten Abstand, lassen Vorfahrt, hupen und schimpfen aus dem Fenster. Leute gehen bei Grün hinüber und schimpfen, wenn man sie anrempelt oder ihnen nachläuft.
 - **Klang:** Echte Aufnahmen für Regen, Verkehr, Hafen, Bahnhof, Schritte, Motoren und Donner. Jeder Bezirk klingt anders.
 - **Immer gleich leicht:** Kein Schwierigkeitsanstieg. Stirbst du, geht es am selben Punkt weiter.
-- **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 43,0 Stunden (Geschichte mit Pflicht-Bezirken: 7,7).
+- **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 43,2 Stunden (Geschichte mit Pflicht-Bezirken: 7,9).
 
 ![Das Telefon mit Chats, Hafenblick, Radio und Immobilien (nachgebaute Vorschau, keine Spielaufnahme)](Doku/Bilder/handy.jpg)
 
@@ -106,7 +109,8 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 | Linke Maus | schießen, auch im Wagen | Rechte Maus | zielen, auch im Wagen |
 | E | ansprechen, abheben, betreten, hinsetzen, Einnahmen abholen | F | ein- und aussteigen, auch in fremde Wagen |
 | C | eigenen Wagen rufen, im Wagen: freisetzen | Tab | Telefon |
-| R | nachladen | Q | nächste Waffe |
+| R | nachladen | X, Mausrad | nächste Waffe |
+| Strg | ducken | Q | in Deckung gehen |
 | 1 2 3 | Antwort wählen | F5 | speichern |
 | V | zuschlagen | Esc | Pause mit Einstellungen |
 | H | Hupe | | |
@@ -121,14 +125,14 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 
 ```
 Story/            Geschichte, Welt, Aufträge als Textdateien
-Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py, autos_bauen.py, menschen_bauen.py, requisiten_bauen.py, werke_bauen.py (Wahrzeichen), icons_bauen.py (Blender), szenen_bauen.py, lippen_bauen.py
+Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py, autos_bauen.py, menschen_bauen.py, requisiten_bauen.py, laeden_bauen.py, beute_bauen.py, werke_bauen.py (Wahrzeichen), filme_bauen.py (Filmszenen), grau_malen.py, icons_bauen.py (Blender), szenen_bauen.py, lippen_bauen.py
 Source/.../Core   Spielkern ohne Unreal (Story, Wirtschaft, Kampfwerte, Speichern)
 Source/...        Unreal-Teil (Stadt, Figuren, Wagen, Telefon, Anzeige)
 Launcher/         Startprogramm (Go, Wails); cmd/setup ist das Setup, cmd/browser zeigt die Oberfläche ohne Windows
 Tests/            pruefen.sh (Spielkern), ue_pruefen.sh (Unreal-Code gegen Attrappe)
 ```
 
-Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, der Stand vom 25.12.2026 mittags ist in Unreal 5.8.4 gebaut und gelaufen. Die Modelle, Fäuste und fremden Wagen liefen dort am Abend des 25.12.2026 im Fotolauf. Am 26.12.2026 früh liefen auch Story-Szenen, Zimmer, Himmel und Karten. Alles danach (neue Geschichte, moderne Wagen, Unfälle, Scheiben, Autohaus, Einsteigen) ist in Unreal gebaut, das große Update vom 26.12.2026 abends (volle Straßen, Verkehrsregeln, sprechende Passanten, Hupe, Kennzeichen) noch nicht. 45 Sätze einer zweiten Passantin sind noch nicht gesprochen, bis dahin spricht die andere Stimme. Die Spielzeit ist simuliert, nicht gemessen.
+Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, der Stand vom 25.12.2026 mittags ist in Unreal 5.8.4 gebaut und gelaufen. Die Modelle, Fäuste und fremden Wagen liefen dort am Abend des 25.12.2026 im Fotolauf. Am 26.12.2026 früh liefen auch Story-Szenen, Zimmer, Himmel und Karten. Alles danach (neue Geschichte, moderne Wagen, Unfälle, Scheiben, Autohaus, Einsteigen) ist in Unreal gebaut, das große Update vom 26.12.2026 abends (volle Straßen, Verkehrsregeln, sprechende Passanten, Hupe, Kennzeichen) auch. Alles danach (Deckung, Festnahme, Reifen, Läden und Zimmer, Filmszenen, Brücke, Schwimmen, Wahrzeichen) noch nicht. Die Sätze der neuen Szenen und 45 Sätze einer zweiten Passantin sind noch nicht gesprochen, sie stehen als Untertitel da. Die Spielzeit ist simuliert, nicht gemessen.
 
 ---
 

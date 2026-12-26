@@ -3,6 +3,13 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Großes Paket vom 26.12.2026 nachts (noch nie in Unreal gebaut, nur gegen die Attrappe geprüft):** Vor dem ersten Start `Einrichten.bat`.
+  - Filmszenen: Text in `Story/filme.txt`, `Tools/filme_bauen.py` (vor `story_bauen.py` laufen lassen) schreibt `Core/FilmData.inl`, gespielt von `CallowayFilm.cpp`. 15 Szenen, 66 Einstellungen.
+  - Zimmer begehbar: Plätze, Wege und Treppe in `Core/CallowayRaum.h`, Spiel in `CallowayRaum.cpp`. Haustür über `Haustuer(Ort)`. Freier Besuch im Blauen Reiher ab `heimkehr`. **Zuerst ansehen:** letzte Schritte zum Stuhl, Sitzhöhe, Kamera in Ecken, Vorplätze der Häuser.
+  - Beobachten: Verdacht und Blickfelder in `Core/CallowaySpaeh.h`, Spiel in `CallowaySpaeh.cpp`. Gegner treten außer Sicht auf und rufen, bevor sie schießen.
+  - Ducken, Deckung, Zeugen, Festnahme: `CallowayDeckung.cpp`. Läden innen: `CallowayLaden.cpp`. Beute statt gelbem Klotz: `Tools/beute_bauen.py`.
+  - Die Polizei kennt Lucians Namen erst ab Kapitel 3 (`KnownToPolice`).
+  - Ohne Aufnahme (stehen als Untertitel da): Filmszenen, neue Story-, Polizei- und Zeugensätze, 45 Sätze „Passantin B“, 63 Sätze der kleinen Straßengeschichten.
 - **Brücke, Wasser, Skyline, Wahrzeichen (26.12.2026, noch nie in Unreal gebaut):**
   - Westbrücke: Maße in `Core/CallowayBruecke.cpp` (1097 m, höchstens 7 % Steigung), gebaut in `CallowayWestbruecke.cpp`. Am Ende ein Wendeplatz. Eigene Wagenkolonne auf der Brücke, der Stadtverkehr und die Polizei fahren nicht hinauf.
   - Wasser: Ufer und 239 Leitern in `Core/CallowayBecken.cpp`, Schwimmen und sinkende Wagen in `CallowayWasser.cpp`. Nächste Leiter höchstens 36 m weg. Test `ufer`.
@@ -22,7 +29,7 @@
   - Verkehr: `Folge` bremst früher und weicher, `Fuss` nimmt den Ruck heraus, `UpdateTempers` lässt hupen und schimpfen (nur vorhandene Aufnahmen, `passant::AusDemWagen` sortiert Fußgängersätze aus).
   - Fluchtwagen: bleibt nach der Verfolgung da (`ClearStep`, `PullOver`) und wird Teil des Verkehrs. Geldtransporter und Lieferwagen sind jetzt grau statt rot, ein eigenes Kastenwagen-Modell fehlt noch.
   - **Beim ersten Bau ansehen:** Übergang von der festen zur zusammengesunkenen Figur am Steuer, Aussteigen nach der Ohnmacht, Rückkehr in die Spur, Stärke von Rutschen und Kamera, Lautstärke von Felge und Hupe, Staus hinter liegengebliebenen Wagen.
-- `Tests/pruefen.sh`: alles grün (6 Mio. Prüfungen). Simulierte Spielzeit **43,0 h** (nur Story mit Pflicht-Bezirken 7,7 h). Mehr als die Hälfte davon ist Fahren, Nebenmissionen sind aus Bausteinen gebaut.
+- `Tests/pruefen.sh`: alles grün (6 Mio. Prüfungen). Simulierte Spielzeit **43,2 h** (nur Story mit Pflicht-Bezirken 7,9 h). Mehr als die Hälfte davon ist Fahren, Nebenmissionen sind aus Bausteinen gebaut.
 - **Erster echter Build am 25.12.2026 in Unreal 5.8.4: geklappt, ohne Fehler im Spielcode** (73 Sekunden, Build Tools 2022 mit MSVC 14.44 und .NET Framework 4.8 SDK reichen, das volle Visual Studio ist nicht nötig). Einrichten legt 24 Materialien, 40 Sounds und 911 Stimmen an. Das Spiel startet, lief im Fotolauf ohne Absturz und ohne Fehler im Protokoll, rund 90 Bilder pro Sekunde in 1920x1080 (RTX 5060 Ti, vermutlich begrenzt). Von Hand durchgespielt ist noch nichts, Ton im Spiel noch nicht angehört.
 - **Fotolauf:** `Fotos.bat` baut neu, startet das Spiel mit `-CallowayFotos`, stellt 58 Szenen nach (`CallowayFotos.cpp`) und legt Bilder und `bericht.txt` nach `Saved/Fotos`. Speichert nie. Der letzte Stand (26.12.2026, vor den Korrekturen darunter) liegt in `Doku/Bilder/Spiel`, ohne 17 bis 19, weil dort Text der Geschichte zu lesen ist. Am Ende packt es `Saved/Fotos/Fotos-fuer-Claude.zip` (Bilder, Bericht, Fehlerzeilen ohne Benutzernamen) zum Hochladen in den Chat. „Stadt von oben“ und „Handy“ sind neu gestellt.
 - **Optik, Schritt 1 (25.12.2026) ist in Unreal gebaut und gesehen**, ohne Baufehler, ohne Shaderfehler, weiter rund 90 Bilder pro Sekunde. Bilder in `Doku/Bilder/Spiel`. Bestätigt: Schilder lesbar und richtig herum, Schaufenster hell genug, ohne zu überstrahlen (Wert 2.0 passt), alte Kante quer durch die Spiegelung weg, Regen fein und sichtbar, Untertitel breit, Auftrag und Geld lesbar, Telefon klein. Danach korrigiert, aber noch nicht neu gebaut: Warnung von Unreal quer im Bild (`ForwardShadingPriority`), Hutform, Wagen hinter den Menüknöpfen, Fotos 11 (schwarz) und 12 (Lucian im Weg), Maus und Tasten zählen im Fotolauf nicht mehr. Vorschau der Shader ohne Unreal: `Tests/shader_ansehen.py ziel.html`, dann `?szene=auslage|boden|regen|haus|schild`. Inhalt:
@@ -162,7 +169,7 @@
 ## Wichtige Infos
 - Story ändern: Textdateien in `Story/`, dann `python3 Tools/story_bauen.py` (`--check` prüft nur).
 - Sprach-IDs sind `VO_<sha1 der Zeile, 10 Zeichen>`, Dateien `Rohdaten/Stimmen/VO_*.ogg` (oder `.wav`), im Spiel `/Game/Stimmen`.
-- Speicherformat „CALLOWAY 5“ (lädt auch 2 bis 4), Datei `Saved/SaveGames/Calloway.sav`. Daneben: `Calloway_vorher` (Sicherung beim Laden, springt bei Schaden ein), `Calloway_defekt` (der beschädigte), `Calloway_alt` (Stand vor „Neues Spiel“, im Menü tauschbar), `Einstellungen.txt`.
+- Speicherformat „CALLOWAY 6“ (lädt auch 2 bis 5), Datei `Saved/SaveGames/Calloway.sav`. Daneben: `Calloway_vorher` (Sicherung beim Laden, springt bei Schaden ein), `Calloway_defekt` (der beschädigte), `Calloway_alt` (Stand vor „Neues Spiel“, im Menü tauschbar), `Einstellungen.txt`.
 - Unreal 5.9 braucht Visual Studio 2022 17.14+ und Windows SDK 10.0.22621+.
 - Claude kann auf dem PC Dateien lesen und schreiben, aber keine `.bat` starten (Doppelklick macht Philip). Danach `Saved/Logs` und `Saved/Fotos` lesen.
 - In der Cloud lässt sich Unreal nicht bauen. Dort nur Spielkern, Tests, Skripte, Doku.

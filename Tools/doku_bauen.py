@@ -22,7 +22,7 @@ def spielzeit():
         sys.exit("g++ fehlt: Die Spielzeit-Grafik kommt aus der Simulation des Spielkerns.")
     with tempfile.TemporaryDirectory() as t:
         kern = os.path.join(W, "Source", "TheCalloway", "Core"); prog = os.path.join(t, "test")
-        subprocess.run(["g++", "-std=c++20", "-O1", "-I" + kern, os.path.join(kern, "CallowayCore.cpp"), os.path.join(kern, "CallowayStadt.cpp"), os.path.join(kern, "CallowayHandy.cpp"), os.path.join(W, "Tests", "core_test.cpp"), "-o", prog], check=True)
+        subprocess.run(["g++", "-std=c++20", "-O1", "-I" + kern, os.path.join(kern, "CallowayCore.cpp"), os.path.join(kern, "CallowayStadt.cpp"), os.path.join(kern, "CallowayHandy.cpp"), os.path.join(kern, "CallowayFilm.cpp"), os.path.join(W, "Tests", "core_test.cpp"), "-o", prog], check=True)
         text = subprocess.run([prog, "zeit"], check=True, capture_output=True, text=True, cwd=W).stdout
         grafik_stadtplan(os.path.join(B, "stadtplan.png"), subprocess.run([prog, "karte"], check=True, capture_output=True, text=True, cwd=W).stdout)
     teile, gesamt = [], 0.0

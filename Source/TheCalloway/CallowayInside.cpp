@@ -11,6 +11,7 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 // ---------------------------------------------------------------- Zimmer
 /** Das passende Zimmer: aus Story/szenen.txt, sonst nach der Art des Hauses. */
