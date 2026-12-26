@@ -70,14 +70,14 @@ void ACallowayHaeuser::Place(const Oh::FHaus& H, const FTransform& At)
 {
 	const FString Id = UTF8_TO_TCHAR(H.Id); FHome Home; Home.House = &H; Home.At = At; Home.Leaf = Leaves.Num();
 	Part(UCallowayInstance::Model(TEXT("SM_Haus_") + Id), At, 90000.f, true);
-	if (H.bBegehbar) Part(UCallowayInstance::Model(TEXT("SM_Innen_") + Id), At, 16000.f, false); // durch die Fenster sieht man bis hierher hinein
-	UStaticMesh* Door = H.Tueren.N > 0 ? UCallowayInstance::Model(TEXT("SM_Tuer_") + Id) : nullptr; for (int32 I = 0; I < H.Tueren.N; ++I) { Leaves.Add(Part(Door, At, 14000.f, false)); }
+	if (H.bBegehbar) Part(UCallowayInstance::Model(TEXT("SM_Innen_") + Id), At, 10000.f, false); // durch die Fenster sieht man bis hierher hinein, dahinter reicht der Schein
+	UStaticMesh* Door = H.Tueren.N > 0 ? UCallowayInstance::Model(TEXT("SM_Tuer_") + Id) : nullptr; for (int32 I = 0; I < H.Tueren.N; ++I) { Leaves.Add(Part(Door, At, 12000.f, false)); }
 	Homes.Add(Home); for (int32 I = 0; I < H.Tueren.N; ++I) Leaf(Homes.Last(), I, 0.f);
 	// Aus der Ferne ersetzt ein warmer Schein hinter dem Glas das Innere
 	if (H.bBegehbar) for (const Oh::FFlur& F : H.Flur) if (F.bDach && F.X1 - F.X0 > 200.f && F.Y1 - F.Y0 > 200.f)
 	{
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetupAttachment(GetRootComponent()); C->SetStaticMesh(UCallowayInstance::Shape(TEXT("Cube"))); C->SetMaterial(0, UCallowayInstance::Material(TEXT("M_Ladenschein"))); C->SetCollisionProfileName(TEXT("NoCollision"));
-		C->SetCastShadow(false); C->MinDrawDistance = 15800.f; C->SetCullDistance(60000.f); C->RegisterComponent(); C->SetWorldTransform(FTransform(FRotator::ZeroRotator, FVector(F.X0 + F.X1, F.Y0 + F.Y1, F.H) * .5, FVector(F.X1 - F.X0 - 70.f, F.Y1 - F.Y0 - 70.f, F.H - 60.f) / 100.) * At);
+		C->SetCastShadow(false); C->MinDrawDistance = 9800.f; C->SetCullDistance(60000.f); C->RegisterComponent(); C->SetWorldTransform(FTransform(FRotator::ZeroRotator, FVector(F.X0 + F.X1, F.Y0 + F.Y1, F.H) * .5, FVector(F.X1 - F.X0 - 70.f, F.Y1 - F.Y0 - 70.f, F.H - 60.f) / 100.) * At);
 	}
 	// Alles, wogegen man laeuft. Ueber niedrige Moebel schaut die Kamera hinweg.
 	for (int32 I = 0; I < 2; ++I) if (TObjectPtr<UInstancedStaticMeshComponent>& To = I ? Lows : Walls; !To) { To = Many(this, UCallowayInstance::Shape(TEXT("Cube")), 0.f); To->SetVisibility(false); To->SetCollisionProfileName(TEXT("BlockAll")); if (I) To->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); }

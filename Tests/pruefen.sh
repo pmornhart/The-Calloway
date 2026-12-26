@@ -10,6 +10,7 @@ los story_daten python3 Tools/story_bauen.py --check
 los filme python3 Tools/filme_bauen.py --check
 los regie python3 Tools/regie_pruefen.py
 los stimmen python3 Tests/stimmen_test.py
+los faecher python3 Tests/faecher_pruefen.py
 los szenen python3 Tools/szenen_bauen.py --check
 los lippen python3 Tools/lippen_bauen.py pruefe
 for t in figur fahrt_test verkehr_test glas_test deckung_test spaeh_test; do los "$t" einzeln "$t"; done
