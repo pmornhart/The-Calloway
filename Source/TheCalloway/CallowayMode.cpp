@@ -1,5 +1,6 @@
 ﻿#include "CallowayMode.h"
 #include "Core/CallowayLage.h"
+#include "Core/CallowayNetz.h"
 #include "CallowayCar.h"
 #include "CallowayCity.h"
 #include "CallowayFighter.h"
@@ -494,13 +495,8 @@ FString ACallowayMode::Subtitle() const { return Ui == ECallowayUi::Talk && !bCh
 float ACallowayMode::TargetMeters() const { const int32 L = Game().MissionLocation(); return L < 0 || !Boss ? -1.f : FVector::Dist2D(Boss->GetActorLocation(), GoalPoint(L)) / 100.f; }
 /** Wo der laufende Schritt stattfindet, zum Beispiel am Grab und nicht vorn am Friedhofstor. */
 FVector ACallowayMode::GoalPoint(int32 L) const { return ACallowayCity::StepPoint(L, Game().Step().Kind); }
-int32 ACallowayMode::BossCell() const
-{
-	if (!Boss) return -1;
-	const FVector P = ACallowayCity::ToPlan(Boss->GetActorLocation()) / ACallowayCity::CellSize;
-	const int32 X = FMath::Clamp(FMath::FloorToInt32(P.X + ACallowayCity::CellsX * .5f), 0, ACallowayCity::CellsX - 1), Y = FMath::Clamp(FMath::FloorToInt32(P.Y + ACallowayCity::CellsY * .5f), 0, ACallowayCity::CellsY - 1);
-	return Y * ACallowayCity::CellsX + X;
-}
+/** Bezirk, in dem er gerade ist, -1 draussen auf dem Land, der Autobahn oder dem Wasser. */
+int32 ACallowayMode::BossDistrict() const { if (!Boss) return -1; const FVector P = View()->GetActorLocation(); return calloway::netz::Bezirk({static_cast<float>(P.X) / 100.f, static_cast<float>(P.Y) / 100.f}); }
 void ACallowayMode::Say(const FString& Text, float Seconds) { ToastText = Text; ToastUntil = GetWorld()->GetTimeSeconds() + Seconds; }
 AActor* ACallowayMode::View() const { return bDriving ? static_cast<AActor*>(Car.Get()) : static_cast<AActor*>(Boss.Get()); }
 FString ACallowayMode::Hint() const
@@ -1090,14 +1086,14 @@ void ACallowayMode::UpdateNavi()
 	if (bWaypoint && FVector::Dist2D(Boss->GetActorLocation(), Waypoint) < 1500.f) bWaypoint = false;
 	if (bWaypoint || (L >= 0 && K != calloway::EStep::Chase && K != calloway::EStep::Call && TargetMeters() > 45.f))
 	{
-		// Gerechnet wird auf dem geraden Plan, gefahren und gezeichnet auf den gebogenen Strassen
-		const FVector B = ACallowayCity::ToPlan(Boss->GetActorLocation()), T = ACallowayCity::ToPlan(bWaypoint ? Waypoint : GoalPoint(L));
-		Road = calloway::GebogenerWeg(calloway::Route({static_cast<float>(B.X) / 100.f, static_cast<float>(B.Y) / 100.f}, {static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f}));
+		// Route rechnet auf den echten Strassen. Die Pfeile liegen auf der Fahrbahn, auch auf Rampen und Bruecken.
+		const FVector B = Boss->GetActorLocation(), T = bWaypoint ? Waypoint : GoalPoint(L); const calloway::FPoint From{static_cast<float>(B.X) / 100.f, static_cast<float>(B.Y) / 100.f};
+		Road = calloway::Route(From, {static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f}); const bool bCityRoad = calloway::netz::Nah(From, 60.f).Strasse >= 0; double High = B.Z;
 		float Rest = 600.f;
-		for (size_t I = 1; I < Road.size() && Points.Num() < 27; ++I)
+		for (size_t I = 1; I < Road.size() && bCityRoad && Points.Num() < 27; ++I)
 		{
 			const FVector P(Road[I - 1].X * 100.f, Road[I - 1].Y * 100.f, 0), Q(Road[I].X * 100.f, Road[I].Y * 100.f, 0); const float Len = FVector::Dist2D(P, Q);
-			while (Rest < Len && Points.Num() < 27) { Points.Add(P + (Q - P) * (Rest / Len)); Rest += 900.f; }
+			while (Rest < Len && Points.Num() < 27) { FVector At = P + (Q - P) * (Rest / Len); At.Z = High; High = At.Z = ACallowayCity::GroundAt(GetWorld(), At, View()); Points.Add(At); Rest += 900.f; }
 			Rest -= Len;
 		}
 	}
@@ -1209,9 +1205,9 @@ void ACallowayMode::UpdateAmbience(float DeltaSeconds)
 	enum { Stadt, Hafen, Bahnhof, Menge, Club, Traufe, Industrie, Anzahl };
 	static const TCHAR* Names[Anzahl] = {TEXT("Amb_Stadt"), TEXT("Amb_Hafen"), TEXT("Amb_Bahnhof"), TEXT("Amb_Menge"), TEXT("Amb_Club"), TEXT("Amb_Traufe"), TEXT("Amb_Industrie")};
 	if (Beds.Num() != Anzahl) { Beds.SetNum(Anzahl); BedLevel.SetNum(Anzahl); }
-	const FVector B = View()->GetActorLocation(); const int32 Cell = FMath::Max(0, BossCell());
-	const std::string& D = calloway::Districts()[static_cast<size_t>(calloway::DistrictAt(Cell % ACallowayCity::CellsX, Cell / ACallowayCity::CellsX))].Id;
-	const bool bWater = D == "hafen" || D == "kanal" || D == "speicher", bQuiet = D == "villen";
+	const FVector B = View()->GetActorLocation(); const int32 Part = BossDistrict();
+	static const std::string Land; const std::string& D = Part < 0 ? Land : calloway::Districts()[static_cast<size_t>(Part)].Id;
+	const bool bWater = D == "hafen" || D == "kanal" || D == "speicher", bQuiet = Part < 0 || D == "villen";
 	float Want[Anzahl] = {bQuiet ? .25f : .6f, D == "hafen" ? .8f : bWater ? .4f : 0.f, D == "bahnhof" ? .5f : 0.f, D == "theater" || D == "galerie" || D == "casino" || D == "oper" || D == "altstadt" ? .3f : 0.f, 0.f, (bQuiet ? .5f : .28f) * FMath::Max(Heaven.Regen, Heaven.Nass * .45f), D == "kessel" ? .7f : D == "speicher" ? .35f : 0.f};
 	for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) if (calloway::Estates()[static_cast<size_t>(I)].Club) Want[Club] = FMath::Max(Want[Club], 1.f - static_cast<float>(FVector::Dist2D(ACallowayCity::EstatePoint(I), B)) / 4500.f);
 	const float Level = UCallowayInstance::Options().WorldLevel(); const bool bTalk = Ui == ECallowayUi::Talk; const float Duck = (bDriving ? .3f : 1.f) * (bInRoom || (Reel && Reel->Ort < 0 && Reel->Raum != "Kai" && Reel->Raum != "Deck") ? .16f : bTalk ? .45f : bShopIn ? .4f : 1.f);   // im Wagen gedaempft, unter Gespraechen leiser
@@ -1247,7 +1243,7 @@ void ACallowayMode::MapView(calloway::FKartenblick& Out) const
 {
 	if (!Boss) return;
 	const AActor* Me = View(); const FVector P = Me->GetActorLocation(); Out.Ich = {static_cast<float>(P.X) / 100.f, static_cast<float>(P.Y) / 100.f}; Out.Blick = static_cast<float>(Me->GetActorRotation().Yaw); Out.Weg = Road;
-	const int32 L = Game().MissionLocation(), Cell = BossCell(); if (Cell >= 0) Out.Bezirk = calloway::DistrictAt(Cell % ACallowayCity::CellsX, Cell / ACallowayCity::CellsX);
+	const int32 L = Game().MissionLocation(); Out.Bezirk = BossDistrict();
 	if (!bWaypoint && L < 0) return;
 	const FVector T = bWaypoint ? Waypoint : GoalPoint(L); Out.bZiel = true; Out.Ziel = {static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f};
 }

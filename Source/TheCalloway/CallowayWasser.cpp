@@ -34,8 +34,8 @@ FString ACallowayMode::WaterHint() const
 {
 	const FString Key = TEXT("[") + UCallowayInstance::Options().KeyName(ECallowayKey::Interact) + TEXT("] ");
 	if (ClimbAt >= 0.f) return FString();
-	float Far = 0.f; LadderNear(Boss->GetActorLocation(), &Far); if (Far < Wa::kGreifen) return Key + TEXT("Die Leiter hinauf");
-	return FString::Printf(TEXT("Zur nächsten Leiter sind es noch %d Meter. Rennen: schneller schwimmen."), FMath::CeilToInt32(Far));
+	float Far = 0.f; LadderNear(Boss->GetActorLocation(), &Far); if (Far < Wa::kGreifen) return Key + (LadderNear(Boss->GetActorLocation()).Hoch < -1.f ? TEXT("An Land gehen") : TEXT("Die Leiter hinauf"));
+	return FString::Printf(TEXT("Bis ans Ufer sind es noch %d Meter. Rennen: schneller schwimmen."), FMath::CeilToInt32(Far));
 }
 
 void ACallowayMode::Swim(const FVector& Wish, bool bFast, float DT)

@@ -1,5 +1,6 @@
 ﻿// Ruhige Schritte der Geschichte: durch eine Tuer gehen, sich hinsetzen, jemanden mitnehmen. Dazu Zeitspruenge, Kassen und kleine Geschichten von der Strasse.
 #include "CallowayMode.h"
+#include "Core/CallowayFluss.h"
 #include "CallowayCar.h"
 #include "CallowayCity.h"
 #include "CallowayFighter.h"
@@ -196,12 +197,14 @@ void ACallowayMode::UpdateStreetStory()
 		return;
 	}
 	if (!G.CanStreet() || InCombat() || Now < TellerFrom) return;
-	const int32 Cell = BossCell(), Here = Cell < 0 ? -1 : static_cast<int32>(calloway::DistrictAt(Cell % ACallowayCity::CellsX, Cell / ACallowayCity::CellsX)); TArray<int32> Open;
+	const int32 Here = BossDistrict(); TArray<int32> Open;
 	const std::vector<calloway::FStreet>& All = calloway::Streets(); for (int32 I = 0; I < static_cast<int32>(All.size()); ++I) { const int32 D = All[static_cast<size_t>(I)].District; if (G.StreetOpen(I) && (D < 0 || D == Here) && (G.KnownInTown() || !calloway::passant::KenntIhn(All[static_cast<size_t>(I)]))) Open.Add(I); }
 	if (Open.Num() == 0) { NextStreet = Now + 8.f; return; }
 	// Auf dem naechsten Gehweg vorn, nah genug zum Entdecken, weit genug, um nicht aus dem Nichts zu erscheinen
-	const FVector F = View()->GetActorForwardVector(); const float Side0 = FMath::FRandRange(-.8f, .8f), Far = FMath::FRandRange(6500.f, 9500.f); const FTransform T = ACallowayCity::Parking(B + (F + View()->GetActorRightVector() * Side0).GetSafeNormal2D() * Far);
-	const FVector Dir = T.GetRotation().RotateVector(FVector(1, 0, 0)), Side(-Dir.Y, Dir.X, 0), At = T.GetLocation() + Side * 345.f; if (FVector::Dist2D(At, B) < 4500.0) return;
+	const FVector F = View()->GetActorForwardVector(); const float Side0 = FMath::FRandRange(-.8f, .8f), Far = FMath::FRandRange(6500.f, 9500.f); const FVector P = B + (F + View()->GetActorRightVector() * Side0).GetSafeNormal2D() * Far;
+	float Ab = 0.f; const calloway::fluss::FGang G0 = calloway::fluss::NaheZuFuss({static_cast<float>(P.X) / 100.f, static_cast<float>(P.Y) / 100.f}, FMath::RandBool(), Ab, 60.f); if (G0.Strasse < 0) return;
+	const std::vector<calloway::FPoint> Walk = calloway::fluss::Gehweg(G0, Ab); if (Walk.size() < 2) return;
+	const FVector Dir = FVector(Walk[1].X - Walk[0].X, Walk[1].Y - Walk[0].Y, 0).GetSafeNormal2D(), Side = FVector(-Dir.Y, Dir.X, 0) * (G0.bRechts ? 1. : -1.), At(Walk[0].X * 100., Walk[0].Y * 100., 0); if (FVector::Dist2D(At, B) < 4500.0) return; // Side zeigt zur Hauswand
 	TellerStory = Open[FMath::RandRange(0, Open.Num() - 1)]; const calloway::FStreet& S = All[static_cast<size_t>(TellerStory)];
 	Teller = SpawnFighter(FVector(At.X, At.Y, 0)); Teller->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.05f, .05f, .055f), false, S.bWoman, UStr(S.Look)); Teller->DisplayName = UStr(S.Who); Teller->SetActorRotation((-Side).Rotation());
 }

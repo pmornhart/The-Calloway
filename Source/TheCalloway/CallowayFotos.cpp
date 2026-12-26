@@ -7,6 +7,8 @@
 #include "CallowayUi.h"
 #include "Core/CallowayBecken.h"
 #include "Core/CallowayBruecke.h"
+#include "Core/CallowayFluss.h"
+#include "Core/CallowayLand.h"
 #include "Camera/CameraActor.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -37,16 +39,38 @@ static FVector PhotoBridge(float S, float Q, float Up) { const calloway::FPoint 
 /** Tuer eines Orts nach seinem Namen im Spielkern. */
 static FVector PhotoPlace(const char* Id) { for (int32 I = 0; I < calloway::kLocations; ++I) if (calloway::Locations()[static_cast<size_t>(I)].Id == Id) return ACallowayCity::LocationPoint(I); return FVector::ZeroVector; }
 static const char* const GPhotoPlaces[] = {"stahlwerk", "kraftwerk", "werft", "bahnhof", "casino"};
-/** Kreuzung mit Ampel, die der ersten Ladenstrasse am naechsten liegt, auf dem Plan. */
-static FVector PhotoCrossing()
+static calloway::FPoint PhotoCore(const FVector& P) { return {static_cast<float>(P.X) / 100.f, static_cast<float>(P.Y) / 100.f}; }
+/** An der Haltelinie der Ampelkreuzung, die dem ersten Laden am naechsten liegt: Back Meter davor, Right Meter rechts der Strassenmitte. */
+static FVector PhotoCrossing(float Back, float Right, float Up)
 {
-	const FVector From = ACallowayCity::ToPlan(ACallowayCity::ShopPoint(0)); FVector Best = From; double Far = 1e12;
-	for (int32 X = 1; X < ACallowayCity::CellsX; ++X) for (int32 Y = 1; Y < ACallowayCity::CellsY; ++Y) if (ACallowayCity::HasSignal(X, Y))
-	{
-		const FVector P((X - ACallowayCity::CellsX * .5f) * ACallowayCity::CellSize, (Y - ACallowayCity::CellsY * .5f) * ACallowayCity::CellSize, 0); const double D = FVector::Dist2D(P, From); if (D < Far) { Far = D; Best = P; }
-	}
-	return Best;
+	namespace Fl = calloway::fluss; namespace Ne = calloway::netz; const calloway::FPoint From = PhotoCore(ACallowayCity::ShopPoint(0)); int32 Best = -1; float Far = 1e9f;
+	for (int32 I = 0; I < static_cast<int32>(Ne::Knoten().size()); ++I) if (Fl::Ampel(I)) { const calloway::FPoint P = Ne::Knoten()[static_cast<size_t>(I)].P; const float D = FMath::Sqrt((P.X - From.X) * (P.X - From.X) + (P.Y - From.Y) * (P.Y - From.Y)); if (D < Far) { Far = D; Best = I; } }
+	if (Best < 0) return ACallowayCity::ShopPoint(0);
+	// Der Arm mit der laengsten Strasse, dort ist Platz fuer die Kamera
+	const auto& Arms = Ne::Knoten()[static_cast<size_t>(Best)].Arme; int32 Arm = 0; float Long = 0.f; for (int32 A = 0; A < static_cast<int32>(Arms.size()); ++A) { const float L = Ne::Strassen()[static_cast<size_t>(Arms[static_cast<size_t>(A)])].Lang(); if (L > Long) { Long = L; Arm = A; } }
+	const Fl::FHalt H = Fl::Halt(Best, Arm); return FVector(H.P.X - H.V.X * Back - H.V.Y * Right, H.P.Y - H.V.Y * Back + H.V.X * Right, Up) * 100.f;
 }
+/** Auf der Strasse vor einem Ort: Along Meter die Strasse entlang, Right Meter neben der Mitte. Ueber das Ende hinaus geradeaus weiter. */
+static FVector PhotoStreet(const char* Id, float Along, float Right, float Up)
+{
+	namespace Ne = calloway::netz; const Ne::FNah N = Ne::Nah(PhotoCore(PhotoPlace(Id)), 80.f, true); if (N.Strasse < 0) return PhotoPlace(Id) + FVector(Along, Right, Up) * 100.f;
+	const Ne::FStrasse& G = Ne::Strassen()[static_cast<size_t>(N.Strasse)]; const float S = N.S + Along, In = FMath::Clamp(S, 0.f, G.Lang()); const Ne::FStelle B = Ne::Bei(G, In);
+	return FVector(B.P.X + B.V.X * (S - In) - B.V.Y * Right, B.P.Y + B.V.Y * (S - In) + B.V.X * Right, Up) * 100.f;
+}
+/** Am Strand neben dem Westviertel, Along: naechste Stelle am Ufer. */
+static FVector PhotoBeach(int32 Along, float Up)
+{
+	const std::vector<calloway::wasser::FLeiter>& All = calloway::wasser::Leitern(); const int32 I = calloway::wasser::Naechste({-2115.f, 1238.f}); const calloway::wasser::FLeiter& L = All[static_cast<size_t>((I + Along) % static_cast<int32>(All.size()))];
+	return FVector(L.Land.X, L.Land.Y, L.Hoch + Up) * 100.f;
+}
+/** Im groessten Park auf dem Weg, Part von 0 bis 1. */
+static FVector PhotoPark(float Part, float Up)
+{
+	const std::vector<calloway::FPoint>* Best = nullptr; for (const calloway::netz::FParkweg& W : calloway::netz::Parkwege()) if (!Best || W.P.size() > Best->size()) Best = &W.P;
+	if (!Best || Best->empty()) return ACallowayCity::ShopPoint(0); const calloway::FPoint P = (*Best)[static_cast<size_t>(Part * static_cast<float>(Best->size() - 1))]; return FVector(P.X, P.Y, Up) * 100.f;
+}
+/** Vom Aussichtspunkt in den Bergen auf die ganze Stadt. */
+static FVector PhotoView() { float High = 0.f; calloway::land::Boden(calloway::land::kAussicht, High); return FVector(calloway::land::kAussicht.X, calloway::land::kAussicht.Y, High + 2.6f) * 100.f; }
 
 static bool CallowayStillCompiling()
 {
@@ -154,7 +178,7 @@ void ACallowayMode::PreparePhoto()
 	}
 	case 40: Boss->SetActorHiddenInGame(false); Force(20.6, calloway::EWetter::Wolken); Boss->TeleportTo(ACallowayCity::Off(ACallowayCity::ShopPoint(calloway::FindShop("autohaus")), FVector(-160, -90, 110)), ACallowayCity::Facing(ACallowayCity::ShopPoint(calloway::FindShop("autohaus")), -90.f)); UpdateSpots(); break;
 	case 41: if (Show.Num() > 0) { PlaceShop = ShowShop; PlaceHideout = PlaceEstate = -1; ShowCar(ShowGoods[0]); } break;
-	case 42: LeaveCarView(); SetUi(ECallowayUi::Play); Force(21.75, calloway::EWetter::Regen); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(ACallowayCity::ToWorld(PhotoCrossing() + FVector(-3300, 1250, 110)), FRotator::ZeroRotator); break;
+	case 42: LeaveCarView(); SetUi(ECallowayUi::Play); Force(21.75, calloway::EWetter::Regen); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(PhotoCrossing(23.f, 9.5f, 1.3f), FRotator::ZeroRotator); break;
 	case 44: Boss->SetActorHiddenInGame(false); Force(15.5, calloway::EWetter::Wolken); Boss->TeleportTo(ACallowayCity::Off(ACallowayCity::ShopPoint(0), FVector(0, -230, 110)), ACallowayCity::Facing(ACallowayCity::ShopPoint(0), -90.f)); Boss->AimAt(Boss->GetActorLocation() + Boss->GetActorForwardVector() * 900.f); break;
 	case 45: CallCar(); Boss->TeleportTo(Car->GetActorLocation() - Car->GetActorRightVector() * 190.f + FVector(0, 0, 40), Car->GetActorRotation()); EnterOrLeaveCar(false); break;
 	case 46: OutOfCar(); if (!bDriving) GetIn(); break;
@@ -169,7 +193,7 @@ void ACallowayMode::PreparePhoto()
 	}
 	case 51:
 	{
-		OutOfCar(); Force(12.5, calloway::EWetter::Klar); const calloway::wasser::FLeiter& L = calloway::wasser::Leitern()[static_cast<size_t>(calloway::wasser::Naechste({-450.f, 1180.f}))]; const FRotator Out(0, L.Blick + 180.f, 0);
+		OutOfCar(); Force(12.5, calloway::EWetter::Klar); const calloway::wasser::FLeiter& L = calloway::wasser::Leitern()[static_cast<size_t>(calloway::wasser::Naechste({1531.f, 423.f}))]; const FRotator Out(0, L.Blick + 180.f, 0);
 		Boss->SetActorLocation(FVector(L.Wasser.X * 100.f, L.Wasser.Y * 100.f, -340.f) + Out.Vector() * 500.f); Boss->SetActorRotation(Out); break;
 	}
 	case 52: { const FVector B0 = Boss->GetActorLocation(), Way = Boss->GetActorForwardVector(); LeaveWater(); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(ACallowayCity::LocationPoint(0) + FVector(0, 0, 112), FRotator::ZeroRotator); Car->Halt(); Car->SetActorLocationAndRotation(FVector(B0.X, B0.Y, 60) + Way * 900.f, Way.Rotation()); break; }
@@ -207,21 +231,21 @@ void ACallowayMode::AimPhoto()
 	case 20:
 	case 21:
 	case 22: Cut = calloway::szene::Totale; LineTime = PhotoClock; LineLength = 12.f; break;
-	case 23: Shot(ACallowayCity::ToWorld(FVector(1000, 8000, 170)), ACallowayCity::ToWorld(FVector(12000, 8300, 1900)), 74.f, nullptr, true); break;
-	case 24: Shot(ACallowayCity::ToWorld(FVector(15000, 900, 170)), ACallowayCity::ToWorld(FVector(27000, -600, 1500)), 74.f, nullptr, true); break;
-	case 25: Shot(ACallowayCity::ToWorld(FVector(1000, 8000, 170)), ACallowayCity::ToWorld(FVector(-12000, 8300, 1500)), 74.f, nullptr, true); break;
-	case 26: if (PhotoClock > 3.95f && FlashAt < static_cast<float>(GetWorld()->GetTimeSeconds()) - 1.f) FlashAt = static_cast<float>(GetWorld()->GetTimeSeconds()); Shot(ACallowayCity::ToWorld(FVector(1000, 8000, 170)), ACallowayCity::ToWorld(FVector(12000, 8300, 1900)), 74.f, nullptr, true); break;
-	case 27: Shot(ACallowayCity::ToWorld(FVector(-30000, 300, 170)), ACallowayCity::ToWorld(FVector(-10000, 0, 900)), 74.f, nullptr, true); break;
-	case 28: Shot(ACallowayCity::ToWorld(FVector(30000, 46000, 9000)), ACallowayCity::ToWorld(FVector(-30000, -60000, 12000)), 80.f, nullptr, true); break;
-	case 31: Shot(ACallowayCity::ToWorld(FVector(-42000, 52000, 15000)), ACallowayCity::ToWorld(FVector(20000, -30000, -2000)), 70.f, nullptr, true); break;
-	case 32: Shot(ACallowayCity::ToWorld(FVector(10100, 4120, 230)), ACallowayCity::ToWorld(FVector(15000, 4200, 520)), 74.f, nullptr, true); break;
-	case 33: Shot(FVector(-45550, 118480, 900), FVector(-81470, 114790, 300), 74.f, nullptr, true); break;
-	case 34: Shot(FVector(-60000, 100000, 30000), FVector(0, 0, 0), 70.f, nullptr, true); break;
+	case 23: Shot(PhotoStreet("casino", -26.f, 1.f, 1.7f), PhotoStreet("casino", 90.f, 3.f, 19.f), 74.f, nullptr, true); break;
+	case 24: Shot(PhotoStreet("juwelier", -26.f, 1.f, 1.7f), PhotoStreet("juwelier", 90.f, -4.f, 15.f), 74.f, nullptr, true); break;
+	case 25: Shot(PhotoStreet("theater", 26.f, 1.f, 1.7f), PhotoStreet("theater", -90.f, 3.f, 15.f), 74.f, nullptr, true); break;
+	case 26: if (PhotoClock > 3.95f && FlashAt < static_cast<float>(GetWorld()->GetTimeSeconds()) - 1.f) FlashAt = static_cast<float>(GetWorld()->GetTimeSeconds()); Shot(PhotoStreet("casino", -26.f, 1.f, 1.7f), PhotoStreet("casino", 90.f, 3.f, 19.f), 74.f, nullptr, true); break;
+	case 27: Shot(PhotoStreet("hafen", -30.f, 0.f, 1.7f), PhotoStreet("hafen", 120.f, 0.f, 9.f), 74.f, nullptr, true); break;
+	case 28: Shot(PhotoView(), FVector(20000, 0, 7000), 80.f, nullptr, true); break;
+	case 31: Shot(FVector(-42000, 52000, 15000), FVector(20000, -30000, -2000), 70.f, nullptr, true); break;
+	case 32: Shot(PhotoPark(.1f, 2.3f), PhotoPark(.3f, 3.6f), 74.f, nullptr, true); break;
+	case 33: Shot(PhotoBeach(0, 3.2f), PhotoBeach(3, 1.6f), 74.f, nullptr, true); break;
+	case 34: Shot(FVector(-90000, 190000, 60000), FVector(0, 0, 0), 70.f, nullptr, true); break;
 	case 37: Car->Drive(PhotoClock < 3.4f ? 1.f : 0.f, 0.f, PhotoClock > 3.4f); Shot(ACallowayCity::Off(ACallowayCity::ShopPoint(0), FVector(-520, -1720, 190)), ACallowayCity::Off(ACallowayCity::ShopPoint(0), FVector(260, -1040, 60)), 62.f, nullptr, true); break;
 	case 38: FrameBench(GetWorld()->GetDeltaSeconds()); break;
 	case 39: if (Parked.Num() > 0 && Parked.Last()) { const ACallowayCar* C = Parked.Last(); Shot(C->GetActorLocation() + C->GetActorForwardVector() * 430.f - C->GetActorRightVector() * 300.f + FVector(0, 0, 105), C->GetActorLocation() + FVector(0, 0, 35), 46.f, C, true); } break;
 	case 40: { const FVector P = ACallowayCity::ShopPoint(calloway::FindShop("autohaus")); Shot(ACallowayCity::Off(P, FVector(-1500, -1650, 210)), ACallowayCity::Off(P, FVector(150, -350, 110)), 70.f, nullptr, true); break; }
-	case 42: case 43: { const FVector P = PhotoCrossing(); Shot(ACallowayCity::ToWorld(P + FVector(-3700, 820, 190)), ACallowayCity::ToWorld(P + FVector(200, 330, 330)), 62.f, nullptr, true); break; }
+	case 42: case 43: Shot(PhotoCrossing(26.f, 7.6f, 1.9f), PhotoCrossing(-10.f, 3.3f, 3.3f), 62.f, nullptr, true); break;
 	case 44: if (PhotoClock > 1.4f && PhotoClock - GetWorld()->GetDeltaSeconds() <= 1.4f) Boss->PlayReload(2.f); Shot(B + F * 210.f + R * 95.f + FVector(0, 0, 42), B + F * 12.f + FVector(0, 0, 32), 44.f, Boss); break;
 	case 45: case 46: case 47:
 	{
