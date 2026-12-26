@@ -123,33 +123,38 @@ float RouteMeters(int A, int B)
 	const FLocation& P = GLocations[static_cast<size_t>(A)]; const FLocation& Q = GLocations[static_cast<size_t>(B)];
 	return static_cast<float>(std::abs(P.CellX - Q.CellX) + std::abs(P.CellY - Q.CellY)) * kCellMeters;
 }
+FPoint Feldmitte(int X, int Y) { return {(static_cast<float>(X + X / kViertel * kSpalt) + .5f - kKnotenX * .5f) * kCellMeters, (static_cast<float>(Y + Y / kViertel * kSpalt) + .5f - kKnotenY * .5f) * kCellMeters}; }
+int Feld(FPoint P, bool bNah)
+{
+	const auto Achse = [bNah](float A, int Linien, int Viertel) { constexpr int kTeil = kViertel + kSpalt; const int I = static_cast<int>(std::floor(A / kCellMeters + static_cast<float>(Linien) * .5f)), V = std::clamp((I + kSpalt / 2) / kTeil, 0, Viertel - 1), R = I - V * kTeil; return R >= 0 && R < kViertel ? V * kViertel + R : bNah ? V * kViertel + std::clamp(R, 0, kViertel - 1) : -1; };
+	const int X = Achse(P.X, kKnotenX, kViertelX), Y = Achse(P.Y, kKnotenY, kViertelY); return X < 0 || Y < 0 ? -1 : X + Y * kCellsX;
+}
 FPoint Doorstep(int L)
 {
-	const FLocation& X = GLocations[static_cast<size_t>(std::clamp(L, 0, kLocations - 1))];
-	return {(static_cast<float>(X.CellX) + .5f - kCellsX * .5f) * kCellMeters, (static_cast<float>(X.CellY) - kCellsY * .5f) * kCellMeters + 8.f};
+	const FLocation& X = GLocations[static_cast<size_t>(std::clamp(L, 0, kLocations - 1))]; const FPoint M = Feldmitte(X.CellX, X.CellY); return {M.X, M.Y - kCellMeters * .5f + 8.f};
 }
 static float Line(float V, int Cells) { const float H = static_cast<float>(Cells) * .5f; return std::clamp(std::round(V / kCellMeters), -H, H) * kCellMeters; }
 FPoint NearestRoad(FPoint P)
 {
-	P.X = std::clamp(P.X, -kCellsX * .5f * kCellMeters, kCellsX * .5f * kCellMeters); P.Y = std::clamp(P.Y, -kCellsY * .5f * kCellMeters, kCellsY * .5f * kCellMeters);
-	const float LX = Line(P.X, kCellsX), LY = Line(P.Y, kCellsY);
+	P.X = std::clamp(P.X, -kKnotenX * .5f * kCellMeters, kKnotenX * .5f * kCellMeters); P.Y = std::clamp(P.Y, -kKnotenY * .5f * kCellMeters, kKnotenY * .5f * kCellMeters);
+	const float LX = Line(P.X, kKnotenX), LY = Line(P.Y, kKnotenY);
 	return std::fabs(P.X - LX) < std::fabs(P.Y - LY) ? FPoint{LX, P.Y} : FPoint{P.X, LY};
 }
 std::vector<FPoint> Route(FPoint From, FPoint To)
 {
 	const FPoint A = NearestRoad(From), B = NearestRoad(To); std::vector<FPoint> R{A};
 	const auto Add = [&](float X, float Y) { if (std::fabs(R.back().X - X) + std::fabs(R.back().Y - Y) > .01f) R.push_back({X, Y}); };
-	const bool AOnX = A.Y == Line(A.Y, kCellsY), BOnX = B.Y == Line(B.Y, kCellsY); // liegt auf einer Querstrasse
+	const bool AOnX = A.Y == Line(A.Y, kKnotenY), BOnX = B.Y == Line(B.Y, kKnotenY); // liegt auf einer Querstrasse
 	if (AOnX && BOnX && A.Y != B.Y)
 	{
-		float L = Line(A.X, kCellsX), Best = 1e9f; // guenstigste Laengsstrasse zum Abbiegen
-		for (int I = 0; I <= kCellsX; ++I) { const float C = (static_cast<float>(I) - kCellsX * .5f) * kCellMeters, D = std::fabs(C - A.X) + std::fabs(C - B.X); if (D < Best) { Best = D; L = C; } }
+		float L = Line(A.X, kKnotenX), Best = 1e9f; // guenstigste Laengsstrasse zum Abbiegen
+		for (int I = 0; I <= kKnotenX; ++I) { const float C = (static_cast<float>(I) - kKnotenX * .5f) * kCellMeters, D = std::fabs(C - A.X) + std::fabs(C - B.X); if (D < Best) { Best = D; L = C; } }
 		Add(L, A.Y); Add(L, B.Y);
 	}
 	else if (!AOnX && !BOnX && A.X != B.X)
 	{
-		float L = Line(A.Y, kCellsY), Best = 1e9f;
-		for (int I = 0; I <= kCellsY; ++I) { const float C = (static_cast<float>(I) - kCellsY * .5f) * kCellMeters, D = std::fabs(C - A.Y) + std::fabs(C - B.Y); if (D < Best) { Best = D; L = C; } }
+		float L = Line(A.Y, kKnotenY), Best = 1e9f;
+		for (int I = 0; I <= kKnotenY; ++I) { const float C = (static_cast<float>(I) - kKnotenY * .5f) * kCellMeters, D = std::fabs(C - A.Y) + std::fabs(C - B.Y); if (D < Best) { Best = D; L = C; } }
 		Add(A.X, L); Add(B.X, L);
 	}
 	else if (AOnX && !BOnX) Add(B.X, A.Y);

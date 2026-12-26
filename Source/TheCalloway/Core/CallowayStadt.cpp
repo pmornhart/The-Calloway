@@ -14,7 +14,7 @@ int FindShop(const std::string& Id) { return IndexOf(Shops(), Id); }
 int FindWeapon(const std::string& Id) { return IndexOf(Weapons(), Id); }
 int FindCar(const std::string& Id) { return IndexOf(Cars(), Id); }
 int FindHideout(const std::string& Id) { return IndexOf(Hideouts(), Id); }
-static FPoint BlockPoint(int X, int Y, float DX, float DY) { return {(static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters + DX, (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters + DY}; }
+static FPoint BlockPoint(int X, int Y, float DX, float DY) { const FPoint M = Feldmitte(X, Y); return {M.X + DX, M.Y + DY}; }
 FPoint ShopDoor(int I) { const FShop& S = Shops()[static_cast<size_t>(I)]; return S.Location >= 0 ? BlockPoint(S.CellX, S.CellY, 22.5f, -21.5f) : BlockPoint(S.CellX, S.CellY, -14.5f, -29.f); }
 FPoint HideoutDoor(int I) { const FLocation& L = Locations()[static_cast<size_t>(Hideouts()[static_cast<size_t>(I)].Location)]; return BlockPoint(L.CellX, L.CellY, -22.5f, -21.5f); }
 

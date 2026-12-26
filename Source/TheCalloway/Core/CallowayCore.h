@@ -22,6 +22,8 @@ enum class EGuard { Leibwaechter, Scharfschuetze, Schlaeger, Sanitaeter };
 constexpr int kLocations = 60, kDistricts = 12;
 constexpr int kCellsX = 32, kCellsY = 24;   // Stadtraster, je Bezirk 8 x 8 Blocks
 constexpr float kCellMeters = 80.f;
+constexpr int kViertelX = 4, kViertelY = 3, kViertel = 8, kSpalt = 8; // Bezirke nebeneinander, Bloecke je Bezirk, freie Bloecke dazwischen auf dem Plan
+constexpr int kKnotenX = kViertelX * (kViertel + kSpalt) - kSpalt, kKnotenY = kViertelY * (kViertel + kSpalt) - kSpalt; // Strassenlinien 0 bis hierher
 constexpr int kPagesPerDistrict = 10, kPages = kDistricts * kPagesPerDistrict;
 constexpr int kMaxLevel = 50, kMaxBusiness = 10, kMaxGuards = 10;
 constexpr float kChaseSeconds = 6.f;         // so lange muss man am Fluchtwagen dranbleiben
@@ -134,6 +136,10 @@ int DistrictAt(int CellX, int CellY);
 /** Strecke ueber das Strassenraster in Metern. */
 float RouteMeters(int FromLocation, int ToLocation);
 struct FPoint { float X, Y; };
+/** Mitte eines Feldes auf dem Plan. Zwischen den Bezirken ist der Plan auseinandergezogen, damit jeder sein eigenes Stueck Insel samt Rand hat. */
+FPoint Feldmitte(int CellX, int CellY);
+/** Feld an dieser Stelle auf dem Plan, sonst -1. Mit bNah das naechste Feld im selben Bezirk. */
+int Feld(FPoint Plan, bool bNah = false);
 /** Mitte der Karte ist 0/0. Strassen liegen auf den Rasterlinien, Orte an der Suedstrasse ihres Blocks. */
 FPoint Doorstep(int Location);
 FPoint ShopDoor(int Shop);

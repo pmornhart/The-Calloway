@@ -9,10 +9,10 @@
 namespace calloway
 {
 // Ausschnitt beider Kartenbilder: Mitte und Kantenlaenge in Metern. Tools/karte_bauen.py liest die Zahlen hier.
-constexpr float kBildX = -126.f;
-constexpr float kBildY = 330.f;
-constexpr float kBildMeter = 3600.f;
-constexpr float kUebersicht = 3260.f; // so viele Meter hoch ist die Uebersicht im Telefon: Stadt, Ring und Kap Halden
+constexpr float kBildX = 10.f;
+constexpr float kBildY = 170.f;
+constexpr float kBildMeter = 5000.f;
+constexpr float kUebersicht = 4900.f; // so viele Meter hoch ist die Uebersicht im Telefon: die ganze Insel
 /** Punkte in Bildpunkten ab links oben. Linie: X/Y nach X2/Y2. Feld: Mitte X/Y, Groesse X2/Y2, Drehung in Grad. Kreis: Mitte, Radius X2. Text: Mitte, Schriftgroesse Dick. Farbe 0xRRGGBBAA wie auf dem Schirm.
     Bild: quadratisches Bild Text aus Rohdaten/Bilder, Mitte X/Y, Kante X2, Drehung in Grad. */
 struct FKartenform { enum class EArt { Linie, Feld, Kreis, Text, Bild } Art; float X, Y, X2, Y2, Dick, Dreh; uint32_t Farbe; std::string Text; };

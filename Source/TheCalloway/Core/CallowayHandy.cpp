@@ -11,7 +11,7 @@ int FindEstate(const std::string& Id) { for (size_t I = 0; I < Estates().size();
 FPoint EstateDoor(int I)
 {
 	const FEstate& E = Estates()[static_cast<size_t>(I)];
-	return {(static_cast<float>(E.CellX) + .5f - kCellsX * .5f) * kCellMeters - 14.5f, (static_cast<float>(E.CellY) + .5f - kCellsY * .5f) * kCellMeters - 29.f};
+	const FPoint M = Feldmitte(E.CellX, E.CellY); return {M.X - 14.5f, M.Y - 29.f};
 }
 template <class T> static bool Valid(const std::vector<T>& In, int I) { return I >= 0 && I < static_cast<int>(In.size()); }
 

@@ -289,12 +289,11 @@ std::vector<FTeil> Hafenbauten()
 	// Auf jedem Pier ein Lagerhaus mit Satteldach, ein Kran am Kopf und Stapel aus Kisten
 	int Nr = 0; for (const FPier& P : Piers())
 	{
-		const bool bOst = P.Fuss.X > 1200.f; const float X = bOst ? 140000.f : P.Fuss.X * 100.f, Y = bOst ? P.Fuss.Y * 100.f : -108000.f, W = bOst ? 5200.f : 2100.f, D = bOst ? 2100.f : 5200.f, H = 700.f + R(0.f, 350.f); const int Art = Nr % 3 == 0 ? 8 : Nr % 3 == 1 ? 9 : 4;
-		Nimm(T, ETeil::Wand, X, Y, 0.f, W, D, H, Art); Kante(T, X, Y, H, W, D); Nimm(T, ETeil::Sattel, X, Y, H + 40.f, 5290.f, 2190.f, 520.f, 0, bOst ? 0.f : 90.f);
-		const float KX = P.Kopf.X * 100.f, KY = P.Kopf.Y * 100.f; Kran(bOst ? KX - 1900.f : KX, bOst ? KY : KY + 1900.f, .82f + R(0.f, .25f), bOst);
-		for (int I = 0; I < 7; ++I) { const float A = R(-1.f, 1.f) * 900.f, B = (I < 3 ? 900.f + R(0.f, 500.f) : 3500.f + R(0.f, 500.f)), S = R(150.f, 260.f); Nimm(T, ETeil::Stein, bOst ? KX - B : KX + A, bOst ? KY + A : KY + B, 0.f, S, S, S * R(.7f, 1.6f), 0, R(-14.f, 14.f)); }
+		const float R0 = P.Kopf.Y < P.Fuss.Y ? 1.f : -1.f, KX = P.Kopf.X * 100.f, KY = P.Kopf.Y * 100.f, Y = KY + R0 * 9400.f, H = 700.f + R(0.f, 350.f); const int Art = Nr % 3 == 0 ? 8 : Nr % 3 == 1 ? 9 : 4;
+		Nimm(T, ETeil::Wand, KX, Y, 0.f, 2100.f, 5200.f, H, Art); Kante(T, KX, Y, H, 2100.f, 5200.f); Nimm(T, ETeil::Sattel, KX, Y, H + 40.f, 5290.f, 2190.f, 520.f, 0, 90.f); Kran(KX, KY + R0 * 1900.f, .82f + R(0.f, .25f), false);
+		for (int I = 0; I < 7; ++I) { const float A = R(-1.f, 1.f) * 900.f, B = (I < 3 ? 900.f + R(0.f, 500.f) : 3500.f + R(0.f, 500.f)), S = R(150.f, 260.f); Nimm(T, ETeil::Stein, KX + A, KY + R0 * B, 0.f, S, S, S * R(.7f, 1.6f), 0, R(-14.f, 14.f)); }
 		++Nr;
 	}
-	Frachter(11800.f, -112500.f, 11500.f); Frachter(28200.f, -113000.f, 13000.f); return T;
+	const std::vector<FPier>& P = Piers(); Frachter((P[1].Kopf.X + P[2].Kopf.X) * 50.f, P[1].Kopf.Y * 100.f + 1500.f, 11500.f); Frachter((P[3].Kopf.X + P[4].Kopf.X) * 50.f, P[3].Kopf.Y * 100.f + 1000.f, 13000.f); return T;
 }
 }

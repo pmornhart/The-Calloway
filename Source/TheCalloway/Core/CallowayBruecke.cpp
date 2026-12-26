@@ -6,7 +6,7 @@ namespace calloway::bruecke
 {
 namespace
 {
-	constexpr float kGrad = 57.2957795f, kPi = 3.14159265f, kPlanY = 80.f; // Querstrasse aus Asphalt, die im Westen auf die Uferstrasse stoesst
+	constexpr float kGrad = 57.2957795f, kPi = 3.14159265f; constexpr int kLinie = 4; // Querstrasse am Westrand des Theaterviertels, an der die Bruecke haengt
 	/** Steigung an festen Stellen, dazwischen gleichmaessig. Die vorletzte Stelle ergibt sich aus der Hoehe des Wendeplatzes. */
 	struct FStelle { float S, Steil, Hoch; };
 	const std::vector<FStelle>& Verlauf()
@@ -27,7 +27,7 @@ namespace
 
 const FAchse& Achse()
 {
-	static const FAchse A = [] { const FLage L = Biegung({-static_cast<float>(kCellsX) * kCellMeters * .5f, kPlanY}); const float W = (L.Dreh + 180.f) / kGrad; return FAchse{L.Ort, {std::cos(W), std::sin(W)}, {-std::sin(W), std::cos(W)}, L.Dreh + 180.f}; }();
+	static const FAchse A = [] { const FRandknoten K = Randknoten(4, 3, kLinie); return FAchse{K.Ort, K.Raus, {-K.Raus.Y, K.Raus.X}, std::atan2(K.Raus.Y, K.Raus.X) * kGrad}; }();
 	return A;
 }
 FPoint Punkt(float S, float Q) { const FAchse& A = Achse(); return {A.Ort.X + A.Vor.X * S + A.Rechts.X * Q, A.Ort.Y + A.Vor.Y * S + A.Rechts.Y * Q}; }
