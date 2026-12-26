@@ -191,6 +191,7 @@ von Epic, eigene Größe, Frisur, Bart und Haarfarbe. Wie weit es ist, steht in 
 ganz unten steht ENDE. Danach Unreal schließen. Bricht es ab, einfach nochmal starten, Fertiges bleibt.
 Anzüge sind bei Unreal nicht dabei. Deshalb nimmt das Spiel zuerst die eigenen Figuren mit Anzug und Hut,
 die Einrichten.bat mitbringt. MetaHumans springen nur ein, wenn die eigenen fehlen. Du brauchst den Schritt also nicht.
+Seit dem 26.12. abends haben alle Figuren Knochen in der Handfläche: Hand und Gelenk bewegen sich mit. Dafür einmal Einrichten.bat starten.
 Anderes Gesicht: in Unreal unter Personen\_Vorlagen die Figur doppelt anklicken, ändern, speichern,
 den Ordner Personen\<Name> löschen und Menschen.bat nochmal starten.
 

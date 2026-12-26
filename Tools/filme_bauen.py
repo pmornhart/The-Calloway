@@ -28,9 +28,9 @@ def lies(text):
             elif w == "ort": f["ort"] = rest
             elif w == "uhr": h, m = rest.split(":"); f["uhr"] = int(h) * 60 + int(m)
             elif w == "wetter": f["wetter"] = WETTER.index(rest)
-            elif w == "wer":  # wer KURZ | Name | x y Grad | Haltung [hut] [jung] | [Look]
+            elif w == "wer":  # wer KURZ | Name | x y Grad | Haltung [hut] [jung] [trauer] | [Look]
                 x = [float(v) for v in t[2].split()]; h = t[3].split()
-                f["rollen"].append(dict(kurz=t[0], name=t[1], look=t[4] if len(t) > 4 else "", ort=[x[0], x[1], x[3] if len(x) > 3 else 0.], grad=x[2], haltung=HALTUNG.index(h[0]), hut="hut" in h, jung="jung" in h))
+                f["rollen"].append(dict(kurz=t[0], name=t[1], look=t[4] if len(t) > 4 else "", ort=[x[0], x[1], x[3] if len(x) > 3 else 0.], grad=x[2], haltung=HALTUNG.index(h[0]), hut="hut" in h, jung="jung" in h, trauer="trauer" in h))
             elif w == "ding":  # ding KURZ | Modell | x y z Grad [Groesse]
                 x = [float(v) for v in t[2].split()]; f["dinge"].append(dict(kurz=t[0], modell=t[1], ort=x[:3], grad=x[3], gross=x[4] if len(x) > 4 else 1.))
             elif w == "licht":  # licht x y z | RRGGBB | Candela | Radius [| KURZ]
@@ -63,7 +63,7 @@ def bauen(filme, orte):
     a = []
     def liste(xs, schreib): a.append(len(xs)); [schreib(x) for x in xs]
     k = lambda v: a.append(round(v * 1000)); p = lambda v: [k(x) for x in v]
-    def rolle(r): a.extend([r["kurz"], r["name"], r["look"]]); p(r["ort"]); k(r["grad"]); a.extend([r["haltung"], int(r["hut"]), int(r["jung"])])
+    def rolle(r): a.extend([r["kurz"], r["name"], r["look"]]); p(r["ort"]); k(r["grad"]); a.extend([r["haltung"], int(r["hut"]), int(r["jung"]), int(r["trauer"])])
     def ding(d): a.extend([d["kurz"], d["modell"]]); p(d["ort"]); k(d["grad"]); k(d["gross"])
     def licht(l): a.append(l["kurz"]); p(l["ort"]); a.append(l["farbe"]); k(l["cd"]); k(l["radius"])
     def weg(w): a.append(w["wer"]); p(w["ziel"]); k(w["grad"]); k(w["kipp"]); k(w["ab"]); k(w["dauer"])

@@ -25,6 +25,7 @@ public:
 		for (size_t I = 0; I < Z.size(); ++I) { Z[I].Name = Klein(Z[I].Name); F[Z[I].Name] = static_cast<int>(I); Orte.push_back(Z[I].Ort); Drehs.push_back(Z[I].Dreh); }
 		const auto Find = [](const std::map<std::string, int>& M, const std::string& N) { const auto I = M.find(N); return I == M.end() ? -1 : I->second; };
 		for (int K = 0; K < Anzahl; ++K) Nr[K] = Find(F, Namen[K]);
+		for (int K = 0; K < 4; ++K) Flaeche[K] = Find(F, TellerNamen[K]);
 		// Die Puppe hat fuenf Wirbel, unsere Figuren drei
 		const bool bFuenf = P.count("spine_05") > 0;
 		for (size_t I = 0; I < Z.size(); ++I)
@@ -91,6 +92,8 @@ public:
 	}
 	/** Verschiebt einen Knochen ohne Kinder, fuer Lippen und Brauen. */
 	void SchiebeNr(int Nummer, V Weg) { Orte[static_cast<size_t>(Nummer)] = Orte[static_cast<size_t>(Nummer)] + Weg; }
+	/** Knochen in der Handflaeche: 0 Ring, 1 kleiner Finger. -1, wenn die Figur noch keine hat. */
+	int Teller(bool bRechts, int Welcher) const { return Flaeche[(bRechts ? 0 : 2) + Welcher]; }
 	/** Nummer eines Knochens nach Namen, -1: gibt es nicht. */
 	int Suche(const char* Name) const { for (size_t I = 0; I < Z.size(); ++I) if (Z[I].Name == Name) return static_cast<int>(I); return -1; }
 	/** Drehung eines Knochens gegenueber der Grundhaltung. */
@@ -101,7 +104,7 @@ public:
 
 private:
 	std::vector<FKnochen> Z; std::vector<int> Quelle; std::vector<Q> Fest; std::vector<bool> Drin;
-	int Nr[Anzahl]{}, Huefte = -1, HuefteP = -1, Sohle[2]{-1, -1}, SohleP[2]{-1, -1}; double SohleHoch[2]{}, Mass = 1.;
+	int Nr[Anzahl]{}, Flaeche[4]{-1, -1, -1, -1}, Huefte = -1, HuefteP = -1, Sohle[2]{-1, -1}, SohleP[2]{-1, -1}; double SohleHoch[2]{}, Mass = 1.;
 	static Q Eben(Q A) { const double L = std::sqrt(A.X * A.X + A.Y * A.Y + A.Z * A.Z + A.W * A.W); return L > 1e-9 ? Q{A.X / L, A.Y / L, A.Z / L, A.W / L} : Q{}; }
 	static std::string Klein(std::string S) { for (char& C : S) if (C >= 'A' && C <= 'Z') C = static_cast<char>(C + 32); return S; }
 };

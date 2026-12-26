@@ -42,7 +42,8 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Polizei zu Fuß:** Zeugen rufen an, Beamte steigen aus, laufen hinterher und nehmen richtig fest, mit Händen auf dem Rücken. Wer sich wehrt, auf den schießen sie zurück. Bei der höchsten Stufe steht eine Straßensperre.
 - **Ducken und Deckung:** Mit Strg ducken, mit Q hinter Wagen, Mauern und Ecken. Wer beobachtet, bleibt so unentdeckt.
 - **Läden und Zimmer zum Hineingehen:** 15 Läden mit Tresen und Ware, die Zimmer der Geschichte und die Bar „Blauer Reiher“ mit Treppe, eigenem Zimmer und Bett.
-- **Filmszenen im Spiel:** 15 Szenen mit 66 Einstellungen, gespielt von den Spielfiguren.
+- **Lebendige Hände:** Das Handgelenk schwingt mit, die Handfläche wölbt sich, die Finger laufen einzeln nach. Wer etwas hält, hält es still.
+- **Filmszenen im Spiel:** 15 Szenen mit 66 Einstellungen, gespielt von den Spielfiguren. Bei der Beerdigung tragen die Gäste Schwarz und falten die Hände.
 - **Ruhige Momente:** Lucian geht durch Türen, setzt sich, fährt mit Leuten herum, die dabei erzählen. Zwischen den Missionen ist freie Zeit, wer nicht warten will, macht am Telefon sofort weiter.
 - **Geschichten von der Straße:** Leute mit goldenem Zeichen haben etwas zu erzählen. Ansprechen, und es geht los.
 - **Nasse Straßen:** Kopfsteinpflaster, geflickter Asphalt mit Rinne, Gehwegplatten und Pfützen, in denen sich die Lichter spiegeln.

@@ -72,7 +72,7 @@ template <class... T> concept Mix = (std::is_floating_point_v<T> && ...) || (std
 struct FMath
 {
 	template <class T> static T SmoothStep(T A, T B, T X);
-	template <class A> static A Abs(A); template <class A> static A Sign(A); template <class A, class B, class C> requires Mix<A, B, C> static std::common_type_t<A, B, C> Clamp(A, B, C); template <class A, class B> requires Mix<A, B> static std::common_type_t<A, B> Max(A, B); template <class A, class B> requires Mix<A, B> static std::common_type_t<A, B> Min(A, B);
+	template <class A> static A Abs(A); template <class A> static A Max3(A, A, A); template <class A> static A Min3(A, A, A); template <class A> static A Sign(A); template <class A, class B, class C> requires Mix<A, B, C> static std::common_type_t<A, B, C> Clamp(A, B, C); template <class A, class B> requires Mix<A, B> static std::common_type_t<A, B> Max(A, B); template <class A, class B> requires Mix<A, B> static std::common_type_t<A, B> Min(A, B);
 	template <class A, class B, class C> static std::common_type_t<A, B> Lerp(A, B, C); static double Fmod(double, double); static float Cos(float); static float Sin(float); static float Pow(float, float); static double DegreesToRadians(double); static float RadiansToDegrees(float); static double RadiansToDegrees(double); static int32 FloorToInt32(double); static double FloorToDouble(double); static int32 RoundToInt(float); static int32 RoundToInt32(double);
 	static FVector ClosestPointOnSegment(const FVector&, const FVector&, const FVector&);
 	static double Acos(double); static double Atan2(double, double); static int32 CeilToInt32(float);
