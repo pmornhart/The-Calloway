@@ -21,6 +21,11 @@ precision highp float; precision highp int;
 #define fmod mod
 #define frac fract
 #define Texture2DSample(t,s,u) texture(t,u)
+#define Feucht 1.0
+#define Regen 1.0
+#define Licht 1.0
+#define Lampen 1.0
+#define Menge .75
 in vec3 wp; in vec2 ua; flat in vec2 ub; flat in vec2 uc; flat in vec3 nn; out vec4 aus; uniform vec3 Cam; uniform float T; uniform sampler2D Vorn, Hinten, Bild; uniform vec3 Ton;
 """
 
@@ -42,7 +47,7 @@ def seite():
     teile += [("ring", "vec3", s.BODEN_NORMALE), ("bfunke", "vec3", s.BODEN_FUNKE)]
     for n, k in (("b", f), ("g", h)):
         teile += [(n + "farbe", "vec3", k(s.BODEN_FARBE)), (n + "rau", "float", k(s.BODEN_RAU)), (n + "norm", "vec3", k(s.BODEN_RELIEF))]
-    g = lambda c: (s.FENSTER + c).replace("LEER", "vec3(0.0)").replace("BREITE", "2.6").replace("RAHMEN", ".56").replace("ANTEIL", ".34").replace("WAND", ".075,.045,.034")
+    g = lambda c: (s.FENSTER + c).replace("Ton", "vec3(1.0)").replace("MUSTER", s.MUSTER["A"]).replace("LEER", "vec3(0.0)").replace("BREITE", "2.6").replace("RAHMEN", ".56").replace("ANTEIL", ".34").replace("WAND", ".075,.045,.034")
     teile += [("fensterl", "vec3", g(s.FENSTER_LICHT)), ("fensterw", "vec3", g(s.FENSTER_WAND))]
     teile += [("bfern", "vec3", f(s.LATERNEN).replace("STARK", ".34")), ("gfern", "vec3", h(s.LATERNEN).replace("STARK", ".55")), ("dachf", "vec3", s.DACH_FARBE), ("dachl", "vec3", s.DACH_LICHT), ("dachr", "float", s.DACH_RAU)]
     zufall, alle = "", ""

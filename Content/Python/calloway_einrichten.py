@@ -78,6 +78,10 @@ class Mat:
         MEL.connect_material_expressions(w, "", t, "")
         return t
 
+    def regler(self, name, wert=1.0):
+        """Wert, den das Spiel jederzeit aendern darf (Regen, Naesse, Licht). Die Vorgabe ist die Regennacht vom Anfang."""
+        return self.node("ScalarParameter", parameter_name=name, default_value=wert)
+
     def bild(self, name):
         n = self.node("TextureObjectParameter", parameter_name=name)
         textur = unreal.load_asset(f"{ZIEL}/{name}")
@@ -127,28 +131,31 @@ def boden(name, farbe, trocken, nass, groesse, weg, stark):
     m = Mat(name)
     setze(m.m, "tangent_space_normal", False)
     pos, cam, zeit = m.weltposition(), m.kamera(), m.node("Time")
+    feucht, regen, lampen = m.regler("Feucht"), m.regler("Regen"), m.regler("Lampen")
 
     def fuell(code):
         return code.replace("GROESSE", str(groesse)).replace("FARBE", "%s,%s,%s" % farbe).replace("NASS", str(nass)).replace("TROCKEN", str(trocken)).replace("WEG", str(float(weg)))
-    m.an(P.MP_BASE_COLOR, m.hlsl(fuell(S.BODEN_FARBE), F3, Pos=pos, Cam=cam))
-    m.an(P.MP_ROUGHNESS, m.hlsl(fuell(S.BODEN_RAU), F1, Pos=pos, Cam=cam))
-    ring = m.hlsl(S.BODEN_NORMALE, F3, Pos=pos, Cam=cam, T=zeit)
-    m.an(P.MP_NORMAL, m.hlsl(fuell(S.BODEN_RELIEF), F3, Pos=pos, Cam=cam, Nrm=m.node("VertexNormalWS"), Ring=ring))
-    m.an(P.MP_EMISSIVE_COLOR, m.plus(m.hlsl(S.BODEN_FUNKE, F3, Pos=pos, Cam=cam, T=zeit), m.hlsl(fuell(S.LATERNEN).replace("STARK", str(stark)), F3, Pos=pos, Cam=cam, Nrm=m.node("VertexNormalWS"))))
+    m.an(P.MP_BASE_COLOR, m.hlsl(fuell(S.BODEN_FARBE), F3, Pos=pos, Cam=cam, Feucht=feucht))
+    m.an(P.MP_ROUGHNESS, m.hlsl(fuell(S.BODEN_RAU), F1, Pos=pos, Cam=cam, Feucht=feucht))
+    ring = m.hlsl(S.BODEN_NORMALE, F3, Pos=pos, Cam=cam, T=zeit, Regen=regen)
+    m.an(P.MP_NORMAL, m.hlsl(fuell(S.BODEN_RELIEF), F3, Pos=pos, Cam=cam, Nrm=m.node("VertexNormalWS"), Ring=ring, Feucht=feucht))
+    m.an(P.MP_EMISSIVE_COLOR, m.plus(m.hlsl(S.BODEN_FUNKE, F3, Pos=pos, Cam=cam, T=zeit, Regen=regen), m.hlsl(fuell(S.LATERNEN).replace("STARK", str(stark)), F3, Pos=pos, Cam=cam, Nrm=m.node("VertexNormalWS"), Feucht=feucht, Lampen=lampen)))
     m.an(P.MP_SPECULAR, m.zahl(.5))
     m.fertig()
 
 
 def fassade(name, wand, breite, rahmen, anteil):
+    """Breite und Rahmen muessen zu Wandart in Core/CallowayStadtbild.cpp passen. Ton faerbt je Haus, Licht ist der Anteil heller Fenster."""
     m = Mat(name)
-    pos, nrm = m.weltposition(), m.node("VertexNormalWS")
+    pos, nrm, cam = m.weltposition(), m.node("VertexNormalWS"), m.kamera()
+    ton, licht, lampen = m.farbe(1, 1, 1, param="Ton"), m.regler("Licht"), m.regler("Lampen")
 
     def code(ende, leer):
-        t = S.FENSTER + ende
+        t = S.FENSTER + ende.replace("MUSTER", S.MUSTER[name[-1]])
         return t.replace("BREITE", str(breite)).replace("RAHMEN", str(rahmen)).replace("ANTEIL", str(anteil)).replace("WAND", "%s,%s,%s" % wand).replace("LEER", leer)
-    m.an(P.MP_EMISSIVE_COLOR, m.hlsl(code(S.FENSTER_LICHT, "float3(0,0,0)"), F3, Pos=pos, Nrm=nrm, Cam=m.kamera()))
-    m.an(P.MP_BASE_COLOR, m.hlsl(code(S.FENSTER_WAND, "float3(.03,.03,.03)"), F3, Pos=pos, Nrm=nrm))
-    m.an(P.MP_ROUGHNESS, m.hlsl(code(S.FENSTER_RAU, ".8"), F1, Pos=pos, Nrm=nrm))
+    m.an(P.MP_EMISSIVE_COLOR, m.hlsl(code(S.FENSTER_LICHT, "float3(0,0,0)"), F3, Pos=pos, Nrm=nrm, Cam=cam, Ton=ton, Licht=licht, Lampen=lampen))
+    m.an(P.MP_BASE_COLOR, m.hlsl(code(S.FENSTER_WAND, "float3(.03,.03,.03)"), F3, Pos=pos, Nrm=nrm, Cam=cam, Ton=ton, Licht=licht))
+    m.an(P.MP_ROUGHNESS, m.hlsl(code(S.FENSTER_RAU, ".8"), F1, Pos=pos, Nrm=nrm, Licht=licht))
     m.fertig()
 
 
@@ -158,6 +165,38 @@ def materialien():
     fassade("M_FassadeA", (.075, .045, .034), 2.6, .56, .34)
     fassade("M_FassadeB", (.055, .058, .066), 1.9, .72, .42)
     fassade("M_FassadeC", (.10, .092, .08), 3.2, .5, .28)
+    fassade("M_FassadeD", (.088, .040, .026), 2.3, .5, .32)
+    fassade("M_FassadeE", (.150, .142, .125), 2.1, .58, .34)
+    fassade("M_FassadeF", (.030, .032, .038), 1.7, .66, .40)
+    for name, farbe, rau in (("M_Ziegel", (.115, .042, .026), .72), ("M_Schiefer", (.040, .046, .056), .42)):
+        dach = Mat(name)
+        dach.an(P.MP_BASE_COLOR, dach.hlsl(S.ZIEGELDACH, F3, Pos=dach.weltposition(), Cam=dach.kamera(), Nrm=dach.node("VertexNormalWS"), Farbe=dach.farbe(*farbe, param="Color")))
+        dach.an(P.MP_ROUGHNESS, dach.zahl(rau))
+        dach.fertig()
+    einfach("M_Kupfer", (.070, .165, .130), .55, .25)
+    einfach("M_Kronenlicht", (1, .7, .35), .5, 0, (6.5, 3.9, 1.6), True)
+    fern = Mat("M_Skyline")
+    fern.an(P.MP_BASE_COLOR, fern.farbe(.050, .054, .064))
+    fern.an(P.MP_ROUGHNESS, fern.zahl(.7))
+    fern.an(P.MP_EMISSIVE_COLOR, fern.hlsl(S.SKYLINE, F3, Pos=fern.weltposition(), Nrm=fern.node("VertexNormalWS"), Licht=fern.regler("Licht"), Lampen=fern.regler("Lampen")))
+    fern.fertig()
+    warn = Mat("M_Warnlicht")
+    warn.an(P.MP_BASE_COLOR, warn.farbe(.2, .01, .01))
+    warn.an(P.MP_EMISSIVE_COLOR, warn.hlsl(S.WARNLICHT, F3, Pos=warn.weltposition(), T=warn.node("Time")))
+    warn.fertig()
+    meer = Mat("M_Meer")
+    setze(meer.m, "tangent_space_normal", False)
+    meer.an(P.MP_BASE_COLOR, meer.farbe(.004, .011, .016))
+    meer.an(P.MP_ROUGHNESS, meer.zahl(.11))
+    meer.an(P.MP_NORMAL, meer.hlsl(S.MEER_NORMALE, F3, Pos=meer.weltposition(), Cam=meer.kamera(), Nrm=meer.node("VertexNormalWS"), T=meer.node("Time")))
+    meer.fertig()
+    himmel = Mat("M_Himmel")
+    setze(himmel.m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    setze(himmel.m, "two_sided", True)
+    himmel.an(P.MP_EMISSIVE_COLOR, himmel.hlsl(S.HIMMEL, F3, Pos=himmel.weltposition(), Cam=himmel.kamera(), T=himmel.node("Time"),
+                                               Zenit=himmel.farbe(.006, .0085, .017, param="Zenit"), Horizont=himmel.farbe(.011, .021, .052, param="Horizont"), Sonne=himmel.farbe(0, 0, -1, param="Sonne"), SonneFa=himmel.farbe(0, 0, 0, param="SonneFa"),
+                                               Mond=himmel.farbe(.6, -.6, .53, param="Mond"), **{k: himmel.regler(k, w) for k, w in (("Phase", .4), ("Wolken", .88), ("Sterne", .1), ("Tag", 0.0), ("Blitz", 0.0), ("Dunst", .15))}))
+    himmel.fertig()
     einfach("M_Markierung", (.20, .19, .165), .4)
     einfach("M_Rahmen", (.012, .022, .018), .28)
     einfach("M_Messing", (.62, .40, .14), .24, 1.0)
@@ -170,7 +209,7 @@ def materialien():
     einfach("M_Metall", (.05, .05, .055), .32, .9)
     einfach("M_Autolack", (.004, .004, .006), .09, .2)
     einfach("M_DunklesGlas", (.004, .005, .007), .04)
-    einfach("M_LampeWarm", (1, .7, .4), .5, 0, (15, 9.2, 4.4))
+    einfach("M_LampeWarm", (1, .7, .4), .5, 0, (15, 9.2, 4.4), True)
     einfach("M_NeonRot", (.3, 0, .02), .4, 0, (13, .4, 1.1))
     einfach("M_NeonBlau", (0, .05, .3), .4, 0, (.6, 3, 15))
     einfach("M_Wagenlack", (.05, .05, .06), .14, .35)
@@ -191,7 +230,7 @@ def materialien():
         setze(m.m, "two_sided", True)
         if name == "M_Regen":
             m.an(P.MP_EMISSIVE_COLOR, m.farbe(.58, .70, .90))
-            m.an(P.MP_OPACITY, m.hlsl(S.REGEN, F1, Pos=m.weltposition(), Cam=m.kamera(), T=m.node("Time")))
+            m.an(P.MP_OPACITY, m.hlsl(S.REGEN, F1, Pos=m.weltposition(), Cam=m.kamera(), T=m.node("Time"), Menge=m.regler("Menge", .75)))
         else:
             m.an(P.MP_EMISSIVE_COLOR, m.farbe(3.0, .16, .22))
             m.an(P.MP_OPACITY, m.zahl(.10))
@@ -275,7 +314,7 @@ def modellmaterialien():
     einfach("M_Gluehbirne", (1, .74, .40), .4, 0, (11, 7.2, 3.4))
     einfach("M_Glut", (1, .22, .03), .8, 0, (8, 1.5, .16))
     einfach("M_Stadtnacht", (.004, .006, .012), .9, 0, (.010, .018, .042))
-    einfach("M_Fensterlicht", (1, .66, .30), .5, 0, (2.4, 1.45, .62))
+    einfach("M_Fensterlicht", (1, .66, .30), .5, 0, (2.4, 1.45, .62), True)
     kristall = Mat("M_Glas")
     setze(kristall.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     setze(kristall.m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)

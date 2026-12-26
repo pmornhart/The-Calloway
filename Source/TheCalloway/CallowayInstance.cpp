@@ -44,14 +44,14 @@ FCallowayOptions& UCallowayInstance::Options()
 	while (In >> Key >> Value)
 	{
 		if (Key == "gesamt") O.Master = FMath::Clamp(Value, 0, 100); else if (Key == "stimmen") O.Voices = FMath::Clamp(Value, 0, 100); else if (Key == "musik") O.Music = FMath::Clamp(Value, 0, 100);
-		else if (Key == "stadt") O.World = FMath::Clamp(Value, 0, 100); else if (Key == "maus") O.Mouse = FMath::Clamp(Value, 20, 300); else if (Key == "umkehren") O.bInvert = Value != 0;
+		else if (Key == "stadt") O.World = FMath::Clamp(Value, 0, 100); else if (Key == "maus") O.Mouse = FMath::Clamp(Value, 20, 300); else if (Key == "umkehren") O.bInvert = Value != 0; else if (Key == "uhr") O.Clock = FMath::Clamp(Value, 1305, 500000000);
 	}
 	return O;
 }
 void UCallowayInstance::SaveOptions()
 {
 	const FCallowayOptions& O = Options();
-	FFileHelper::SaveStringToFile(FString::Printf(TEXT("gesamt %d\nstimmen %d\nmusik %d\nstadt %d\nmaus %d\numkehren %d\n"), O.Master, O.Voices, O.Music, O.World, O.Mouse, O.bInvert ? 1 : 0), *CallowayOptionsPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	FFileHelper::SaveStringToFile(FString::Printf(TEXT("gesamt %d\nstimmen %d\nmusik %d\nstadt %d\nmaus %d\numkehren %d\nuhr %d\n"), O.Master, O.Voices, O.Music, O.World, O.Mouse, O.bInvert ? 1 : 0, O.Clock), *CallowayOptionsPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }
 
 void UCallowayInstance::SaveGame() const

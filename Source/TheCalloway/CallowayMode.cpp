@@ -42,7 +42,11 @@ ACallowayMode::ACallowayMode()
 }
 UCallowayInstance& ACallowayMode::Instance() const { return *CastChecked<UCallowayInstance>(GetGameInstance()); }
 calloway::FGame& ACallowayMode::Game() const { return Instance().Game; }
-void ACallowayMode::Save() const { if (!bPhotos && Ui != ECallowayUi::Menu) Instance().SaveGame(); }
+void ACallowayMode::Save() const
+{
+	if (bPhotos || Ui == ECallowayUi::Menu) return;
+	Instance().SaveGame(); UCallowayInstance::Options().Clock = FMath::RoundToInt32(Hours * 60.0); UCallowayInstance::SaveOptions();
+}
 void ACallowayMode::Blip(const TCHAR* Name) const { if (USoundBase* S = UCallowayInstance::Sound(Name)) UGameplayStatics::PlaySound2D(this, S, .7f * UCallowayInstance::Options().WorldLevel()); }
 
 void ACallowayMode::Loop(TObjectPtr<UAudioComponent>& Slot, const TCHAR* Name, float Volume)
@@ -114,7 +118,9 @@ void ACallowayMode::SetUi(ECallowayUi In)
 void ACallowayMode::StartGame(bool bNew)
 {
 	if (bNew && !bPhotos) Instance().KeepOldSave(); // der alte Stand bleibt zum Zurueckholen liegen
-	if (bNew || !Instance().LoadGame()) Instance().NewGame();
+	const bool bLoaded = !bNew && Instance().LoadGame(); if (!bLoaded) Instance().NewGame();
+	if (!bPhotos) Hours = bLoaded ? UCallowayInstance::Options().Clock / 60.0 : calloway::kErsteStunde;
+	UpdateWorld(0.f, true);
 	LastKey.Reset(); if (bDriving) EnterOrLeaveCar();
 	OutfitKey.Reset(); bWaypoint = bLoose = bThenPlace = false; SyncCar(); SyncOutfit(); Car->SetActorHiddenInGame(false);
 	const int32 Loc = Game().MissionLocation();
@@ -732,16 +738,16 @@ void ACallowayMode::UpdatePages()
 }
 void ACallowayMode::UpdateNavi()
 {
-	TArray<FVector> Points; const calloway::EStep K = Game().Step().Kind; const int32 L = Game().MissionLocation();
+	Road.clear(); TArray<FVector> Points; const calloway::EStep K = Game().Step().Kind; const int32 L = Game().MissionLocation();
 	if (bWaypoint && FVector::Dist2D(Boss->GetActorLocation(), Waypoint) < 1500.f) bWaypoint = false;
 	if (bWaypoint || (L >= 0 && K != calloway::EStep::Chase && K != calloway::EStep::Call && TargetMeters() > 45.f))
 	{
 		const FVector B = Boss->GetActorLocation(), T = bWaypoint ? Waypoint : ACallowayCity::LocationPoint(L);
-		const std::vector<calloway::FPoint> Way = calloway::Route({static_cast<float>(B.X) / 100.f, static_cast<float>(B.Y) / 100.f}, {static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f});
+		Road = calloway::Route({static_cast<float>(B.X) / 100.f, static_cast<float>(B.Y) / 100.f}, {static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f});
 		float Rest = 600.f;
-		for (size_t I = 1; I < Way.size() && Points.Num() < 27; ++I)
+		for (size_t I = 1; I < Road.size() && Points.Num() < 27; ++I)
 		{
-			const FVector P(Way[I - 1].X * 100.f, Way[I - 1].Y * 100.f, 0), Q(Way[I].X * 100.f, Way[I].Y * 100.f, 0); const float Len = FVector::Dist2D(P, Q);
+			const FVector P(Road[I - 1].X * 100.f, Road[I - 1].Y * 100.f, 0), Q(Road[I].X * 100.f, Road[I].Y * 100.f, 0); const float Len = FVector::Dist2D(P, Q);
 			while (Rest < Len && Points.Num() < 27) { Points.Add(P + (Q - P) * (Rest / Len)); Rest += 900.f; }
 			Rest -= Len;
 		}
@@ -773,6 +779,7 @@ void ACallowayMode::UpdateFade(float DeltaSeconds)
 	{
 		const bool bSleep = FadeRide == FadeSleep; FadeRide = FadeRevive; Boss->Revive();
 		if (bDriving) EnterOrLeaveCar();
+		Hours = bSleep ? calloway::UhrBis(Hours, 8.0) : Hours + 5.0; UpdateWorld(0.f, true); // ausgeschlafen ist es Morgen, auf der Wache vergeht die halbe Nacht
 		const int32 Flat = calloway::FindEstate(Game().Home);
 		const FVector P = (Flat >= 0 ? ACallowayCity::EstatePoint(Flat) : ACallowayCity::HideoutPoint(FMath::Max(0, static_cast<int32>(calloway::FindHideout(Game().Home))))) + FVector(0, -150, 110);
 		Boss->TeleportTo(P, FRotator(0, -90, 0)); PlaceTeam(P, -90.f); CallCar(); Save();
@@ -827,21 +834,43 @@ void ACallowayMode::UpdateAmbience(float DeltaSeconds)
 	const FVector B = View()->GetActorLocation(); const int32 Cell = FMath::Max(0, BossCell());
 	const std::string& D = calloway::Districts()[static_cast<size_t>(calloway::DistrictAt(Cell % ACallowayCity::CellsX, Cell / ACallowayCity::CellsX))].Id;
 	const bool bWater = D == "hafen" || D == "kanal" || D == "speicher", bQuiet = D == "villen";
-	float Want[Anzahl] = {bQuiet ? .25f : .6f, D == "hafen" ? .8f : bWater ? .4f : 0.f, D == "bahnhof" ? .5f : 0.f, D == "theater" || D == "galerie" || D == "casino" || D == "oper" || D == "altstadt" ? .3f : 0.f, 0.f, bQuiet ? .5f : .28f, D == "kessel" ? .7f : D == "speicher" ? .35f : 0.f};
+	float Want[Anzahl] = {bQuiet ? .25f : .6f, D == "hafen" ? .8f : bWater ? .4f : 0.f, D == "bahnhof" ? .5f : 0.f, D == "theater" || D == "galerie" || D == "casino" || D == "oper" || D == "altstadt" ? .3f : 0.f, 0.f, (bQuiet ? .5f : .28f) * FMath::Max(Heaven.Regen, Heaven.Nass * .45f), D == "kessel" ? .7f : D == "speicher" ? .35f : 0.f};
 	for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) if (calloway::Estates()[static_cast<size_t>(I)].Club) Want[Club] = FMath::Max(Want[Club], 1.f - static_cast<float>(FVector::Dist2D(ACallowayCity::EstatePoint(I), B)) / 4500.f);
-	const float World = UCallowayInstance::Options().WorldLevel(); const bool bTalk = Ui == ECallowayUi::Talk; const float Duck = (bDriving ? .3f : 1.f) * (bInRoom ? .16f : bTalk ? .45f : 1.f);   // im Wagen gedaempft, unter Gespraechen leiser
+	const float Level = UCallowayInstance::Options().WorldLevel(); const bool bTalk = Ui == ECallowayUi::Talk; const float Duck = (bDriving ? .3f : 1.f) * (bInRoom ? .16f : bTalk ? .45f : 1.f);   // im Wagen gedaempft, unter Gespraechen leiser
 	for (int32 I = 0; I < Anzahl; ++I)
 	{
 		BedLevel[I] = FMath::FInterpTo(BedLevel[I], Want[I] * Duck, DeltaSeconds, .9f);
 		if (BedLevel[I] < .01f) { if (Beds[I]) { Beds[I]->Stop(); Beds[I] = nullptr; } continue; }
 		if (!Beds[I]) Loop(Beds[I], Names[I], 1.f);
-		if (Beds[I]) Beds[I]->SetVolumeMultiplier(FMath::Max(.001f, BedLevel[I] * World));
+		if (Beds[I]) Beds[I]->SetVolumeMultiplier(FMath::Max(.001f, BedLevel[I] * Level));
 	}
-	if (RainPlayer) RainPlayer->SetVolumeMultiplier(FMath::Max(.001f, (bDriving ? .5f : bInRoom ? .14f : bTalk ? .6f : 1.f) * World));
+	if (RainPlayer) RainPlayer->SetVolumeMultiplier(FMath::Max(.001f, (bDriving ? .5f : bInRoom ? .14f : bTalk ? .6f : 1.f) * FMath::Sqrt(Heaven.Regen) * Level));
 	const float Now = GetWorld()->GetTimeSeconds(); const auto Around = [&B](float Far) { const float A = FMath::FRandRange(0.f, 6.283f); return B + FVector(FMath::Cos(A) * Far, FMath::Sin(A) * Far, 150.f); };
 	if (Now > NextPassing) { NextPassing = Now + FMath::FRandRange(9.f, 24.f); if (!bQuiet) UCallowayInstance::SoundAt(City, FMath::RandBool() ? TEXT("Vorbei1") : TEXT("Vorbei2"), Around(1900.f), .5f * Duck, 7000.f, FMath::FRandRange(.9f, 1.08f)); }
 	if (Now > NextFar) { NextFar = Now + FMath::FRandRange(25.f, 70.f); UCallowayInstance::SoundAt(City, bWater ? (FMath::RandBool() ? TEXT("Schiffshorn") : TEXT("Moewen")) : TEXT("Hupe"), Around(6000.f), .7f * Duck, 14000.f, FMath::FRandRange(.9f, 1.05f)); }
-	if (Now > NextThunder) { NextThunder = Now + FMath::FRandRange(80.f, 200.f); UCallowayInstance::SoundAt(City, FMath::RandBool() ? TEXT("Donner1") : TEXT("Donner2"), Around(9000.f), .8f * Duck, 30000.f, FMath::FRandRange(.85f, 1.f)); }
+	// Gewitter: erst der Blitz, dann der Donner, je weiter weg desto spaeter und leiser
+	if (Now > NextThunder && Heaven.Gewitter > .5f) { NextThunder = Now + FMath::FRandRange(12.f, 34.f); FlashAt = Now; BoomFar = FMath::FRand(); BoomAt = Now + .7f + 2.6f * BoomFar; }
+	if (BoomAt > 0.f && Now > BoomAt) { BoomAt = -1.f; UCallowayInstance::SoundAt(City, FMath::RandBool() ? TEXT("Donner1") : TEXT("Donner2"), Around(3000.f + 9000.f * BoomFar), (1.1f - .5f * BoomFar) * Duck, 30000.f, FMath::FRandRange(.85f, 1.f)); }
+}
+// ---------------------------------------------------------------- Uhr, Himmel und Karte
+void ACallowayMode::UpdateWorld(float DeltaSeconds, bool bNow)
+{
+	// Die Uhr laeuft nur im freien Spiel. In Gespraechen und Menues bleibt das Licht, wie es ist, und beim Fotolauf steht sie.
+	if (!bPhotos && Ui != ECallowayUi::Talk && Ui != ECallowayUi::Menu) Hours = calloway::UhrWeiter(Hours, DeltaSeconds);
+	Heaven = FixedSky >= 0 ? calloway::WeltMit(Hours, static_cast<calloway::EWetter>(FixedSky)) : calloway::Welt(Hours);
+	const float Since = static_cast<float>(GetWorld()->GetTimeSeconds()) - FlashAt, Flash = Since < 0.f || Since > 1.2f ? 0.f : FMath::Exp(-Since * 11.f) + (Since > .16f ? .75f * FMath::Exp((.16f - Since) * 6.f) : 0.f);
+	if (City) City->SetWorld(Heaven, FMath::Min(Flash, 1.f), bNow);
+}
+void ACallowayMode::Force(double Hour, calloway::EWetter Kind) { Hours = Hour; FixedSky = static_cast<int32>(Kind); UpdateWorld(0.f, true); }
+FString ACallowayMode::Clock() const { const int32 M = FMath::FloorToInt32(Hours * 60.0) % 1440; return FString::Printf(TEXT("%02d:%02d"), M / 60, M % 60); }
+FString ACallowayMode::Sky() const { return UStr(calloway::WetterName(FixedSky >= 0 ? static_cast<calloway::EWetter>(FixedSky) : calloway::Wetter(Hours))); }
+void ACallowayMode::MapView(calloway::FKartenblick& Out) const
+{
+	if (!Boss) return;
+	const AActor* Me = View(); const FVector P = Me->GetActorLocation(); Out.Ich = {static_cast<float>(P.X) / 100.f, static_cast<float>(P.Y) / 100.f}; Out.Blick = static_cast<float>(Me->GetActorRotation().Yaw); Out.Weg = Road;
+	const int32 L = Game().MissionLocation(), Cell = BossCell(); if (Cell >= 0) Out.Bezirk = calloway::DistrictAt(Cell % ACallowayCity::CellsX, Cell / ACallowayCity::CellsX);
+	if (!bWaypoint && L < 0) return;
+	const FVector T = bWaypoint ? Waypoint : ACallowayCity::LocationPoint(L); Out.bZiel = true; Out.Ziel = {static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f};
 }
 void ACallowayMode::SetWaypoint(const FVector& At, const FString& Name) { Waypoint = At; WaypointName = Name; bWaypoint = true; NextNavi = 0.f; }
 int32 ACallowayMode::NearestLocation() const
@@ -961,6 +990,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (bPhotos) TakePhotos(DeltaSeconds);
+	UpdateWorld(DeltaSeconds);
 	if (Ui == ECallowayUi::Menu && Boss) FrameMenu();
 	if (Ui == ECallowayUi::Menu || !Boss) return;
 	const float Now = GetWorld()->GetTimeSeconds(); calloway::FGame& G = Game();

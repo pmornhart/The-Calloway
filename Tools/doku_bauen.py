@@ -150,6 +150,7 @@ def main():
             if zeile.startswith("Worum es geht"):
                 bild("schuldbuch.jpg", 15, "Das Schuldbuch: 120 Seiten zum Sammeln")
             if zeile.startswith("Offene Stadt"):
+                bild("himmel_haeuser_karte_vorschau.jpg", 16, "Himmel, Wetter, Häuser, Handykarte und Navi. Vorschau aus den Materialien des Spiels, keine Aufnahme aus dem Spiel")
                 bild("stadtplan.png", 17, "Port Halden mit allen Läden und Verstecken, gezeichnet aus den Spieldaten")
             if zeile.startswith("Handy, Wohnungen"):
                 bild("handy.jpg", 17, "Chats, Hafenblick, Radio und Immobilien. Nachgebaute Vorschau mit den echten Texten, keine Spielaufnahme")

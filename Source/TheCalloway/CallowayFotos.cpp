@@ -4,6 +4,7 @@
 #include "CallowayCity.h"
 #include "CallowayFighter.h"
 #include "CallowayInstance.h"
+#include "CallowayUi.h"
 #include "Camera/CameraActor.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -18,8 +19,10 @@ static const FCallowayPhoto GPhotos[] = {
 	{TEXT("06_im_wagen"), 6.f, true}, {TEXT("07_handy"), 4.f, true}, {TEXT("08_telefonat"), 3.f, true}, {TEXT("09_laden"), 6.f, false}, {TEXT("10_kampf"), 1.6f, true}, {TEXT("11_schaufenster"), 5.f, false}, {TEXT("12_regen"), 5.f, false},
 	{TEXT("13_strassenleben"), 4.f, false}, {TEXT("14_faustschlag"), 3.f, false}, {TEXT("15_autos"), 5.f, false}, {TEXT("16_haeuser"), 5.f, false},
 	{TEXT("17_szene_hut"), 5.2f, true}, {TEXT("18_szene_waffe"), 7.6f, true}, {TEXT("19_szene_gesicht"), 2.4f, true},
-	{TEXT("20_zimmer_bar"), 3.f, false}, {TEXT("21_zimmer_salon"), 3.f, false}, {TEXT("22_zimmer_halle"), 3.f, false}, {TEXT("23_zimmer_turm"), 3.f, false}};
-static constexpr int32 GPhotoCount = 23;
+	{TEXT("20_zimmer_bar"), 3.f, false}, {TEXT("21_zimmer_salon"), 3.f, false}, {TEXT("22_zimmer_halle"), 3.f, false}, {TEXT("23_zimmer_turm"), 3.f, false},
+	{TEXT("24_nacht_klar"), 5.f, false}, {TEXT("25_tag"), 5.f, false}, {TEXT("26_abendrot"), 5.f, false}, {TEXT("27_gewitter"), 4.f, false}, {TEXT("28_nebel"), 5.f, false},
+	{TEXT("29_skyline"), 5.f, false}, {TEXT("30_navi"), 6.f, true}, {TEXT("31_handykarte"), 4.f, true}, {TEXT("32_haeuser_tag"), 5.f, false}};
+static constexpr int32 GPhotoCount = 32;
 
 static bool CallowayStillCompiling()
 {
@@ -35,6 +38,7 @@ void ACallowayMode::PreparePhoto()
 {
 	switch (PhotoStep)
 	{
+	case 0: Force(calloway::kErsteStunde, calloway::EWetter::Regen); break; // die ersten 23 Bilder bleiben mit frueheren vergleichbar
 	case 1: StartGame(true); break;
 	case 5: CallCar(); Boss->TeleportTo(Car->GetActorLocation() - Car->GetActorRightVector() * 250.f + FVector(0, 0, 40), Car->GetActorRotation()); EnterOrLeaveCar(); break;
 	case 6: if (bDriving) EnterOrLeaveCar(); TogglePhone(); break;
@@ -91,6 +95,15 @@ void ACallowayMode::PreparePhoto()
 			LeaveRoom(); EnterRoom(Rooms[PhotoStep - 19]); Boss->Stage(true); Partner->Stage(true); Boss->Act("hut_ab"); FadeAlpha = 0.f;
 		}
 		break;
+	case 23: if (Ui == ECallowayUi::Talk) EndTalk(); if (Ui != ECallowayUi::Play) SetUi(ECallowayUi::Play); Force(24.5, calloway::EWetter::Klar); FadeAlpha = 0.f; break;
+	case 24: Force(12.5, calloway::EWetter::Klar); break;
+	case 25: Force(17.9, calloway::EWetter::Wolken); break;
+	case 26: Force(22.5, calloway::EWetter::Gewitter); break;
+	case 27: Force(7.6, calloway::EWetter::Nebel); break;
+	case 28: Force(22.5, calloway::EWetter::Klar); break;
+	case 29: Force(17.2, calloway::EWetter::Klar); CallCar(); Boss->TeleportTo(Car->GetActorLocation() - Car->GetActorRightVector() * 250.f + FVector(0, 0, 40), Car->GetActorRotation()); EnterOrLeaveCar(); SetWaypoint(ACallowayCity::LocationPoint(7), TEXT("zum Fototermin")); break;
+	case 30: if (bDriving) EnterOrLeaveCar(); TogglePhone(); if (Widget.IsValid()) Widget->OpenMap(); break;
+	case 31: SetUi(ECallowayUi::Play); ClearWaypoint(); Force(10.5, calloway::EWetter::Klar); break;
 	default: break;
 	}
 }
@@ -123,6 +136,13 @@ void ACallowayMode::AimPhoto()
 	case 20:
 	case 21:
 	case 22: Cut = calloway::szene::Totale; LineTime = PhotoClock; LineLength = 12.f; break;
+	case 23: Shot(FVector(-24000, 9300, 190), FVector(-14000, 7600, 2700), 74.f, nullptr, true); break;
+	case 24: Shot(FVector(15000, 900, 170), FVector(27000, -600, 1500), 74.f, nullptr, true); break;
+	case 25: Shot(FVector(1000, 8000, 170), FVector(-12000, 8300, 1500), 74.f, nullptr, true); break;
+	case 26: if (PhotoClock > 3.95f && FlashAt < static_cast<float>(GetWorld()->GetTimeSeconds()) - 1.f) FlashAt = static_cast<float>(GetWorld()->GetTimeSeconds()); Shot(FVector(1000, 8000, 170), FVector(12000, 8300, 1900), 74.f, nullptr, true); break;
+	case 27: Shot(FVector(-30000, 300, 170), FVector(-10000, 0, 900), 74.f, nullptr, true); break;
+	case 28: Shot(FVector(30000, 46000, 9000), FVector(-30000, -60000, 12000), 80.f, nullptr, true); break;
+	case 31: Shot(FVector(-42000, 52000, 15000), FVector(20000, -30000, -2000), 70.f, nullptr, true); break;
 	default: break;
 	}
 }

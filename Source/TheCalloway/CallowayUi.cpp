@@ -6,8 +6,12 @@
 #include "CallowayInstance.h"
 #include "CallowayMode.h"
 #include "Engine/Texture2D.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Misc/Paths.h"
+#include "Rendering/DrawElements.h"
+#include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateTypes.h"
 #include "Widgets/Images/SImage.h"
@@ -235,6 +239,21 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(48, 44)
 	[
 		SNew(SVerticalBox).Visibility_Lambda(NoScene)
+		// Navi: nur im Wagen und nur beim Fahren. Zu Fuss gibt es die Karte im Handy.
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 14)
+		[
+			SNew(SBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Driving() && Mode->Ui == ECallowayUi::Play ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[SNew(SBorder).BorderImage(Round(FLinearColor(.003f, .004f, .007f, .86f), 10.f)).Padding(FMargin(5, 5, 5, 7))[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).WidthOverride(300).HeightOverride(190)[SNew(SCallowayMap).Mode(Mode.Get()).Kind(SCallowayMap::EKind::Navi).Clipping(EWidgetClipping::ClipToBounds)]]
+				+ SVerticalBox::Slot().AutoHeight().Padding(7, 6, 7, 0)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1)[Live([](ACallowayMode& M) { const float W = M.RouteMeters(); return W < 0.f ? FString(TEXT("Freie Fahrt")) : W < 950.f ? FString::Printf(TEXT("%d m"), FMath::RoundToInt32(W / 10.f) * 10) : FString::Printf(TEXT("%d,%d km"), FMath::RoundToInt32(W / 100.f) / 10, FMath::RoundToInt32(W / 100.f) % 10); }, 13, Bone, true)]
+					+ SHorizontalBox::Slot().AutoWidth()[Live([](ACallowayMode& M) { return M.Clock() + TEXT("  ") + M.Sky(); }, 12, Gold, false)]
+				]
+			]]
+		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Team]
 		+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode&) { return FString(TEXT("Lucian Calloway")); }, 13, Bone, true)]
 		+ SVerticalBox::Slot().AutoHeight()[Bar([](ACallowayMode& M) { return M.GetBoss() ? M.GetBoss()->Health / M.GetBoss()->Stats.Health : 0.f; }, 270, 10, FLinearColor(.6f, .02f, .04f))]
@@ -293,7 +312,7 @@ TSharedRef<SWidget> SCallowayUi::Phone()
 				+ SVerticalBox::Slot().AutoHeight().Padding(8, 0, 8, 12)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Font(16, true)).ColorAndOpacity(Bone).Text_Lambda([]() { return FText::FromString(FDateTime::Now().ToString(TEXT("%H:%M"))); })]
+					+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Font(16, true)).ColorAndOpacity(Bone).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Clock()) : FText::GetEmpty(); })]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(15).HeightOverride(15)[SNew(SBorder).BorderImage(Round(FLinearColor(.03f, .03f, .04f), 7.5f))[SNew(SBox)]]]
 					+ SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Right)[Label(TEXT("Halden Mobil"), 14, FLinearColor(.62f, .56f, .5f), false, false)]
 				]
@@ -361,6 +380,7 @@ TSharedRef<SWidget> SCallowayUi::HomeScreen()
 	}
 	return SNew(SVerticalBox)
 	+ SVerticalBox::Slot().AutoHeight().Padding(8, 18, 0, 0)[Label(UStr(Mode->Game().RankTitle()), 22, Bone, true)]
+	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 0)[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Gold).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Clock() + TEXT(" Uhr, ") + Mode->Sky()) : FText::GetEmpty(); })]
 	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 26)[Label(FString::Printf(TEXT("%s, +%s pro Minute\n%d von %d Bezirken, %d von %d Buchseiten, %.0f %% geschafft, Sammlung %.0f %%"), *Mark(Mode->Game().Money), *Mark(Mode->Game().IncomePerMinute()), Mode->Game().DistrictsOwned(), calloway::kDistricts, static_cast<int32>(Mode->Game().Pages.size()), calloway::kPages, Mode->Game().Completion(), Mode->Game().Collection()), 12, Gold)]
 	+ SVerticalBox::Slot().AutoHeight()[Grid];
 }
@@ -375,24 +395,53 @@ TSharedRef<SWidget> SCallowayUi::Row(const FString& Title, const FString& Info, 
 	return SNew(SBox).Padding(FMargin(0, 0, 0, 10))[SNew(SBorder).BorderImage(Round(Card, 16.f)).Padding(FMargin(16, 13))[B]];
 }
 
+int32 SCallowayMap::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
+{
+	if (!Mode.IsValid()) return Layer;
+	const FVector2f Size(Geo.GetLocalSize()); calloway::FKartenblick B; B.Breite = Size.X; B.Hoehe = Size.Y; Mode->MapView(B);
+	if (Kind == EKind::Navi)
+	{
+		// Vorausschauend: Die Stadt dreht sich mit, der Wagen steht unten im Bild
+		const float A = FMath::DegreesToRadians(B.Blick); B.Mass = .95f; B.Dreh = calloway::NaviDreh(B.Blick); B.Mitte = {B.Ich.X + FMath::Cos(A) * 45.f, B.Ich.Y + FMath::Sin(A) * 45.f}; B.Bezirk = -1;
+	}
+	else { B.bNamen = true; B.Mass = Kind == EKind::Near ? .62f : Size.X / 2635.f; if (Kind == EKind::Near) B.Mitte = B.Ich; }
+	const auto At = [&Geo](float X, float Y, float W, float H) { return Geo.ToPaintGeometry(FVector2f(W, H), FSlateLayoutTransform(FVector2f(X, Y))); };
+	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush"); using EArt = calloway::FKartenform::EArt; EArt Last = EArt::Feld; float LastThick = -1.f; TArray<FVector2f> Line; Line.SetNum(2);
+	for (const calloway::FKartenform& F : calloway::Karte(Mode->Game(), B))
+	{
+		// Was spaeter kommt, liegt oben. Eine neue Ebene braucht Slate nur, wenn sich die Art der Form aendert.
+		if (F.Art != Last || F.Dick != LastThick) { ++Layer; Last = F.Art; LastThick = F.Dick; }
+		const FLinearColor Color(FColor(static_cast<uint8>(F.Farbe >> 24), static_cast<uint8>((F.Farbe >> 16) & 255u), static_cast<uint8>((F.Farbe >> 8) & 255u), static_cast<uint8>(F.Farbe & 255u)));
+		switch (F.Art)
+		{
+		case EArt::Linie: Line[0] = FVector2f(F.X, F.Y); Line[1] = FVector2f(F.X2, F.Y2); FSlateDrawElement::MakeLines(Out, static_cast<uint32>(Layer), Geo.ToPaintGeometry(), Line, ESlateDrawEffect::None, Color, true, F.Dick); break;
+		case EArt::Kreis: FSlateDrawElement::MakeBox(Out, static_cast<uint32>(Layer), At(F.X - F.X2, F.Y - F.X2, F.X2 * 2.f, F.X2 * 2.f), Round(FLinearColor::White, F.X2), ESlateDrawEffect::None, Color); break;
+		case EArt::Feld:
+		{
+			if (FMath::Abs(F.Dreh) < .01f) { FSlateDrawElement::MakeBox(Out, static_cast<uint32>(Layer), At(F.X - F.X2 * .5f, F.Y - F.Y2 * .5f, F.X2, F.Y2), White, ESlateDrawEffect::None, Color); break; }
+			// Gedrehtes Rechteck als dicker Strich, das geht ohne eigene Dreiecke
+			const float A = FMath::DegreesToRadians(F.Dreh), X = FMath::Cos(A) * F.X2 * .5f, Y = FMath::Sin(A) * F.X2 * .5f; Line[0] = FVector2f(F.X - X, F.Y - Y); Line[1] = FVector2f(F.X + X, F.Y + Y);
+			++Layer; FSlateDrawElement::MakeLines(Out, static_cast<uint32>(Layer), Geo.ToPaintGeometry(), Line, ESlateDrawEffect::None, Color, true, F.Y2); break;
+		}
+		case EArt::Text:
+		{
+			const FSlateFontInfo Type = Font(FMath::Max(6, FMath::RoundToInt32(F.Dick * .75f)), true); const FString Name = UStr(F.Text); const FVector2f S(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Name, Type));
+			FSlateDrawElement::MakeText(Out, static_cast<uint32>(Layer), At(F.X - S.X * .5f, F.Y - S.Y * .5f, S.X, S.Y), Name, Type, ESlateDrawEffect::None, Color); break;
+		}
+		}
+	}
+	return Layer;
+}
 TSharedRef<SWidget> SCallowayUi::MapScreen()
 {
-	const calloway::FGame& G = Mode->Game(); const int32 NX = ACallowayCity::CellsX, NY = ACallowayCity::CellsY, Me = Mode->BossCell(), Goal = G.MissionLocation();
-	TArray<FLinearColor> Tiles; Tiles.SetNum(NX * NY);
-	for (int32 C = 0; C < NX * NY; ++C)
-	{
-		const int32 D = calloway::DistrictAt(C % NX, C / NX); const bool bOwn = G.OwnsDistrict(D); const float Alt = (C % NX / 8 + C / NX / 8) % 2 ? 1.f : .7f;
-		Tiles[C] = (bOwn ? FLinearColor(.13f, .075f, .02f) : FLinearColor(.028f, .034f, .055f)) * Alt; Tiles[C].A = 1.f;
-	}
-	for (const calloway::FShop& X : calloway::Shops()) if (X.Location < 0) Tiles[X.CellY * NX + X.CellX] = FLinearColor(.03f, .45f, .38f);
-	for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) { const calloway::FEstate& X = calloway::Estates()[static_cast<size_t>(I)]; Tiles[X.CellY * NX + X.CellX] = G.Holds(I) ? Gold : FLinearColor(.3f, .06f, .4f); }
-	for (int32 L = 0; L < calloway::kLocations; ++L) { const calloway::FLocation& X = calloway::Locations()[static_cast<size_t>(L)]; Tiles[X.CellY * NX + X.CellX] = L == Goal ? FLinearColor(1.f, .02f, .06f) : G.Businesses.count(L) ? Gold : FLinearColor(.2f, .22f, .3f); }
-	if (Tiles.IsValidIndex(Me)) Tiles[Me] = FLinearColor(.1f, .45f, 1.f);
-	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel);
-	for (int32 C = 0; C < NX * NY; ++C) Grid->AddSlot(C % NX, C / NX)[SNew(SBox).WidthOverride(10).HeightOverride(12)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(Tiles[C])]];
+	const calloway::FGame& G = Mode->Game(); const float Tall = bMapNear ? 400.f : 262.f;
+	TSharedRef<SHorizontalBox> Key = SNew(SHorizontalBox);
+	const auto Note = [&Key](const TCHAR* Text, const FLinearColor& Color) { Key->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(4, 0, 4, 0)[SNew(SBox).WidthOverride(9).HeightOverride(9)[SNew(SImage).Image(Round(Color, 4.5f))]]; Key->AddSlot().AutoWidth().VAlign(VAlign_Center)[Label(Text, 10, Bone, false, false)]; };
+	Note(TEXT("Ziel"), FLinearColor(FColor(229, 38, 63))); Note(TEXT("Deins"), FLinearColor(FColor(224, 166, 58))); Note(TEXT("Laden"), FLinearColor(FColor(30, 140, 125))); Note(TEXT("Wohnung"), FLinearColor(FColor(122, 58, 160))); Note(TEXT("Versteck"), FLinearColor(FColor(51, 89, 127)));
 	TSharedRef<SVerticalBox> B = SNew(SVerticalBox)
-	+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Grid]
-	+ SVerticalBox::Slot().AutoHeight().Padding(4, 10)[Label(TEXT("Blau: du. Rot: Ziel. Gold: dein Geschäft. Braun: dein Bezirk. Türkis: Laden. Lila: Wohnung oder Club."), 11, Dim)];
+	+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(336).HeightOverride(Tall)[SNew(SCallowayMap).Mode(Mode.Get()).Kind(bMapNear ? SCallowayMap::EKind::Near : SCallowayMap::EKind::City).Clipping(EWidgetClipping::ClipToBounds)]]
+	+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 9)[Key]
+	+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 12)[Tap(bMapNear ? TEXT("Ganze Stadt") : TEXT("Umgebung zeigen"), Card, true, [this]() { bMapNear = !bMapNear; })];
 	for (int32 D = 0; D < calloway::kDistricts; ++D)
 	{
 		const calloway::FDistrict& X = calloway::Districts()[static_cast<size_t>(D)]; int32 Found = 0; for (const int I : G.Pages) Found += I / calloway::kPagesPerDistrict == D ? 1 : 0;

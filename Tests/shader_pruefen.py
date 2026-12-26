@@ -12,10 +12,11 @@ W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(W, "Content", "Python")); sys.dont_write_bytecode = True
 import calloway_shader as s  # noqa: E402
 
-TYP = {"Pos": "float3", "Cam": "float3", "Nrm": "float3", "T": "float", "Uv": "float2", "UvA": "float2", "UvB": "float2", "UvC": "float2", "Farbe": "float3", "Stark": "float", "Ton": "float3", "Ring": "float3"}
+TYP = {"Pos": "float3", "Cam": "float3", "Nrm": "float3", "T": "float", "Uv": "float2", "UvA": "float2", "UvB": "float2", "UvC": "float2", "Farbe": "float3", "Stark": "float", "Ton": "float3", "Ring": "float3", "Feucht": "float", "Regen": "float", "Licht": "float", "Lampen": "float", "Menge": "float",
+       "Zenit": "float3", "Horizont": "float3", "Sonne": "float3", "SonneFa": "float3", "Mond": "float3", "Phase": "float", "Wolken": "float", "Sterne": "float", "Tag": "float", "Blitz": "float", "Dunst": "float"}
 FLOAT1 = {"DACH_RAU", "BODEN_RAU", "FENSTER_RAU", "HAUT_RAU", "REGEN", "DAMPF"}
 BLATT = {"SCHILD_LICHT", "SCHILD_BLECH", "AUSLAGE"}  # hier ist Bild ein ganzes Bild, sonst eine schon gelesene Farbe
-KEIN = {"DACH", "ZUFALL", "BELAG", "TROPFEN", "FENSTER", "HAUT_HOEHE", "FLAECHE", "MASER"}  # nur Vorspann fuer andere
+KEIN = {"DACH", "ZUFALL", "BELAG", "TROPFEN", "FENSTER", "HAUT_HOEHE", "FLAECHE", "MASER", "ZIEGELWAND"}  # nur Vorspann fuer andere
 
 
 def heraus(code):
@@ -32,7 +33,8 @@ def main():
         print("glslangValidator fehlt (Paket glslang-tools), Shader nicht geprueft"); return 0
     schlecht = zahl = 0
     with tempfile.TemporaryDirectory() as t:
-        for name, code in vars(s).items():
+        alle = [(n, c) for n, c in vars(s).items() if n != "FENSTER_WAND"] + [("FENSTER_WAND_" + k, s.FENSTER_WAND.replace("MUSTER", m)) for k, m in s.MUSTER.items()]
+        for name, code in alle:
             if not name.isupper() or not isinstance(code, str) or name in KEIN:
                 continue
             for a, b in (("GROESSE", ".11"), ("FARBE", ".018,.019,.023"), ("NASS", ".04"), ("STARK", ".16"), ("TROCKEN", ".46"), ("BREITE", "2.6"), ("RAHMEN", ".56"), ("ANTEIL", ".34"), ("WAND", ".07,.04,.03"), ("LEER", ".6" if name in FLOAT1 else "float3(0,0,0)")):

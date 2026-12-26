@@ -18,6 +18,8 @@ struct FCallowayOptions
 {
 	int32 Master = 100, Voices = 100, Music = 100, World = 100, Mouse = 100;
 	bool bInvert = false;
+	/** Spieluhr in Minuten seit Mitternacht des ersten Tages. Steht hier und nicht im Spielstand, damit alte Staende gueltig bleiben. */
+	int32 Clock = 1305;
 	float VoiceLevel() const { return Master * Voices * .0001f; }
 	float MusicLevel() const { return Master * Music * .0001f; }
 	float WorldLevel() const { return Master * World * .0001f; }

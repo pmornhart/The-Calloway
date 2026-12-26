@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Core/CallowayCore.h"
+#include "Core/CallowayStadtbild.h"
+#include "Core/CallowayWetter.h"
 #include "CallowayCity.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -10,6 +12,8 @@ class UExponentialHeightFogComponent;
 class UDirectionalLightComponent;
 class USkyLightComponent;
 class UMaterialInterface;
+class UMaterialInstanceDynamic;
+class UPrimitiveComponent;
 class UPointLightComponent;
 class UPostProcessComponent;
 class UProceduralMeshComponent;
@@ -35,7 +39,9 @@ public:
 	static FVector EstatePoint(int32 Estate);
 	/** Parkposition am rechten Rand der naechsten Strasse, dazu die Fahrtrichtung. */
 	static FTransform Parking(const FVector& Near);
-	/** Drinnen gibt es weder Regen noch Mond. */
+	/** Himmel, Licht, Naesse und Nebel. Blitz 0 bis 1 erhellt fuer einen Augenblick alles. bNow: ohne Warten, fuer Fotos und nach dem Schlafen. */
+	void SetWorld(const calloway::FWelt& In, float Blitz, bool bNow);
+	/** Drinnen gibt es weder Himmel noch Regen noch Mond. */
 	void Indoors(bool bOn);
 	/** Leuchtende Pfeile auf der Strasse bis zum Ziel. Leere Liste blendet sie aus. */
 	void ShowRoute(const TArray<FVector>& Points);
@@ -52,6 +58,16 @@ private:
 	UPROPERTY() TObjectPtr<UPostProcessComponent> Look;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Rain;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Navi;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Dome;
+	/** Alle Materialien, die auf Wetter und Uhrzeit hoeren. */
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Moods;
+	UMaterialInstanceDynamic* Mood(UPrimitiveComponent* Of, int32 Slot = 0);
+	calloway::FWelt World0{};
+	float Lamps = 1.f, NextWorld = 0.f, NextSky = 0.f, SkyKey = -9.f, LastFlash = 0.f;
+	bool bIndoors = false;
+	/** Bauteile aus Core/CallowayStadtbild.cpp, gesammelt und am Ende auf einmal gebaut. */
+	TArray<calloway::FTeil> Pieces;
+	void BuildPieces();
 	// Tausende Laternen und Schilder leuchten, aber nur die naechsten bekommen ein echtes Licht.
 	struct FSpot { FVector At; FLinearColor Color; float Candela, Radius; };
 	static constexpr int32 PoolSize = 72, NaviSize = 26;
@@ -77,7 +93,7 @@ private:
 	// --- Feine Teile: Fensterrahmen, Eingaenge, Feuertreppen, Markisen, Baenke, Hydranten, Parkwagen. Sie stehen nur rund um die Kamera.
 	/** Reihenfolge wie Kits in CallowayCity.cpp. */
 	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KZelle, KKisten, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KitCount };
-	struct FHouse { FVector At; float W, D, H; int32 Front; float Side; bool bShop, bVilla, bPlace; };
+	struct FHouse { FVector At; float W, D, H; int32 Art; float Side; bool bShop, bVilla, bPlace; float Roof; bool bFlat; };
 	TArray<FHouse> Houses;
 	TArray<int32> FirstHouse; // je Feld, dazu das Ende
 	struct FParked { FVector At; float Yaw; int32 Car; int32 Key; };

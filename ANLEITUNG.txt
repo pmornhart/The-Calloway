@@ -29,7 +29,7 @@ Bilder aus dem Spiel
 --------------------
     Fotos.bat          doppelklicken
 
-Das baut neu, öffnet das Spiel im Fenster, fotografiert 23 Szenen und schließt sich von selbst. Bitte so lange
+Das baut neu, öffnet das Spiel im Fenster, fotografiert 32 Szenen und schließt sich von selbst. Bitte so lange
 nicht ins Fenster klicken. Die Bilder liegen danach in Saved\Fotos, der Spielstand bleibt unberührt.
 Dort liegt auch Fotos-fuer-Claude.zip: alle Bilder und das Protokoll in einer kleinen Datei zum Verschicken.
 
@@ -71,6 +71,13 @@ Anrufe             Unterwegs klingelt es: Überfall, Hinterhalt, Geldtransporter
 
 Hingehen und E drücken. Im Telefon unter "Stadt" führt dich das Navi zu jedem Laden und Versteck.
 Jeder Bezirk klingt anders: Am Hafen hörst du Schiffshörner, am Bahnhof Reisende, vor den Clubs die Bässe.
+
+Tag und Nacht      Die Uhr läuft mit: ein heller Tag dauert 16 Minuten, Abend, Nacht und Morgen zusammen 32
+Wetter             Klar, Wolken, Regen, Gewitter und Nebel wechseln von selbst. Pfützen trocknen erst nach Stunden
+Schlafen           Im Versteck oder in der Wohnung schlafen, dann ist es acht Uhr morgens
+Navi               Im Wagen unten links: dreht sich mit, zeigt den Weg blau, dazu Entfernung, Uhrzeit und Wetter
+Karte              Zu Fuß im Telefon (Tab) unter "Karte": ganze Stadt oder Umgebung, mit Läden, Wohnungen und Ziel
+
 Gehört dir der Bezirk, sind dort alle Waren 20 % billiger. Die Pistole hat immer Munition.
 
 Fremde Wagen       An einen haltenden, langsamen oder geparkten Wagen gehen und F drücken. Mit C kommt dein eigener zurück

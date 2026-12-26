@@ -4,7 +4,9 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Core/CallowayCore.h"
+#include "Core/CallowayKarte.h"
 #include "Core/CallowaySzene.h"
+#include "Core/CallowayWetter.h"
 #include "CallowayMode.generated.h"
 
 class ACallowayCar;
@@ -120,6 +122,13 @@ public:
 	int32 BossCell() const;
 	void Blip(const TCHAR* Name) const;
 	void Save() const;
+	/** Uhrzeit und Wetter im Spiel. */
+	FString Clock() const;
+	FString Sky() const;
+	/** Fuellt Standort, Ziel und Weg fuer Navi und Handykarte. */
+	void MapView(calloway::FKartenblick& Out) const;
+	/** Restlicher Weg zum Ziel in Metern, unter 0 ohne Ziel. */
+	float RouteMeters() const { return Road.empty() ? -1.f : calloway::WegMeter(Road); }
 
 private:
 	UPROPERTY() TObjectPtr<ACallowayFighter> Boss;
@@ -169,6 +178,16 @@ private:
 	TArray<float> BedLevel;
 	float NextPassing = 5.f, NextThunder = 40.f, NextFar = 15.f;
 	void UpdateAmbience(float DeltaSeconds);
+	/** Stunden seit Mitternacht des ersten Tages, daraus folgen Himmel und Wetter (Core/CallowayWetter.cpp). */
+	double Hours = calloway::kErsteStunde;
+	/** Nur beim Fotolauf: festes Wetter statt des gewuerfelten, sonst -1. */
+	int32 FixedSky = -1;
+	calloway::FWelt Heaven{};
+	float FlashAt = -9.f, BoomAt = -1.f, BoomFar = 1.f;
+	std::vector<calloway::FPoint> Road;
+	void UpdateWorld(float DeltaSeconds, bool bNow = false);
+	/** Fotolauf: Uhrzeit und Wetter sofort umstellen. */
+	void Force(double Hour, calloway::EWetter Kind);
 	TSharedPtr<SCallowayUi> Widget;
 
 	std::vector<calloway::FLine> Lines;

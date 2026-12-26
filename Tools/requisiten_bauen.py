@@ -14,6 +14,7 @@ STOFFE.update({"Filz": ((.022, .020, .020), 0, .95), "Band": ((.008, .008, .01),
                "Rot": ((.32, .012, .012), .1, .4), "Gruen": ((.012, .05, .03), .1, .4), "Stroh": ((.5, .36, .17), 0, .8), "Papier": ((.55, .5, .42), 0, .9), "Markise": ((.25, .02, .025), 0, .85), "Geruest": ((.02, .02, .022), .6, .6),
                "Leder": ((.085, .028, .014), 0, .45), "Glas": ((.5, .55, .55), 0, .05), "Bernstein": ((.42, .13, .015), 0, .12), "Flaschengruen": ((.01, .07, .025), 0, .12), "Marmor": ((.10, .095, .09), 0, .18), "Dielen": ((.075, .036, .016), 0, .38), "Teppich": ((.13, .012, .014), 0, .95), "Samt": ((.20, .008, .012), 0, .9), "Spiegel": ((.5, .5, .5), 1, .05),
                "Tapete": ((.025, .055, .035), 0, .85), "Wandblau": ((.018, .032, .055), 0, .8), "Wandrot": ((.10, .018, .016), 0, .85), "Kachel": ((.42, .40, .34), 0, .25), "Kachelgruen": ((.02, .085, .055), 0, .22), "Decke": ((.16, .145, .12), 0, .9), "Gemaelde": ((.10, .07, .04), 0, .6), "Lampenschirm": ((1, .62, .26), 0, .7), "Gluehbirne": ((1, .74, .40), 0, .4), "Glut": ((1, .22, .03), 0, .8), "Stadtnacht": ((.012, .02, .045), 0, .9), "Fensterlicht": ((1, .66, .30), 0, .5), "Taefelholz": ((.095, .042, .018), 0, .40), "Kachelwand": ((.40, .38, .32), 0, .25), "Buchrot": ((.10, .014, .014), 0, .6), "Buchgruen": ((.014, .045, .028), 0, .6), "Buchhell": ((.26, .20, .12), 0, .7)})
+STOFFE.update({"Ziegel": ((.16, .045, .025), 0, .8), "Schiefer": ((.035, .04, .05), 0, .5), "Kupfer": ((.07, .17, .13), .2, .6), "Kronenlicht": ((1, .7, .35), 0, .5), "Fensterlicht": ((1, .66, .3), 0, .5)})
 
 
 def hut(form):
@@ -343,7 +344,79 @@ def schornstein():
     for y in (-.4, .4): drehteil("Topf", [(.0, 2.75), (.12, 2.75), (.16, 2.8), (.20, 2.3)], (0, y, 0), (0, 0, 1), "Markise", 16)
 
 
-TEILE = {"Hut_Fedora": lambda: hut("Fedora"), "Hut_Melone": lambda: hut("Melone"), "Hut_Zylinder": lambda: hut("Zylinder"), "Hut_Stroh": lambda: hut("Stroh"), "Telefon": telefon,
+# --- Daecher und Kronen fuer die Skyline: Einheitsmodelle, 1 x 1 x 1 Meter, das Spiel streckt sie auf die Grundflaeche (CallowayStadtbild.cpp)
+def gaube(x, y, z, w, b=.10, h=.20, licht=False):
+    """Kleines Dachfenster, w zeigt nach aussen"""
+    c, s = math.cos(w), math.sin(w); q = lambda a, o, hz: (x + a * c - o * s, y + a * s + o * c, z + hz); tief = .16
+    netz("Gaube", [q(0, -b / 2, 0), q(0, b / 2, 0), q(0, b / 2, h * .7), q(0, 0, h), q(0, -b / 2, h * .7), q(-tief, -b / 2, 0), q(-tief, b / 2, 0), q(-tief, b / 2, h * .7), q(-tief, 0, h), q(-tief, -b / 2, h * .7)],
+         [(0, 1, 2, 3, 4), (1, 6, 7, 2), (2, 7, 8, 3), (3, 8, 9, 4), (4, 9, 5, 0)], ["Stein"], glatt=False)
+    m = .006; netz("Scheibe", [q(m, -b * .3, h * .12), q(m, b * .3, h * .12), q(m, b * .3, h * .62), q(m, -b * .3, h * .62)], [(0, 1, 2, 3)], ["Fensterlicht" if licht else "Dunkel"], glatt=False)
+
+
+def dach_sattel():
+    u, d = .5, .035
+    netz("Dach", [(-u, -u, 0), (u, -u, 0), (u, 0, 1), (-u, 0, 1), (u, u, 0), (-u, u, 0)], [(0, 1, 2, 3), (3, 2, 4, 5)], ["Ziegel"], glatt=False)
+    g = u - .03; netz("Giebel", [(g, -g, 0), (g, g, 0), (g, 0, .97), (-g, -g, 0), (-g, g, 0), (-g, 0, .97)], [(0, 1, 2), (4, 3, 5)], ["Stein"], glatt=False); kasten("First", (0, 0, 1), (1.0, .03, .03), "Kupfer", 0)
+    for x, l in ((-.28, False), (0, True), (.28, False)):
+        for s in (-1, 1): gaube(x, s * .36, .16, s * math.pi / 2, .11, .30, l and s < 0)
+    for s in (-1, 1): netz("Giebelfenster", [(s * (g + .004), -.06, .34), (s * (g + .004), .06, .34), (s * (g + .004), .06, .58), (s * (g + .004), -.06, .58)], [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)], ["Fensterlicht" if s > 0 else "Dunkel"], glatt=False)
+
+
+def dach_walm():
+    u, k = .5, .2
+    netz("Dach", [(-u, -u, 0), (u, -u, 0), (u, u, 0), (-u, u, 0), (-k, 0, 1), (k, 0, 1)], [(0, 1, 5, 4), (1, 2, 5), (2, 3, 4, 5), (3, 0, 4)], ["Ziegel"], glatt=False); kasten("First", (0, 0, 1), (k * 2, .03, .035), "Kupfer", 0)
+    for s in (-1, 1): gaube(0, s * .37, .14, s * math.pi / 2, .13, .30, s > 0)
+
+
+def dach_mansarde():
+    u, a, b, z = .5, .39, .16, .70
+    p = [(sx * q, sy * q, h) for q, h in ((u, 0), (a, z), (b, 1)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    netz("Dach", p, [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)] + [(4 + i, 4 + (i + 1) % 4, 8 + (i + 1) % 4, 8 + i) for i in range(4)] + [(8, 9, 10, 11)], ["Schiefer"], glatt=False)
+    for s in (-1, 1): kasten("Kante", (0, s * a, z), (a * 2 + .02, .025, .05), "Kupfer", 0); kasten("Kante", (s * a, 0, z), (.025, a * 2 + .02, .05), "Kupfer", 0)
+    for i, x in enumerate((-.29, -.097, .097, .29)):
+        for s in (-1, 1): gaube(x, s * .465, .16, s * math.pi / 2, .10, .44, (i + (s > 0)) % 3 == 0); gaube(s * .465, x, .16, 0 if s > 0 else math.pi, .10, .44, (i + (s > 0)) % 3 == 1)
+
+
+def dach_krone():
+    """Art deco: hohe schlanke Stufen, dazwischen Lisenen und schmale Lichtschlitze, oben die Nadel"""
+    z = 0
+    for k, (q, h) in enumerate(((1.0, .05), (.80, .24), (.60, .21), (.42, .15), (.25, .09))):
+        kasten("Stufe", (0, 0, z + h / 2), (q, q, h), "Stein", 0); n = (0, 5, 5, 3, 1)[k]
+        for i in range(n):
+            o = ((i + .5) / n - .5) * q * .80; breit = q / n * .26
+            for s in (-1, 1):
+                stoff_l = "Kronenlicht" if i % 2 == 0 else "Dunkel"; hoch = h * (.80 if i == n // 2 else .62)
+                kasten("Licht", (o, s * (q / 2 + .001), z + h * .06 + hoch / 2), (breit, .006, hoch), stoff_l, 0); kasten("Licht", (s * (q / 2 + .001), o, z + h * .06 + hoch / 2), (.006, breit, hoch), stoff_l, 0)
+            if i:
+                for s in (-1, 1):
+                    m = o - q * .40 / n; kasten("Lisene", (m, s * (q / 2 + .006), z + h * .52), (q * .025, .014, h * 1.04), "Stein", 0); kasten("Lisene", (s * (q / 2 + .006), m, z + h * .52), (.014, q * .025, h * 1.04), "Stein", 0)
+        for sx in (-1, 1):
+            for sy in (-1, 1): kasten("Pfeiler", (sx * q * .455, sy * q * .455, z + h * .58), (q * .09, q * .09, h * 1.16), "Stein", 0)
+        if k: kasten("Rand", (0, 0, z + h), (q * .82, q * .82, .012), "Messing", 0)
+        z += h
+    drehteil("Nadel", [(0, z), (.07, z), (.05, z + .04), (.018, z + .10), (.004, 1.0), (0, 1.0)], (0, 0, 0), (0, 0, 1), "Messing", 8)
+
+
+def dach_spitze():
+    kasten("Sockel", (0, 0, .04), (1.0, 1.0, .08), "Stein", 0); kasten("Trommel", (0, 0, .13), (.86, .86, .12), "Stein", 0)
+    for s in (-1, 1):
+        for o in (-.27, 0, .27): kasten("Licht", (o, s * .432, .13), (.12, .008, .075), "Kronenlicht" if o == 0 else "Dunkel", 0); kasten("Licht", (s * .432, o, .13), (.008, .12, .075), "Kronenlicht" if o == 0 else "Dunkel", 0)
+    e = [(math.cos(w) * r, math.sin(w) * r, z) for r, z in ((.52, .19), (.40, .24), (.20, .56), (.05, .86)) for w in [math.pi / 8 + i * math.pi / 4 for i in range(8)]]
+    netz("Helm", e, [(k * 8 + i, k * 8 + (i + 1) % 8, k * 8 + 8 + (i + 1) % 8, k * 8 + 8 + i) for k in range(3) for i in range(8)] + [tuple(range(24, 32))], ["Kupfer"], glatt=False)
+    drehteil("Knauf", [(0, .85), (.035, .87), (.045, .895), (.03, .92), (.006, .93), (.004, 1.0), (0, 1.0)], (0, 0, 0), (0, 0, 1), "Messing", 10)
+
+
+def dach_kuppel():
+    drehteil("Trommel", [(.50, 0), (.50, .05), (.455, .06), (.455, .28), (.49, .29), (.49, .33), (0, .33)], (0, 0, 0), (0, 0, 1), "Stein", 24, )
+    for i in range(12):
+        w = i * math.pi / 6; kasten("Licht", (math.cos(w) * .455, math.sin(w) * .455, .17), (.012, .11, .16), "Kronenlicht" if i % 3 == 0 else "Dunkel", 0, (0, 0, w))
+    drehteil("Kuppel", [(math.cos(a) * .47, .33 + math.sin(a) * .42) for a in [i / 9 * math.pi / 2 * .94 for i in range(10)]] + [(0, .755)], (0, 0, 0), (0, 0, 1), "Kupfer", 24)
+    for i in range(8): w = i * math.pi / 4; rohr("Rippe", [(math.cos(w) * math.cos(a) * .475, math.sin(w) * math.cos(a) * .475, .33 + math.sin(a) * .425) for a in [k / 6 * math.pi / 2 * .94 for k in range(7)]], .009, "Kupfer", weich=False)
+    drehteil("Laterne", [(.09, .74), (.09, .76), (.065, .765), (.065, .85), (.09, .86), (.05, .90), (.008, .93), (.004, 1.0), (0, 1.0)], (0, 0, 0), (0, 0, 1), "Stein", 12)
+
+
+TEILE = {"Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach_Mansarde": dach_mansarde, "Dach_Krone": dach_krone, "Dach_Spitze": dach_spitze, "Dach_Kuppel": dach_kuppel,
+         "Hut_Fedora": lambda: hut("Fedora"), "Hut_Melone": lambda: hut("Melone"), "Hut_Zylinder": lambda: hut("Zylinder"), "Hut_Stroh": lambda: hut("Stroh"), "Telefon": telefon,
          **{"Waffe_" + n: (lambda n=n: waffe(n)) for n in ("Pistole", "Revolver", "Flinte", "Karabiner", "Trommel", "Fluester")},
          "Bank": bank, "Hydrant": hydrant, "Tonne": tonne, "Briefkasten": briefkasten, "Zelle": zelle, "Laterne": laterne, "Gully": gully, "Kisten": kisten, "Zeitung": zeitung,
          "Fenster": fenster, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,

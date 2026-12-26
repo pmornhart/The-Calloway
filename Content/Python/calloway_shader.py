@@ -12,6 +12,7 @@ float f(float2 p){ return n(p)*.5+n(p*2.03+7.1)*.25+n(p*4.01+3.7)*.125+n(p*8.1+1
 # --- Boden: trockene und nasse Stellen, Ringe der Regentropfen (nur nah an der Kamera)
 # Belag aus der Lage in der Stadt: Kopfsteinpflaster in jeder zweiten Strasse, sonst geflickter Asphalt mit Pflasterrinne am Rand,
 # Gehwegplatten mit Randsteinen. FELD ist der Abstand der Strassen in Metern, HALB die halbe Strassenbreite (CallowayCore.h, CallowayCity.h).
+# Feucht 0 bis 1: wie nass die Stadt ist. Regen 0 bis 1: Tropfenringe. Lampen 0 bis 1: Strassenlicht. Alles kommt aus Core/CallowayWetter.cpp.
 # belag() gibt Hoehe, Zufallswert des Steins und Art zurueck: 0 Asphalt, 1 Pflaster, 2 Platte, 3 Randstein, 4 Flicken.
 FELD, HALB = 80.0, 10.0
 BELAG = ZUFALL.replace("} z;", """float2 stein(float2 p, float2 g, float rund, float schief){ float reihe=floor(p.y/g.y); float x=p.x/g.x+reihe*.5+h(int2(int(reihe),7))*schief; float s=floor(x); float zu=h(int2(int(s),int(reihe)));
@@ -24,7 +25,7 @@ bool sx=a.x<HALB, sy=a.y<HALB; bool px=h(int2(int(k.x),91))<.5, py=h(int2(int(k.
 if((sx||sy)&&(pf||(kante<.95&&!(sx&&sy)))) return float3(kopf(((sx&&!sy)!=(pf==false))?p:p.yx,float2(.19,.135)),1.0);
 float2 f=floor(p/float2(6.7,5.3)), l=p-f*float2(6.7,5.3); float zf=h(int2(int(f.x)+311,int(f.y))); float2 ga=float2(1.2+zf*4.0,.9+h(int2(int(f.x),int(f.y)+57))*2.8); if(zf<.24&&l.x>.6&&l.y>.5&&l.x<.6+ga.x&&l.y<.5+ga.y){ float r=min(min(l.x-.6,.6+ga.x-l.x),min(l.y-.5,.5+ga.y-l.y)); return float3(.62+smoothstep(.0,.05,r)*.12,zf*4.0,4.0); }
 float riss=abs(n(p*.55+n(p*2.1)*.9+n(p*7.0)*.16)-.5); return float3(.55+n(p*90.0)*.16-smoothstep(.007,.0,riss)*.5*step(.45,n(p*.21+31.0)),.5,0.0); } } z;""").replace("FELD", str(FELD)).replace("HALB", str(HALB))
-BELAG += "float2 p=Pos.xy/100.0; float nah=saturate(1.0-(length(Cam-Pos)-400.0)/3200.0); float3 b=z.belag(p); if(b.z>.5&&b.z<1.5) nah=saturate(1.0-(length(Cam-Pos)-500.0)/1700.0); float w=smoothstep(.36,.58,z.f(p*GROESSE)); float pegel=lerp(b.z>.5&&b.z<1.5?.72:1.2,-.05,w); float nass=smoothstep(-.10,.10,pegel-b.x); "
+BELAG += "float2 p=Pos.xy/100.0; float nah=saturate(1.0-(length(Cam-Pos)-400.0)/3200.0); float3 b=z.belag(p); if(b.z>.5&&b.z<1.5) nah=saturate(1.0-(length(Cam-Pos)-500.0)/1700.0); float tr=(1.0-Feucht)*.62; float w=smoothstep(.36-tr,.58-tr,z.f(p*GROESSE)); float pegel=lerp(b.z>.5&&b.z<1.5?.72:1.2,-.05,w); float nass=smoothstep(-.10,.10,pegel-b.x); "
 BODEN_FARBE = BELAG + """float s=z.n(p*37.0)*.35+z.f(p*.8)*.9; float3 fa=float3(FARBE); float fuge=lerp(.62,smoothstep(.0,.42,b.x),nah); float ton=lerp(.5,b.y,nah);
 if(b.z>.5&&b.z<1.5) fa=lerp(float3(.030,.030,.034),float3(.066,.060,.054),ton)*lerp(.28,1.0,fuge)*(.8+z.n(p*140.0)*.4); else if(b.z>1.5&&b.z<2.5) fa*=lerp(.72,1.25,ton)*lerp(.35,1.0,fuge); else if(b.z>2.5&&b.z<3.5) fa=float3(.105,.102,.098)*lerp(.85,1.1,ton)*lerp(.35,1.0,fuge); else if(b.z>3.5) fa*=.62; else fa*=lerp(.35,1.0,smoothstep(.1,.5,b.x))*(.82+z.n(p*150.0)*.4);
 return fa*(.55+s)*lerp(1.0,.55,nass);"""
@@ -34,19 +35,19 @@ float2 p=Pos.xy/100.0; float nah=saturate(1.0-(length(Cam-Pos)-300.0)/1300.0); f
 if(nah>0.0) for(int k=0;k<3;k++){ float2 q=p*(3.2+float(k)*1.3)+float(k)*11.3; int2 c=int2(floor(q)); float2 f=q-floor(q)-.5; float h=z.h(c+k*97); float t=T*(1.0+h*.7)+h*7.0; int lauf=int(floor(t)); t=t-floor(t);
 float2 d=f-(float2(z.h(c+int2(lauf,31)),z.h(c+int2(57,lauf)))-.5)*.5; float r=max(length(d),.004), x=r-t*.24; float ring=sin(x*95.0)*exp(-abs(x)*34.0)*(1.0-t)*(1.0-t); neig+=d/r*ring; funke+=smoothstep(.035,.0,r)*smoothstep(.10,.0,t); }
 """
-BODEN_NORMALE = TROPFEN + "return normalize(float3(neig*.30*nah,1.0));"
+BODEN_NORMALE = TROPFEN + "return normalize(float3(neig*.30*nah*Regen,1.0));"
 # Tropfenringe nur im Wasser, sonst die Woelbung der Steine. Normale in Weltrichtung, Seitenflaechen bleiben glatt.
 BODEN_RELIEF = BELAG + """if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(0.0,0.0); if(nah>0.0){ float e=.007; g=float2(z.belag(p+float2(e,0.0)).x-b.x,z.belag(p+float2(0.0,e)).x-b.x)/e*(b.z>.5&&b.z<1.5?.022:(b.z<.5?.0045:.010)); g=clamp(g,-.9,.9)*nah*nah*(1.0-nass); }
 return normalize(float3(Ring.xy*nass-g,1.0));"""
-BODEN_FUNKE = TROPFEN + "return float3(.55,.65,.8)*funke*nah*.10;"
+BODEN_FUNKE = TROPFEN + "return float3(.55,.65,.8)*funke*nah*.10*Regen;"
 # Laternen in der Ferne: Echtes Licht haben nur die 72 naechsten (UpdateLights in CallowayCity.cpp). Weiter weg malt der Boden den Schein
 # selbst, sonst sind die Strassen von oben schwarz. ORT der Laternen in Metern ab der Kreuzung: 23 entlang, 9.25 quer (wie in Build).
 LATERNEN = ZUFALL + """
 float weit=smoothstep(6500.0,11500.0,length(Cam-Pos)); if(weit<=0.0||abs(Nrm.z)<.5) return float3(0.0,0.0,0.0); float2 p=Pos.xy/100.0, d=p-floor(p/FELD+.5)*FELD;
 float2 a=float2(abs(d.x)-23.0,d.y-9.25), b=float2(d.x-9.25,abs(d.y)-23.0); float ga=34.0/(dot(a,a)+34.0), gb=34.0/(dot(b,b)+34.0); float hell=ga*sqrt(ga)+gb*sqrt(gb);
-float w=smoothstep(.36,.58,z.f(p*GROESSE)); float3 V=normalize(Pos-Cam); float2 q=p+V.xy/max(-V.z,.06)*5.3, r=normalize(V.xy+.0001); q-=floor(q/FELD+.5)*FELD; a=float2(abs(q.x)-23.0,q.y-9.25); b=float2(q.x-9.25,abs(q.y)-23.0);
-float2 la=float2(dot(a,r),dot(a,float2(-r.y,r.x))), lb=float2(dot(b,r),dot(b,float2(-r.y,r.x))); la*=la; lb*=lb; float glanz=(exp(-la.x*.012-la.y*.5)+exp(-lb.x*.012-lb.y*.5))*lerp(.12,.9,w);
-return float3(1.0,.60,.28)*weit*(hell*(.55+z.f(p*.8)*.7)*STARK+glanz*STARK*1.5+.004);""".replace("FELD", str(FELD))
+float tr=(1.0-Feucht)*.62; float w=smoothstep(.36-tr,.58-tr,z.f(p*GROESSE)); float3 V=normalize(Pos-Cam); float2 q=p+V.xy/max(-V.z,.06)*5.3, r=normalize(V.xy+.0001); q-=floor(q/FELD+.5)*FELD; a=float2(abs(q.x)-23.0,q.y-9.25); b=float2(q.x-9.25,abs(q.y)-23.0);
+float2 la=float2(dot(a,r),dot(a,float2(-r.y,r.x))), lb=float2(dot(b,r),dot(b,float2(-r.y,r.x))); la*=la; lb*=lb; float glanz=(exp(-la.x*.012-la.y*.5)+exp(-lb.x*.012-lb.y*.5))*lerp(.9,.12,w);
+return float3(1.0,.60,.28)*weit*Lampen*(hell*(.55+z.f(p*.8)*.7)*STARK+glanz*STARK*1.5+.004);""".replace("FELD", str(FELD))
 # --- Stein: Simse, Pfosten und Daecher. Auf Daechern liegt Teerpappe mit Naehten, Pfuetzen und hier und da ein Oberlicht.
 DACH = ZUFALL + "float3 p=Pos/100.0; bool dach=Nrm.z>.5&&p.z>7.5&&p.z<300.0; float2 q=p.xy; float2 k=floor(q/float2(13.0,11.0)), l=q-k*float2(13.0,11.0)-float2(6.5,5.5); float los=z.h(int2(k)+int2(int(p.z*3.0),41)); float2 e=abs(l)-float2(1.9,1.2); float licht=dach&&los<.16?step(max(e.x,e.y),0.0):0.0; float rand=dach&&los<.16?step(max(e.x,e.y),.16)-licht:0.0; float nass=dach?smoothstep(.56,.70,z.f(q*.27+p.z))*.9:0.0; "
 DACH_FARBE = DACH + "if(!dach) return float3(.06,.056,.052)*(.75+z.f(float2(p.x+p.y,p.z)*1.7)*.55); float naht=smoothstep(.0,.05,abs(frac(q.x/1.05)-.5)-.44); float ton=.7+z.f(q*.5)*.7+(z.h(int2(int(floor(q.x/1.05+.5)),int(floor(q.y/8.0))))-.5)*.22; return lerp(lerp(float3(.050,.052,.058)*ton,float3(.020,.021,.024),naht*.6)*lerp(1.0,.5,nass),float3(.10,.10,.10),rand);"
@@ -58,10 +59,26 @@ FENSTER = ZUFALL + """
 float3 p=Pos/100.0; float3 a=abs(Nrm); if(a.z>.5) return LEER;
 float u=a.x>a.y?p.y:p.x, tiefe=a.x>a.y?p.x:p.y; float2 g=float2(u/BREITE,p.z/3.5), c=floor(g), f=g-c; int2 ci=int2(c);
 float2 r=float2(.5-RAHMEN*.5,.5-.34); float w=smoothstep(r.x,r.x+.02,f.x)*smoothstep(r.x,r.x+.02,1.0-f.x)*smoothstep(r.y,r.y+.02,f.y)*smoothstep(r.y,r.y+.02,1.0-f.y);
-w*=step(.03,abs(f.x-.5)); float q=z.h(ci+int2(int(floor(tiefe/9.0))*17,0)), e=step(1.0-ANTEIL,q), k=z.h(ci+int2(531,977));
+w*=step(.03,abs(f.x-.5)); float q=z.h(ci+int2(int(floor(tiefe/9.0))*17,0)), e=step(1.0-ANTEIL*Licht,q), k=z.h(ci+int2(531,977));
 """
-FENSTER_LICHT = "float vorhang=lerp(.30,1.0,smoothstep(.2,.8,f.y))*lerp(.55,1.2,z.n(float2(u,p.z)*3.0)); float3 warm=lerp(float3(1.0,.46,.15),float3(1.0,.68,.36),k); float3 fa=k>.93?float3(.42,.62,1.0):warm; float weit=smoothstep(6500.0,11500.0,length(Cam-Pos)); float3 wand=float3(WAND)*(.6+z.f(float2(u,p.z)*.7)*.8)*weit; return fa*w*e*vorhang*lerp(.35,2.6,k*k)+wand*(1.0-w)*(float3(1.0,.60,.28)*exp(-p.z/7.0)*1.6+float3(.10,.14,.26)*.35);"
-FENSTER_WAND = "float s=.7+z.f(float2(u,p.z)*.7)*.8-smoothstep(.93,1.0,f.y)*.3; float lauf=z.f(float2(u*2.3,p.z*.16)); return lerp(float3(WAND)*s*lerp(.55,1.15,lauf), float3(.006,.008,.012), w);"
+FENSTER_LICHT = "float vorhang=lerp(.30,1.0,smoothstep(.2,.8,f.y))*lerp(.55,1.2,z.n(float2(u,p.z)*3.0)); float3 warm=lerp(float3(1.0,.46,.15),float3(1.0,.68,.36),k); float3 fa=k>.93?float3(.42,.62,1.0):warm; float weit=smoothstep(6500.0,11500.0,length(Cam-Pos)); float3 wand=float3(WAND)*(.6+z.f(float2(u,p.z)*.7)*.8)*weit; return fa*w*e*vorhang*lerp(.35,2.6,k*k)+wand*(1.0-w)*Ton*(float3(1.0,.60,.28)*exp(-p.z/7.0)*1.6*Lampen+float3(.10,.14,.26)*.35);"
+# mu faerbt die Wand je nach Bauart (MUSTER), zu kommt obendrauf. nahe: feine Fugen nur aus der Naehe, sonst flimmern sie.
+FENSTER_WAND = """float nahe=saturate(1.0-(length(Cam-Pos)-900.0)/3200.0), mu=1.0; float3 zu=float3(0.0,0.0,0.0); float seit=abs(f.x-.5), halb=RAHMEN*.5; MUSTER
+float s=.7+z.f(float2(u,p.z)*.7)*.8-smoothstep(.93,1.0,f.y)*.3; float lauf=z.f(float2(u*2.3,p.z*.16)); return lerp(float3(WAND)*Ton*s*lerp(.55,1.15,lauf)*mu+zu, float3(.006,.008,.012), w);"""
+ZIEGELWAND = "float reihe=floor(p.z/.078); float2 zg=float2(u/.25+reihe*.5,p.z/.078); float2 zf=zg-floor(zg); float fu=smoothstep(.0,.10,min(zf.x*3.2,min((1.0-zf.x)*3.2,min(zf.y,1.0-zf.y)))); mu*=lerp(1.0,lerp(1.55,.80+z.h(int2(floor(zg)))*.42,fu),nahe); "
+MUSTER = {
+    # A Ziegel mit hellem Sturz und Fensterbank, B Beton mit Schalungsfugen, C Sandsteinquader
+    "A": ZIEGELWAND + "float sturz=step(seit,halb+.05)*(smoothstep(.845,.85,f.y)*smoothstep(.93,.925,f.y)+smoothstep(.115,.12,f.y)*smoothstep(.16,.155,f.y)); mu=lerp(mu,2.1,sturz*.8);",
+    "B": "float2 qb=float2(u/BREITE,p.z/1.17); float2 qf=abs(qb-floor(qb)-.5); mu*=lerp(1.0,.62,step(.488,max(qf.x,qf.y))*lerp(.45,1.0,nahe))*(.88+z.h(int2(floor(qb)))*.22); mu*=lerp(1.0,.72,step(.94,f.y));",
+    "C": "float qr=floor(p.z/.5); float2 qb=float2(u/1.05+qr*.5,p.z/.5), qf=qb-floor(qb); float fu=min(min(qf.x*2.1,(1.0-qf.x)*2.1),min(qf.y,1.0-qf.y)); mu*=lerp(.94,lerp(.5,.86+z.h(int2(floor(qb)))*.26,smoothstep(.0,.05,fu)),nahe); mu*=1.0+.35*step(.955,f.y); if(p.z<4.2) mu*=lerp(1.0,.55,smoothstep(.09,.02,fu));",
+    # D Klinker mit hellen Baendern und Bogen ueber den Fenstern
+    "D": ZIEGELWAND + "float bogen=length(float2(seit*BREITE,(f.y-.70)*3.5)); float rb=BREITE*halb+.42; mu=lerp(mu,1.75,step(bogen,rb)*step(rb-.24,bogen)*step(.80,f.y)); zu+=float3(.115,.105,.088)*(step(.955,f.y)+step(f.y,.03))*(.8+z.n(float2(u,p.z)*5.0)*.4); if(fmod(floor(p.z/.624),2.0)>.5) mu*=.84;",
+    # E heller Kalkstein: Pfeiler laufen durch, unter jedem Fenster eine vertiefte Platte
+    "E": "float pf=smoothstep(halb+.035,halb+.055,seit); mu*=lerp(.72,1.22,pf); float rille=abs(seit-.455); mu*=1.0-.5*pf*smoothstep(.012,.004,rille); float2 tf=float2(seit/halb,abs(f.y-.075)/.055); float pl=step(max(tf.x,tf.y),.82); mu*=lerp(1.0,.58,(1.0-pf)*step(f.y,.15)*(1.0-pl)); if(p.z<4.6){ float qz=abs(frac(p.z/.52)-.5); mu*=lerp(1.0,.45,step(.46,qz)); }",
+    # F dunkles Art deco: Messinglisenen und Zickzack in den Bruestungen
+    "F": "float ls=step(.462,seit); float zick=abs(frac(p.z/.44+seit*BREITE*1.5)-.5); float br=step(seit,halb)*(step(f.y,.15)+step(.86,f.y)); zu+=float3(.30,.185,.062)*(ls*(.55+.45*step(.485,seit))+br*step(.36,zick)*.75)*(.7+z.f(float2(u*3.0,p.z*.5))*.6); mu*=lerp(1.0,1.7,br*step(zick,.12));",
+}
+
 FENSTER_RAU = "return lerp(.62+z.n(float2(u,p.z)*9.0)*.2,.06,w);"
 
 # --- Schaufenster: Blick in einen Raum. Vorn steht die Ware (mit Durchsicht), hinten der Laden, dazwischen echte Tiefe.
@@ -80,12 +97,44 @@ float3 bild=lerp(hinten*(1.0-.45*schatten),ware.rgb,ware.a); float2 k=smoothstep
 SCHILD_LICHT = "float3 b=Texture2DSample(Bild,BildSampler,UvA).rgb; float heiss=smoothstep(.55,1.0,b.r); float3 fa=Ton*Ton; return (lerp(fa,float3(1.0,1.0,1.0),heiss*.35)*b.r*7.0+fa*b.g*.9)*UvB.y;"
 SCHILD_BLECH = "return Texture2DSample(Bild,BildSampler,UvA).bbb*float3(.10,.11,.13);"
 
+# --- Himmel: eine Kuppel um die Kamera. Zenit und Horizont, Sonne, Mond, Wolken und Sterne kommen aus Core/CallowayWetter.cpp.
+# Sonne und Mond sind Richtungen von der Kamera weg. Phase 0 Neumond, .5 Vollmond. Blitz 0 bis 1.
+HIMMEL = ZUFALL + """
+float3 d=normalize(Pos-Cam); float h=d.z, hoch=saturate(h); float3 c=lerp(Zenit,Horizont,pow(1.0-hoch,3.2)); if(h<0.0) return Horizont;
+float s=dot(d,Sonne); float ss=saturate(s); c+=SonneFa*(pow(ss,420.0)*.55+pow(ss,46.0)*.16+pow(ss,7.0)*.045); float3 scheibe=SonneFa*smoothstep(.99986,.99992,s)*22.0;
+float3 sterne=float3(0.0,0.0,0.0); if(Sterne>.01){ float3 a=abs(d); float2 g; int seite=0; if(a.z>=a.x&&a.z>=a.y) g=d.xy/a.z; else if(a.x>=a.y){ g=d.yz/a.x; seite=d.x>0.0?1:2; } else { g=d.xz/a.y; seite=d.y>0.0?3:4; }
+for(int k=0;k<2;k++){ float2 q=g*(k==0?26.0:64.0); float2 zi=floor(q); int2 i=int2(zi)+int2(seite*211+k*57,k*389); float los=z.h(i); float2 o=float2(z.h(i+int2(71,13)),z.h(i+int2(19,97)))*.7+.15; float r=length(q-zi-o); float gr=k==0?.042:.066; float hell=step(k==0?.62:.58,los)*(k==0?.30+pow(los,14.0)*3.4:.34);
+float fl=.78+.22*sin(T*(2.0+los*5.0)+los*60.0); sterne+=lerp(float3(1.0,.80,.62),float3(.70,.82,1.0),z.h(i+int2(5,41)))*smoothstep(gr,gr*.25,r)*hell*fl; }
+float band=dot(d,float3(.52,-.61,.60)); float milch=exp(-band*band*26.0)*smoothstep(.30,.75,z.f(d.xy*3.6+d.z*2.0)); sterne+=float3(.045,.052,.080)*milch; sterne*=Sterne*smoothstep(.02,.22,h)*.55; }
+float3 mond=float3(0.0,0.0,0.0); float md=dot(d,Mond); if(md>.9){ float3 rr=normalize(cross(float3(0.0,0.0,1.0),Mond)), oo=cross(Mond,rr); float2 m=float2(dot(d,rr),dot(d,oo))/.030; float m2=dot(m,m), w=Phase*6.2831853; float voll=.5-.5*cos(w); float3 L=float3(sin(w),.12,-cos(w));
+if(m2<1.0){ float3 n=float3(m,sqrt(1.0-m2)); float2 k=m*(1.0+m2*.22); float meer=smoothstep(.40,.60,z.f(k*1.35+float2(3.1,8.7))); float krater=0.0; for(int j=0;j<2;j++){ float2 q=k*(j==0?3.4:7.0)+float(j)*9.0; float2 zi=floor(q); int2 i=int2(zi)+int2(400,j*77); float2 o=float2(z.h(i),z.h(i+int2(31,7)))*.5+.25; float r=length(q-zi-o)/(.10+z.h(i+int2(3,59))*.22); krater+=(smoothstep(1.0,.82,r)*-.16+smoothstep(.72,1.0,r)*smoothstep(1.35,1.0,r)*.22)*(j==0?1.0:.6); }
+float licht=smoothstep(-.04,.22,dot(n,normalize(L))); mond=float3(1.0,.95,.84)*(.92-meer*.34+krater)*(.012+licht)*smoothstep(1.0,.965,m2)*1.5; sterne*=0.0; } else { float ab=sqrt(m2)-1.0; c+=float3(.55,.66,.95)*(exp(-ab*1.1)*.060+exp(-ab*.22)*.012)*voll*(1.0-Tag); }
+mond*=lerp(1.0,.28,Tag); }
+float2 p=d.xy/(h+.16)*1.35+float2(T*.0042,T*.0019); float warp=z.f(p*.9+5.0); float f=z.f(p*1.25+warp*.9), grenze=lerp(.70,.16,Wolken); float dicht=smoothstep(grenze,grenze+.26,f)*smoothstep(.015,.17,h);
+float3 li=Tag>.02||SonneFa.r>.05?Sonne:Mond; float2 zug=li.xy/(length(li.xy)+.001)*.11; float f2=z.f((p+zug)*1.25+warp*.9); float kante=saturate(.42+(f-f2)*3.4), nahsonne=pow(saturate(dot(d,li)),6.0);
+float3 dunkel=lerp(Zenit,Horizont,.55)*lerp(.72,.95,z.f(p*2.7)), hell2=lerp(Zenit,Horizont,.8)*1.22+SonneFa*(.10+nahsonne*.30)+float3(.60,.68,.90)*(1.0-Tag)*nahsonne*.030*(.5-.5*cos(Phase*6.2831853)); float3 wo=lerp(dunkel,hell2,kante*lerp(1.0,.45,Wolken));
+wo+=Horizont*float3(1.25,.92,.70)*(1.0-Tag)*exp(-hoch*5.0)*.55; c=lerp(c+scheibe+mond+sterne,wo,dicht*lerp(.86,.985,Wolken)); c+=float3(.42,.52,.85)*Blitz*(.18+dicht*smoothstep(.25,.8,z.f(d.xy*2.2+floor(T*3.0)*1.7))*1.3);
+return lerp(Horizont,c,smoothstep(0.0,.045,h)*(1.0-Dunst*lerp(.97,.72,hoch)));
+"""
+
+# --- Meer rund um die Stadt: bewegte Wellen, in der Ferne glatt
+MEER_NORMALE = ZUFALL + "if(abs(Nrm.z)<.5) return Nrm; float2 p=Pos.xy/100.0; float weg=length(Cam-Pos)/100.0; float e=.12+weg*.004; float2 a=p*.23+float2(T*.10,T*.045), b=p*.71+float2(-T*.16,T*.11), g=float2(0.0,0.0); g+=float2(z.f(a+float2(e,0.0))-z.f(a-float2(e,0.0)),z.f(a+float2(0.0,e))-z.f(a-float2(0.0,e)))/e*.20; g+=float2(z.n(b+float2(e,0.0))-z.n(b-float2(e,0.0)),z.n(b+float2(0.0,e))-z.n(b-float2(0.0,e)))/e*.075; return normalize(float3(-g*saturate(1.1-weg/1600.0),1.0));"
+
+# --- Dachziegel und Schiefer: Reihen nach der Hoehe, Farbe je Stein. Farbe kommt aus dem Material.
+ZIEGELDACH = ZUFALL + "float3 p=Pos/100.0; float3 a=abs(Nrm); float u=a.x>a.y?p.y:p.x; float nahe=saturate(1.0-(length(Cam-Pos)-2500.0)/9000.0); float r=floor(p.z/.24), x=u/.30+r*.5; float s=floor(x); float2 f=float2(x-s,p.z/.24-r); float zu=z.h(int2(int(s),int(r))); float fuge=smoothstep(.0,.10,f.x)*smoothstep(.0,.10,1.0-f.x)*lerp(.45,1.0,smoothstep(.0,.35,f.y)); float moos=smoothstep(.56,.74,z.f(float2(u,p.z)*.55)); return lerp(Farbe*(.70+z.f(float2(u,p.z)*.8)*.7)*lerp(.86,(.66+zu*.70)*lerp(.35,1.0,fuge),nahe),float3(.030,.040,.018),moos*.45);"
+
+# --- Andere Ufer: Hochhaeuser mit Lichtpunkten. Sie sind Kilometer weg, deshalb grobe Fenster ohne Rahmen.
+SKYLINE = ZUFALL + "float3 p=Pos/100.0; float3 a=abs(Nrm); if(a.z>.5) return float3(0.0,0.0,0.0); float u=a.x>a.y?p.y:p.x, tiefe=a.x>a.y?p.x:p.y; int haus=int(floor(tiefe/11.0)); float2 g=float2(u/5.6,p.z/5.2); float2 c=floor(g), f=g-c; int2 i=int2(c)+int2(haus*37,haus*11); float q=z.h(i), k=z.h(i+int2(531,977)), etage=z.h(int2(int(c.y)+haus*7,haus)); float an=step(1.0-(.26+.40*step(.90,etage))*Licht,q); float w=step(.22,f.x)*step(f.x,.78)*step(.24,f.y)*step(f.y,.80); float3 fa=lerp(float3(1.0,.55,.22),float3(1.0,.80,.52),k); if(k>.92) fa=float3(.50,.70,1.0); return fa*an*w*lerp(.5,2.4,k*k)+float3(1.0,.55,.24)*exp(-max(p.z,0.0)/16.0)*.055*Lampen;"
+
+# --- Warnlicht auf Tuermen und Kraenen, jedes blinkt in eigenem Takt
+WARNLICHT = ZUFALL + "float eigen=z.h(int2(floor(Pos.xy/900.0))); float t=T*(.42+eigen*.12)+eigen; t=t-floor(t); return float3(16.0,.55,.30)*(.10+smoothstep(.0,.08,t)*smoothstep(.52,.36,t));"
+
 # --- Regen: drei Zylinder um die Kamera, jeder mit eigenen feinen Faeden
 REGEN = ZUFALL + """
 float3 d=Pos-Cam; float r=length(d.xy); int L=r<360.0?0:(r<950.0?1:2); float bahnen=L==0?190.0:(L==1?430.0:780.0), P=L==0?230.0:(L==1?300.0:380.0);
 float x=(atan2(d.y,d.x)/6.2831853+.5)*bahnen; float c=floor(x), h=z.h(int2(int(c),L*71+3)); float y=(Pos.z+T*(950.0+h*350.0))/P+h*37.0; float q=floor(y), f=y-q; float s=z.h(int2(int(c)+L*977,int(q)));
 float breit=max(L==0?.016:.03,fwidth(x)*.75); float faden=smoothstep(breit,0.0,abs(x-c-.5-(s-.5)*.7)); float lang=lerp(.07,.16,s); float zug=smoothstep(0.0,lang*.25,f)*smoothstep(lang,lang*.45,f);
-return faden*zug*step(.30,s)*(L==0?.26:(L==1?.34:.38))*smoothstep(2.0,1.0,abs(d.z)/max(r,1.0));
+return faden*zug*step(.30,s)*(L==0?.26:(L==1?.34:.38))*smoothstep(2.0,1.0,abs(d.z)/max(r,1.0))*step(z.h(int2(int(c),L*13+5)),.25+Menge*.75)*(.35+Menge*.65);
 """
 
 # --- Figuren: Stoff umfaerben, ohne Hemd, Krawatte und Knoepfe zu treffen. Stark 0 = Bild unveraendert.
