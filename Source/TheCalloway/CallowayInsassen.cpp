@@ -16,6 +16,7 @@ void ACallowayMode::UpdateInsassen(float DeltaSeconds)
 	if (bAtShop && !bMended) Car->Repair();
 	bMended = bAtShop;
 	const int32 Flat = Car->Flats(); if (bDriving && Flat > FlatsWas) Say(Flat == 1 ? TEXT("Reifen geplatzt. Er zieht zur Seite.\nWerkstatt, Versteck oder neu rufen macht ihn heil.") : TEXT("Noch ein Reifen hin."), 3.5f);
+	if (bDriving && Flat > FlatsWas) Mund.Melde(calloway::EAnlass::Platt, GetWorld()->GetTimeSeconds(), 1.6, 9.);
 	FlatsWas = Flat;
 	UpdateDrivers(); UpdateTempers(); UpdateBlackout();
 }
@@ -114,6 +115,7 @@ float ACallowayMode::Fade() const { return bBlacked ? FMath::Max(FadeAlpha, stat
 void ACallowayMode::UpdateBlackout()
 {
 	const float Now = GetWorld()->GetTimeSeconds(), Hard = Car->HardHit; Car->HardHit = 0.f; FPostProcessSettings& P = Car->Camera->PostProcessSettings;
+	if (bDriving && Hard > 320.f) Mund.Melde(Hard > 1000.f ? calloway::EAnlass::Unfall : calloway::EAnlass::Kratzer, Now, 1.1, Hard < 1900.f ? 9. : 25.); // wird ihm schwarz vor Augen, flucht er danach
 	if (bBlacked)
 	{
 		const float T = Now - BlackAt, Rest = 1.f - T / static_cast<float>(calloway::fahrt::SchwarzZeit); const bool bEnds = Rest <= 0.f || !bDriving || Boss->bDown;

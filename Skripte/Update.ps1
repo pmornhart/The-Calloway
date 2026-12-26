@@ -8,7 +8,7 @@ function Baue-Neu {
     $engine = Brauche-Engine
     Hole-Figuren $engine
     Baue-Editor $engine
-    if (-not (Starte-Python $engine (Join-Path $Projekt 'Content\Python\calloway_einrichten.py') 'Einrichten-Inhalte')) { Fehler 'Der Bau hat geklappt, aber Materialien und Modelle sind nicht vollständig. Bitte Einrichten.bat starten.' }
+    if (-not (Lege-InhalteAn $engine)) { Fehler 'Der Bau hat geklappt, aber Materialien und Modelle sind nicht vollständig. Bitte Einrichten.bat starten.' }
     Write-Host 'Update fertig.' -ForegroundColor Green
     Ende 0
 }
@@ -22,7 +22,7 @@ function Hole-Zip($quelle) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $ProgressPreference = 'SilentlyContinue'
         $zip = Join-Path $temp 'neu.zip'
-        Write-Host 'Git ist nicht installiert, hole die neueste Version als ZIP (gut 110 MB). Dabei bewegt sich hier eine Weile nichts ...'
+        Write-Host 'Git ist nicht installiert, hole die neueste Version als ZIP (gut 230 MB). Dabei bewegt sich hier eine Weile nichts ...'
         Invoke-WebRequest -UseBasicParsing "$web/archive/refs/heads/main.zip" -OutFile $zip
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $temp 'neu'))

@@ -54,7 +54,8 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen. Geld kommt nur durch Arbeit: Die Kassen füllen sich, wenn du unterwegs bist und Aufträge erledigst, und du holst die Einnahmen selbst ab.
 - **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
 - **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.
-- **Telefon:** Chats mit Antworten zum Aussuchen, das Netzwerk „Hafenblick“ (Beiträge mit Bildern ansehen, Herzen, kommentieren, selbst posten), Radio mit fünf Sendern, Aufträge, Imperium, Karte, Schnellreise, Hilfe.
+- **Telefon:** Chats mit Antworten zum Aussuchen, das Netzwerk „Hafenblick“ (Beiträge mit Bildern ansehen, Herzen, kommentieren, selbst posten), Radio mit fünf Sendern, Aufträge, Imperium, Karte, Schnellreise, Hilfe. Die Apps kommen mit der Geschichte nach und nach dazu.
+- **Selbstgespräche:** Lucian redet auch zwischen den Missionen, mit 70 trockenen Sätzen zu Unfall, Regen, Nacht, Flucht und alten Orten. Am Steuer flucht er. Passanten kennen seinen Namen erst, wenn er sich herumgesprochen hat.
 - **Wohnungen und Clubs:** 8 Wohnungen zum Mieten oder Kaufen, 6 Clubs zum Pachten oder in Vierteln kaufen. Der Abend vergeht mit deinen Aufträgen und Wegen, danach gibt es deinen Anteil am Gewinn. Fürs Herumstehen gibt es nichts. Miete macht nie Schulden.
 - **Volle Straßen:** Bis zu 84 Passanten und 48 Wagen um dich herum, je nach Rechner. Fahrer blinken, halten Abstand, lassen Vorfahrt, hupen und schimpfen aus dem Fenster. Leute gehen bei Grün hinüber und schimpfen, wenn man sie anrempelt oder ihnen nachläuft.
 - **Klang:** Echte Aufnahmen für Regen, Verkehr, Hafen, Bahnhof, Schritte, Motoren und Donner. Jeder Bezirk klingt anders.
@@ -94,11 +95,11 @@ Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.
 
 ![Der Launcher](Doku/Bilder/launcher.jpg)
 
-**So kommst du zum Spiel:** `The-Calloway-Setup.exe` von der [Seite mit den Versionen](https://github.com/pmornhart/the-calloway/releases/latest) laden und doppelt anklicken. Das Setup holt den Launcher und startet ihn, im Launcher klickst du auf „Installieren“. Beide zeigen Prozent, Menge, Tempo und Restzeit.
+**So kommst du zum Spiel:** `The-Calloway-Setup.exe` von der [Seite mit den Versionen](https://github.com/pmornhart/the-calloway/releases/latest) laden und doppelt anklicken. Das Setup holt den Launcher und startet ihn, im Launcher klickst du auf den großen Knopf. Liegt der Quellcode auf dem PC, heißt er „Spiel bauen“ und danach „Spielen“, sonst „Installieren“. Beide zeigen Prozent, Menge, Tempo und Restzeit.
 
 ![Das Setup](Doku/Bilder/setup.jpg)
 
-Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänderten Teile eines Updates, sichert vorher den Spielstand und startet das Spiel. Für den Bau aus dem Quellcode gibt es darin die Werkstatt. Setup und Launcher sind nicht signiert, Windows fragt deshalb beim ersten Start nach. Installieren lässt sich das Spiel darüber, sobald die erste gebaute Version veröffentlicht ist.
+Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänderten Teile eines Updates, sichert vorher den Spielstand und startet das Spiel. Mit dem Quellcode auf dem PC holt er mit einem Klick den neuesten Stand, baut das fertige Spiel und startet es. Einzelne Schritte gibt es in der Werkstatt. Setup und Launcher sind nicht signiert, Windows fragt deshalb beim ersten Start nach. Ohne Quellcode installieren lässt es sich, sobald die erste gebaute Version veröffentlicht ist.
 
 ## Bedienung
 

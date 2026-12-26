@@ -43,6 +43,9 @@
       kein_netz:        { knopf: 'Nochmal versuchen',  titel: 'Kein Internet.',                           text: 'Es geht von selbst weiter, sobald die Verbindung wieder da ist. Nächster Versuch in {sekunden} Sekunden.' },
       nichts_da:        { knopf: 'Noch nicht da',      titel: 'Das Spiel ist noch nicht erschienen.',     text: 'Sobald die erste Version fertig ist, kannst du sie hier laden.' },
       nichts_da_werkstatt: { text: 'Die erste Version veröffentlichst du in der Werkstatt.' },
+      bauen:            { knopf: 'Spiel bauen',        titel: 'Ein Klick, dann baut dein PC das Spiel.',  text: 'Das dauert beim ersten Mal eine Stunde oder länger. Danach steht hier „Spielen“.' },
+      neu_bauen:        { knopf: 'Update bauen',       titel: 'Version {neueste} ist da.',                text: 'Der PC holt sie und baut sie. Dein Spielstand bleibt erhalten.' },
+      baut:             { knopf: 'Baut …',             titel: 'Dein PC baut das Spiel' },
       entfernen:        { knopf: 'Entfernt …',         titel: 'Das Spiel wird entfernt',                  text: 'Deine Spielstände bleiben.' },
       fehler:           { knopf: 'Nochmal versuchen' }
     },
@@ -59,12 +62,14 @@
       hilfe: 'Was kann ich tun?',
       nochmalSuchen: 'Nochmal suchen',
       trotzdemSpielen: 'Mit der alten Version spielen',
-      zurWerkstatt: 'Zur Werkstatt'
+      zurWerkstatt: 'Zur Werkstatt',
+      protokoll: 'Protokoll ansehen'
     },
 
     mehr: {
       reparieren: 'Dateien reparieren',
       suchen: 'Nach Updates suchen',
+      neuBauen: 'Neu bauen',
       spielordner: 'Spielordner öffnen',
       spielstaende: 'Spielstände öffnen',
       entfernen: 'Spiel entfernen …',
@@ -215,6 +220,8 @@
       zurueck:   { code: 'C-108', titel: 'Das Update hat nicht geklappt.',             text: 'Alles wurde zurückgesetzt. Du kannst mit der alten Version weiterspielen.' },
       start:     { code: 'C-201', titel: 'Das Spiel startet nicht.',                   text: 'Vielleicht fehlt eine Datei. Lass die Dateien reparieren, das dauert ein paar Minuten.', knopf: 'Reparieren' },
       absturz:   { code: 'C-202', titel: 'Das Spiel hat sich gleich wieder beendet.',  text: 'Starte es nochmal. Passiert es wieder, lass die Dateien reparieren.', knopf: 'Nochmal starten' },
+      absturz_eigen: { code: 'C-203', titel: 'Das Spiel hat sich gleich wieder beendet.', text: 'Starte es nochmal. Passiert es wieder, kopier unter „Was kann ich tun?“ den Bericht und schick ihn an Claude.', knopf: 'Nochmal starten' },
+      bau:       { code: 'C-204', titel: 'Das Bauen hat nicht geklappt.',              text: 'Sieh ins Protokoll, dort steht der Grund. Kommst du nicht weiter, kopier es und schick es an Claude.', knopf: 'Nochmal bauen' },
       uhr:       { code: 'C-301', titel: 'Die Uhr deines PCs geht falsch.',            text: 'Stell Datum und Uhrzeit in Windows richtig. Dann klappt die Verbindung wieder.' },
       ordner:    { code: 'C-302', titel: 'In diesen Ordner darf der Launcher nicht schreiben.', text: 'Wähle einen anderen Ordner, zum Beispiel C:\\Spiele\\The Calloway.' },
       unbekannt: { code: 'C-999', titel: 'Etwas ist schiefgegangen.',                  text: 'Versuch es nochmal. Passiert es wieder, kopier den Bericht und schick ihn an Claude.' },
@@ -246,7 +253,9 @@
       bereit: { unreal: 'Unreal Engine {version}', unrealFehlt: 'Unreal Engine fehlt', vs: 'Visual Studio', git: 'Git', python: 'Python', paket: 'Paket', paketFehlt: 'Noch kein Paket' },
       starten: 'Starten',
       laeuft: 'Läuft …',
+      beginnt: 'Es geht los',
       schritt: {
+        bauen:           { name: 'Alles bauen',     text: 'Holt den neuesten Stand und baut das fertige Spiel. Danach spielst du auf der ersten Seite.', dauer: '30 Minuten oder länger' },
         einrichten:      { name: 'Einrichten',      text: 'Sucht Unreal, baut das Spiel und legt Materialien und Sounds an.', dauer: '5 bis 15 Minuten' },
         update:          { name: 'Update',          text: 'Holt den neuesten Stand von GitHub und baut neu. Spielstände bleiben.', dauer: '5 bis 15 Minuten' },
         starten:         { name: 'Starten',         text: 'Startet das Spiel direkt aus dem Quellcode.', dauer: 'sofort' },

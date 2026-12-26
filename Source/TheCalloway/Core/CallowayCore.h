@@ -95,7 +95,8 @@ const FPoliceTalk& PoliceTalk();
 const std::vector<FStreet>& Streets();
 /** Passanten haben vier Stimmen: 0 und 1 sind Maenner, 2 und 3 Frauen. */
 constexpr int kVoices = 4;
-struct FGruss { std::string Text; int Who = 0; std::string Voice; };
+/** bKnown: sagt nur, wer weiss, wen er vor sich hat. Kommt erst ab FGame::KnownInTown(). */
+struct FGruss { std::string Text; int Who = 0; std::string Voice; bool bKnown = false; };
 struct FRuf { std::string Text; std::string Voice[kVoices]; };
 /** Anlass, aus dem jemand auf der Strasse von sich aus losschimpft. Reihenfolge wie ANLASS in Tools/story_bauen.py. */
 enum class ERuf { Rempler, Folgt1, Folgt2, Folgt3, Hupe, Angst, Klau, Schlag, Zeuge };
@@ -103,6 +104,19 @@ constexpr int kRufe = 9;
 /** Kurze Saetze von Passanten, wenn man sie anspricht: 0 freundlich, 1 aengstlich, 2 frech. */
 const std::vector<FGruss>& Greetings(int Mood);
 const std::vector<FRuf>& Shouts(ERuf Why);
+/** Wobei Lucian von sich aus etwas sagt. Reihenfolge wie ZWISCHEN in Tools/story_bauen.py, Saetze aus Story/sprueche.txt. */
+enum class EAnlass { Unfall, Kratzer, Platt, Regen, Nass, Lange, Nacht, Entkommen, Kampf, Arm, Reich, Weg, Sturz, Herum, Geklaut, Wahrzeichen, Rueckkehr };
+constexpr int kAnlaesse = 17;
+/** When: 0 nur in der Vorgeschichte, 1 erst ab der Rueckkehr, 2 immer. Place: Kennung des Orts, leer = ueberall. */
+struct FSpruch { std::string Text, Voice; int When = 1; std::string Place; };
+const std::vector<FSpruch>& Quips(EAnlass Why);
+/** Die Apps im Telefon. Home ist der Startbildschirm, Travel keine Kachel, sondern die Schnellreise im Imperium. */
+enum class EApp { Home, Messages, Map, Settings, Jobs, Radio, Guards, Empire, City, Gear, Garage, Travel, Social, Estate };
+constexpr int kApps = 14;
+/** After: nach dieser Mission der Hauptstory ist die App da, leer = von Anfang an. Text: der Grund, steht in der Meldung. */
+struct FApp { EApp Id = EApp::Home; const char* Key = ""; const char* Name = ""; const char* After = ""; const char* Text = ""; };
+/** In der Reihenfolge, in der sie dazukommen. So fuellt sich auch der Startbildschirm. */
+const std::vector<FApp>& Apps();
 const std::vector<FChat>& Chats();
 const std::vector<FPost>& Posts();
 const std::vector<FStation>& Stations();
@@ -316,6 +330,8 @@ public:
 	void Arrest();
 	/** Kennt die Polizei seinen Namen? Erst seit dem Schliessfach. Vorher ist er ein Unbekannter mit Hut. */
 	bool KnownToPolice() const { return Finished("koffer"); }
+	/** Seitdem steht er auch in der Zeitung: Passanten duerfen ihn erkennen. */
+	bool KnownInTown() const { return KnownToPolice(); }
 	int BribeCost() const;
 	/** Helene Falk kennt man erst nach ihrer Mission. */
 	bool CanBribe() const;
@@ -330,9 +346,16 @@ public:
 	bool AcceptOffer();
 	void DropOffer();
 
+	// --- Telefon: Apps kommen nach und nach dazu. Das folgt nur aus der Geschichte und steht deshalb nicht im Spielstand ---
+	bool HasApp(EApp App) const;
+	/** Gerade dazugekommen und noch nie geoeffnet: Das zeigt ein Punkt an der Kachel. */
+	bool AppIsNew(EApp App) const;
+	/** Zum ersten Mal geoeffnet. true, wenn der Punkt jetzt weg ist. */
+	bool SeeApp(EApp App);
+
 	// --- Telefon: Chats und Hafenblick ---
 	std::map<std::string, int> Answers;  // Chat -> gewaehlte Antwort
-	std::set<std::string> Social;        // herz_, wort_ und post_ plus Kennung des Beitrags
+	std::set<std::string> Social;        // herz_, wort_ und post_ plus Kennung des Beitrags, dazu neu_ plus Kennung einer noch nie geoeffneten App
 	std::string Radio = "halden";        // Sender, leer = aus
 	bool ChatOpen(int Chat) const;
 	bool AnswerChat(int Chat, int Reply);

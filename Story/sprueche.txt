@@ -1,0 +1,109 @@
+# Was Lucian zwischendurch vor sich hin sagt: am Steuer, im Regen, nach dem Aerger. Nach jeder Aenderung: python3 Tools/story_bauen.py
+# ANLASS | Satz                 kommt erst ab der Rueckkehr 2015
+# jung ANLASS | Satz            kommt nur in der Vorgeschichte 2003
+# immer ANLASS | Satz           passt zu beiden
+# wahrzeichen und rueckkehr brauchen dahinter den Ort aus welt.txt: rueckkehr kiosk | Satz
+# Alles zusammen hoechstens 3500 Zeichen, auch samt Regie aus regie.json, denn es wird bezahlt eingesprochen. Am Steuer darf er fluchen.
+# Nichts verraten: Die Saetze koennen an jeder Stelle der Geschichte fallen. Leute nennen, die noch nicht da oder schon weg sein koennen, geht nicht.
+
+# --- Harter Unfall ---
+immer unfall | Scheiße.
+unfall | Verdammt. Der stand doch eben noch nicht da.
+unfall | Na wunderbar. Ganz wunderbar.
+unfall | Himmel, Arsch und Zwirn.
+unfall | Ist noch alles dran? Der Hut ist noch dran.
+jung unfall | Ach du Scheiße. Der war fast neu.
+
+# --- Kratzer ---
+kratzer | Och, Scheiße. Der Lack.
+kratzer | Das poliert mir keiner mehr raus.
+kratzer | Wer stellt denn so was an die Straße?
+kratzer | Ein Kratzer. Natürlich. Mitten auf der Tür.
+jung kratzer | Mist. Das sieht man doch sofort.
+
+# --- Reifen platt ---
+platt | Och nee. Der Reifen.
+platt | Platt. Klar. Heute musste das sein.
+immer platt | Scheiße. Das ist nur noch Felge.
+platt | Zwölf Jahre keinen Reifen gewechselt. Und jetzt das.
+
+# --- Im Regen ---
+regen | Der Hut war teuer. Das ist dem Regen egal.
+regen | In Lissabon scheint jetzt die Sonne. Ich sage es nur.
+regen | Nass bis auf die Socken. Toll.
+regen | Ich verschenke Schirme und habe selber keinen.
+jung regen | Regen. Was auch sonst.
+
+# --- Aus dem Wasser ---
+immer nass | Scheiße, ist das kalt.
+nass | Der Anzug war trocken. Bis eben.
+nass | Kein Wort darüber. Zu niemandem.
+nass | Jetzt rieche ich wie der ganze Hafen.
+nass | Da ist ein Fisch in meiner Tasche. Glaube ich.
+
+# --- Lange am Steuer ---
+lange | Mein Rücken war auch mal jünger.
+lange | Ich brauche einen Kaffee. Einen richtigen.
+lange | Schöne Stadt. Wenn nur die anderen Fahrer nicht wären.
+jung lange | Ich könnte die ganze Nacht so weiterfahren.
+
+# --- Nachts ---
+nacht | Um die Zeit sind nur noch Bäcker wach. Und ich.
+nacht | Schlafen kann ich, wenn ich tot bin. Gut, das habe ich schon probiert.
+nacht | Die halbe Stadt schläft. Die andere Hälfte hat etwas vor.
+
+# --- Knapp entkommen ---
+entkommen | Knapp. Das war verdammt knapp.
+entkommen | Sie sind weg. Ich bin zu alt für so was.
+entkommen | Blaulicht steht mir einfach nicht.
+entkommen | Durchatmen, Lucian. Einfach durchatmen.
+
+# --- Nach einem Kampf ---
+kampf | Früher hat mir danach nichts wehgetan.
+kampf | Der Hut sitzt noch. Dann ging es ja.
+kampf | So. Wo war ich gerade?
+kampf | Darüber hätte man auch reden können.
+kampf | Meine Hand. Verdammt, meine Hand.
+
+# --- Geld ---
+arm | Fast pleite. Das kenne ich noch.
+arm | Für einen Espresso reicht es. Für zwei wird es eng.
+arm | Ein Boss ohne Kleingeld. Großartig.
+reich | So viel Geld. Und trotzdem kein Parkplatz.
+reich | Das passt in keinen Koffer mehr.
+
+# --- Wagen weg ---
+weg | Und weg ist er. Mitsamt dem Radio.
+weg | Dann eben zu Fuß. Soll ja gesund sein.
+immer weg | Scheiße. Der Wagen.
+
+# --- Hingefallen ---
+immer sturz | Aua. Verdammt.
+sturz | Nichts passiert. Nur der Stolz.
+sturz | Hat das jemand gesehen? Nein? Gut.
+sturz | Die Knie, Lucian. Die Knie.
+
+# --- Steht lange herum ---
+herum | Auf wen warte ich hier eigentlich?
+herum | So. Genug geguckt.
+herum | Zwölf Jahre gewartet. Und jetzt stehe ich hier herum.
+jung herum | Wer steht, sieht mehr. Ich sehe Tauben.
+
+# --- Fremder Wagen ---
+geklaut | Nur geliehen. Ehrenwort.
+geklaut | Wer hat denn hier den Sitz eingestellt?
+geklaut | Entschuldigung. Es ist wirklich dringend.
+geklaut | Es riecht nach Hund. Na gut.
+
+# --- Wahrzeichen ---
+wahrzeichen penthouse | Wer so hoch baut, will gesehen werden.
+wahrzeichen leuchtturm | Der Leuchtturm. Der Einzige hier, der jede Nacht arbeitet.
+wahrzeichen casino | Das Meridian. So viel Licht für so wenig Gewinner.
+immer wahrzeichen sternwarte | Von hier oben sieht sogar die Stadt ordentlich aus.
+
+# --- Alte Orte nach der Rueckkehr ---
+rueckkehr friedhof | Da hinten steht mein Name auf einem Stein. Komisches Gefühl.
+rueckkehr kiosk | Der Kiosk steht noch. Dann ist ja nicht alles verloren.
+rueckkehr hafen | Hier bin ich damals verschwunden. Geregnet hat es auch.
+rueckkehr bahnhof | Zwölf Jahre weg. Und am Bahnhof zieht es immer noch.
+rueckkehr uhrmacher | Zeisig hat noch dieselben Uhren im Fenster.

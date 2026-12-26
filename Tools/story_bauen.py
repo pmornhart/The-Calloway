@@ -366,7 +366,10 @@ def strassen(text, bezirke):
     """Strassengeschichten und Saetze der Passanten. Die haben vier Stimmen: Gruesse spricht je eine davon, Rufe sprechen alle."""
     gruss, ruf, rest = [[] for _ in STIMMUNG], [[] for _ in ANLASS], []
     for roh in text.splitlines():
-        if roh.startswith("gruss "): s, satz = [x.strip() for x in roh[6:].split("|")]; gruss[STIMMUNG.index(s)].append(satz); roh = ""
+        if roh.startswith("gruss "):
+            s, satz = [x.strip() for x in roh[6:].split("|")]; s, _, wann = s.partition(" ")
+            if wann not in ("", "bekannt") or ("Calloway" in satz and not wann): sys.exit(f"strasse.txt: hier fehlt bekannt oder etwas anderes stimmt nicht: {roh}")
+            gruss[STIMMUNG.index(s)].append((satz, int(bool(wann)))); roh = ""
         if roh.startswith("ruf "): s, satz = [x.strip() for x in roh[4:].split("|")]; ruf[ANLASS.index(s)].append(satz); roh = ""
         rest.append(roh)
     missionen = parse("\n".join(rest), 3)[1]
@@ -375,6 +378,27 @@ def strassen(text, bezirke):
         if m["schritte"][0]["art"] != "Talk" or m["schritte"][0]["wer"] != wer: sys.exit(f"strasse.txt: {m['id']} muss mit talk {wer} beginnen")
     if len({m["id"] for m in missionen}) != len(missionen): sys.exit("strasse.txt: Kennung doppelt")
     return missionen, gruss, ruf
+
+# Reihenfolge wie EAnlass in CallowayCore.h
+ZWISCHEN = ["unfall", "kratzer", "platt", "regen", "nass", "lange", "nacht", "entkommen", "kampf", "arm", "reich", "weg", "sturz", "herum", "geklaut", "wahrzeichen", "rueckkehr"]
+ZWISCHEN_ZEICHEN = 3500  # wird bezahlt eingesprochen
+def sprueche(text):
+    """Was Lucian zwischendurch sagt: je Anlass Saetze mit 0 = nur Vorgeschichte, 1 = ab der Rueckkehr, 2 = immer, und dem Ort, wenn der Satz nur dort passt."""
+    aus = [[] for _ in ZWISCHEN]
+    for nr, roh in enumerate(text.splitlines(), 1):
+        z = roh.strip()
+        if not z or z.startswith("#"): continue
+        kopf, _, satz = [x.strip() for x in z.partition("|")]; w = kopf.split(); wann = {"jung": 0, "immer": 2}.get(w[0], 1); w = w[wann != 1:]
+        if not w or w[0] not in ZWISCHEN or not satz or len(w) != 1 + (w[0] in ("wahrzeichen", "rueckkehr")): sys.exit(f"sprueche.txt Zeile {nr}: nicht verstanden: {z}")
+        if len(w) > 1 and w[1] not in ORTE: sys.exit(f"sprueche.txt Zeile {nr}: Ort {w[1]} unbekannt")
+        if wann != 1 and re.search("zwölf Jahre|zurück", satz, re.I): sys.exit(f"sprueche.txt Zeile {nr}: Die zwölf Jahre gibt es erst nach der Rückkehr")
+        if re.search("[\u2013\u2014]| - ", satz): sys.exit(f"sprueche.txt Zeile {nr}: bitte ohne Gedankenstrich")
+        aus[ZWISCHEN.index(w[0])].append((satz, wann, w[1] if len(w) > 1 else ""))
+    alle = [s[0] for a in aus for s in a]
+    if len(set(alle)) != len(alle): sys.exit("sprueche.txt: Satz doppelt")
+    if leer := [ZWISCHEN[i] for i, a in enumerate(aus) if not a]: sys.exit(f"sprueche.txt: kein Satz fuer {leer}")
+    if (n := sum(map(len, alle))) > ZWISCHEN_ZEICHEN: sys.exit(f"sprueche.txt: {n} Zeichen, hoechstens {ZWISCHEN_ZEICHEN}")
+    return aus
 
 def main():
     lies = lambda n: (ROOT / "Story" / n).read_text(encoding="utf-8")
@@ -406,8 +430,15 @@ def main():
         wer = l.get("wer", "Lucian"); l["vo"] = vo_id(wer, l["text"])
         if l["vo"] not in {s["id"] for s in stimmen}: stimmen.append(dict(id=l["vo"], sprecher=wer, text=l["text"], mission=m["id"]))
     def passant(wer, text): stimmen.append(dict(id=vo_id(wer, text), sprecher=wer, text=text, mission="passanten")); return stimmen[-1]["id"]
-    gruss = [[(text, k % 4, passant(PASSANTEN[k % 4], text)) for k, text in enumerate(g)] for g in gruss]
+    gruss = [[(text, k % 4, passant(PASSANTEN[k % 4], text), kennt) for k, (text, kennt) in enumerate(g)] for g in gruss]
     ruf = [[(text, *(passant(wer, text) for wer in PASSANTEN)) for text in g] for g in ruf]
+    spruch = []
+    for g in sprueche(lies("sprueche.txt")):
+        spruch.append([(text, vo_id("Lucian", text), wann, ort) for text, wann, ort in g])
+        for text, vo, *_ in spruch[-1]:
+            if vo not in {s["id"] for s in stimmen}: stimmen.append(dict(id=vo, sprecher="Lucian", text=text, mission="sprueche"))
+    regie = json.loads(lies("regie.json")) # auch die Anweisungen in Klammern kosten Zeichen
+    if (n := sum(len(regie.get(vo, text)) for g in spruch for text, vo, *_ in g)) > ZWISCHEN_ZEICHEN: sys.exit(f"sprueche.txt: samt Regie {n} Zeichen, hoechstens {ZWISCHEN_ZEICHEN}")
     # Aufgenommene Zeilen duerfen nie still verschwinden: Jede Aufnahme kostet Geld.
     fest = set(json.loads(lies("stimmen_fest.json"))); da = {s["id"] for s in stimmen}
     if fest - da: sys.exit(f"{len(fest - da)} schon aufgenommene Zeilen fehlen oder wurden geaendert: {sorted(fest - da)[:5]}")
@@ -439,7 +470,7 @@ def main():
     liste(tel["chat"], chat); liste(tel["beitrag"], beitrag); liste(tel["sender"], f.extend); liste(tel["wohnung"] + tel["club"], f.extend)
     def strassenszene(m): mission(m); f.extend([m["mehr"][0], m["mehr"][1], m["bezirk"]])
     liste(strasse, strassenszene)
-    for g in gruss + ruf: liste(g, f.extend)
+    for g in gruss + ruf + spruch: liste(g, f.extend)
     o = ["// Automatisch erzeugt von Tools/story_bauen.py - nicht von Hand aendern.", "static const char* const GData[] = {"]
     o += [",".join(c(str(x)) for x in f[i:i + 8]) + "," for i in range(0, len(f), 8)] + ["};"]
     o += ["static const char* const GWomen[] = {" + ",".join(c(n) for n, b in json.loads(lies("besetzung.json")).items() if b["geschlecht"] == "w") + "};"]

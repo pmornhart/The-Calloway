@@ -1,7 +1,8 @@
-// Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, neustart, balance, zeit, ruhe, strasse; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
+// Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, neustart, balance, zeit, ruhe, strasse, apps, sprueche; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
 #include "CallowayCore.h"
 #include "CallowayFilm.h"
 #include "CallowayPassant.h"
+#include "CallowaySpruch.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -430,6 +431,10 @@ static void TestCalm()
 		if (I < 2) PRUEFE(!bRough && M.Rest == 0); else PRUEFE(M.Rest >= 60 && M.Rest <= 180);
 		PRUEFE(Kinds.size() >= 2); Peaceful += !bRough; Links += !M.Sms.empty() || M.Rest == 0;
 	}
+	// Nicht dauernd auf eine Bank: Sitzen ist drinnen am Tisch oder in seinem Zimmer, hoechstens zweimal draussen
+	int Benches = 0; for (const FMission& M : Missions()) { int In = -1; for (const FStep& S : M.Steps) { if (S.Kind == EStep::Enter) In = S.Location; else if (S.Kind == EStep::Goto || S.Kind == EStep::Ride || S.Kind == EStep::Race || S.Kind == EStep::Chase) In = -1; else if (S.Kind == EStep::Sit) Benches += In < 0; } } PRUEFE(Benches <= 2);
+	// Beim Sitzen gespeichert, bevor in scharfschuetzin die Tuer dazukam: Schritt 6 ist jetzt genau diese Tuer
+	for (const FMission& M : Missions()) if (M.Id == "scharfschuetzin") PRUEFE(M.Steps.size() == 8 && M.Steps[6].Kind == EStep::Enter && M.Steps[7].Kind == EStep::Sit);
 	PRUEFE(Calm[EStep::Enter] >= 15 && Calm[EStep::Sit] >= 12 && Calm[EStep::Ride] >= 10 && Links == static_cast<int>(Missions().size()));
 	// Zwoelf Jahre vorher gibt es nur die Geschichte: keine Auftraege, Angebote, Strassengeschichten oder Beitraege. Gesperrt wird die Story dort nie.
 	{ FGame G; while (G.InPast()) { PRUEFE(G.OpenJobs().empty() && !G.CanStreet() && !G.StoryLocked() && !G.Resting() && G.Businesses.empty()); for (int I = 0; I < static_cast<int>(Posts().size()); ++I) PRUEFE(!G.PostVisible(I)); if (G.Step().Kind == EStep::Goto) for (int I = 0; I < 2000; ++I) PRUEFE(!G.OnRoam(1.f, true, I % kLocations)); PlayStep(G, 0); } PRUEFE(G.Mission().Id == "heimkehr" && G.PostVisible(0)); PlayMission(G, 0); PRUEFE(!G.OpenJobs().empty()); }
@@ -482,6 +487,110 @@ static void TestStreets()
 	PRUEFE(G.Met.size() == Streets().size() && G.Completion() == Done); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Met == G.Met && L.Save() == G.Save());
 	PRUEFE(CrimeHeat(ECrime::Angefahren) > CrimeHeat(ECrime::Schlag) && CrimeHeat(ECrime::Angefahren) < CrimeHeat(ECrime::Diebstahl));
 	std::printf("Strasse: %zu kleine Geschichten, %d Saetze von Passanten\n", Streets().size(), Said);
+}
+/** Apps kommen nach und nach. Einmal durch die ganze Geschichte: Jede ist da, bevor ein Schritt oder ein Hinweis sie braucht. */
+static void TestApps()
+{
+	const std::vector<FApp>& All = Apps(); PRUEFE(static_cast<int>(All.size()) == kApps - 1);
+	std::set<int> Ids; std::set<std::string> Keys; int Last = -1;
+	for (const FApp& A : All)
+	{
+		PRUEFE(A.Id != EApp::Home && Ids.insert(static_cast<int>(A.Id)).second && Keys.insert(A.Key).second && *A.Name); int At = -1;
+		for (size_t I = 0; I < Missions().size(); ++I) if (Missions()[I].Id == A.After) At = static_cast<int>(I);
+		PRUEFE((At < 0) == !*A.After && At >= Last && (At < 0 || *A.Text)); Last = At;   // in der Reihenfolge der Geschichte, und die Mission gibt es wirklich
+	}
+	const auto Has = [&](const FGame& G) { std::set<EApp> S; for (const FApp& A : All) if (G.HasApp(A.Id)) S.insert(A.Id); return S; };
+	const auto Marks = [&](const FGame& G) { int N = 0; for (const FApp& A : All) N += G.AppIsNew(A.Id); return N; };
+	const auto Needs = [&](const FGame& G)
+	{
+		PRUEFE(G.HasApp(EApp::Home) && G.HasApp(EApp::Settings) && !G.AppIsNew(EApp::Home));
+		if (G.Active != -1 || G.StoryLocked() || G.StoryDone() || G.Resting() || G.Step().Kind == EStep::Free) PRUEFE(G.HasApp(EApp::Jobs));
+		if (G.Step().Location >= 0) PRUEFE(G.HasApp(EApp::Map));
+		if (!G.Inbox.empty() || G.ChatsWaiting() > 0) PRUEFE(G.HasApp(EApp::Messages));
+		if (!G.InPast() && !G.Guards.empty()) PRUEFE(G.HasApp(EApp::Guards));
+		if (G.DistrictsOwned() > 0) PRUEFE(G.HasApp(EApp::Empire));
+		if (G.CanBribe()) PRUEFE(G.HasApp(EApp::City));
+		// Kein Satz des Spiels nennt eine App, die noch fehlt. Nur die Meldung selbst darf es, und dann ist sie da.
+		std::string Said = G.Objective() + "\n" + G.Mission().Brief; for (const FNotice& N : G.Notices) Said += "\n" + N.Title + "\n" + N.Text;
+		for (const FApp& A : All) if (A.Id != EApp::Map && A.Id != EApp::City && Said.find(A.Name) != std::string::npos) PRUEFE(G.HasApp(A.Id));
+	};
+	FGame G; PRUEFE(G.InPast() && Has(G) == (std::set<EApp>{EApp::Messages, EApp::Map, EApp::Settings}) && Marks(G) == 0 && G.Social.empty());
+	size_t Seen = 3; int Told = 0;
+	while (!G.StoryDone())
+	{
+		Needs(G); const std::set<EApp> Before = Has(G); const std::string Id = G.Mission().Id; const bool bStory = G.Active == -1; G.Notices.clear();
+		if (G.StoryLocked()) { PRUEFE(G.StartJob(NextWar(G))); while (G.Active != -1) { Needs(G); PlayStep(G, 0); } PRUEFE(Has(G) == Before); continue; }
+		PlayStep(G, 0); Needs(G); const std::set<EApp> Now = Has(G); PRUEFE(std::includes(Now.begin(), Now.end(), Before.begin(), Before.end())); // nie wird eine wieder weggenommen
+		if (G.InPast()) PRUEFE(Now.size() == 3);
+		for (const FApp& A : All)
+		{
+			const bool bCame = Now.count(A.Id) && !Before.count(A.Id); int N = 0; for (const FNotice& X : G.Notices) N += X.Title == std::string("Neue App: ") + A.Name; PRUEFE(N == bCame && G.AppIsNew(A.Id) == bCame); if (!bCame) continue;
+			PRUEFE(bStory && Id == A.After && G.Mission().Id != Id); ++Told; ++Seen;
+			FGame L; PRUEFE(L.Load(G.Save()) && L.Save() == G.Save() && L.AppIsNew(A.Id) && Has(L) == Now);             // der Punkt uebersteht das Speichern
+			PRUEFE(G.SeeApp(A.Id) && !G.AppIsNew(A.Id) && !G.SeeApp(A.Id)); PRUEFE(L.Load(G.Save()) && !L.AppIsNew(A.Id) && L.HasApp(A.Id)); // einmal geoeffnet, nie wieder neu
+		}
+		PRUEFE(Now.size() == Seen);
+	}
+	Needs(G); PRUEFE(Seen == All.size() && Told == static_cast<int>(All.size()) - 3);
+	// Alte Staende: Was nach dem Fortschritt frei waere, ist sofort da, ohne Punkt und ohne Meldung
+	int Old = 0;
+	for (const char* Name : {"v2_neu", "v2_auftrag", "v2_endlos", "v2_storyende", "v2_posteingang", "v2_alles", "v3_neu", "v3_laeden", "v3_storyende"})
+	{
+		std::ifstream F(std::string("Tests/staende/") + Name + ".sav", std::ios::binary); std::stringstream D; D << F.rdbuf(); FGame L; PRUEFE(L.Load(D.str())); PRUEFE(Marks(L) == 0 && L.Notices.empty()); Needs(L); ++Old;
+		for (const FApp& A : All) { int At = -1; for (size_t I = 0; I < Missions().size(); ++I) if (Missions()[I].Id == A.After) At = static_cast<int>(I); PRUEFE(L.HasApp(A.Id) == (L.MissionIndex > At)); }
+		if (L.StoryDone()) PRUEFE(Has(L).size() == All.size());
+	}
+	std::printf("Apps: %d kommen nach und nach dazu, jede bevor sie gebraucht wird, %d alte Staende behalten ihre\n", Told, Old);
+}
+/** Lucians Sprueche zwischendurch: genug Auswahl, nie zu dicht, nie doppelt, nie wenn es nicht passt. Und Passanten kennen seinen Namen erst, wenn die Stadt ihn kennt. */
+static void TestQuips()
+{
+	using namespace spruch; std::set<std::string> Texts; size_t Chars = 0; int Young = 0, Swears = 0;
+	for (int A = 0; A < kAnlaesse; ++A)
+	{
+		const EAnlass Why = static_cast<EAnlass>(A); const bool bPlace = Why == EAnlass::Wahrzeichen || Why == EAnlass::Rueckkehr; int Old = 0;
+		for (const FSpruch& X : Quips(Why))
+		{
+			PRUEFE(Texts.insert(X.Text).second && X.Voice.rfind("VO_", 0) == 0 && X.When >= 0 && X.When <= 2 && X.Place.empty() == !bPlace); PRUEFE(X.Text.find("\342\200\223") == std::string::npos && X.Text.find("\342\200\224") == std::string::npos);
+			if (bPlace) PRUEFE(std::any_of(Locations().begin(), Locations().end(), [&](const FLocation& L) { return L.Id == X.Place; }));
+			if (Why == EAnlass::Rueckkehr) PRUEFE(X.When == 1);
+			if (X.When != 1) { ++Young; PRUEFE(X.Text.find("lf Jahre") == std::string::npos && X.Text.find("Lissabon") == std::string::npos); }
+			for (const char C : X.Text) Chars += (static_cast<unsigned char>(C) & 0xC0) != 0x80;
+			Old += X.When != 0; Swears += X.Text.find("Schei") != std::string::npos;
+		}
+		PRUEFE(Old >= 2);
+	}
+	PRUEFE(Texts.size() >= 65 && Chars <= 3500 && Young >= 8 && Swears >= 3);
+	// Eine lange Fahrt, auf der dauernd etwas passiert
+	std::mt19937 R(11);
+	for (const bool bYoung : {false, true})
+	{
+		FMund M; double Before = -1e9; std::vector<double> Each(static_cast<size_t>(kAnlaesse), -1e9); std::map<std::string, int> Times; std::vector<std::string> LastOf(static_cast<size_t>(kAnlaesse)); int Said = 0;
+		for (double T = 0; T < 40000; T += .25)
+		{
+			if (R() % 60 == 0) { const EAnlass Why = static_cast<EAnlass>(R() % 15); M.Melde(Why, T, 1., 6.); }
+			const bool bFree = static_cast<int>(T / 20) % 3 != 0; const FSpruch* X = M.Sag(T, bFree, bYoung, static_cast<unsigned>(R())); if (!X) continue;
+			int A = -1; for (int I = 0; I < kAnlaesse; ++I) for (const FSpruch& Y : Quips(static_cast<EAnlass>(I))) if (&Y == X) A = I;
+			const size_t S = static_cast<size_t>(A); PRUEFE(A >= 0 && bFree && T - Before >= kAbstand && T - Each[S] >= kJeAnlass && (X->When == 2 || (X->When == 0) == bYoung));
+			int Fit = 0, Least = 1 << 20; for (const FSpruch& Y : Quips(static_cast<EAnlass>(A))) if (Y.When == 2 || (Y.When == 0) == bYoung) { ++Fit; Least = std::min(Least, Times[Y.Text]); }
+			PRUEFE((Fit > 2 || Times[X->Text] == Least) && Times[X->Text] <= Least + 1 && (Fit < 2 || LastOf[S] != X->Text)); ++Times[X->Text]; LastOf[S] = X->Text; Before = Each[S] = T; ++Said; // erst alle, dann von vorn
+		}
+		PRUEFE(Said > (bYoung ? 60 : 300)); if (!bYoung) for (int A = 0; A < 15; ++A) for (const FSpruch& X : Quips(static_cast<EAnlass>(A))) if (X.When) PRUEFE(Times[X.Text] > 0);
+	}
+	FMund M; M.Melde(EAnlass::Unfall, 10., 1., 6.); PRUEFE(M.Will() && !M.Sag(10.5, true, false, 0)); M.Melde(EAnlass::Kratzer, 10.6, 1., 6.); const FSpruch* X = M.Sag(12., true, false, 0); PRUEFE(X == &Quips(EAnlass::Unfall)[0]); // der Unfall geht vor
+	M.Melde(EAnlass::Platt, 20., 1., 6.); PRUEFE(!M.Sag(22., true, false, 0) && !M.Will() && !M.Bereit(EAnlass::Platt, 22.) && M.Bereit(EAnlass::Platt, 60.) && !M.Bereit(EAnlass::Unfall, 60.)); // zu dicht: bleibt weg
+	M.Melde(EAnlass::Platt, 100., 1., 6.); PRUEFE(!M.Sag(103., false, false, 0) && !M.Sag(108., true, false, 0) && !M.Will());                                 // kein ruhiger Moment: verfaellt
+	M.Melde(EAnlass::Rueckkehr, 200., 0., 9., "kiosk"); X = M.Sag(200., true, false, 7); PRUEFE(X && X->Place == "kiosk"); M.Melde(EAnlass::Rueckkehr, 900., 0., 9., "kiosk"); PRUEFE(!M.Sag(900., true, false, 7));  // zum selben Ort nur einmal
+	M.Melde(EAnlass::Rueckkehr, 1300., 0., 9., "hafen"); PRUEFE(!M.Sag(1300., true, true, 0)); M.Melde(EAnlass::Nass, 1400.); M.Vergiss(); PRUEFE(!M.Sag(1402., true, false, 0));
+	FLage L; L.bSpielt = true; L.Still = 5.; PRUEFE(Darf(L)); for (bool FLage::* B : {&FLage::bRedet, &FLage::bKlingelt, &FLage::bKampf, &FLage::bLauert, &FLage::bMitfahrer, &FLage::bWeg}) { FLage N = L; N.*B = true; PRUEFE(!Darf(N)); } L.Still = .5; PRUEFE(!Darf(L)); L.Still = 5.; L.bSpielt = false; PRUEFE(!Darf(L));
+	// Passanten: Wer ihn erkennt, ist gekennzeichnet, und fuer jede Laune und Stimme bleibt genug, bevor ihn die Stadt kennt
+	int Known = 0;
+	for (int Mood = 0; Mood < 3; ++Mood) { int Men = 0, Women = 0; for (const FGruss& G : Greetings(Mood)) { PRUEFE(G.bKnown || !passant::KenntIhn(G.Text)); Known += G.bKnown; if (!G.bKnown) ++(G.Who < 2 ? Men : Women); }
+		PRUEFE(Men >= 2 && Women >= 2); }
+	int Wait = 0; for (const FStreet& S : Streets()) Wait += passant::KenntIhn(S);
+	PRUEFE(Known >= 15 && Wait >= 1 && Wait * 2 < static_cast<int>(Streets().size()));
+	FGame G; bool bKoffer = false; while (!G.StoryDone()) { PRUEFE(G.KnownInTown() == bKoffer); const std::string Id = G.Mission().Id; if (G.StoryLocked()) { G.StartJob(NextWar(G)); while (G.Active != -1) PlayStep(G, 0); } else PlayStep(G, 0); bKoffer |= Id == "koffer" && G.Mission().Id != Id; } PRUEFE(bKoffer);
+	std::printf("Sprueche: %zu Saetze, %zu Zeichen, %d fuer den jungen Lucian. %d Gruesse und %d Strassengeschichten warten, bis ihn die Stadt kennt\n", Texts.size(), Chars, Young, Known, Wait);
 }
 static void PrintMap()
 {
@@ -556,5 +665,7 @@ int main(int N, char** A)
 	if (T == "alles" || T == "zeit") TestTime();
 	if (T == "alles" || T == "ruhe") TestCalm();
 	if (T == "alles" || T == "strasse") TestStreets();
+	if (T == "alles" || T == "apps") TestApps();
+	if (T == "alles" || T == "sprueche") TestQuips();
 	std::printf("OK (%s): %d Pruefungen\n", T.c_str(), GChecks);
 }

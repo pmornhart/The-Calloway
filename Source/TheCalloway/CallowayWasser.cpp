@@ -77,6 +77,7 @@ void ACallowayMode::BoatHome()
 void ACallowayMode::SinkCar(ACallowayCar& C)
 {
 	FSunk S; S.Car = &C; S.At = C.GetActorLocation(); S.Yaw = static_cast<float>(C.GetActorRotation().Yaw); S.Speed = C.GetActorForwardVector() * C.Speed; C.StopRoaming(); C.Halt(); C.bAfloat = true; Sunk.Add(S);
+	if (&C == Car && !bDriving) Mund.Melde(calloway::EAnlass::Weg, GetWorld()->GetTimeSeconds(), 1.5, 9.);
 }
 /** Raus aus dem Wagen, der gerade voll Wasser laeuft. */
 void ACallowayMode::BailOut()
@@ -94,7 +95,7 @@ void ACallowayMode::CarGone(ACallowayCar& C)
 {
 	if (&C == Car && bDriving) BailOut();
 	const FVector Land = Ashore(LadderNear(C.GetActorLocation()));
-	if (&C == Car && OwnCar) { TWeakObjectPtr<ACallowayCar> Old = &C; DropStolen(); if (Old.IsValid()) { Parked.Remove(Old.Get()); Old->Destroy(); } return; }
+	if (&C == Car && OwnCar) { Mund.Melde(calloway::EAnlass::Weg, GetWorld()->GetTimeSeconds(), 1.5, 40.); TWeakObjectPtr<ACallowayCar> Old = &C; DropStolen(); if (Old.IsValid()) { Parked.Remove(Old.Get()); Old->Destroy(); } return; }
 	if (&C != Car && &C != OwnCar)
 	{
 		// Wer darin sass, ist laengst an Land geschwommen

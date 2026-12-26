@@ -18,13 +18,40 @@ import (
 )
 
 type werkstatt struct {
-	mu     sync.Mutex
-	stop   context.CancelFunc
-	zeilen []prozess.Zeile
+	mu      sync.Mutex
+	stop    context.CancelFunc
+	zeilen  []prozess.Zeile
+	schritt string
 }
 
-// Skript je Schritt. „veroeffentlichen“ läuft im Launcher selbst.
-var skripte = map[string]string{"einrichten": "Einrichten.ps1", "update": "Update.ps1", "starten": "Starten.ps1", "paket": "Paket.ps1"}
+const spielExe = "TheCalloway.exe"
+
+// eigenes liefert Programm und Version des selbst gebauten Spiels, leer = keins.
+func (x *Api) eigenes() (exe, version string) {
+	if x.Einstellung().Projekt == "" {
+		return "", ""
+	}
+	exe = filepath.Join(x.paketOrdner(), spielExe)
+	if _, err := os.Stat(exe); err != nil {
+		return "", ""
+	}
+	b, _ := os.ReadFile(filepath.Join(filepath.Dir(x.paketOrdner()), "version.txt"))
+	if version = strings.TrimSpace(strings.TrimPrefix(string(b), "\ufeff")); !spiel.VersionOk(version) {
+		version = "0.0.0" // von Hand gebaut, bevor es die Datei gab
+	}
+	return exe, version
+}
+
+func (x *Api) baut() bool {
+	x.werk.mu.Lock()
+	defer x.werk.mu.Unlock()
+	return x.werk.stop != nil && x.werk.schritt == "bauen"
+}
+
+// Skripte je Schritt, der Reihe nach. „veroeffentlichen“ läuft im Launcher selbst.
+// „bauen“ ist der Weg zum Spielen ohne Veröffentlichung: neuesten Stand holen, dann das fertige Spiel bauen.
+var skripte = map[string][]string{"einrichten": {"Einrichten.ps1"}, "update": {"Update.ps1"}, "starten": {"Starten.ps1"}, "paket": {"Paket.ps1"},
+	"bauen": {"Update.ps1", "Paket.ps1"}}
 
 // WerkstattStand sagt der Oberfläche, was in der Werkstatt schon da ist.
 type WerkstattStand struct {
@@ -45,7 +72,10 @@ func (x *Api) Werkstatt() WerkstattStand {
 	}
 	_, err := os.Stat(filepath.Join(w.Projekt, "Binaries", "Win64", "UnrealEditor-TheCalloway.dll"))
 	w.Gebaut = err == nil
-	if s, err := os.Stat(filepath.Join(x.paketOrdner(), "TheCalloway.exe")); err == nil {
+	if s, err := os.Stat(filepath.Join(x.paketOrdner(), spielExe)); err == nil {
+		if v, err := os.Stat(filepath.Join(filepath.Dir(x.paketOrdner()), "version.txt")); err == nil {
+			s = v // die .exe behält die Uhrzeit aus der Engine
+		}
 		w.PaketVom = s.ModTime().Format("2006-01-02T15:04:05")
 		_ = filepath.Walk(x.paketOrdner(), func(_ string, i os.FileInfo, err error) error {
 			if err == nil && !i.IsDir() {
@@ -97,7 +127,7 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 	if p == "" {
 		return errors.New("Es ist kein Quellcode-Ordner gewählt.")
 	}
-	skript, istSkript := skripte[schritt]
+	liste, istSkript := skripte[schritt]
 	if !istSkript && schritt != "veroeffentlichen" {
 		return errors.New("unbekannter Schritt")
 	}
@@ -107,8 +137,11 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 		return errors.New("Es läuft schon ein Schritt.")
 	}
 	ctx, stop := context.WithCancel(context.Background())
-	x.werk.stop, x.werk.zeilen = stop, nil
+	x.werk.stop, x.werk.zeilen, x.werk.schritt = stop, nil, schritt
 	x.werk.mu.Unlock()
+	if schritt == "bauen" {
+		x.setze(func(z *Zustand) { z.Lage, z.Fehler = "baut", nil })
+	}
 
 	schluss := make(chan struct{})
 	go func() { // Zeilen gebündelt schicken, ein Build schreibt sehr viele
@@ -127,9 +160,14 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 		var err error
 		code := 0
 		if istSkript {
-			code, err = prozess.Laufe(ctx, prozess.Befehl{Programm: "powershell.exe",
-				Args:   []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(p, "Skripte", skript)},
-				Ordner: p, Umgebung: []string{"CALLOWAY_LAUNCHER=1"}}, x.zeile)
+			for _, skript := range liste {
+				code, err = prozess.Laufe(ctx, prozess.Befehl{Programm: "powershell.exe",
+					Args:   []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(p, "Skripte", skript)},
+					Ordner: p, Umgebung: []string{"CALLOWAY_LAUNCHER=1"}}, x.zeile)
+				if err != nil || code != 0 {
+					break
+				}
+			}
 		} else {
 			err = x.veroeffentliche(ctx, a)
 		}
@@ -142,10 +180,18 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 		x.schickeZeilen()
 		stop()
 		x.werk.mu.Lock()
-		x.werk.stop = nil
+		x.werk.stop, x.werk.schritt = nil, ""
 		x.werk.mu.Unlock()
 		x.protokoll("Werkstatt %s: ok=%v abgebrochen=%v code=%d", schritt, e.Ok, e.Abgebrochen, code)
 		x.a.Umgebung.Melde("werkstatt_ende", e)
+		if schritt == "bauen" || schritt == "paket" {
+			if schritt == "bauen" && !e.Ok && !e.Abgebrochen {
+				x.setze(func(z *Zustand) { z.Lage, z.Fehler = "fehler", &Fehler{Art: "bau"} })
+			} else {
+				x.warteAufEnde()
+				x.Suche()
+			}
+		}
 		if e.Ok && schritt == "veroeffentlichen" {
 			x.hinweis("veroeffentlicht", map[string]string{"version": a.Version})
 			x.Suche()

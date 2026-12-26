@@ -572,7 +572,7 @@ void ACallowayMode::StealCar(ACallowayCar& C)
 		PanicUntil = FMath::Max(PanicUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + 3.f);
 	}
 	C.Seat(TEXT("")); C.TakeOver(); const calloway::FCarType& Mine = Game().CarType(); C.Tune(Mine.TopKmh / .036f, Mine.Accel, Mine.Turn);
-	OwnCar = Car; Car = &C; Game().OnCrime(calloway::ECrime::Diebstahl);
+	OwnCar = Car; Car = &C; Game().OnCrime(calloway::ECrime::Diebstahl); Mund.Melde(calloway::EAnlass::Geklaut, GetWorld()->GetTimeSeconds(), 3., 9.);
 }
 void ACallowayMode::DropStolen()
 {
@@ -1003,7 +1003,7 @@ void ACallowayMode::UpdateWalkers()
 		}
 		if (!W->IsWaiting() && !W->bTalksWalking) W->Phone = ECallowayPhone::Away;
 		const float Near = FVector::Dist2D(W->GetActorLocation(), B); W->bPanic = W != Witness.Get() && ((Now < PanicUntil && Near < 4500.f) || Now < W->FearUntil);
-		// Port Halden kennt Lucian: Wer ihm begegnet, bleibt kurz stehen, viele heben die Hand
+		// Wer ihm begegnet, bleibt kurz stehen, viele heben die Hand. Seinen Namen kennen sie erst spaeter, siehe Hello
 		if (!W->bPanic && !W->bGreeted && !bDriving && Near < 520.f && W->Crosses == 0 && !W->IsKnockedDown()) { W->bGreeted = true; if (FMath::FRand() < .55f) { W->Greet(B, FMath::FRandRange(1.8f, 2.8f), FMath::FRand() < .75f); if (bOnFoot && Now > NextHello && FMath::FRand() < .4f && Hello(*W, FMath::FRand() < .75f ? 0 : 2)) NextHello = Now + 14.f; } }
 		// Anrempeln und nachlaufen laesst sich keiner gefallen
 		if (bOnFoot && Near < 700.f && !W->bPanic && !W->IsKnockedDown() && W != Partner)
@@ -1374,7 +1374,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 		// Wo die Stadt gedehnt ist, sind die Strassen laenger. Dort laeuft die Rennuhr langsamer, damit nichts schwerer wird.
 		G.OnTick(G.Step().Kind == calloway::EStep::Race ? (Boss->IsBoarding() ? 0.f : DeltaSeconds) / FMath::Max(1.f, ACallowayCity::Stretch(Boss->GetActorLocation())) : DeltaSeconds, StepActive());
 		SyncStep(); SyncGuards(); UpdateFighters(); SyncStep(); UpdateMission(); SyncStep(); UpdateWatch(DeltaSeconds);
-		UpdateTraffic(); UpdateWalkers(); UpdateStruck(); UpdateWater(DeltaSeconds); UpdateStuck(DeltaSeconds); UpdatePolice(DeltaSeconds); UpdateTest(); FrameShow(DeltaSeconds); UpdateRide(); UpdateVisit(); UpdateBeside(); UpdatePlan(); if (!bStay) UpdateStreetStory(); if (bStay && bSeated && RoomGo == 0) FrameSeat(DeltaSeconds); else if (bBench) FrameBench(DeltaSeconds); SyncCar(); SyncOutfit();
+		UpdateTraffic(); UpdateWalkers(); UpdateStruck(); UpdateWater(DeltaSeconds); UpdateStuck(DeltaSeconds); UpdatePolice(DeltaSeconds); UpdateTest(); FrameShow(DeltaSeconds); UpdateRide(); UpdateVisit(); UpdateBeside(); UpdatePlan(); UpdateQuips(DeltaSeconds); if (!bStay) UpdateStreetStory(); if (bStay && bSeated && RoomGo == 0) FrameSeat(DeltaSeconds); else if (bBench) FrameBench(DeltaSeconds); SyncCar(); SyncOutfit();
 		if (G.OnRoam(DeltaSeconds, bDriving && FMath::Abs(Car->Speed) > 500.f, NearestLocation())) Loop(RingPlayer, TEXT("Klingeln"), .8f);
 		if (RingPlayer && !G.Offered() && (bTalksBeside || G.Step().Kind != calloway::EStep::Call)) { RingPlayer->Stop(); RingPlayer = nullptr; }
 		if (Now > NextSpot) { NextSpot = Now + .2f; UpdateSpots(); }
@@ -1387,7 +1387,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 	if (Now > ToastUntil)
 	{
 		ToastText.Reset();
-		if (!G.Notices.empty() && ArrestStep == 0) { ToastText = UStr(G.Notices.front().Title + "\n" + G.Notices.front().Text); G.Notices.erase(G.Notices.begin()); ToastUntil = Now + 3.6f; Blip(TEXT("Erfolg")); }
+		if (!G.Notices.empty() && ArrestStep == 0) { const bool bApp = G.Notices.front().Title.rfind("Neue App", 0) == 0; ToastText = UStr(G.Notices.front().Title + "\n" + G.Notices.front().Text); G.Notices.erase(G.Notices.begin()); ToastUntil = Now + (bApp ? 5.f : 3.6f); Blip(bApp ? TEXT("Tippen") : TEXT("Erfolg")); }
 	}
 }
 

@@ -19,7 +19,7 @@ R=0; for i in "${O[@]}"; do wait "$i" || R=1; done
 if [[ $R == 0 ]] && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Film,core_test}.o -o "$T/test" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Wetter,Stadtbild,Karte,Lage,Bruecke,Becken,stadtbild_test}.o -o "$T/bildtest" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Lage,laden_test}.o -o "$T/ladentest" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Lage,Stadtbild,Bruecke,Becken,ufer_test}.o -o "$T/ufertest" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Lage,raum_test}.o -o "$T/raumtest"; then
 	los stadtbild "$T/bildtest"
 	los laden "$T/ladentest"; los ufer "$T/ufertest"; los raum "$T/raumtest"
-	for t in story welt stadt handy waffe{0..5} speichern neustart balance zeit ruhe strasse; do los "$t" "$T/test" "$t"; done
+	for t in story welt stadt handy waffe{0..5} speichern neustart balance zeit ruhe strasse apps sprueche; do los "$t" "$T/test" "$t"; done
 else R=1; echo "FEHLER: Spielkern baut nicht"; fi
 W=(); for i in "${!P[@]}"; do wait "${P[$i]}" || { R=1; W+=("${N[$i]}"); }; done
 for n in "${N[@]}"; do cat "$T/$n.log"; done

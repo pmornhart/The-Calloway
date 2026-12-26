@@ -79,10 +79,10 @@
 
   let z = null, e = null, seite = 'spielen', kleinGemeldet = false, uhrwerk = null;
   let menueOffen = false;
-  const werk = { schritt: '', art: '', beginn: 0, ende: 0, stand: {}, mitlaufen: true, info: null, zeilen: [], fehler: '' };
+  const werk = { schritt: '', art: '', beginn: 0, ende: 0, stand: {}, mitlaufen: true, info: null, zeilen: [], fehler: '', phase: '' };
 
   const LAEDT = ['laden_neu', 'laden_update', 'laden_reparatur'];
-  const ARBEIT = ['suchen', 'pruefen', 'einrichten', 'startet', 'entfernen'].concat(LAEDT);
+  const ARBEIT = ['suchen', 'pruefen', 'einrichten', 'startet', 'entfernen', 'baut'].concat(LAEDT);
   const RUHE = ['laeuft', 'nichts_da'];
 
   function werte() {
@@ -120,11 +120,13 @@
       case 'nicht_installiert': return installieren;
       case 'pausiert': case 'update_da': return tue(() => go().Lade());
       case 'bereit': case 'kein_netz_spiel': return tue(() => go().Spiele());
+      case 'bauen': case 'neu_bauen': return () => schritt('bauen');
       case 'kein_netz': return tue(() => go().Suche());
       case 'fehler':
         switch (z.fehler.art) {
           case 'start': return tue(() => go().Repariere());
-          case 'absturz': return tue(() => go().Spiele());
+          case 'bau': return () => schritt('bauen');
+          case 'absturz': case 'absturz_eigen': return tue(() => go().Spiele());
           case 'abbruch': case 'kaputt': case 'platz': case 'gesperrt': case 'ordner': return tue(() => go().Lade());
           default: return tue(() => go().Suche());
         }
@@ -140,10 +142,16 @@
       return h('div.stand', { 'data-ton': 'warn' },
         h('p.stand-titel', null, bild('warnung'), t(f.titel, fw)), h('p.stand-text', null, t(f.text, fw)),
         h('div.verweise', null,
-          z.installiert && !['start', 'absturz'].includes(z.fehler.art) ? h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.trotzdemSpielen) : null,
+          z.installiert && !['start', 'absturz', 'absturz_eigen'].includes(z.fehler.art) ? h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.trotzdemSpielen) : null,
+          z.fehler.art === 'bau' ? h('button.textknopf', { onclick: () => zeige('werkstatt') }, T.verweis.protokoll) : null,
           h('button.textknopf', { onclick: hilfe }, T.verweis.hilfe), h('span.fehlernummer', null, t(T.fehler.nummer, { code: f.code }))));
     }
     const v = T.zustand[lage];
+    if (lage === 'baut') {
+      return h('div.stand', null, h('p.stand-titel', null, v.titel), h('div.balken', { 'data-unbestimmt': 1 }, h('i')),
+        h('div.zahlen', null, h('span.stark', { id: 'bauphase' }, werk.phase), h('span.rechts', { id: 'baustand' }, werkstandText())),
+        h('div.verweise', null, h('button.textknopf', { onclick: () => zeige('werkstatt') }, T.verweis.protokoll)));
+    }
     if (LAEDT.includes(lage) || ['pausiert', 'pruefen'].includes(lage) && z.gesamt > 0) {
       return h('div.stand', null,
         h('p.stand-titel', null, t(v.titel, w)),
@@ -156,6 +164,7 @@
     if (lage === 'nichts_da' && z.werkstatt) text += ' ' + T.zustand.nichts_da_werkstatt.text;
     if (lage === 'nicht_installiert') text = t(v.text, Object.assign(w, { groesse: menge(z.updateGroesse > z.groesse ? z.updateGroesse : z.groesse) }));
     const verweise = [];
+    if (lage === 'neu_bauen') verweise.push(h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
     if (lage === 'update_da') verweise.push(h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
     if (lage === 'update_da' && z.neuigkeiten && z.neuigkeiten.length) verweise.push(h('button.textknopf', { onclick: () => neuigkeit(0) }, T.verweis.wasIstNeu));
     if (lage === 'nichts_da') verweise.push(h('button.textknopf', { onclick: tue(() => go().Suche()) }, T.verweis.nochmalSuchen));
@@ -167,11 +176,12 @@
 
   function menue() {
     const p = (icon, text, f, heikel) => h('button' + (heikel ? '.heikel' : ''), { role: 'menuitem', onclick: () => { menueOffen = false; f(); zeichneSeite(); } }, bild(icon), text);
-    const m = T.mehr, da = !!z.installiert;
+    const m = T.mehr, da = !!z.installiert && !z.eigen;
     return h('div.menue', { role: 'menu' },
+      z.eigen ? p('kiste', m.neuBauen, () => schritt('bauen')) : null,
       p('suchen', m.suchen, tue(() => { kleinGemeldet = true; return go().Suche(); })),
       da ? p('werkzeug', m.reparieren, tue(() => go().Repariere())) : null,
-      p('ordner', m.spielordner, tue(() => go().Oeffne('spiel'))), p('diskette', m.spielstaende, tue(() => go().Oeffne('staende'))),
+      p('ordner', m.spielordner, tue(() => go().Oeffne(z.eigen ? 'paket' : 'spiel'))), p('diskette', m.spielstaende, tue(() => go().Oeffne('staende'))),
       z.angefangen > 0 || da ? h('div.trenner') : null,
       z.angefangen > 0 ? p('muell', m.verwerfen, () => frage(T.frage.verwerfenTitel, t(T.frage.verwerfenText, { groesse: menge(z.angefangen) }), T.frage.verwerfenJa, T.frage.verwerfenNein, () => go().Verwirf()), true) : null,
       da ? p('muell', m.entfernen, frageEntfernen, true) : null);
@@ -216,7 +226,7 @@
 
   /* ---------------------------------------------------------------- Seite Werkstatt */
 
-  const SCHRITTE = [['einrichten', 'werkzeug'], ['update', 'neu'], ['starten', 'start'], ['paket', 'kiste'], ['veroeffentlichen', 'hoch']];
+  const SCHRITTE = [['bauen', 'haken'], ['einrichten', 'werkzeug'], ['update', 'neu'], ['starten', 'start'], ['paket', 'kiste'], ['veroeffentlichen', 'hoch']];
   const zeit = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; };
 
   function werkstandText() {
@@ -258,7 +268,7 @@
   }
 
   async function schritt(id, ausgabe) {
-    Object.assign(werk, { schritt: id, art: 'laeuft', beginn: Date.now(), zeilen: [], fehler: '' });
+    Object.assign(werk, { schritt: id, art: 'laeuft', beginn: Date.now(), zeilen: [], fehler: '', phase: T.werkstatt.beginnt });
     delete werk.stand[id];
     zeichneSeite();
     try {
@@ -459,6 +469,7 @@
   });
   window.runtime.EventsOn('werkstatt_zeilen', (l) => {
     werk.zeilen.push(...l);
+    for (const s of l) { const m = /^=== (.*) ===$/.exec(s.text); if (m) { werk.phase = m[1]; if ($('bauphase')) $('bauphase').textContent = m[1]; } }
     if (werk.zeilen.length > 4000) werk.zeilen.splice(0, werk.zeilen.length - 4000);
     const k = $('zeilen');
     if (!k) return;
@@ -474,6 +485,7 @@
   });
   uhrwerk = setInterval(() => {
     if (werk.art === 'laeuft' && $('werkstand')) $('werkstand').textContent = werkstandText();
+    if (werk.art === 'laeuft' && $('baustand')) $('baustand').textContent = werkstandText();
     if (z && z.lage === 'kein_netz' && z.sekunden > 1) { z.sekunden--; zeichneSeite(); }
   }, 1000);
 
