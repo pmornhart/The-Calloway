@@ -19,7 +19,7 @@ struct FFilmLeser
 	{
 		Liste([&] {
 			FFilm X; X.Id = S(); X.Titel = S(); X.Raum = S(); X.Ort = N(); X.Uhr = N(); X.Wetter = N();
-			Liste([&] { FRolle R; R.Kurz = S(); R.Name = S(); R.Look = S(); R.Ort = P(); R.Grad = F(); R.Haltung = N(); R.Hut = N() != 0; R.Jung = N() != 0; X.Rollen.push_back(R); });
+			Liste([&] { FRolle R; R.Kurz = S(); R.Name = S(); R.Look = S(); R.Ort = P(); R.Grad = F(); R.Haltung = N(); R.Hut = N() != 0; R.Jung = N() != 0; R.Trauer = N() != 0; X.Rollen.push_back(R); });
 			Liste([&] { FDing D; D.Kurz = S(); D.Modell = S(); D.Ort = P(); D.Grad = F(); D.Gross = F(); X.Dinge.push_back(D); });
 			Liste([&] { FLicht L; L.Kurz = S(); L.Ort = P(); L.Farbe = N(); L.Candela = F(); L.Radius = F(); X.Lichter.push_back(L); });
 			Liste([&] {

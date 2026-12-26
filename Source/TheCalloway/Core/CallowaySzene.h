@@ -67,13 +67,13 @@ public:
 	{
 		if (!bDa) return;
 		const Q H = U.Seit(Kopf); const V R = Dreh(H, {-1, 0, 0}), Vorn = Dreh(H, {0, 1, 0}), Oben = Dreh(H, {0, 0, 1});
-		const double Offen = std::clamp(G.Mund.Offen, 0., 1.), Breit = (std::clamp(G.Mund.Breit, 0., 1.) - .5) * 2 * std::min(1., Offen * 2.5), Rund = std::max(0., -Breit), Froh = G.Laune.Laecheln;
+		const double Offen = std::clamp(G.Mund.Offen, 0., 1.), Breit = (std::clamp(G.Mund.Breit, 0., 1.) - .5) * 2 * std::min(1., Offen * 2.5), Rund = std::max(0., -Breit), Froh = G.Laune.Laecheln < 0 ? G.Laune.Laecheln * (.6 - .4 * Offen) : G.Laune.Laecheln; // beim Reden zieht Trauer die Mundwinkel kaum herunter, sonst knurrt er
 		U.DreheNr(Nr[0], Um(R, .135 * Offen)); // Unterlippe, Zunge und untere Zaehne haengen am Kiefer
 		U.SchiebeNr(Nr[1], Oben * (.42 * Offen + .05 * std::max(0., Froh)) + Vorn * (.28 * Rund)); U.SchiebeNr(Nr[2], Vorn * (.26 * Rund) - Oben * (.20 * Offen));
 		for (const double S : {1., -1.})
 		{
 			const size_t L = S > 0 ? 0 : 1; const V Aussen = R * -S; // links ist +X
-			U.SchiebeNr(Nr[3 + L], Aussen * (.24 * Breit + .42 * Froh) + Oben * (.72 * Froh - .14 * Offen) - Vorn * (.10 * std::max(0., Breit) + .10 * std::max(0., Froh) - .12 * Rund));
+			U.SchiebeNr(Nr[3 + L], Aussen * (.17 * Breit + .42 * Froh - .13 * Offen) + Oben * (.72 * Froh - .14 * Offen) - Vorn * (.10 * std::max(0., Breit) + .10 * std::max(0., Froh) - .12 * Rund));
 			U.SchiebeNr(Nr[5 + L], Oben * (.32 * G.Laune.Braue - .24 * G.Laune.Zorn) - Aussen * (.20 * G.Laune.Zorn)); U.DreheNr(Nr[5 + L], Um(Vorn, S * -(.10 + .10 * std::max(0., Froh) + .14 * G.Laune.Zorn - .16 * std::max(0., G.Laune.Lid - .6))));
 			const double Zu = std::clamp(G.Lidschlag * .60 + (1 - G.Lidschlag) * (.09 * G.Laune.Lid - .30 * G.BlickY), -.08, .60);
 			U.DreheNr(Nr[7 + L], Um(R, Zu)); U.DreheNr(Nr[9 + L], Um(R, -.05 * std::max(0., Froh) - .05 * G.Laune.Zorn - .04 * G.Lidschlag));
@@ -133,6 +133,13 @@ struct FSpiel
 	void Platz() { bSitz = true; Sitz = 1; }
 	void Ende() { bHut = bWaffe = bZeigt = bSitz = false; Geste = Keine; ZielLaune = {}; ZielNeig = ZielVor = 0; }
 	bool Ruhig() const { if (Hut > 0 || Sitz > 0 || Neig != 0 || Vor != 0) return false; for (const double M : Mengen) if (M > 0) return false; return true; }
+	/** Wie frei die Hand gerade ist: 0 am Hut, an der Waffe, auf dem Schenkel oder in der anderen Hand, 1 leer und beweglich. */
+	double Handfrei(bool bRechts) const
+	{
+		double Geste1 = bRechts ? std::max({Mengen[OffeneHand], Mengen[BeideHaende], Mengen[Zeigen]}) : Mengen[BeideHaende]; Geste1 = std::max({Geste1, Mengen[HaendeHoch], Mengen[Achseln]});
+		const double Fasst = std::max({bRechts ? std::max(Zug > 0 ? 1. : 0., GriffR) : std::max(GriffL, Hut > 0 ? 1. : 0.), Mengen[Gefaltet], Mengen[Manschette], bRechts ? std::max(Mengen[Kinn], Mengen[Hutgruss]) : 0.});
+		return std::clamp((1 - std::min(1., Sitz * 1.5) * (1 - Geste1)) * (1 - std::min(1., Fasst * 1.5)), 0., 1.);
+	}
 	/** Ist der Hut vom Kopf? Dann sieht man das Haar. */
 	bool Barhaupt() const { return Hut > .45 || Ab > .075; }
 	/** Ein Wort der Regie. false: unbekannt. */
@@ -142,7 +149,7 @@ struct FSpiel
 		else if (Was == "hut_ab") { bHut = true; bWaffe = bZeigt = false; if (Ab <= 0) bSchoss = false; } else if (Was == "hut_schoss") { bHut = bSchoss = true; bWaffe = bZeigt = false; } else if (Was == "hut_waffe") { bHut = true; bWaffe = bSitz; bZeigt = false; if (Ab <= 0) bSchoss = false; } else if (Was == "hut_zeigt") { bHut = true; bWaffe = bZeigt = bSitz; }
 		else if (Was == "waffe_weg") bWaffe = bZeigt = false; else if (Was == "hut_auf") bHut = bWaffe = bZeigt = false;
 		else if (Was == "ruhig") { ZielLaune = {0, 0, 0, .3}; ZielNeig = 0; ZielVor = 0; } else if (Was == "laecheln") ZielLaune = {.7, .15, 0, .35}; else if (Was == "schmunzeln") ZielLaune = {.80, .05, .05, .30};
-		else if (Was == "ernst") ZielLaune = {-.25, -.2, .45, .5}; else if (Was == "zorn") ZielLaune = {-.5, -.3, 1, .3}; else if (Was == "angst") ZielLaune = {-.45, 1, 0, -.9}; else if (Was == "traurig") ZielLaune = {-.6, .45, 0, .9}; else if (Was == "staunen") ZielLaune = {0, 1, 0, -.7};
+		else if (Was == "gefasst") ZielLaune = {-.12, .30, .05, .62}; else if (Was == "ernst") ZielLaune = {-.25, -.2, .45, .5}; else if (Was == "zorn") ZielLaune = {-.5, -.3, 1, .3}; else if (Was == "angst") ZielLaune = {-.45, 1, 0, -.9}; else if (Was == "traurig") ZielLaune = {-.6, .45, 0, .9}; else if (Was == "staunen") ZielLaune = {0, 1, 0, -.7};
 		else if (Was == "schraeg") ZielNeig = .13; else if (Was == "gerade") ZielNeig = 0; else if (Was == "vor") ZielVor = 1; else if (Was == "zurueck") ZielVor = -.8; else if (Was == "mitte") ZielVor = 0;
 		else { for (int I = 0; I < GesteAnzahl; ++I) if (Was == GestenNamen[I]) { Geste = static_cast<EGeste>(I); return true; } return false; }
 		return true;

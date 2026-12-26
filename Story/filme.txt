@@ -1,6 +1,6 @@
 # Filmszenen in der Grafik des Spiels. Gebaut mit Tools/filme_bauen.py (und mitgelesen von Tools/story_bauen.py).
 #   @film KENNUNG | Titel          raum NAME oder ort ORT, dazu uhr HH:MM und wetter klar/wolkig/regen/gewitter/nebel
-#   wer KURZ | Name | x y Grad [z] | steht/sitzt/hockt/schirm [hut] [jung] | Figur      sitzt = auf eigenem Stuhl, hockt = auf etwas, das schon dasteht
+#   wer KURZ | Name | x y Grad [z] | steht/sitzt/hockt/schirm [hut] [jung] [trauer] | Figur      trauer = schwarze Kleidung und gefaltete Haende      sitzt = auf eigenem Stuhl, hockt = auf etwas, das schon dasteht
 #   ding KURZ | Modell | x y z Grad [Groesse]      licht x y z | RRGGBB | Candela | Radius [| KURZ]
 #   bild SEKUNDEN | von x y z [> x y z] | auf x y z [> x y z] | Winkel [> Winkel] | auf ab schwarz
 #     ab SEKUNDEN (erster Satz)   schrift Text | Unterzeile   geht KURZ | x y z Grad [Neigung] | ab | Dauer   tut KURZ | Regiewort | ab   ton Name | ab
@@ -108,27 +108,29 @@ ton Plopp | 3
 ort friedhof
 uhr 11:00
 wetter regen
-wer L | Lucian | -9.75 -14.3 0 | steht jung
-wer I | Isaak Brandt | -9.85 -15.2 0 | steht
-wer V | Vivienne Morel | -9.75 -13.4 0 | schirm
-wer M | Mara Voss | -10.6 -14.7 0 | schirm
-wer W | Bürgermeister Wendt | -10.7 -13.8 0 | steht
-wer B | Richter Benning | -10.8 -15.7 0 | steht
-wer D | Kriminalrat Dorn | -5.0 -11.6 215 | steht hut
+wer L | Lucian | -9.75 -14.3 0 | steht jung trauer
+wer I | Isaak Brandt | -9.85 -15.2 0 | steht trauer
+wer V | Vivienne Morel | -9.75 -13.4 0 | schirm trauer
+wer M | Mara Voss | -10.6 -14.7 0 | schirm trauer
+wer W | Bürgermeister Wendt | -10.7 -13.8 0 | steht trauer
+wer B | Richter Benning | -10.8 -15.7 0 | steht trauer
+wer D | Kriminalrat Dorn | -5.0 -11.6 215 | steht hut trauer
 wer G | Friedhofsgärtner Moritz | -5.6 -13.2 205 | steht
-wer P | Pfarrer Lorenz | -8.4 -12.55 -90 | steht
-wer O | Käthe Onken | -11.0 -12.9 0 | schirm
+wer P | Pfarrer Lorenz | -8.4 -12.55 -90 | steht trauer
+wer O | Käthe Onken | -11.0 -12.9 0 | schirm trauer
 ding A | SM_GrabOffen | -8.4 -14.9 .22 90 .85
 ding S | SM_Sarg | -8.4 -14.9 .52 90 .9
 ding K | SM_Kranz | -9.6 -11.9 .22 -90
 bild 8 | von -3.2 -19.2 2.5 > -4.4 -18.4 2.1 | auf -8.9 -14.4 1.1 | 48 | auf
 geht S | -8.4 -14.9 .36 90 | 1 | 7
 tut L | ernst
-bild 11 | von -7.35 -13.55 1.80 > -7.6 -13.75 1.78 | auf -9.75 -14.35 1.60 | 36 > 32
-tut L | ernst
+bild 11 | von -7.05 -13.35 1.62 > -7.35 -13.60 1.64 | auf -9.75 -14.35 1.47 | 42 > 38
+tut L | gefasst
+tut L | hand | .8
 Lucian: Er hätte gewollt, dass ich etwas Kluges sage. Er hat immer gesagt: Rede kurz, Junge, die Leute wollen zum Kuchen.
-bild 9 | von -7.7 -14.05 1.72 > -7.9 -14.1 1.72 | auf -9.75 -14.3 1.66 | 27
-tut L | traurig
+bild 9 | von -7.55 -14.02 1.70 > -7.8 -14.08 1.71 | auf -9.75 -14.3 1.58 | 30
+tut L | gefasst
+tut L | beide | 1.2
 Lucian: Er hat mir Schuhe gekauft, als ich keine hatte. Alles andere habe ich mir nur ausgeliehen. Von ihm.
 bild 6 | von -6.2 -17.4 1.35 > -6.6 -17.1 1.1 | auf -8.6 -14.8 .35 | 42
 geht S | -8.4 -14.9 -.55 90 5 | .6 | 4.6
@@ -175,13 +177,13 @@ ort friedhof
 uhr 16:30
 wetter nebel
 wer L | Lucian | -15.4 -20.3 50 | steht jung hut
-wer M | Mara Voss | -7.0 -12.6 -90 | steht
-wer I | Isaak Brandt | -4.6 -14.2 180 | steht
-wer V | Vivienne Morel | -4.7 -15.3 170 | steht
-wer D | Kriminalrat Dorn | -2.6 -17.3 160 | steht hut
-wer W | Bürgermeister Wendt | -4.2 -13.2 190 | steht
-wer B | Richter Benning | -3.9 -15.9 165 | steht
-wer P | Pfarrer Lorenz | -5.9 -12.3 -90 | steht
+wer M | Mara Voss | -7.0 -12.6 -90 | steht trauer
+wer I | Isaak Brandt | -4.6 -14.2 180 | steht trauer
+wer V | Vivienne Morel | -4.7 -15.3 170 | steht trauer
+wer D | Kriminalrat Dorn | -2.6 -17.3 160 | steht hut trauer
+wer W | Bürgermeister Wendt | -4.2 -13.2 190 | steht trauer
+wer B | Richter Benning | -3.9 -15.9 165 | steht trauer
+wer P | Pfarrer Lorenz | -5.9 -12.3 -90 | steht trauer
 wer E | Elias Thorn | 1.5 -4.5 -140 | schirm hut
 ding A | SM_GrabOffen | -6.2 -15.1 .22 90 .72
 ding N | SM_Grab_Stele | -6.2 -13.2 .22 -90

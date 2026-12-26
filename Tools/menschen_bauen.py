@@ -356,6 +356,7 @@ def ausgeben(rig, teile, ordner, name):
     with bpy.context.temp_override(active_object=alle[0], object=alle[0], selected_objects=alle, selected_editable_objects=alle): bpy.ops.object.join()
     o = alle[0]; o.name = o.data.name = "SK_" + name; rig.name = rig.data.name = "Armature"; knochen = {b.name for b in rig.data.bones}
     for g in [g for g in o.vertex_groups if g.name not in knochen]: o.vertex_groups.remove(g)
+    import handteller_bauen; handteller_bauen.handteller(rig, o)  # Knochen in der Handflaeche
     # In Zentimetern ausgeben, damit der Wurzelknochen in Unreal keinen Massstab 100 bekommt
     M = Matrix.Scale(100, 4) @ rig.matrix_world; o.parent = None; o.data.transform(Matrix.Scale(100, 4) @ o.matrix_world); o.matrix_world = Matrix(); rig.data.transform(M); rig.matrix_world = Matrix(); o.parent = rig
     s = bpy.context.scene; s.unit_settings.system = "METRIC"; s.unit_settings.scale_length = .01

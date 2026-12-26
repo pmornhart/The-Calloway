@@ -177,7 +177,7 @@ int32 ACallowayFighter::PickFigure(ECallowayRole InPart, const FString& InName, 
 {
 	struct FCast { const TCHAR* Name; const TCHAR* Figure; };
 	static const FCast Cast0[] = {{TEXT("Isaak Brandt"), TEXT("Leib1")}, {TEXT("Mara Voss"), TEXT("Frau4")}, {TEXT("Noor Adler"), TEXT("LeibF")}, {TEXT("Helene Falk"), TEXT("Frau2")}, {TEXT("Vivienne Morel"), TEXT("Frau3")}, {TEXT("Rocco Krahl"), TEXT("Gang3")}, {TEXT("Viktor Saal"), TEXT("Mann2")},
-		{TEXT("Jonas Voss"), TEXT("Mann3")}, {TEXT("Elias Thorn"), TEXT("Mann1")}, {TEXT("Der Archivar"), TEXT("Mann1")}, {TEXT("Kriminalrat Dorn"), TEXT("Mann4")}, {TEXT("Tilda Rahn"), TEXT("LeibF")}, {TEXT("Yara Demir"), TEXT("Frau5")}, {TEXT("Lotte Prinz"), TEXT("Frau1")}, {TEXT("Ada Stern"), TEXT("Frau2")}};
+		{TEXT("Jonas Voss"), TEXT("Mann3")}, {TEXT("Elias Thorn"), TEXT("Mann1")}, {TEXT("Der Archivar"), TEXT("Mann1")}, {TEXT("Kriminalrat Dorn"), TEXT("Mann4")}, {TEXT("Bürgermeister Wendt"), TEXT("Mann3")}, {TEXT("Richter Benning"), TEXT("Mann2")}, {TEXT("Friedhofsgärtner Moritz"), TEXT("Gang1")}, {TEXT("Pfarrer Lorenz"), TEXT("Leib2")}, {TEXT("Käthe Onken"), TEXT("Frau5")}, {TEXT("Tilda Rahn"), TEXT("LeibF")}, {TEXT("Yara Demir"), TEXT("Frau5")}, {TEXT("Lotte Prinz"), TEXT("Frau1")}, {TEXT("Ada Stern"), TEXT("Frau2")}};
 	for (const FCast& C : Cast0) if (InName == C.Name) for (int32 I = 0; I < FigureCount; ++I) if (FString(Figures[I].Name) == C.Figure) return I;
 	for (int32 I = 0; I < FigureCount; ++I) if (InName == Figures[I].Name) return I;
 	uint32 Sum = 7; for (const TCHAR C : InName) Sum = Sum * 31u + static_cast<uint32>(C); // Wer einen Namen hat, sieht immer gleich aus
@@ -329,7 +329,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const float Low = Ease(DuckHold, bLow ? 1.f : 0.f, .26f); if (Low > .001f && !bRiding && !bLies && !bDown) calloway::griff::Geduckt(Rig, Low, DuckDeep, Planted);
 	if (bRiding) PoseInCar(DeltaSeconds, Hold, Ear);
 	if (Air > .001f) calloway::griff::InDerLuft(Rig, Air, Climb / 420.f, Now);
-	if (const float Wet = Ease(SwimHold, bSwim && !bDown && !bLies && !bRiding ? 1.f : 0.f, .30f); Wet > .001f)
+	const float Wet = Ease(SwimHold, bSwim && !bDown && !bLies && !bRiding ? 1.f : 0.f, .30f); if (Wet > .001f)
 	{	// Wer stehen bleibt, tritt Wasser. Auf der Leiter gehen Haende und Fuesse abwechselnd hoch.
 		const float Rung = Ease(ClimbHold, SwimClimb >= 0.f && SwimClimb < .72f ? 1.f : 0.f, .22f), Free = SwimClimb >= .72f ? 0.f : 1.f - Rung; SwimPace = FMath::FInterpTo(SwimPace, FMath::Clamp((Pace - 30.f) / 90.f, 0.f, 1.f), DeltaSeconds, 3.5f); SwimTurn += DeltaSeconds * (1.7f + Pace * .016f);
 		calloway::griff::Schwimmen(Rig, Wet * Free, SwimPace, SwimTurn); calloway::griff::Leiter(Rig, Rung, FMath::Max(0.f, SwimClimb));
@@ -357,6 +357,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		if (Play.Zug > 0.) { Gun->SetVisibility(Scene.bWaffeDa); if (Scene.bWaffeDa) Gun->SetRelativeTransform(Placed(Scene.Pistole.Ort, Scene.Pistole.Vorn, Scene.Pistole.Oben)); }
 		if (Chair->IsVisible()) Chair->SetRelativeTransform(Placed({0, Scene.Stuhl, 0}, {0, 1, 0}, {0, 0, 1}));
 	}
+	const bool bStill = bMourns && !bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f && Hold <= .001f; const float Folded = Ease(FoldHold, bStill && Play.Geste == calloway::szene::Keine && Play.Hut <= 0. ? 1.f : 0.f, .8f); // wer redet, nimmt die Haende auseinander
+	if (bStill && Folded > .001f) calloway::griff::Andacht(Rig, Folded);
 	const bool bShade = bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f; if (bShade && !Brolly->GetStaticMesh()) Brolly->SetStaticMesh(UCallowayInstance::Model(TEXT("SM_Schirm"))); Brolly->SetVisibility(bShade);
 	if (bShade) { const calloway::griff::FStock K = calloway::griff::Beschirmt(Rig, 1., Now + Seed * 9.); Brolly->SetRelativeTransform(Placed(K.Ort, calloway::griff::Quer({0, 1, 0}, K.Oben), K.Oben)); }
 	// Das Telefon zuletzt: Erst wenn er wirklich sitzt oder steht, ist klar, wo Kopf und Hand sind. Sonst schwebt es in der Luft.
@@ -365,10 +367,17 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		const calloway::griff::Telefon T = calloway::griff::Greife(Rig, Hold, Ear); Handset->SetRelativeTransform(Placed(T.Mitte, T.Schirm, T.Oben)); ScreenGlow->SetRelativeLocation(Out(T.Mitte + T.Schirm * 7.));
 	}
 	if (!bLies && !bDown && !bRiding && Now - FlinchAt < .9f) calloway::griff::Getroffen(Rig, Now - FlinchAt, FlinchForce, FlinchSide, Planted);
+	// Haende: Gelenk und Handflaeche leben mit. Wer etwas haelt, haelt es still.
+	if (!bFar && !bLies && !bDown && !bRiding)
+	{
+		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, Hold, bShade ? 1.f : 0.f), LeftBusy = FMath::Max(Busy, Sore);
+		calloway::griff::Lebe(Rig, HandLife, DeltaSeconds, Now, Seed, (1. - FMath::Min(1.f, RightBusy * 1.5f)) * Play.Handfrei(true), (1. - FMath::Min(1.f, LeftBusy * 1.5f)) * Play.Handfrei(false));
+	}
+	else HandLife.bDa = false;
 	// Gesicht: nur in der Naehe, von weitem sieht es niemand
 	if (!bFar && !bLies && Mimic.Da() && Cam && FVector::Dist(Cam->GetCameraLocation(), GetActorLocation()) < 1600.0)
 	{
-		calloway::szene::FGesicht Face; Face.Mund = Mouth; Face.Mund.Offen = FMath::Min(1., Mouth.Offen * 1.25); /* im Spiel steht die Kamera weiter weg */ Face.Laune = Play.Laune; Face.Lidschlag = bDown ? 1. : SlumpNow > .15f ? FMath::Min(1.f, SlumpNow * 1.6f) : calloway::szene::Blinzeln(Now, Seed); const FPoint3 Eyes = calloway::szene::Augenspiel(Now, Seed); Face.BlickX = Eyes.X; Face.BlickY = Eyes.Y - .22 * Hold * (1.f - Ear);
+		calloway::szene::FGesicht Face; Face.Mund = Mouth; Face.Mund.Offen = FMath::Min(1., Mouth.Offen * (bStage ? .82 : 1.25)); /* im freien Spiel steht die Kamera weiter weg, in Szenen reicht weniger */ Face.Laune = Play.Laune; Face.Lidschlag = bDown ? 1. : SlumpNow > .15f ? FMath::Min(1.f, SlumpNow * 1.6f) : calloway::szene::Blinzeln(Now, Seed); const FPoint3 Eyes = calloway::szene::Augenspiel(Now, Seed); Face.BlickX = Eyes.X; Face.BlickY = Eyes.Y - .22 * Hold * (1.f - Ear);
 		Mimic.Lege(Rig, Face);
 	}
 	const std::vector<calloway::figur::FKnochen>& Rest = Rig.Grund(); TArray<FTransform>& To = Body->BoneSpaceTransforms; TArray<FTransform> All; All.Reserve(To.Num());
@@ -601,6 +610,11 @@ void ACallowayFighter::Bleed(const FVector& Way, bool bFalls)
 		const float Wide = FMath::FRandRange(.035f, .09f) * (bFalls && I == 0 ? 2.f : 1.f); M->SetWorldScale3D(FVector(Wide, Wide * FMath::FRandRange(.6f, .95f), .001f)); Spot->SetLifeSpan(FMath::FRandRange(22.f, 34.f)); All.Add(Spot);
 	}
 	while (All.Num() > MaxSpots) { if (AStaticMeshActor* Old = All[0].Get()) Old->Destroy(); All.RemoveAt(0); }
+}
+void ACallowayFighter::Mourn(bool bOn)
+{
+	bMourns = bOn; const int32 Slot = bFigure ? Body->GetMaterialIndex(TEXT("Stoff")) : -1;
+	if (Slot >= 0) if (UMaterialInstanceDynamic* M = Body->CreateDynamicMaterialInstance(Slot)) M->SetScalarParameterValue(TEXT("Trauer"), bOn ? 1.f : 0.f);
 }
 /** Tropfen fallen, der Fleck im Stoff trocknet und verblasst. */
 void ACallowayFighter::StepBlood(float DeltaSeconds)

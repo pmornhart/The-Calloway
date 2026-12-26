@@ -3,6 +3,13 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Hände und Trauergäste (26.12.2026 abends, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`, sonst fehlen die neuen Knochen.
+  - Vorgabe von Philip: Die Handfläche darf nicht steif sein, während sich nur Finger und Arm bewegen. `Lebe` in `Core/CallowayGriff.h` läuft als letzte Schicht in `ACallowayFighter::Pose`: Das Gelenk schwingt der Bewegung nach und federt aus, die Finger folgen später. `Handfrei` in `CallowaySzene.h` sagt, ob die Hand leer ist, sonst bleibt sie genau am Gegenstand.
+  - Neue Knochen `palm_ring_*` und `palm_pinky_*` in allen 16 Figuren (`Tools/handteller_bauen.py`, läuft in `menschen_bauen.py` mit). `Handteller` wölbt damit die Handfläche. `calloway_einrichten.py` löscht bei neuen Figuren jetzt Netz und Skelett zusammen, weil das alte Skelett nicht mehr passt.
+  - `Tests/figur.cpp` prüft jede Geste bei 30, 60 und 120 Bildern pro Sekunde: Gelenk bewegt sich sichtbar, kein Ruck, Grenzen eines Menschen, alle Knochen gleich lang.
+  - Trauer: Wort `trauer` in `Story/filme.txt` (schwarze Kleidung über den Materialwert `Trauer`, gefaltete Hände `Andacht`). Neue Miene `gefasst`. Beim Reden gehen die Hände auseinander.
+  - Fünf Nebenfiguren teilten sich das Gesicht mit Hauptfiguren, jetzt feste eigene (`Cast0` in `CallowayFighter.cpp`).
+  - **Beim ersten Bau ansehen:** Ausschlag der Hände beim Gehen, Schwarz der Trauerkleidung, Import der neuen Skelette (Protokoll auf „kam ohne Skelett an“ prüfen).
 - **Feinschliff fürs fertige Programm (26.12.2026 nachts, noch nie in Unreal gebaut):**
   - Lautstärke der Stimmen: Zwischen den Aufnahmen lagen bis zu 20 dB. `Tools/lippen_bauen.py` misst jetzt auch, wie laut gesprochen wird, und schreibt je Aufnahme einen Faktor (0,45 bis 3,2) in `Core/LippenData.inl`. `UCallowayInstance::Voice` setzt ihn beim Laden (`USoundWave::Volume`). Die Aufnahmen selbst sind unverändert. **Beim ersten Bau anhören:** Flüstern im Regen, Rufe der Passanten.
   - Startbild `Content/Splash/Splash.bmp` und Programmsymbol `Build/Windows/Application.ico`, beides aus `Tools/startbild_malen.py`.

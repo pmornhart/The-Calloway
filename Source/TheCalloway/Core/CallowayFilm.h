@@ -6,8 +6,8 @@ namespace calloway::film
 {
 /** Meter ab dem Mittelpunkt der Szene: X nach rechts, Y von der Strasse zum Haus, Z nach oben. Im Zimmer ab der Zimmermitte. */
 struct FPunkt { float X = 0.f, Y = 0.f, Z = 0.f; };
-/** Haltung: 0 steht, 1 sitzt auf einem Stuhl, 2 sitzt ohne eigenen Stuhl, 3 traegt einen Schirm. Look: Figur aus Rohdaten/Modelle, leer = wie immer. */
-struct FRolle { std::string Kurz, Name, Look; FPunkt Ort; float Grad = 0.f; int Haltung = 0; bool Hut = false, Jung = false; };
+/** Haltung: 0 steht, 1 sitzt auf einem Stuhl, 2 sitzt ohne eigenen Stuhl, 3 traegt einen Schirm. Trauer: schwarze Kleidung, im Stehen liegen die Haende uebereinander. Look: Figur aus Rohdaten/Modelle, leer = wie immer. */
+struct FRolle { std::string Kurz, Name, Look; FPunkt Ort; float Grad = 0.f; int Haltung = 0; bool Hut = false, Jung = false, Trauer = false; };
 struct FDing { std::string Kurz, Modell; FPunkt Ort; float Grad = 0.f, Gross = 1.f; };
 /** Kurz: nur bei Lichtern, die sich bewegen. */
 struct FLicht { std::string Kurz; FPunkt Ort; int Farbe = 0xFFFFFF; float Candela = 5.f, Radius = 8.f; };
