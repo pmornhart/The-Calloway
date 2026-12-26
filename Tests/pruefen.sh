@@ -7,6 +7,7 @@ F=(-std=c++20 -O1 -Wall -Wextra -Wshadow -Wconversion -Werror -ISource/TheCallow
 P=(); N=(); los() { local n="$1"; shift; ("$@") >"$T/$n.log" 2>&1 & P+=($!); N+=("$n"); }
 einzeln() { g++ "${F[@]}" "Tests/$1.cpp" -o "$T/$1" && "$T/$1"; }
 los story_daten python3 Tools/story_bauen.py --check
+los plausch python3 Tools/plausch_bauen.py --check
 los filme python3 Tools/filme_bauen.py --check
 los regie python3 Tools/regie_pruefen.py
 los stimmen python3 Tests/stimmen_test.py

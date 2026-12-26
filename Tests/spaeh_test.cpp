@@ -1,6 +1,9 @@
 // Prueft das Beobachten: Blickfeld, Verdacht, Deckung, und dass es nie laenger dauert als frueher.
 #include "CallowayDeckung.h"
+#include "CallowayPlausch.h"
 #include "CallowaySpaeh.h"
+#include <set>
+#include <string>
 #include <iostream>
 using namespace calloway::spaeh;
 #define PRUEFE(X) do { if (!(X)) { std::cerr << "FEHLER Zeile " << __LINE__ << ": " << #X << '\n'; return 1; } } while (false)
@@ -27,5 +30,11 @@ int main()
 	PRUEFE(Zaehlt(4, false) && !Zaehlt(4, true));
 	// Ein ganzer Schritt von 45 s mit jemandem, der sich staendig erwischen laesst: auf 12 m genau 45 s, auf 5 m kommt er auch ans Ziel
 	for (const double M : {12., 5.}) { FVerdacht V; double Rest = 45, T = 0, B = 0; for (; Rest > 0 && T < 300; T += DT) { V.Weiter(DT, Reiz({M, 0, true}, {})); if (Zaehlt(M, V.bEntdeckt)) Rest -= DT; const double Neu = Balken(B, 1 - Rest / 45, V.bEntdeckt, DT); PRUEFE(Neu >= B && Neu <= 1.001); B = Neu; } PRUEFE(Rest <= 0 && (M < 10 || T < 45.1)); }
+	// Sie unterhalten sich: abwechselnd, ohne lange Pausen, nichts zweimal, und nach einer Stoerung geht es weiter
+	{
+		namespace P = calloway::plausch; PRUEFE(P::Gespraeche() >= 10); P::FPlausch U; U.Beginne(7, 0.f); std::set<std::string> Schon; int Vorher = -1, Thema = -1; size_t Zahl = 0; float Zuletzt = 0.f, Ende = 0.f;
+		for (float T = 0.f; Zahl < P::Saetze().size(); T += 1.f / 60.f) { PRUEFE(T < 400.f); if (const P::FSatz* S = U.Weiter(T)) { ++Zahl; PRUEFE(Schon.insert(S->Text).second && T + .001f >= Ende && T - Zuletzt < 9.f); if (S->Gespraech == Thema) PRUEFE(S->Wer != Vorher); else PRUEFE(S->Wer == 0); Thema = S->Gespraech; Vorher = S->Wer; Zuletzt = T; Ende = T + P::Dauer(S->Text); } }
+		U.Beginne(0, 0.f); PRUEFE(U.Weiter(0.f) && !U.Weiter(.5f)); U.Stoere(1.f); PRUEFE(!U.Weiter(2.f)); const P::FSatz* S = U.Weiter(3.f); PRUEFE(S && S->Gespraech == 1 && S->Wer == 0);
+	}
 	std::cout << "OK (spaeh): Blickfeld, Verdacht steigt und faellt, geduckt unsichtbar, nie laenger als frueher\n"; return 0;
 }

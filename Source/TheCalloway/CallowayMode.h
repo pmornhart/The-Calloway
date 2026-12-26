@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "Core/CallowayCore.h"
+#include "Core/CallowayPlausch.h"
 #include "Core/CallowayFilm.h"
 #include "Core/CallowayKarte.h"
 #include "Core/CallowayLaden.h"
@@ -460,6 +461,9 @@ private:
 	float ArriveAt() const;
 	void PrepareWatch();
 	void UpdateWatch(float DeltaSeconds);
+	/** Die zwei, die zusammenstehen, unterhalten sich: Mund, Haende, Zuhoeren. In Hoerweite steht der Satz unten im Bild. */
+	void WatchTalk();
+	calloway::plausch::FPlausch Plausch; float NextHand = 0.f; bool bPlausch = false;
 	void Notice(float DeltaSeconds);
 	void Patrol(ACallowayFighter& X, FPosten& J, bool bAlarm, float DeltaSeconds);
 	bool GoTo(ACallowayFighter& X, FPosten& J, const FVector& To, float Pace, float DeltaSeconds) const;
