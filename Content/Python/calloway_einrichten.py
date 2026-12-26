@@ -15,6 +15,8 @@ ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 sys.path.insert(0, os.path.join(ROOT, "Content", "Python"))
 import calloway_shader as S  # noqa: E402
 importlib.reload(S)
+import calloway_orte as ORTE  # noqa: E402
+importlib.reload(ORTE)
 
 
 def setze(objekt, name, wert):
@@ -451,6 +453,45 @@ PLATTEN = _PLATTEN + "return Farbe*(.80+z.h(int2(i))*.35)*(.82+z.n(q*70.0)*.36)*
 PLATTEN_RAU = _PLATTEN + "return lerp(lerp(.55,.30,fuge)+z.n(q*40.0)*.12,.05,nass);"
 
 
+def hausmaterialien():
+    """Stoffe der eigenen Haeuser (calloway_orte.py). Je Muster ein Grundmaterial M_Haus_<Muster>, jeder Stoff ist nur eine Fassung davon mit eigener Farbe.
+    So muss Unreal rund zwanzig Shader bauen und nicht zweihundert. Das Muster rechnet im Rahmen des Modells, damit Fugen auch in schraegen Strassen gerade laufen."""
+    grund = {}
+    for muster in sorted({(m or "GLATT") + ("_LICHT" if l else "") for m, f, r, me, l in ORTE.STOFF.values()}):
+        name, licht = muster.removesuffix("_LICHT"), muster.endswith("_LICHT")
+        m = Mat("M_Haus_" + muster)
+        setze(m.m, "two_sided", True)  # Markisen, Schriften und Waende sind zum Teil nur eine Flaeche dick
+        ton = m.farbe(.5, .5, .5, param="Color")
+        if name == "GLATT":
+            m.an(P.MP_BASE_COLOR, ton)
+            if licht:
+                m.an(P.MP_EMISSIVE_COLOR, m.farbe(1, 1, 1, param="Licht"))
+        else:
+            ort = m.node("TransformPosition", transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+            MEL.connect_material_expressions(m.node("WorldPosition"), "", ort, "")
+            ort = m.kurz(ort)
+            richtung = m.node("Transform", transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_LOCAL)
+            MEL.connect_material_expressions(m.node("VertexNormalWS"), "", richtung, "")
+            m.an(P.MP_BASE_COLOR, m.hlsl(S.FLAECHE + ORTE.MUSTER[name], F3, Pos=ort, Nrm=richtung, Farbe=ton))
+            if licht:
+                m.an(P.MP_EMISSIVE_COLOR, m.hlsl(S.FLAECHE + ORTE.MUSTER[name], F3, Pos=ort, Nrm=richtung, Farbe=m.farbe(1, 1, 1, param="Licht")))
+        m.an(P.MP_ROUGHNESS, m.node("ScalarParameter", parameter_name="Rau", default_value=.5))
+        m.an(P.MP_METALLIC, m.node("ScalarParameter", parameter_name="Metall", default_value=0.0))
+        m.fertig()
+        grund[muster] = m.m
+    for stoff, (muster, farbe, rau, metall, licht) in ORTE.STOFF.items():
+        pfad = f"{ZIEL}/M_{stoff}"
+        i = EAL.load_asset(pfad) if EAL.does_asset_exist(pfad) else TOOLS.create_asset("M_" + stoff, ZIEL, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        MEL.set_material_instance_parent(i, grund[(muster or "GLATT") + ("_LICHT" if licht else "")])
+        MEL.set_material_instance_vector_parameter_value(i, "Color", unreal.LinearColor(*farbe, 1))
+        MEL.set_material_instance_scalar_parameter_value(i, "Rau", rau)
+        MEL.set_material_instance_scalar_parameter_value(i, "Metall", metall)
+        if licht:
+            MEL.set_material_instance_vector_parameter_value(i, "Licht", unreal.LinearColor(*licht, 1))
+        MEL.update_material_instance(i)
+        EAL.save_loaded_asset(i)
+
+
 def modellmaterialien():
     """Stoffe der eigenen Modelle. Der Name nach M_ ist der Name des Faches im Modell (Tools/autos_bauen.py, requisiten_bauen.py, menschen_bauen.py)."""
     einfach("M_Lack", (.012, .012, .016), .13, .25, blech=True)
@@ -525,6 +566,7 @@ def modellmaterialien():
     # Glas: durchsichtig, am Rand dichter und heller, wie echtes. Fluessigkeit und Flaschen haben ihre eigene Farbe.
     for name, (r, g, b), mitte, rand, leucht in (("M_Glas", (.62, .68, .70), .07, .62, .05), ("M_Bernstein", (.34, .085, .008), .66, .95, .16), ("M_Flaschengruen", (.012, .085, .028), .62, .95, .10)):
         kristall = Mat(name)
+        setze(kristall.m, "two_sided", name == "M_Glas")  # Schaufenster sieht man auch von innen
         setze(kristall.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
         setze(kristall.m, "translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
         blick = dict(Pos=kristall.weltposition(), Cam=kristall.kamera(), Nrm=kristall.node("VertexNormalWS"))
@@ -670,6 +712,7 @@ def modelle():
             else:
                 unreal.log_error(f"Calloway: {f} kam ohne Skelett an")
     modellmaterialien()
+    hausmaterialien()
     gemerkt, fehlt = {}, []
     for f, s in summe.items():
         name = os.path.splitext(f)[0]

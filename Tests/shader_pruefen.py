@@ -11,6 +11,7 @@ import tempfile
 W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(W, "Content", "Python")); sys.dont_write_bytecode = True
 import calloway_shader as s  # noqa: E402
+import calloway_orte as orte  # noqa: E402
 
 TYP = {"Nr": "float", "Rost": "float", "Leib": "float3", "Blut": "float", "Trauer": "float", "Pos": "float3", "Cam": "float3", "Nrm": "float3", "T": "float", "Uv": "float2", "UvA": "float2", "UvB": "float2", "UvC": "float2", "Farbe": "float3", "Stark": "float", "Los": "float", "Ton": "float3", "Ring": "float3", "Lg": "float4", "Feucht": "float", "Regen": "float", "Licht": "float", "Lampen": "float", "Menge": "float",
        "Zenit": "float3", "Horizont": "float3", "Sonne": "float3", "SonneFa": "float3", "Mond": "float3", "Phase": "float", "Wolken": "float", "Sterne": "float", "Tag": "float", "Blitz": "float", "Dunst": "float", "Mitte": "float", "Rand": "float", "Leucht": "float", "Lo": "float3", "Rau": "float", "Seite": "float", "Weg": "float", "MitteS": "float3", "HalbS": "float3", **{f"Loch{i}": "float3" for i in range(1, 7)}, **{f"Beule{i}": "float3" for i in range(1, 9)}}
@@ -35,7 +36,7 @@ def main():
         print("glslangValidator fehlt (Paket glslang-tools), Shader nicht geprueft"); return 0
     schlecht = zahl = 0
     with tempfile.TemporaryDirectory() as t:
-        alle = [(n, c) for n, c in vars(s).items() if n != "FENSTER_WAND"] + [("FENSTER_WAND_" + k, s.FENSTER_WAND.replace("MUSTER", m)) for k, m in s.MUSTER.items()]
+        alle = [(n, c) for n, c in vars(s).items() if n != "FENSTER_WAND"] + [("FENSTER_WAND_" + k, s.FENSTER_WAND.replace("MUSTER", m)) for k, m in s.MUSTER.items()] + [("HAUS_" + k, s.FLAECHE + m) for k, m in orte.MUSTER.items()]
         for name, code in alle:
             if not name.isupper() or not isinstance(code, str) or name in KEIN:
                 continue
