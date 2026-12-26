@@ -77,10 +77,21 @@ FHausform Haus(const std::string& Bezirk, float X, float Y, float W, float D, fl
 	return F;
 }
 
+const FOrtmodell& Ortmodell(ETeil Form)
+{
+	static const FOrtmodell M[kOrtmodelle] = {{"Hochofen", 34, 28, 46}, {"Winderhitzer", 28, 11, 34}, {"Schlot", 6, 6, 56}, {"Kuehlturm", 32, 32, 42}, {"Kesselhaus", 26, 20, 32}, {"Foerderband", 34, 4, 22}, {"Schiff", 46, 16, 21}, {"Portalkran", 30, 40, 36}, {"Bahnhalle", 42, 43, 20},
+		{"Uhrturm", 10, 10, 34}, {"Portikus", 28, 5, 17}, {"Buehnenhaus", 30, 22, 20}, {"Lichtfront", 38, 4, 26}, {"Sternwarte", 22, 22, 18}, {"Schrott", 40, 30, 18}, {"Zelt", 46, 40, 24}, {"Tribuene", 48, 22, 24}};
+	return M[std::clamp(static_cast<int>(Form) - static_cast<int>(ETeil::Hochofen), 0, kOrtmodelle - 1)];
+}
 FHausform Wahrzeichen(const std::string& Ort, float X, float Y, float W, float D, float H, int Art, unsigned Zufall)
 {
 	FHausform F{{}, H, true}; std::vector<FTeil>& T = F.Teile; FWurf R(Zufall ^ 77u); R(); R(); const float Boden = 16.f;
 	const auto Ist = [&Ort](std::initializer_list<const char*> L) { return std::any_of(L.begin(), L.end(), [&Ort](const char* S) { return Ort == S; }); };
+	// Modell in echter Groesse mal Mass. AX, AY: Abstand zur Mitte des Hauses, vorn zur Strasse ist -Y.
+	const auto Stell = [&](ETeil G, float AX, float AY, float Z, float Mass = 1.f) { const FOrtmodell& M = Ortmodell(G); Nimm(T, G, X + AX, Y + AY, Z, M.W * 100.f * Mass, M.D * 100.f * Mass, M.H * 100.f * Mass); };
+	const auto Haus0 = [&](float Hoch, int Wandart0) { F.Flachdach = H = Hoch; F.bFlach = false; Nimm(T, ETeil::Wand, X, Y, Boden, W, D, H, Wandart0); Nimm(T, ETeil::Stein, X, Y, H, W + 90.f, D + 90.f, 70.f); };
+	const auto Rauch = [&](float AX, float AY, float Z, float Dick, float Hoch) { Nimm(T, ETeil::Dampf, X + AX, Y + AY, Z, Dick, Dick, Hoch); };
+	const float Vorn = -D * .5f, Dach = 70.f, Ueber = 760.f; // Ueber: gleich ueber der Leuchtschrift
 	if (Ort == "penthouse")
 	{
 		F.Flachdach = 5200.f; Nimm(T, ETeil::Wand, X, Y, Boden, W, D, 5200.f, 13); Kante(T, X, Y, 5200.f, W, D, 90.f);
@@ -92,54 +103,172 @@ FHausform Wahrzeichen(const std::string& Ort, float X, float Y, float W, float D
 		F.Flachdach = 700.f; F.bFlach = false; Nimm(T, ETeil::Wand, X, Y, Boden, W, D, 700.f, Art); Kante(T, X, Y, 700.f, W, D, 70.f);
 		Nimm(T, ETeil::Rund, X, Y, 740.f, 1100.f, 1100.f, 1500.f); Nimm(T, ETeil::Rund, X, Y, 2240.f, 940.f, 940.f, 1900.f); Nimm(T, ETeil::Rund, X, Y, 4140.f, 1250.f, 1250.f, 60.f); Nimm(T, ETeil::Lampe, X, Y, 4200.f, 420.f, 420.f, 420.f); Nimm(T, ETeil::Kuppel, X, Y, 4640.f, 820.f, 820.f, 560.f); return F;
 	}
+	// --- Werke: niedrige Halle bis zur Strasse, dahinter ragt das auf, woran man sie erkennt
+	if (Ort == "stahlwerk")
+	{
+		Haus0(850.f, 9); const float Z = H + Dach; Stell(ETeil::Hochofen, -760.f, -250.f, Z); Stell(ETeil::Winderhitzer, 1450.f, 1500.f, Z, .82f); Stell(ETeil::Foerderband, -900.f, 1880.f, Z, .92f);
+		for (const float K : {-1.f, 1.f}) { Stell(ETeil::Schlot, 2280.f, K * 420.f - 300.f, Z, K > 0.f ? 1.f : .86f); const float Hoch = Z + 5600.f * (K > 0.f ? 1.f : .86f); Nimm(T, ETeil::Rotlicht, X + 2280.f, Y + K * 420.f - 300.f, Hoch, 80.f, 80.f, 60.f); Rauch(2280.f, K * 420.f - 300.f, Hoch, 620.f, 2600.f); }
+		Rauch(-760.f, -250.f, Z + 4350.f, 900.f, 2200.f); Rauch(1080.f, -900.f, Z + 300.f, 700.f, 1500.f); Nimm(T, ETeil::Rohr, X + 1250.f, Y - 1350.f, Z, 1300.f, 1300.f, 1050.f, 1); Nimm(T, ETeil::Kuppel, X + 1250.f, Y - 1350.f, Z + 1050.f, 1300.f, 1300.f, 420.f); return F;
+	}
+	if (Ort == "kraftwerk")
+	{
+		Haus0(850.f, 1); const float Z = H + Dach; Stell(ETeil::Kuehlturm, 1080.f, 560.f, Z, .95f); Rauch(1080.f, 560.f, Z + 3700.f, 1750.f, 4200.f); Stell(ETeil::Kesselhaus, -1560.f, 150.f, Z, .86f); Nimm(T, ETeil::Sattel, X, Y - 1600.f, Z, W - 200.f, 1100.f, 420.f);
+		for (const float K : {-1.f, 1.f}) { const float AX = -1500.f + K * 700.f; Stell(ETeil::Schlot, AX, 1700.f, Z, .95f); Nimm(T, ETeil::Rotlicht, X + AX, Y + 1700.f, Z + 5320.f, 80.f, 80.f, 60.f); Rauch(AX, 1700.f, Z + 5320.f, 560.f, 2400.f); } return F;
+	}
+	if (Ort == "werft") { Haus0(780.f, 4); Stell(ETeil::Schiff, 200.f, 0.f, H + Dach); Stell(ETeil::Portalkran, -200.f, 0.f, H + Dach); Nimm(T, ETeil::Rotlicht, X - 200.f, Y, H + Dach + 3560.f, 110.f, 110.f, 110.f); return F; }
+	if (Ort == "hafen") { Haus0(1150.f, 9); Stell(ETeil::Portalkran, 1300.f, 0.f, H + Dach, .9f); Stell(ETeil::Uhrturm, -1900.f, Vorn + 620.f, H + Dach, .75f); for (int I = 0; I < 9; ++I) Nimm(T, ETeil::Stahl, X - 900.f + static_cast<float>(I % 3) * 640.f, Y + 1300.f, H + Dach + static_cast<float>(I / 3) * 260.f, 610.f, 1220.f, 255.f, I % 4 == 1 ? 2 : I % 3 == 0 ? 0 : 1); return F; }
+	if (Ort == "schrottplatz") { Haus0(760.f, 4); Stell(ETeil::Schrott, 0.f, 0.f, H + Dach, 1.2f); return F; }
+	if (Ort == "kuehlhaus") { Haus0(std::min(H, 1700.f), 1); for (int I = 0; I < 4; ++I) { Nimm(T, ETeil::Rohr, X - 1650.f + static_cast<float>(I) * 1100.f, Y + 1300.f, H + Dach, 900.f, 900.f, 1500.f, 1); Nimm(T, ETeil::Kuppel, X - 1650.f + static_cast<float>(I) * 1100.f, Y + 1300.f, H + Dach + 1500.f, 900.f, 900.f, 330.f); } Rauch(1650.f, -300.f, H + Dach, 500.f, 900.f); Stell(ETeil::Foerderband, -300.f, -400.f, H + Dach, .8f); return F; }
+	// --- Bahnhof, Depot und Markthalle: Glasdach als Tonne
+	if (Ort == "bahnhof") { Haus0(1050.f, 10); Stell(ETeil::Bahnhalle, -560.f, -80.f, H + Dach, .9f); Stell(ETeil::Uhrturm, 2020.f, Vorn + 640.f, H + Dach, 1.f); return F; }
+	if (Ort == "fischmarkt") { Haus0(820.f, 9); Stell(ETeil::Bahnhalle, 0.f, 0.f, H + Dach, .86f); return F; }
+	if (Ort == "depot") { Haus0(900.f, 9); for (const float K : {-1.f, 1.f}) { const FOrtmodell& M = Ortmodell(ETeil::Bahnhalle); Nimm(T, ETeil::Bahnhalle, X + K * 1300.f, Y, H + Dach, 2450.f, M.D * 98.f, 1250.f); } return F; }
+	// --- Buehnen und Vergnuegen
+	if (Ist({"oper", "theater"})) { const bool bOper = Ort == "oper"; const float Mass = bOper ? 1.5f : 1.15f; Haus0(std::min(H, bOper ? 1750.f : 1500.f), bOper ? 10 : 2); Stell(ETeil::Portikus, 0.f, Vorn - 110.f, Ueber, bOper ? 1.f : .8f); Stell(ETeil::Buehnenhaus, 0.f, 420.f, H + Dach, Mass); return F; }
+	if (Ort == "casino") { Haus0(std::min(H, 2200.f), 12); Stell(ETeil::Lichtfront, 0.f, Vorn - 130.f, Ueber, 1.25f); Nimm(T, ETeil::Wand, X, Y + 500.f, H, W * .6f, D * .5f, 1500.f, 12); Nimm(T, ETeil::Krone, X, Y + 500.f, H + 1500.f, D * .42f, D * .42f, 2300.f); return F; }
+	if (Ist({"club", "kino", "spielhalle"})) { Haus0(std::min(H, 1900.f), Art); Stell(ETeil::Lichtfront, 0.f, Vorn - 110.f, Ueber, Ort == "kino" ? .9f : .72f); Nimm(T, ETeil::Wand, X, Y + 300.f, H, W * .55f, D * .5f, 700.f, Art); Kante(T, X, Y + 300.f, H + 700.f, W * .55f, D * .5f, 70.f); return F; }
+	if (Ort == "zirkus") { Haus0(740.f, 0); Stell(ETeil::Zelt, 0.f, 0.f, H + Dach, 1.08f); return F; }
+	if (Ort == "rennbahn") { Haus0(780.f, 1); Stell(ETeil::Tribuene, 0.f, 500.f, H + Dach, 1.08f); return F; }
+	// --- Geld, Amt und Wissenschaft: Saeulen, Kuppel, Uhr
+	if (Ist({"bank", "boerse", "museum", "botschaft", "auktion"}))
+	{
+		Haus0(Ort == "bank" ? std::max(H, 2600.f) : std::min(H, 2100.f), Ort == "bank" ? 11 : 10); Stell(ETeil::Portikus, 0.f, Vorn - 90.f, Ueber, Ort == "bank" ? 1.25f : Ort == "museum" ? 1.15f : Ort == "boerse" ? 1.05f : .8f); const float Z = H + Dach;
+		if (Ort == "bank") { Nimm(T, ETeil::Stein, X, Y, Z, W * .62f, D * .7f, 460.f); Nimm(T, ETeil::Kuppel, X, Y, Z + 460.f, D * .62f, D * .62f, D * .56f); }
+		else if (Ort == "boerse") { Stell(ETeil::Bahnhalle, 0.f, 250.f, Z, .72f); Stell(ETeil::Uhrturm, -2100.f, Vorn + 600.f, Z, .85f); }
+		else if (Ort == "museum") for (const float K : {-1.f, 0.f, 1.f}) Nimm(T, ETeil::Kuppel, X + K * 1650.f, Y + 200.f, Z, K == 0.f ? 1900.f : 1200.f, K == 0.f ? 1900.f : 1200.f, K == 0.f ? 1700.f : 950.f);
+		else Nimm(T, Ort == "botschaft" ? ETeil::Mansarde : ETeil::Walm, X, Y, Z, W + 60.f, D + 60.f, 760.f);
+		return F;
+	}
+	if (Ist({"zollamt", "postamt", "brueckenhaus"})) { Haus0(std::min(H, 1700.f), Ort == "zollamt" ? 8 : Art); Nimm(T, ETeil::Walm, X, Y, H + Dach, W + 60.f, D + 60.f, 900.f); Stell(ETeil::Uhrturm, Ort == "postamt" ? -1950.f : 0.f, Vorn + 560.f, H - 300.f, Ort == "zollamt" ? 1.12f : .9f); return F; }
+	if (Ort == "sternwarte") { Haus0(std::min(H, 1500.f), 10); Nimm(T, ETeil::Stein, X, Y, H + Dach, 3400.f, 3400.f, 260.f); Stell(ETeil::Sternwarte, 0.f, 0.f, H + Dach + 260.f, 1.4f); for (const float K : {-1.f, 1.f}) Nimm(T, ETeil::Kuppel, X + K * 2100.f, Y + 1500.f, H + Dach, 900.f, 900.f, 760.f); return F; }
 	Nimm(T, ETeil::Wand, X, Y, Boden, W, D, H, Art); Nimm(T, ETeil::Stein, X, Y, H, W + 90.f, D + 90.f, 80.f);
 	if (Ist({"kapelle", "friedhof"})) { F.bFlach = false; const float Q = std::min(860.f, W * .36f), Z = Q * 1.977f, V = Y - D * .5f + Q * .558f; Nimm(T, ETeil::Sattel, X, Y, H + 60.f, W + 90.f, D + 90.f, std::min(1500.f, W * .7f)); Nimm(T, ETeil::Wand, X, V, H, Q, Q, Z, Art); Nimm(T, ETeil::Spitze, X, V, H + Z, Q * 1.047f, Q * 1.047f, Q * 2.442f); }
-	else if (Ist({"sternwarte", "oper", "theater", "bank", "boerse", "zollamt", "auktion", "museum", "botschaft"})) { F.bFlach = false; Nimm(T, ETeil::Stein, X, Y, H + 80.f, W * .5f, D * .6f, 420.f); Nimm(T, ETeil::Kuppel, X, Y, H + 500.f, D * .52f, D * .52f, D * .42f); }
-	else if (Ist({"kraftwerk", "stahlwerk", "werft"})) for (int I = 0; I < 3; ++I) { const float KX = X + (static_cast<float>(I) - 1.f) * W * .28f, Hoch = 3400.f + R(0.f, 1400.f); Nimm(T, ETeil::Rund, KX, Y + D * .2f, H, 420.f, 420.f, Hoch); Nimm(T, ETeil::Rotlicht, KX, Y + D * .2f, H + Hoch, 70.f, 70.f, 50.f); }
-	else if (Ist({"casino", "club", "hotel", "grandhotel", "bahnhof", "kino"})) { F.bFlach = false; Nimm(T, ETeil::Wand, X, Y, H, W * .55f, D * .6f, 1400.f, Art); Kante(T, X, Y, H + 1400.f, W * .55f, D * .6f, 70.f); Nimm(T, ETeil::Krone, X, Y, H + 1460.f, D * .34f, D * .34f, 1200.f); }
+	else if (Ist({"hotel", "grandhotel"})) { F.bFlach = false; Nimm(T, ETeil::Wand, X, Y, H, W * .55f, D * .6f, 1400.f, Art); Kante(T, X, Y, H + 1400.f, W * .55f, D * .6f, 70.f); Nimm(T, ETeil::Krone, X, Y, H + 1460.f, D * .34f, D * .34f, 1200.f); }
+	else if (Ist({"lagerhaus", "gewuerz", "teekontor", "kaffee"})) { F.bFlach = false; for (const float K : {-1.f, 0.f, 1.f}) Nimm(T, ETeil::Sattel, X + K * W / 3.f, Y, H + 80.f, D + 60.f, W / 3.f, 760.f, 0, 90.f); } // drei Speichergiebel zur Strasse
+	else if (Ist({"villa", "gestuet"})) { F.bFlach = false; Nimm(T, ETeil::Mansarde, X, Y, H + 60.f, W + 80.f, D + 80.f, 720.f); Stell(ETeil::Portikus, 0.f, Vorn - 60.f, Ueber, .62f); }
 	else if (R() < .4f) { F.bFlach = false; Nimm(T, ETeil::Mansarde, X, Y, H + 60.f, W + 80.f, D + 80.f, R(480.f, 700.f)); }
 	return F;
 }
 
-std::vector<FTeil> Ferne()
+const float* Fernfarbe(int Art)
 {
-	std::vector<FTeil> T; FWurf R(1933u); R(); R(); const float HX = static_cast<float>(kCellsX) * kCellMeters * 50.f, HY = static_cast<float>(kCellsY) * kCellMeters * 50.f;
-	// Hochhaeuser am West- und Nordufer, zur Mitte hin hoeher, in drei Reihen hintereinander
-	for (int Ufer = 0; Ufer < 2; ++Ufer)
+	// Backstein, Sand, Kalkstein, blaues Glas, gruenes Glas, Beton, Weiss, Anthrazit, Ocker, Terrakotta, Rostrot, Graublau
+	static const float F[kFernfarben][3] = {{.190f, .066f, .042f}, {.330f, .245f, .160f}, {.360f, .330f, .275f}, {.070f, .120f, .175f}, {.060f, .125f, .110f}, {.225f, .215f, .200f}, {.470f, .455f, .415f}, {.055f, .058f, .068f}, {.380f, .220f, .085f}, {.300f, .120f, .062f}, {.240f, .058f, .034f}, {.150f, .185f, .230f}};
+	return F[(Art / 16) % kFernfarben];
+}
+namespace
+{
+	std::vector<FFernschild> FSchilder; // fuellt BaueFerne
+	std::vector<FTeil> BaueFerne()
 	{
-		const float Halb = (Ufer ? HX : HY) * 1.65f, Weg = (Ufer ? HY : HX) + 95000.f;
-		for (int Reihe = 0; Reihe < 3; ++Reihe) for (float A = -Halb; A < Halb; A += R(4200.f, 7600.f))
+		std::vector<FTeil> T; FWurf R(1933u); R(); R(); const float HX = static_cast<float>(kCellsX) * kCellMeters * 50.f, HY = static_cast<float>(kCellsY) * kCellMeters * 50.f; constexpr float Boden = 220.f;
+		static const char* const Worte[] = {"HOTEL", "RADIO", "KINO", "TANZ", "BILLARD", "NACHTCLUB"}; int Wort = 0;
+		// Stil und Farbe passen zur Hoehe: unten Backstein und Putz, oben Glas, Kalkstein und Beton
+		const auto Kleid = [&R](float Hoch)
 		{
-			const float Mitte = std::exp(-A * A / (Halb * Halb * .16f)) + .55f * std::exp(-(A - Halb * .62f) * (A - Halb * .62f) / (Halb * Halb * .02f)), Quer = -(Weg + static_cast<float>(Reihe) * 16000.f + R(0.f, 7000.f)), B = R(2600.f, 5200.f), Q = R();
-			const float Hoch = 1600.f + R(0.f, 2600.f) + Mitte * Q * Q * (12000.f + static_cast<float>(Reihe) * 5500.f), X = Ufer ? A : Quer, Y = Ufer ? Quer : A;
-			Nimm(T, ETeil::Fern, X, Y, -300.f, B, B * R(.7f, 1.1f), Hoch + 300.f);
-			if (Hoch > 6000.f) { const float Mehr = Hoch * R(.14f, .34f); Nimm(T, ETeil::Fern, X, Y, Hoch, B * .62f, B * .62f, Mehr); const float Los = R(); if (Los < .5f) Nimm(T, Los < .22f ? ETeil::Krone : ETeil::Spitze, X, Y, Hoch + Mehr, B * .56f, B * .56f, B * R(.8f, 1.7f)); if (Hoch > 9000.f) Nimm(T, ETeil::Rotlicht, X, Y, Hoch + Mehr + (Los < .5f ? B * 1.2f : 0.f), 170.f, 170.f, 170.f); }
-		}
-	}
-	// Suedufer: flache Haeuserzeile. Osten: Frachter auf Reede.
-	for (float A = -HX * 1.2f; A < HX * 1.2f; A += R(5200.f, 12000.f)) { const float B = R(3000.f, 8000.f); Nimm(T, ETeil::Fern, A, HY + 105000.f + R(0.f, 26000.f), -300.f, B, 3000.f, 300.f + R(900.f, 2600.f)); }
-	for (int I = 0; I < 4; ++I)
-	{
-		const float X = HX + 34000.f + R(0.f, 60000.f), Y = -HY + static_cast<float>(I) * HY * .62f + R(0.f, 9000.f); // Frachter mit Bruecke, Schornstein und Lichterkette
-		Nimm(T, ETeil::FernStein, X, Y, -350.f, 1900.f, 13000.f, 1150.f); Nimm(T, ETeil::Fern, X, Y + 4300.f, 800.f, 1600.f, 1700.f, 1500.f); Nimm(T, ETeil::FernStein, X, Y + 5000.f, 2300.f, 420.f, 420.f, 700.f); for (const float M : {-3600.f, 400.f}) Nimm(T, ETeil::FernStein, X, Y + M, 800.f, 110.f, 110.f, 2300.f); for (int K = 0; K < 7; ++K) Nimm(T, ETeil::Lampe, X - 960.f, Y - 5600.f + static_cast<float>(K) * 1500.f, 830.f, 50.f, 50.f, 50.f);
-	}
-	// Haengebruecke vom Westrand hinueber, mit Lichtern auf den Seilen
-	FPoint West{-1.e9f, 0.f}; for (const FPoint& P : Kueste()) if (P.X < 0.f && std::fabs(P.Y) < 60.f && P.X > West.X) West = P;
-	const float X0 = West.X * 100.f + 900.f, X1 = X0 - 94000.f, By = 0.f, Deck = 2600.f, Spitze = 11500.f, P0 = X0 - 24000.f, P1 = X1 + 24000.f;
-	Nimm(T, ETeil::FernStein, (X0 + X1) * .5f, By, Deck, X0 - X1, 1700.f, 260.f); Nimm(T, ETeil::FernStein, X0 - 600.f, By, -350.f, 1300.f, 2100.f, Deck + 480.f); // Widerlager am Ufer
-	for (const float P : {P0, P1}) { for (const float K : {-1.f, 1.f}) Nimm(T, ETeil::FernStein, P, By + K * 900.f, -400.f, 620.f, 420.f, Spitze + 400.f); for (const float Z : {6000.f, 8600.f, 11000.f}) Nimm(T, ETeil::FernStein, P, By, Z, 480.f, 2100.f, 420.f); Nimm(T, ETeil::Rotlicht, P, By, Spitze + 40.f, 200.f, 200.f, 200.f); }
-	const auto Seil = [&](float A, float B, float ZA, float ZB, float Durch)
-	{
-		const int N = 14; const auto Hoehe = [&](float Q) { return ZA + (ZB - ZA) * Q - Durch * 4.f * Q * (1.f - Q); };
-		for (int I = 0; I < N; ++I)
+			static const int Tief[] = {0, 0, 3, 5, 0}, Mitte[] = {0, 1, 3, 4, 1}, Oben[] = {1, 2, 4, 2, 1}, FTief[] = {0, 1, 8, 9, 6, 10}, FMitte[] = {2, 0, 5, 1, 11, 9}, FOben[] = {2, 5, 7, 6, 11, 1}, FGlas[] = {3, 4, 3, 11, 7, 4};
+			const int* const S = Hoch < 3200.f ? Tief : Hoch < 6500.f ? Mitte : Oben; const int Stil = S[static_cast<int>(R() * 4.99f)]; const int* const F = Stil == 2 ? FGlas : Hoch < 3200.f ? FTief : Hoch < 6500.f ? FMitte : FOben; return Stil + 16 * F[static_cast<int>(R() * 5.99f)];
+		};
+		for (int Ufer = 0; Ufer < 2; ++Ufer)
 		{
-			const float Q0 = static_cast<float>(I) / N, Q1 = static_cast<float>(I + 1) / N, XA = A + (B - A) * Q0, XB = A + (B - A) * Q1, Za = Hoehe(Q0), Zb = Hoehe(Q1), Lang = std::hypot(XB - XA, Zb - Za);
-			for (const float K : {-1.f, 1.f}) { Nimm(T, ETeil::FernStein, (XA + XB) * .5f, By + K * 880.f, (Za + Zb) * .5f, Lang + 40.f, 70.f, 70.f, 0, 0.f, std::atan2(Zb - Za, XB - XA) * 57.29578f); if (Zb > Deck + 500.f) Nimm(T, ETeil::FernStein, XB, By + K * 880.f, Deck, 26.f, 26.f, Zb - Deck); }
-			Nimm(T, ETeil::Lampe, XB, By, Zb + 60.f, 90.f, 90.f, 90.f);
+			const float Halb = (Ufer ? HX : HY) * 1.65f, Weg = Ufer ? HY + 97000.f : HX + 121000.f; const auto Setze = [&](ETeil F, float A, float Q, float Z, float B, float D, float H, int Art = 0, float Dreh = 0.f) { if (Ufer) Nimm(T, F, A, Q, Z, B, D, H, Art, Dreh); else Nimm(T, F, Q, A, Z, D, B, H, Art, Dreh); };
+			// Das Land selbst: Kaimauer, Uferstrasse mit fahrenden Lichtern, Laternen
+			const float Kai = -(Weg - 6500.f); Setze(ETeil::Fern, 0.f, Kai - 60000.f, -900.f, Halb * 2.6f, 120000.f, 900.f + Boden, 6 + 16 * 5); Setze(ETeil::Fern, 0.f, Kai - 900.f, Boden, Halb * 2.6f, 60.f, 260.f, 7 + 16 * 7);
+			for (float A = -Halb * 1.25f; A < Halb * 1.25f; A += 5600.f) Setze(ETeil::Lampe, A, Kai - 260.f, Boden + 700.f, 130.f, 130.f, 90.f);
+			for (int Reihe = 0; Reihe < 4; ++Reihe) for (float A = -Halb * 1.05f; A < Halb * 1.05f; A += Reihe == 0 ? R(3300.f, 5800.f) : R(4700.f, 8000.f))
+			{
+				// Zur Mitte hin hoeher, dazu ein zweiter Haufen weiter rechts. Vorn am Wasser bleibt es niedrig, hinten ragt es auf.
+				const float Mitte = std::exp(-A * A / (Halb * Halb * .13f)) + .7f * std::exp(-(A - Halb * .62f) * (A - Halb * .62f) / (Halb * Halb * .02f)) + .35f * std::exp(-(A + Halb * .75f) * (A + Halb * .75f) / (Halb * Halb * .015f)), Q = R(), B = R(2100.f, Reihe == 0 ? 4300.f : 3900.f), D = B * R(.65f, 1.05f);
+				const float Hoch = Reihe == 0 ? 1300.f + R(0.f, 2300.f) + Mitte * Q * 2600.f : 1700.f + R(0.f, 2600.f) + Mitte * std::pow(Q, 1.7f) * (15500.f + static_cast<float>(Reihe) * 5200.f), Quer = -(Weg + static_cast<float>(Reihe) * 13500.f + R(0.f, 5500.f)), Dreh = Reihe == 0 ? 0.f : R(-16.f, 16.f); const int Art = Kleid(Hoch);
+				if (!Ufer && Reihe < 2 && std::fabs(A + 38000.f) < 5200.f) continue; // hinter der Bruecke geht eine Strasse weiter
+				if (Hoch < 3200.f)
+				{
+					Setze(ETeil::Fern, A, Quer, Boden, B, D, Hoch, Art, Dreh); if (const float Los = R(); Los < .5f) { const ETeil Dach = Los < .3f ? ETeil::Sattel : Los < .4f ? ETeil::Walm : ETeil::Mansarde; const bool bQuer = (Ufer == 0) != (B < D); Nimm(T, Dach, T.back().X, T.back().Y, Boden + Hoch, bQuer ? T.back().D + 90.f : T.back().W + 90.f, bQuer ? T.back().W + 90.f : T.back().D + 90.f, R(420.f, 880.f), 0, Dreh + (bQuer ? 90.f : 0.f)); }
+					else if (Los < .75f) Setze(ETeil::Fern, A + B * .2f, Quer, Boden + Hoch, B * .3f, D * .4f, 340.f, Art, Dreh);
+				}
+				else
+				{
+					// Hochhaus: breiter Fuss, Schaft, ein bis zwei Ruecksprung-Stufen, obendrauf Krone, Spitze, Mast oder ein Technikgeschoss
+					const float Fuss = Hoch * R(.10f, .20f), Schaft = Hoch * R(.55f, .74f), S1 = R(.74f, .90f), S2 = R(.46f, .64f); Setze(ETeil::Fern, A, Quer, Boden, B, D, Fuss, Art, Dreh); Setze(ETeil::Fern, A, Quer, Boden + Fuss, B * S1, D * S1, Schaft - Fuss, Art, Dreh); float Z = Boden + Schaft;
+					Setze(ETeil::Fern, A, Quer, Z, B * S2, D * S2, Hoch - Schaft, Art, Dreh); Z = Boden + Hoch; const float Los = R(), K = std::min(B, D) * S2;
+					if (Hoch > 6500.f && Los < .28f) { Nimm(T, ETeil::Krone, T.back().X, T.back().Y, Z, K, K, K * R(.8f, 1.5f), 0, Dreh); Z += K * 1.1f; } else if (Hoch > 6500.f && Los < .52f) { Nimm(T, ETeil::Spitze, T.back().X, T.back().Y, Z, K, K, K * R(1.1f, 2.2f), 0, Dreh); Z += K * 1.5f; }
+					else { Setze(ETeil::Fern, A, Quer, Z, B * S2 * .5f, D * S2 * .5f, 420.f, 5 + 16 * 5, Dreh); Z += 420.f; if (Los > .74f) { const float Mast = R(1200.f, 3400.f); Setze(ETeil::FernStein, A, Quer, Z, 60.f, 60.f, Mast); Z += Mast; } }
+					if (Hoch > 7200.f) Setze(ETeil::Rotlicht, A, Quer, Z, 200.f, 200.f, 200.f);
+				}
+				if (Reihe < 2 && Hoch > 2000.f && Hoch < 6400.f && R() < .30f) { const int W = Wort++; const float Vorn = Quer + D * .5f + 120.f; FSchilder.push_back({Worte[W % 6], Ufer ? A : Vorn, Ufer ? Vorn : A, Boden + Hoch + 620.f, Ufer ? 90.f : 0.f, 900.f + R(0.f, 500.f), W % 5}); }
+			}
 		}
-	};
-	Seil(P0, P1, Spitze, Spitze, Spitze - Deck - 700.f); Seil(X0, P0, Deck + 250.f, Spitze, 900.f); Seil(P1, X1, Spitze, Deck + 250.f, 900.f);
-	return T;
+		// Riesenrad am Westufer: Kranz, Speichen und bunte Lichter
+		{
+			const float X = -(HX + 116500.f), Y = 27000.f, Rad = 3100.f, Z = Boden + Rad + 500.f; const auto Stab = [&](float Y0, float Z0, float Y1, float Z1, float Dick) { const float Lang = std::hypot(Y1 - Y0, Z1 - Z0); Nimm(T, ETeil::Rohr, X, (Y0 + Y1) * .5f, (Z0 + Z1 - Lang) * .5f, Dick, Dick, Lang, 1, 90.f, std::atan2(Z1 - Z0, Y1 - Y0) * 57.29578f - 90.f); };
+			for (int I = 0; I < 24; ++I) { const float A = static_cast<float>(I) * .2617994f, N = A + .2617994f; Stab(Y + std::cos(A) * Rad, Z + std::sin(A) * Rad, Y + std::cos(N) * Rad, Z + std::sin(N) * Rad, 60.f); if (I % 2 == 0) Stab(Y, Z, Y + std::cos(A) * Rad, Z + std::sin(A) * Rad, 28.f); Nimm(T, I % 3 ? ETeil::Lampe : ETeil::Rotlicht, X + 60.f, Y + std::cos(A) * Rad, Z + std::sin(A) * Rad - 70.f, 150.f, 150.f, 150.f); if (I % 2) Nimm(T, ETeil::Lampe, X + 60.f, Y + std::cos(A) * Rad * .55f, Z + std::sin(A) * Rad * .55f - 50.f, 90.f, 90.f, 90.f); }
+			for (const float K : {-1.f, 1.f}) Stab(Y + K * 1500.f, Boden, Y, Z, 110.f);
+		}
+		// Funkturm im Norden: Betonschaft, Kanzel mit Lichterkranz, rotweisser Mast
+		{
+			const float X = -46000.f, Y = -(HY + 128000.f); Nimm(T, ETeil::Rund, X, Y, Boden, 1500.f, 1500.f, 6500.f); Nimm(T, ETeil::Rund, X, Y, Boden + 6500.f, 980.f, 980.f, 8500.f); Nimm(T, ETeil::Rund, X, Y, Boden + 14200.f, 3000.f, 3000.f, 520.f); Nimm(T, ETeil::Rund, X, Y, Boden + 14720.f, 2300.f, 2300.f, 420.f); Nimm(T, ETeil::Bake, X, Y, Boden + 15140.f, 260.f, 260.f, 4700.f); Nimm(T, ETeil::Rotlicht, X, Y, Boden + 19840.f, 260.f, 260.f, 260.f);
+			for (int I = 0; I < 16; ++I) { const float A = static_cast<float>(I) * .3926991f; Nimm(T, ETeil::Lampe, X + std::cos(A) * 1520.f, Y + std::sin(A) * 1520.f, Boden + 14400.f, 130.f, 130.f, 130.f); }
+		}
+		// Suedufer: flache Haeuserzeile mit Speichern und Daechern
+		Nimm(T, ETeil::Fern, 0.f, HY + 160000.f, -900.f, HX * 3.f, 116000.f, 900.f + Boden, 6 + 16 * 5); for (float A = -HX * 1.4f; A < HX * 1.4f; A += 6400.f) Nimm(T, ETeil::Lampe, A, HY + 102500.f, Boden + 600.f, 110.f, 110.f, 90.f);
+		for (float A = -HX * 1.3f; A < HX * 1.3f; A += R(3200.f, 7600.f)) { const float B = R(2400.f, 5600.f), H = R(900.f, 2600.f), Y = HY + 105500.f + R(0.f, 16000.f); const int Art = Kleid(H); Nimm(T, ETeil::Fern, A, Y, Boden, B, 1900.f, H, Art); if (R() < .6f) Nimm(T, R() < .7f ? ETeil::Sattel : ETeil::Walm, A, Y, Boden + H, B + 90.f, 1990.f, R(500.f, 900.f)); }
+		// Osten: Frachter auf Reede mit Aufbau, Schornstein und Lichterkette
+		for (int I = 0; I < 4; ++I)
+		{
+			const float X = HX + 34000.f + R(0.f, 60000.f), Y = -HY + static_cast<float>(I) * HY * .62f + R(0.f, 9000.f); const int Rumpf = 5 + 16 * (I % 2 ? 10 : 7);
+			Nimm(T, ETeil::Fern, X, Y, -350.f, 1900.f, 13000.f, 1150.f, Rumpf); Nimm(T, ETeil::Fern, X, Y + 4300.f, 800.f, 1600.f, 1700.f, 1500.f, 3 + 16 * 6); Nimm(T, ETeil::Fern, X, Y + 5000.f, 2300.f, 420.f, 420.f, 700.f, 5 + 16 * 8); for (const float M : {-3600.f, 400.f}) Nimm(T, ETeil::FernStein, X, Y + M, 800.f, 110.f, 110.f, 2300.f);
+			for (int K = 0; K < 5; ++K) Nimm(T, ETeil::Fern, X, Y - 5000.f + static_cast<float>(K) * 1650.f, 800.f, 1500.f, 1250.f, R(260.f, 900.f), 5 + 16 * static_cast<int>(R() * 11.99f));
+			for (int K = 0; K < 7; ++K) Nimm(T, ETeil::Lampe, X - 960.f, Y - 5600.f + static_cast<float>(K) * 1500.f, 830.f, 50.f, 50.f, 50.f);
+		}
+		return T;
+	}
+}
+std::vector<FTeil> Ferne() { static const std::vector<FTeil> T = BaueFerne(); return T; }
+const std::vector<FFernschild>& Fernschilder() { Ferne(); return FSchilder; }
+const std::vector<std::vector<FKamm>>& Huegel()
+{
+	static const std::vector<std::vector<FKamm>> Alle = []
+	{
+		std::vector<std::vector<FKamm>> H; FWurf R(77u); R();
+		for (int Kette = 0; Kette < 3; ++Kette)
+		{
+			// Ein Bogen von Sueden ueber Westen nach Nordosten, jede Kette weiter weg und hoeher
+			const float Rad = 3650.f + static_cast<float>(Kette) * 620.f, Basis = 70.f + static_cast<float>(Kette) * 75.f, P1 = R(0.f, 6.f), P2 = R(0.f, 6.f), P3 = R(0.f, 6.f); std::vector<FKamm> K;
+			for (float W = 96.f; W <= 318.f; W += 1.5f) { const float A = W / 57.29578f, Rand = std::min(1.f, std::min(W - 96.f, 318.f - W) / 24.f), Berg = .55f + .30f * std::sin(A * 5.f + P1) + .22f * std::sin(A * 11.3f + P2) + .10f * std::sin(A * 27.f + P3) + .04f * std::sin(A * 63.f + P1); K.push_back({std::cos(A) * Rad * 1.12f, std::sin(A) * Rad, 6.f + Rand * std::max(.12f, Berg) * Basis * 1.7f}); }
+			H.push_back(K);
+		}
+		return H;
+	}();
+	return Alle;
+}
+
+std::vector<FFlaeche> Fernnetz()
+{
+	std::vector<FFlaeche> Alle; int Nr = 0;
+	for (const FTeil& T : Ferne())
+	{
+		if (T.Form != ETeil::Fern) continue;
+		++Nr; const float W = T.Dreh / 57.29578f, C = std::cos(W), S = std::sin(W), HW = T.W * .5f, HD = T.D * .5f, Saat = static_cast<float>(Nr * 7 % 4093), Stil = static_cast<float>(T.Art % 16); const float* F = Fernfarbe(T.Art);
+		const auto Ort = [&](float X, float Y, float Z, float* P) { P[0] = T.X + X * C - Y * S; P[1] = T.Y + X * S + Y * C; P[2] = Z; };
+		const float Rund[5][2] = {{HW, -HD}, {HW, HD}, {-HW, HD}, {-HW, -HD}, {HW, -HD}}, Nx[4] = {1, 0, -1, 0}, Ny[4] = {0, 1, 0, -1};
+		for (int I = 0; I < 4; ++I)
+		{
+			FFlaeche Q{}; const float Breit = I % 2 ? T.W : T.D; Ort(Rund[I][0], Rund[I][1], T.Z + T.H, Q.P[0]); Ort(Rund[I + 1][0], Rund[I + 1][1], T.Z + T.H, Q.P[1]); Ort(Rund[I + 1][0], Rund[I + 1][1], T.Z, Q.P[2]); Ort(Rund[I][0], Rund[I][1], T.Z, Q.P[3]);
+			Q.N[0] = Nx[I] * C - Ny[I] * S; Q.N[1] = Nx[I] * S + Ny[I] * C; Q.Uv[1][0] = Q.Uv[2][0] = Breit * .01f; Q.Uv[0][1] = Q.Uv[1][1] = T.H * .01f; Q.A[0] = Breit * .01f; Q.A[1] = T.H * .01f; Q.B[0] = Saat; Q.B[1] = Stil; for (int K = 0; K < 3; ++K) Q.Farbe[K] = F[K]; Alle.push_back(Q);
+		}
+		FFlaeche Q{}; for (int I = 0; I < 4; ++I) { Ort(Rund[I][0], Rund[I][1], T.Z + T.H, Q.P[I]); Q.Uv[I][0] = Rund[I][0] * .01f; Q.Uv[I][1] = Rund[I][1] * .01f; }
+		Q.N[2] = 1.f; Q.A[0] = T.W * .01f; Q.A[1] = T.D * .01f; Q.B[0] = Saat; Q.B[1] = Stil; for (int K = 0; K < 3; ++K) Q.Farbe[K] = F[K]; Alle.push_back(Q);
+	}
+	// Huegel: vom Kamm schraeg nach vorn herunter, die Normale zeigt zur Stadt und nach oben
+	for (const std::vector<FKamm>& K : Huegel()) for (size_t I = 0; I + 1 < K.size(); ++I)
+	{
+		const auto Ecke = [](const FKamm& M, float Vor, float Hoch, float* P) { const float L = std::hypot(M.X, M.Y); P[0] = (M.X - M.X / L * Vor) * 100.f; P[1] = (M.Y - M.Y / L * Vor) * 100.f; P[2] = Hoch * 100.f; };
+		FFlaeche Q{}; Ecke(K[I], 0.f, K[I].Hoch, Q.P[0]); Ecke(K[I + 1], 0.f, K[I + 1].Hoch, Q.P[1]); Ecke(K[I + 1], K[I + 1].Hoch * 2.2f, -3.f, Q.P[2]); Ecke(K[I], K[I].Hoch * 2.2f, -3.f, Q.P[3]);
+		const float UX = Q.P[1][0] - Q.P[0][0], UY = Q.P[1][1] - Q.P[0][1], UZ = Q.P[1][2] - Q.P[0][2], VX = Q.P[3][0] - Q.P[0][0], VY = Q.P[3][1] - Q.P[0][1], VZ = Q.P[3][2] - Q.P[0][2]; float N[3] = {UY * VZ - UZ * VY, UZ * VX - UX * VZ, UX * VY - UY * VX}; const float L = std::sqrt(N[0] * N[0] + N[1] * N[1] + N[2] * N[2]) * (N[2] < 0.f ? -1.f : 1.f);
+		for (int A = 0; A < 3; ++A) Q.N[A] = N[A] / L;
+		Q.A[0] = Q.A[1] = 100.f; Q.B[1] = 9.f; Q.Farbe[0] = Q.Farbe[1] = Q.Farbe[2] = .1f; Alle.push_back(Q);
+	}
+	return Alle;
 }
 
 std::vector<FTeil> Hafenbauten()

@@ -103,6 +103,17 @@ def radio():
         for w, n, l in lied[k % 8]: s.rein((geige if k < 8 else balg)(midi(n), l * s.b * .95), o + w, .42 if k < 8 else .34); k >= 8 and s.rein(geige(midi(n - 4 if n % 12 in (9, 2) else n - 3), l * s.b * .95), o + w, .14)
     s.fertig("Radio_Tango", 7000, .24)
 
+def wasser():
+    # Ins Hafenbecken fallen und schwimmen: ein dumpfer Schlag, aufspritzendes Wasser, danach Blasen. Eigener Zufall, damit die anderen Geraeusche gleich bleiben.
+    W = np.random.default_rng(350); x = t(2.2); n = len(x)
+    def blasen(viele, von, bis, f0, f1):
+        y = np.zeros(n)
+        for _ in range(viele):
+            a = int(W.uniform(von, bis) ** 1.0 * SR); d = W.uniform(.02, .07); q = t(d); f = W.uniform(f0, f1); b = np.sin(2 * np.pi * (f * q + f * 2.2 * q * q)) * np.exp(-q * 60) * W.uniform(.2, 1); e = min(n, a + len(b)); y[a:e] += b[:e - a]
+        return y
+    schlag = 1.5 * tief(W.normal(size=n), 260) * np.exp(-x * 9) * 5; gischt = hoch(tief(W.normal(size=n), 6200), 700) * (np.exp(-x * 5.5) * np.minimum(1, x * 60) + .55 * np.exp(-((x - .42) / .16) ** 2))
+    sichern("Platsch", (schlag + .9 * gischt + .5 * blasen(90, .15, 2.0, 280, 900)) * huelle(n, .002, .5), .8)
+    x = t(.95); n = len(x); zug = hoch(tief(W.normal(size=n), 2600), 260) * (np.exp(-((x - .16) / .10) ** 2) + .5 * np.exp(-((x - .52) / .2) ** 2)); sichern("Schwimmzug", (zug + .35 * blasen(26, .1, .8, 320, 1100)) * huelle(n, .02, .2), .5)
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     x = t(.5); knall = R.normal(size=len(x)) * np.exp(-x * 38) + 1.3 * np.sin(2 * np.pi * 70 * x * np.exp(-x * 5)) * np.exp(-x * 20) + .8 * hoch(R.normal(size=len(x)), 3000) * np.exp(-x * 120)
@@ -150,6 +161,6 @@ def main():
     x = t(2)  # zwei Fanfaren, 405 und 511 Hz: ganze Schwingungen, darum ohne Naht. Die Membran schnarrt, der Trichter hebt 1 bis 3 kHz.
     horn = sum(np.tanh(3.2 * np.sin(2 * np.pi * f * x + .06 * np.sin(2 * np.pi * 6 * x)) + .9 * np.sin(4 * np.pi * f * x + .7)) for f in (405, 511)); X = np.fft.rfft(horn); fr = np.fft.rfftfreq(len(horn), 1 / SR)
     sichern("Hupe_Ton", np.fft.irfft(X * (.35 + 1.0 * np.exp(-((fr - 1250) / 520) ** 2) + .75 * np.exp(-((fr - 2700) / 800) ** 2)) / (1 + (fr / 6500) ** 6) * (fr > 180), len(horn)), .7)
-    reifen(); radio()
+    reifen(); wasser(); radio()
     print("Sounds:", ", ".join(sorted(p.stem for p in OUT.iterdir())))
 if __name__ == "__main__": main()

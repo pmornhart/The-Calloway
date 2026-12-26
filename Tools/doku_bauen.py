@@ -154,6 +154,8 @@ def main():
             if zeile.startswith("Offene Stadt"):
                 bild("Spiel/29_skyline.jpg", 16, "Die Skyline bei Nacht. Echte Spielaufnahme vom 26.12.2026")
                 bild("himmel_haeuser_karte_vorschau.jpg", 16, "Gebogene Stadt mit Parks und Ufer, Handykarte und Navi. Vorschau aus den Materialien des Spiels, keine Aufnahme aus dem Spiel")
+                bild("bruecke_vorschau.jpg", 15, "Die Westbrücke bei Tag und Nacht. Vorschau, keine Aufnahme aus dem Spiel")
+                bild("wahrzeichen_vorschau.jpg", 16, "Stahlwerk, Kraftwerk, Werft und Bahnhof. In Blender gerendert, keine Aufnahme aus dem Spiel")
                 bild("stadtplan.png", 17, "Port Halden mit allen Läden und Verstecken, gezeichnet aus den Spieldaten")
             if zeile.startswith("Handy, Wohnungen"):
                 bild("handy.jpg", 17, "Chats, Hafenblick, Radio und Immobilien. Nachgebaute Vorschau mit den echten Texten, keine Spielaufnahme")

@@ -14,30 +14,30 @@ wetter regen
 wer L | Lucian | -.6 -.8 -90 -6 | steht hut
 ding Z | SM_Zug | -34 0 0 0
 ding K | SM_Beute_Geldkoffer | -.1 -.6 -6 90
-licht 1.95 -2.55 2.9 | FFC488 | 14 | 9
-licht -1.95 -2.55 2.9 | FFC488 | 14 | 9
-licht 4.9 -2.55 2.9 | FFC488 | 14 | 9
-licht -4.9 -2.55 2.9 | FFC488 | 14 | 9
-licht -8.2 -2.55 2.9 | FFC488 | 12 | 9
-licht 8.2 -2.55 2.9 | FFC488 | 12 | 9
-licht -2.2 -5.55 2.9 | FFC488 | 12 | 9
-licht 2.2 -5.55 2.9 | FFC488 | 12 | 9
-licht -6.4 -5.55 2.9 | FFC488 | 10 | 9
-licht 6.4 -5.55 2.9 | FFC488 | 10 | 9
+licht 1.95 -2.55 2.76 | FFC488 | 14 | 9
+licht -1.95 -2.55 2.76 | FFC488 | 14 | 9
+licht 4.9 -2.55 2.76 | FFC488 | 14 | 9
+licht -4.9 -2.55 2.76 | FFC488 | 14 | 9
+licht -8.2 -2.55 2.76 | FFC488 | 12 | 9
+licht 8.2 -2.55 2.76 | FFC488 | 12 | 9
+licht -2.2 -5.55 2.76 | FFC488 | 12 | 9
+licht 2.2 -5.55 2.76 | FFC488 | 12 | 9
+licht -6.4 -5.55 2.76 | FFC488 | 10 | 9
+licht 6.4 -5.55 2.76 | FFC488 | 10 | 9
 bild 7 | von 7.5 -3.4 1.15 > 6.6 -3.6 1.25 | auf -3 -.3 1.5 > -2 -.6 1.4 | 46 | auf
 geht Z | 0 0 0 0 | 0 | 6.2
 ton Amb_Bahnhof
-bild 6 | von -.6 2.25 1.55 > -.6 2.0 1.58 | auf -.6 -4 1.35 | 52
+bild 6 | von -.12 2.25 1.55 > -.15 2.0 1.58 | auf -.62 -4 1.35 | 52
 geht L | -.6 .5 0 -90 | 0 | .01
 geht K | -.1 .5 0 90 | 0 | .01
 geht L | -.6 -2.7 0 -90 | .8 | 3.4
 geht K | -.12 -2.62 0 90 | .8 | 3.4
-bild 9 | von 5.2 -4.7 1.5 > 3.9 -4.8 1.5 | auf -.8 -2.3 1.2 | 38
+bild 9 | von 5.2 -3.3 1.5 > 3.9 -3.5 1.5 | auf -.8 -2.5 1.2 | 38
 geht Z | 40 0 0 0 | 1.6 | 7.4
 ab 1.2
 Erzähler: Zwölf Jahre lang habe ich diese Nummer nicht gewählt. Tote telefonieren nicht.
 tut L | handy | 1.5
-bild 9 | von -1.55 -1.75 1.72 > -1.35 -1.95 1.70 | auf -.6 -2.9 1.62 | 30 > 27 | ab
+bild 9 | von -1.95 -3.55 1.66 > -1.70 -3.60 1.66 | auf -.55 -2.72 1.62 | 32 > 28 | ab
 tut L | ohr | .2
 ton Klingeln | 1
 ab 5
@@ -84,21 +84,23 @@ uhr 23:50
 wetter regen
 wer L | Lucian | 2.42 2.20 -150 | hockt jung
 ding H | SM_Hut_Fedora | -3.42 -.72 .80 30
-ding P | SM_Telefon | 1.62 2.72 .57 0
-licht -3.60 1.58 .95 | FFB068 | 3 | 5
-licht 3.32 2.88 1.5 | FFB068 | 3.5 | 5
+ding P | SM_Telefon | 1.50 2.74 .574 -35
+licht -3.60 1.58 .95 | FFB068 | 7 | 6
+licht 3.32 2.88 1.5 | FFB068 | 7 | 6
+licht .4 -1.6 2.3 | 8FA8D8 | 5 | 7
 licht .15 4.1 1.2 | FF2A50 | 14 | 9
-licht 1.62 2.62 -6 | 9CC4FF | 2.4 | 3 | S
+licht 1.62 2.62 -6 | 9CC4FF | .7 | 3 | S
 bild 8 | von -2.6 -1.9 1.55 > -1.7 -1.2 1.45 | auf 1.6 1.9 1.0 | 50 | auf
 tut L | traurig
 ton Amb_Traufe
 ab 2
 Erzähler: Er sagte, bald gehört das alles mir. Und er hatte recht.
-bild 7 | von 1.1 .85 1.25 > 1.35 1.05 1.2 | auf 2.36 2.12 1.12 | 34
+bild 7 | von 1.1 .85 1.25 > 1.35 1.05 1.2 | auf 2.36 2.12 1.25 | 34
 ab 1.6
 Erzähler: Er hat die Nacht nicht überlebt.
 bild 6 | von .62 1.75 .92 > .85 1.95 .86 | auf 1.75 2.62 .66 | 38 | ab
-geht S | 1.62 2.62 .74 0 | 1.2 | .05
+geht P | 1.50 2.74 .574 -35 90 | 0 | .01
+geht S | 1.50 2.70 .72 0 | 1.2 | .05
 ton Plopp | 1.2
 ton Plopp | 3
 
@@ -113,7 +115,7 @@ wer M | Mara Voss | -10.6 -14.7 0 | schirm
 wer W | Bürgermeister Wendt | -10.7 -13.8 0 | steht
 wer B | Richter Benning | -10.8 -15.7 0 | steht
 wer D | Kriminalrat Dorn | -5.0 -11.6 215 | steht hut
-wer G | Friedhofsgärtner Moritz | -6.6 -16.5 135 | steht
+wer G | Friedhofsgärtner Moritz | -5.6 -13.2 205 | steht
 wer P | Pfarrer Lorenz | -8.4 -12.55 -90 | steht
 wer O | Käthe Onken | -11.0 -12.9 0 | schirm
 ding A | SM_GrabOffen | -8.4 -14.9 .22 90 .85
@@ -139,7 +141,7 @@ raum Kai
 uhr 21:30
 wetter regen
 wer L | Lucian | 1.7 -5.2 100 | steht jung hut
-wer I | Isaak Brandt | 0 -5.2 90 | steht
+wer I | Isaak Brandt | 0 -5.95 90 | steht
 ding W | SM_Limousine | 0 -2.75 0 90
 licht 0 -9.25 5.9 | FFC488 | 60 | 16
 licht 12 -9.25 5.9 | FFC488 | 60 | 16
@@ -153,13 +155,13 @@ Isaak Brandt: Schade um den Wagen.
 bild 5 | von .55 -3.75 1.75 > .7 -3.85 1.75 | auf 1.7 -5.2 1.66 | 33
 ab .8
 Lucian: Es ist deiner.
-bild 7 | von -4.6 -4.3 1.0 > -4.2 -3.3 .9 | auf .2 -2.9 .85 > .2 -.6 .6 | 44
-geht I | 0 -3.5 0 90 | .8 | 4.6
+bild 7 | von -5.9 -6.2 1.2 > -5.6 -4.6 1.0 | auf 0 -4.0 .85 > .2 -1.6 .7 | 46
+geht I | 0 -3.9 0 90 | 1.2 | 4.2
 geht W | 0 -.75 0 90 | 1.2 | 4.2
 geht W | 0 .35 -.25 90 -14 | 5.4 | 1.4
 bild 6 | von 6.8 4.8 -1.7 > 6.2 5.2 -1.9 | auf 0 1.6 -1.2 | 50
-geht W | 0 3.6 -3.6 90 -58 | 0 | 1.1
-geht W | 0 4.4 -5.4 90 -34 | 1.1 | 3.4
+geht W | 0 3.4 -3.3 90 -52 | 0 | 1.2
+geht W | 0 4.2 -5.6 90 -38 | 1.4 | 4.6
 ton Wasser | 1
 ton Crash | 1
 bild 6 | von 2.6 -8.2 1.8 > 2.2 -7.4 1.75 | auf .4 2 .9 | 44 | ab
@@ -219,7 +221,7 @@ ton Amb_Hafen
 ton Schiffshorn | 2
 bild 7 | von -1.0 -2.7 1.55 > -1.2 -3.2 1.65 | auf .2 20 -.4 | 48
 ton Moewen | 1
-bild 9 | von .3 -3.6 1.7 > .6 -5.0 3.4 | auf 0 12 .2 | 46 | ab
+bild 9 | von 1.9 -2.3 2.0 > 2.7 -2.6 3.6 | auf .1 1.6 .7 | 50 | ab
 bild 5 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
 schrift Zwölf Jahre später | Herbst 2015
 
@@ -233,7 +235,7 @@ licht -3.2 1.6 2.0 | FFE2B8 | 1.6 | 5
 licht 7 4.0 2.6 | FFB060 | 46 | 7 | S
 licht 16 4.0 2.6 | FFB060 | 46 | 7 | R
 licht 25 4.0 2.6 | FFB060 | 46 | 7 | Q
-bild 9 | von -2.75 1.55 1.62 > -2.95 1.65 1.55 | auf -4.2 2.5 .92 > -4.2 2.5 1.0 | 40 | auf
+bild 9 | von -3.25 1.05 1.52 > -3.45 1.25 1.48 | auf -4.25 2.5 1.12 > -4.25 2.5 1.18 | 44 | auf
 tut L | ernst
 geht S | -20 4.0 2.6 0 | 0 | 5
 geht R | -20 4.0 2.6 0 | 2 | 6.6
@@ -246,7 +248,7 @@ geht S | -20 4.0 2.6 0 | 3 | 6
 tut L | vor | .4
 ab 1
 Erzähler: Und dann kam das hier. Jemand wusste, dass ich lebe. Und jemand wollte, dass ich nach Hause komme.
-bild 5 | von -3.62 2.24 1.36 > -3.72 2.28 1.36 | auf -4.27 2.54 1.29 | 27 | ab
+bild 5 | von -3.62 2.24 1.36 > -3.72 2.28 1.36 | auf -4.27 2.54 1.31 | 31 | ab
 geht R | 6 4.0 2.6 0 | 0 | .01
 geht R | -16 4.0 2.6 0 | .4 | 4.4
 tut L | mitte
@@ -259,14 +261,14 @@ wetter regen
 wer L | Lucian | -.6 .5 -90 | steht hut
 ding Z | SM_Zug | 0 0 0 0
 ding K | SM_Beute_Geldkoffer | -.1 .5 0 90
-licht 1.95 -2.55 2.9 | FFC488 | 14 | 9
-licht -1.95 -2.55 2.9 | FFC488 | 14 | 9
-licht 4.9 -2.55 2.9 | FFC488 | 14 | 9
-licht -4.9 -2.55 2.9 | FFC488 | 14 | 9
-licht -8.2 -2.55 2.9 | FFC488 | 12 | 9
-licht 8.2 -2.55 2.9 | FFC488 | 12 | 9
-licht -2.2 -5.55 2.9 | FFC488 | 12 | 9
-licht 2.2 -5.55 2.9 | FFC488 | 12 | 9
+licht 1.95 -2.55 2.76 | FFC488 | 14 | 9
+licht -1.95 -2.55 2.76 | FFC488 | 14 | 9
+licht 4.9 -2.55 2.76 | FFC488 | 14 | 9
+licht -4.9 -2.55 2.76 | FFC488 | 14 | 9
+licht -8.2 -2.55 2.76 | FFC488 | 12 | 9
+licht 8.2 -2.55 2.76 | FFC488 | 12 | 9
+licht -2.2 -5.55 2.76 | FFC488 | 12 | 9
+licht 2.2 -5.55 2.76 | FFC488 | 12 | 9
 licht -.6 1.1 2.1 | FFE8C8 | 5 | 5
 bild 6 | von .9 -4.3 1.55 > .6 -4.6 1.55 | auf -.6 -.6 1.35 > -.6 -2.2 1.45 | 40 | auf
 geht L | -.6 -2.7 0 -90 | .6 | 3.4
@@ -282,11 +284,10 @@ uhr 22:10
 wer E | Der Archivar | 0 1.6 -90 | steht | Mann1
 wer A | Vivienne Morel | -1.2 -.3 60 | steht
 wer B | Passant A | -2.3 .3 20 | steht | Mann3
-wer C | Passantin A | -1.7 1.1 -20 | steht | Frau1
+wer C | Passantin A | -1.7 1.1 -20 | steht | Frau2
 wer D | Passant B | 2.2 .2 160 | steht | Mann4
-wer F | Passantin B | 1.7 .9 200 | steht | Frau5
+wer F | Passantin B | 1.7 .9 200 | steht | Frau4
 wer L | Lucian | -.55 -.9 90 | steht
-ding M | SM_Maske_Eule | 0 1.49 1.685 -90
 licht 0 0 2.7 | FFC07A | 16 | 7
 licht 0 .4 2.3 | FFE0B0 | 7 | 5
 licht -2.6 1.8 2.1 | FF9040 | 7 | 6
@@ -294,7 +295,7 @@ licht 2.6 1.8 2.1 | FF9040 | 7 | 6
 bild 6 | von 1.9 -2.6 1.8 > 1.2 -2.7 1.7 | auf -.3 .4 1.3 | 52 | auf
 ton Radio_Tango
 ton Amb_Menge
-bild 5 | von -.95 -2.0 1.72 > -.85 -1.8 1.72 | auf 0 1.5 1.55 | 30
+bild 5 | von .10 -2.15 1.74 > .12 -1.85 1.72 | auf -.02 1.5 1.52 | 32
 bild 5 | von .3 .45 1.62 > .16 .72 1.66 | auf 0 1.6 1.66 | 34 > 28 | ab
 
 @film sternwarte | Der leere Stuhl
@@ -307,7 +308,7 @@ ding M | SM_Maske_Eule | -.38 .27 .58 -50
 ding B | SM_Beute_Einladungen | -.36 .10 .47 -50 .5
 licht 0 .2 2.9 | 9CB8FF | 22 | 7
 licht 2.6 -2.2 2.2 | FFC07A | 5 | 6
-bild 6 | von 2.6 -2.8 1.9 > 2.2 -2.5 1.8 | auf -.1 0 1.0 | 50 | auf
+bild 6 | von .5 -2.9 1.85 > .2 -2.4 1.7 | auf -.1 .1 .95 | 50 | auf
 bild 5 | von .35 -.95 1.05 > .15 -.70 .95 | auf -.38 .25 .58 | 38
 bild 5 | von -.35 -.15 1.62 > -.2 -.25 1.64 | auf 1.0 -.9 1.68 | 32 | ab
 tut L | staunen | .8
@@ -320,10 +321,10 @@ wer L | Lucian | -9.7 -14.6 0 | steht hut
 wer N | Noor Adler | -9.8 -15.6 10 | steht
 wer I | Isaak Brandt | -7.0 -12.4 -120 | steht
 ding A | SM_GrabOffen | -8.4 -14.9 .22 90 .85
-ding S | SM_Sarg | -8.4 -14.9 -.40 90 .9
+ding S | SM_Sarg | -8.4 -14.9 -.30 90 .9
 ding Z | SM_Beute_Spaten | -7.4 -16.6 .22 40
-licht -8.4 -14.9 2.4 | FFD9A0 | 10 | 5
-bild 6 | von -5.0 -18.2 2.2 > -5.6 -17.6 2.0 | auf -9 -14.6 .9 | 44 | auf
+licht -8.9 -15.3 2.2 | FFD9A0 | 34 | 6
+bild 6 | von -5.0 -18.2 2.2 > -5.6 -17.6 2.0 | auf -9 -14.6 1.12 | 46 | auf
 bild 6 | von -9.2 -13.5 2.1 > -8.9 -13.8 1.9 | auf -8.4 -15.0 .2 | 46
 ton Kiste | .6
 bild 6 | von -8.0 -14.9 1.45 > -8.1 -14.85 1.5 | auf -9.7 -14.6 1.64 | 32 | ab
@@ -406,11 +407,12 @@ uhr 23:30
 wetter klar
 wer L | Lucian | 2.42 2.20 -150 | hockt
 ding H | SM_Hut_Fedora | -3.42 -.72 .80 30
-ding P | SM_Telefon | 1.62 2.72 .57 0
-licht -3.60 1.58 .95 | FFB068 | 3 | 5
-licht 3.32 2.88 1.5 | FFB068 | 3.5 | 5
+ding P | SM_Telefon | 1.50 2.74 .574 -35
+licht -3.60 1.58 .95 | FFB068 | 7 | 6
+licht 3.32 2.88 1.5 | FFB068 | 7 | 6
+licht .4 -1.6 2.3 | 8FA8D8 | 5 | 7
 licht .15 4.1 1.2 | FF2A50 | 14 | 9
-licht 1.62 2.62 -6 | 9CC4FF | 2.4 | 3 | S
+licht 1.62 2.62 -6 | 9CC4FF | .7 | 3 | S
 bild 9 | von -2.6 -1.9 1.55 > -1.7 -1.2 1.45 | auf 1.6 1.9 1.0 | 50 | auf ab
 tut L | laecheln
 bild 5 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
@@ -420,14 +422,17 @@ schrift Idee und Regie | Der Boss selbst
 bild 5 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
 schrift Verfasst mit Claude | Stimmen: ElevenLabs
 bild 5 | von .62 1.75 .92 > .85 1.95 .86 | auf 1.75 2.62 .66 | 38 | auf
-geht S | 1.62 2.62 .74 0 | 1.6 | .05
+geht P | 1.50 2.74 .574 -35 90 | 0 | .01
+geht S | 1.50 2.70 .72 0 | 1.6 | .05
 ton Plopp | 1.6
-bild 6 | von 1.1 .85 1.25 > 1.25 .95 1.22 | auf 2.36 2.12 1.12 | 34
+bild 6 | von 1.1 .85 1.25 > 1.25 .95 1.22 | auf 2.36 2.12 1.25 | 34
+geht P | 1.62 2.72 -9 0 | 0 | .01
+geht S | 1.62 2.62 -9 0 | 0 | .01
 tut L | handy
 tut L | ohr | .8
 ab 2.4
 Lucian: Ja?
-bild 9 | von 1.35 1.05 1.2 > 1.55 1.25 1.2 | auf 2.36 2.12 1.14 | 30 | ab
+bild 9 | von 1.35 1.05 1.2 > 1.55 1.25 1.2 | auf 2.36 2.12 1.29 | 30 | ab
 tut L | ohr
 tut L | schmunzeln | 3.4
 ab .8

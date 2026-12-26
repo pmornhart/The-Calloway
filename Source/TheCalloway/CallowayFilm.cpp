@@ -88,7 +88,7 @@ void ACallowayMode::StartReel()
 	{
 		const FString Name = UStr(R.Name); const bool bLucian = Name == TEXT("Lucian"); ACallowayFighter* X = SpawnLike(R.Look.empty() ? Name : UStr(R.Look), ReelAt); X->DisplayName = Name; X->SetActorEnableCollision(false);
 		UCharacterMovementComponent* Move = X->GetCharacterMovement(); Move->SetMovementMode(MOVE_Flying); Move->bOrientRotationToMovement = false; // im Film gibt es keinen Boden unter den Fuessen, die Hoehe kommt aus der Szene
-		if (bLucian) { WearOutfit(*X); X->Shave(R.Jung); } X->Headwear(R.Hut); X->Stage(true); X->bBrolly = R.Haltung == 3; if (R.Haltung == 1) X->TakeSeat(true); else if (R.Haltung == 2) X->Perch();
+		if (bLucian) { WearOutfit(*X); X->Shave(R.Jung); } if (Name == TEXT("Der Archivar")) X->WearHat(4, FLinearColor(.42f, .36f, .27f)); else X->Headwear(R.Hut); X->Stage(true); X->bBrolly = R.Haltung == 3; if (R.Haltung == 1) X->TakeSeat(true); else if (R.Haltung == 2) X->Perch();
 		ReelCast.Add(X); FCallowayPose P; P.Ort = R.Ort; P.Grad = P.Turn = R.Grad; P.Back = R.Haltung == 2 ? -22.f : 0.f; ReelPoses.Add(P); // wer hockt, sitzt genau auf dem angegebenen Punkt
 	}
 	for (const Fi::FDing& D : F->Dinge)
@@ -154,7 +154,9 @@ void ACallowayMode::NextPicture()
 void ACallowayMode::TickReel(float DeltaSeconds)
 {
 	namespace Fi = calloway::film; if (!Reel) return;
-	const Fi::FBild& B = Reel->Bilder[static_cast<size_t>(ReelPic)]; ReelSec += DeltaSeconds; const float Now = GetWorld()->GetTimeSeconds();
+	const Fi::FBild& B = Reel->Bilder[static_cast<size_t>(ReelPic)]; const float Now = GetWorld()->GetTimeSeconds();
+	const bool bLoads = Reel->Ort >= 0 && ReelPic == 0 && Now - ReelFrom < 4.f && (Now - ReelFrom < .5f || !City->IsBuilt()); // draussen bleibt es schwarz, bis die Strasse dort steht
+	if (bLoads) DeltaSeconds = 0.f; ReelSec += DeltaSeconds;
 	for (size_t I = 0; I < B.Tun.size() && I < 64; ++I)
 	{
 		const Fi::FTun& T = B.Tun[I]; if (T.Ab > ReelSec || ReelDone & 1ull << I) continue;
@@ -196,7 +198,7 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 		const FVector H = Face->HeadPoint() - FVector(0, 0, 14), To = (Eye - H).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To); const bool bDay = Heaven.Tag > .3f && Reel->Ort >= 0;
 		KeyLight->SetWorldLocation(H + To * 165.f + Across * 125.f + FVector(0, 0, 44)); RimLight->SetWorldLocation(H - To * 135.f - Across * 95.f + FVector(0, 0, 70)); KeyLight->SetIntensity(bDay ? 9.f : 3.2f); RimLight->SetIntensity(bDay ? 20.f : 8.f); RimLight->SetLightColor(Reel->Ort >= 0 || Reel->Raum == "Kai" || Reel->Raum == "Deck" ? FLinearColor(.40f, .58f, 1.f) : FLinearColor(1.f, .62f, .34f));
 	}
-	FadeAlpha = 1.f - Fi::Helligkeit(B, ReelSec, ReelLong); if (ReelSec >= ReelLong) NextPicture();
+	FadeAlpha = bLoads ? 1.f : 1.f - Fi::Helligkeit(B, ReelSec, ReelLong); if (ReelSec >= ReelLong) NextPicture();
 }
 /** Titelschrift auf schwarzem Bild: kommt weich und geht weich, darum erst nach einem Moment. */
 FString ACallowayMode::ReelText(bool bTitle) const

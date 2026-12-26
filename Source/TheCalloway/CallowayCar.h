@@ -134,6 +134,8 @@ public:
 	/** Faehrt um ein stehendes Hindernis herum: Versatz zur eigenen Spur in cm, negativ ist links. */
 	float Aside = 0.f;
 	float LaneOffset() const { return SideNow; }
+	/** Liegt im Hafenbecken: Der Spielmodus bewegt ihn, siehe CallowayWasser.cpp. */
+	bool bAfloat = false;
 	void StopRoaming() { bRoams = false; Drive(0, 0, true); }
 
 	float Speed = 0.f, Cruise = 0.f;

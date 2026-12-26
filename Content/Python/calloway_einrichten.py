@@ -234,6 +234,62 @@ def fassade(name, wand, breite, rahmen, anteil):
     m.fertig()
 
 
+def ferne_und_bruecke():
+    """Anderes Ufer, Hafenwasser und Westbruecke. Uv, UvA, UvB und Farbe je Eckpunkt schreibt CallowayWestbruecke.cpp in die Netze."""
+    fern = Mat("M_Skyline")
+    ein = dict(Pos=fern.weltposition(), Nrm=fern.node("VertexNormalWS"), Uv=fern.uv(0), UvA=fern.uv(1), UvB=fern.uv(2))
+    licht = dict(Licht=fern.regler("Licht"), Lampen=fern.regler("Lampen"), T=fern.node("Time"))
+    ton = fern.node("VertexColor")
+    fern.an(P.MP_BASE_COLOR, fern.hlsl(S.FERN_FARBE, F3, Ton=ton, **ein))
+    fern.an(P.MP_ROUGHNESS, fern.hlsl(S.FERN_RAU, F1, **ein))
+    fern.an(P.MP_EMISSIVE_COLOR, fern.hlsl(S.SKYLINE, F3, **ein, **licht))
+    fern.fertig()
+
+    meer = Mat("M_Meer")
+    setze(meer.m, "tangent_space_normal", False)
+    blick = dict(Pos=meer.weltposition(), Cam=meer.kamera(), Nrm=meer.node("VertexNormalWS"), T=meer.node("Time"))
+    meer.an(P.MP_BASE_COLOR, meer.hlsl(S.MEER_FARBE, F3, Pos=blick["Pos"], Tag=meer.regler("Tag", 0.0)))
+    meer.an(P.MP_ROUGHNESS, meer.zahl(.11))
+    meer.an(P.MP_NORMAL, meer.hlsl(S.MEER_NORMALE, F3, **blick))
+    meer.an(P.MP_EMISSIVE_COLOR, meer.hlsl(S.MEER_GLANZ, F3, Licht=meer.regler("Licht"), **blick))
+    meer.fertig()
+
+    # Zweimal derselbe Stahl: rostrot fuer die Bruecke, dunkelgruen fuer das Gelaender
+    for name, farbe in (("M_Brueckenstahl", (.255, .046, .024)), ("M_Gelaender", (.020, .060, .042))):
+        stahl = Mat(name)
+        ein = dict(Pos=stahl.weltposition(), Cam=stahl.kamera(), Nrm=stahl.node("VertexNormalWS"))
+        rot = stahl.farbe(*farbe, param="Color")
+        stahl.an(P.MP_BASE_COLOR, stahl.hlsl(S.STAHL_FARBE, F3, Farbe=rot, **ein))
+        stahl.an(P.MP_ROUGHNESS, stahl.hlsl(S.STAHL_RAU, F1, **ein))
+        stahl.an(P.MP_METALLIC, stahl.zahl(.25))
+        stahl.an(P.MP_EMISSIVE_COLOR, stahl.hlsl(S.STAHL_LICHT, F3, Farbe=rot, Lampen=stahl.regler("Lampen"), **ein))
+        stahl.fertig()
+
+    bahn = Mat("M_Fahrbahn")
+    ein = dict(Pos=bahn.weltposition(), Cam=bahn.kamera(), Uv=bahn.uv(0), UvA=bahn.uv(1), Feucht=bahn.regler("Feucht"))
+    bahn.an(P.MP_BASE_COLOR, bahn.hlsl(S.FAHRBAHN_FARBE, F3, **ein))
+    bahn.an(P.MP_ROUGHNESS, bahn.hlsl(S.FAHRBAHN_RAU, F1, **ein))
+    bahn.an(P.MP_EMISSIVE_COLOR, bahn.hlsl(S.FAHRBAHN_LICHT, F3, Nrm=bahn.node("VertexNormalWS"), Lampen=bahn.regler("Lampen"), **ein))
+    bahn.fertig()
+
+    for name, code, rau in (("M_Beton", S.BETON_FARBE, .85), ("M_Bake", S.BAKE_FARBE, .4)):
+        m = Mat(name)
+        m.an(P.MP_BASE_COLOR, m.hlsl(code, F3, Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS")))
+        m.an(P.MP_ROUGHNESS, m.zahl(rau))
+        m.fertig()
+    einfach("M_Leiter", (.62, .36, .02), .45, .2)
+
+    # Wahrzeichen aus Tools/werke_bauen.py: Farbe, Rostanteil, Rauheit, Metall
+    for name, farbe, rost, rau, metall in (("M_Rost", (.150, .058, .030), .75, .78, .15), ("M_Kesselblech", (.085, .108, .120), .55, .5, .3), ("M_Zinkdach", (.20, .22, .23), .25, .42, .5), ("M_Schiffsrot", (.26, .035, .022), .35, .5, .1), ("M_Schiffsblau", (.018, .045, .085), .30, .4, .1), ("M_Hellstein", (.36, .325, .265), None, .82, 0)):
+        m = Mat(name)
+        ein = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS"), Farbe=m.farbe(*farbe, param="Color"))
+        m.an(P.MP_BASE_COLOR, m.hlsl(S.HAUSTEIN_FARBE, F3, **ein) if rost is None else m.hlsl(S.WERK_FARBE, F3, Rost=m.zahl(rost), **ein))
+        m.an(P.MP_ROUGHNESS, m.zahl(rau))
+        m.an(P.MP_METALLIC, m.zahl(metall))
+        m.fertig()
+    einfach("M_Zifferblatt", (.8, .74, .6), .5, 0, (2.3, 1.95, 1.35), True)
+
+
 def materialien():
     boden("M_NasserAsphalt", (.018, .019, .023), .46, .04, .11, 0, .34)
     boden("M_Gehweg", (.07, .068, .066), .55, .09, .19, 1, .55)
@@ -251,21 +307,11 @@ def materialien():
         dach.fertig()
     einfach("M_Kupfer", (.070, .165, .130), .55, .25)
     einfach("M_Kronenlicht", (1, .7, .35), .5, 0, (6.5, 3.9, 1.6), True)
-    fern = Mat("M_Skyline")
-    fern.an(P.MP_BASE_COLOR, fern.farbe(.050, .054, .064))
-    fern.an(P.MP_ROUGHNESS, fern.zahl(.7))
-    fern.an(P.MP_EMISSIVE_COLOR, fern.hlsl(S.SKYLINE, F3, Pos=fern.weltposition(), Nrm=fern.node("VertexNormalWS"), Licht=fern.regler("Licht"), Lampen=fern.regler("Lampen")))
-    fern.fertig()
     warn = Mat("M_Warnlicht")
     warn.an(P.MP_BASE_COLOR, warn.farbe(.2, .01, .01))
     warn.an(P.MP_EMISSIVE_COLOR, warn.hlsl(S.WARNLICHT, F3, Pos=warn.weltposition(), T=warn.node("Time")))
     warn.fertig()
-    meer = Mat("M_Meer")
-    setze(meer.m, "tangent_space_normal", False)
-    meer.an(P.MP_BASE_COLOR, meer.farbe(.004, .011, .016))
-    meer.an(P.MP_ROUGHNESS, meer.zahl(.11))
-    meer.an(P.MP_NORMAL, meer.hlsl(S.MEER_NORMALE, F3, Pos=meer.weltposition(), Cam=meer.kamera(), Nrm=meer.node("VertexNormalWS"), T=meer.node("Time")))
-    meer.fertig()
+    ferne_und_bruecke()
     himmel = Mat("M_Himmel")
     setze(himmel.m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     setze(himmel.m, "two_sided", True)

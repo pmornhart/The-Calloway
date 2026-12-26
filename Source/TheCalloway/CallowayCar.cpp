@@ -208,7 +208,7 @@ void ACallowayCar::Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form,
 void ACallowayCar::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds); Listen(); UpdateTyres(DeltaSeconds);
-	if (bRoams && !IsOut()) Roam(DeltaSeconds); else Roll(DeltaSeconds);
+	if (bAfloat) Halt(); else if (bRoams && !IsOut()) Roam(DeltaSeconds); else Roll(DeltaSeconds);
 	const bool bStopping = bBrake || bBlocked || (bRoams && bAtLight) || Throttle * Speed < -1.f;
 	if (Shell) Animate(DeltaSeconds, bStopping);
 	if (bMine) { const float Age = GetWorld()->GetTimeSeconds() - ShakeAt, Rest = Shake * FMath::Exp(-Age * 5.f); if (Rest < .01f) Shake = 0.f; const float T = GetWorld()->GetTimeSeconds(), Hum = .7f * FMath::Clamp((FMath::Abs(Speed) - 1100.f) / 1100.f, 0.f, 1.f) + .9f * static_cast<float>(calloway::fahrt::Rutscher(Body.Rutscht())); // die Strasse ist bei Tempo leise zu spueren

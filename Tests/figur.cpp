@@ -120,6 +120,8 @@ int main(int Zahl, char** Arg)
 		if (H == "geduckt") { Ruhestand(U, 1.); Geduckt(U, 1., A, 1.); }
 		if (H == "gefesselt") { Ruhestand(U, 1.); Gefesselt(U, A); }
 		if (H == "deckt") { Geduckt(U, 1., A, 1.); const Waffe W = Ziele(U, 1., {0, 1, 0}, static_cast<int>(B), 0.); Ding("waffe", W.Ort, W.Vorn, W.Oben); }
+		if (H == "schwimm") Schwimmen(U, 1., A, B); // zeige <knochen> schwimm <0 tritt Wasser, 1 krault> <takt>
+		if (H == "leiter") calloway::griff::Leiter(U, 1., A);
 		if (H == "lande") { Ruhestand(U, 1.); Landung(U, A, 1.); }
 		if (H == "steig" || H == "steuer" || H == "mitfahrt" || H == "schlaff")
 		{	// steig <ablauf 0 bis 1> <1 = rechte Tuer>, steuer <lenk> <telefon 0, 1 vor dem gesicht, 2 am ohr>, mitfahrt <0>, schlaff <wie weit gesunken 0 bis 1> <-1 kopf nach rechts, 1 nach links>
@@ -349,6 +351,13 @@ int main(int Zahl, char** Arg)
 		}
 		// Handschellen: kein Sprung, nichts geht durch den Bauch, am Ende liegen beide Handgelenke hinter dem Ruecken
 		{ V V1, V2; for (int I = 0; I <= 60; ++I) { Stehe(U, *F); Ruhestand(U, 1.); Gefesselt(U, I / 60.); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1; const V H1 = U.Ort(Hand), H2 = U.Ort(HandL); if (I) PRUEFE(Lang(H1 - V1) < 9 && Lang(H2 - V2) < 9); V1 = H1; V2 = H2; } PRUEFE(V1.Y < U.Ort(Becken).Y - 9 && V2.Y < U.Ort(Becken).Y - 9 && Lang(V1 - V2) < 16); }
+		// Schwimmen und die Leiter hinauf: Die Glieder behalten ihre Laenge und bleiben menschlich, beim Kraulen liegt er flach und der Kopf schaut heraus
+		for (int I = 0; I <= 120; ++I)
+		{
+			const double Zug = std::min(1., I / 40.); Stehe(U, *F); Schwimmen(U, 1., Zug, I * .16); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1;
+			const V Becken1 = U.Ort(Becken), Kopf1 = U.Ort(Kopf), Fuss1 = U.Ort(Fuss); PRUEFE(Kopf1.Z > Becken1.Z + 8); if (Zug >= 1) PRUEFE(Kopf1.Y > Becken1.Y + 35 && Fuss1.Y < Becken1.Y - 45 && Kopf1.Z - Becken1.Z < 45); else if (I == 0) PRUEFE(Kopf1.Z > Becken1.Z + 45);
+			Stehe(U, *F); calloway::griff::Leiter(U, 1., I / 120.); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1; PRUEFE(U.Ort(Hand).Y > U.Ort(Becken).Y + 15 && U.Ort(HandL).Y > U.Ort(Becken).Y + 15);
+		}
 		// Wagen: einsteigen links und rechts, am Steuer lenken, dabei telefonieren. Die Hand ist am Griff, wenn die Tuer aufgeht, und innen an der Tuer, wenn sie zugeht.
 		// Dazu jeder echte Wagen aus WagenData.inl, umgerechnet wie Place in CallowayCar.cpp und SeatOf in CallowayFighter.cpp.
 		struct FProbe { FSitz P; double Hoch; const calloway::glas::FWagenmass* M; }; std::vector<FProbe> Proben;
