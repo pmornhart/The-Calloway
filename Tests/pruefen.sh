@@ -14,11 +14,11 @@ los szenen python3 Tools/szenen_bauen.py --check
 los lippen python3 Tools/lippen_bauen.py pruefe
 for t in figur fahrt_test verkehr_test glas_test deckung_test; do los "$t" einzeln "$t"; done
 O=(); for n in Core Stadt Handy Film Wetter Stadtbild Karte Lage; do g++ "${F[@]}" -c "Source/TheCalloway/Core/Calloway$n.cpp" -o "$T/$n.o" & O+=($!); done
-for n in core stadtbild laden; do g++ "${F[@]}" -c "Tests/${n}_test.cpp" -o "$T/${n}_test.o" & O+=($!); done
+for n in core stadtbild laden raum; do g++ "${F[@]}" -c "Tests/${n}_test.cpp" -o "$T/${n}_test.o" & O+=($!); done
 R=0; for i in "${O[@]}"; do wait "$i" || R=1; done
-if [[ $R == 0 ]] && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Film,core_test}.o -o "$T/test" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Wetter,Stadtbild,Karte,Lage,stadtbild_test}.o -o "$T/bildtest" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Lage,laden_test}.o -o "$T/ladentest"; then
+if [[ $R == 0 ]] && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Film,core_test}.o -o "$T/test" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Wetter,Stadtbild,Karte,Lage,stadtbild_test}.o -o "$T/bildtest" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Lage,laden_test}.o -o "$T/ladentest" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Lage,raum_test}.o -o "$T/raumtest"; then
 	los stadtbild "$T/bildtest"
-	los laden "$T/ladentest"
+	los laden "$T/ladentest"; los raum "$T/raumtest"
 	for t in story welt stadt handy waffe{0..5} speichern neustart balance zeit ruhe strasse; do los "$t" "$T/test" "$t"; done
 else R=1; echo "FEHLER: Spielkern baut nicht"; fi
 W=(); for i in "${!P[@]}"; do wait "${P[$i]}" || { R=1; W+=("${N[$i]}"); }; done
