@@ -16,6 +16,7 @@
 void ACallowayMode::Marks(TArray<FCallowayMark>& Out) const
 {
 	if (!Boss || (Ui != ECallowayUi::Play && !OnPhoneCall()) || Bars() > .05f || Sits()) return;
+	if (bStay) { RoomMarks(Out); return; }
 	const calloway::FGame& G = Game(); const calloway::EStep K = G.Step().Kind; const int32 L = G.MissionLocation(); const FVector Me = View()->GetActorLocation();
 	const auto Head = [](const ACallowayFighter& F) { return F.GetActorLocation() + FVector(0, 0, 122); };
 	for (const ACallowayFighter* E : Enemies) if (E && !E->bDown) Out.Add({Head(*E), ECallowayMark::Enemy});
@@ -50,7 +51,7 @@ void ACallowayMode::UpdateNaviText()
 // ---------------------------------------------------------------- Leute ansprechen
 ACallowayFighter* ACallowayMode::Chatter() const
 {
-	if (Ui != ECallowayUi::Play || bDriving || !Boss || Boss->bDown || InCombat() || Sits()) return nullptr;
+	if (Ui != ECallowayUi::Play || bDriving || !Boss || Boss->bDown || InCombat() || Sits() || bStay) return nullptr;
 	const FVector B = Boss->GetActorLocation(), F = Boss->GetActorForwardVector(); ACallowayFighter* Best = nullptr; double Far = 340.0;
 	for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&Walkers, &Guards}) for (ACallowayFighter* W : *List)
 	{

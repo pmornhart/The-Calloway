@@ -193,7 +193,12 @@ FPoint Treffpunkt(int Ort, EStep Schritt)
 {
 	if (Schritt == EStep::Sit) { const FSitzbank B = Bank(Ort); const float W = B.Blick * 3.14159265f / 180.f; return {B.Ort.X + .7f * std::cos(W), B.Ort.Y + .7f * std::sin(W)}; }
 	if (AmFriedhof(Ort) && (Schritt == EStep::Talk || Schritt == EStep::Collect)) { const FPoint C = Blockmitte(Ort); return {C.X + kGrabX + 1.5f, C.Y + kGrabY - .9f}; }
-	return Doorstep(Ort);
+	return Schritt == EStep::Enter ? Haustuer(Ort) : Doorstep(Ort);
+}
+FPoint Haustuer(int Ort)
+{
+	const FOrtshaus H = Ortshaus(Locations()[static_cast<size_t>(std::clamp(Ort, 0, kLocations - 1))].Id.c_str(), 0.f); const FPoint C = Blockmitte(Ort);
+	return {C.X, C.Y + (H.Y - H.D * .5f) / 100.f - 1.1f};
 }
 FOrtshaus Ortshaus(const char* Ort, float Hoch) { return std::string(Ort) == "friedhof" ? FOrtshaus{1400.f, 1500.f, 2300.f, 760.f} : FOrtshaus{300.f, 5300.f, 4500.f, Hoch}; }
 bool Teich(int X, int Y) { return Block(X, Y) == EBlock::Park && Los(X, Y, 5) < .4f; }

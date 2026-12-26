@@ -107,6 +107,8 @@ static void Lagepruefung()
 	{	// Die Bank steht an jedem Ort auf dem Gehweg, nie auf der Strasse, und niemand sitzt vor einer Laterne oder in der Ladentuer
 		const FLocation& L = Locations()[static_cast<size_t>(I)]; const float CX = (static_cast<float>(L.CellX) + .5f - kCellsX * .5f) * kCellMeters, CY = (static_cast<float>(L.CellY) + .5f - kCellsY * .5f) * kCellMeters; const FSitzbank B = Bank(I); const FPoint Da = Treffpunkt(I, EStep::Sit), Tuer = Doorstep(I);
 		PRUEFE(std::fabs(B.Ort.X - CX) < 29.8f && std::fabs(B.Ort.Y - CY) < 29.8f && std::hypot(B.Ort.X - Tuer.X, B.Ort.Y - Tuer.Y) > 3.5f && std::hypot(Da.X - B.Ort.X, Da.Y - B.Ort.Y) < 1.f && AnLand(Lage(B.Ort).Ort));
+		// Die Haustuer: mitten vor der Front, einen Schritt vor der Wand, nicht vorn am Gehweg
+		const FOrtshaus H = Ortshaus(L.Id.c_str(), 1000.f); const FPoint Ein = Treffpunkt(I, EStep::Enter); const float Wand = CY + (H.Y - H.D * .5f) / 100.f; PRUEFE(std::fabs(Ein.X - CX) < .01f && Wand - Ein.Y > .8f && Wand - Ein.Y < 1.5f && Ein.Y > Tuer.Y + 5.f && AnLand(Lage(Ein).Ort));
 		if (!Friedhof(L.CellX, L.CellY)) { PRUEFE(Treffpunkt(I, EStep::Talk).X == Tuer.X && Treffpunkt(I, EStep::Talk).Y == Tuer.Y); continue; }
 		// Am Friedhof: Bank und Gespraech innen am neuen Grab, die Bank schaut darauf, kein anderer Stein im Weg
 		const FPoint G{CX + Graeber()[0].X, CY + Graeber()[0].Y}, T = Treffpunkt(I, EStep::Talk); PRUEFE(B.Blick == 90.f && std::fabs(B.Ort.X - G.X) < .1f && G.Y - B.Ort.Y > 2.5f && G.Y - B.Ort.Y < 4.f && std::hypot(T.X - G.X, T.Y - G.Y) < 3.f && Treffpunkt(I, EStep::Ride).Y == Tuer.Y);

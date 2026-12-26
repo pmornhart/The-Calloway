@@ -9,6 +9,7 @@
 #include "Core/CallowayKarte.h"
 #include "Core/CallowayLaden.h"
 #include "Core/CallowaySpaeh.h"
+#include "Core/CallowayRaum.h"
 #include "Core/CallowaySzene.h"
 #include "Core/CallowayWetter.h"
 #include "CallowayMode.generated.h"
@@ -36,6 +37,9 @@ struct FCallowayMark { FVector At; ECallowayMark Kind; FString Text = FString();
 struct FCallowayPose { calloway::film::FPunkt Ort; float Grad = 0.f, Kipp = 0.f, Turn = 0.f, Pace = 260.f, Back = 0.f; bool bWalks = false; FVector Last = FVector::ZeroVector; };
 struct FCallowayWay { int32 Who = -1; FCallowayPose From, To; float Begin = 0.f, Long = 1.f; bool bSnap = false, bRuns = false; };
 struct FCallowaySay { calloway::FLine Line; float At = 0.f, Long = 0.f; };
+/** Zimmer: wohin die naechste Blende fuehrt und was die Taste E gerade taete. */
+enum class ECallowayHouse : uint8 { Raus, Hoch, Runter, Besuch, Schlaf };
+enum class ECallowayRoomAct : uint8 { Nichts, Reden, Anruf, Aufstehen, Setzen, Bett, Treppe, Runter, Raus, Mara };
 
 UCLASS()
 class ACallowayPlayer : public APlayerController
@@ -52,6 +56,8 @@ private:
 	bool bPadRun = false;
 	void Wander(class ACallowayMode& Mode, ACallowayFighter& Boss, float DeltaTime);
 	void Walk(ACallowayFighter& Boss, float DeltaTime);
+	/** Im Zimmer herumlaufen (CallowayRaum.cpp): ruhiger, ohne Waffe. */
+	void Roam(class ACallowayMode& Mode, ACallowayFighter& Boss, float DeltaTime);
 	void Drive(ACallowayCar& Car, float DeltaTime);
 	float LookIdle = 0.f;
 	/** Zielen und schiessen, zu Fuss wie im Wagen. Cone in Grad: Zielhilfe. */
@@ -192,8 +198,10 @@ public:
 	bool CallIsFree() const { return bCallFree; }
 	void Unstick();
 	// --- Ruhige Schritte (CallowayInside.cpp)
-	/** Sitzt im Zimmer oder auf der Bank. Dann dreht die Maus nur die Kamera. */
-	bool Sits() const { return bStay || bBench; }
+	/** Sitzt auf der Bank oder im Zimmer oder ist gerade auf dem Weg zu seinem Platz. Dann dreht die Maus nur die Kamera. */
+	bool Sits() const { return bBench || bSeated || RoomGo > 0; }
+	/** Laeuft in einem Zimmer herum (CallowayRaum.cpp). */
+	bool Indoors() const { return bStay; }
 	void LookAround(float Yaw);
 	/** Mark, die in der Kasse vor Lucian bereitliegen. */
 	int32 TillHere() const;
@@ -372,7 +380,7 @@ private:
 	// --- Offene Stadt ---
 	UPROPERTY() TObjectPtr<ACallowayFighter> Keeper;
 	/** FadeRide unter 0: -1 aufstehen, -2 nach der Festnahme, -3 geschlafen, -4 durch eine Tuer, -5 Zeitsprung. */
-	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3, FadeDoor = -4, FadeCut = -5, FadeTest = -6, FadeReel = -7, FadeBoat = -8;
+	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3, FadeDoor = -4, FadeCut = -5, FadeTest = -6, FadeReel = -7, FadeBoat = -8, FadeHouse = -9;
 	int32 SpotShop = -1, SpotHideout = -1, PlaceShop = -1, PlaceHideout = -1, KeeperShop = -1, Shouts = 0, SpotEstate = -1, PlaceEstate = -1;
 	FString CarKey, OutfitKey, WaypointName, RadioKey;
 	FVector Waypoint = FVector::ZeroVector;
@@ -487,6 +495,70 @@ private:
 	void FinishCut();
 	void TakeTill();
 	void UpdateStreetStory();
+	// --- Zimmer zum Herumlaufen (CallowayRaum.cpp)
+	struct FRoomGuest { TWeakObjectPtr<ACallowayFighter> Who; calloway::raum::FPlatz At; float Next = 0.f; };
+	/** Alle ausser Lucian und Partner. Leibwaechter stehen zugleich in Guards. */
+	TArray<FRoomGuest> RoomGuests;
+	/** Lucians Stuhl, solange er nicht darauf sitzt. */
+	UPROPERTY() TObjectPtr<AStaticMeshActor> RoomChair;
+	TWeakObjectPtr<ACallowayFighter> RoomWith;
+	calloway::raum::FPlatz HostAt, RoomSeat;
+	std::vector<calloway::raum::FOrt> RoomPath;
+	std::vector<calloway::raum::FKasten> RoomTall;
+	FString HeldKey;
+	ECallowayHouse RoomTo = ECallowayHouse::Raus;
+	ECallowayRoomAct RoomThen = ECallowayRoomAct::Nichts;
+	/** RoomGo: 0 frei, 1 geht hin, 2 die letzten Schritte, 3 dreht sich, 4 steht auf, 5 tritt vom Platz weg. */
+	int32 RoomGo = 0, RoomStep = 0, ShotKey = 0, EaseKey = 0;
+	float RoomGoAt = 0.f, RoomLeft = -9.f, ShotAt = -9.f, EaseFrom = 0.f, EaseLong = 0.f, EaseFov = 78.f;
+	/** bVisit: zu Hause ohne Auftrag. bUp: oben im Zimmer. bAbove: Es ist schon aufgebaut. */
+	bool bVisit = false, bUp = false, bAbove = false, bSeated = false, bHurry = false;
+	FVector EaseEye = FVector::ZeroVector, EaseOn = FVector::ZeroVector;
+	FVector RoomBase() const;
+	calloway::raum::FOrt RoomSpot(const AActor& Who) const;
+	FVector RoomPoint(const calloway::raum::FOrt& At, float Up) const;
+	std::string RoomName() const;
+	int32 RoomArt() const;
+	bool InStory() const;
+	bool IsGuest(const ACallowayFighter* Who) const;
+	std::vector<calloway::raum::FKasten> RoomBlocks() const;
+	AStaticMeshActor* RoomProp(UStaticMesh* What, const FVector& At, float Yaw);
+	void RaiseRoom(const std::string& Name, bool bTable, const FVector& At);
+	void RaiseWalls(const std::string& Name, int32 Art, const FVector& At);
+	void SeatGuest(ACallowayFighter& Who, const calloway::raum::FPlatz& At, bool bSits);
+	void ReleaseGuest(ACallowayFighter& Who);
+	ACallowayFighter* AddGuest(const FString& Name, const calloway::raum::FPlatz& At);
+	bool OpenRoom(const calloway::szene::FRaum& In);
+	void StandAt(const calloway::raum::FOrt& At, float Yaw);
+	void FreeBoss();
+	void CloseRoom();
+	bool RoomWaits(const FString& Key);
+	void RoomNext();
+	void TakeHost(const FString& Name);
+	void HostStays();
+	void StageRoom(bool bOn);
+	bool MaraFree() const;
+	bool CanVisit() const;
+	void VisitHouse(bool bSay);
+	void GoHouse(ECallowayHouse Where);
+	void HouseCut();
+	bool RoomTalks() const;
+	ECallowayRoomAct RoomPick() const;
+	void RoomAct();
+	FString RoomHint() const;
+	void RoomMarks(TArray<FCallowayMark>& Out) const;
+	void RoomWalkTo(const calloway::raum::FPlatz& To, ECallowayRoomAct Then);
+	void RiseUp();
+	void RoomArrive();
+	void UpdateGo(float DeltaSeconds);
+	void UpdateRoom(float DeltaSeconds);
+	void TurnTo(ACallowayFighter& Who, float Yaw, float DeltaSeconds) const;
+	void RoomCamera(float DeltaSeconds);
+	FVector KeepInside(const FVector& Eye) const;
+	void FrameSeat(float DeltaSeconds);
+	bool FrameGuest();
+	/** Laesst die Filmkamera aus dem letzten Bild an ihren Platz fahren, statt zu springen. */
+	void EaseShot(FVector& Eye, FVector& On, float& Fov);
 	bool MeetTeller();
 	// --- Filmszenen, Besuch und Saetze nebenbei (CallowayFilm.cpp)
 	const calloway::film::FFilm* Reel = nullptr;

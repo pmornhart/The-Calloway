@@ -269,6 +269,8 @@ void ACallowayFighter::TakeSeat(bool bSitNow, bool bBench)
 	UStaticMesh* M = bFigure ? UCallowayInstance::Model(bBench ? TEXT("SM_Bank") : TEXT("SM_Stuhl")) : nullptr; if (!M) return;
 	Chair->SetStaticMesh(M); Chair->SetVisibility(true); if (bSitNow) Play.Platz();
 }
+void ACallowayFighter::SitNow() { if (bFigure) Play.Platz(); }
+void ACallowayFighter::HideSeat() { Chair->SetVisibility(false); }
 void ACallowayFighter::CutScene()
 {
 	Play = calloway::szene::FSpiel(); Chair->SetVisibility(false); Gun->SetVisibility(false); Hush();

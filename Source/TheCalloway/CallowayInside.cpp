@@ -23,31 +23,27 @@ const calloway::szene::FRaum& ACallowayMode::RoomFor() const
 	for (const char* X : {"hafen", "werft", "kuehlhaus", "depot", "lagerhaus", "stahlwerk", "schrottplatz", "werkstatt", "tankstelle", "kraftwerk", "garage", "druckerei", "boxhalle", "taxi", "schleuse", "bootsverleih", "gestuet"}) if (Id == X) return Halle;
 	return Salon;
 }
-/** Im Dunkeln durch die Tuer: Lucian sitzt danach am Tisch, und wer dort wartet, sitzt schon. */
+/** Im Dunkeln durch die Tuer: Lucian steht danach drinnen und laeuft frei herum, wer dort wartet, sitzt oder steht schon. */
 void ACallowayMode::WalkIn()
 {
-	LastDoor = Game().Step().Location; if (Game().OnEnter(LastDoor)) { LastKey.Reset(); SyncStep(); }
+	CloseRoom(); LastDoor = Game().Step().Location; if (Game().OnEnter(LastDoor)) { LastKey.Reset(); SyncStep(); }
 }
 /** Baut das Zimmer auf, sobald die Geschichte drinnen spielt. Auch nach dem Laden mitten im Gespraech. */
 void ACallowayMode::SettleIn()
 {
-	const calloway::FGame& G = Game(); if (bStay || bInRoom || !G.Inside() || !Boss || bPhotos) return;
+	const calloway::FGame& G = Game(); if (bStay || bInRoom || !InStory() || !Boss || bPhotos) return;
 	if (LastDoor < 0) LastDoor = FMath::Max(0, G.MissionLocation());
 	OutOfCar();
 	const FString Host = UStr(G.RoomPerson()); if (!Host.IsEmpty()) Invite(Host, ACallowayCity::Off(ACallowayCity::LocationPoint(LastDoor), FVector(0, 160, 0)));
-	bStay = EnterRoom(RoomFor()); if (!bStay) return;
-	const bool bSit = G.Step().Kind == calloway::EStep::Sit; ACallowayFighter* Both[2] = {Boss, Partner};
-	for (ACallowayFighter* X : Both) if (X) { X->Phone = ECallowayPhone::Away; X->Stage(true); if (bSit && Room->Art == 1) X->Act("setzen"); else if (bSit && Room->Art > 1) X->TakeSeat(true); }
-	if (Room->Art < 2) Boss->Act("hut_ab");
-	RoomYaw = RoomLook = 0.f; FrameRoom(0.f); if (Widget.IsValid()) Widget->Refresh();
+	if (OpenRoom(RoomFor()) && Widget.IsValid()) Widget->Refresh();
 }
 void ACallowayMode::WalkOut()
 {
 	if (!bStay) return;
 	const calloway::FStep& S = Game().Step(); const int32 L = FMath::Max(0, LastDoor);
-	if (Partner && !bPartnerIsGuard && UStr(S.Who) != Partner->DisplayName) { Partner->Destroy(); Partner = nullptr; } // bleibt drinnen
-	bStay = false; LeaveRoom(); Boss->Stage(false); FilmLight(false); if (Partner) Partner->Stage(false); UCallowayInstance::SoundAt(this, TEXT("Ladentuer"), Boss->GetActorLocation(), .7f, 3000.f);
-	const FVector Door = ACallowayCity::LocationPoint(L), P = ACallowayCity::Off(Door, FVector(0, -60, 110)); const FRotator Look = ACallowayCity::Facing(Door, -90.f); Boss->TeleportTo(P, Look); PlaceTeam(P, Look.Yaw);
+	if (Partner && !bVisit && !bPartnerIsGuard && UStr(S.Who) != Partner->DisplayName) { Partner->Destroy(); Partner = nullptr; } // bleibt drinnen
+	CloseRoom(); UCallowayInstance::SoundAt(this, TEXT("Ladentuer"), Boss->GetActorLocation(), .7f, 3000.f);
+	const FVector Door = ACallowayCity::HouseDoor(L), P = ACallowayCity::Off(Door, FVector(0, -150, 110)); const FRotator Look = ACallowayCity::Facing(Door, -90.f); Boss->TeleportTo(P, Look); PlaceTeam(P, ACallowayCity::Facing(Door, 0.f).Yaw); // die anderen warten neben der Tuer, nicht in der Wand
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetControlRotation(FRotator(-6, Look.Yaw, 0)); PC->SetViewTarget(View()); }
 }
 /** Jemand gehoert zur Szene: ein Bodyguard, wenn er so heisst, sonst eine neue Figur. */
@@ -106,7 +102,7 @@ void ACallowayMode::FrameBench(float DeltaSeconds)
 /** Vor dem Menue, dem Laden und einem Neustart: alles Ruhige beenden, ohne dass es zaehlt. */
 void ACallowayMode::ResetCalm()
 {
-	LeaveBench(); if (bStay) { bStay = false; LeaveRoom(); Boss->Stage(false); FilmLight(false); }
+	LeaveBench(); CloseRoom();
 	if (Rider) { Rider->Destroy(); Rider = nullptr; } if (Teller) { Teller->Destroy(); Teller = nullptr; } RideLines.clear(); RideAt = 0; ChatUntil = CardUntil = 0.f; LastDoor = -1;
 }
 
@@ -131,7 +127,7 @@ void ACallowayMode::DropRider()
 }
 void ACallowayMode::Voiced(const calloway::FLine& L, float Seconds)
 {
-	const FString Name = UStr(L.Who); TArray<ACallowayFighter*> All; All.Add(Boss); All.Add(Rider); All.Add(Partner); All.Add(Keeper); for (ACallowayFighter* G : Guards) All.Add(G);
+	const FString Name = UStr(L.Who); TArray<ACallowayFighter*> All; All.Add(Boss); All.Add(Rider); All.Add(Partner); All.Add(Keeper); for (ACallowayFighter* G : Guards) All.Add(G); for (const FRoomGuest& X : RoomGuests) All.Add(X.Who.Get());
 	ACallowayFighter* Who = nullptr; for (ACallowayFighter* F : All) if (F && !Who && (F == Boss ? Name == TEXT("Lucian") : F->DisplayName == Name)) Who = F;
 	if (!Who) { Who = WatchedFor(Name); if (Who) All.Add(Who); else return; } // auch wer gerade beobachtet wird
 	Who->Talk(L.Voice, L.Text, Seconds); for (ACallowayFighter* F : All) if (F && F != Who) { F->Hush(); F->Listen(Seconds + 1.f); }
@@ -139,7 +135,8 @@ void ACallowayMode::Voiced(const calloway::FLine& L, float Seconds)
 void ACallowayMode::UpdateRide()
 {
 	const float Now = GetWorld()->GetTimeSeconds(); const bool bStep = Game().Step().Kind == calloway::EStep::Ride;
-	if (Rider)
+	if (Rider && bStay) Rider->bWalks = false; // wartet draussen
+	else if (Rider)
 	{
 		if (bDriving && !Rider->IsRiding()) { if (FVector::Dist2D(Rider->GetActorLocation(), Car->GetActorLocation()) < 900.0 || FMath::Abs(Car->Speed) > 300.f) { SeatNext(*Rider); Blip(TEXT("Wagentuer")); } }
 		else if (!bDriving && Rider->IsRiding()) { const FVector C = Car->GetActorLocation(); Rider->Ride(nullptr); Rider->TeleportTo(FVector(C.X, C.Y, 112) + Car->GetActorRightVector() * 210.f, FRotator(0, Car->GetActorRotation().Yaw, 0)); }
