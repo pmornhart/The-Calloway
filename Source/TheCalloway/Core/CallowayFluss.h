@@ -43,6 +43,10 @@ bool Bahn(FFahrt F);
 bool Schnell(FFahrt F);
 /** Naechste Stelle auf der Autobahn. Ab: Meter seit dem Anfang des Stuecks. */
 FFahrt NaheBahn(FPoint P, float& Ab, float Weit = 60.f);
+/** Kommen beide auf dieselbe Kreuzung zu: Muss Ich warten, bis Er vorbei ist? An Ampeln nur beim Linksabbiegen, sonst gilt die groessere Strasse, dann rechts vor links. */
+bool Wartet(FFahrt Ich, int IchWende, FFahrt Er, int ErWende);
+/** Auf der Jagd: die naechste Strasse auf dem kuerzesten Weg zu diesem Punkt. */
+FFahrt Jagd(FFahrt F, FPoint Wohin);
 /** Hoechsttempo in cm/s fuer einen Knick um Winkel (Bogenmass) auf Lang Metern Weg. */
 float Kurventempo(float Winkel, float Lang);
 

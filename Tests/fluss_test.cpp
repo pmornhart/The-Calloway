@@ -17,6 +17,7 @@ static bool ImHaus(FPoint P, float Rand)
 	for (const int I : R[static_cast<size_t>(X + Y * 320)]) { const netz::FHaus& H = netz::Haeuser()[static_cast<size_t>(I)]; const float A = H.Dreh * 3.14159265f / 180.f, C = std::cos(A), S = std::sin(A), DX = P.X - H.Ort.X, DY = P.Y - H.Ort.Y; if (std::abs(DX * C + DY * S) < H.W * .5f - Rand && std::abs(-DX * S + DY * C) < H.D * .5f - Rand) return true; }
 	return false;
 }
+static FPoint Alles0(FFahrt F) { const netz::FStrasse& G = Auf(F); return F.bVor ? G.P.back() : G.P.front(); }
 int main()
 {
 	const auto& G = netz::Strassen(); std::mt19937 R(7); int Autos = 0, Sack = 0, Ampeln = 0, Tot = 0; double Km = 0;
@@ -43,6 +44,13 @@ int main()
 	{
 		size_t Meist = 0; for (const FFahrt& F : Alle) Meist = std::max(Meist, static_cast<size_t>(F.Strasse) + 1); std::vector<std::vector<int>> Ab(Meist * 2), Zu(Meist * 2); const int Erste = Alle[0].Strasse * 2 + Alle[0].bVor; for (const FFahrt& F : Alle) { const int V = F.Strasse * 2 + F.bVor; for (const FFahrt& N : Weiter(F)) { const int T = N.Strasse * 2 + N.bVor; Ab[static_cast<size_t>(V)].push_back(T); Zu[static_cast<size_t>(T)].push_back(V); } }
 		for (const auto* L : {&Ab, &Zu}) { std::set<int> Da{Erste}; std::vector<int> Q{Erste}; while (!Q.empty()) { const int S = Q.back(); Q.pop_back(); for (const int T : (*L)[static_cast<size_t>(S)]) if (Da.insert(T).second) Q.push_back(T); } std::printf("  erreichbar %zu von %zu Spuren\n", Da.size(), Alle.size()); PRUEFE(Da.size() == Alle.size(), "Netz zerfaellt"); }
+	}
+	// Vorfahrt: nie warten beide aufeinander, und an jeder Kreuzung ohne Ampel ist geregelt, wer zuerst faehrt
+	int Paare = 0, Beide = 0; for (const FFahrt& A : Alle) for (const FFahrt& B : Alle) if (A.Strasse < B.Strasse && Ziel(A) == Ziel(B)) for (const int WA : {0, 1, 3}) for (const int WB : {0, 1, 3}) { ++Paare; Beide += Wartet(A, WA, B, WB) && Wartet(B, WB, A, WA); }
+	std::printf("  Vorfahrt: %d Begegnungen, gegenseitig %d\n", Paare, Beide); PRUEFE(Beide == 0, "beide warten: %d", Beide);
+	// Auf der Jagd kommt eine Streife von ueberall in die Naehe
+	{
+		int An = 0, Weg0 = 0; for (int I = 0; I < 60; ++I) { FFahrt F = Alle[R() % Alle.size()]; const FPoint Zu = netz::Knoten()[R() % netz::Knoten().size()].P; int S = 0; while (S < 260 && Weite(Alles0(F), Zu) > 60.f) { F = Jagd(F, Zu); ++S; } An += S < 260; Weg0 += S; } std::printf("  Jagd: %d von 60 angekommen, im Schnitt %d Strassen\n", An, Weg0 / 60); PRUEFE(An >= 57, "Streifen finden nicht hin: %d", An);
 	}
 	// Zu Fuss: 4000 Leute, je zwoelf Strassen weit
 	int Wand = 0, Punkte = 0, Kanal = 0; float Laengste = 0; for (int L = 0; L < 4000; ++L)

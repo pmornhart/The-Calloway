@@ -191,6 +191,28 @@ FFahrt NaheBahn(FPoint P, float& Ab, float Weit)
 	FFahrt F; float Best = Weit; const FAlles& A = Alles(); for (size_t I = static_cast<size_t>(A.Stadt); I < A.S.size(); ++I) { if (A.S[I].Klasse != EKlasse::Boulevard) continue; const FStrasse& G = A.S[I]; for (size_t J = 1; J + 1 < G.P.size(); ++J) if (const float D = Weite(G.P[J], P); D < Best) { Best = D; F = {static_cast<int>(I), true}; Ab = G.S[J]; } }
 	return F;
 }
+bool Wartet(FFahrt Ich, int IchWende, FFahrt Er, int ErWende)
+{
+	const int K = Ziel(Ich); if (Ziel(Er) != K || Er == Ich) return false;
+	const FArm &I = Arm(K, Zielarm(Ich)), &E = Arm(K, Zielarm(Er)); const float W = Drehung(E.Winkel - I.Winkel); // 0 bis Pi: von mir aus im Uhrzeigersinn weiter, also links
+	if (std::abs(W) > 2.5f) return IchWende == 3 && ErWende != 3; // er kommt entgegen
+	if (Ampel(K)) return false;
+	const auto Rang = [](FFahrt F) { return Stadt(F.Strasse) ? Auf(F).Rang : Schnell(F) ? 9 : Auf(F).Klasse == EKlasse::Werk ? -1 : 4; }; const int RI = Rang(Ich), RE = Rang(Er);
+	if (RI != RE) return RE > RI && !(IchWende == 1 && W < 0.f && RI >= 0); // wer rechts abbiegt, kommt dem von rechts nicht in die Quere
+	return W < 0.f && IchWende != 1;
+}
+FFahrt Jagd(FFahrt F, FPoint Wohin)
+{
+	struct FSuche { FFahrt F, Erst; float Weg, Rest; bool bZu; }; std::vector<FSuche> V; const auto Rest = [&](FFahrt X) { return Weite(Kno(Ziel(X)).P, Wohin); };
+	for (const FFahrt& N : Weiter(F)) V.push_back({N, N, Auf(N).Lang(), Rest(N), false});
+	for (int Runde = 0; Runde < 160; ++Runde)
+	{
+		int Best = -1; float D = 1e18f; for (size_t I = 0; I < V.size(); ++I) if (!V[I].bZu && V[I].Weg + V[I].Rest < D) { D = V[I].Weg + V[I].Rest; Best = static_cast<int>(I); } if (Best < 0) break;
+		FSuche X = V[static_cast<size_t>(Best)]; if (X.Rest < 45.f) return X.Erst; V[static_cast<size_t>(Best)].bZu = true;
+		for (const FFahrt& N : Weiter(X.F)) { bool bDa = false; for (const FSuche& Y : V) bDa = bDa || Y.F == N; if (!bDa) V.push_back({N, X.Erst, X.Weg + Auf(N).Lang(), Rest(N), false}); }
+	}
+	float D = 1e18f; FFahrt Best = V[0].F; for (const FSuche& X : V) if (X.Rest < D) { D = X.Rest; Best = X.Erst; } return Best;
+}
 float Kurventempo(float Winkel, float Lang) { const float W = std::abs(Winkel); return W < .004f ? 1e6f : std::clamp(std::sqrt(330.f * std::max(.5f, Lang) * 100.f / W), 330.f, 1e6f); }
 
 float Gehquer(const FStrasse& G, float Breite)
