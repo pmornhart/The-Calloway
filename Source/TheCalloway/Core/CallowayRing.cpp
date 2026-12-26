@@ -119,7 +119,7 @@ const std::vector<FLandweg>& Landwege()
 {
 	const FEnde Frei{}; static const std::vector<FLandweg> W = {
 		// Landstrassen
-		{"Seestraße", kLandstrasse, 3, .07f, Stadt(-40, -880), AnStelle("Turmviertel", -1), {{60, -905}, {140, -930}, {250, -850}, {345, -800}, {440, -770}, {545, -722}}},
+		{"Seestraße", kLandstrasse, 3, .07f, Stadt(39, -899), AnStelle("Turmviertel", -1), {{140, -930}, {250, -850}, {345, -800}, {440, -770}, {545, -722}}},
 		{"Weststraße", kLandstrasse, 3, .06f, Stadt(-2040, 500), Stadt(-1800, -610), {{-2070, 440}, {-2060, 260}, {-2030, 60}, {-1950, -120}, {-1862, -270}, {-1888, -420}, {-1860, -560}}},
 		{"Höhenstraße", kLandstrasse, 2, .07f, Stadt(-900, -940), Stadt(-640, -960), {{-840, -975}, {-770, -950}, {-700, -930}}},
 		{"Nordstraße", kLandstrasse, 2, .07f, AnStelle("Villenhügel", -1), AnStelle("Galerieviertel", -1), {{-2100, -960}, {-2170, -1130}, {-2100, -1330}, {-1950, -1520}, {-1760, -1650}, {-1520, -1650}, {-1280, -1600}, {-1080, -1500}, {-900, -1500}, {-740, -1610}, {-560, -1730}, {-370, -1740}, {-250, -1650}}},
@@ -160,6 +160,8 @@ void Legen(std::vector<FSchnitt>& P, float Steil, bool bRund, float Anfang, floa
 	for (size_t I = 0; I < N; ++I) P[I].Z = H[I];
 }
 
+/** Am Kesselwerk kreuzt draussen eine Allee: Dort gibt es keine Auffahrt nach Norden. */
+bool Hat(const FStelle& S, float Seite, bool bVor) { return !(S.Name == "Kesselwerk" && Seite < 0.f && bVor); }
 FBau Bauen()
 {
 	FBau G; const FLinien& L = Linien(); const std::vector<FStelle>& St = L.St;
@@ -221,6 +223,7 @@ FBau Bauen()
 	// --- Rampen: vier je Stelle, an der Autobahn entlang. Seite +1 rechts, -1 links. Vor: laeuft mit bis zum Zubringer, sonst von ihm weg.
 	for (size_t I = 0; I < St.size(); ++I) for (const float Seite : {1.f, -1.f}) for (const bool bVor : {true, false})
 	{
+		if (!Hat(St[I], Seite, bVor)) continue;
 		const FStelle& S0 = St[I]; const FBahn& Ring = G.B[static_cast<size_t>(S0.Bahn)]; FBahn B{S0.Name, EBahn::Rampe, false, static_cast<int>(I), {}, 0, kRampe}; std::vector<FSchnitt> V;
 		for (float Weg = 0.f; Weg <= kRampeLang - kZubringer + .3f; Weg += 3.f)
 		{
@@ -240,7 +243,7 @@ FBau Bauen()
 		{
 			if (S.Bahn != A) continue;
 			const float D = A ? X.S - S.S : std::remainder(X.S - S.S, Rund), Weg = kRampeLang - std::fabs(D); Frei = std::min(Frei, std::fabs(D)); if (Weg < 0.f || Weg > kRampeLang) continue;
-			const float Q = RampeQ(Weg); if (Q + kRampe > kHalb && Q - kRampe < kFrei) X.WandL = X.WandR = 0;
+			const float Q = RampeQ(Weg); if (Q + kRampe > kHalb && Q - kRampe < kFrei) { if (Hat(S, -1.f, D < 0.f)) X.WandL = 0; if (Hat(S, 1.f, D < 0.f)) X.WandR = 0; }
 		}
 		for (const float Q : {-1.f, 1.f}) { unsigned char& W = Q < 0.f ? X.WandL : X.WandR; if (W == 1 && Frei > 262.f && Stadtweit(Aus3(X, Q * 30.f)) < 70.f) W = 2; }
 	}
@@ -376,7 +379,7 @@ std::vector<FNetz> Netz(ENetz Welches)
 		}
 		if (B.Art == EBahn::Zubringer) continue; // liegt flach auf der Strasse
 		// Wie weit reicht der Rand nach unten: am Boden nur ein Sockel, niedrige Rampen stehen auf Mauern, sonst schwebt der Kasten auf Pfeilern
-		const float Luft = X.Z - Grund(X.M); const bool bVoll = !X.bErde && Luft < 2.6f; const float Tief = X.bErde ? 1.1f : bVoll ? std::max(Luft, 0.f) + .4f : .75f;
+		const float Luft = X.Z - std::min({Grund(X.M), Grund(Aus3(X, -X.L - .3f)), Grund(Aus3(X, X.Re + .3f))}); const bool bVoll = !X.bErde && Luft < 2.6f; const float Tief = X.bErde ? std::max(1.1f, std::min(Luft, 7.f) + .4f) : bVoll ? std::max(Luft, 0.f) + .4f : .75f;
 		for (const float Q : {-1.f, 1.f})
 		{
 			const unsigned char Wand = Q < 0.f ? X.WandL : X.WandR; const float R0 = Q < 0.f ? X.L : X.Re, R1 = Q < 0.f ? Y.L : Y.Re, Stark = Wand == 1 || Wand == 2 ? kWand : Wand == 3 ? .55f : .12f, Oben = Wand == 1 ? .95f : Wand == 2 ? 1.15f : 0.f;
