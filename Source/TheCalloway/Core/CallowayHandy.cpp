@@ -15,6 +15,29 @@ FPoint EstateDoor(int I)
 }
 template <class T> static bool Valid(const std::vector<T>& In, int I) { return I >= 0 && I < static_cast<int>(In.size()); }
 
+// --- Apps ---
+/** Jede App kommt, wenn die Geschichte einen Grund dafuer liefert. Auftraege muessen ab der Rueckkehr da sein: Dort wird abgebrochen, weitergemacht und erobert. */
+const std::vector<FApp>& Apps()
+{
+	static const std::vector<FApp> All = {
+		{EApp::Messages, "nachrichten", "Nachrichten", "", ""}, {EApp::Map, "karte", "Karte", "", ""}, {EApp::Settings, "system", "System", "", ""},
+		{EApp::Jobs, "auftraege", "Auftr\303\244ge", "abschied", "Zw\303\266lf Jahre sp\303\244ter gibt es wieder zu tun."},
+		{EApp::Radio, "radio", "Radio", "heimkehr", "Mara hat deine alten Sender wieder eingestellt."},
+		{EApp::Guards, "bodyguards", "Bodyguards", "schatten", "Isaak geht wieder vor. Hier siehst du, wer bei dir ist."},
+		{EApp::Empire, "imperium", "Imperium", "kraehennest", "Der Reiher und das Theater geh\303\266ren dir. Hier siehst du deine Kassen."},
+		{EApp::City, "stadt", "Stadt", "suppe", "Anselm kennt jede Ecke: L\303\244den, Verstecke und wer dich sucht."},
+		{EApp::Gear, "schneider", "Schneider", "anzug", "Meister Falter hat wieder deine Ma\303\237e."},
+		{EApp::Garage, "garage", "Garage", "lieferung", "Am Hafen ist jetzt Platz f\303\274r alle deine Wagen."},
+		{EApp::Travel, "schnellreise", "Schnellreise", "zollamt", "Deine Leute kennen jetzt jeden Weg. Im Imperium lassen sie dich hinfahren."},
+		{EApp::Social, "hafenblick", "Hafenblick", "koffer", "Dein Name macht wieder die Runde. Hier liest du mit."},
+		{EApp::Estate, "immobilien", "Immobilien", "einladung", "Vivienne kennt jedes Haus, das zu haben ist."}};
+	return All;
+}
+static const FApp* FindApp(EApp Id) { for (const FApp& A : Apps()) if (A.Id == Id) return &A; return nullptr; }
+bool FGame::HasApp(EApp Id) const { const FApp* A = FindApp(Id); return Id == EApp::Home || (A && Finished(A->After)); }
+bool FGame::AppIsNew(EApp Id) const { const FApp* A = FindApp(Id); return A && HasApp(Id) && Social.count(std::string("neu_") + A->Key) != 0; }
+bool FGame::SeeApp(EApp Id) { const FApp* A = FindApp(Id); return A && HasApp(Id) && Social.erase(std::string("neu_") + A->Key) != 0; }
+
 // --- Chats ---
 bool FGame::ChatOpen(int I) const { return Valid(Chats(), I) && (Finished(Chats()[static_cast<size_t>(I)].After) || Answers.count(Chats()[static_cast<size_t>(I)].Id)); }
 bool FGame::AnswerChat(int I, int R)

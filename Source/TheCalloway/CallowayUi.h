@@ -79,10 +79,12 @@ public:
 	void Caught(const FKey& Key);
 
 private:
-	enum class EApp : uint8 { Home, Jobs, Messages, Guards, Empire, Gear, Map, Settings, Garage, City, Social, Radio, Estate };
+	using EApp = calloway::EApp; // welche App wann da ist: calloway::Apps()
 	TWeakObjectPtr<ACallowayMode> Mode;
 	TSharedPtr<SBox> MenuBox, PhoneScreen, ChoiceBox, PlaceBox;
 	EApp App = EApp::Home;
+	/** Seit wann eine neue Kachel zu sehen ist. Unter 0: noch nie, dann waechst sie beim naechsten Mal herein. */
+	float Born[calloway::kApps];
 	enum class EMenu : uint8 { Start, Fresh, Options, Pause, Again, Home, Leave };
 	enum class ETab : uint8 { Sound, Picture, Keys, Saves };
 	EMenu MenuPage = EMenu::Start;
@@ -99,6 +101,7 @@ private:
 	/** Meldet eine Zeile zum Anwaehlen an und umrahmt sie, solange sie dran ist. */
 	TSharedRef<SWidget> Pickable(TSharedRef<SWidget> In, TFunction<void()> Run, TFunction<void(int32)> Turner = nullptr);
 	TSharedPtr<FCallowayPlan> MapPlan; // Ausschnitt der Karte im Handy
+	bool Has(EApp In) const;
 	int32 Page = -1; // Unterseite: Auftragsart oder Bezirk, -1 = Uebersicht
 
 	void Open(EApp In, int32 InPage = -1);

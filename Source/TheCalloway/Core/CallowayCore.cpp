@@ -15,7 +15,7 @@ struct FStoryReader
 	std::vector<std::string> Chapters; std::vector<int> Need; std::vector<FDistrict> Districts; std::vector<FLocation> Locations; std::vector<FMission> Missions, Jobs;
 	std::vector<FWeapon> Weapons; std::vector<FCarType> Cars; std::vector<FGood> Goods; std::vector<FShop> Shops; std::vector<FHideout> Hideouts; std::vector<int> Crimes; std::vector<FEndless> Endless; std::vector<FEventType> Events; FPoliceTalk Police;
 	std::vector<FChat> Chats; std::vector<FPost> Posts; std::vector<FStation> Stations; std::vector<FEstate> Estates;
-	std::vector<FStreet> Streets; std::vector<FGruss> Greetings[3]; std::vector<FRuf> Shouts[kRufe];
+	std::vector<FStreet> Streets; std::vector<FGruss> Greetings[3]; std::vector<FRuf> Shouts[kRufe]; std::vector<FSpruch> Quips[kAnlaesse];
 	std::string S() { return GData[At++]; }
 	int N() { return std::atoi(GData[At++]); }
 	template <class F> void List(F&& Read) { for (int I = N(); I > 0; --I) Read(); }
@@ -58,8 +58,9 @@ struct FStoryReader
 		List([&] { FStation X; X.Id = S(); X.Name = S(); X.Host = S(); X.Sound = S(); X.Text = S(); Stations.push_back(X); });
 		List([&] { FEstate X; X.Id = S(); X.Name = S(); X.Club = N() != 0; X.CellX = N(); X.CellY = N(); X.Price = N(); X.Rent = N(); X.Profit = N(); X.Text = S(); Estates.push_back(X); });
 		List([&] { FStreet X; X.Mission = Mission(); X.Who = S(); X.Look = S(); X.bWoman = X.Look.rfind("Frau", 0) == 0; X.District = N(); Streets.push_back(X); });
-		for (auto& G : Greetings) List([&] { FGruss X; X.Text = S(); X.Who = N(); X.Voice = S(); G.push_back(X); });
+		for (auto& G : Greetings) List([&] { FGruss X; X.Text = S(); X.Who = N(); X.Voice = S(); X.bKnown = N() != 0; G.push_back(X); });
 		for (auto& G : Shouts) List([&] { FRuf X; X.Text = S(); for (std::string& V : X.Voice) V = S(); G.push_back(X); });
+		for (auto& G : Quips) List([&] { FSpruch X; X.Text = S(); X.Voice = S(); X.When = N(); X.Place = S(); G.push_back(X); });
 	}
 };
 static const FStoryReader GStory;
@@ -90,6 +91,7 @@ const FPoliceTalk& PoliceTalk() { return GStory.Police; }
 const std::vector<FStreet>& Streets() { return GStory.Streets; }
 const std::vector<FGruss>& Greetings(int M) { return GStory.Greetings[std::clamp(M, 0, 2)]; }
 const std::vector<FRuf>& Shouts(ERuf W) { return GStory.Shouts[std::clamp(static_cast<int>(W), 0, kRufe - 1)]; }
+const std::vector<FSpruch>& Quips(EAnlass W) { return GStory.Quips[std::clamp(static_cast<int>(W), 0, kAnlaesse - 1)]; }
 int CrimeHeat(ECrime C) { return GStory.Crimes[static_cast<size_t>(C)]; }
 int DistrictAt(int X, int Y)
 {
@@ -281,7 +283,11 @@ void FGame::FinishMission()
 		const std::string& Id = EventTypes()[static_cast<size_t>(EventType)].Id; Owned.insert("ereignis_" + Id); Active = -1; StepIndex = StoryStep;
 		if (Id == "transporter") { Heat = std::max(Heat, static_cast<float>(CrimeHeat(ECrime::Transporter))); Grace = 5.f; }
 	}
-	else { ++MissionIndex; StepIndex = StoryStep = 0; Effect[0] = {}; RestTime = static_cast<float>(M.Rest); }
+	else
+	{
+		++MissionIndex; StepIndex = StoryStep = 0; Effect[0] = {}; RestTime = static_cast<float>(M.Rest);
+		for (const FApp& A : Apps()) if (M.Id == A.After) { Social.insert(std::string("neu_") + A.Key); Notices.push_back({std::string("Neue App: ") + A.Name, A.Text}); }
+	}
 	Work(Minutes);
 	EnterStep();
 }
@@ -520,7 +526,8 @@ static int NewStep(const std::string& Mission, int Old)
 	};
 	return Lookup(Map, Mission, Old);
 }
-/** Format 6 brachte Filmszenen, Besuche und neue Wege. Je Schritt aus Format 5 der, an dem es heute weitergeht. */
+/** Format 6 brachte Filmszenen, Besuche und neue Wege. Je Schritt aus Format 5 der, an dem es heute weitergeht.
+    Seitdem kam in scharfschuetzin vor dem letzten Schritt noch eine Tuer dazu. Wer dort beim Sitzen gespeichert hat, geht erst hinein, dafuer braucht es kein neues Format. */
 static int NewFilmStep(const std::string& Mission, int Old)
 {
 	static const std::map<std::string, std::vector<int>> Map = {

@@ -5,7 +5,7 @@
 #   film KENNUNG (Szene aus filme.txt)
 #   fight ANZAHL BANDE | Ziel      collect ANZAHL | Ziel      defend SEKUNDEN BANDE | Ziel
 #   enter ORT | Ziel | Name, Name (hineingehen; die Namen sind auch im Raum)      sit SEKUNDEN [oben] | Ziel (hinsetzen, jederzeit aufstehen; oben = in seinem Zimmer ueber der Bar)
-#   enter ORT | Ziel (hineingehen)      sit SEKUNDEN | Ziel (hinsetzen, durchatmen, jederzeit aufstehen)
+#   sit nach enter: am Tisch drinnen. Ohne enter davor ist es die Bank draussen vor dem Haus. Davon hoechstens zwei in der ganzen Hauptstory, das prueft Tests/core_test.cpp.
 #   ride PERSON | ORT | Ziel (faehrt mit, die Zeilen darunter laufen waehrend der Fahrt, ohne Antworten)
 #   rest SEKUNDEN = Pause nach der Mission, bis das Telefon wieder klingelt (ohne Angabe 120, 0 = Schnitt mit Schwarzblende)
 #   start ORT = hier steht Lucian zu Beginn der Mission      uhr 15:30 = dann ist es so spaet (nur zusammen mit start, der erste Tag ist immer verregnet)
@@ -506,11 +506,12 @@ Noor Adler: Du hast jeden Abend dem alten Mann am Kiosk eine Suppe gebracht. Das
 > Noor Adler: Abgemacht. Mit Brot.
 ? Du kannst gehen. Niemand folgt dir. | loyal=20 respect=5
 > Noor Adler: Genau deshalb bleibe ich.
-ride Noor Adler | kiosk | Fahr mit Noor zu Anselm, die Suppe wird kalt
+ride Noor Adler | reiher | Fahr mit Noor in den Reiher. Mara hat Suppe gekocht, auch für Anselm
 Noor Adler: Du sitzt falsch. Vom dritten Stock aus bist du ein Geschenk.
 Lucian: Und wie sitzt man richtig?
 Noor Adler: Hinten. Hinter Isaak.
-sit 25 | Iss mit Noor und Anselm eine Suppe
+enter reiher | Geh mit Noor hinein, die Suppe wird kalt | Anselm
+sit 25 | Setz dich zu Noor und Anselm und iss eine Suppe
 guard Noor Adler | scharfschuetze
 own oper
 sms Noor Adler: Ich sehe euch. Das ist beruhigend gemeint.
@@ -536,8 +537,8 @@ Lucian: Sie bieten auf mein eigenes Buch?
 Der Archivar: Ich wollte nur wissen, was Sie sich selbst wert sind.
 fight 7 maskierte | Schalte die Männer des Archivars aus
 chase maskierte | Los 47 wird weggefahren: Hol es dir
-goto druckerei | Lass die Seite in der Druckerei prüfen
-sit 20 | Warte, bis die Tinte geprüft ist
+enter druckerei | Fahr zur Druckerei und lass die Seite drinnen prüfen
+sit 20 | Setz dich, bis die Tinte geprüft ist
 talk Isaak Brandt | Zeig Isaak die Seite
 Isaak Brandt: Was steht drauf?
 Lucian: Sechs Namen. Alles Leute, denen ich geholfen habe.

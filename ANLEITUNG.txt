@@ -40,7 +40,7 @@ Umschalt           sprinten                 Leertaste        springen, im Wagen 
 Linke Maustaste    schießen                 Rechte Maustaste zielen, beides auch im Wagen
 E                  ansprechen, abheben, betreten, hinsetzen, Einnahmen abholen
 F                  ein- und aussteigen, auch in fremde Wagen (auf dem Weg zur Tür noch einmal F: doch nicht)
-C                  Wagen rufen, freisetzen  Tab              Telefon (Aufträge, Imperium, Karte, Hilfe)
+C                  Wagen rufen, freisetzen  Tab              Telefon (die Apps kommen nach und nach dazu)
 R                  nachladen                X oder Mausrad   nächste Waffe
 Strg links         ducken                   Q                in Deckung gehen: hinter Wagen, Mauern und Ecken, noch einmal Q: heraus
 V                  zuschlagen               Rechte Taste     am Gamepad oben (RB): zuschlagen
@@ -121,9 +121,11 @@ Rutschen           Leertaste in der Kurve lässt das Heck kommen, Gegenlenken f�
 Reifen             Getroffene Reifen verlieren Luft. Heil werden sie in Werkstatt, Autohaus und Versteck oder wenn du den Wagen neu rufst (C)
 Harter Unfall      Lucian kann ein paar Sekunden weg sein. Das kostet nichts und passiert nie im Rennen oder im Kampf
 Passanten          Gehen bei Grün über den Zebrastreifen. Wer angerempelt oder verfolgt wird, schimpft
+                   Mit Namen grüßt dich erst jemand, wenn sich dein Name in der Stadt herumgesprochen hat
 Kennzeichen        Jeder Wagen hat eine eigene Nummer: PH für Port Halden, Initialen und Zahl
 Zuschlagen         V drücken. Getroffene zucken zusammen und halten sich danach eine Weile den Arm. Gegner gehen nach vier Schlägen zu Boden, Passanten stehen wieder auf und rennen weg
 Telefon            Klingelt es, schaut Lucian aufs Telefon. Im Gespräch hält er es ans Ohr
+Selbstgespräche    Lucian sagt auch zwischen den Missionen manchmal etwas: nach einem Unfall, im Regen, an alten Orten. Am Steuer flucht er
 Story-Szenen       Laufen von selbst im Spiel, viele in eigenen Zimmern am Tisch, mit Kinobalken und ohne Anzeige. Danach geht es sofort weiter
 
 Fremde Wagen fahren genau wie deiner. Streifenwagen kannst du nicht nehmen. Beides fällt der Polizei auf.
@@ -137,6 +139,9 @@ oder Helene Falk im Telefon anrufen und bezahlen. In Missionskämpfen hält sich
 
 Handy, Wohnungen und Clubs
 --------------------------
+Apps               Am Anfang gibt es nur Nachrichten, Karte und System. Der Rest kommt mit der Geschichte: Aufträge, Radio, Bodyguards, Imperium,
+                   Stadt, Schneider, Garage, Schnellreise, Hafenblick, Immobilien. "Neu" steht daran, bis du die App einmal geöffnet hast
+                   Alte Spielstände behalten alles, was sie nach ihrem Fortschritt schon hätten
 Nachrichten        Antwort aussuchen, manche bringt etwas Geld, Respekt oder Treue
 Hafenblick         Beiträge mit Bildern der Leute aus der Stadt: Herz geben, kommentieren, selbst posten, Follower sammeln
 Radio              Fünf Sender: Jazz, Soul, Beats, Synthesizer und Tango. Oder Stille

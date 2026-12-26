@@ -54,7 +54,8 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen. Geld kommt nur durch Arbeit: Die Kassen füllen sich, wenn du unterwegs bist und Aufträge erledigst, und du holst die Einnahmen selbst ab.
 - **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
 - **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.
-- **Telefon:** Chats mit Antworten zum Aussuchen, das Netzwerk „Hafenblick“ (Beiträge mit Bildern ansehen, Herzen, kommentieren, selbst posten), Radio mit fünf Sendern, Aufträge, Imperium, Karte, Schnellreise, Hilfe.
+- **Telefon:** Chats mit Antworten zum Aussuchen, das Netzwerk „Hafenblick“ (Beiträge mit Bildern ansehen, Herzen, kommentieren, selbst posten), Radio mit fünf Sendern, Aufträge, Imperium, Karte, Schnellreise, Hilfe. Die Apps kommen mit der Geschichte nach und nach dazu.
+- **Selbstgespräche:** Lucian redet auch zwischen den Missionen, mit 70 trockenen Sätzen zu Unfall, Regen, Nacht, Flucht und alten Orten. Am Steuer flucht er. Passanten kennen seinen Namen erst, wenn er sich herumgesprochen hat.
 - **Wohnungen und Clubs:** 8 Wohnungen zum Mieten oder Kaufen, 6 Clubs zum Pachten oder in Vierteln kaufen. Der Abend vergeht mit deinen Aufträgen und Wegen, danach gibt es deinen Anteil am Gewinn. Fürs Herumstehen gibt es nichts. Miete macht nie Schulden.
 - **Volle Straßen:** Bis zu 84 Passanten und 48 Wagen um dich herum, je nach Rechner. Fahrer blinken, halten Abstand, lassen Vorfahrt, hupen und schimpfen aus dem Fenster. Leute gehen bei Grün hinüber und schimpfen, wenn man sie anrempelt oder ihnen nachläuft.
 - **Klang:** Echte Aufnahmen für Regen, Verkehr, Hafen, Bahnhof, Schritte, Motoren und Donner. Jeder Bezirk klingt anders.

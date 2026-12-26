@@ -3,6 +3,11 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Apps nacheinander, Selbstgespräche, Grüße, Bänke (26.12.2026 nachts, noch nie in Unreal gebaut):**
+  - Apps: Tabelle `Apps()` in `Core/CallowayHandy.cpp` (App, Mission davor, Grund), `HasApp`, `AppIsNew`, `SeeApp`. Folgt nur aus fertigen Missionen, kein neues Speicherformat. Der Punkt „Neu“ steht als `neu_…` in `Social`. Reihenfolge: Anfang Nachrichten, Karte, System; `abschied` Aufträge; `heimkehr` Radio; `schatten` Bodyguards; `kraehennest` Imperium; `suppe` Stadt; `anzug` Schneider; `lieferung` Garage; `zollamt` Schnellreise; `koffer` Hafenblick; `einladung` Immobilien. Test `apps` spielt die Geschichte durch.
+  - Selbstgespräche: 70 Sätze in `Story/sprueche.txt` (2630 Zeichen, mit Regie 3470, höchstens 3500 prüft `story_bauen.py`), Auswahl und Abstände in `Core/CallowaySpruch.h` (45 s, gleicher Anlass 4 min), Auslöser in `CallowaySprueche.cpp`. **Noch nicht aufgenommen**, sie laufen als Untertitel. Test `sprueche`.
+  - Grüße: `gruss … bekannt` in `Story/strasse.txt` kommt erst ab `KnownInTown` (nach `koffer`), ebenso vier Straßengeschichten (`passant::KenntIhn`).
+  - Bänke: in der Hauptstory nur noch zwei draußen (Kiosk in `suppe`, Friedhof in `grab`), das prüft der Test `ruhe`.
 - **Großes Paket vom 26.12.2026 nachts (noch nie in Unreal gebaut, nur gegen die Attrappe geprüft):** Vor dem ersten Start `Einrichten.bat`.
   - Filmszenen: Text in `Story/filme.txt`, `Tools/filme_bauen.py` (vor `story_bauen.py` laufen lassen) schreibt `Core/FilmData.inl`, gespielt von `CallowayFilm.cpp`. 15 Szenen, 66 Einstellungen.
   - Zimmer begehbar: Plätze, Wege und Treppe in `Core/CallowayRaum.h`, Spiel in `CallowayRaum.cpp`. Haustür über `Haustuer(Ort)`. Freier Besuch im Blauen Reiher ab `heimkehr`. **Zuerst ansehen:** letzte Schritte zum Stuhl, Sitzhöhe, Kamera in Ecken, Vorplätze der Häuser.
@@ -91,7 +96,7 @@
   - Karten: `Tools/karte_bauen.py` (Pillow, numpy) malt `Karte_Stadt.jpg`, `Karte_Plan.jpg` und die Rahmen aus genau diesen Stadtdaten. **Nach jeder Änderung an Lage, Häusern oder Parks neu laufen lassen.** Im Telefon: Rad zoomt, ziehen, Klick setzt das Ziel, Rechtsklick löscht es.
   - **Beim ersten Bau ansehen:** Shaderfehler durch `LAGE`, Bilder pro Sekunde (rund 3400 Bäume, Rechnung je Bildpunkt), Fahren in Kurven, Verkehr in der Spur, Rückseiten der Blätter, Maus auf der Karte.
 - **Großer Umbau vom 26.12.2026 nach Philips erstem Spielen. Alles nur gegen die Attrappe und in Blender geprüft, in Unreal noch nie gebaut:**
-  - **Das Spiel spielt 2015.** Story neu aufgebaut, ruhiger, mit Vorgeschichte, Gegenspieler und Pausen zwischen den Missionen (`FMission::Rest`). `InPast()` heißt: Vorgeschichte, dann gibt es keine Läden, keine Fahndung und nur vier Apps.
+  - **Das Spiel spielt 2015.** Story neu aufgebaut, ruhiger, mit Vorgeschichte, Gegenspieler und Pausen zwischen den Missionen (`FMission::Rest`). `InPast()` heißt: Vorgeschichte, dann gibt es keine Läden, keine Fahndung und nur drei Apps.
   - Begehen statt teleportieren (`CallowayInside.cpp`): durch Türen gehen, hinsetzen, mitfahren, Titel nach Zeitsprüngen. 13 kleine Geschichten von der Straße (`Story/strasse.txt`), 12 Nebenstränge (`Story/straenge.txt`).
   - Geld nur durch Arbeit: Kassen (`TillAt`, `TillTotal`) füllen sich durch Aufträge und Wege (`Work`), abgeholt wird vor Ort. Auch der Abend der Clubs vergeht nur so. `IncomePerMinute()` zahlt nichts mehr aus.
   - Fahren: `Core/CallowayFahrt.h` (Rutschen, Stoß, Laternen, Bordstein), Beulen im Shader (`BEULEN_KERN`), neben der Straße fahren, Leute anfahren, Freisetzen mit C.
