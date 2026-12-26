@@ -37,7 +37,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Fahrgefühl:** Der Wagen taucht beim Bremsen ein, legt sich in die Kurve und rutscht mit Handbremse oder bei Nässe. Gegenlenken fängt ihn. Jedes Modell fährt sich etwas anders.
 - **Reifen und Fahrer:** Reifen lassen sich zerschießen, dann hängt der Wagen und schlägt Funken. Fahrer können getroffen oder nach einem Unfall bewusstlos werden, der Wagen rollt aus. Auch Lucian wird nach einem sehr harten Unfall kurz schwarz vor Augen.
 - **Scheiben und Schüsse:** Autoscheiben bekommen Löcher und Risse und fallen heraus. Kugeln gehen durch den Wagen durch, und aus dem fahrenden Wagen schießen du und deine Leibwächter auch.
-- **Einsteigen wie echt:** Hand an den Griff, Tür auf, setzen, Tür zu, in jedem Wagen passend. In flachen Wagen nimmt Lucian den Hut ab. Am Steuer telefoniert er und fährt dabei weiter.
+- **Einsteigen wie echt:** Hand an den Griff, Tür auf, setzen, Tür zu, in jedem Wagen passend. In flachen Wagen nimmt Lucian den Hut ab. Am Steuer telefoniert er und fährt dabei weiter. Mitfahrer und Leibwächter gehen selbst zu ihrer Tür, die Beifahrertür öffnet sich genauso, und der Wagen wartet kurz auf sie (nicht im Kampf und nicht auf der Flucht).
 - **Autohaus:** Die Wagen stehen vor der Tür. Herumgehen, Farbe aussuchen, kostenlos Probe fahren, kaufen.
 - **Polizei zu Fuß:** Zeugen rufen an, Beamte steigen aus, laufen hinterher und nehmen richtig fest, mit Händen auf dem Rücken. Wer sich wehrt, auf den schießen sie zurück. Bei der höchsten Stufe steht eine Straßensperre.
 - **Ducken und Deckung:** Mit Strg ducken, mit Q hinter Wagen, Mauern und Ecken. Wer beobachtet, bleibt so unentdeckt.

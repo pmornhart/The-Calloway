@@ -112,8 +112,8 @@ public:
 	void SetSwim(bool bOn, float Climb = -1.f) { bSwim = bOn; SwimClimb = Climb; }
 
 	// --- Wagen, die Figur bleibt sichtbar
-	/** Geht zur Tuer, oeffnet sie, steigt ein und zieht sie zu. On: Bauteil des Wagens, an dem die Figur dann haengt. Seconds zaehlt ab der Tuer. */
-	void EnterCar(USceneComponent* On, const FCarPlace& Place, float Seconds = 2.2f);
+	/** Geht zur Tuer, oeffnet sie, steigt ein und zieht sie zu. On: Bauteil des Wagens, an dem die Figur dann haengt. Seconds zaehlt ab der Tuer. bRear: hintere Tuer, dort verschwindet er, sobald er davorsteht. Wer nicht hinkommt, bleibt draussen (nur Lucian nicht). */
+	void EnterCar(USceneComponent* On, const FCarPlace& Place, float Seconds = 2.2f, bool bRear = false);
 	/** Steigt aus demselben Platz wieder aus und steht danach neben der Tuer. */
 	void LeaveCar(float Seconds = 2.2f);
 	/** Sitzt sofort, ohne Einsteigen. */
@@ -245,7 +245,7 @@ private:
 	float BlendTime = 1.1f;
 	// Wagen
 	ECallowayRide RideNow = ECallowayRide::None; FCarPlace RidePlace; calloway::griff::FSitz RideSeat;
-	TWeakObjectPtr<USceneComponent> RideOn;
+	TWeakObjectPtr<USceneComponent> RideOn; bool bSlipsIn = false;
 	float RideAt = 0.f, RideTime = 2.2f, WalkEnd = 0.f, SteerWish = 0.f, SteerNow = 0.f, CarAim = 0.f, CarAimUntil = -9.f;
 	float SlumpNow = 0.f, SlumpSide = 1.f, SlumpMost = 1.f; bool bSlumps = false;
 	int32 CarSide = 0; bool bRoundCar = false; FVector CarPoint = FVector::ZeroVector, CarWay = FVector::ZeroVector;

@@ -254,7 +254,7 @@ void ACallowayMode::UpdateVisit()
 	if (!Guest)
 	{
 		// Von hinten auf dem naechsten Gehweg, ausser Sicht
-		DropRider(); const APlayerController* PC = GetWorld()->GetFirstPlayerController(); const FVector B = Boss->GetActorLocation(), Back = PC ? -PC->GetControlRotation().Vector().GetSafeNormal2D() : -Boss->GetActorForwardVector();
+		DropRider(true); const APlayerController* PC = GetWorld()->GetFirstPlayerController(); const FVector B = Boss->GetActorLocation(), Back = PC ? -PC->GetControlRotation().Vector().GetSafeNormal2D() : -Boss->GetActorForwardVector();
 		const FTransform T = ACallowayCity::Parking(B + Back * 2000.f); const FVector Dir = T.GetRotation().RotateVector(FVector(1, 0, 0)); FVector At = T.GetLocation() + FVector(-Dir.Y, Dir.X, 0) * 345.f; const double D = FVector::Dist2D(At, B); if (D < 900. || D > 5200.) At = B + Back * 1500.f;
 		Rider = SpawnNamed(UStr(G.Step().Who), At); Rider->bWalks = true; Rider->WalkPace = 330.f; return;
 	}

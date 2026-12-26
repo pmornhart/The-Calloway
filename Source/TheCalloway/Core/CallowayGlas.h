@@ -11,6 +11,8 @@ namespace calloway::glas
 	struct FP { double X = 0, Y = 0, Z = 0; };
 	/** Mitte M und halbe Ausdehnung H in cm im Wagen: x vorn, y rechts, z oben ab Boden. Art: 0 vorn, 1 hinten, 2 links, 3 rechts. */
 	struct FScheibe { const char* Fach; int Art; bool bTuer; double MX, MY, MZ, HX, HY, HZ; };
+	/** Vorderes Fenster rechts: Es steckt in der Beifahrertuer. bTuer meint immer die Fahrertuer. */
+	inline bool RechteTuer(const FScheibe& S) { return std::string("ScheibeRechts") == S.Fach; }
 	struct FWagenmass
 	{
 		const char* Name; double Laenge, Breite, Hoehe, Vorn, Hinten, Spur;
