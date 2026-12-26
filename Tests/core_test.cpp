@@ -2,6 +2,8 @@
 #include "CallowayCore.h"
 #include "CallowayFilm.h"
 #include "CallowayPassant.h"
+#include "CallowayLage.h"
+#include "CallowayNetz.h"
 #include "CallowaySpruch.h"
 #include <cmath>
 #include <cstdio>
@@ -124,19 +126,20 @@ static void TestWorld()
 	// Daten: Orte und Seiten liegen im richtigen Bezirk und nie uebereinander
 	std::set<std::pair<int, int>> Cells; PRUEFE(static_cast<int>(Locations().size()) == kLocations && static_cast<int>(Districts().size()) == kDistricts);
 	for (const auto& L : Locations()) { PRUEFE(Cells.insert({L.CellX, L.CellY}).second); PRUEFE(L.CellX > 0 && L.CellX < kCellsX - 1 && L.CellY > 0 && L.CellY < kCellsY - 1); PRUEFE(DistrictAt(L.CellX, L.CellY) == L.District); }
-	for (int I = 0; I < kPages; ++I) { const FPage P = Page(I); PRUEFE(Cells.insert({P.CellX, P.CellY}).second); PRUEFE(DistrictAt(P.CellX, P.CellY) == I / kPagesPerDistrict); }
+	for (int I = 0; I < kPages; ++I) { const FPage P = Page(I); PRUEFE(P.District == I / kPagesPerDistrict && netz::Bezirk({P.X, P.Y}) == P.District); for (int J = 0; J < I; ++J) PRUEFE(std::hypot(P.X - Page(J).X, P.Y - Page(J).Y) > 12.f); }
 	// Navi: von ueberall kommt man an, jede Teilstrecke liegt auf einer Strasse und Umwege bleiben klein
-	const auto OnLine = [](float V) { return std::fabs(V / kCellMeters - std::round(V / kCellMeters)) < .001f; };
-	std::uniform_real_distribution<float> UX(-1300.f, 1300.f), UY(-980.f, 980.f);
-	for (int K = 0; K < 30000; ++K)
+	const auto OnLine = [](FPoint P) { return netz::Nah(P, 50.f, true).Weit < .3f; }; float Umweg = 0.f;
+	std::uniform_real_distribution<float> UX(-2100.f, 2100.f), UY(-1500.f, 1500.f);
+	for (int K = 0; K < 6000; ++K)
 	{
 		const FPoint From{UX(GRng), UY(GRng)}, To = K % 2 ? Doorstep(K / 2 % kLocations) : FPoint{UX(GRng), UY(GRng)}; const auto Way = Route(From, To); float Len = 0;
-		PRUEFE(!Way.empty() && Way.size() <= 4);
+		PRUEFE(!Way.empty() && Way.size() < 900);
 		const FPoint End = NearestRoad(To); PRUEFE(std::fabs(Way.back().X - End.X) + std::fabs(Way.back().Y - End.Y) < .1f);
-		for (size_t I = 1; I < Way.size(); ++I) { const FPoint A = Way[I - 1], B = Way[I]; PRUEFE((A.X == B.X && OnLine(A.X)) || (A.Y == B.Y && OnLine(A.Y))); Len += std::fabs(A.X - B.X) + std::fabs(A.Y - B.Y); }
-		PRUEFE(Len <= std::fabs(Way[0].X - End.X) + std::fabs(Way[0].Y - End.Y) + 2 * kCellMeters);
+		for (size_t I = 1; I < Way.size(); ++I) { const FPoint A = Way[I - 1], B = Way[I]; PRUEFE(OnLine(A) && OnLine(B) && OnLine({(A.X + B.X) * .5f, (A.Y + B.Y) * .5f})); Len += std::hypot(A.X - B.X, A.Y - B.Y); }
+		const float Luft = std::hypot(Way[0].X - End.X, Way[0].Y - End.Y); Umweg += Len / (Luft + 50.f); PRUEFE(Len <= Luft * 2.2f + 2100.f); // zwischen zwei Bezirken kann eine Bucht liegen
 	}
-	for (int L = 0; L < kLocations; ++L) { const FPoint D = Doorstep(L), N = NearestRoad(D); PRUEFE(std::fabs(D.X - N.X) + std::fabs(D.Y - N.Y) < 10.f); }
+	PRUEFE(Umweg / 6000.f < 1.4f); std::printf("Navi: im Schnitt das %.2f-fache der Luftlinie\n", static_cast<double>(Umweg / 6000.f));
+	for (int L = 0; L < kLocations; ++L) { const FPoint D = Lage(Doorstep(L)).Ort, N = NearestRoad(D); PRUEFE(std::hypot(D.X - N.X, D.Y - N.Y) < 16.f); }
 	// Zufaelliger Spieler: wechselt staendig, bricht ab, kauft ein. Nie eine Sackgasse, Speichern haelt immer.
 	for (int Run = 0; Run < 12; ++Run)
 	{
@@ -216,14 +219,14 @@ static void TestGuns(int Only)
 static void TestCity()
 {
 	// Daten: alles steht im richtigen Bezirk auf freiem Platz, jede Ware ist zu haben, jede Tuer liegt an der Strasse
-	std::set<std::pair<int, int>> Used; for (const auto& L : Locations()) Used.insert({L.CellX, L.CellY}); for (int I = 0; I < kPages; ++I) Used.insert({Page(I).CellX, Page(I).CellY});
+	std::set<std::pair<int, int>> Used; for (const auto& L : Locations()) Used.insert({L.CellX, L.CellY});
 	std::set<int> Sold, Doors; int Sum = 0, Fame = 0; PRUEFE(Shops().size() == 20 && Hideouts().size() == kDistricts && Weapons().size() == 6 && Cars().size() == 8);
 	for (size_t I = 0; I < Shops().size(); ++I)
 	{
 		const FShop& S = Shops()[I]; PRUEFE(S.Hello.size() == 2 && S.Thanks.size() == 1 && !S.Goods.empty() && S.CellX > 0 && S.CellX < kCellsX - 1 && S.CellY > 0 && S.CellY < kCellsY - 1);
 		if (S.Location < 0) PRUEFE(Used.insert({S.CellX, S.CellY}).second);
 		for (int G : S.Goods) Sold.insert(G);
-		const FPoint D = ShopDoor(static_cast<int>(I)), N = NearestRoad(D); PRUEFE(std::fabs(D.X - N.X) + std::fabs(D.Y - N.Y) < 20.f); PRUEFE(!Route({0, 0}, D).empty());
+		const FPoint D = Lage(ShopDoor(static_cast<int>(I))).Ort, N = NearestRoad(D); PRUEFE(std::hypot(D.X - N.X, D.Y - N.Y) < 30.f); PRUEFE(!Route({0, 0}, D).empty());
 	}
 	PRUEFE(Sold.size() == Goods().size());
 	for (const FGood& G : Goods()) { PRUEFE(G.Price > 0); if (G.Kind != EGood::Munition) { Sum += G.Price; Fame += G.Kind == EGood::Wagen ? 2 * G.Style : G.Style; } if (G.Kind == EGood::Waffe || G.Kind == EGood::Munition) PRUEFE(FindWeapon(G.Ref) > 0); if (G.Kind == EGood::Wagen) PRUEFE(FindCar(G.Ref) > 0); }
@@ -351,7 +354,7 @@ static void TestPhone()
 	for (size_t I = 0; I < Estates().size(); ++I)
 	{
 		const FEstate& E = Estates()[I]; PRUEFE(Cells.insert({E.CellX, E.CellY}).second); PRUEFE(E.Price > 0 && E.Rent > 0 && !E.Text.empty()); PRUEFE(!E.Club || E.Profit > E.Rent);
-		const FPoint D = EstateDoor(static_cast<int>(I)); PRUEFE(static_cast<int>(std::floor(D.X / kCellMeters + kCellsX * .5f)) == E.CellX && static_cast<int>(std::floor(D.Y / kCellMeters + kCellsY * .5f)) == E.CellY);
+		const FPoint D = EstateDoor(static_cast<int>(I)); PRUEFE(static_cast<int>(std::floor((D.X - kFern) / kCellMeters + kCellsX * .5f)) == E.CellX && static_cast<int>(std::floor(D.Y / kCellMeters + kCellsY * .5f)) == E.CellY);
 	}
 	for (const FStation& S : Stations()) { std::ifstream A("Rohdaten/Sounds/" + S.Sound + ".wav"), B("Rohdaten/Sounds/" + S.Sound + ".ogg"); PRUEFE(A.good() || B.good()); }
 	// Chats: erst nach der Mission, jede Antwort nur einmal
@@ -582,7 +585,7 @@ static void TestQuips()
 	M.Melde(EAnlass::Platt, 100., 1., 6.); PRUEFE(!M.Sag(103., false, false, 0) && !M.Sag(108., true, false, 0) && !M.Will());                                 // kein ruhiger Moment: verfaellt
 	M.Melde(EAnlass::Rueckkehr, 200., 0., 9., "kiosk"); X = M.Sag(200., true, false, 7); PRUEFE(X && X->Place == "kiosk"); M.Melde(EAnlass::Rueckkehr, 900., 0., 9., "kiosk"); PRUEFE(!M.Sag(900., true, false, 7));  // zum selben Ort nur einmal
 	M.Melde(EAnlass::Rueckkehr, 1300., 0., 9., "hafen"); PRUEFE(!M.Sag(1300., true, true, 0)); M.Melde(EAnlass::Nass, 1400.); M.Vergiss(); PRUEFE(!M.Sag(1402., true, false, 0));
-	FLage L; L.bSpielt = true; L.Still = 5.; PRUEFE(Darf(L)); for (bool FLage::* B : {&FLage::bRedet, &FLage::bKlingelt, &FLage::bKampf, &FLage::bLauert, &FLage::bMitfahrer, &FLage::bWeg}) { FLage N = L; N.*B = true; PRUEFE(!Darf(N)); } L.Still = .5; PRUEFE(!Darf(L)); L.Still = 5.; L.bSpielt = false; PRUEFE(!Darf(L));
+	spruch::FLage L; L.bSpielt = true; L.Still = 5.; PRUEFE(Darf(L)); for (bool spruch::FLage::* B : {&spruch::FLage::bRedet, &spruch::FLage::bKlingelt, &spruch::FLage::bKampf, &spruch::FLage::bLauert, &spruch::FLage::bMitfahrer, &spruch::FLage::bWeg}) { spruch::FLage N = L; N.*B = true; PRUEFE(!Darf(N)); } L.Still = .5; PRUEFE(!Darf(L)); L.Still = 5.; L.bSpielt = false; PRUEFE(!Darf(L));
 	// Passanten: Wer ihn erkennt, ist gekennzeichnet, und fuer jede Laune und Stimme bleibt genug, bevor ihn die Stadt kennt
 	int Known = 0;
 	for (int Mood = 0; Mood < 3; ++Mood) { int Men = 0, Women = 0; for (const FGruss& G : Greetings(Mood)) { PRUEFE(G.bKnown || !passant::KenntIhn(G.Text)); Known += G.bKnown; if (!G.bKnown) ++(G.Who < 2 ? Men : Women); }
@@ -643,7 +646,7 @@ static void TestTime()
 		else break;
 		if (MaxedAt < 0 && G.Weapon == kMaxLevel) MaxedAt = C.Hours();
 	}
-	double PagesTime = 0; { std::set<int> Left; for (int I = 0; I < kPages; ++I) Left.insert(I); int X = 12, Y = 12; while (!Left.empty()) { int B = -1, D = 999; for (int I : Left) { const FPage P = Page(I); const int E = std::abs(P.CellX - X) + std::abs(P.CellY - Y); if (E < D) { D = E; B = I; } } X = Page(B).CellX; Y = Page(B).CellY; Left.erase(B); PagesTime += static_cast<float>(D) * kCellMeters / C.Speed + 25; } PagesTime /= 3600; }
+	double PagesTime = 0; { std::set<int> Left; for (int I = 0; I < kPages; ++I) Left.insert(I); FPoint Hier{0.f, 0.f}; while (!Left.empty()) { int B = -1; float D = 1e9f; for (int I : Left) { const FPage P = Page(I); const float E = std::fabs(P.X - Hier.X) + std::fabs(P.Y - Hier.Y); if (E < D) { D = E; B = I; } } Hier = {Page(B).X, Page(B).Y}; Left.erase(B); PagesTime += D / C.Speed + 25; } PagesTime /= 3600; }
 	for (int I = 0; I < kJobKinds; ++I) std::printf("  %-24s %5.1f h\n", Name[I], Part[I]);
 	std::printf("  %-24s %5.1f h\n  %-24s %5.1f h\n", "120 Buchseiten", PagesTime, "GESAMT", C.Hours() + PagesTime);
 	std::printf("  Nur der Story nach (mit noetigen Bezirken): %.1f h. Fahren %.1f h, Kampf %.1f h, Gespraeche %.1f h, Rest %.1f h\n", StoryOnly, C.Drive / 3600, C.Fight / 3600, C.Talk / 3600, C.Other / 3600);

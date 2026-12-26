@@ -36,6 +36,16 @@ const std::vector<FParkweg>& Parkwege();
 const std::vector<std::vector<FPoint>>& Kanaele();
 const std::vector<FPoint>& Gleise();
 const std::vector<FPoint>& Kueste();
+/** Boden als fertige Dreiecke (je drei Nummern). Platte: alles unter der Stadt auf Hoehe 0, am Wasser abgeschnitten. Belag: je Block zwei Stuecke, Gehweg und Rasen, eine Bordsteinhoehe darueber. */
+struct FBoden { std::vector<FPoint> P; std::vector<int> Ecken; };
+const FBoden& Platte();
+const std::vector<FBoden>& Belag();
+/** Liegt hier die Platte? Liegt hier ein Block mit Gehweg oder Rasen? */
+bool AufPlatte(FPoint P);
+bool AufBelag(FPoint P);
+constexpr float kBordstein = .16f;
+/** Parkende Wagen: Meter von der Strassenmitte. 0: hier parkt niemand. */
+float Parkreihe(const FStrasse& G);
 bool Kai(int KuestenPunkt);
 bool ImKanal(FPoint P);
 /** Meter bis zur Stadt (Strassen, Bloecke), darin 0. Ab 200 Metern grob. */

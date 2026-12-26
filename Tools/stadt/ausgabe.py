@@ -2,6 +2,18 @@
 KART = {'bau': 0, 'park': 1, 'platz': 2, 'rondell': 3, 'rand': 4}; KLASSE = 'GTNWSKAB'
 def dm(x): return int(round(x * 10))
 def reihen(name, werte, je=30): return 'const short %s[] = {\n%s};\n' % (name, ''.join(','.join(map(str, werte[i:i + je])) + ',\n' for i in range(0, len(werte), je)))
+# Knoten, die aufeinander liegen, werden einer
+for e in [e for e, v in N.E.items() if v[2].length < .5]:
+    a, b = N.E.pop(e)[:2]
+    if a == b: continue
+    for v in N.E.values(): v[0], v[1] = [a if k == b else k for k in v[:2]]
+    del N.K[b]; print('zusammengelegt', b, 'auf', a)
+# Unter den Autobahnen hindurch: Die Zubringer verbinden die Stadt auf beiden Seiten
+def arm_(k): return [v for v in N.E.values() if k in v[:2]]
+for a, b in [(a, b) for a in sorted(N.K) for b in sorted(N.K) if a < b and 44 < math.dist(N.K[a], N.K[b]) < 46.5 and len(arm_(a)) == len(arm_(b)) == 1 and arm_(a)[0] is not arm_(b)[0]]:
+    mitte_ = LineString([N.K[a], N.K[b]]); 
+    if not any(q.distance(mitte_.interpolate(.5, normalized=True)) < 3 for q in AUTO): continue
+    N.E[max(N.E) + 1] = [a, b, LineString([N.K[a], mitte_.interpolate(.33, normalized=True).coords[0], mitte_.interpolate(.67, normalized=True).coords[0], N.K[b]]), 'S', False, arm_(a)[0][5]]; print('Zubringer', a, b, arm_(a)[0][5])
 nr = {k: i for i, k in enumerate(sorted(N.K))}; NAMEN = ['']; st, sp, bl, bp = [], [], [], []
 for v in N.E.values():
     if v[5] not in NAMEN: NAMEN.append(v[5])

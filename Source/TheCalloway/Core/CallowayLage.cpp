@@ -29,6 +29,11 @@ std::vector<FPoint> Rundweg(const std::vector<FPoint>& K, float Schritt, float Z
 FLage Lage(FPoint P)
 {
 	if (!Fern(P)) return {P, 0.f, 1.f};
+	if (P.X > kHausfern - kHausplatz)
+	{
+		const int I = static_cast<int>(std::lround((P.X - kHausfern) / kHausplatz)), J = static_cast<int>(std::lround(P.Y / kHausplatz)) + 90; const size_t Nr = static_cast<size_t>(std::clamp(J, 0, 999) * kHausreihe + std::clamp(I, 0, kHausreihe - 1)); if (Nr >= netz::Haeuser().size()) return {{0.f, 0.f}, 0.f, 1.f};
+		const netz::FHaus& H = netz::Haeuser()[Nr]; const FPoint M = Hausmitte(static_cast<int>(Nr)); const float X = P.X - M.X, Y = P.Y - M.Y, C = std::cos(H.Dreh / kGrad), S = std::sin(H.Dreh / kGrad); return {{H.Ort.X + X * C - Y * S, H.Ort.Y + X * S + Y * C}, H.Dreh, 1.f};
+	}
 	const int X = static_cast<int>(std::floor((P.X - kFern) / kCellMeters + kCellsX * .5f)), Y = static_cast<int>(std::floor(P.Y / kCellMeters + kCellsY * .5f)); const FPoint M = Feldmitte(X, Y); const float DX = P.X - M.X, DY = P.Y - M.Y - kVorn;
 	const netz::FAdresse* A = netz::Adresse(X, Y); if (!A) return {{DX, DY}, 0.f, 1.f};
 	const float C = std::cos(A->Dreh / kGrad), S = std::sin(A->Dreh / kGrad); return {{A->Front.X + DX * C - DY * S, A->Front.Y + DX * S + DY * C}, A->Dreh, 1.f};
@@ -43,6 +48,7 @@ FPoint Plan(FPoint W)
 	}
 	return W;
 }
+FPoint Hausmitte(int Nr) { return {kHausfern + static_cast<float>(Nr % kHausreihe) * kHausplatz, static_cast<float>(Nr / kHausreihe - 90) * kHausplatz}; }
 bool Steht(int X, int Y) { return netz::Adresse(X, Y) != nullptr; }
 float Stadtweit(FPoint W) { return netz::Stadtweit(W); }
 std::vector<FPoint> GebogenerWeg(const std::vector<FPoint>& Weg) { std::vector<FPoint> Aus; for (const FPoint& P : Weg) Aus.push_back(Lage(P).Ort); return Aus; }

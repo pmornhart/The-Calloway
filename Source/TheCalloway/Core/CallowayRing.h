@@ -59,11 +59,4 @@ const std::vector<FLaterne>& Laternen();
 /** Wegweiser ueber der Fahrbahn: Mitte des Schilds, Vorderseite in Grad, Text. Art 0 Name, 1 Ausfahrt. */
 struct FTafel { FPoint Ort; float Hoch, Blick; std::string Text; int Art; float Breit; };
 const std::vector<FTafel>& Tafeln();
-
-/** Gerichtete Fahrspuren als Netz: fuer Verkehr, Streifen und Navi. Knoten haengen Spuren aneinander. */
-struct FSpurpunkt { FPoint Ort; float Hoch, Weg; };
-struct FSpur { int Von, Nach, Bahn; bool bVor; float Lang, S0, S1; std::vector<FSpurpunkt> P; };
-const std::vector<FSpur>& Spuren();
-struct FKnoten { FPoint Ort; float Hoch; int Stelle; std::vector<int> Ab; }; // Stelle: hier geht es auf die Strassen der Stadt, sonst -1
-const std::vector<FKnoten>& Knoten();
 }

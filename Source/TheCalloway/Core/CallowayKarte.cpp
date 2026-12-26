@@ -16,14 +16,6 @@ namespace
 	{
 		uint32_t R = 0; for (const int S : {24, 16, 8}) { const float V = std::clamp(static_cast<float>((F >> S) & 255u) * Q, 0.f, 255.f); R |= static_cast<uint32_t>(V) << S; } return R | (F & 255u);
 	}
-	/** Grundton der Blocks je Bezirk, damit man sie auseinanderhaelt */
-	uint32_t Ton(const std::string& Id)
-	{
-		struct FTonwahl { const char* Id; uint32_t F; };
-		static const FTonwahl T[] = {{"altstadt", 0x3A2E2AFFu}, {"theater", 0x3A2833FFu}, {"hafen", 0x24343DFFu}, {"bahnhof", 0x32323AFFu}, {"galerie", 0x353142FFu}, {"casino", 0x3E2A2BFFu}, {"kanal", 0x26383AFFu}, {"speicher", 0x3B2F27FFu}, {"oper", 0x36303AFFu}, {"kessel", 0x33312DFFu}, {"villen", 0x2A3A2CFFu}, {"turm", 0x293243FFu}};
-		for (const FTonwahl& W : T) if (Id == W.Id) return W.F;
-		return 0x2E2E34FFu;
-	}
 	struct FMaler
 	{
 		const FKartenblick& B; std::vector<FKartenform>& Aus; float C, S;
