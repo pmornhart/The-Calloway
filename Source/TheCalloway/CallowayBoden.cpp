@@ -28,7 +28,7 @@ void ACallowayCity::BuildShore()
 {
 	namespace Ne = calloway::netz; BuildGround(); const FVector Up(0, 0, 1);
 	// Alle Stuecke eines Stoffs teilen sich dasselbe Material, dann aendern Wetter und Uhrzeit es nur einmal
-	const auto Build = [this](TArray<FPanels>& Sheets, const TCHAR* Material, bool bSolid) { UMaterialInstanceDynamic* Shared = nullptr; for (FPanels& Sheet : Sheets) if (Sheet.Points.Num() > 0) { Finish(Sheet, Material, bSolid); if (Shared) PanelMeshes.Last()->SetMaterial(0, Shared); else Shared = Mood(PanelMeshes.Last()); } };
+	const auto Build = [this](TArray<FPanels>& Sheets, const TCHAR* Material, bool bSolid, bool bShadow = false) { UMaterialInstanceDynamic* Shared = nullptr; for (FPanels& Sheet : Sheets) if (Sheet.Points.Num() > 0) { Finish(Sheet, Material, bSolid, bShadow); if (Shared) PanelMeshes.Last()->SetMaterial(0, Shared); else Shared = Mood(PanelMeshes.Last()); } };
 	// Fertige Dreiecke mit Blick nach oben
 	const auto Lay = [&Up](FPanels& To, const std::vector<calloway::FPoint>& P, const std::vector<int>& Corners, double Z)
 	{
@@ -104,7 +104,7 @@ void ACallowayCity::BuildShore()
 		}
 	};
 	Wall(calloway::Kueste(), true); for (const std::vector<calloway::FPoint>& Ring : Ne::Kanaele()) Wall(Ring, false);
-	Build(Quays, TEXT("M_Stein"), true);
+	Build(Quays, TEXT("M_Stein"), true, true);
 	// Gleisfeld am Bahnhof: Schienen auf Schwellen, so weit das Feld reicht
 	if (const std::vector<calloway::FPoint>& Field = Ne::Gleise(); Field.size() > 2)
 	{

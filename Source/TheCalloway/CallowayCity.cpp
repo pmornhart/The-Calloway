@@ -482,7 +482,9 @@ void ACallowayCity::BeginPlay()
 	for (const calloway::FBaum& T : calloway::land::Baeume()) { float Tall = 0.f; if (calloway::land::Boden({T.X, T.Y}, Tall)) Tree(FVector(T.X * 100.f, T.Y * 100.f, Tall * 100.f - 6.f), T.Gross, T.Gross * 977.f); }
 	const int32 OnPlan = Pieces.Num(); for (const calloway::FTeil& T : calloway::Hafenbauten()) Pieces.Add(T); for (const calloway::FTeil& T : calloway::Ferne()) if (T.Form != calloway::ETeil::Fern) Pieces.Add(T); // die Haeuser drueben sind ein einziges Netz
 	BuildBridge(Solid); BuildLand(); BuildRing(Solid); BuildPieces(OnPlan); BuildFarShore();
-	if (!Swarm(TEXT("SM_Baum"), Trees, 90000.f, true)) for (const FTransform& T : Trees) { const float S = 3.f * T.GetScale3D().X; Pole->AddInstance(FTransform(T.GetRotation(), T.GetLocation() + FVector(0, 0, 150), FVector(.25f, .25f, 3.f))); Leaves->AddInstance(FTransform(T.GetRotation(), T.GetLocation() + FVector(0, 0, 420), FVector(S, S * .9f, S * 1.15f))); }
+	// Jeder zweite Baum hoert schon nach 450 Metern auf: Von weitem bleibt der Wald gruen, kostet aber nur die Haelfte
+	TArray<FTransform> Wood[2]; for (int32 I = 0; I < Trees.Num(); ++I) Wood[I % 2].Add(Trees[I]);
+	if (!Swarm(TEXT("SM_Baum"), Wood[0], 90000.f, true) || !Swarm(TEXT("SM_Baum"), Wood[1], 45000.f, true)) for (const FTransform& T : Trees) { const float S = 3.f * T.GetScale3D().X; Pole->AddInstance(FTransform(T.GetRotation(), T.GetLocation() + FVector(0, 0, 150), FVector(.25f, .25f, 3.f))); Leaves->AddInstance(FTransform(T.GetRotation(), T.GetLocation() + FVector(0, 0, 420), FVector(S, S * .9f, S * 1.15f))); }
 	// Schornsteine und Wassertuerme sieht man von weitem, sie stehen immer da
 	TArray<FTransform> Tanks, Chimneys; FRandomStream Q(1931);
 	for (const FHouse& H : Houses) if (!H.bPlace && H.bFlat && H.Roof <= 3200.f && H.W > 700.f && H.D > 700.f)
