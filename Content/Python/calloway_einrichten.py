@@ -535,14 +535,24 @@ def stufen(netz):
 
 
 def importiere(ordner, ziel, schleifen=(), nur_neue=False):
-    """Importiert .wav, .ogg, .jpg und .png. Gibt es .wav und .ogg, gewinnt .wav. nur_neue ueberspringt, was schon im Projekt liegt."""
+    """Importiert .wav, .ogg, .jpg und .png. Gibt es .wav und .ogg, gewinnt .wav. nur_neue holt nur Neues und Geaendertes (Merkzettel Saved/<ordner>-geholt.json)."""
     quelle = os.path.join(ROOT, "Rohdaten", ordner)
     wahl = {}
     for f in sorted(os.listdir(quelle)) if os.path.isdir(quelle) else []:
         name, endung = os.path.splitext(f)
         if endung.lower() in (".wav", ".jpg", ".png") or (endung.lower() == ".ogg" and name not in wahl):
             wahl[name] = f
-    dateien = [f for name, f in sorted(wahl.items()) if not (nur_neue and EAL.does_asset_exist(f"{ziel}/{name}"))]
+    merkzettel, alt, summe = os.path.join(ROOT, "Saved", f"{ordner}-geholt.json"), {}, {}
+    if nur_neue:
+        try:
+            with open(merkzettel, encoding="utf-8") as z:
+                alt = json.load(z)
+        except (OSError, ValueError):
+            pass  # erster Lauf: alles einmal holen
+        for name, f in wahl.items():
+            with open(os.path.join(quelle, f), "rb") as z:
+                summe[name] = hashlib.md5(z.read()).hexdigest()
+    dateien = [f for name, f in sorted(wahl.items()) if not (nur_neue and alt.get(name) == summe[name] and EAL.does_asset_exist(f"{ziel}/{name}"))]
     aufgaben = []
     for f in dateien:
         t = unreal.AssetImportTask()
@@ -557,6 +567,10 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False):
             klang.set_editor_property("looping", True)
             EAL.save_loaded_asset(klang)
     fehlt = [n for n in wahl if not EAL.does_asset_exist(f"{ziel}/{n}")]
+    if nur_neue:
+        os.makedirs(os.path.dirname(merkzettel), exist_ok=True)
+        with open(merkzettel, "w", encoding="utf-8") as z:
+            json.dump({n: v for n, v in summe.items() if n not in fehlt}, z)
     unreal.log(f"Calloway: {len(aufgaben)} Dateien nach {ziel} importiert, {len(wahl) - len(fehlt)} von {len(wahl)} im Projekt")
     if fehlt:
         unreal.log_warning(f"Calloway: {len(fehlt)} Dateien aus Rohdaten/{ordner} sind nicht angekommen, z. B. {fehlt[0]}")
