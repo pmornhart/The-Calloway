@@ -636,6 +636,28 @@ template <class TSkelett> void Geduckt(TSkelett& S, double Menge, double Tief, d
 	BeinZu(S, false, Misch(L0, V{11.5, 19. * Mass, Boden}, M), {}, Zwischen(AL, .10, M), 0., Menge); BeinZu(S, true, Misch(R0, V{-12.5, -20. * Mass, Boden + Heb}, M), {}, Zwischen(AR, .24, M), .62 * T * M, Menge);
 	S.Drehe(Bauch, Um(R, .34 * T * Menge)); S.Drehe(Brust, Um(R, .20 * T * Menge)); S.Drehe(Hals, Um(R, -.14 * T * Menge)); S.Drehe(Kopf, Um(R, -.24 * T * Menge));
 }
+/**
+ * Einen Wagen von Hand schieben: weit nach vorn gelegt, beide Handflaechen flach auf dem Rand des Kofferraumdeckels, die Arme fast gestreckt, der Schub kommt aus den Beinen.
+ * Die Handgelenke liegen genau bei kSchubWeit vor und kSchubHoch ueber dem Punkt, an dem die Figur steht. Stand 1: Ausfallschritt, 0: die Beine laufen weiter wie in der Animation, nur laenger und tiefer. Armweg 0 bis 1: wie weit die Haende schon am Blech sind.
+ */
+constexpr double kSchubWeit = 70., kSchubHoch = 104.8;
+template <class TSkelett> void Anschieben(TSkelett& S, double Menge, double Armweg, double Stand, double Zeit)
+{
+	if (Menge <= 0) return;
+	const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Mass = Miss(S).Mass; const V L0 = S.Ort(FussL), R0 = S.Ort(Fuss); const double Boden = std::min(L0.Z, R0.Z), St = std::clamp(Stand, 0., 1.), Druck = .5 + .5 * std::sin(Zeit * 2.3);
+	// Unter der Last wird der Schritt laenger, die Fuesse bleiben hinter der Huefte, denn nur von hinten schiebt man
+	const auto Tritt = [&](V P, bool bR) { const double Y = P.Y * 1.08 - 17. * Mass, Hint = -52. * Mass; const V Geht{P.X * .92, Y < Hint ? Hint + (Y - Hint) * .3 : Y, P.Z}, Steht{bR ? -11.5 : 10.5, (bR ? -46. : 2.) * Mass, Boden}; return Misch(Geht, Steht, St); }; const V LZ = Tritt(L0, false), RZ = Tritt(R0, true);
+	const auto Hacke = [&](V P) { return .75 * Glatt((-P.Y - 16. * Mass) / (30. * Mass)); }; const double HL = Hacke(LZ), HR = Hacke(RZ);
+	S.Schiebe(V{0, 3. + 1.5 * Druck * St, -13. * Mass} * Menge); const Q B = Um(R, .34 * Menge); S.Drehe(Becken, B);
+	BeinZu(S, false, Misch(L0, LZ + Oben * (9. * std::sin(HL)), Menge), B, .10, HL * Menge, Menge); BeinZu(S, true, Misch(R0, RZ + Oben * (9. * std::sin(HR)), Menge), B, .14, HR * Menge, Menge);
+	S.Drehe(Bauch, Um(R, .16 * Menge)); S.Drehe(Brust, Um(R, (.10 + .02 * Druck) * Menge)); S.Drehe(Hals, Um(R, -.16 * Menge)); S.Drehe(Kopf, Um(R, -.20 * Menge));
+	const double A = Glatt(Armweg) * Menge; if (A <= 0) return;
+	for (const bool bR : {true, false})
+	{
+		const Arm X{bR}; const V Aus = X.Aussen(), F = Eins(Vorn + Oben * .10 + Aus * .10), Ziel{Aus.X * 21., kSchubWeit, kSchubHoch};
+		ArmZu(S, X, Ziel + (Oben * 9. - Vorn * 5.) * (1 - Glatt(Armweg)), Aus * .75 - Oben * .75, F, Quer(Aus * -1. + Vorn * .1, F), A); Finger(S, X, .07, .05, A);
+	}
+}
 /** Handschellen: beide Arme hinter dem Ruecken, die Handgelenke uebereinander, die Schultern gehen zurueck, der Kopf senkt sich etwas. */
 template <class TSkelett> void Gefesselt(TSkelett& S, double Menge)
 {
