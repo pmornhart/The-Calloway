@@ -33,7 +33,7 @@ def tonstudio():
     raum(-5.0, 5.0, .4, 12.4, 3.3, "Parkett_Dunkel", "Tuch_Pflaume", "Lack_Schwarz", (1.1, "Nussholz"), W, sims=None)
     with teil("innen"):
         k(-1.2, 5.0, 7.0, 7.2, 0, 1.0, "Nussholz"); k(-1.2, 5.0, 7.0, 7.2, 2.4, 3.3, "Nussholz"); k(-1.3, -1.1, 6.95, 7.25, 0, 3.3, "Nussholz"); scheibe(umriss(-1.1, 5.0, 1.0, 2.4), 7.1); stoss(-1.3, 5.0, 6.9, 7.3, 0, 3); moebel("Mikrofon", 1.2, 9.6); moebel("Mikrofon", 3.2, 9.2); moebel("Klavier", 4.4, 11.0, -90); moebel("Mischpult", 1.8, 6.3, 0) ; moebel("Stuhl", .8, 5.2, 180, fest=False); moebel("Sofa", 4.4, 2.8, -90); moebel("Lautsprecher", -.4, 6.4); moebel("Lautsprecher", 4.2, 6.4); [k(-4.98, -4.86, 1.2 + i * .62, 1.76 + i * .62, 1.3 + j * .62, 1.86 + j * .62, "Lack_Schwarz" if (i + j) % 2 else "Lack_Pflaume", .05) for i in range(8) for j in range(3)]; [kugel(-4.84, 1.48 + i * 1.24, 2.2, .13, "Gold", sx=.1, n=14, m=6) for i in range(4)]; neon([(-1.0, 3.0), (4.8, 3.0)], "Neon_Rot", .02, 6.96); schrift("RUHE", 1.9, 6.95, 2.7, .26, "Neon_Rot", "Audiowide-Regular", .02)
-    theke(-4.0, -1.9, 8.4, 8.9, 1.05, "Nussholz", "Lack_Schwarz", 3); theke_platz(-2.95, 7.7, tief=1.85); lampen("Lampe_Kugel", ((-3, 3.6), (1.6, 3.6), (-3, 7.4), (2.2, 9.8)), 3.3, "gold", 1.2, .9, 1.0); mensch(1.2, 10.2, -90, "gast", "singt"); sitz(.8, 5.2, 90, .47, "personal", "arbeitet"); sitz(4.3, 2.8, 180); klang("Studio"); tun(3.4, 5.6, 90, "hoeren", "Der Aufnahme zuhören", "Take vierzehn. Der erste war besser.")
+    theke(-4.0, -1.9, 8.4, 8.9, 1.05, "Nussholz", "Lack_Schwarz", 3); theke_platz(-2.95, 7.7, tief=1.85); lampen("Lampe_Kugel", ((-3, 3.6), (1.6, 3.6), (-3, 7.4), (2.2, 9.8)), 3.3, "warm", 3.4, .9, 1.0); licht(0, 5.4, 2.6, "warm", 2.4); licht(2.4, 2.8, 2.6, "warm", 2.0); mensch(1.2, 10.2, -90, "gast", "singt"); sitz(.8, 5.2, 90, .47, "personal", "arbeitet"); sitz(4.3, 2.8, 180); klang("Studio"); tun(3.4, 5.6, 90, "hoeren", "Der Aufnahme zuhören", "Take vierzehn. Der erste war besser.")
 
 
 @ort("zirkus", 36, 40, 8, kamera=((-17.6, -26, 2.0), (0, 0, 8.0), 20), innen=((-9.0, 3.0, 2.0), (4, 20, 5.0), 17, (1.4, 6.0, 130)))
@@ -120,7 +120,7 @@ def werft():
 def schweissfunken(x, y): kugel(x, y, 1.3, .06, "Kaltlicht", n=8, m=5); licht(x, y, 1.4, "kalt", .5, 4)
 
 
-@ort("leuchtturm", 16, 16, 6, kamera=((-9.6, -20, 1.8), (0, 0, 10.5), 17), innen=((-2.8, 2.0, 1.75), (2, 10, 1.8), 17, (1.2, 5.6, 130)))
+@ort("leuchtturm", 16, 16, 6, kamera=((-9.6, -20, 1.8), (0, 0, 10.5), 17), innen=((1.4, 3.6, 1.75), (-1.2, 8.4, 1.5), 14, (-.2, 5.6, 130)))
 def leuchtturm():
     """Rot-weisser Leuchtturm mit drehbarem Licht, daneben das Waerterhaus, Tuer im Turmfuss"""
     cy = 6.4; pr = [(4.9, 0), (4.8, .5), (4.55, 3.4), (4.1, 7.2), (3.65, 11), (3.3, 14.6), (3.1, 17.4)]; W = Wand(-2.0, 2.0, 3.8, "Putz_Weiss", dick=2.3, oben=[(2.0, 3.0), (0, 4.6), (-2.0, 3.0)]); tuer(W, 0, 1.35, 2.35, "bogen", stil="bretter", s="Lack_Rot", griff="Eisen"); W.bau(); platte([(-2.3, 2.9), (0, 4.75), (2.3, 2.9), (2.3, 3.1), (0, 5.0), (-2.3, 3.1)][::-1], -.3, 2.6, "Lack_Rot"); [k(v * 2.0 - .02, v * 2.0 + .02, 0, 2.3, 0, 3.1, "Putz_Weiss") for v in (-1, 1)]
@@ -193,7 +193,7 @@ def lage_uhr(v):
     with lage(v * 2.32, 0, 0, 90 * v): uhr_gross(0, 0, 17.8, 1.75)
 
 
-@ort("depot", 32, 40, 8, kamera=((-15.6, -24, 2.0), (0, 0, 6.6), 20), innen=((-11.4, 1.6, 1.9), (3, 22, 2.4), 17, (1.4, 6.0, 140)))
+@ort("depot", 32, 40, 8, kamera=((-15.6, -24, 2.0), (0, 0, 6.6), 20), innen=((-7.4, 1.4, 1.9), (1, 22, 2.2), 16, (-2.6, 6.0, 140)))
 def depot():
     """Strassenbahndepot: vier Bogentore, aus einem schaut ein rot-cremefarbener Wagen mit leuchtender Stirnlampe"""
     b, t, h = 29.0, 38.0, 8.4; xs = (-10.6, -3.6, 3.6, 10.6); W = Wand(-b / 2, b / 2, h, "Klinker_Gelb", dick=.6, oben=[(b / 2, h), (b / 2, 9.2), (9, 9.2), (6, 11.8), (-6, 11.8), (-9, 9.2), (-b / 2, 9.2)]); [W.loch_(x - 2.3, x + 2.3, 0, 5.4, "korb", True) for x in xs]; W.bau(); koerper(b, t, h, "Klinker_Gelb", attika=0); [ring_(umriss(x - 2.55, x + 2.55, -.01, 5.7, "korb"), .28, -.12, 0, "Klinker_Rot") for x in xs]
@@ -326,7 +326,7 @@ def lagerhaus():
     theke(-2.4, 2.4, 19.6, 20.2, 1.05, "Kistenholz", "Eiche", 1, fuss=None); theke_platz(0, 18.9, tief=1.95); lampen("Lampe_Emaille", ((0, 4), (0, 9), (0, 14), (0, 19.4), (-7, 11), (7, 16)), 5.0, "gold", 1.5, 1.1, 1.9); mensch(-4.4, 7.6, 180, "personal", "arbeitet"); mensch(2.6, 10.4, 60, "personal", "redet"); mensch(3.2, 11.2, 240, "personal", "redet"); klang("Lager"); tun(-4.6, 16.6, 180, "ansehen", "Einen Frachtzettel lesen", "Absender: leer. Empfänger: leer. Inhalt: Danke.")
 
 
-@ort("brueckenhaus", 16, 12, 4, kamera=((-7.6, -13.4, 1.8), (0, 0, 5.4), 20), innen=((-4.8, 1.0, 1.7), (2, 7, 1.5), 18, (1.0, 3.6, 140)))
+@ort("brueckenhaus", 16, 12, 4, kamera=((-7.6, -13.4, 1.8), (0, 0, 5.4), 20), innen=((-1.6, .9, 1.75), (.6, 8, 1.4), 15, (1.0, 3.6, 140)))
 def brueckenhaus():
     """Brueckenwaerterhaus: schlanker Doppelturm aus Granit mit Bogen dazwischen, gruene Helme, Signalampeln"""
     b, t, h = 12.4, 10.4, 4.2; W = Wand(-b / 2, b / 2, h, "Granit", dick=.5); tuer(W, 0, 1.5, 2.6, "bogen", stil="bretter", s="Lack_Gruen", griff="Eisen", fluegel=2); [schaufenster(W, x - .9, x + .9, 1.0, 2.8, "bogen", "Lack_Gruen", 3) for x in (-2.5, 2.5)]; W.bau(); koerper(b, t, h, "Granit"); [k(x - .5, x + .5, -.2, 0, h - .2, h + .5, "Granit") for x in (-3, -1, 1, 3)]
@@ -334,8 +334,8 @@ def brueckenhaus():
     p = [(3.4 * math.cos(a), 6.2 + 2.6 * math.sin(a)) for a in [PI * i / 14 for i in range(15)]]; ring = [(3.4, 6.2), (3.4, 9.6), (-3.4, 9.6), (-3.4, 6.2)]; platte(ring[:2] + ring[2:] + list(reversed(p))[1:-1], .8, 2.4, "Granit"); gelaender([(-3.4, .8), (3.4, .8)], 9.6, .9, "Lack_Gruen"); schrift("BRÜCKENHAUS", 0, -.24, 3.75, .40, "Neon_Gruen", "Cinzel", .04, 1.1, fett=.012); T.Z.G.hoch = 15.4; [laterne(x, 2.6, -.05) for x in (-1.2, 1.2)]; aussenlicht(0, -2.0, 3.2, "gold", 1.4); aussenlicht(0, -.6, 6.6, "gruen", 1.0); huelle(-b / 2, b / 2, 0, t, tueren=((0, 1.35),))
     raum(-5.7, 5.7, .5, 9.4, 3.5, "Dielen_Dunkel", "Putz_Salbei", "Lack_Creme", (1.0, "Lack_Gruen"), W, sims=None)
     with teil("innen"):
-        kx(3.8, 5.0, 0, 1.6, 2.4, .9, "Lack_Gruen", .03); stoss(3.0, 4.6, 3.8, 6.2); [zahnrad(3.4 + i * .5, 4.4 + i * .4, 1.5, .38, 14, "Messing") for i in range(2)]; [k(3.3 + i * .3, 3.36 + i * .3, 5.6, 5.66, .9, 1.4, "Lack_Rot") for i in range(4)]; moebel("Buecherregal", -5.5, 3, 90); moebel("Schreibtisch", -4.0, 7.6); moebel("Stuhl", -4.0, 8.4, 0, fest=False); moebel("Ofen", 5.0, 8.8); k(-1.8, 1.8, 9.32, 9.38, 1.4, 2.8, "Papier"); [rohr([(-1.6, 9.3, 1.9 + .3 * math.sin(i)), (1.6, 9.3, 2.2)], .01, "Lack_Rot", 4) for i in range(2)]; moebel("Sessel", -3.4, 1.8, 150)
-    theke(-1.8, 1.8, 6.4, 6.9, 1.0, "Nussholz", "Eiche", 4, fuss=None); theke_platz(0, 5.7, tief=1.85); lampen("Lampe_Stoff", ((-2.8, 3.2), (2.8, 3), (0, 6.6)), 3.5, "gold", 1.1, .9); sitz(-3.4, 1.9, 60, .45); klang("Hafen"); tun(2.4, 4.8, 0, "ansehen", "Das Uhrwerk der Brücke ansehen", "Es hebt vierhundert Tonnen. Und braucht nur Öl und Ruhe.")
+        kx(3.8, 5.0, 0, 1.6, 2.4, .9, "Lack_Gruen", .03); stoss(3.0, 4.6, 3.8, 6.2); [zahnrad(3.4 + i * .5, 4.4 + i * .4, 1.5, .38, 14, "Messing") for i in range(2)]; [k(3.3 + i * .3, 3.36 + i * .3, 5.6, 5.66, .9, 1.4, "Lack_Rot") for i in range(4)]; [stoss(v * 4.55 - 1.2, v * 4.55 + 1.2, .4, 3.6, 0, 5) for v in (-1, 1)]; moebel("Buecherregal", -5.5, 5.4, 90); moebel("Schreibtisch", -4.0, 7.6); moebel("Stuhl", -4.0, 8.4, 0, fest=False); moebel("Ofen", 5.0, 8.8); k(-1.8, 1.8, 9.32, 9.38, 1.4, 2.8, "Papier"); [rohr([(-1.6, 9.3, 1.9 + .3 * math.sin(i)), (1.6, 9.3, 2.2)], .01, "Lack_Rot", 4) for i in range(2)]; moebel("Sessel", -2.4, 4.4, 150)
+    theke(-1.8, 1.8, 6.4, 6.9, 1.0, "Nussholz", "Eiche", 4, fuss=None); theke_platz(0, 5.7, tief=1.85); lampen("Lampe_Stoff", ((-2.8, 3.2), (2.8, 3), (0, 6.6)), 3.5, "gold", 1.1, .9); sitz(-2.4, 4.5, 60, .45); klang("Hafen"); tun(2.4, 4.8, 0, "ansehen", "Das Uhrwerk der Brücke ansehen", "Es hebt vierhundert Tonnen. Und braucht nur Öl und Ruhe.")
 
 
 @ort("stahlwerk", 40, 40, 10, kamera=((-19, -31, 2.0), (0, 2, 13), 18), innen=((-11, 1.6, 1.9), (3, 20, 3.4), 17, (1.4, 6.6, 140)))
@@ -348,7 +348,7 @@ def stahlwerk():
     rohr([(-15, -1.0, 0), (-15, -1.0, 6.8), (-9, -1.0, 7.0), (9, -1.0, 7.0), (15, -1.0, 6.8), (15, -1.0, 0)], .38, "Eisen", 10); [stoss(v * 15 - .4, v * 15 + .4, -1.4, -.6, 0, 5) for v in (-1, 1)]; [moebel("Palette_Voll", x, -2.6, d) for x, d in ((-9, 10), (10, -6))]; T.Z.G.hoch = 36; aussenlicht(0, -2.4, 4.6, "orange", 2.4); [aussenlicht(x, -2.4, 5.0, "orange", 1.4) for x in (-10, 10)]; aussenlicht(4, 20, 18, "orange", 1.6)
     [T.Z.G.huelle.append(q) for q in ((-17, -3.4, 0, .5, 0, 5), (3.4, 17, 0, .5, 0, 5), (-17, -16.6, 0, t, 0, 5), (16.6, 17, 0, t, 0, 5), (-17, 17, t - .4, t, 0, 5))]; gang(-3.3, 3.3, -.6, .8); raum(-16.4, 16.4, .5, 22.4, 7.8, "Lehm", "Wellblech_Rost", "Wellblech", None, None, sims=None, fuss=None, waende="lrh")
     with teil("innen"):
-        k(3.4, 4.6, 7.0, 21.6, 0, .32, "Granit", .02); k(3.7, 4.3, 7.0, 21.6, .32, .34, "Feuer"); stoss(3.3, 4.7, 6.9, 22, 0, .5); drehen(4.0, 21.9, 1.6, [(1.7, 0), (1.7, .3), (1.2, .35), (0, .2)], ["Granit", "Granit", "Feuer"], 24, (0, -1, 0)); drehen(8.6, 14.4, 0, [(1.0, 0), (1.35, .4), (1.6, 2.4), (1.7, 2.5), (1.5, 2.5), (1.4, 2.0), (0, 2.0)], ["Eisen"] * 5 + ["Feuer"], 24); stoss(7.0, 10.2, 12.8, 16.0, 0, 2.5); k(-16.4, 16.4, 13.8, 15.0, 6.4, 7.2, "Lack_Gelb", .03); rohr([(8.6, 14.4, 6.4), (8.6, 14.4, 3.4)], .05, "Eisen", 5); [k(-14.6 + i * .0, -10.6, 8.0 + i * 1.2, 8.9 + i * 1.2, 0, .5 + j * .3 if False else .9, "Edelstahl", .03) for i in range(5) for j in (0,)]; stoss(-14.7, -10.5, 7.9, 13.9); [moebel("Werkbank", -15.8, 3 + i * 2.2, 90) for i in range(2)]
+        k(3.4, 4.6, 7.0, 21.6, 0, .32, "Granit", .02); stoss(-2.3, 10.3, 17.0, 22.4, 0, 5); k(3.7, 4.3, 7.0, 21.6, .32, .34, "Feuer"); stoss(3.3, 4.7, 6.9, 22, 0, .5); drehen(4.0, 21.9, 1.6, [(1.7, 0), (1.7, .3), (1.2, .35), (0, .2)], ["Granit", "Granit", "Feuer"], 24, (0, -1, 0)); drehen(8.6, 14.4, 0, [(1.0, 0), (1.35, .4), (1.6, 2.4), (1.7, 2.5), (1.5, 2.5), (1.4, 2.0), (0, 2.0)], ["Eisen"] * 5 + ["Feuer"], 24); stoss(7.0, 10.2, 12.8, 16.0, 0, 2.5); k(-16.4, 16.4, 13.8, 15.0, 6.4, 7.2, "Lack_Gelb", .03); rohr([(8.6, 14.4, 6.4), (8.6, 14.4, 3.4)], .05, "Eisen", 5); [k(-14.6 + i * .0, -10.6, 8.0 + i * 1.2, 8.9 + i * 1.2, 0, .5 + j * .3 if False else .9, "Edelstahl", .03) for i in range(5) for j in (0,)]; stoss(-14.7, -10.5, 7.9, 13.9); [moebel("Werkbank", -15.8, 3 + i * 2.2, 90) for i in range(2)]
     theke(-9.0, -3.6, 17.4, 18.1, 1.05, "Eisen", "Eiche", 1, fuss=None); theke_platz(-6.3, 16.7, tief=2.1); [licht(x, y, 5.4, "gold", 2.2, 12) for x, y in ((-9, 6), (0, 6), (10, 6), (-7, 16))]; licht(4.0, 12, 1.6, "orange", 2.4, 8); licht(4.0, 19.4, 2.2, "orange", 2.4, 8); licht(8.6, 14.4, 3.6, "orange", 1.8, 7); mensch(1.8, 12.0, 0, "personal", "arbeitet"); mensch(5.8, 9.4, 180, "personal", "arbeitet"); mensch(-9.6, 10.0, 180, "personal", "arbeitet"); klang("Industrie"); tun(2.2, 8.6, 0, "ansehen", "In die Glut sehen", "Fünfzehnhundert Grad. Darin wird alles gleich.")
 
 
@@ -401,7 +401,7 @@ def sternwarte():
     theke(-2.0, 2.0, 13.8, 14.4, 1.0, "Nussholz", "Marmor_Schwarz", 5); theke_platz(-1.5, 13.1, tief=1.9); licht(-3.4, 7, 4.0, "gold", 1.6, 9); licht(3.4, 7, 4.0, "gold", 1.6, 9); licht(0, 13.6, 3.6, "gold", 1.4); licht(0, 5.0, 3.4, "blau", .8); mensch(1.6, 12.2, 200, "personal", "schaut"); mensch(3.2, 7.0, 0, "gast", "schaut"); klang("Halle"); tun(0, 12.4 - .0, -90, "ansehen", "Durch das Fernrohr sehen", "Der Mond hat Narben. Er trägt sie mit Haltung.")
 
 
-@ort("gestuet", 32, 20, 10, kamera=((-15.4, -24.4, 2.0), (0, 0, 5.0), 20), innen=((-7.6, 1.4, 1.8), (2, 13, 1.6), 18, (1.0, 5.0, 140)))
+@ort("gestuet", 32, 20, 10, kamera=((-15.4, -24.4, 2.0), (0, 0, 5.0), 20), innen=((-3.4, 1.0, 1.8), (1.2, 13, 1.6), 16, (1.0, 5.0, 140)))
 def gestuet():
     """Gestuet: rote Scheune mit weissen Kreuztueren und Pferdewetterfahne, Reitplatz mit Zaun, Heuballen"""
     b, t, h = 17.0, 17.6, 4.6; o = [(b / 2, h), (b / 2 - 2.4, 8.4), (0, 10.4), (-b / 2 + 2.4, 8.4), (-b / 2, h)]; W = Wand(-b / 2, b / 2, h, "Bretter_Rot", oben=o); W.loch_(-1.9, 1.9, 0, 3.8, "eckig", True); [fenster(W, x, 1.3, 1.1, 1.3, rahmen="Lack_Weiss", teile=(2, 2), bank="Lack_Weiss", vorhang=None) for x in (-6.6, 6.6)]; W.bau(); koerper(b, t, h, "Bretter_Rot", dach=None, attika=0); T.flaechen([(x * 1.03, y, c + .06) for y in (-.5, t + .3) for x, c in o], [(i, i + 1, i + 6, i + 5) for i in range(4)], "Holzschindel", 0, (0, 0, 1)); platte([(-b / 2, h)] + o[:0] + [(b / 2, h)] + o[1:4], t - .3, t, "Bretter_Rot"); [platte([(o[i][0], o[i][1]), (o[i + 1][0], o[i + 1][1]), (o[i + 1][0] * .97, o[i + 1][1] - .32), (o[i][0] * .97, o[i][1] - .32)], -.12, 0, "Lack_Weiss") for i in range(4)]

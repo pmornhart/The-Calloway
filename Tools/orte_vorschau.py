@@ -43,6 +43,8 @@ def teile_(typ, rest):
 
 def stoff(n):
     if n in A.MAT: return A.MAT[n]
+    if n.split(".")[0] in A.STOFFE: n = n.split(".")[0]
+    if n in A.MAT: return A.MAT[n]
     A.STOFFE.setdefault("Stoff", ((.03, .035, .05), 0, .9))  # Kleiderstoff aus Tools/laeden_bauen.py, im Spiel M_Stoff
     if n not in A.STOFFE and n not in STOFF: print("  Vorschau kennt den Stoff nicht:", n)
     m = A.MAT[n] = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; b = next(q for q in nt.nodes if q.type == "BSDF_PRINCIPLED"); f, me, ra = A.STOFFE.get(n, ((.4, 0, .4), 0, .5)); mu, le = STOFF[n][0] if n in STOFF else ALT.get(n), STOFF[n][4] if n in STOFF else LEUCHT.get(n)

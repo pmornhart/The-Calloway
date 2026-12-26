@@ -20,9 +20,9 @@ def ort(kennung, breite, tiefe, vor, reihe=False, kamera=None, innen=None, begeh
 
 def baue(id_):
     o = ORTE[id_]; g = T.neu(id_, o["b"], o["t"], o["vor"]); o["f"]()
-    for x0, x1, y0, y1, h in g.raeume:  # grosse Raeume brauchen mehr Licht: hoechstens 13 qm je Einheit, in dunklen Saelen 30
+    for x0, x1, y0, y1, h in g.raeume:  # grosse Raeume brauchen mehr Licht: hoechstens 9 qm je Einheit, in dunklen Saelen 14
         l = [i for i, q in enumerate(g.lichter) if x0 <= q[0] <= x1 and y0 <= q[1] <= y1]; s = sum(g.lichter[i][4] for i in l)
-        if s: m = min(4., max(1. if g.dunkel else 1.4, (x1 - x0) * (y1 - y0) / (30. if g.dunkel else 13.) / s)); g.lichter = [(*q[:4], q[4] * m, *q[5:]) if i in l else q for i, q in enumerate(g.lichter)]
+        if s: m = min(6., max(1. if g.dunkel else 1.4, (x1 - x0) * (y1 - y0) / (14. if g.dunkel else 9.) / s)); g.lichter = [(*q[:4], q[4] * m, *q[5:]) if i in l else q for i, q in enumerate(g.lichter)]
     return g
 
 
