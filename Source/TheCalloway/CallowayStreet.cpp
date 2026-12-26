@@ -146,7 +146,7 @@ bool ACallowayMode::UpdateOfficers(const TArray<ACallowayCar*>& Patrols, int32 H
 	{
 		if (FVector::Dist2D(C->GetActorLocation(), B) > 2200.0 || FMath::Abs(C->Speed) > 160.f) continue;
 		const FVector Side = C->GetActorRightVector() * (Officers.Num() % 2 ? 175.f : -175.f), At = C->GetActorLocation() + Side;
-		ACallowayFighter* O = SpawnFighter(FVector(At.X, At.Y, 0)); O->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.008f, .012f, .03f), false, Officers.Num() % 3 == 2, FString::Printf(TEXT("Polizist %d"), Officers.Num() + 1));
+		ACallowayFighter* O = SpawnFighter(At); O->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.008f, .012f, .03f), false, Officers.Num() % 3 == 2, FString::Printf(TEXT("Polizist %d"), Officers.Num() + 1));
 		O->Dye(FLinearColor(.006f, .011f, .032f), .94f); O->bWalks = true; O->bGreeted = true; O->Frail = .34f; O->SetActorRotation((B - At).GetSafeNormal2D().Rotation()); Officers.Add(O); NextOfficer = Now + .7f;
 		UCallowayInstance::SoundAt(this, TEXT("Wagentuer"), At, .8f, 4000.f); break;
 	}
