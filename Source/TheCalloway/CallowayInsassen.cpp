@@ -25,8 +25,7 @@ void ACallowayMode::UpdateInsassen(float DeltaSeconds)
 // ---------------------------------------------------------------- Fahrer im Verkehr
 void ACallowayMode::SendOff(ACallowayFighter& Who)
 {
-	const FVector Spot = ACallowayCity::ToPlan(Who.GetActorLocation()); const float S = ACallowayCity::CellSize; Who.bWalks = true; Walkers.Add(&Who); WalkerSide.Add(0.f);
-	WalkerGoals.Add(FIntVector(FMath::Clamp(FMath::FloorToInt32(Spot.X / S + ACallowayCity::CellsX * .5f), 0, ACallowayCity::CellsX - 1), FMath::Clamp(FMath::FloorToInt32(Spot.Y / S + ACallowayCity::CellsY * .5f), 0, ACallowayCity::CellsY - 1), FMath::RandRange(0, 3)));
+	AddWalker(&Who);
 }
 ACallowayFighter* ACallowayMode::PullOut(ACallowayCar& From)
 {

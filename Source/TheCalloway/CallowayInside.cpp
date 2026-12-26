@@ -124,8 +124,7 @@ void ACallowayMode::DropRider()
 	if (!Rider) return;
 	ACallowayFighter* W = Rider; Rider = nullptr;
 	if (W->IsRiding()) { const FVector C = Car->GetActorLocation(); W->Ride(nullptr); W->TeleportTo(FVector(C.X, C.Y, 112) + Car->GetActorRightVector() * 210.f, FRotator(0, Car->GetActorRotation().Yaw, 0)); }
-	const FVector Spot = ACallowayCity::ToPlan(W->GetActorLocation()); W->bWalks = true; W->WalkPace = 150.f; Walkers.Add(W); WalkerSide.Add(0.f);
-	WalkerGoals.Add(FIntVector(FMath::Clamp(FMath::FloorToInt32(Spot.X / ACallowayCity::CellSize + ACallowayCity::CellsX * .5f), 0, ACallowayCity::CellsX - 1), FMath::Clamp(FMath::FloorToInt32(Spot.Y / ACallowayCity::CellSize + ACallowayCity::CellsY * .5f), 0, ACallowayCity::CellsY - 1), 0));
+	W->WalkPace = 150.f; AddWalker(W);
 }
 void ACallowayMode::Voiced(const calloway::FLine& L, float Seconds)
 {

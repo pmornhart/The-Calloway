@@ -51,11 +51,11 @@ inline bool Gegenverkehr(double Weit, double Quer, double Tempo) { return Weit >
 /** Kreuzung ohne Ampel: rechts vor links. Quer: wie weit rechts der andere ist, Weit: wie weit vorn. */
 inline bool VonRechts(double Weit, double Quer, double Tempo) { return Weit > 200. && Weit < 2. * kEcke + 200. && Quer > 250. && Quer < kEcke + 450. + std::max(0., Tempo) * 1.5; }
 
-/** An einem stehenden Hindernis vorbei. Quer: seine Mitte rechts von meiner Spur. Breit: halbe Breite von beiden zusammen. Ergebnis: Versatz nach rechts (negativ: links), 0 = kein Platz. */
-inline double Vorbei(double Quer, double Breit = 215.)
+/** An einem stehenden Hindernis vorbei. Quer: seine Mitte rechts von meiner Spur. Breit: halbe Breite von beiden zusammen. Ergebnis: Versatz nach rechts (negativ: links), 0 = kein Platz. Platz: so weit darf er nach rechts, bevor die parkenden Wagen kommen. */
+inline double Vorbei(double Quer, double Breit = 215., double Platz = 240.)
 {
 	const double L = Quer - Breit - 95., R = Quer + Breit + 95.;
-	if (R > 0. && R <= 240.) return R; // rechts ist noch Strasse, bevor die parkenden Wagen kommen
+	if (R > 0. && R <= Platz) return R; // rechts ist noch Strasse, bevor die parkenden Wagen kommen
 	return L < 0. && L >= -780. ? L : 0.;
 }
 /** So schnell wandert er zur Seite: nie seitwaerts wie eine Krabbe. */

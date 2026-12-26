@@ -5,6 +5,7 @@
 #include "Core/CallowayFahrt.h"
 #include "Core/CallowayAmpel.h"
 #include "Core/CallowayGlas.h"
+#include "Core/CallowayFluss.h"
 #include "Core/CallowayVerkehr.h"
 #include "CallowayCar.generated.h"
 
@@ -35,8 +36,8 @@ public:
 	void Tune(float InTop, int32 AccelPercent, int32 TurnPercent) { Top = InTop; Accel = 10.5f * AccelPercent; Steering = .92f * TurnPercent; }
 	/** Eingaben -1 bis 1. Wirkt bis zum naechsten Aufruf. */
 	void Drive(float InThrottle, float InSteer, bool bInBrake) { Throttle = InThrottle; Steer = InSteer; bBrake = bInBrake; }
-	/** Faehrt selbst durch das Strassenraster, Cruise in cm/s. */
-	void StartRoaming(int32 NodeX, int32 NodeY, int32 Direction, float InCruise);
+	/** Faehrt selbst durch das Strassennetz, Cruise in cm/s. Where und Along: Strasse und Meter seit ihrem Anfang, siehe Core/CallowayFluss.h. */
+	void StartRoaming(const calloway::fluss::FFahrt& Where, float Along, float InCruise);
 	/** Streife: faehrt an jeder Kreuzung auf dieses Ziel zu. nullptr = normale Runde. */
 	void Hunt(const AActor* InPrey);
 	/** Aussehen: Form wie in calloway::FCarType, -1 bei einer Taxe. */
@@ -124,11 +125,14 @@ public:
 	TWeakObjectPtr<ACallowayCar> Rammed;
 	/** Weg bis zur Haltelinie in cm, wenn die Ampel dort Halt sagt, sonst -1. Streifen im Einsatz und Fluechtende fahren durch. */
 	double RedAhead() const;
-	int32 Heading() const { return Dir; }
-	/** Naechste Kreuzung, was er dort vorhat (calloway::verkehr::EWende) und wie weit es bis zum Bogen noch ist. */
-	FIntPoint Node() const { return FIntPoint(NX, NY); }
+	/** Wo er faehrt, wohin er danach will und was er dafuer tun muss (calloway::verkehr::EWende). */
+	const calloway::fluss::FFahrt& On() const { return Road; }
 	int32 Turning() const { return Turn; }
-	double ToCorner() const;
+	/** Weg in cm bis zur Kreuzung. Im Bogen darueber zaehlt schon die naechste. */
+	double ToCorner() const { return ToGo; }
+	bool InBend() const { return Bend > 0; }
+	/** Wo liegt At auf seinem Weg? Ahead: cm die Spur entlang, Side: cm rechts von der Spurmitte. false: nicht vor ihm, bis Reach cm. */
+	bool OnWay(const FVector& At, double Reach, double& Ahead, double& Side) const;
 	bool Roams() const { return bRoams; }
 	bool IsDazed() const;
 	/** Faehrt um ein stehendes Hindernis herum: Versatz zur eigenen Spur in cm, negativ ist links. */
@@ -186,13 +190,16 @@ private:
 	float Top = MaxSpeed, Accel = 1050.f, Steering = 92.f;
 	float Throttle = 0.f, Steer = 0.f, Lean = 0.f;
 	bool bBrake = false, bRoams = false;
-	int32 NX = 0, NY = 0, Dir = 0, Turn = 0;
+	calloway::fluss::FFahrt Road, Next; int32 Turn = 0, Bend = 0; double ToGo = 0.; bool bRamp = false; // Bend: so viele Punkte seines Wegs gehoeren noch zum Bogen
 	TArray<FVector> Way;
 	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f, Foot = 0.f;
 	/** Blinker: -1 links, 1 rechts, 2 beide, 0 aus. */
 	int32 Blink = 0; float BlinkUntil = 0.f, BlinkSeed = 0.f;
-	int32 PickTurn() const;
-	void AddRoad(const calloway::fahrt::V2& From, const calloway::fahrt::V2& To);
+	void PickNext();
+	void Lay(const std::vector<calloway::FPoint>& Points);
+	void MeasureWay();
+	/** Hoehe der Fahrbahn unter ihm: auf Autobahn und Rampen, sonst 0. */
+	double RoadLevel(const FVector& At, double Above) const;
 
 	/** Motor oder Sirene an- und ausblenden, nur beim Wechsel. */
 	void SwitchEngine(bool bOn, float FadeSeconds);
