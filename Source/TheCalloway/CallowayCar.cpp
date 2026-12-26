@@ -92,14 +92,16 @@ FCarPlace ACallowayCar::Place(bool bDriver) const
 	FCarPlace P; P.bSteers = bDriver; const double Side = bDriver ? 1. : -1.;
 	if (const calloway::glas::FWagenmass* M = Measure)
 	{
-		P.Hip = bDriver ? FVector(M->SitzX, M->SitzY, M->SitzZ) : FVector(M->BeiX, M->BeiY, M->BeiZ); P.Wheel = FVector(M->LenkX, M->LenkY * Side, M->LenkZ); P.HalfLength = M->Laenge * .5;
+		P.Hip = bDriver ? FVector(M->SitzX, M->SitzY, M->SitzZ) : FVector(M->BeiX, M->BeiY, M->BeiZ); P.Wheel = FVector(M->LenkX, M->LenkY * Side, M->LenkZ); P.HalfLength = M->Laenge * .5; P.Lean = M->Lehne; P.Floor = M->Boden; P.Ceiling = M->Himmel;
 		P.Hinge = FVector(M->AngelX, M->AngelY * Side, FMath::Max(M->AngelZ, 80.)); P.Handle = FVector(M->SitzX - 14., (M->AngelY - 3.) * Side, 88.);
-		for (const calloway::glas::FScheibe& S : M->Scheiben) if (S.bTuer) { P.Sill = S.MZ - S.HZ; P.Roof = S.MZ + S.HZ; P.Handle = FVector(S.MX - S.HX + 6., (M->AngelY - 3.) * Side, P.Sill - 9.); }
+		for (const calloway::glas::FScheibe& S : M->Scheiben) if (S.bTuer) { P.Sill = S.MZ - S.HZ; P.Roof = S.MZ + S.HZ; P.Handle = FVector(S.MX - S.HX + 6., (M->AngelY - 3.) * Side, P.Sill - 15.); }
+		if (M->GriffZ > 0.) P.Handle = FVector(M->GriffX, M->GriffY * Side, M->GriffZ);
+		P.DoorAngle = static_cast<float>(calloway::glas::Tuerwinkel(P.Hinge.X - P.Handle.X));
 	}
 	else { P.Hip.Y *= Side; P.Wheel.Y *= Side; P.Handle.Y *= Side; P.Hinge.Y *= Side; }
 	return P;
 }
-void ACallowayCar::SwingDoor(float Open) { if (Door) Door->SetRelativeRotation(FRotator(0, FCarPlace().DoorAngle * FMath::Clamp(Open, 0.f, 1.f), 0)); }
+void ACallowayCar::SwingDoor(float Open) { if (Door) Door->SetRelativeRotation(FRotator(0, Place(true).DoorAngle * FMath::Clamp(Open, 0.f, 1.f), 0)); }
 bool ACallowayCar::DoorFree() const
 {
 	const FVector C = GetActorLocation(), Out = GetActorRightVector() * -205.; FHitResult Hit; FCollisionQueryParams Q; Q.AddIgnoredActor(this);

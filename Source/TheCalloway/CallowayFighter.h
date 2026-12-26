@@ -23,8 +23,8 @@ struct FCarPlace
 {
 	/** Hueftgelenk im Sitzen, Mitte des Lenkrads, Tuergriff aussen, Drehachse der Tuer. */
 	FVector Hip = FVector(0, -36, 62), Wheel = FVector(45, -36, 94), Handle = FVector(-14, -94, 90), Hinge = FVector(66, -92, 90);
-	/** Unter- und Oberkante des Seitenfensters, Wagenboden, halbe Laenge des Wagens, Tuerwinkel in Grad, Radius des Lenkrads. */
-	float Sill = 98.f, Roof = 150.f, Floor = 26.f, HalfLength = 245.f, DoorAngle = 60.f, Rim = 18.5f, Ground = 0.f;
+	/** Unter- und Oberkante des Seitenfensters, Wagenboden, halbe Laenge des Wagens, Tuerwinkel in Grad, Radius des Lenkrads, Strasse, Neigung der Lehne in Grad, Innenhimmel. */
+	float Sill = 98.f, Roof = 150.f, Floor = 26.f, HalfLength = 245.f, DoorAngle = 60.f, Rim = 18.5f, Ground = 0.f, Lean = 9.f, Ceiling = 150.f;
 	/** Sitzt am Steuer. Sonst Mitfahrer. Links oder rechts ergibt sich aus Hip. */
 	bool bSteers = true;
 };
@@ -150,7 +150,7 @@ private:
 	int32 GunForm = 0, HatShape = 0, LastStep = 0;
 	float Stride = 0.f;
 	FVector AimPoint = FVector::ZeroVector;
-	bool bMetaHuman = false, bDressed = false, bWearsHat = false, bRiding = false;
+	bool bMetaHuman = false, bDressed = false, bWearsHat = false, bHatStowed = false, bRiding = false;
 	UPROPERTY() TObjectPtr<AActor> MetaHuman;
 	UStaticMeshComponent* Part(const TCHAR* PartName);
 	/** Haengt /Game/Personen/<Name>/BP_<Name> an das Bewegungsskelett. false = gibt es (noch) nicht. */
@@ -197,6 +197,7 @@ private:
 	void StepRide(float DeltaSeconds);
 	void PoseInCar(float DeltaSeconds, float Hold, float Ear);
 	void StepOut();
+	void StowHat();
 	// Nachladen
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> MagNew;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> MagOld;

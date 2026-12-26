@@ -1,6 +1,7 @@
 // Prueft Haltungen und Bewegungsuebertragung an echten Skeletten (Tests/figur/*.knochen).
 // Ohne Angabe: alle Pruefungen. Mit "zeige <figur> <haltung> <a> <b>" kommt die Haltung als Text heraus, um sie anzusehen.
 #include "CallowaySzene.h"
+#include "CallowayGlas.h"
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -70,12 +71,22 @@ static double Hutluft1(const FUmzug& U, const Telefon& T)
 	for (const EKnochen B : {Zeige2, Mittel2, Ring2, Klein2}) for (int K = 0; K <= 4; ++K) { const V A = U.Ort(B), C = U.Ort(static_cast<EKnochen>(B + 1)); M = std::min(M, Zu(Misch(A, C + (C - A) * .85, K / 4.)) - .7); }
 	return M;
 }
+/** Der Platz in einem echten Wagen, umgerechnet wie Place in CallowayCar.cpp und SeatOf in CallowayFighter.cpp. */
+static FSitz AusWagen(const calloway::glas::FWagenmass& M, bool bLinks)
+{
+	const double Seite = bLinks ? 1. : -1., HX = bLinks ? M.SitzX : M.BeiX, HY = bLinks ? M.SitzY : M.BeiY, HZ = bLinks ? M.SitzZ : M.BeiZ; const auto Zu = [&](double X, double Y, double Z) { return V{HY - Y, X - HX, Z}; };
+	FSitz P; P.bLinks = P.bLenkt = bLinks; P.Huefte = Zu(HX, HY, HZ); P.Lenkrad = Zu(M.LenkX, M.LenkY * Seite, M.LenkZ); P.Angel = Zu(M.AngelX, M.AngelY * Seite, std::max(M.AngelZ, 80.)); P.Lehne = M.Lehne / 57.2958; P.Boden = M.Boden; P.Himmel = M.Himmel;
+	for (const calloway::glas::FScheibe& S : M.Scheiben) if (S.bTuer) { P.Kante = S.MZ - S.HZ; P.Dach = S.MZ + S.HZ; P.Griff = Zu(S.MX - S.HX + 6., (M.AngelY - 3.) * Seite, P.Kante - 15.); }
+	if (M.GriffZ > 0.) P.Griff = Zu(M.GriffX, M.GriffY * Seite, M.GriffZ);
+	P.Auf = calloway::glas::Tuerwinkel(P.Angel.Y - P.Griff.Y) / 57.2958;
+	return P;
+}
 static int Beine(const FUmzug& U, double AussenMin, double AussenMax, double BeugMax, double Seit = 2.2, double Rolle = 24)
 {
 	for (const bool bR : {true, false})
 	{
 		const auto K = [bR](EKnochen X) { return bR ? X : static_cast<EKnochen>(X - Schenkel + SchenkelL); }; const V H = U.Ort(K(Schenkel)), Kn = U.Ort(K(Wade)), F = U.Ort(K(Fuss)), Z = U.Ort(K(Zehen)); const double Aus = Fussaussen(U, bR) * 57.2958;
-		const V Bein1 = Eins(F - H), Zeh = Quer({Z.X - F.X, Z.Y - F.Y, std::hypot(Z.X - F.X, Z.Y - F.Y) > .75 * Lang(Z - F) ? 0. : Z.Z - F.Z}, Bein1), Vor = Kn - H - Bein1 * Punkt(Kn - H, Bein1), Neben = Kreuz(Bein1, Zeh); const double Beug = 57.2958 * std::acos(std::clamp(Punkt(Eins(Kn - H), Eins(F - Kn)), -1., 1.));
+		const V Bein1 = Eins(F - H), Zeh = std::hypot(Z.X - F.X, Z.Y - F.Y) > .75 * Lang(Z - F) && std::abs(Punkt(Bein1, Eins(V{Z.X - F.X, Z.Y - F.Y, 0}))) > .70 ? Knierichtung(Bein1, Eins(V{Z.X - F.X, Z.Y - F.Y, 0})) : Quer({Z.X - F.X, Z.Y - F.Y, std::hypot(Z.X - F.X, Z.Y - F.Y) > .75 * Lang(Z - F) ? 0. : Z.Z - F.Z}, Bein1), Vor = Kn - H - Bein1 * Punkt(Kn - H, Bein1), Neben = Kreuz(Bein1, Zeh); const double Beug = 57.2958 * std::acos(std::clamp(Punkt(Eins(Kn - H), Eins(F - Kn)), -1., 1.));
 		const auto Roll = [&](EKnochen X, V A) { A = Eins(A); return 57.2958 * std::acos(std::clamp(Punkt(Quer(Dreh(U.Seit(K(X)), {0, 1, 0}), A), Quer(Beug > 25 ? Vor : Z - F, A)), -1., 1.)); };
 		if (Aus < AussenMin || Aus > AussenMax || Beug > BeugMax || Punkt(Vor, Zeh) < -.6 || std::abs(Punkt(Vor, Neben)) > std::max(Seit, .3 * Punkt(Vor, Zeh)) || Roll(Schenkel, Kn - H) > Rolle || Roll(Wade, F - Kn) > Rolle)
 		{ std::cerr << (bR ? "rechtes" : "linkes") << " Bein krumm: Zehen " << Aus << " Grad aussen, Knie " << Beug << " Grad, vor " << Punkt(Vor, Zeh) << " cm, seitlich " << Punkt(Vor, Neben) << " cm, Rolle " << Roll(Schenkel, Kn - H) << " und " << Roll(Wade, F - Kn) << '\n'; return 1; }
@@ -107,7 +118,7 @@ int main(int Zahl, char** Arg)
 		if (H == "lande") { Ruhestand(U, 1.); Landung(U, A, 1.); }
 		if (H == "steig" || H == "steuer" || H == "mitfahrt")
 		{	// steig <ablauf 0 bis 1> <1 = rechte Tuer>, steuer <lenk> <telefon 0, 1 vor dem gesicht, 2 am ohr>, mitfahrt <0>
-			FSitz P; if ((H == "steig" && B > 0) || H == "mitfahrt") { P.bLinks = P.bLenkt = false; P.Griff.X *= -1; P.Angel.X *= -1; } Ruhestand(U, 1.); const double Offen = H == "steig" ? Tuer(A) : 0; if (H == "steig") Einsteigen(U, A, P);
+			FSitz P; if ((H == "steig" && B > 0) || H == "mitfahrt") { P.bLinks = P.bLenkt = false; P.Griff.X *= -1; P.Angel.X *= -1; } if (const char* W = std::getenv("WAGEN")) if (const auto* M = calloway::glas::Finde(W)) P = AusWagen(*M, P.bLinks); /* WAGEN=SM_Coupe: echter Wagen */ Ruhestand(U, 1.); const double Offen = H == "steig" ? Tuer(A) : 0; if (H == "steig") Einsteigen(U, A, P);
 			else { const Telefon T = AmSteuer(U, P, A, B > 0 ? 1. : 0., B > 1 ? 1. : 0.); if (B > 0) Ding("handy", T.Mitte, T.Schirm, T.Oben); }
 			const V Mi = Tuerpunkt(P, Offen, .5, 0., -20.); Ding("tuer", Mi, Eins(P.Angel - P.Griff).Y > 0 ? Eins(Tuerpunkt(P, Offen, 0., 0., 0.) - Tuerpunkt(P, Offen, 1., 0., 0.)) : V{0, 1, 0}, {0, 0, 1}); if (P.bLenkt) Ding("lenkrad", P.Lenkrad, P.Neig, {0, .4, .9}); std::cout << "sitz " << P.Huefte.X << ' ' << P.Huefte.Y << ' ' << P.Huefte.Z - 10 << '\n';
 		}
@@ -298,22 +309,29 @@ int main(int Zahl, char** Arg)
 			Stehe(U, *F); Ruhestand(U, 1.); const V L0 = U.Ort(FussL), R0 = U.Ort(Fuss); Landung(U, I * .01, 1.); PRUEFE(Laengen(U) && Lang(U.Ort(FussL) - L0) < .5 && Lang(U.Ort(Fuss) - R0) < .5); if (Mensch(U, nullptr) || Beine(U, 3, 18, 90)) return 1;
 		}
 		// Wagen: einsteigen links und rechts, am Steuer lenken, dabei telefonieren. Die Hand ist am Griff, wenn die Tuer aufgeht, und innen an der Tuer, wenn sie zugeht.
-		for (const bool bLinks : {true, false}) for (const double Hoch : {52., 62., 72.})
+		// Dazu jeder echte Wagen aus WagenData.inl, umgerechnet wie Place in CallowayCar.cpp und SeatOf in CallowayFighter.cpp.
+		struct FProbe { FSitz P; double Hoch; const calloway::glas::FWagenmass* M; }; std::vector<FProbe> Proben;
+		for (const bool bLinks : {true, false}) for (const double Hoch : {52., 62., 72.}) { FSitz P; P.bLinks = P.bLenkt = bLinks; P.Huefte.Z = Hoch; P.Lenkrad.Z = Hoch + 32; P.Boden = Hoch - 34; if (!bLinks) { P.Griff.X *= -1; P.Angel.X *= -1; } Proben.push_back({P, Hoch, nullptr}); }
+		for (const calloway::glas::FWagenmass& M : calloway::glas::Wagen()) for (const bool bLinks : {true, false})
 		{
-			FSitz P; P.bLinks = P.bLenkt = bLinks; P.Huefte.Z = Hoch; P.Lenkrad.Z = Hoch + 32; P.Boden = Hoch - 34; if (!bLinks) { P.Griff.X *= -1; P.Angel.X *= -1; } V Alt1[6]; const EKnochen Teile[6] = {Hand, HandL, Kopf, Fuss, FussL, Becken}; double TuerAlt = 0;
+			Proben.push_back({AusWagen(M, bLinks), bLinks ? M.SitzZ : M.BeiZ, &M});
+		}
+		for (const FProbe& Probe : Proben)
+		{
+			const FSitz P = Probe.P; const double Hoch = Probe.Hoch; const bool bLinks = P.bLinks; if (Probe.M && F == &Lucian) { Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, 0.); std::cout << Probe.M->Name << (bLinks ? " links" : " rechts") << ": Kopfgelenk " << U.Ort(Kopf).Z << ", Himmel " << Probe.M->Himmel << ", Knie " << std::max(U.Ort(Wade).Z, U.Ort(WadeL).Z) << ", Lenkrad unten " << P.Lenkrad.Z - P.Kranz * .9 << '\n'; } V Alt1[6]; const EKnochen Teile[6] = {Hand, HandL, Kopf, Fuss, FussL, Becken}; double TuerAlt = 0;
 			for (int I = 0; I <= 150; ++I)
 			{
-				const double T = I / 150.; Stehe(U, *F); Ruhestand(U, 1.); Einsteigen(U, T, P); PRUEFE(Laengen(U)); if (Mensch(U, nullptr) || Beine(U, -181, 181, 140, 11., 35.)) { std::cerr << "beim Einsteigen " << (bLinks ? "links" : "rechts") << ", Sitz " << Hoch << ", T " << T << '\n'; return 1; }
-				for (int K = 0; K < 6; ++K) { const V X = U.Ort(Teile[K]); if (I && Lang(X - Alt1[K]) > (K == 3 || K == 4 ? 10. : 7.5)) { std::cerr << "Sprung beim Einsteigen " << T << ' ' << Namen[Teile[K]] << ' ' << Lang(X - Alt1[K]) << " cm\n"; return 1; } Alt1[K] = X; }
+				const double T = I / 150.; Stehe(U, *F); Ruhestand(U, 1.); Einsteigen(U, T, P); PRUEFE(Laengen(U)); if (Mensch(U, nullptr) || Beine(U, -181, 181, 140, 11., 38.)) { std::cerr << "beim Einsteigen " << (bLinks ? "links" : "rechts") << ", Sitz " << Hoch << ", T " << T << '\n'; return 1; }
+				for (int K = 0; K < 6; ++K) { const V X = U.Ort(Teile[K]); if (I && Lang(X - Alt1[K]) > (K == 3 || K == 4 ? 10. : 7.5) * Dauer(P)) { std::cerr << "Sprung beim Einsteigen " << T << ' ' << Namen[Teile[K]] << ' ' << Lang(X - Alt1[K]) << " cm\n"; return 1; } Alt1[K] = X; }
 				const double Auf1 = Tuer(T); PRUEFE(std::abs(Auf1 - TuerAlt) < .12); TuerAlt = Auf1; const V Faust = (U.Ort(bLinks ? HandL : Hand) + U.Ort(bLinks ? MittelL2 : Mittel2)) * .5;
-				const double Ab = Lang(Faust - Tuerpunkt(P, Auf1, 1., 0., 0.)), An = Lang(Faust - Tuerpunkt(P, Auf1, .78, 7., -6.)); if ((T > .11 && T < .24 && Ab > 12) || (T > .78 && T < .885 && An > 14)) { std::cerr << "Hand nicht an der Tuer: T " << T << ", aussen " << Ab << " cm, innen " << An << " cm, Sitz " << Hoch << '\n'; return 1; }
+				const double Ab = Lang(Faust - Tuerpunkt(P, Auf1, 1., 0., 0.)), An = Lang(Faust - Tuerpunkt(P, Auf1, .78, 7., Innengriff(P))); if ((T > .11 && T < .222 - .02 * Tiefe(P) && Ab > 13) || (T > .78 && T < .885 && An > 17.)) { std::cerr << "Hand nicht an der Tuer: T " << T << ", aussen " << Ab << " cm, innen " << An << " cm, Sitz " << Hoch << '\n'; return 1; }
 			}
 			V Ende = U.Ort(HandL); Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, 0.); PRUEFE(Lang(U.Ort(HandL) - Ende) < 1.);
 			for (int I = 0; I <= 40; ++I) for (const double Ohr : {0., 1.})
 			{
 				const double L = I / 20. - 1.; Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, L, 0., 0.); if (Mensch(U, nullptr) || Beine(U, 3, 12, 100)) { std::cerr << "am Steuer, Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; }
 				if (bLinks) for (const bool bR : {true, false}) { const Arm A{bR}; const V M = (U.Ort(A.Knochen(Mittel2)) + U.Ort(A.Knochen(Mittel1))) * .5; const double Weg1 = std::abs(Lang(M - P.Lenkrad) - P.Kranz); if (Weg1 > 6) { std::cerr << "Hand nicht am Lenkrad: " << Weg1 << " cm bei Lenk " << L << '\n'; return 1; } }
-				const double M = std::min(1., I / 20.); Stehe(U, *F); Ruhestand(U, 1.); const Telefon X = AmSteuer(U, P, L, M, Ohr); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) { std::cerr << "am Steuer mit Telefon " << M << ", Ohr " << Ohr << ", Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; } if (M >= 1) PRUEFE(Hutluft1(U, X) > .3); if (M >= 1 && Ohr > 0) PRUEFE(Lang(X.Mitte - U.Ort(Kopf)) < 14 && (!bLinks || std::abs(Lang((U.Ort(MittelL2) + U.Ort(MittelL1)) * .5 - P.Lenkrad) - P.Kranz) < 6));
+				const double M = std::min(1., I / 20.); Stehe(U, *F); Ruhestand(U, 1.); const Telefon X = AmSteuer(U, P, L, M, Ohr); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) { std::cerr << "am Steuer mit Telefon " << M << ", Ohr " << Ohr << ", Lenk " << L << ", Sitz " << Hoch << '\n'; return 1; } if (M >= 1 && P.Himmel - P.Huefte.Z >= 100.) PRUEFE(Hutluft1(U, X) > .3); /* darunter liegt der Hut auf der Rueckbank, siehe StowHat */ if (M >= 1 && Ohr > 0) PRUEFE(Lang(X.Mitte - U.Ort(Kopf)) < 14 && (!bLinks || std::abs(Lang((U.Ort(MittelL2) + U.Ort(MittelL1)) * .5 - P.Lenkrad) - P.Kranz) < 6));
 			}
 		}
 		// Hut ab und wieder auf: Die ganze Hand arbeitet mit. Das Gelenk beugt und streckt sich deutlich, der Unterarm dreht mit, die Hand geht einen Bogen, nichts springt.

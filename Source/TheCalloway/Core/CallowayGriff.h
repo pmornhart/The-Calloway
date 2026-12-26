@@ -207,6 +207,9 @@ template <class TSkelett> Telefon Greife(TSkelett& S, double Menge, double Ohr)
 
 /** Wohin die Zehen zeigen, im Bogenmass nach aussen. Aussen ist rechts -X und links +X. */
 template <class TSkelett> double Fussaussen(const TSkelett& S, bool bRechts) { const V D = S.Ort(bRechts ? Zehen : ZehenL) - S.Ort(bRechts ? Fuss : FussL); return std::atan2(bRechts ? -D.X : D.X, D.Y); }
+inline double Glatt(double X) { X = std::clamp(X, 0., 1.); return X * X * (3 - 2 * X); }
+/** Wohin das Knie zeigt, wenn das Bein in Richtung Bein geht und die Zehen nach Zeh zeigen. Liegt das Bein fast waagerecht nach vorn (flacher Wagen), zeigt es nach oben. */
+inline V Knierichtung(V Bein, V Zeh) { const double Liegt = Glatt((std::abs(Punkt(Bein, Zeh)) - .70) / .22); const V Lot = Quer(Zeh, Bein); return Liegt <= 0 ? Lot : Eins(Misch(Lot, Quer(Kreuz(Bein, Kreuz({0, 0, 1}, Zeh)), Bein), Liegt)); }
 /**
  * Stellt einen Fuss nach Ziel. Aussen: so weit zeigen die Zehen nach aussen (Bogenmass, von geradeaus). Ferse hebt die Ferse. Menge blendet Fuss und Knie aus der Animation dorthin.
  * Das Knie ist ein Scharnier: Es zeigt immer dorthin, wohin der Fuss zeigt, und der Oberschenkel rollt mit. Sonst sehen die Beine krumm aus. Vorher: was das Becken schon gedreht hat.
@@ -216,9 +219,9 @@ template <class TSkelett> void BeinZu(TSkelett& S, bool bRechts, V Ziel, Q Vorhe
 	const auto K = [bRechts](EKnochen X) { return bRechts ? X : static_cast<EKnochen>(X - Schenkel + SchenkelL); }; const V Hoch1{0, 0, 1};
 	const Q Heim = Zurueck(Vorher), Sohle = Heim * S.Seit(K(Fuss)), Spitz = Heim * S.Seit(K(Zehen)); const V Z0 = Dreh(Heim, S.Ort(K(Zehen)) - S.Ort(K(Fuss))); const double Ist = std::atan2(bRechts ? -Z0.X : Z0.X, Z0.Y), Soll = Zwischen(Ist, Aussen, Menge), Sinn = bRechts ? 1. : -1.;
 	const V H = S.Ort(K(Schenkel)), Knie0 = S.Ort(K(Wade)), F0 = S.Ort(K(Fuss)), Zeh = Dreh(Um(Hoch1, Soll * Sinn), {0, 1, 0}), Weg = Eins(F0 - H), Beug0 = Knie0 - H - Weg * Punkt(Knie0 - H, Weg);
-	const V Pol = Misch(Lang(Beug0) > .5 ? Eins(Beug0) : Zeh, Zeh, Menge); const V Knie = Knick(H, Ziel, Pol, Lang(Knie0 - H), Lang(F0 - Knie0), .9992);
+	const V Vor1 = Knierichtung(Eins(Ziel - H), Zeh), Pol = Misch(Lang(Beug0) > .5 ? Eins(Beug0) : Vor1, Vor1, Menge); const V Knie = Knick(H, Ziel, Pol, Lang(Knie0 - H), Lang(F0 - Knie0), .9992);
 	S.Drehe(K(Schenkel), Von(Knie0 - H, Knie - H));
-	{ const V A = Eins(Knie - H), Vorn1 = Quer(Dreh(S.Seit(K(Schenkel)), {0, 1, 0}), A), Hin = Quer(Quer(Zeh, Eins(Ziel - H)), A); S.Drehe(K(Schenkel), Um(A, std::clamp(std::atan2(Punkt(Kreuz(Vorn1, Hin), A), Punkt(Vorn1, Hin)), -1., 1.) * Menge)); }
+	{ const V A = Eins(Knie - H), Vorn1 = Quer(Dreh(S.Seit(K(Schenkel)), {0, 1, 0}), A), Hin = Quer(Vor1, A); S.Drehe(K(Schenkel), Um(A, std::clamp(std::atan2(Punkt(Kreuz(Vorn1, Hin), A), Punkt(Vorn1, Hin)), -1.5, 1.5) * Menge)); }
 	S.Drehe(K(Wade), Von(S.Ort(K(Fuss)) - S.Ort(K(Wade)), Ziel - S.Ort(K(Wade))));
 	const Q Seite = Um(Hoch1, (Soll - Ist) * Sinn), Heb = Um(Kreuz(Hoch1, Zeh), Ferse); // Die Sohle liegt am Ende flach, egal wie die Animation den Fuss gerade haelt
 	const Q Flach = Um(Hoch1, Soll * Sinn); const auto Zu = [&](Q Alt) { return Anteil(Flach * Zurueck(Alt), Menge) * Alt; }; S.Drehe(K(Fuss), Heb * Zu(Seite * Sohle) * Zurueck(S.Seit(K(Fuss)))); S.Drehe(K(Zehen), Zu(Seite * Spitz) * Zurueck(S.Seit(K(Zehen))));
@@ -404,7 +407,6 @@ template <class TSkelett> void Winke(TSkelett& S, double Menge, double Zeit)
 	const V Vorn{0, 1, 0}, Oben{0, 0, 1}, R{-1, 0, 0}; const double W = .30 * std::sin(Zeit * 9.); const V F = Eins(Oben + R * (.12 + W) + Vorn * .10);
 	S.Drehe(Kopf, Um(Vorn, .05 * Menge)); ArmZu(S, {true}, S.Ort(Oberarm) + R * (13. + 7. * W) + Vorn * 21. + Oben * 13., R * .7 - Oben * 1., F, Kreuz(Vorn, F), Menge); Finger(S, {true}, .10, .06, Menge);
 }
-inline double Glatt(double X) { X = std::clamp(X, 0., 1.); return X * X * (3 - 2 * X); }
 /** Weg durch feste Punkte. Zu jedem Zeitpunkt gibt es einen Ort, dazwischen geht es weich weiter. */
 template <class TWert> struct Marke { double Wann; TWert Wert; };
 template <class TWert, size_t Zahl> TWert Bahn(const Marke<TWert> (&M)[Zahl], double T)
@@ -497,7 +499,7 @@ template <class TSkelett> void Landung(TSkelett& S, double Zeit, double Wucht)
 }
 
 /** Platz im Wagen, im Raum der Figur: vorn +Y, links +X, Boden der Strasse bei Z = 0. Huefte ist das Hueftgelenk im Sitzen, Griff der Tuergriff aussen, Angel die Drehachse der Tuer. Kante und Dach: Unter- und Oberkante des Seitenfensters. */
-struct FSitz { V Huefte{0, 0, 62}, Lenkrad{0, 45, 94}, Neig{0, -.90, .44}, Griff{58, -14, 90}, Angel{56, 66, 90}; double Kranz = 18.5, Boden = 26, Auf = 1.05, Kante = 98, Dach = 150; bool bLinks = true, bLenkt = true; };
+struct FSitz { V Huefte{0, 0, 62}, Lenkrad{0, 45, 94}, Neig{0, -.90, .44}, Griff{58, -14, 90}, Angel{56, 66, 90}; double Kranz = 18.5, Boden = 26, Auf = 1.05, Kante = 98, Dach = 150, Himmel = 170, Lehne = .16; bool bLinks = true, bLenkt = true; };
 /** Wie weit die Tuer beim Einsteigen offen ist, 0 bis 1. Beim Aussteigen laeuft T rueckwaerts. */
 inline double Tuer(double T) { return Glatt((T - .13) / .20) * (1 - .62 * Glatt((T - .50) / .26)) * (1 - Glatt((T - .80) / .09)); }
 /** Ein Punkt der Tuer, wenn sie so weit offen ist. Teil 1: am Griff, 0: an der Angel. Innen: so weit auf der Innenseite. */
@@ -513,8 +515,8 @@ template <class TSkelett> void KoerperZu(TSkelett& S, const FHaltung& H)
 	const V R1 = Dreh(Um(Oben, H.Dreh1), R), V1 = Dreh(Um(Oben, H.Dreh1), {0, 1, 0}); S.Drehe(Bauch, Um(R1, H.Beug * .45) * Um(V1, H.Seit * .5)); S.Drehe(Brust, Um(R1, H.Beug * .30) * Um(V1, H.Seit * .5)); S.Drehe(Hals, Um(R1, H.Beug * -.10)); S.Drehe(Kopf, Um(R1, H.Beug * -.45) * Um(V1, H.Seit * -.7));
 	BeinZu(S, false, H.FL, B, -H.ZL, 0.); BeinZu(S, true, H.FR, B, H.ZR, 0.);
 }
-/** So sitzt man im Wagen: Beine nach vorn, der rechte Fuss am Gas, der Ruecken leicht an der Lehne. */
-inline FHaltung ImSitz(const FSitz& P) { FHaltung H; H.Huefte = P.Huefte; H.Beug = -.16; H.FL = P.Huefte + V{12.5, 60., 0}; H.FR = P.Huefte + V{P.bLenkt ? -7.5 : -12.5, P.bLenkt ? 64. : 60., 0}; H.FL.Z = H.FR.Z = P.Boden + 8.5; H.ZL = -.14; H.ZR = .10; return H; }
+/** So sitzt man im Wagen: Beine nach vorn, der rechte Fuss am Gas, der Ruecken an der Lehne. Unter einem niedrigen Dach liegt man flacher, damit der Kopf Platz hat (Huefte bis Scheitel 93 cm). */
+inline FHaltung ImSitz(const FSitz& P) { FHaltung H; H.Huefte = P.Huefte; H.Beug = -std::min(.68, std::max(P.Lehne, std::acos(std::clamp((P.Himmel - 2. - P.Huefte.Z) / 93., .5, 1.)))); const double Weit = std::clamp((27.5 - (P.Huefte.Z - P.Boden - 8.5)) * .75, -8., 16.); H.FL = P.Huefte + V{12.5, 60. + Weit, 0}; H.FR = P.Huefte + V{P.bLenkt ? -7.5 : -12.5, (P.bLenkt ? 64. : 60.) + Weit, 0}; H.FL.Z = H.FR.Z = P.Boden + 8.5; H.ZL = -.14; H.ZR = .10; return H; }
 /** Haende im Sitzen: am Lenkrad auf Viertel vor drei, sie gehen beim Lenken mit. Ohne Lenkrad auf den Oberschenkeln. Lenk -1 links bis 1 rechts. */
 template <class TSkelett> void SitzHand(TSkelett& S, const FSitz& P, bool bRechts, double Lenk, double Menge)
 {
@@ -574,8 +576,14 @@ template <class TSkelett> Waffe AmSteuerZiele(TSkelett& S, const FSitz& P, doubl
 	}
 	return G;
 }
+/** Wie tief der Tuergriff liegt und wie flach das Dach ist, 0 bis 1. In flache Wagen steigt man langsamer ein (Dauer). */
+inline double Tiefe(const FSitz& P) { return std::clamp((86. - P.Griff.Z) / 16., 0., 1.); }
+inline double Flachheit(const FSitz& P) { return std::clamp((100. - (P.Himmel - P.Huefte.Z)) / 20., 0., 1.); }
+/** Hoehe des Griffs innen, gemessen vom Griff aussen: in Reichweite der Hand, wenn man sitzt. */
+inline double Innengriff(const FSitz& P) { return std::clamp(P.Huefte.Z + 24. - P.Griff.Z, -14., 14.); }
+inline double Dauer(const FSitz& P) { return 1. + .3 * std::max(Tiefe(P), Flachheit(P)); }
 /** Wo die Figur neben der Tuer steht, bevor sie einsteigt, und wie weit sie sich nach rechts dreht. */
-inline V Einstieg(const FSitz& P) { return P.Griff + V{P.bLinks ? 34. : -34., -20., -P.Griff.Z}; }
+inline V Einstieg(const FSitz& P) { return P.Griff + V{(P.bLinks ? 1. : -1.) * (34. + 4. * std::clamp((P.Griff.Z - 86.) / 10., 0., 1.)), -20., -P.Griff.Z}; }
 inline double Einstiegsdrehung(const FSitz& P) { return P.bLinks ? 1.15 : -1.15; }
 /**
  * Einsteigen, T 0 bis 1: Hand an den Griff, Tuer auf, einen Schritt zurueck, das innere Bein hinein, setzen, das aeussere Bein nachziehen, Tuer zuziehen, Haende ans Lenkrad. Rueckwaerts ist es das Aussteigen.
@@ -584,23 +592,25 @@ inline double Einstiegsdrehung(const FSitz& P) { return P.bLinks ? 1.15 : -1.15;
 template <class TSkelett> void Einsteigen(TSkelett& S, double T, const FSitz& P)
 {
 	T = std::clamp(T, 0., 1.); const double s = P.bLinks ? 1. : -1., Hoch = (S.Ort(Schenkel).Z + S.Ort(SchenkelL).Z) * .5 - .6, Knoechel = std::min(S.Ort(Fuss).Z, S.Ort(FussL).Z); const FHaltung Sitz = ImSitz(P); const V St = Einstieg(P);
-	const V H0{St.X, St.Y, Hoch}, H1{St.X + s * 3., St.Y - 9., Hoch - 1.}, H2{P.Huefte.X + s * 50., P.Huefte.Y - 2., P.Huefte.Z + 25.}, H3{P.Huefte.X + s * 13., P.Huefte.Y - 1., P.Huefte.Z + 4.};
+	const double Tief = Tiefe(P), Flach = Flachheit(P); // tiefer Griff und flaches Dach: weiter buecken
+	const double Ober = std::clamp((P.Griff.Z - 86.) / 10., 0., 1.); // hoher Griff: aufrechter bleiben
+	const V H0{St.X, St.Y - 8. * Tief, Hoch - 11. * Tief}, H1{St.X + s * 3., St.Y - 9., Hoch - 1. - 9. * Tief}, H2{P.Huefte.X + s * 50., P.Huefte.Y - 2., P.Huefte.Z + 25.}, H3{P.Huefte.X + s * 13., P.Huefte.Y - 1., P.Huefte.Z + 4.};
 	FHaltung H; { const Marke<V> K[] = {{.12, H0}, {.30, H1}, {.38, H1}, {.54, H2}, {.68, H3}, {.80, Sitz.Huefte}}; H.Huefte = Bahn(K, T); }
 	const double Dr = Einstiegsdrehung(P); { const Marke<double> K[] = {{.14, Dr}, {.32, Dr * .72}, {.40, Dr * .55}, {.56, Dr * .30}, {.78, 0.}}; H.Dreh1 = Bahn(K, T); }
-	{ const Marke<double> K[] = {{.0, .04}, {.10, .34}, {.20, .30}, {.31, .10}, {.38, .12}, {.54, .80}, {.64, .62}, {.82, Sitz.Beug}}; H.Beug = Bahn(K, T); }
+	{ const Marke<double> K[] = {{.0, .04}, {.10, .34 + .46 * Tief - .20 * Ober}, {.235, .26 + .66 * Tief - .12 * Ober}, {.31, .10 + .15 * Tief}, {.38, .12}, {.54, .80 + .20 * Flach}, {.64, .62 + .25 * Flach}, {.82, Sitz.Beug}}; H.Beug = Bahn(K, T); }
 	{ const Marke<double> K[] = {{.60, 0.}, {.80, s * .20}, {.86, s * .16}, {.95, 0.}}; H.Seit = Bahn(K, T); }
 	// Fuesse: innen ist das Bein auf der Seite des Wagens
 	const V Quer0 = Dreh(Um({0, 0, 1}, Dr), {1, 0, 0}), Quer1 = Dreh(Um({0, 0, 1}, Dr * .55), {1, 0, 0}); const V Aus0 = V{H0.X, H0.Y, Knoechel} + Quer0 * (s * 9.), Inn0 = V{H0.X, H0.Y, Knoechel} - Quer0 * (s * 9.), Aus1 = V{H1.X, H1.Y, Knoechel} + Quer1 * (s * 9.) + V{s * -4., 0, 0}, Inn1 = V{H1.X, H1.Y, Knoechel} - Quer1 * (s * 9.);
-	const V InnZ = P.bLinks ? Sitz.FR : Sitz.FL, AusZ = P.bLinks ? Sitz.FL : Sitz.FR, InnM{P.Huefte.X + s * 24., P.Huefte.Y + 40., P.Boden + 12.}, InnK{P.Huefte.X + s * 48., P.Huefte.Y + 14., P.Boden + 24.}, AusK{P.Huefte.X + s * 50., P.Huefte.Y + 38., P.Boden + 16.};
+	const V InnZ = P.bLinks ? Sitz.FR : Sitz.FL, AusZ = P.bLinks ? Sitz.FL : Sitz.FR, InnM{P.Huefte.X + s * 24., P.Huefte.Y + 40., P.Boden + 12.}, InnK{P.Huefte.X + s * 48., P.Huefte.Y + 14., P.Boden + 24.}, AusK{P.Huefte.X + s * 46., P.Huefte.Y + 44., P.Boden + 14.};
 	const Marke<V> KI[] = {{.13, Inn0}, {.17, Misch(Inn0, Inn1, .5) + V{0, 0, 5.}}, {.21, Inn1}, {.35, Inn1}, {.45, InnK}, {.54, InnM}, {.62, InnM}, {.78, InnZ}}, KA[] = {{.22, Aus0}, {.26, Misch(Aus0, Aus1, .5) + V{0, 0, 5.}}, {.30, Aus1}, {.575, Aus1}, {.72, AusK}, {.83, AusZ}};
-	const V Innen = Bahn(KI, T), Aussen = Bahn(KA, T); const double ZI = P.bLinks ? Sitz.ZR : Sitz.ZL, ZA = P.bLinks ? Sitz.ZL : Sitz.ZR; double DI, DA; { const Marke<double> K[] = {{.13, Dr}, {.21, Dr * .75}, {.38, Dr * .75}, {.52, Dr * .15 + ZI}, {.78, ZI}}; DI = Bahn(K, T); } { const Marke<double> K[] = {{.22, Dr}, {.30, Dr * .6}, {.62, Dr * .6}, {.80, ZA}}; DA = Bahn(K, T); }
+	const V Innen = Bahn(KI, T), Aussen = Bahn(KA, T); const double ZI = P.bLinks ? Sitz.ZR : Sitz.ZL, ZA = P.bLinks ? Sitz.ZL : Sitz.ZR; double DI, DA; { const Marke<double> K[] = {{.13, Dr}, {.21, Dr * .75}, {.38, Dr * .75}, {.52, Dr * .15 + ZI}, {.78, ZI}}; DI = Bahn(K, T); } { const Marke<double> K[] = {{.22, Dr}, {.30, Dr * .6}, {.585, Dr * .6}, {.74, ZA}}; DA = Bahn(K, T); }
 	H.FL = P.bLinks ? Aussen : Innen; H.FR = P.bLinks ? Innen : Aussen; H.ZL = P.bLinks ? DA : DI; H.ZR = P.bLinks ? DI : DA; KoerperZu(S, H);
 	// Die aeussere Hand oeffnet am Griff, fuehrt die Tuer beim Hinsetzen mit und zieht sie von innen zu
 	const Arm A{!P.bLinks}, I{P.bLinks}; const double Offen = Tuer(T), Um1 = s * P.Auf * Offen; const Q D = Um({0, 0, 1}, Um1); const V Raus = Dreh(D, V{s, 0, 0}), Laengs = Dreh(D, Eins(V{0, P.Griff.Y - P.Angel.Y, 0})), Vorn{0, 1, 0}, Oben{0, 0, 1}; const double B = Lang(S.Ort(A.Knochen(Mittel1)) - S.Ort(A.Knochen(Hand)));
-	const double Griff1 = Glatt(T / .10) * (1 - Glatt((T - .24) / .07)), Zieh = Glatt((T - .64) / .13) * (1 - Glatt((T - .89) / .10)), Rand = Glatt((T - .38) / .08) * (1 - Glatt((T - .62) / .10));
+	const double Griff1 = Glatt(T / .10) * (1 - Glatt((T - .222 + .02 * Tief) / .07)), Zieh = Glatt((T - .64) / .13) * (1 - Glatt((T - .89) / .10)), Rand = Glatt((T - .38) / .08) * (1 - Glatt((T - .62) / .10));
 	if (Griff1 > 0) { const V F = Eins(Raus * -.75 - Laengs * .55 + Oben * .10), T1 = Quer(Oben, F); ArmZu(S, A, Tuerpunkt(P, Offen, 1., 0., 0.) + Raus * 2.5 - F * (B * 1.05), Dreh(Um(Oben, H.Dreh1), A.Aussen()) * .8 + Raus * .2 - Oben, F, T1, Griff1); Finger(S, A, .25 + .37 * Glatt((T - .08) / .05) * (1 - Glatt((T - .235) / .03)), .22 + .36 * Glatt((T - .08) / .05), Griff1); }
 	if (Rand > 0) { const V F = Eins(Raus * .85 + Vorn * .45 + Oben * .25), T1 = Quer(Oben + Vorn * .3, F); ArmZu(S, A, Tuerpunkt(P, Offen, .80, 6., 12.) - F * B, A.Aussen() * .6 - Oben, F, T1, Rand); Finger(S, A, .42, .40, Rand); }
-	if (Zieh > 0) { const V F = Eins(Raus * .60 + Vorn * .75 + Oben * .05), T1 = Quer(Oben, F); ArmZu(S, A, Tuerpunkt(P, Offen, .78, 7., -6.) - F * B, A.Aussen() * .5 - Oben, F, T1, Zieh); Finger(S, A, .30 + .34 * Glatt((T - .74) / .05), .30 + .30 * Glatt((T - .74) / .05), Zieh); }
+	if (Zieh > 0) { const V F = Eins(Raus * .60 + Vorn * .75 + Oben * .05), T1 = Quer(Oben, F); ArmZu(S, A, Tuerpunkt(P, Offen, .78, 7., Innengriff(P)) - F * B, A.Aussen() * .5 - Oben, F, T1, Zieh); Finger(S, A, .30 + .34 * Glatt((T - .74) / .05), .30 + .30 * Glatt((T - .74) / .05), Zieh); }
 	SitzHand(S, P, I.bRechts, 0., Glatt((T - .56) / .20)); SitzHand(S, P, A.bRechts, 0., Glatt((T - .89) / .11));
 }
 }

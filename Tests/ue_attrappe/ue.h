@@ -93,7 +93,7 @@ struct UPrimitiveComponent; struct FHitResult { bool bBlockingHit, bStartPenetra
 struct FAttachmentTransformRules { static const FAttachmentTransformRules KeepRelativeTransform, KeepWorldTransform, SnapToTargetNotIncludingScale; }; struct FDetachmentTransformRules { static const FDetachmentTransformRules KeepWorldTransform; };
 struct UActorComponent : UObject { AActor* GetOwner() const; void RegisterComponent(); void DestroyComponent(bool = false); void AddTickPrerequisiteActor(AActor*); void Activate(bool = false); void Deactivate(); };
 struct USceneComponent : UActorComponent
-{
+{ void SetHiddenInGame(bool, bool = false); 
 	void SetupAttachment(USceneComponent*, FName = NAME_None); void SetMobility(EComponentMobility::Type); void SetRelativeRotation(FRotator); void SetRelativeRotation(const FQuat&); void SetRelativeTransform(const FTransform&); const FTransform& GetComponentTransform() const; FVector GetComponentLocation() const; FTransform GetSocketTransform(FName) const; void SetRelativeLocation(FVector); void SetRelativeScale3D(FVector); void SetRelativeLocationAndRotation(FVector, FRotator); void SetWorldLocation(FVector); void SetWorldRotation(FRotator); void SetWorldLocationAndRotation(FVector, FRotator); void SetWorldScale3D(FVector); void SetVisibility(bool, bool = false); bool IsVisible() const;
 	void SetUsingAbsoluteLocation(bool); void SetUsingAbsoluteRotation(bool); void SetUsingAbsoluteScale(bool); bool AttachToComponent(USceneComponent*, const FAttachmentTransformRules&, FName = NAME_None); bool DoesSocketExist(FName) const; FVector GetSocketLocation(FName) const;
 };

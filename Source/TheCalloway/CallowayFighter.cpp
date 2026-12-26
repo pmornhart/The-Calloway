@@ -57,7 +57,7 @@ namespace
 	calloway::griff::FSitz SeatOf(const FCarPlace& P)
 	{
 		const auto To = [&P](const FVector& X) { return FPoint3{P.Hip.Y - X.Y, X.X - P.Hip.X, X.Z}; };
-		calloway::griff::FSitz S; S.Huefte = To(P.Hip); S.Lenkrad = To(P.Wheel); S.Griff = To(P.Handle); S.Angel = To(P.Hinge); S.Kante = P.Sill; S.Dach = P.Roof; S.Boden = P.Floor; S.Kranz = P.Rim; S.Auf = FMath::DegreesToRadians(P.DoorAngle); S.bLinks = P.Hip.Y < 0.0; S.bLenkt = P.bSteers; return S;
+		calloway::griff::FSitz S; S.Huefte = To(P.Hip); S.Lenkrad = To(P.Wheel); S.Griff = To(P.Handle); S.Angel = To(P.Hinge); S.Kante = P.Sill; S.Dach = P.Roof; S.Boden = P.Floor; S.Kranz = P.Rim; S.Auf = FMath::DegreesToRadians(P.DoorAngle); S.Lehne = FMath::DegreesToRadians(P.Lean); S.Himmel = P.Ceiling; S.bLinks = P.Hip.Y < 0.0; S.bLenkt = P.bSteers; return S;
 	}
 	/** Alle Flecken der Stadt zusammen. Der aelteste verschwindet zuerst. */
 	TArray<TWeakObjectPtr<AStaticMeshActor>>& BloodSpots() { static TArray<TWeakObjectPtr<AStaticMeshActor>> All; return All; }
@@ -215,6 +215,13 @@ void ACallowayFighter::WearHat(int32 Shape, const FLinearColor& Color)
 	// Was unter dem Hut liegt, verschwindet, damit nichts durchsticht
 	ShowHair(Shape == 4); // eine Maske deckt nur das Gesicht
 }
+/** Unter einem niedrigen Dach passt kein Hut auf den Kopf. Er liegt waehrend der Fahrt auf der Rueckbank. */
+void ACallowayFighter::StowHat()
+{
+	const bool bIn = bRiding && (RideNow == ECallowayRide::Sits || RideAt > .42f), bOff = bWearsHat && bIn && HatShape != 4 && RidePlace.Ceiling - RidePlace.Hip.Z < 100.0;
+	if (bOff == bHatStowed) return;
+	bHatStowed = bOff; Headgear->SetHiddenInGame(bOff); if (bOff) ShowHair(true);
+}
 /** Unter dem Hut ist der Schopf unsichtbar. Nimmt die Figur den Hut ab, kommt er zurueck. */
 void ACallowayFighter::ShowHair(bool bShow)
 {
@@ -280,7 +287,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	if (GunBefore >= 0 && Play.Zug <= 0. && !Play.bWaffe && !bRiding) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
 	const bool bActing = Raise <= .001f && !bDown && !bLies && !bRiding && (bStage || !Play.Ruhig());
 	const bool bSettled = !bRiding || RideNow == ECallowayRide::Sits; Handset->SetVisibility(bSettled && PhoneHold > .12f); ScreenGlow->SetVisibility(bSettled && PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Zug <= 0.) Gun->SetVisibility((!bRiding && GunHold > .25f) || CarAim > .22f);
-	if (Headgear->IsVisible()) ShowHair(HatShape == 4 || Play.Barhaupt());
+	StowHat(); if (Headgear->IsVisible()) ShowHair(HatShape == 4 || Play.Barhaupt());
 	// In der Ferne reicht jede dritte Pose
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const bool bFar = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) > 6000.0;
 	if (bFar && ++SkipPose % 3) return;
@@ -418,7 +425,7 @@ void ACallowayFighter::EnterCar(USceneComponent* On, const FCarPlace& Place, flo
 {
 	if (!On || bRiding) return;
 	if (!bFigure) { Ride(On->GetOwner()); return; }
-	RidePlace = Place; RideSeat = SeatOf(Place); RideOn = On; RideTime = FMath::Max(.6f, Seconds); RideAt = 0.f; RideNow = ECallowayRide::Walk;
+	RidePlace = Place; RideSeat = SeatOf(Place); RideOn = On; RideTime = FMath::Max(.6f, Seconds * static_cast<float>(calloway::griff::Dauer(RideSeat))); RideAt = 0.f; RideNow = ECallowayRide::Walk;
 	// Von der anderen Seite geht es um den Wagen herum
 	const FVector Me = On->GetComponentTransform().InverseTransformPosition(GetActorLocation()); const double Side = Place.Hip.Y < 0.0 ? -1.0 : 1.0; bRoundCar = Me.Y * Side < 60.0;
 	WalkEnd = GetWorld()->GetTimeSeconds() + FMath::Clamp(static_cast<float>(FVector::Dist2D(Me, Place.Handle)) / 300.f + (bRoundCar ? 2.2f : .6f), .6f, 5.f);
@@ -435,7 +442,7 @@ void ACallowayFighter::LeaveCar(float Seconds)
 	if (RideNow == ECallowayRide::Walk) { RideNow = ECallowayRide::None; return; }
 	if (RideNow == ECallowayRide::None) { Ride(nullptr); return; }
 	if (RideNow == ECallowayRide::Out) return;
-	RideTime = FMath::Max(.6f, Seconds); const FTransform World = Freeze(); Loosen(World, .25f); RideNow = ECallowayRide::Out; CarAim = 0.f; Phone = ECallowayPhone::Away;
+	RideTime = FMath::Max(.6f, Seconds * static_cast<float>(calloway::griff::Dauer(RideSeat))); const FTransform World = Freeze(); Loosen(World, .25f); RideNow = ECallowayRide::Out; CarAim = 0.f; Phone = ECallowayPhone::Away;
 }
 float ACallowayFighter::DoorOpen() const { return RideNow == ECallowayRide::In || RideNow == ECallowayRide::Out ? static_cast<float>(calloway::griff::Tuer(RideAt)) : 0.f; }
 /** Steht wieder auf der Strasse, genau dort, wo die Bewegung aufhoert. */
