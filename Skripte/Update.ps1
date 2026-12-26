@@ -8,7 +8,7 @@ function Baue-Neu {
     $engine = Brauche-Engine
     Hole-Figuren $engine
     Baue-Editor $engine
-    if (-not (Starte-Python $engine (Join-Path $Projekt 'Content\Python\calloway_einrichten.py') 'Einrichten-Inhalte')) { Fehler 'Der Bau hat geklappt, aber Materialien und Modelle sind nicht vollständig. Bitte Einrichten.bat starten.' }
+    if (-not (Lege-InhalteAn $engine)) { Fehler 'Der Bau hat geklappt, aber Materialien und Modelle sind nicht vollständig. Bitte Einrichten.bat starten.' }
     Write-Host 'Update fertig.' -ForegroundColor Green
     Ende 0
 }

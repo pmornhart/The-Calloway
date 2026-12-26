@@ -121,7 +121,7 @@ func main() {
 	f := &fenster{}
 	steuerung, err := api.Neu(api.Aufbau{Version: Version, Programm: exe, Daten: lokal("TheCallowayLauncher"),
 		Spielstaende: lokal("TheCalloway", "Saved", "SaveGames"), SpielOrdner: lokal("Programs", "TheCalloway", "Spiel"),
-		Projekt: projekt, Quelle: quelle, Umgebung: f})
+		Projekt: projekt, Vorschlaege: quellcodeOrte(), Quelle: quelle, Umgebung: f})
 	if err != nil {
 		stirb(err)
 	}
@@ -149,6 +149,20 @@ func main() {
 	if err != nil {
 		stirb(err)
 	}
+}
+
+// quellcodeOrte nennt übliche Ordner für den Quellcode, damit ihn niemand suchen muss.
+func quellcodeOrte() []string {
+	var orte []string
+	for l := 'C'; l <= 'Z'; l++ {
+		orte = append(orte, string(l)+`:\Projekte\the-calloway`)
+	}
+	if h, err := os.UserHomeDir(); err == nil {
+		for _, o := range []string{"Documents", "Downloads", "Desktop"} {
+			orte = append(orte, filepath.Join(h, o, "the-calloway"), filepath.Join(h, o, "the-calloway-main"))
+		}
+	}
+	return orte
 }
 
 // zieheEin kopiert den Launcher aus dem Download-Ordner an seinen festen Platz und legt Verknüpfungen an.

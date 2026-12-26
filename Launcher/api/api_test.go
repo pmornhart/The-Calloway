@@ -391,3 +391,101 @@ func TestBerichtOhneNamen(t *testing.T) {
 		t.Fatal(b)
 	}
 }
+
+// Der Weg ohne Veröffentlichung: Quellcode da, bauen, spielen, neue Fassung bauen.
+func TestEigenesSpiel(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("braucht ein nachgebautes powershell.exe")
+	}
+	pr := t.TempDir()
+	p := neu(t)
+	p.schreibe(filepath.Join(pr, "TheCalloway.uproject"), nil)
+	p.schreibe(filepath.Join(pr, "Skripte", "Calloway.ps1"), nil)
+	quelle := func(v string) {
+		p.schreibe(filepath.Join(p.lager, "raw", "main", "Config", "DefaultGame.ini"), []byte("[x]\r\nProjectVersion="+v+"\r\n"))
+	}
+	quelle("0.2.0")
+	d := t.TempDir()
+	q := p.a.Quelle
+	a, err := Neu(Aufbau{Version: "1.0.0", Daten: filepath.Join(d, "daten"), SpielOrdner: filepath.Join(d, "Spiel"),
+		Vorschlaege: []string{filepath.Join(d, "nichts"), pr}, Quelle: q, Umgebung: p.f, NetzPause: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.q.Warten, a.q.Versuche = time.Millisecond, 2
+	t.Cleanup(a.beenden)
+	p.Api = a
+	lage := func(soll string) {
+		t.Helper()
+		for i := 0; i < 1000; i++ {
+			a.mu.Lock()
+			l := a.z.Lage
+			a.mu.Unlock()
+			if l == soll {
+				a.warteAufEnde()
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		t.Fatalf("Lage %q statt %q", a.z.Lage, soll)
+	}
+	a.Suche()
+	lage("bauen")
+
+	// powershell.exe nachbauen: merkt sich die Skripte und legt mit Paket.ps1 ein Spiel ab
+	bin := t.TempDir()
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	ps := func(v, code string) {
+		p.schreibe(filepath.Join(bin, "powershell.exe"), []byte(`#!/bin/sh
+basename "$5" >> liste.txt; echo "=== $(basename "$5") ==="; [ `+code+` = 0 ] || exit `+code+`
+case "$5" in *Paket.ps1) mkdir -p Paket/Windows; printf '#!/bin/sh\ntouch "`+pr+`/gespielt"\nsleep 4\n' > Paket/Windows/TheCalloway.exe; chmod +x Paket/Windows/TheCalloway.exe; echo `+v+` > Paket/version.txt;; esac
+`))
+	}
+	ps("0.2.0", "3")
+	if err := a.WerkstattStart("bauen", Ausgabe{}); err != nil {
+		t.Fatal(err)
+	}
+	if e := <-p.f.ende; e.Ok {
+		t.Fatal("Fehler im Skript nicht bemerkt")
+	}
+	lage("fehler")
+	if a.z.Fehler.Art != "bau" {
+		t.Fatal(a.z.Fehler.Art)
+	}
+	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Update.ps1\n" {
+		t.Fatalf("nach dem Fehler weitergemacht: %s", b)
+	}
+	ps("0.2.0", "0")
+	p.wartWerkstatt()
+	if err := a.WerkstattStart("bauen", Ausgabe{}); err != nil {
+		t.Fatal(err)
+	}
+	lage("baut")
+	if e := <-p.f.ende; !e.Ok {
+		t.Fatalf("%+v", e)
+	}
+	lage("bereit")
+	if !a.z.Eigen || a.z.Installiert != "0.2.0" {
+		t.Fatalf("%+v", a.z)
+	}
+	a.Spiele()
+	lage("laeuft")
+	lage("bereit")
+	if _, err := os.Stat(filepath.Join(pr, "gespielt")); err != nil {
+		t.Fatal(err)
+	}
+	quelle("0.3.0")
+	a.Suche()
+	lage("neu_bauen")
+	if a.z.Neueste != "0.3.0" {
+		t.Fatal(a.z.Neueste)
+	}
+	p.aus.Store(true)
+	a.Suche()
+	lage("kein_netz_spiel")
+	p.aus.Store(false)
+	// Wird eine neuere Fassung veröffentlicht, gilt der normale Weg.
+	p.gibHeraus("0.4.0", 4)
+	a.Suche()
+	lage("nicht_installiert")
+}

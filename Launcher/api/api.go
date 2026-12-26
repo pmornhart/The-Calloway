@@ -35,12 +35,13 @@ type Umgebung interface {
 // Aufbau sind die Vorgaben beim Start.
 type Aufbau struct {
 	Version      string
-	Programm     string // Pfad der eigenen .exe, leer = kein Selbst-Update
-	Daten        string // Ordner für Einstellungen, Sicherungen und Protokolle
-	Spielstaende string // Ordner, in den das Spiel speichert
-	SpielOrdner  string // Vorschlag für die Installation
-	Projekt      string // Ordner mit dem Quellcode, leer = nur Spielen
-	Quelle       string // Adresse des GitHub-Repos
+	Programm     string   // Pfad der eigenen .exe, leer = kein Selbst-Update
+	Daten        string   // Ordner für Einstellungen, Sicherungen und Protokolle
+	Spielstaende string   // Ordner, in den das Spiel speichert
+	SpielOrdner  string   // Vorschlag für die Installation
+	Projekt      string   // Ordner mit dem Quellcode, leer = nur Spielen
+	Vorschlaege  []string // übliche Orte für den Quellcode, falls noch keiner bekannt ist
+	Quelle       string   // Adresse des GitHub-Repos
 	Umgebung     Umgebung
 	Uhr          func() time.Time
 	NetzPause    time.Duration // Abstand der Versuche ohne Internet, 0 = 15 s
@@ -85,6 +86,7 @@ type Zustand struct {
 	Werkstatt     bool              `json:"werkstatt"`
 	Neuigkeiten   []spiel.Neuigkeit `json:"neuigkeiten"`
 	OhneNetz      bool              `json:"ohneNetz"`
+	Eigen         bool              `json:"eigen"` // gespielt wird das selbst gebaute Spiel aus dem Quellcode-Ordner
 }
 
 // Api ist die Steuerung.
@@ -96,6 +98,7 @@ type Api struct {
 	e             Einstellungen
 	st            *spiel.Stand
 	man           *spiel.Manifest // neueste Fassung
+	quellstand    string          // neueste Version des Quellcodes, leer = unbekannt
 	stop          context.CancelFunc
 	fertig        chan struct{}
 	netz          *time.Timer
@@ -130,6 +133,11 @@ func Neu(a Aufbau) (*Api, error) {
 	}
 	if x.e.Projekt != "" && !IstProjekt(x.e.Projekt) {
 		x.e.Projekt = ""
+	}
+	for _, o := range a.Vorschlaege {
+		if x.e.Projekt == "" && IstProjekt(o) {
+			x.e.Projekt = o
+		}
 	}
 	q.Tempo(int64(x.e.Tempo) << 20)
 	x.z = Zustand{Lage: "suchen", Launcher: a.Version, Rest: -1, Rate: -1}
@@ -299,9 +307,16 @@ func (x *Api) suche(ctx context.Context) {
 	if err == nil && st.Spiel != nil {
 		m, err = x.q.Manifest(ctx, st.Spiel.Manifest)
 	}
+	quellstand := ""
+	if err == nil && x.Einstellung().Projekt != "" {
+		if quellstand, err = x.q.Quellstand(ctx); err != nil {
+			x.protokoll("Quellstand: %v", err)
+			err = nil // ohne diese Auskunft geht alles andere trotzdem
+		}
+	}
 	x.mu.Lock()
 	if err == nil {
-		x.st, x.man = st, m
+		x.st, x.man, x.quellstand = st, m, quellstand
 		if b, e := json.Marshal(st); e == nil {
 			_ = os.MkdirAll(x.a.Daten, 0o755)
 			_ = os.WriteFile(x.datei("stand.json"), b, 0o644)
@@ -321,14 +336,36 @@ func (x *Api) beurteileNur(netzFehler error, darfLaden bool) {
 	e := x.einbau()
 	alt := e.Installiert()
 	x.mu.Lock()
-	m, auto := x.man, x.e.AutoUpdate && darfLaden
+	m, auto, quellstand := x.man, x.e.AutoUpdate && darfLaden, x.quellstand
 	x.mu.Unlock()
-	laden := false
+	laden, baut := false, x.baut()
+	exe, eigen := x.eigenes()
+	// Wer den Quellcode hat, spielt sein selbst gebautes Spiel, solange kein neueres veröffentlicht ist.
+	selbst := alt == nil && x.Einstellung().Projekt != "" && (m == nil || exe != "" && !spiel.Neuer(m.Version, eigen))
 	x.setze(func(z *Zustand) {
 		z.Fehler, z.Installiert, z.Rest, z.Rate, z.Fertig, z.Gesamt = nil, "", -1, -1, 0, 0
 		z.OhneNetz = netzFehler != nil
 		z.Frei, _ = spiel.Frei(x.e.Ordner)
 		z.Angefangen = e.Angefangen()
+		z.Eigen = selbst
+		if selbst {
+			z.Installiert, z.Neueste, z.Groesse = eigen, quellstand, 0
+			switch {
+			case baut:
+				z.Lage = "baut"
+			case exe != "" && netzFehler != nil:
+				z.Lage = "kein_netz_spiel"
+			case exe != "" && quellstand != "" && spiel.Neuer(quellstand, eigen):
+				z.Lage = "neu_bauen"
+			case exe != "":
+				z.Lage = "bereit"
+			case errors.Is(netzFehler, spiel.ErrKeinNetz):
+				z.Lage, z.Sekunden = "kein_netz", int(x.a.NetzPause/time.Second)
+			default:
+				z.Lage = "bauen"
+			}
+			return
+		}
 		if alt != nil {
 			z.Installiert, z.Groesse = alt.Version, alt.Groesse()
 		}
@@ -497,7 +534,11 @@ func (x *Api) Entferne() bool {
 // Spiele startet das Spiel und wartet auf sein Ende.
 func (x *Api) Spiele() bool {
 	return x.starte(func(ctx context.Context) {
-		exe := x.einbau().Startprogramm()
+		exe, eigen := x.einbau().Startprogramm(), false
+		if exe == "" {
+			exe, _ = x.eigenes()
+			eigen = exe != ""
+		}
 		if exe == "" {
 			x.beurteile(nil)
 			return
@@ -506,7 +547,9 @@ func (x *Api) Spiele() bool {
 		p, err := prozess.Frei(exe)
 		if err != nil {
 			x.protokoll("Start: %v", err)
-			x.setze(func(z *Zustand) { z.Lage, z.Fehler = "fehler", &Fehler{Art: "start"} })
+			x.setze(func(z *Zustand) {
+				z.Lage, z.Fehler = "fehler", &Fehler{Art: map[bool]string{false: "start", true: "bau"}[eigen]}
+			})
 			return
 		}
 		beginn := time.Now()
@@ -532,7 +575,9 @@ func (x *Api) Spiele() bool {
 		}
 		if err != nil && time.Since(beginn) < 20*time.Second {
 			x.protokoll("Spiel beendet: %v", err)
-			x.setze(func(z *Zustand) { z.Lage, z.Fehler = "fehler", &Fehler{Art: "absturz"} })
+			x.setze(func(z *Zustand) {
+				z.Lage, z.Fehler = "fehler", &Fehler{Art: map[bool]string{false: "absturz", true: "absturz_eigen"}[eigen]}
+			})
 			return
 		}
 		x.suche(ctx)
@@ -612,7 +657,7 @@ func vorhandenerOrdner(o string) string {
 // Oeffne zeigt einen der bekannten Ordner im Explorer.
 func (x *Api) Oeffne(was string) error {
 	e := x.Einstellung()
-	o := map[string]string{"spiel": e.Ordner, "staende": x.a.Spielstaende, "daten": x.a.Daten, "projekt": e.Projekt,
+	o := map[string]string{"spiel": e.Ordner, "staende": x.a.Spielstaende, "daten": x.a.Daten, "projekt": e.Projekt, "paket": x.paketOrdner(),
 		"logs": filepath.Join(e.Projekt, "Saved", "Logs")}[was]
 	if o == "" {
 		return errors.New("unbekannt")

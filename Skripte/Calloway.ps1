@@ -115,6 +115,28 @@ function Starte-Python($engine, $skript, $name) {
     return $true
 }
 
+# Materialien, Modelle, Klänge und Stimmen anlegen. Die Merkdatei sagt später, ob sie noch zum Stand der Quellen passen.
+$InhalteMerker = Join-Path $Projekt 'Saved\Inhalte-fertig.txt'
+function Lege-InhalteAn($engine) {
+    if (-not (Starte-Python $engine (Join-Path $Projekt 'Content\Python\calloway_einrichten.py') 'Einrichten-Inhalte')) { return $false }
+    Set-Content -LiteralPath $InhalteMerker -Value (Get-Date -Format 's') -Encoding UTF8
+    return $true
+}
+
+function Inhalte-Aktuell {
+    if (-not (Test-Path -LiteralPath $InhalteMerker) -or -not (Test-Path -LiteralPath (Join-Path $Projekt 'Content\Calloway'))) { return $false }
+    $seit = (Get-Item -LiteralPath $InhalteMerker).LastWriteTime
+    $neuer = Get-ChildItem -LiteralPath (Join-Path $Projekt 'Rohdaten'), (Join-Path $Projekt 'Content\Python') -Recurse -File |
+        Where-Object { $_.LastWriteTime -gt $seit -and $_.Extension -ne '.pyc' } | Select-Object -First 1
+    return -not $neuer
+}
+
+# Versionsnummer des Spiels aus der Projektdatei
+function Spiel-Version {
+    $z = Select-String -LiteralPath (Join-Path $Projekt 'Config\DefaultGame.ini') -Pattern '^ProjectVersion=(\d+\.\d+\.\d+)' | Select-Object -First 1
+    if ($z) { $z.Matches[0].Groups[1].Value } else { '0.0.0' }
+}
+
 # Sichert Spielstände, bevor etwas überschrieben wird.
 function Sichere-Spielstand {
     $ziel = Join-Path $Projekt ('Sicherung\' + (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'))

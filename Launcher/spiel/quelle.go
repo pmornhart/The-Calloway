@@ -77,6 +77,20 @@ func (q *Quelle) Stand(ctx context.Context) (*Stand, error) {
 	return LiesStand(roh)
 }
 
+// Quellstand liest die Versionsnummer des Quellcodes auf main, so wie sie in der Projektdatei steht.
+func (q *Quelle) Quellstand(ctx context.Context) (string, error) {
+	b, err := q.klein(ctx, q.Basis+"/raw/main/Config/DefaultGame.ini", 1<<20)
+	if err != nil {
+		return "", err
+	}
+	for _, z := range strings.Split(string(b), "\n") {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(z), "ProjectVersion="); ok && VersionOk(v) {
+			return v, nil
+		}
+	}
+	return "", ErrKaputt
+}
+
 // Manifest holt das Verzeichnis einer Fassung und vergleicht seine Prüfsumme.
 func (q *Quelle) Manifest(ctx context.Context, v Verweis) (*Manifest, error) {
 	roh, err := q.klein(ctx, q.adresse(v), 256<<20)
