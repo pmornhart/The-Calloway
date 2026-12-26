@@ -14,7 +14,7 @@ TArray<ACallowayFighter*> ACallowayMode::Company() const
 	TArray<ACallowayFighter*> All; if (Away()) return All; // oben ist er allein
 	const auto Put = [this, &All](ACallowayFighter* X) { if (X && X != Boss && !X->bDown && !All.Contains(X)) All.Add(X); };
 	if (!bStay || !bVisit) Put(Partner);
-	if (bStay && !bVisit) for (const FRoomGuest& X : RoomGuests) Put(X.Who.Get());
+	if (bStay && !bVisit) for (const FRoomGuest& X : RoomGuests) if (X.Who.IsValid() && !X.Who->DisplayName.StartsWith(TEXT("Passant"))) Put(X.Who.Get()); // Fremde im Lokal reden nicht mit
 	return All;
 }
 std::vector<std::string> ACallowayMode::CompanyNames() const { std::vector<std::string> R; for (const ACallowayFighter* X : Company()) R.push_back(TCHAR_TO_UTF8(*X->DisplayName)); return R; }
