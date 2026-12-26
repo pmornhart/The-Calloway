@@ -475,9 +475,10 @@ void ACallowayFighter::TakePlace(USceneComponent* On)
 	AttachToComponent(On, FAttachmentTransformRules::SnapToTargetNotIncludingScale); RootComponent->SetRelativeLocationAndRotation(FVector(RidePlace.Hip.X, RidePlace.Hip.Y, RidePlace.Ground + 92.f), FRotator::ZeroRotator);
 	Loosen(World, .40f);
 }
-void ACallowayFighter::EnterCar(USceneComponent* On, const FCarPlace& Place, float Seconds)
+void ACallowayFighter::EnterCar(USceneComponent* On, const FCarPlace& Place, float Seconds, bool bRear)
 {
 	if (!On || bRiding) return;
+	bSlipsIn = bRear;
 	if (!bFigure) { Ride(On->GetOwner()); return; }
 	RidePlace = Place; RideSeat = SeatOf(Place); RideOn = On; RideTime = FMath::Max(.6f, Seconds * static_cast<float>(calloway::griff::Dauer(RideSeat))); RideAt = 0.f; RideNow = ECallowayRide::Walk;
 	// Von der anderen Seite geht es um den Wagen herum
@@ -521,7 +522,12 @@ void ACallowayFighter::StepRide(float DeltaSeconds)
 		if (bRoundCar && Me.Y * Side > 60.0) bRoundCar = false;
 		const double End = (Me.X < 0.0 ? -1.0 : 1.0) * (RidePlace.HalfLength + 75.0); // erst vor oder hinter den Wagen, dann hinueber
 		const FVector Goal = !bRoundCar ? Door : FMath::Abs(Me.X) < RidePlace.HalfLength + 45.0 ? FVector(End, Me.Y, 0) : FVector(End, Side * 130.0, 0); const FVector To = Goal - FVector(Me.X, Me.Y, 0);
-		if ((!bRoundCar && To.Size2D() < 34.0) || GetWorld()->GetTimeSeconds() > WalkEnd) { TakePlace(On); RideAt = 0.f; RideNow = ECallowayRide::In; return; }
+		if ((!bRoundCar && To.Size2D() < 34.0) || GetWorld()->GetTimeSeconds() > WalkEnd)
+		{
+			if (Kind != ECallowayRole::Boss && FVector::Dist2D(Me, Door) > 170.0) { RideNow = ECallowayRide::None; return; } // nicht angekommen: Er bleibt draussen, statt in den Wagen zu springen
+			if (bSlipsIn) { AActor* In = On->GetOwner(); RideNow = ECallowayRide::None; Ride(In); return; } // hinten sieht ihn niemand sitzen
+			TakePlace(On); RideAt = 0.f; RideNow = ECallowayRide::In; return;
+		}
 		GetCharacterMovement()->bOrientRotationToMovement = true; GetCharacterMovement()->MaxWalkSpeed = To.Size2D() > 260.0 ? 430.f : 230.f; AddMovementInput((Space.TransformPosition(Goal) - Space.TransformPosition(FVector(Me.X, Me.Y, 0))).GetSafeNormal2D(), 1.f, true); return;
 	}
 	if (RideNow == ECallowayRide::In) { RideAt = FMath::Min(1.f, RideAt + DeltaSeconds / RideTime); if (RideAt >= 1.f) RideNow = ECallowayRide::Sits; }

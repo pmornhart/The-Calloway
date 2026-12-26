@@ -262,6 +262,8 @@ public:
 	FString Toast() const { return ToastText; }
 	float Fade() const;
 	/** Lucian ist gerade bewusstlos am Steuer. */
+	/** Einer steigt noch ein oder aus, der Wagen bleibt gebremst. */
+	bool Waits() const { return bDriving && bWaits; }
 	bool Blacked() const { return bBlacked; }
 	/** 0 bis 1: schwarze Balken wie im Kino, nur in Szenen. Dann verschwindet auch die Anzeige. */
 	float Bars() const { return FilmBars; }
@@ -488,7 +490,7 @@ private:
 	void WalkIn();
 	void SettleIn();
 	void WalkOut();
-	void Invite(const FString& Name, const FVector& At);
+	void Invite(const FString& Name, const FVector& At, bool bAtOnce = true);
 	ACallowayFighter* SpawnNamed(const FString& Name, const FVector& At);
 	void FrameRoom(float DeltaSeconds);
 	void FrameBench(float DeltaSeconds);
@@ -498,7 +500,7 @@ private:
 	void LeaveBench();
 	void ResetCalm();
 	void StartRide();
-	void DropRider();
+	void DropRider(bool bAtOnce = false);
 	/** Sucht unter allen, die dabei sind, wer so heisst, und laesst ihn sprechen. Die anderen hoeren zu. */
 	void Voiced(const calloway::FLine& L, float Seconds);
 	void UpdateRide();
@@ -711,12 +713,30 @@ private:
 	void UpdateTest();
 	void EndTest();
 	/** Einsteigen, ohne zu fragen. */
-	void GetIn();
+	void GetIn(bool bAtOnce = true);
 	/** Raus aus dem Wagen, auch mitten im Einsteigen. */
 	void OutOfCar();
 	void StepBeside();
 	void SeatNext(ACallowayFighter& Who);
 	void UpdateBoarding();
+	// Mitfahrer und Leibwaechter steigen selbst ein und aus, siehe CallowayMitfahrer.cpp
+	void UpdateRiders();
+	/** Der Wagen bleibt so lange stehen, bis alle sitzen, hoechstens diese Zeit. */
+	void WaitForTeam(float Seconds);
+	/** Kampf, Fahndung, Rennen: Da wartet niemand. */
+	bool Rushed() const;
+	/** Steigt aus: vorn mit Tuer und Bewegung, von der Rueckbank einer nach dem anderen. */
+	void LetOut(ACallowayFighter& Who);
+	/** Steht sofort neben der hinteren Tuer. */
+	void PutBeside(ACallowayFighter& Who);
+	/** Wer den Beifahrersitz samt Tuer gerade benutzt, und in welchem Wagen. */
+	TWeakObjectPtr<ACallowayFighter> FrontSeat;
+	TWeakObjectPtr<ACallowayCar> FrontCar;
+	/** Wird nicht mehr gebraucht und steigt beim naechsten Halt aus. */
+	UPROPERTY() TObjectPtr<ACallowayFighter> Goes;
+	float WaitUntil = -9.f, Door2Was = 0.f, NextOut = 0.f, PartnerUntil = 0.f;
+	bool bWaits = false, bWaitOut = false;
+	FString WaitName;
 	bool bBoards = false;
 	float DoorWas = 0.f;
 	/** Leibwaechter schiessen auch aus dem fahrenden Wagen. */

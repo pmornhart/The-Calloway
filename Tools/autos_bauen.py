@@ -324,12 +324,12 @@ class Netz:
         return s.stoffe.index(n)
 
     def fertig(s, loch, scheiben, innen):
-        """Bereiche vertiefen, Waende einziehen, Radlaeufe oeffnen, spiegeln, links die Tuer ausschneiden.
-        Ergibt zweimal (Punkte, Dreiecke je Ecke, Normalen je Ecke, Stoffe): Wagen und Tuer. innen: (groberes Netz, dessen Scheiben, wo es gilt)"""
+        """Bereiche vertiefen, Waende einziehen, Radlaeufe oeffnen, spiegeln, auf beiden Seiten die Vordertuer ausschneiden.
+        Ergibt dreimal (Punkte, Dreiecke je Ecke, Normalen je Ecke, Stoffe): Wagen, linke Tuer und rechte Tuer. innen: (groberes Netz, dessen Scheiben, wo es gilt)"""
         def ordnen(q): n = q.weich(); c = np.cross(q.V[q.T[:, 1]] - q.V[q.T[:, 0]], q.V[q.T[:, 2]] - q.V[q.T[:, 0]]); d = (c * n[q.T].sum(1)).sum(1) < 0; q.T[d] = q.T[d][:, [0, 2, 1]]; return n
         N = ordnen(s); tief = np.array([s.tiefe[i][0] for i in range(len(s.tiefe))]); IN, DU, LA = s.nr("Innen"), s.nr("Dunkel"), 0
         E = np.concatenate([s.T[:, [0, 1]], s.T[:, [1, 2]], s.T[:, [2, 0]]]); D = np.tile(np.arange(len(s.T)), 3); gegen = {(b, a): d for (a, b), d in zip(E.tolist(), D.tolist())}
-        blech, rechts, rahmen, tuer = ([[], [], []] for _ in range(4))  # auf beiden Seiten, nur rechts, nur links am Wagen, Tuer
+        blech, tuer = ([[], [], []] for _ in range(2))  # Wagen und Tuer, beide gibt es links und gespiegelt rechts
         def dazu(ziel, p, n, m): ziel[0].append(np.asarray(p)); ziel[1].append(np.asarray(n)); ziel[2].append(np.asarray(m))
         def wand(ziel, a, b, c, d, m, beide=False):
             n = np.cross(b - a, c - a); l = np.linalg.norm(n)
@@ -337,33 +337,32 @@ class Netz:
             n = n / l; dazu(ziel, [(a, b, c), (a, c, d)], [(n,) * 3] * 2, [m] * 2)
             if beide is not False: a, b, c, d = (q - n * .0012 for q in (a, b, c, d)); dazu(ziel, [(c, b, a), (d, c, a)], [(-n,) * 3] * 2, [IN if beide is True else beide] * 2)
         X = s.V[s.T] - N[s.T] * tief[s.B][:, None, None]; zu = np.isin(s.B, loch); glas = np.isin(s.B, scheiben)
-        for ziel, w in ((blech, ~zu & ~s.D), (rechts, ~zu & s.D), (tuer, ~zu & s.D)): dazu(ziel, X[w], N[s.T][w], s.M[w])
+        for ziel, w in ((blech, ~zu & ~s.D), (tuer, ~zu & s.D)): dazu(ziel, X[w], N[s.T][w], s.M[w])
         c = np.cross(X[:, 1] - X[:, 0], X[:, 2] - X[:, 0]); schief = (c * N[s.T].sum(1)).sum(1) < .15 * 3 * np.linalg.norm(c, axis=1)  # an Knicken umgeklappte Splitter von beiden Seiten zeigen
-        for ziel, w in ((blech, ~zu & ~s.D & schief), (rechts, ~zu & s.D & schief), (tuer, ~zu & s.D & schief)): dazu(ziel, (X[w] - N[s.T][w] * .0008)[:, ::-1], N[s.T][w][:, ::-1], s.M[w])
+        for ziel, w in ((blech, ~zu & ~s.D & schief), (tuer, ~zu & s.D & schief)): dazu(ziel, (X[w] - N[s.T][w] * .0008)[:, ::-1], N[s.T][w][:, ::-1], s.M[w])
         w = s.D & ~glas; dazu(tuer, (s.V[s.T[w]] - N[s.T[w]] * TUER)[:, ::-1], -N[s.T[w]][:, ::-1], np.full(w.sum(), IN)); w = s.D & glas; dazu(tuer, (X[w] - N[s.T][w] * .004)[:, ::-1], -N[s.T[w]][:, ::-1], s.M[w])  # Tuer von innen
-        for ziel, w in ((blech, glas & ~s.D), (rechts, glas & s.D)): dazu(ziel, (X[w] - N[s.T][w] * .004)[:, ::-1], -N[s.T[w]][:, ::-1], s.M[w])  # Scheiben von innen
+        w = glas & ~s.D; dazu(blech, (X[w] - N[s.T][w] * .004)[:, ::-1], -N[s.T[w]][:, ::-1], s.M[w])  # Scheiben von innen
         for (a, b), d in zip(E.tolist(), D.tolist()):
             o = gegen.get((a, b))
             if o is None: continue
             bd, bo, A, B, NA, NB = s.B[d], s.B[o], s.V[a], s.V[b], N[a], N[b]
             if s.D[d] and not s.D[o]:  # Rand der Tuer und Tuerrahmen am Wagen
-                t = tief[bd]; wand(tuer, B - NB * t, A - NA * t, A - NA * TUER, B - NB * TUER, DU if glas[d] else LA); wand(rahmen, A - NA * t, B - NB * t, B - NB * .10, A - NA * .10, LA, True)
-                q = np.cross(B - A, (NA + NB) / 2); q = q / max(np.linalg.norm(q), 1e-9) * .034; ia, ib = A - NA * (DICK + .011), B - NB * (DICK + .011); wand(rahmen, ia, ib, ib + q + NB * .012, ia + q + NA * .012, IN, True)  # Verkleidung um die Oeffnung
+                t = tief[bd]; wand(tuer, B - NB * t, A - NA * t, A - NA * TUER, B - NB * TUER, DU if glas[d] else LA); wand(blech, A - NA * t, B - NB * t, B - NB * .10, A - NA * .10, LA, True)
+                q = np.cross(B - A, (NA + NB) / 2); q = q / max(np.linalg.norm(q), 1e-9) * .034; ia, ib = A - NA * (DICK + .011), B - NB * (DICK + .011); wand(blech, ia, ib, ib + q + NB * .012, ia + q + NA * .012, IN, True)  # Verkleidung um die Oeffnung
             if bd == bo: continue
-            seiten = [blech] if not s.D[d] else [rechts, tuer]
+            z = tuer if s.D[d] else blech
             if zu[d] and not zu[o]:  # Radlauf: Blech nach innen umlegen, dann Radkasten, von beiden Seiten zu sehen
                 if A[1] < TIEF + .01 and B[1] < TIEF + .01: continue
                 e = lambda p, y: np.array([p[0], y, p[2]]); qa, qb = e(A, max(TIEF, A[1] - .03)), e(B, max(TIEF, B[1] - .03)); wand(blech, A, B, qb, qa, LA, LA); wand(blech, qa, qb, e(B, TIEF), e(A, TIEF), s.nr("Radkasten"), True); continue
             if zu[d] or zu[o]: continue
-            for z in seiten:
-                if glas[d] and not glas[o]: r = TUER if z is tuer else DICK + .01; wand(z, A - NA * tief[bd], B - NB * tief[bd], B - NB * r, A - NA * r, IN, True)  # Laibung bis zur Innenhaut
-                if glas[d] and not glas[o] and z is not tuer:  # Flansch deckt den Rand der Innenhaut
-                    q = np.cross(B - A, (NA + NB) / 2); q = q / max(np.linalg.norm(q), 1e-9) * .026; ia, ib = A - NA * (DICK + .009), B - NB * (DICK + .009); wand(z, ia, ib, ib + q + NB * .015, ia + q + NA * .015, IN, True)
-                if tief[bd] > tief[bo]: wand(z, A - NA * tief[bo], B - NB * tief[bo], B - NB * tief[bd], A - NA * tief[bd], s.tiefe[bd][1])
-        i, weg, frei, wo = innen; NI = ordnen(i); w = ~np.isin(i.B, weg) & wo(i.V[i.T].mean(1))  # Innenhaut, links mit Oeffnung fuer die Tuer
-        for ziel, q in ((blech, w & ~i.D), (rechts, w & i.D)): t = i.T[q][:, ::-1]; dazu(ziel, frei(i.V[t] - NI[t] * DICK), -NI[t], np.full(len(t), IN))
-        S = np.array([1, -1, 1]); fein = lambda z: [np.concatenate(q) for q in z]; um = lambda p, n, m: ((p * S)[:, ::-1], (n * S)[:, ::-1], m); b, r, l, t = fein(blech), fein(rechts), fein(rahmen), fein(tuer)
-        return [np.concatenate(q) for q in zip(b, um(*b), um(*r), l)], t
+            if glas[d] and not glas[o]: r = TUER if z is tuer else DICK + .01; wand(z, A - NA * tief[bd], B - NB * tief[bd], B - NB * r, A - NA * r, IN, True)  # Laibung bis zur Innenhaut
+            if glas[d] and not glas[o] and z is not tuer:  # Flansch deckt den Rand der Innenhaut
+                q = np.cross(B - A, (NA + NB) / 2); q = q / max(np.linalg.norm(q), 1e-9) * .026; ia, ib = A - NA * (DICK + .009), B - NB * (DICK + .009); wand(z, ia, ib, ib + q + NB * .015, ia + q + NA * .015, IN, True)
+            if tief[bd] > tief[bo]: wand(z, A - NA * tief[bo], B - NB * tief[bo], B - NB * tief[bd], A - NA * tief[bd], s.tiefe[bd][1])
+        i, weg, frei, wo = innen; NI = ordnen(i); w = ~np.isin(i.B, weg) & wo(i.V[i.T].mean(1))  # Innenhaut mit Oeffnung fuer die Tuer
+        t = i.T[w & ~i.D][:, ::-1]; dazu(blech, frei(i.V[t] - NI[t] * DICK), -NI[t], np.full(len(t), IN))
+        S = np.array([1, -1, 1]); fein = lambda z: [np.concatenate(q) for q in z]; um = lambda p, n, m: ((p * S)[:, ::-1], (n * S)[:, ::-1], m); b, t = fein(blech), fein(tuer)
+        return [np.concatenate(q) for q in zip(b, um(*b))], t, um(*t)
 
 
 def ins_netz(name, P, N, M, stoffe):
@@ -642,7 +641,7 @@ def schrift(text, x, z, gross, f, s="Dunkel", ab=.0035):
         for q in b.faces:
             if q.normal.y * seite < 0: q.normal_flip()
         b.to_mesh(me); b.free(); me.materials.append(stoff(s)); o = bpy.data.objects.new("Schrift", me); bpy.context.scene.collection.objects.link(o)
-        if seite > 0: o["tuer"] = 1  # links steht sie auf der Fahrertuer
+        o["tuer"] = 1 if seite > 0 else 2  # steht auf der Tuer, 1 links, 2 rechts
 
 
 def blatt(m, b, d):
@@ -711,7 +710,7 @@ def baue(name):
             else: n.schneide(a, form(u[1], u[2]), u[3], u[4], winkel=w, fein=.013, nur=nr, wand="Glanz")
     for art, z, r, s in k.get("striche", ()): n.linie(art.rstrip("0"), z, r, 0., 0 if art.endswith("0") else 35, s)
     sch = k.get("schweller", .045); n.schneide("raum", lambda P: np.maximum(P[:, 2] - f.boden(P[:, 0]) - sch, xr + .16 - P[:, 0]), "Dunkel", 0, wo=lambda C: (C[:, 0] < xf - .08) & (C[:, 2] < .5), fein=.06)
-    # Fahrertuer: unten der erste Linienzug der Fugen, oben der Fensterrahmen, hinten die Mitte der ersten Saeule
+    # Vordertuer: unten der erste Linienzug der Fugen, oben der Fensterrahmen, hinten die Mitte der ersten Saeule
     tl = [tuple(q) for q in glatt(k["fugen"][0][1], 6)]; sx, sm, _ = g["saeulen"][0]; uk = lambda x: float(np.interp(x, [a for a, _ in g["unten"]], [q for _, q in g["unten"]])) + .012; unten = tl[:-1] + [(sx + sm * (uk(sx) - k["gurt"]) + (tl[0][0] - .10 - sx) * q / 6, uk(sx + (tl[0][0] - .10 - sx) * q / 6)) for q in range(7)]
     def tuerform(p): return np.minimum(vieleck(p, unten), np.maximum(np.maximum(seitenglas(p) - .017, sx + sm * (p[:, 1] - k["gurt"]) - p[:, 0]), k["gurt"] - .06 - p[:, 1]))
     zu += [i.schneide("raum", lambda P, a=a: np.maximum(np.hypot(P[:, 0] - a, P[:, 2] - R) - ra - .008, TIEF - .03 - P[:, 1]), fein=.05) for a in (v, h)]
@@ -729,11 +728,12 @@ def baue(name):
             d = P[..., [0, 2]] - (a, R); l = np.linalg.norm(d, axis=-1); w = (l < ra + .006) & (P[..., 1] > TIEF - .02); P[..., 0] = np.where(w, a + d[..., 0] / l * (ra + .006), P[..., 0]); P[..., 2] = np.where(w, R + d[..., 1] / l * (ra + .006), P[..., 2])
         P[..., 1] -= np.sign(P[..., 1]) * .022 * np.clip((k["gurt"] - .10 - P[..., 2]) / .06, 0, 1) * (np.abs(P[..., 1]) > .5)  # hinter eingelassenen Teilen bleibt Luft
         return P
-    wagen, tuer = n.fertig(loch, glas, (i, zu, weg_vom_rad, lambda C: (C[:, 0] > (xr if k.get("bank") else k["rueckwand"] - .05)) & (C[:, 0] < k["scheibe"] + .06)))
-    ins_netz("Karosserie", *wagen, n.stoffe); ins_netz("Tuerblech", *tuer, n.stoffe)["tuer"] = 1
+    wagen, tuer, tuer2 = n.fertig(loch, glas, (i, zu, weg_vom_rad, lambda C: (C[:, 0] > (xr if k.get("bank") else k["rueckwand"] - .05)) & (C[:, 0] < k["scheibe"] + .06)))
+    ins_netz("Karosserie", *wagen, n.stoffe); ins_netz("Tuerblech", *tuer, n.stoffe)["tuer"] = 1; ins_netz("Tuerblech", *tuer2, n.stoffe)["tuer"] = 2
     ang = max(tl[:14], key=lambda q: q[0])[0]; k["angel"] = (ang, f.y(ang, .62) - .03, .62)  # Scharnier: vorderste Stelle der Tuer
-    x, z = k["griffe"][0]; y = f.y(x + .35, z - .14) - TUER; m = [kasten("Armlehne", (x + .42, y - .03, z - .13), (.62, .08, .05), "Dunkel", .02), kasten("Tuergriff", (x + .62, y - .02, z - .03), (.12, .02, .025), "Chrom", .008), kasten("Tuertasche", (x + .42, y - .015, z - .36), (.60, .05, .12), "Dunkel", .02)]
-    for o in m: o["tuer"] = 1
+    x, z = k["griffe"][0]; y = f.y(x + .35, z - .14) - TUER
+    for s in (1, -1):
+        for o in (kasten("Armlehne", (x + .42, s * (y - .03), z - .13), (.62, .08, .05), "Dunkel", .02), kasten("Tuergriff", (x + .62, s * (y - .02), z - .03), (.12, .02, .025), "Chrom", .008), kasten("Tuertasche", (x + .42, s * (y - .015), z - .36), (.60, .05, .12), "Dunkel", .02)): o["tuer"] = 1 if s > 0 else 2
     def schott(x, hoch):  # Trennwand quer durch den Wagen, folgt genau dem Blech
         z = np.linspace(float(f.boden(x)) + .015, hoch, 14); y = np.array([f.y(x, q) - .032 for q in z]); y = np.where(np.minimum(np.hypot(x - v, z - R), np.hypot(x - h, z - R)) < ra + .012, np.minimum(y, TIEF - .006), y)
         q = np.array([[(x, s * a, c) for s in (-1, 1)] for a, c in zip(y, z)]); t = np.array([d for i in range(13) for d in ((q[i, 0], q[i, 1], q[i + 1, 1]), (q[i, 0], q[i + 1, 1], q[i + 1, 0]))]); n = np.zeros_like(t); n[:, :, 0] = 1
@@ -774,8 +774,8 @@ def baue(name):
     alt = set(bpy.data.objects)
     for x, z in k["griffe"][:1]: griffe(f, k, x, z)
     spiegel(f, *k["spiegel"], k.get("spiegelstoff", "Lack"))
-    for o in set(bpy.data.objects) - alt:  # was links haengt, gehoert zur Tuer
-        if o.matrix_world @ Vector(o.bound_box[0]) and sum(q[1] for q in o.bound_box) + o.location.y * 8 > 0: o["tuer"] = 1
+    for o in set(bpy.data.objects) - alt:  # Griffe und Spiegel gehoeren zu den Tueren
+        o["tuer"] = 1 if sum(q[1] for q in o.bound_box) + o.location.y * 8 > 0 else 2
     for x, z in k["griffe"][1:]: griffe(f, k, x, z)
     sitze(f, k)
     b = k["scheibe"]
@@ -874,11 +874,11 @@ KOPF = """// Erzeugt von Tools/autos_bauen.py. Nicht von Hand aendern. Alles in 
 """
 
 
-def zusammen(name, behalten=(), tuer=False, k=None, blech=True):
-    """Teile zu einem Netz verbinden, Normalen bleiben erhalten. tuer: nur die Teile der Fahrertuer"""
+def zusammen(name, behalten=(), tuer=0, k=None, blech=True):
+    """Teile zu einem Netz verbinden, Normalen bleiben erhalten. tuer: nur die Teile der Vordertuer, 1 links, 2 rechts"""
     dg = bpy.context.evaluated_depsgraph_get(); teile = []
     for o in list(bpy.data.objects):
-        if o in behalten or o.type not in ("MESH", "CURVE", "FONT") or bool(o.get("tuer")) != tuer: continue
+        if o in behalten or o.type not in ("MESH", "CURVE", "FONT") or (o.get("tuer") or 0) != tuer: continue
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.transform(o.matrix_world); me.calc_loop_triangles(); m = len(me.loop_triangles)
         if not m: continue
         l = np.empty(m * 3, np.int32); me.loop_triangles.foreach_get("loops", l); vi = np.empty(m * 3, np.int32); me.loop_triangles.foreach_get("vertices", vi); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); cn = np.array([tuple(q.vector) for q in me.corner_normals]); mi = np.empty(m, np.int32); me.loop_triangles.foreach_get("material_index", mi)
@@ -891,19 +891,20 @@ def zusammen(name, behalten=(), tuer=False, k=None, blech=True):
     P, N, M = np.concatenate([t[0] for t in teile]), np.concatenate([t[1] for t in teile]), np.array([x for t in teile for x in t[2]], dtype=object)
     w = M == "Blinker"; M[w] = np.where(P[w].mean(1)[:, 1] > 0, "BlinkerL", "BlinkerR")  # y zeigt hier nach links, jede Seite blinkt fuer sich
     if k:  # Seitenscheiben einzeln benennen, damit jede fuer sich zerspringen kann
-        w = M == "Scheibe"; c = P[w].mean(1); sx, sm, _ = k["glas"]["saeulen"][0]
-        M[w] = "ScheibeTuer" if tuer else np.where(c[:, 1] > 0, "ScheibeLinksHinten", np.where(c[:, 0] > sx + sm * (c[:, 2] - k["gurt"]), "ScheibeRechts", "ScheibeRechtsHinten"))
-        if not tuer: k["huelle"] = P.min((0, 1)), P.max((0, 1)); w = np.isin(M, ["Lack", "Dunkel"]) & (np.abs(P[:, :, 0]).min(1) < .3) & (P[:, :, 2].max(1) < k["gurt"] - .1); k["breite"] = np.abs(P[w][:, :, 1]).max() * 2
+        w = M == "Scheibe"; c = P[w].mean(1)
+        M[w] = ("", "ScheibeTuer", "ScheibeRechts")[tuer] if tuer else np.where(c[:, 1] > 0, "ScheibeLinksHinten", "ScheibeRechtsHinten")
+        if not tuer: k["huelle"] = P.min((0, 1)), P.max((0, 1))
+        w = np.isin(M, ["Lack", "Dunkel"]) & (np.abs(P[:, :, 0]).min(1) < .3) & (P[:, :, 2].max(1) < k["gurt"] - .1); k["breite"] = max(k.get("breite", 0), np.abs(P[w][:, :, 1]).max() * 2 if w.any() else 0)
         k.setdefault("scheiben", []).extend((x, *kiste(P[M == x])) for x in STOFFE if x.startswith("Scheibe") and (M == x).any())
         for x, z in (("licht", ("Led", "Lampe")), ("rueck", ("Ruecklicht",))):
             w = np.isin(M, z) & (P[:, :, 1].mean(1) < -.25) & (np.abs(P[:, :, 0].mean(1)) > 1.2)
             if not tuer: k[x] = kiste(P[w])[0]
-        if tuer: P = P - np.array(k["angel"])
+        if tuer: P = P - np.array(k["angel"]) * (1, 1 if tuer == 1 else -1, 1)
     if blech and not name.startswith("SM_Rad"): P, N, M = kuerzen(P, N, M)  # kurze Kanten, damit sich Blech verbeulen kann
     M[M == "Radkasten"] = "Dunkel"
     alle = [s for s in STOFFE if (M == s).any()]; M = np.array([alle.index(x) for x in M])
     for o in list(bpy.data.objects):
-        if o not in behalten and bool(o.get("tuer")) == tuer: bpy.data.objects.remove(o)
+        if o not in behalten and (o.get("tuer") or 0) == tuer: bpy.data.objects.remove(o)
     if ZAEHL: print({s: int((M == i).sum()) for i, s in enumerate(alle)})
     o = ins_netz(name, P, N, M, alle); schildbild(o) if "Kennzeichen" in alle else None; return o
 
@@ -952,17 +953,18 @@ if __name__ == "__main__":
     ordner, name = os.path.abspath(sys.argv[1]), sys.argv[2]; art = sys.argv[3] if len(sys.argv) > 3 else ""
     if name.split("_")[0] == "Rad": rad(name[4:]); o = zusammen("SM_" + name); k = None
     else:
-        k = baue(name); t = zusammen("SM_" + name + "_Tuer", tuer=True, k=k); o = zusammen("SM_" + name, (t,), k=k); print("## Tuer", name, "Dreiecke", len(t.data.polygons), "Scharnier cm (x vorn, y rechts, z oben)", [round(q * 100, 1) for q in (k["angel"][0], -k["angel"][1], k["angel"][2])], "Sitz", k["sitz"])
-        if art != "nurbild": ausgeben(t, ordner)
+        k = baue(name); t = zusammen("SM_" + name + "_Tuer", tuer=1, k=k); t2 = zusammen("SM_" + name + "_Tuer2", (t,), tuer=2, k=k); o = zusammen("SM_" + name, (t, t2), k=k); print("## Tuer", name, "Dreiecke", len(t.data.polygons), "Scharnier cm (x vorn, y rechts, z oben)", [round(q * 100, 1) for q in (k["angel"][0], -k["angel"][1], k["angel"][2])], "Sitz", k["sitz"])
+        if art != "nurbild": ausgeben(t, ordner); ausgeben(t2, ordner)
         kern = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Source", "TheCalloway", "Core"); daten(name, k, os.path.join(kern if os.path.isdir(kern) and art != "nurbild" else ordner, "WagenData.inl"), t)
         if "ohneglas" in sys.argv:
-            for q in (o, t): d = bmesh.new(); d.from_mesh(q.data); bmesh.ops.delete(d, geom=[f for f in d.faces if q.data.materials[f.material_index].name.startswith("Scheibe")], context="FACES"); d.to_mesh(q.data); d.free()
+            for q in (o, t, t2): d = bmesh.new(); d.from_mesh(q.data); bmesh.ops.delete(d, geom=[f for f in d.faces if q.data.materials[f.material_index].name.startswith("Scheibe")], context="FACES"); d.to_mesh(q.data); d.free()
     print("##", name, "Dreiecke", len(o.data.polygons), "Punkte", len(o.data.vertices), "Masse", [round(x, 2) for x in o.dimensions])
     if art != "nurbild": ausgeben(o, ordner)
     if art:
         bpy.context.scene.unit_settings.scale_length = 1
         if k:
-            rad(name if name in RAEDER else ""); r = zusammen("SM_Rad", (o, t)); t.matrix_world = Matrix.Translation(k["angel"]) @ Matrix.Rotation(math.radians(-62 if "offen" in sys.argv else 0), 4, "Z")
+            rad(name if name in RAEDER else ""); r = zusammen("SM_Rad", (o, t, t2))
+            for q, s in ((t, 1), (t2, -1)): q.matrix_world = Matrix.Translation(Vector((k["angel"][0], s * k["angel"][1], k["angel"][2]))) @ Matrix.Rotation(math.radians(-62 * s if "offen" in sys.argv else 0), 4, "Z")
             for x in (k["vorn"], k["hinten"]):
                 for s in (1, -1): c = r.copy(); bpy.context.scene.collection.objects.link(c); c.matrix_world = Matrix.Translation((x, s * SPUR, R)) @ Matrix.Rotation(0 if s > 0 else math.pi, 4, "Z")
             bpy.data.objects.remove(r)

@@ -111,11 +111,13 @@ public:
 	class USceneComponent* Cabin() const;
 	/** Platz am Steuer oder daneben, im Raum von Cabin. */
 	struct FCarPlace Place(bool bDriver) const;
-	/** Fahrertuer, 0 zu bis 1 ganz offen. */
-	void SwingDoor(float Open);
+	/** Platz auf der Rueckbank: Dort sitzt niemand sichtbar, nur der Weg zur hinteren Tuer zaehlt. */
+	struct FCarPlace RearPlace(bool bLeft) const;
+	/** Vordertuer, 0 zu bis 1 ganz offen. bDriver: die linke, sonst die des Beifahrers. */
+	void SwingDoor(float Open, bool bDriver = true);
+	/** Ist neben der Vordertuer Platz zum Ein- und Aussteigen? */
+	bool DoorFree(bool bDriver = true) const;
 	void Shade(const FVector& Face);
-	/** Ist neben der Fahrertuer Platz zum Aussteigen? */
-	bool DoorFree() const;
 	/** Alles wieder heil. */
 	void Repair();
 	/** 0 heil, 1 Schrott. Nur Aussehen, der Wagen faehrt immer. */
@@ -220,8 +222,12 @@ private:
 	TArray<calloway::glas::FZustand> PaneState;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> PaneSkin;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Holes;
+	/** Fahrertuer und Beifahrertuer. Door2 fehlt, solange noch ein aelteres Modell da ist, dann ist die rechte Tuer Teil des Wagens. */
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Door;
-	FVector Hinge = FVector::ZeroVector;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Door2;
+	FVector Hinge = FVector::ZeroVector, Hinge2 = FVector::ZeroVector;
+	/** Ursprung des Bauteils, in dem diese Scheibe steckt: eine der Tueren oder der Wagen selbst. */
+	FVector PaneFrom(const calloway::glas::FScheibe& S) const;
 	/** Masse des Modells, nullptr: keine bekannt. */
 	const calloway::glas::FWagenmass* Measure = nullptr;
 	int32 NextHole = 0;
