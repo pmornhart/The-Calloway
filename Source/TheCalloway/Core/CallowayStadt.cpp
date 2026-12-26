@@ -1,6 +1,7 @@
-// THE CALLOWAY - Offene Stadt: Waffen, Laeden, Wagen, Kleidung, Verstecke, Polizei und Zufallsereignisse.
+﻿// THE CALLOWAY - Offene Stadt: Waffen, Laeden, Wagen, Kleidung, Verstecke, Polizei und Zufallsereignisse.
 // Grundsatz: Nichts hier aendert BossStats, EnemyStats, GuardStats oder EnemyCount. Es bleibt ueberall gleich einfach.
 #include "CallowayCore.h"
+#include "CallowayLage.h"
 #include <algorithm>
 #include <cmath>
 #include <istream>
@@ -14,9 +15,10 @@ int FindShop(const std::string& Id) { return IndexOf(Shops(), Id); }
 int FindWeapon(const std::string& Id) { return IndexOf(Weapons(), Id); }
 int FindCar(const std::string& Id) { return IndexOf(Cars(), Id); }
 int FindHideout(const std::string& Id) { return IndexOf(Hideouts(), Id); }
-static FPoint BlockPoint(int X, int Y, float DX, float DY) { const FPoint M = Feldmitte(X, Y); return {M.X + DX, M.Y + DY}; }
-FPoint ShopDoor(int I) { const FShop& S = Shops()[static_cast<size_t>(I)]; return S.Location >= 0 ? BlockPoint(S.CellX, S.CellY, 22.5f, -21.5f) : BlockPoint(S.CellX, S.CellY, -14.5f, -29.f); }
-FPoint HideoutDoor(int I) { const FLocation& L = Locations()[static_cast<size_t>(Hideouts()[static_cast<size_t>(I)].Location)]; return BlockPoint(L.CellX, L.CellY, -22.5f, -21.5f); }
+/** Tueren in der Vorderwand: Laeden rechts neben dem Haupteingang, Verstecke links. Steht der Laden fuer sich, ist es die Haustuer. */
+static FPoint Seitentuer(int X, int Y, float Seite) { const FPoint T = Vordertuer(X, Y); return {T.X + Seite * std::min(Feldhaus(X, Y, 0.f).W * .005f - 1.9f, 9.f), T.Y}; }
+FPoint ShopDoor(int I) { const FShop& S = Shops()[static_cast<size_t>(I)]; return S.Location >= 0 ? Seitentuer(S.CellX, S.CellY, 1.f) : Vordertuer(S.CellX, S.CellY); }
+FPoint HideoutDoor(int I) { const FLocation& L = Locations()[static_cast<size_t>(Hideouts()[static_cast<size_t>(I)].Location)]; return Seitentuer(L.CellX, L.CellY, -1.f); }
 
 // --- Besitz und Laeden ---
 /** Wird nicht nur einmal gekauft: Munition und Lack, dazu Essen und Dienste ohne Dauerwirkung. */

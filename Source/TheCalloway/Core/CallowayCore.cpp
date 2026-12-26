@@ -1,4 +1,4 @@
-#include "CallowayCore.h"
+﻿#include "CallowayCore.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -98,70 +98,9 @@ int DistrictAt(int X, int Y)
 	static const std::map<int, int> M = [] { std::map<int, int> R; for (const auto& L : GLocations) R[L.CellY / 8 * 4 + L.CellX / 8] = L.District; return R; }();
 	const auto I = M.find(std::clamp(Y / 8, 0, 2) * 4 + std::clamp(X / 8, 0, 3)); return I == M.end() ? 0 : I->second;
 }
-static bool IsLocationCell(int X, int Y) { return std::any_of(GLocations.begin(), GLocations.end(), [&](const FLocation& L) { return L.CellX == X && L.CellY == Y; }); }
-FPage Page(int I)
-{
-	// Je Bezirk zehn feste Verstecke in den Gassen zwischen den Haeusern, nie zweimal derselbe Block.
-	static const std::vector<FPage> All = [] {
-		std::vector<FPage> R; const float Off[5][2] = {{0, 0}, {0, 22}, {0, -22}, {22, 0}, {-22, 0}};
-		for (int D = 0; D < kDistricts; ++D)
-		{
-			int BX = 0, BY = 0; for (const auto& L : GLocations) if (L.District == D) { BX = L.CellX / 8 * 8; BY = L.CellY / 8 * 8; }
-			for (int N = 0, K = D * 11; N < kPagesPerDistrict; K += 27)
-			{
-				while (IsLocationCell(BX + K % 64 % 8, BY + K % 64 / 8)) ++K;
-				const int X = BX + K % 64 % 8, Y = BY + K % 64 / 8;
-				if (std::any_of(R.begin(), R.end(), [&](const FPage& P) { return P.CellX == X && P.CellY == Y; })) { K -= 26; continue; }
-				R.push_back({X, Y, Off[(N + D) % 5][0], Off[(N + D) % 5][1]}); ++N;
-			}
-		}
-		return R; }();
-	return All[static_cast<size_t>(std::clamp(I, 0, kPages - 1))];
-}
-float RouteMeters(int A, int B)
-{
-	const FLocation& P = GLocations[static_cast<size_t>(A)]; const FLocation& Q = GLocations[static_cast<size_t>(B)];
-	return static_cast<float>(std::abs(P.CellX - Q.CellX) + std::abs(P.CellY - Q.CellY)) * kCellMeters;
-}
-FPoint Feldmitte(int X, int Y) { return {(static_cast<float>(X + X / kViertel * kSpalt) + .5f - kKnotenX * .5f) * kCellMeters, (static_cast<float>(Y + Y / kViertel * kSpalt) + .5f - kKnotenY * .5f) * kCellMeters}; }
-int Feld(FPoint P, bool bNah)
-{
-	const auto Achse = [bNah](float A, int Linien, int Viertel) { constexpr int kTeil = kViertel + kSpalt; const int I = static_cast<int>(std::floor(A / kCellMeters + static_cast<float>(Linien) * .5f)), V = std::clamp((I + kSpalt / 2) / kTeil, 0, Viertel - 1), R = I - V * kTeil; return R >= 0 && R < kViertel ? V * kViertel + R : bNah ? V * kViertel + std::clamp(R, 0, kViertel - 1) : -1; };
-	const int X = Achse(P.X, kKnotenX, kViertelX), Y = Achse(P.Y, kKnotenY, kViertelY); return X < 0 || Y < 0 ? -1 : X + Y * kCellsX;
-}
-FPoint Doorstep(int L)
-{
-	const FLocation& X = GLocations[static_cast<size_t>(std::clamp(L, 0, kLocations - 1))]; const FPoint M = Feldmitte(X.CellX, X.CellY); return {M.X, M.Y - kCellMeters * .5f + 8.f};
-}
-static float Line(float V, int Cells) { const float H = static_cast<float>(Cells) * .5f; return std::clamp(std::round(V / kCellMeters), -H, H) * kCellMeters; }
-FPoint NearestRoad(FPoint P)
-{
-	P.X = std::clamp(P.X, -kKnotenX * .5f * kCellMeters, kKnotenX * .5f * kCellMeters); P.Y = std::clamp(P.Y, -kKnotenY * .5f * kCellMeters, kKnotenY * .5f * kCellMeters);
-	const float LX = Line(P.X, kKnotenX), LY = Line(P.Y, kKnotenY);
-	return std::fabs(P.X - LX) < std::fabs(P.Y - LY) ? FPoint{LX, P.Y} : FPoint{P.X, LY};
-}
-std::vector<FPoint> Route(FPoint From, FPoint To)
-{
-	const FPoint A = NearestRoad(From), B = NearestRoad(To); std::vector<FPoint> R{A};
-	const auto Add = [&](float X, float Y) { if (std::fabs(R.back().X - X) + std::fabs(R.back().Y - Y) > .01f) R.push_back({X, Y}); };
-	const bool AOnX = A.Y == Line(A.Y, kKnotenY), BOnX = B.Y == Line(B.Y, kKnotenY); // liegt auf einer Querstrasse
-	if (AOnX && BOnX && A.Y != B.Y)
-	{
-		float L = Line(A.X, kKnotenX), Best = 1e9f; // guenstigste Laengsstrasse zum Abbiegen
-		for (int I = 0; I <= kKnotenX; ++I) { const float C = (static_cast<float>(I) - kKnotenX * .5f) * kCellMeters, D = std::fabs(C - A.X) + std::fabs(C - B.X); if (D < Best) { Best = D; L = C; } }
-		Add(L, A.Y); Add(L, B.Y);
-	}
-	else if (!AOnX && !BOnX && A.X != B.X)
-	{
-		float L = Line(A.Y, kKnotenY), Best = 1e9f;
-		for (int I = 0; I <= kKnotenY; ++I) { const float C = (static_cast<float>(I) - kKnotenY * .5f) * kCellMeters, D = std::fabs(C - A.Y) + std::fabs(C - B.Y); if (D < Best) { Best = D; L = C; } }
-		Add(A.X, L); Add(B.X, L);
-	}
-	else if (AOnX && !BOnX) Add(B.X, A.Y);
-	else if (!AOnX && BOnX) Add(A.X, B.Y);
-	Add(B.X, B.Y);
-	return R;
-}
+/** Mitte eines Feldes. Felder sind nur noch Nummern: Wo die Adresse in der Stadt liegt, sagt Lage (CallowayLage.h). */
+FPoint Feldmitte(int X, int Y) { return {kFern + (static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters, (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters}; }
+FPoint Doorstep(int L) { const FLocation& X = GLocations[static_cast<size_t>(std::clamp(L, 0, kLocations - 1))]; const FPoint M = Feldmitte(X.CellX, X.CellY); return {M.X, M.Y - 30.9f}; }
 const char* GangName(int G)
 {
 	static const char* N[] = {"Kr\303\244hen", "Saal-Syndikat", "Maskierte"};

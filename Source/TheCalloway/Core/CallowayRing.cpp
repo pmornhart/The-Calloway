@@ -1,4 +1,5 @@
 ﻿#include "CallowayRing.h"
+#include "CallowayNetz.h"
 #include "CallowayBruecke.h"
 #include "CallowayLand.h"
 #include <algorithm>
@@ -105,59 +106,35 @@ const FLinien& Linien()
 	return L;
 }
 
-/** Woran eine Strasse haengt: an einer Kreuzung am Bezirksrand, an einem Zubringer, an einer anderen Strasse oder an nichts. */
-struct FEnde { enum class EArt { Frei, Stadt, Stelle, Strasse } Art = EArt::Frei; int A = 0, B = 0, C = 0; const char* Name = ""; };
-FEnde Stadt(int T, int Seite, int K) { return {FEnde::EArt::Stadt, T, Seite, K, ""}; }
-FEnde AnStelle(const char* Name, int Seite) { return {FEnde::EArt::Stelle, Seite, 0, 0, Name}; }
-FEnde An(const char* Name) { return {FEnde::EArt::Strasse, 0, 0, 0, Name}; }
+/** Woran eine Strasse haengt: am Ende einer Stadtstrasse (Netz), an einem Zubringer, an einer anderen Strasse oder an nichts. */
+struct FEnde { enum class EArt { Frei, Netz, Stelle, Strasse } Art = EArt::Frei; int A = 0; FPoint P{0.f, 0.f}; const char* Name = ""; };
+FEnde Stadt(float X, float Y) { return {FEnde::EArt::Netz, 0, {X, Y}, ""}; }
+FEnde AnStelle(const char* Name, int Seite) { return {FEnde::EArt::Stelle, Seite, {0.f, 0.f}, Name}; }
+FEnde An(const char* Name) { return {FEnde::EArt::Strasse, 0, {0.f, 0.f}, Name}; }
 struct FLandweg { const char* Name; float Halb; int Haus; float Steil; FEnde Von, Nach; std::vector<FPoint> K; };
 constexpr float kAllee = 6.f, kLandstrasse = 4.2f, kWeg = 3.6f; constexpr FPoint kKapOrt{350.f, 520.f};
 FPoint Kap(float X, float Y) { return {X + kKapOrt.X, Y + kKapOrt.Y}; }
 const std::vector<FLandweg>& Landwege()
 {
 	const FEnde Frei{}; static const std::vector<FLandweg> W = {
-		// Zufahrten zur Autobahn
-		{"Villenauffahrt", kZubringer, 0, .06f, AnStelle("Villenhügel", 1), Stadt(0, 3, 6), {}}, {"Museumsauffahrt", kZubringer, 0, .06f, AnStelle("Galerieviertel", 1), Stadt(1, 0, 6), {}}, {"Werksauffahrt", kZubringer, 0, .06f, AnStelle("Kesselwerk", -1), Stadt(8, 2, 7), {}}, {"Speicherauffahrt", kZubringer, 0, .06f, AnStelle("Speicherstadt", 1), Stadt(3, 1, 4), {}},
-		{"Hafenauffahrt", kZubringer, 0, .06f, AnStelle("Hafen", 1), Stadt(7, 1, 4), {}}, {"Strandauffahrt", kZubringer, 0, .06f, AnStelle("Kap Halden", 1), Stadt(10, 2, 5), {}}, {"Bahnhofsauffahrt", kZubringer, 0, .06f, AnStelle("Bahnhof", 1), Stadt(9, 2, 4), {}}, {"Kanalauffahrt", kZubringer, 0, .06f, AnStelle("Theaterviertel", 1), Stadt(11, 3, 4), {}},
-		{"Theaterauffahrt", kZubringer, 0, .06f, AnStelle("Theaterviertel", -1), Stadt(4, 0, 6), {}}, {"Opernauffahrt", kZubringer, 0, .06f, AnStelle("Opernviertel", 1), Stadt(2, 0, 3), {}}, {"Galerieauffahrt", kZubringer, 0, .06f, AnStelle("Opernviertel", -1), Stadt(1, 2, 6), {}}, {"Turmallee", kAllee, 4, .06f, AnStelle("Turmviertel", 1), Stadt(6, 0, 6), {}},
-		// Alleen zwischen den Bezirken
-		{"Opernallee", kAllee, 4, .05f, Stadt(6, 3, 2), Stadt(2, 1, 6), {}}, {"Casinoallee", kAllee, 4, .05f, Stadt(6, 2, 3), Stadt(10, 0, 3), {}}, {"Alte Allee", kAllee, 4, .05f, Stadt(5, 0, 2), Stadt(2, 2, 5), {}}, {"Brunnenallee", kAllee, 4, .05f, Stadt(5, 1, 2), Stadt(10, 3, 3), {}}, {"Haldenallee", kAllee, 4, .05f, Stadt(5, 0, 4), Stadt(6, 3, 5), {}},
-		{"Kanalallee", kAllee, 4, .05f, Stadt(11, 1, 5), Stadt(2, 3, 7), {}}, {"Wasserallee", kAllee, 4, .05f, Stadt(5, 3, 3), Stadt(11, 2, 7), {}}, {"Bahnhofsallee", kAllee, 4, .05f, Stadt(9, 1, 3), Stadt(5, 2, 3), {}}, {"Fährstraße", kAllee, 4, .05f, Stadt(9, 0, 7), Stadt(11, 2, 1), {}}, {"Hafenallee", kAllee, 4, .05f, Stadt(10, 1, 4), Stadt(7, 3, 2), {}},
-		{"Buchtallee", kAllee, 0, .05f, Stadt(6, 1, 2), Stadt(3, 2, 0), {}}, {"Strandallee", kAllee, 1, .05f, Stadt(9, 3, 1), Stadt(4, 1, 6), {}}, {"Mühlenstraße", kLandstrasse, 3, .06f, Stadt(0, 1, 7), Stadt(11, 0, 4), {}}, {"Höhenstraße", kLandstrasse, 2, .07f, Stadt(0, 0, 8), Stadt(1, 3, 1), {{-1010, -1050}, {-900, -1190}, {-740, -1200}}}, {"Schlotstraße", kLandstrasse, 0, .06f, Stadt(3, 0, 5), Stadt(8, 2, 5), {}},
 		// Landstrassen
-		{"Seestraße", kLandstrasse, 3, .07f, Stadt(1, 1, 4), AnStelle("Turmviertel", -1), {{140, -950}, {250, -850}, {345, -800}, {440, -770}, {545, -722}}},
-		{"Weststraße", kLandstrasse, 3, .06f, Stadt(4, 3, 1), Stadt(0, 2, 4), {{-1960, 420}, {-2040, 260}, {-2030, 60}, {-1950, -120}, {-1862, -270}, {-1888, -420}, {-1790, -560}, {-1690, -590}}},
+		{"Seestraße", kLandstrasse, 3, .07f, Stadt(-40, -880), AnStelle("Turmviertel", -1), {{60, -905}, {140, -930}, {250, -850}, {345, -800}, {440, -770}, {545, -722}}},
+		{"Weststraße", kLandstrasse, 3, .06f, Stadt(-2040, 500), Stadt(-1800, -610), {{-2070, 440}, {-2060, 260}, {-2030, 60}, {-1950, -120}, {-1862, -270}, {-1888, -420}, {-1860, -560}}},
+		{"Höhenstraße", kLandstrasse, 2, .07f, Stadt(-900, -940), Stadt(-640, -960), {{-840, -975}, {-770, -950}, {-700, -930}}},
 		{"Nordstraße", kLandstrasse, 2, .07f, AnStelle("Villenhügel", -1), AnStelle("Galerieviertel", -1), {{-2100, -960}, {-2170, -1130}, {-2100, -1330}, {-1950, -1520}, {-1760, -1650}, {-1520, -1650}, {-1280, -1600}, {-1080, -1500}, {-900, -1500}, {-740, -1610}, {-560, -1730}, {-370, -1740}, {-250, -1650}}},
-		{"Nordbuchtstraße", kLandstrasse, 1, .07f, Stadt(8, 3, 6), An("Seestraße"), {{1330, -1430}, {1190, -1530}, {1010, -1560}, {850, -1440}, {760, -1300}, {690, -1190}, {640, -1080}, {500, -1000}, {478, -880}, {440, -770}}},
-		{"Hochofenstraße", kLandstrasse, 0, .06f, Stadt(8, 1, 2), Stadt(8, 0, 2), {{2240, -1500}, {2260, -1700}, {2120, -1880}, {1900, -1950}, {1720, -1910}}},
-		{"Molenweg", kLandstrasse, 0, .06f, AnStelle("Hafen", -1), Stadt(7, 2, 3), {{1998, 1010}, {1960, 1190}, {1840, 1330}, {1680, 1430}, {1530, 1430}, {1430, 1350}}},
-		{"Strandstraße", kLandstrasse, 1, .06f, Stadt(4, 3, 6), An("Strandallee"), {{-2060, 1090}, {-1990, 1260}, {-1830, 1380}, {-1640, 1440}, {-1450, 1400}, {-1345, 1240}, {-1330, 1060}}},
+		{"Nordbuchtstraße", kLandstrasse, 1, .07f, Stadt(1490, -1510), An("Seestraße"), {{1400, -1500}, {1290, -1440}, {1190, -1530}, {1010, -1560}, {850, -1440}, {760, -1300}, {690, -1190}, {640, -1080}, {500, -1000}, {478, -880}, {440, -770}}},
+		{"Hochofenstraße", kLandstrasse, 0, .06f, Stadt(2080, -1100), Stadt(1890, -1830), {{2130, -1080}, {2215, -1180}, {2260, -1400}, {2240, -1620}, {2130, -1800}, {1990, -1880}}},
+		{"Molenweg", kLandstrasse, 0, .06f, AnStelle("Hafen", -1), Frei, {{2030, 1015}, {2012, 1180}, {1930, 1310}, {1790, 1405}, {1600, 1440}, {1400, 1440}, {1200, 1360}}},
+		{"Strandstraße", kLandstrasse, 1, .06f, Stadt(-2040, 930), Stadt(-1720, 1330), {{-2080, 990}, {-2070, 1100}, {-1990, 1260}, {-1880, 1370}, {-1780, 1390}}},
 		{"Kapstraße", kLandstrasse, 1, .06f, Frei, Frei, {Kap(512, 1394), Kap(420, 1412), Kap(300, 1436), Kap(170, 1440), Kap(40, 1462), Kap(-90, 1482), Kap(-210, 1500), Kap(-330, 1536), Kap(-404, 1606), Kap(-352, 1688), Kap(-230, 1716), Kap(-90, 1704), Kap(50, 1690), Kap(190, 1712), Kap(330, 1772), Kap(470, 1806), Kap(610, 1786), Kap(716, 1712), Kap(850, 1662), Kap(980, 1572), Kap(1084, 1484), Kap(1132, 1396), Kap(1086, 1316), Kap(966, 1290), Kap(840, 1308), Kap(724, 1346), Kap(620, 1366)}},
 		{"Kapbrücke", kZubringer, 0, .06f, AnStelle("Kap Halden", -1), An("Kapstraße"), {{632, 1420}, {690, 1600}, {800, 1790}, Kap(512, 1394)}},
 		{"Dünenstraße", kLandstrasse, 0, .06f, AnStelle("Bahnhof", -1), An("Kapstraße"), {{-700, 1730}, {-520, 1748}, {-350, 1790}, {-200, 1900}, {-130, 2010}, Kap(-404, 1606)}},
+		{"Südweststraße", kLandstrasse, 1, .06f, Stadt(-1380, 1270), An("Dünenstraße"), {{-1330, 1330}, {-1290, 1440}, {-1180, 1560}, {-1020, 1660}, {-870, 1725}, {-745, 1722}}},
 		{"Serpentinenweg", kWeg, 0, .085f, An("Kapstraße"), Frei, {Kap(716, 1712), Kap(684, 1664), Kap(628, 1612), Kap(588, 1556), Kap(604, 1524), Kap(642, 1532), Kap(706, 1578), Kap(776, 1612), Kap(832, 1610), Kap(846, 1584), Kap(806, 1566), Kap(728, 1530), Kap(672, 1484), Kap(656, 1444), Kap(680, 1424), Kap(722, 1444), Kap(766, 1470), Kap(792, 1492)}},
 		{"Feuerweg", kWeg, 0, .07f, An("Kapstraße"), Frei, {Kap(1132, 1396), Kap(1180, 1386), Kap(1216, 1360), Kap(1240, 1336)}}, {"Möwenweg", kWeg, 1, .06f, An("Kapstraße"), An("Kapstraße"), {Kap(40, 1462), Kap(58, 1524), Kap(30, 1584), Kap(34, 1640), Kap(50, 1690)}},
 		{"Dünenweg", kWeg, 1, .06f, An("Kapstraße"), An("Kapstraße"), {Kap(-210, 1500), Kap(-188, 1560), Kap(-196, 1610), Kap(-226, 1662), Kap(-230, 1716)}}, {"Fischerstieg", 3.4f, 1, .06f, An("Dünenweg"), An("Möwenweg"), {Kap(-196, 1610), Kap(-130, 1596), Kap(-50, 1606), Kap(30, 1584)}},
-				// Die Vorstadt: krumme Wohnstrassen fuellen die Luecken zwischen den Bezirken im Kern
-		{"Ahornweg", kLandstrasse, 4, 0.060f, An("Turmallee"), An("Opernauffahrt"), {{671, -413}, {454, -408}, {260, -408}, {93, -458}, {-68, -519}}},
-		{"Lindenweg", kLandstrasse, 4, 0.060f, An("Turmallee"), An("Ahornweg"), {{704, -197}, {524, -169}, {385, -213}, {332, -308}, {371, -408}}},
-		{"Speicherweg", kLandstrasse, 4, 0.060f, An("Turmallee"), An("Buchtallee"), {{677, -358}, {816, -386}, {904, -274}, {999, -205}}},
-		{"Schleusenweg", kLandstrasse, 4, 0.060f, An("Mühlenstraße"), An("Kanalallee"), {{-1101, -280}, {-907, -280}, {-712, -280}, {-546, -269}, {-440, -136}, {-401, 3}, {-387, 92}}},
-		{"Webergasse", kWeg, 1, 0.070f, An("Schleusenweg"), An("Schleusenweg"), {{-834, -280}, {-807, -408}, {-657, -452}, {-518, -402}, {-512, -241}}},
-		{"Brückengasse", kLandstrasse, 4, 0.050f, An("Kanalallee"), An("Wasserallee"), {{-362, 81}, {-312, 198}, {-307, 309}, {-387, 414}}},
-		{"Schauspielweg", kLandstrasse, 4, 0.050f, An("Alte Allee"), An("Opernallee"), {{-43, 287}, {79, 287}, {166, 203}, {210, 59}}},
-		{"Marktstraße", kLandstrasse, 4, 0.050f, An("Haldenallee"), An("Casinoallee"), {{149, 342}, {246, 420}, {371, 481}, {468, 503}, {560, 509}}},
-		{"Brunnengasse", kLandstrasse, 4, 0.050f, An("Marktstraße"), An("Brunnenallee"), {{266, 431}, {260, 559}, {238, 687}, {210, 759}}},
-		{"Südstraße", kLandstrasse, 4, 0.060f, An("Bahnhofsallee"), An("Brunnenallee"), {{-448, 981}, {-365, 1120}, {-226, 1192}, {-46, 1148}, {99, 1059}, {171, 920}, {204, 776}}},
-		{"Rangierweg", kWeg, 1, 0.060f, An("Südstraße"), An("Bahnhofsauffahrt"), {{-268, 1187}, {-329, 1314}, {-434, 1426}, {-573, 1492}, {-784, 1520}}},
-		{"Rennbahnweg", kWeg, 1, 0.060f, An("Südstraße"), An("Strandauffahrt"), {{99, 1059}, {218, 1120}, {357, 1181}, {496, 1242}, {627, 1253}}},
-		{"Gleisstraße", kLandstrasse, 4, 0.050f, An("Fährstraße"), An("Bahnhofsallee"), {{-751, 642}, {-634, 603}, {-551, 687}, {-562, 837}, {-496, 1003}}},
-		{"Fischergasse", kLandstrasse, 4, 0.050f, An("Wasserallee"), An("Gleisstraße"), {{-407, 406}, {-484, 470}, {-596, 620}}},
-		{"Zollstraße", kLandstrasse, 4, 0.050f, An("Casinoallee"), An("Hafenallee"), {{554, 531}, {704, 526}, {877, 559}, {971, 670}, {1004, 809}, {1016, 942}}},
-		{"Reedergasse", kLandstrasse, 4, 0.050f, An("Hafenallee"), An("Strandauffahrt"), {{943, 948}, {999, 1076}, {971, 1198}, {816, 1231}, {627, 1259}}},
-		{"Villenkehre", kWeg, 2, 0.085f, An("Höhenstraße"), An("Mühlenstraße"), {{-1018, -1024}, {-918, -941}, {-807, -997}, {-696, -924}, {-773, -786}, {-946, -780}, {-1057, -691}, {-1087, -552}, {-1184, -441}}},
-		{"Ufergasse", kWeg, 1, 0.050f, An("Kanalauffahrt"), An("Fährstraße"), {{-1146, 470}, {-1151, 559}, {-1018, 637}, {-893, 620}, {-790, 581}}},
-{"Haldenblick", kWeg, 0, .085f, An("Seestraße"), Frei, {{345, -800}, {385, -842}, {425, -885}, {405, -925}, {335, -905}, {245, -888}, {192, -912}, {212, -948}, {300, -962}, {388, -980}, {412, -1016}, {370, -1040}, {290, -1020}, {215, -1000}, {182, -1026}, {205, -1062}, {258, -1080}, {296, -1074}}}};
+		{"Villenkehre", kWeg, 2, 0.085f, An("Höhenstraße"), Stadt(-960, -770), {{-770, -950}, {-700, -890}, {-690, -820}, {-760, -760}, {-860, -730}}},
+		{"Haldenblick", kWeg, 0, .085f, An("Seestraße"), Frei, {{345, -800}, {385, -842}, {425, -885}, {405, -925}, {335, -905}, {245, -888}, {192, -912}, {212, -948}, {300, -962}, {388, -980}, {412, -1016}, {370, -1040}, {290, -1020}, {215, -1000}, {182, -1026}, {205, -1062}, {258, -1080}, {296, -1074}}}};
 	return W;
 }
 
@@ -194,7 +171,7 @@ FBau Bauen()
 		const bool bRund = W.Von.Art == FEnde::EArt::Frei && W.Nach.Art == FEnde::EArt::Frei; std::vector<FPoint> K = W.K; FPoint P[2], V[2]; float Z[2] = {-99.f, -99.f}, Ab[2] = {0.f, 0.f}; bool bGerade[2] = {false, false};
 		for (int E = 0; E < 2; ++E)
 		{
-			const FEnde& X = E ? W.Nach : W.Von; if (X.Art == FEnde::EArt::Stadt) { const FRandknoten R = Randknoten(X.A, X.B, X.C); P[E] = {R.Ort.X + R.Raus.X * 9.6f, R.Ort.Y + R.Raus.Y * 9.6f}; V[E] = R.Raus; Z[E] = kUnten; bGerade[E] = true; }
+			const FEnde& X = E ? W.Nach : W.Von; if (X.Art == FEnde::EArt::Netz) { const FPoint N = netz::Nah(X.P, 60.f).Weit < 60.f ? netz::Bei(netz::Strassen()[static_cast<size_t>(netz::Nah(X.P, 60.f).Strasse)], netz::Nah(X.P, 60.f).S).P : X.P; if (E) K.push_back(N); else K.insert(K.begin(), N); Z[E] = kUnten; }
 			else if (X.Art == FEnde::EArt::Stelle) { const FStelle& S = Finden(X.Name); const float Q = static_cast<float>(X.A); P[E] = {S.Ort.X + S.Rechts.X * Q * kQuerstueck, S.Ort.Y + S.Rechts.Y * Q * kQuerstueck}; V[E] = {S.Rechts.X * Q, S.Rechts.Y * Q}; Z[E] = kUnten; bGerade[E] = true; }
 			else if (X.Art == FEnde::EArt::Strasse) { const FBahn& B = Strasse0(X.Name); const FSchnitt& N = Nah(B.P, E ? K.back() : K.front()); (E ? K.back() : K.front()) = N.M; Z[E] = N.Z; Ab[E] = B.Halb; }
 		}
@@ -203,7 +180,7 @@ FBau Bauen()
 		FBahn B{W.Name, EBahn::Land, bRund, -1, Reihe(Glatt(Schritte(F, 2.f, bRund), bRund, 8), W.Halb, bRund), W.Haus, W.Halb}; Legen(B.P, W.Steil, bRund, Z[0], Z[1]);
 		const float Lang = B.Lang(); for (int E = 0; E < 2; ++E)
 		{
-			const bool bAn = Ab[E] > 0.f, bStadt = (E ? W.Nach : W.Von).Art == FEnde::EArt::Stadt; if (!bAn && !bStadt) continue; // Einmuendung: wird am Rand der anderen Strasse breiter
+			const bool bAn = Ab[E] > 0.f, bNetz = (E ? W.Nach : W.Von).Art == FEnde::EArt::Netz; if (!bAn && !bNetz) continue; if (bNetz) { for (FSchnitt& X : B.P) if ((E ? Lang - X.S : X.S) < 3.f) X.Z -= .012f; continue; } // Einmuendung: wird am Rand der anderen Strasse breiter
 			for (FSchnitt& X : B.P) { const float D = (E ? Lang - X.S : X.S) - Ab[E]; if (D < 7.f) X.L = X.Re = W.Halb + 4.f * (1.f - std::max(D, 0.f) / 7.f) * (1.f - std::max(D, 0.f) / 7.f); if (D < 3.f) X.Z -= .012f; }
 			if (bAn) B.P.erase(std::remove_if(B.P.begin(), B.P.end(), [&](const FSchnitt& X) { return (E ? Lang - X.S : X.S) < Ab[E] - 1.6f; }), B.P.end());
 		}
@@ -224,6 +201,7 @@ FBau Bauen()
 		for (size_t I = 0; I < N; ++I) { Erd[I] = land::Natur(P[I].M); H[I] = std::max(Erd[I] + .7f, 1.2f); if (Stadtweit(P[I].M) < 60.f) { H[I] = std::max(H[I], kHoch); bHoch[I] = true; } if (Uferweit(P[I].M) < 16.f) { H[I] = std::max(H[I], kHoch + 1.5f); bHoch[I] = true; } }
 		const auto Ueber = [&](FPoint M, float Z, float Rand) { const size_t J = NahI(P, M); if (Weit(P[J].M, M) > Rand) return; const float S = P[J].S; for (size_t I = 0; I < N; ++I) if (Bei(P[I].S, S) < 30.f) { H[I] = std::max(H[I], Z + 7.4f); bHoch[I] = true; } };
 		for (const FBahn& B : Land) for (size_t I = 0; I < B.P.size(); I += 4) Ueber(B.P[I].M, B.P[I].Z, 11.f);
+		for (const netz::FStrasse& T : netz::Strassen()) for (float S = 0.f; S < T.Lang(); S += 9.f) Ueber(netz::Bei(T, S).P, 0.f, 11.f);
 		for (float S = -20.f; S < 120.f; S += 8.f) Ueber(bruecke::Punkt(S, 0.f), bruecke::Hoehe(S), 14.f);
 		for (const FStelle& S : St) if (S.Bahn == A) for (size_t I = 0; I < N; ++I) if (Bei(P[I].S, S.S) < 256.f) { H[I] = std::max(H[I], kHoch); bHoch[I] = true; }
 		if (!bRund) { for (size_t I = 0; I < N; ++I) { const float E = std::min(P[I].S, Lang - P[I].S); if (E < 40.f) H[I] = kUnten; } }

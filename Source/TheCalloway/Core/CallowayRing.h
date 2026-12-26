@@ -62,7 +62,7 @@ const std::vector<FTafel>& Tafeln();
 
 /** Gerichtete Fahrspuren als Netz: fuer Verkehr, Streifen und Navi. Knoten haengen Spuren aneinander. */
 struct FSpurpunkt { FPoint Ort; float Hoch, Weg; };
-struct FSpur { int Von, Nach, Bahn; bool bVor; float Lang, S0, S1, Limit; std::vector<FSpurpunkt> P; };
+struct FSpur { int Von, Nach, Bahn; bool bVor; float Lang, S0, S1; std::vector<FSpurpunkt> P; };
 const std::vector<FSpur>& Spuren();
 struct FKnoten { FPoint Ort; float Hoch; int Stelle; std::vector<int> Ab; }; // Stelle: hier geht es auf die Strassen der Stadt, sonst -1
 const std::vector<FKnoten>& Knoten();

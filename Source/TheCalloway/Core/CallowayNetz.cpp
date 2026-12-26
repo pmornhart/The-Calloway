@@ -1,0 +1,183 @@
+﻿#include "CallowayNetz.h"
+#include "CallowayLage.h"
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <functional>
+#include <queue>
+
+namespace calloway::netz
+{
+namespace
+{
+#include "NetzData.inl"
+template <size_t N> constexpr size_t Zahl(const short (&)[N]) { return N; }
+FPoint Punkt(const short* W) { return {static_cast<float>(W[0]) * .1f, static_cast<float>(W[1]) * .1f}; }
+struct FMass { float Halb, Weg; int Rang; }; constexpr FMass kMasse[] = {{2.4f, 1.3f, 1}, {1.7f, .3f, 0}, {3.5f, 2.3f, 2}, {4.6f, .8f, 2}, {4.4f, 3.2f, 3}, {4.4f, 3.6f, 4}, {4.6f, 5.f, 4}, {8.2f, 5.2f, 5}};
+const char* const kBezirkstil[] = {"villen", "galerie", "oper", "speicher", "theater", "altstadt", "turm", "hafen", "kessel", "bahnhof", "casino", "kanal"};
+}
+bool Umschlossen(const std::vector<FPoint>& K, FPoint W) { bool bIn = false; for (size_t I = 0, J = K.size() - 1; I < K.size(); J = I++) if ((K[I].Y > W.Y) != (K[J].Y > W.Y) && W.X < (K[J].X - K[I].X) * (W.Y - K[I].Y) / (K[J].Y - K[I].Y) + K[I].X) bIn = !bIn; return bIn; }
+const std::vector<FStrasse>& Strassen()
+{
+	static const std::vector<FStrasse> Alle = []
+	{
+		std::vector<FStrasse> V; size_t P = 0; for (size_t I = 0; I + 4 < Zahl(kStrassenkopf); I += 5)
+		{
+			const short* K = kStrassenkopf + I; const FMass& M = kMasse[K[2]]; FStrasse G{K[0], K[1], static_cast<EKlasse>(K[2]), M.Halb, M.Weg, M.Rang, kStrassennamen[K[3]], {}, {}}; float S = 0.f;
+			for (int J = 0; J < K[4]; ++J, P += 2) { const FPoint Q = Punkt(kStrassenpunkte + P); if (!G.P.empty()) { const float L = std::hypot(Q.X - G.P.back().X, Q.Y - G.P.back().Y); if (L < .05f) { G.P.back() = Q; continue; } S += L; } G.P.push_back(Q); G.S.push_back(S); } V.push_back(std::move(G));
+		}
+		return V;
+	}();
+	return Alle;
+}
+const std::vector<FKnoten>& Knoten()
+{
+	static const std::vector<FKnoten> Alle = [] { std::vector<FKnoten> V; for (size_t I = 0; I + 1 < Zahl(kKnotenpunkte); I += 2) V.push_back({Punkt(kKnotenpunkte + I), {}}); for (size_t I = 0; I < Strassen().size(); ++I) for (const int K : {Strassen()[I].A, Strassen()[I].B}) V[static_cast<size_t>(K)].Arme.push_back(static_cast<int>(I)); return V; }();
+	return Alle;
+}
+FStelle Bei(const FStrasse& G, float S)
+{
+	size_t I = static_cast<size_t>(std::upper_bound(G.S.begin(), G.S.end(), S) - G.S.begin()); I = std::clamp<size_t>(I, 1, G.S.size() - 1); const FPoint A = G.P[I - 1], B = G.P[I]; const float L = G.S[I] - G.S[I - 1], T = (S - G.S[I - 1]) / L;
+	return {{A.X + (B.X - A.X) * T, A.Y + (B.Y - A.Y) * T}, {(B.X - A.X) / L, (B.Y - A.Y) / L}};
+}
+namespace
+{
+/** Stuecke der Strassen in Kaesten von 64 Metern, damit das Suchen schnell geht. */
+constexpr float kKasten = 64.f, kX0 = -2560.f, kY0 = -2304.f; constexpr int kKB = 80;
+struct FStueck { int G, I; };
+int Kasten(float A, float Null) { return std::clamp(static_cast<int>((A - Null) / kKasten), 0, kKB - 1); }
+const std::vector<std::vector<FStueck>>& Kaesten()
+{
+	static const std::vector<std::vector<FStueck>> Alle = []
+	{
+		std::vector<std::vector<FStueck>> V(static_cast<size_t>(kKB * kKB)); for (size_t G = 0; G < Strassen().size(); ++G) for (size_t I = 1; I < Strassen()[G].P.size(); ++I)
+		{
+			const FPoint A = Strassen()[G].P[I - 1], B = Strassen()[G].P[I]; for (int Y = Kasten(std::min(A.Y, B.Y), kY0); Y <= Kasten(std::max(A.Y, B.Y), kY0); ++Y) for (int X = Kasten(std::min(A.X, B.X), kX0); X <= Kasten(std::max(A.X, B.X), kX0); ++X) V[static_cast<size_t>(X + Y * kKB)].push_back({static_cast<int>(G), static_cast<int>(I)});
+		}
+		return V;
+	}();
+	return Alle;
+}
+}
+FNah Nah(FPoint W, float Weit, bool bAuto)
+{
+	FNah N; N.Weit = Weit; const int MX = Kasten(W.X, kX0), MY = Kasten(W.Y, kY0);
+	for (int R = 0; R < kKB; ++R)
+	{
+		if (R > 1 && static_cast<float>(R - 1) * kKasten > N.Weit) break;
+		for (int Y = std::max(0, MY - R); Y <= std::min(kKB - 1, MY + R); ++Y) for (int X = std::max(0, MX - R); X <= std::min(kKB - 1, MX + R); ++X)
+		{
+			if (std::max(std::abs(X - MX), std::abs(Y - MY)) != R) continue;
+			for (const FStueck& K : Kaesten()[static_cast<size_t>(X + Y * kKB)])
+			{
+				const FStrasse& G = Strassen()[static_cast<size_t>(K.G)]; if (bAuto && G.Klasse == EKlasse::Treppe) continue;
+				const size_t I = static_cast<size_t>(K.I); const FPoint A = G.P[I - 1], B = G.P[I]; const float L = G.S[I] - G.S[I - 1], VX = (B.X - A.X) / L, VY = (B.Y - A.Y) / L, T = std::clamp((W.X - A.X) * VX + (W.Y - A.Y) * VY, 0.f, L), DX = W.X - A.X - VX * T, DY = W.Y - A.Y - VY * T, D = std::hypot(DX, DY);
+				if (D < N.Weit) N = {K.G, G.S[I - 1] + T, DX * -VY + DY * VX >= 0.f ? D : -D, D};
+			}
+		}
+	}
+	return N;
+}
+const std::vector<FBlock>& Bloecke()
+{
+	static const std::vector<FBlock> Alle = [] { std::vector<FBlock> V; size_t P = 0; for (size_t I = 0; I + 2 < Zahl(kBlockkopf);) { FBlock B{kBlockkopf[I], static_cast<EBlockart>(kBlockkopf[I + 1]), {}}; const int N = kBlockkopf[I + 2]; I += 3; for (int R = 0; R < N; ++R) { std::vector<FPoint> K; for (int J = 0; J < kBlockkopf[I]; ++J, P += 2) K.push_back(Punkt(kBlockpunkte + P)); ++I; B.Ringe.push_back(std::move(K)); } V.push_back(std::move(B)); } return V; }();
+	return Alle;
+}
+const std::vector<FHaus>& Haeuser()
+{
+	static const std::vector<FHaus> Alle = [] { std::vector<FHaus> V; for (size_t I = 0; I + 6 < Zahl(kHaeuserreihe); I += 7) { const short* K = kHaeuserreihe + I; V.push_back({Punkt(K), static_cast<float>(K[2]) * .1f, static_cast<float>(K[3]) * .1f, static_cast<float>(K[4]) * .1f, static_cast<float>(K[5]) * .1f, K[6] / 2, K[6] % 2 == 1}); } return V; }();
+	return Alle;
+}
+const std::vector<FAdresse>& Adressen()
+{
+	static const std::vector<FAdresse> Alle = [] { std::vector<FAdresse> V; for (size_t I = 0; I + 8 < Zahl(kAdressen); I += 9) { const short* K = kAdressen + I; V.push_back({K[0], K[1], Punkt(K + 2), static_cast<float>(K[4]) * .1f, static_cast<float>(K[5]) * .1f, static_cast<float>(K[6]) * .1f, static_cast<float>(K[7]) * .1f, K[8] != 0}); } return V; }();
+	return Alle;
+}
+const FAdresse* Adresse(int X, int Y)
+{
+	static const std::vector<int> Wo = [] { std::vector<int> V(static_cast<size_t>(kCellsX * kCellsY), -1); for (size_t I = 0; I < Adressen().size(); ++I) V[static_cast<size_t>(Adressen()[I].CX + Adressen()[I].CY * kCellsX)] = static_cast<int>(I); return V; }();
+	if (X < 0 || Y < 0 || X >= kCellsX || Y >= kCellsY) return nullptr;
+	const int I = Wo[static_cast<size_t>(X + Y * kCellsX)]; return I < 0 ? nullptr : &Adressen()[static_cast<size_t>(I)];
+}
+const std::vector<FBaumstelle>& Baeume() { static const std::vector<FBaumstelle> Alle = [] { std::vector<FBaumstelle> V; for (size_t I = 0; I + 2 < Zahl(kStadtbaeume); I += 3) V.push_back({Punkt(kStadtbaeume + I), static_cast<float>(kStadtbaeume[I + 2]) * .01f}); return V; }(); return Alle; }
+const std::vector<FParkweg>& Parkwege() { static const std::vector<FParkweg> Alle = [] { std::vector<FParkweg> V; size_t P = 0; for (size_t I = 0; I + 1 < Zahl(kParkwegkopf); I += 2) { FParkweg W{static_cast<float>(kParkwegkopf[I + 1]) * .1f, {}}; for (int J = 0; J < kParkwegkopf[I]; ++J, P += 2) W.P.push_back(Punkt(kParkwegpunkte + P)); V.push_back(std::move(W)); } return V; }(); return Alle; }
+const std::vector<std::vector<FPoint>>& Kanaele() { static const std::vector<std::vector<FPoint>> Alle = [] { std::vector<std::vector<FPoint>> V; size_t P = 0; for (size_t I = 0; I < Zahl(kKanalkopf); ++I) { std::vector<FPoint> K; for (int J = 0; J < kKanalkopf[I]; ++J, P += 2) K.push_back(Punkt(kKanalpunkte + P)); V.push_back(std::move(K)); } return V; }(); return Alle; }
+const std::vector<FPoint>& Gleise() { static const std::vector<FPoint> V = [] { std::vector<FPoint> K; for (size_t I = 0; I + 1 < Zahl(kGleispunkte); I += 2) K.push_back(Punkt(kGleispunkte + I)); return K; }(); return V; }
+const std::vector<FPoint>& Kueste() { static const std::vector<FPoint> V = [] { std::vector<FPoint> K; for (size_t I = 0; I + 1 < Zahl(kKuestenpunkte); I += 2) K.push_back(Punkt(kKuestenpunkte + I)); return K; }(); return V; }
+bool Kai(int I) { return I >= 0 && static_cast<size_t>(I) < Zahl(kKaien) && kKaien[I] != 0; }
+bool ImKanal(FPoint P) { if (P.X < -1460.f || P.X > -440.f || P.Y < -420.f || P.Y > 560.f) return false; bool bIn = false; for (const std::vector<FPoint>& K : Kanaele()) if (Umschlossen(K, P)) bIn = !bIn; return bIn; }
+float Stadtweit(FPoint W)
+{
+	// Raster von 16 Metern: 0 in Bloecken und auf Strassen, aussen der Abstand, dazwischen gemischt
+	constexpr float kMasche = 16.f; constexpr int kNX = 320, kNY = 300;
+	static const std::vector<float> F = []
+	{
+		std::vector<float> A(static_cast<size_t>(kNX * kNY), 1.e9f); const auto Am = [&A](int X, int Y) -> float& { return A[static_cast<size_t>(X + Y * kNX)]; };
+		for (const FStrasse& G : Strassen()) for (float S = 0.f; S < G.Lang(); S += 8.f) { const FPoint P = Bei(G, S).P; const int X = static_cast<int>((P.X - kX0) / kMasche), Y = static_cast<int>((P.Y - kY0) / kMasche); for (int I = 0; I < 2; ++I) for (int J = 0; J < 2; ++J) Am(X + I, Y + J) = 0.f; }
+		for (const FBlock& B : Bloecke())
+		{
+			float X0 = 1.e9f, X1 = -1.e9f, Y0 = 1.e9f, Y1 = -1.e9f; for (const FPoint& P : B.Ringe[0]) { X0 = std::min(X0, P.X); X1 = std::max(X1, P.X); Y0 = std::min(Y0, P.Y); Y1 = std::max(Y1, P.Y); }
+			for (int Y = static_cast<int>((Y0 - kY0) / kMasche); Y <= static_cast<int>((Y1 - kY0) / kMasche) + 1; ++Y) for (int X = static_cast<int>((X0 - kX0) / kMasche); X <= static_cast<int>((X1 - kX0) / kMasche) + 1; ++X) if (Umschlossen(B.Ringe[0], {kX0 + static_cast<float>(X) * kMasche, kY0 + static_cast<float>(Y) * kMasche})) Am(X, Y) = 0.f;
+		}
+		const float D = kMasche, Q = kMasche * 1.41421356f;
+		for (int Y = 1; Y < kNY; ++Y) { for (int X = 1; X + 1 < kNX; ++X) Am(X, Y) = std::min({Am(X, Y), Am(X - 1, Y) + D, Am(X, Y - 1) + D, Am(X - 1, Y - 1) + Q, Am(X + 1, Y - 1) + Q}); }
+		for (int Y = kNY - 2; Y >= 0; --Y) for (int X = kNX - 2; X >= 1; --X) Am(X, Y) = std::min({Am(X, Y), Am(X + 1, Y) + D, Am(X, Y + 1) + D, Am(X + 1, Y + 1) + Q, Am(X - 1, Y + 1) + Q});
+		return A;
+	}();
+	const float X = std::clamp((W.X - kX0) / kMasche, 1.f, static_cast<float>(kNX) - 2.01f), Y = std::clamp((W.Y - kY0) / kMasche, 1.f, static_cast<float>(kNY) - 2.01f); const int IX = static_cast<int>(X), IY = static_cast<int>(Y); const float U = X - static_cast<float>(IX), V = Y - static_cast<float>(IY); const size_t I = static_cast<size_t>(IX + IY * kNX);
+	return (F[I] * (1.f - U) + F[I + 1] * U) * (1.f - V) + (F[I + static_cast<size_t>(kNX)] * (1.f - U) + F[I + static_cast<size_t>(kNX) + 1] * U) * V;
+}
+int Bezirk(FPoint W)
+{
+	// Raster von 16 Metern: Bezirk des Blocks, dann waechst jeder fuenf Schritte nach aussen
+	constexpr float kMasche = 16.f; constexpr int kNX = 320, kNY = 300;
+	static const std::vector<signed char> F = []
+	{
+		std::vector<signed char> A(static_cast<size_t>(kNX * kNY), -1);
+		for (const FBlock& B : Bloecke())
+		{
+			float X0 = 1.e9f, X1 = -1.e9f, Y0 = 1.e9f, Y1 = -1.e9f; for (const FPoint& P : B.Ringe[0]) { X0 = std::min(X0, P.X); X1 = std::max(X1, P.X); Y0 = std::min(Y0, P.Y); Y1 = std::max(Y1, P.Y); }
+			for (int Y = static_cast<int>((Y0 - kY0) / kMasche); Y <= static_cast<int>((Y1 - kY0) / kMasche) + 1; ++Y) for (int X = static_cast<int>((X0 - kX0) / kMasche); X <= static_cast<int>((X1 - kX0) / kMasche) + 1; ++X) if (Umschlossen(B.Ringe[0], {kX0 + static_cast<float>(X) * kMasche, kY0 + static_cast<float>(Y) * kMasche})) A[static_cast<size_t>(X + Y * kNX)] = static_cast<signed char>(B.Bezirk);
+		}
+		for (int M = 0; M < 5; ++M) { const std::vector<signed char> V = A; for (int Y = 1; Y + 1 < kNY; ++Y) for (int X = 1; X + 1 < kNX; ++X) { const size_t I = static_cast<size_t>(X + Y * kNX); if (V[I] < 0) for (const size_t J : {I - 1, I + 1, I - static_cast<size_t>(kNX), I + static_cast<size_t>(kNX)}) if (V[J] >= 0) { A[I] = V[J]; break; } } }
+		return A;
+	}();
+	const int X = static_cast<int>(std::floor((W.X - kX0) / kMasche + .5f)), Y = static_cast<int>(std::floor((W.Y - kY0) / kMasche + .5f)); return X < 0 || Y < 0 || X >= kNX || Y >= kNY ? -1 : F[static_cast<size_t>(X + Y * kNX)];
+}
+FWeg Weg(FPoint Von, FPoint Nach)
+{
+	const FNah A = Nah(Von, 6000.f, true), B = Nah(Nach, 6000.f, true); FWeg W; if (A.Strasse < 0 || B.Strasse < 0) return W;
+	const auto Kosten = [](const FStrasse& G) { constexpr float kRang[] = {9.f, 1.25f, 1.1f, 1.f, .92f, .86f}; return kRang[G.Rang]; }; const FStrasse &GA = Strassen()[static_cast<size_t>(A.Strasse)], &GB = Strassen()[static_cast<size_t>(B.Strasse)];
+	const auto Dazu = [&W](FPoint P) { if (!W.P.empty()) { const float D = std::hypot(P.X - W.P.back().X, P.Y - W.P.back().Y); if (D < .05f) return; W.Meter += D; } W.P.push_back(P); };
+	const auto Stueck = [&](const FStrasse& G, float S0, float S1) { Dazu(Bei(G, S0).P); if (S0 <= S1) { for (size_t I = 0; I < G.P.size(); ++I) if (G.S[I] > S0 && G.S[I] < S1) Dazu(G.P[I]); } else for (size_t I = G.P.size(); I-- > 0;) if (G.S[I] < S0 && G.S[I] > S1) Dazu(G.P[I]); Dazu(Bei(G, S1).P); };
+	std::vector<float> D(Knoten().size(), 1.e9f); std::vector<int> Ueber(Knoten().size(), -1); using FEintrag = std::pair<float, int>; std::priority_queue<FEintrag, std::vector<FEintrag>, std::greater<FEintrag>> Offen;
+	const auto Los = [&](int K, float M) { if (M < D[static_cast<size_t>(K)]) { D[static_cast<size_t>(K)] = M; Offen.push({M, K}); } }; Los(GA.A, A.S * Kosten(GA)); Los(GA.B, (GA.Lang() - A.S) * Kosten(GA));
+	while (!Offen.empty()) { const auto [M, K] = Offen.top(); Offen.pop(); if (M > D[static_cast<size_t>(K)]) continue; for (const int G : Knoten()[static_cast<size_t>(K)].Arme) { const FStrasse& T = Strassen()[static_cast<size_t>(G)]; const int N = T.A == K ? T.B : T.A; const float L = M + T.Lang() * Kosten(T); if (L < D[static_cast<size_t>(N)] - .001f) { Ueber[static_cast<size_t>(N)] = G; Los(N, L); } } }
+	const float EA = D[static_cast<size_t>(GB.A)] + B.S * Kosten(GB), EB = D[static_cast<size_t>(GB.B)] + (GB.Lang() - B.S) * Kosten(GB);
+	if (A.Strasse == B.Strasse && std::fabs(A.S - B.S) * Kosten(GA) <= std::min(EA, EB)) { Stueck(GA, A.S, B.S); return W; }
+	int K = EA <= EB ? GB.A : GB.B; const int Ende = K; std::vector<int> Kette; while (Ueber[static_cast<size_t>(K)] >= 0) { const int G = Ueber[static_cast<size_t>(K)]; Kette.push_back(G); const FStrasse& T = Strassen()[static_cast<size_t>(G)]; K = T.A == K ? T.B : T.A; }
+	Stueck(GA, A.S, K == GA.A && (K != GA.B || A.S < GA.Lang() * .5f) ? 0.f : GA.Lang()); for (size_t I = Kette.size(); I-- > 0;) { const FStrasse& T = Strassen()[static_cast<size_t>(Kette[I])]; const bool bHin = T.A == K; Stueck(T, bHin ? 0.f : T.Lang(), bHin ? T.Lang() : 0.f); K = bHin ? T.B : T.A; }
+	Stueck(GB, Ende == GB.A ? 0.f : GB.Lang(), B.S); return W;
+}
+std::vector<FTeil> Bauteile(const FHaus& A, int Nr)
+{
+	const std::string Id = kBezirkstil[A.Bezirk]; const unsigned Z = static_cast<unsigned>(Nr + 1) * 2654435761u; const FHausform F = Haus(Id, 0.f, 0.f, A.W * 100.f, A.D * 100.f, A.H * 100.f, WandartFuer(Id, Z), Id == "villen" && !A.bHinten, Z);
+	const float W = A.Dreh / 57.2957795f, C = std::cos(W), S = std::sin(W); std::vector<FTeil> V = F.Teile; for (FTeil& T : V) { const float X = T.X, Y = T.Y; T.X = A.Ort.X * 100.f + X * C - Y * S; T.Y = A.Ort.Y * 100.f + X * S + Y * C; T.Dreh += A.Dreh; } return V;
+}
+FHaus Ortshaus(const FAdresse& A)
+{
+	const float W = A.Dreh / 57.2957795f, T = A.Vorplatz + A.Tiefe * .5f; return {{A.Front.X - std::sin(W) * T, A.Front.Y + std::cos(W) * T}, A.Dreh, A.Breite, A.Tiefe, A.bFrei ? 14.f : 11.f, DistrictAt(A.CX, A.CY), false};
+}
+}
+
+namespace calloway
+{
+FPage Page(int I) { I = std::clamp(I, 0, kPages - 1); const FPoint P = netz::Punkt(netz::kSeiten + I * 2); return {I / kPagesPerDistrict, P.X, P.Y}; }
+FPoint NearestRoad(FPoint P) { P = Lage(P).Ort; const netz::FNah N = netz::Nah(P, 6000.f, true); return N.Strasse < 0 ? P : netz::Bei(netz::Strassen()[static_cast<size_t>(N.Strasse)], N.S).P; }
+std::vector<FPoint> Route(FPoint Von, FPoint Nach) { return netz::Weg(Lage(Von).Ort, Lage(Nach).Ort).P; }
+float RouteMeters(int A, int B)
+{
+	if (A < 0 || B < 0 || A >= kLocations || B >= kLocations || A == B) return 0.f;
+	static std::vector<float> Tafel(static_cast<size_t>(kLocations * kLocations), -1.f); float& M = Tafel[static_cast<size_t>(std::min(A, B) * kLocations + std::max(A, B))]; if (M < 0.f) M = netz::Weg(Lage(Doorstep(std::min(A, B))).Ort, Lage(Doorstep(std::max(A, B))).Ort).Meter; return M;
+}
+}

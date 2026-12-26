@@ -1,6 +1,7 @@
-#include "CallowayKarte.h"
+﻿#include "CallowayKarte.h"
 #include "CallowayBruecke.h"
 #include "CallowayLage.h"
+#include "CallowayNetz.h"
 #include <algorithm>
 #include <cmath>
 
@@ -71,10 +72,8 @@ std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 	const FPoint Bild = M.Bild({kBildX, kBildY}); if (B.bBild) Aus.push_back({EArt::Bild, Bild.X, Bild.Y, kBildMeter * B.Mass, kBildMeter * B.Mass, 0.f, B.Dreh, kWeiss, B.Mass > .3f ? "Karte_Stadt" : "Karte_Plan"});
 	else
 	{
-		// Ersatz ohne Bilder: Uferlinie, Bloecke und Strassen aus denselben Daten
-		const auto Stueck = [&](FPoint P, float W, float H, uint32_t F) { const FLage L = Lage(P); const FPoint Q = M.Bild(L.Ort); if (M.Sichtbar(Q, (W + H) * .7f * B.Mass)) Aus.push_back({EArt::Feld, Q.X, Q.Y, W * L.Mass * B.Mass, H * L.Mass * B.Mass, 0.f, B.Dreh + L.Dreh, F, {}}); };
-		for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) if (Steht(X, Y)) Stueck(Feldmitte(X, Y), kCellMeters + 22.f, kCellMeters + 22.f, kStrasse);
-		for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) if (Steht(X, Y)) Stueck(Feldmitte(X, Y), kCellMeters - 20.f, kCellMeters - 20.f, calloway::Block(X, Y) == EBlock::Park ? 0x24452EFFu : Ton(Districts()[static_cast<size_t>(DistrictAt(X, Y))].Id));
+		// Ersatz ohne Bilder: Uferlinie und Strassen aus denselben Daten
+		for (const netz::FStrasse& T : netz::Strassen()) for (size_t I = 1; I < T.P.size(); ++I) { const FPoint P = M.Bild(T.P[I - 1]), Q = M.Bild(T.P[I]); if (M.Sichtbar(P, 60.f) || M.Sichtbar(Q, 60.f)) M.Strich(P.X, P.Y, Q.X, Q.Y, std::max(1.f, T.Halb * 2.4f * B.Mass), kStrasse); }
 		const std::vector<FPoint>& U = Kueste(); for (size_t I = 0; I < U.size(); ++I) { const FPoint P = M.Bild(U[I]), Q = M.Bild(U[(I + 1) % U.size()]); if (M.Sichtbar(P, 60.f)) M.Strich(P.X, P.Y, Q.X, Q.Y, 1.6f, kUfer); }
 	}
 	// Westbruecke: liegt ueber dem Wasser und fehlt deshalb im gemalten Plan. In Stuecken, damit am Bildrand nichts haengt
@@ -99,7 +98,7 @@ std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 	if (B.bNamen) for (int Y = 0; Y < kCellsY / 8; ++Y) for (int X = 0; X < kCellsX / 8; ++X)
 	{
 		// Grossbuchstaben mit Luft dazwischen wie auf einem alten Stadtplan, eigene Bezirke in Gold
-		const int Nr = DistrictAt(X * 8 + 4, Y * 8 + 4); const auto& Teil = kLageplan[X + Y * kViertelX]; const FPoint Q = M.Bild({Teil[0], Teil[1] - (bZeichen ? 0.f : 60.f)}); if (!M.Sichtbar(Q, 90.f)) continue;
+		const int Nr = DistrictAt(X * 8 + 4, Y * 8 + 4); static constexpr FPoint kNamen[] = {{-1453.f, -987.f}, {-300.f, -1040.f}, {-73.f, -10.f}, {1464.f, -372.f}, {-1658.f, 861.f}, {-119.f, 661.f}, {650.f, 30.f}, {1438.f, 929.f}, {1813.f, -1437.f}, {-650.f, 1160.f}, {587.f, 914.f}, {-880.f, 130.f}}; const FPoint Teil = kNamen[Nr]; const FPoint Q = M.Bild({Teil.X, Teil.Y - (bZeichen ? 0.f : 60.f)}); if (!M.Sichtbar(Q, 90.f)) continue;
 		const std::string& Name = Districts()[static_cast<size_t>(Nr)].Name; std::vector<std::string> Zeichen;
 		for (size_t I = 0; I < Name.size();) { const size_t N = (static_cast<unsigned char>(Name[I]) & 0xE0u) == 0xC0u ? 2 : 1; std::string C = Name.substr(I, N); if (N == 1 && C[0] >= 'a' && C[0] <= 'z') C[0] = static_cast<char>(C[0] - 32); else if (C == "\303\244") C = "\303\204"; else if (C == "\303\266") C = "\303\226"; else if (C == "\303\274") C = "\303\234"; Zeichen.push_back(C); I += N; }
 		const float Gross = bNah ? 13.f : B.Mass > .2f ? 11.f : 7.f, Platz = B.Mass * 8.f * kCellMeters * .9f; const uint32_t F = Spiel.OwnsDistrict(Nr) ? 0xFFD27AFFu : Nr == B.Bezirk ? kWeiss : 0xE9DCC4E6u;

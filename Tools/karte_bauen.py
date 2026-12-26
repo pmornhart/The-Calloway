@@ -1,6 +1,6 @@
 """Malt die beiden Stadtkarten: Navi und Nahansicht (Rohdaten/Bilder/Karte_Stadt.jpg) und die Uebersicht im Telefon (Karte_Plan.jpg), dazu die Rahmen darum.
 Strassen, Haeuser, Parks und Kueste kommen aus demselben Spielkern wie die Stadt selbst (Tests/stadtbild_test.cpp, Aufruf „lage“).
-Nach jeder Aenderung an Biegung, Kueste, Bloecken oder Haeusern neu laufen lassen. Braucht g++, numpy und Pillow.
+Nach jeder Aenderung an Strassennetz (Tools/stadt_bauen.py), Kueste, Bloecken oder Haeusern neu laufen lassen. Braucht g++, numpy und Pillow.
 Aufruf: python3 Tools/karte_bauen.py"""
 import json
 import math
@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KERN = os.path.join(WURZEL, "Source", "TheCalloway", "Core")
@@ -27,7 +27,7 @@ def fenster():
 
 def daten():
     with tempfile.TemporaryDirectory() as t:
-        teile = ["Core", "Stadt", "Handy", "Wetter", "Stadtbild", "Karte", "Lage", "Bruecke", "Ring", "Land"]
+        teile = ["Core", "Stadt", "Handy", "Wetter", "Stadtbild", "Karte", "Lage", "Bruecke", "Ring", "Land", "Netz"]
         laeufe = [subprocess.Popen(["g++", "-std=c++20", "-O1", "-I" + KERN, "-c", os.path.join(KERN, f"Calloway{n}.cpp"), "-o", f"{t}/{n}.o"]) for n in teile]
         laeufe.append(subprocess.Popen(["g++", "-std=c++20", "-O1", "-I" + KERN, "-c", os.path.join(WURZEL, "Tests", "stadtbild_test.cpp"), "-o", f"{t}/test.o"]))
         if any(p.wait() for p in laeufe):
@@ -35,7 +35,6 @@ def daten():
         subprocess.check_call(["g++"] + [f"{t}/{n}.o" for n in teile + ["test"]] + ["-o", f"{t}/lage"])
         d = json.loads(subprocess.check_output([f"{t}/lage", "lage"]))
         d["teile"] += d["landteile"]
-        raenge(d)
         return d
 
 
@@ -97,73 +96,82 @@ def misch(bild, ton, maske):
     bild += (ton - bild) * maske[..., None]
 
 
-def rang(s):
-    return s["rang"]
+def flaeche(b, z, ringe, wert=255):
+    z.polygon(b.p(ringe[0]), fill=wert)
+    for loch in ringe[1:]:
+        z.polygon(b.p(loch), fill=0)
 
 
-def raenge(d):
-    """Hauptstrasse ist, was am Bezirksrand in eine Allee, Auffahrt oder Landstrasse uebergeht."""
-    enden = np.array([w["p"][k][:2] for w in d["bahnen"] if w["art"] == 3 for k in (0, -1)])
-    linien = {}
-    for s in d["strassen"]:
-        for q in (s["p"][0], s["p"][-1]):
-            if np.hypot(*(enden - q).T).min() < 14:
-                v = np.subtract(s["p"][-1], s["p"][0])
-                r = enden[np.hypot(*(enden - q).T).argmin()] - q
-                if abs(v @ r) > .7 * np.hypot(*v) * np.hypot(*r):
-                    linien[s["teil"], s["achse"], s["nr"]] = 1
-    for s in d["strassen"]:
-        s["rang"] = 2 if (s["teil"], s["achse"], s["nr"]) in linien else 1 if s["nr"] in (0, 8) else 0
+def umfang(ring):
+    x, y = np.array(ring).T
+    return abs((np.roll(x, 1) * y - x * np.roll(y, 1)).sum())
 
 
 def masken(d, b):
+    """Strassen in ihrer echten Breite nach Rang, Gehwege, Bloecke nach Art, Parks mit Wegen, Kanaele und Gleise."""
     m = {}
     i, z = b.neu()
     z.polygon(b.p(d["kueste"]), fill=255)
     z.polygon(b.p(d["see"]), fill=0)
-    m["land"] = b.fertig(i)
+    m["insel"] = b.fertig(i)
+    kanal = Image.new("1", (b.gross, b.gross))
+    for ring in d["kanaele"]:
+        k = Image.new("1", (b.gross, b.gross))
+        ImageDraw.Draw(k).polygon(b.p(ring), fill=1)
+        kanal = ImageChops.logical_xor(kanal, k)
+    m["kanal"] = b.fertig(kanal.convert("L"))
+    m["land"] = m["insel"] * (1 - m["kanal"])
     i, z = b.neu()
     for k in range(len(d["ufer"])):
         if d["ufer"][k]:
-            b.zug(z, [d["kueste"][k], d["kueste"][(k + 1) % len(d["ufer"])]], 66.0, 255)
+            b.zug(z, [d["kueste"][k], d["kueste"][(k + 1) % len(d["ufer"])]], 40.0, 255)
     m["kai"] = b.fertig(i)
     i, z = b.neu()
     for s in d["strassen"]:
-        b.zug(z, s["p"], 17.0, 255)
-    m["strasse"] = b.fertig(i)
-    for stufe in (0, 1, 2):
-        i, z = b.neu()
-        for s in d["strassen"]:
-            if rang(s) == stufe:
-                b.zug(z, s["p"], (13.0, 15.0, 17.0)[stufe], 255)
-        m["rang%d" % stufe] = b.fertig(i)
+        b.zug(z, s["p"], 2 * (s["halb"] + s["weg"]), 255)
+    m["gehweg"] = b.fertig(i)
     i, z = b.neu()
-    park, zp = b.neu()
-    weg, zw = b.neu()
-    teich, zt = b.neu()
+    for s in d["strassen"]:
+        b.zug(z, s["p"], 2 * s["halb"], 255)
+    m["strasse"] = b.fertig(i)
+    for stufe in range(6):  # die groessere Strasse liegt oben
+        i, z = b.neu()
+        for s in sorted(d["strassen"], key=lambda s: s["rang"]):
+            b.zug(z, s["p"], 2 * s["halb"], 255 if s["rang"] == stufe else 0)
+        m["rang%d" % stufe] = b.fertig(i)
+    arten = {"bau": 0, "park": 1, "platz": 2, "rondell": 3, "rand": 4}
+    bild = {n: b.neu() for n in arten}
+    alle, za = b.neu()
+    for k in sorted(d["bloecke"], key=lambda k: -umfang(k["ringe"][0])):
+        for n, art in arten.items():
+            flaeche(b, bild[n][1], k["ringe"], 255 if k["art"] == art else 0)
+        flaeche(b, za, k["ringe"])
+    m["block"] = b.fertig(alle)
+    for n in arten:
+        m[n] = b.fertig(bild[n][0])
+    i, z = b.neu()  # Gaerten statt Hoefe: Villenhuegel ganz, Theaterviertel gemischt
     for k in d["bloecke"]:
-        z.polygon(b.p(k["p"]), fill=255)
-        if k["art"] == 7:
-            e = k["p"]
-            innen = [(x + (k["m"][0][0] - x) * .05, y + (k["m"][0][1] - y) * .05) for x, y in e]
-            zp.polygon(b.p(innen), fill=255)
-            mitte = [((e[n][0] + e[(n + 1) % 4][0]) / 2, (e[n][1] + e[(n + 1) % 4][1]) / 2) for n in range(4)]
-            b.zug(zw, [mitte[0], mitte[2]], 6.0, 255)
-            b.zug(zw, [mitte[1], mitte[3]], 6.0, 255)
-            (x, y), = b.p(k["m"])
-            r = 11.0 * k["mass"] * b.f
-            zw.ellipse((x - r, y - r, x + r, y + r), fill=255)
-            r = 7.5 * k["mass"] * b.f
-            if k["teich"]:
-                zt.ellipse((x - r, y - r, x + r, y + r), fill=255)
-    for q in d["saum"]:
-        zp.polygon(b.p(q), fill=255)
-    boden, zi = b.neu()  # Bezirk samt Hoefen zwischen zusammengelegten Bloecken
-    for k in d["bloecke"]:
-        (x0, y0), = k["m"]
-        zi.polygon(b.p([(x + (x - x0) * .5, y + (y - y0) * .5) for x, y in k["p"]]), fill=255)
-    m["stadt"] = b.fertig(boden)
-    m["block"], m["park"], m["weg"], m["teich"] = b.fertig(i), b.fertig(park), b.fertig(weg), b.fertig(teich)
+        if k["art"] == 0 and k["bezirk"] in (0, 4):
+            flaeche(b, z, k["ringe"], 255 if k["bezirk"] == 0 else 130)
+    m["garten"] = b.fertig(i)
+    i, z = b.neu()
+    for w in d["parkwege"]:
+        b.zug(z, w["p"], 2 * w["halb"], 255)
+    m["weg"] = b.fertig(i)
+    i, z = b.neu()
+    z.polygon(b.p(d["gleise"]), fill=255)
+    m["gleise"] = b.fertig(i)
+    i, z = b.neu()  # Schienen laengs der laengsten Seite des Gleisfelds
+    g = np.array(d["gleise"])
+    lang = np.hypot(*(np.roll(g, -1, 0) - g).T).argmax()
+    v = (np.roll(g, -1, 0) - g)[lang]
+    v = v / np.hypot(*v)
+    mitte = g.mean(0)
+    for n in range(-24, 25):
+        c = mitte + np.array([-v[1], v[0]]) * n * 4.6
+        z.line(b.p([c - v * 900, c + v * 900]), fill=255, width=max(1, round(.7 * b.f)))
+    m["schienen"] = b.fertig(i) * m["gleise"]
+    m["stadt"] = np.clip(m["block"] + m["gehweg"], 0, 1)
     return m
 
 
@@ -258,7 +266,7 @@ def haeuser(d, b, grund):
 def baeume(d, b):
     bild, z = b.neu()
     sch, zs = b.neu()
-    alle = [k["baeume"] for k in d["bloecke"]] + [d["landbaeume"]]
+    alle = [d["baeume"], d["landbaeume"]]
     for liste in alle:
         for x, y, g in liste:
             r = 2.9 * g
@@ -327,13 +335,22 @@ def striche(d, b, breite):
 
 
 def laternen(d, b):
+    """Alle 26 Meter eine Laterne am Bordstein, abwechselnd links und rechts, auf Boulevards beiderseits."""
     i, z = b.neu()
     for s in d["strassen"]:
-        p = s["p"]
-        for n in range(1, len(p), 2):
-            (x, y), = b.p([p[n]])
-            r = (2.6 if rang(s) else 1.9) * b.f
-            z.ellipse((x - r, y - r, x + r, y + r), fill=255)
+        if s["klasse"] == 1:
+            continue
+        p = np.array(s["p"])
+        l = np.hypot(*np.diff(p, axis=0).T)
+        weg = np.concatenate(([0], l.cumsum()))
+        for n, t in enumerate(np.arange(13, weg[-1] - 5, 26 if s["rang"] > 1 else 34)):
+            k = min(np.searchsorted(weg, t) - 1, len(l) - 1)
+            v = (p[k + 1] - p[k]) / l[k]
+            c = p[k] + v * (t - weg[k])
+            for seite in (-1, 1) if s["rang"] == 5 else ((-1, 1)[n % 2],):
+                (x, y), = b.p([c + np.array([-v[1], v[0]]) * seite * (s["halb"] + .5)])
+                r = (1.2 + .2 * s["rang"]) * b.f
+                z.ellipse((x - r, y - r, x + r, y + r), fill=255)
     return b.fertig(i)
 
 
@@ -357,18 +374,25 @@ def speichern(bild, name, guete):
     print(name, os.path.getsize(os.path.join(ZIEL, name)) // 1024, "KB")
 
 
+def oktaven(kante, felder, saat, stufen=4):
+    """Rauschen in mehreren Feinheiten, damit nichts wie ein grober Klecks aussieht."""
+    a, kraft, summe = 0, 1.0, 0
+    for n in range(stufen):
+        a, summe, kraft = a + rauschen(kante, int(felder * 2.1 ** n), saat + n) * kraft, summe + kraft, kraft * .62
+    return a / summe
+
+
 def grund_stadt(d, b, m, land):
-    """Gepflasterter Boden: Bezirke, Kais und die Vorstadt mit weichem Rand."""
-    vor = b.weich(bahnen(d, b, (3,), 21.0, haus=(4,)), 7)
-    return np.clip(m["stadt"] + m["kai"] + vor * .86, 0, 1) * land
+    """Gepflasterter Boden der Stadt und der Kais, am Rand der Insel weich in die Wiese."""
+    return np.clip(m["stadt"] * (1 - m["rand"]) + m["kai"], 0, 1) * land
 
 
 def landschaft(bild, d, b, m, grob, fein, wiese, fels, sand, felder):
     """Wiesen, Felder, Fels in der Hoehe und Strand am Wasser, alles mit dem Licht der Berge."""
     licht, hoch = relief(d, b)
     land = m["land"]
-    trocken = np.clip((rauschen(b.kante, 9, 5) - .46) * 4, 0, 1)[..., None] * .62
-    grund = (wiese * (1 - trocken) + wiese * np.array([1.9, 1.28, .95], np.float32) * trocken) * (.72 + .56 * grob[..., None])
+    trocken = np.clip((oktaven(b.kante, 14, 5, 6) - .42) * 3.2, 0, 1)[..., None] * .55
+    grund = (wiese * (1 - trocken) + wiese * np.array([1.62, 1.24, .95], np.float32) * trocken) * (.66 + .68 * oktaven(b.kante, 260, 40, 4)[..., None])
     grund = grund * (1 - hoch[..., None] ** .8) + fels * (.8 + .4 * fein[..., None]) * hoch[..., None] ** .8
     # Felder: schiefe Streifen in ein paar Toenen, nur wo es flach ist und keine Stadt in der Naehe
     y, x = np.mgrid[0:b.kante, 0:b.kante].astype(np.float32) * 2 / b.f
@@ -379,8 +403,8 @@ def landschaft(bild, d, b, m, grob, fein, wiese, fels, sand, felder):
     toene = np.where(los[..., None] < .33, farbe("8a8044"), np.where(los[..., None] < .62, farbe("4c7a3c"), farbe("74603a")))
     kante = np.minimum(np.abs(((x * .94 + y * .34) / 118) % 1 - .5), np.abs(((y * .94 - x * .34) / 82) % 1 - .5)) < .46
     flach = np.clip(1.6 - np.abs(licht - 1) * 14, 0, 1) * (hoch < .11) * np.clip(1 - b.weich(m["stadt"], 70) * 6, 0, 1) * np.clip(b.weich(land, 60) * 3 - 2, 0, 1)
-    fleck = rauschen(b.kante, 13, 21) > .40
-    misch(grund, toene * wiese.mean() * 3.1 * furche[..., None], flach * kante * fleck * felder)
+    fleck = np.clip((oktaven(b.kante, 13, 21, 3) - .47) * 12, 0, 1)
+    misch(grund, toene * wiese.mean() * 3.1 * furche[..., None], b.weich(flach * kante * fleck, 1.6) * felder * .72)
     innen = np.clip(b.weich(land, 13) * 2 - 1, 0, 1) ** .55
     grund = sand * (.85 + .3 * fein[..., None]) * (1 - innen[..., None]) + grund * innen[..., None]
     misch(bild, grund * licht[..., None], land)
@@ -391,22 +415,31 @@ def stadt(d, mx, my, meter):
     b = Blatt(4096, mx, my, meter)
     m = masken(d, b)
     land = m["land"]
-    bild = wasser(b, land, farbe("07131c"), farbe("1d4b57"), farbe("2c5a60") * .35, 5)
+    bild = wasser(b, m["insel"], farbe("07131c"), farbe("1d4b57"), farbe("2c5a60") * .35, 5)
     fein = rauschen(b.kante, 1600, 9)
     grob = rauschen(b.kante, 200, 3)
-    misch(bild, farbe("f0c987"), np.clip(b.weich(land, 3.0) * 2, 0, 1) * (1 - land) * .30)  # Licht der Kaikante auf dem Wasser
+    misch(bild, farbe("f0c987"), np.clip(b.weich(land, 3.0) * 2, 0, 1) * (1 - m["insel"]) * .30)  # Licht der Kaikante auf dem Wasser
     misch(bild, farbe("4a463f") * (.86 + .28 * fein[..., None]), land)
     landschaft(bild, d, b, m, grob, fein, farbe("2c5836"), farbe("877c62"), farbe("a08c66"), .8)
     misch(bild, farbe("4a463f") * (.86 + .28 * fein[..., None]), grund_stadt(d, b, m, land))
     misch(bild, farbe("8a7a58"), bahnen(d, b, (2, 3), 1.0) * .9)
     misch(bild, farbe("5d564a"), bahnen(d, b, (2, 3)) * .8)
-    misch(bild, farbe("6a5f50"), m["strasse"])
-    misch(bild, farbe("86714f"), m["rang1"])
-    misch(bild, farbe("b08a48"), m["rang2"])
-    misch(bild, farbe("363b45") * (.9 + .2 * grob[..., None]), m["block"])
-    misch(bild, farbe("2a5236") * (.7 + .6 * grob[..., None]), m["park"])
-    misch(bild, farbe("8a7c5e"), m["weg"] * m["block"] * (m["park"] > .3))
-    misch(bild, farbe("2f7385"), m["teich"])
+    # Bloecke: Hoefe dunkel, Plaetze hell gepflastert, Parks und Raender gruen
+    koernig = (.88 + .24 * fein[..., None])
+    misch(bild, farbe("343a44") * (.88 + .24 * grob[..., None]), m["bau"] * land)
+    misch(bild, farbe("2b5033") * (.66 + .68 * oktaven(b.kante, 340, 71, 3)[..., None]), m["garten"] * land)
+    misch(bild, farbe("8d8068") * koernig, m["platz"] * land)
+    gruen = farbe("2d5a39") * (.70 + .60 * oktaven(b.kante, 300, 60, 3)[..., None])
+    misch(bild, gruen, np.clip(m["park"] + m["rondell"], 0, 1) * land)
+    misch(bild, farbe("a08e6a") * koernig, m["weg"] * np.clip(m["park"] + m["platz"], 0, 1) * land * .9)
+    misch(bild, farbe("4b4238") * koernig, m["gleise"])
+    misch(bild, farbe("9a8f82"), m["schienen"] * .8)
+    # Kanaele: dunkles Wasser mit hellem Rand
+    misch(bild, farbe("1b4a5a") * (.86 + .28 * grob[..., None]), m["kanal"])
+    misch(bild, farbe("c7a469"), np.clip(b.weich(m["kanal"], 1.4) * 2, 0, 1) * (1 - m["kanal"]) * .55)
+    misch(bild, farbe("59544d") * koernig, m["gehweg"] * (1 - m["strasse"]))
+    for n, ton in enumerate(("8b7a5c", "5a5148", "665a4a", "7b694c", "957b4e", "b48f4e")):
+        misch(bild, farbe(ton) * (.94 + .12 * fein[..., None]), m["rang%d" % n])
     daecher, ist, schatten = haeuser(d, b, .12)
     krone, baumschatten = baeume(d, b)
     misch(bild, farbe("07080c"), np.clip(schatten * .58 + baumschatten * .5, 0, 1) * (1 - ist))
@@ -424,7 +457,7 @@ def stadt(d, mx, my, meter):
     l = laternen(d, b)
     schein = b.weich(l, 9) * 5.5 + b.weich(l, 26) * 5.0
     offen = (1 - ist * .72) * (1 - oben)
-    bild += farbe("ffb45e") * (schein * offen * land * .26)[..., None] + farbe("ffdca8") * (l * m["strasse"] * .55)[..., None]
+    bild += farbe("ffb45e") * (schein * offen * m["insel"] * .20)[..., None] + farbe("ffdca8") * (l * m["strasse"] * .55)[..., None]
     rand = np.clip(b.weich(land, 1.3) * 2 - land * 2, 0, 1) + np.clip(land * 2 - b.weich(land, 2.2) * 2, 0, 1) * land
     misch(bild, farbe("d8b36a"), np.clip(rand, 0, 1) * (.22 + .55 * m["kai"]))
     speichern(bild, "Karte_Stadt.jpg", 88)
@@ -469,33 +502,38 @@ def plan(d, mx, my, meter):
     b = Blatt(2048, mx, my, meter)
     m = masken(d, b)
     land = m["land"]
-    bild = wasser(b, land, farbe("060d15"), farbe("133243"), farbe("c79a4b") * .22, 11)
+    bild = wasser(b, m["insel"], farbe("060d15"), farbe("133243"), farbe("c79a4b") * .22, 11)
     b.ufer = d["kueste"]
     landschaft(bild, d, b, m, rauschen(b.kante, 200, 3), rauschen(b.kante, 1000, 9), farbe("1c3c2a"), farbe("6a6650"), farbe("75694a"), .55)
     misch(bild, farbe("171b23"), grund_stadt(d, b, m, land))
     misch(bild, farbe("07090d"), b.weich(bahnen(d, b, (2, 3), 3.0), 5) * .45)
     misch(bild, farbe("c39a55"), bahnen(d, b, (2, 3), 2.2) * .92)
-    toene = ["3a2a22", "3a2030", "1f3040", "2b2d36", "33301f", "3b2a14", "1c3634", "33261f", "2c2440", "30211d", "22331f", "20304a"]
+    toene = ["2a3a26", "3a2030", "1f3040", "2b2d36", "33301f", "3b2a14", "1c3634", "33261f", "2c2440", "30211d", "3a2418", "20304a"]
     i = Image.new("RGB", (b.gross, b.gross))
     z = ImageDraw.Draw(i)
     for k in d["bloecke"]:
-        t = farbe(toene[k["bezirk"]]) * 255
-        x0, y0 = k["m"][0]
-        z.polygon(b.p([(x + (x - x0) * .5, y + (y - y0) * .5) for x, y in k["p"]]), fill=tuple(int(v) for v in t))
-    ton = np.asarray(i.resize((b.kante, b.kante), Image.BOX).filter(ImageFilter.GaussianBlur(9)), np.float32) / 255.0
-    misch(bild, ton, np.clip(b.weich(m["block"], 8) * 1.6, 0, 1) * land * .85)
-    misch(bild, farbe("6e5a3a"), m["rang0"] * .34)
+        z.polygon(b.p(k["ringe"][0]), fill=tuple(int(v) for v in farbe(toene[k["bezirk"]]) * 255))
+    ton = np.asarray(i.resize((b.kante, b.kante), Image.BOX), np.float32) / 255.0
+    misch(bild, ton, np.clip(m["block"] - m["rand"], 0, 1) * land * .92)
+    misch(bild, farbe("264d33"), np.clip(m["park"] + m["rondell"], 0, 1) * land * .95)
+    misch(bild, farbe("5d5138"), m["platz"] * land * .8)
+    misch(bild, farbe("3a3029"), m["gleise"])
+    misch(bild, farbe("7c6f60"), m["schienen"] * .7)
+    misch(bild, farbe("123647"), m["kanal"])
+    misch(bild, farbe("c79a4b"), np.clip(b.weich(m["kanal"], 3) * 2, 0, 1) * (1 - m["kanal"]) * .5)
     daecher, ist, schatten = haeuser(d, b, .45)
-    misch(bild, farbe("05070b"), schatten * land * (1 - ist) * .55)
-    misch(bild, daecher * .66 + ton * .42, ist * .94)
-    misch(bild, farbe("2c5638"), m["park"])
+    misch(bild, farbe("05070b"), schatten * land * (1 - ist) * .5)
+    misch(bild, daecher * .55 + ton * .50, ist * .92)
     krone, _ = baeume(d, b)
-    misch(bild, farbe("5b9a62") * np.clip(krone * 1.2, 0, 1)[..., None], np.clip(krone * 4, 0, 1) * .8)
-    misch(bild, farbe("2f6b7c"), m["teich"])
-    misch(bild, farbe("9d7a42"), m["rang1"] * .50)
-    schein = b.weich(m["rang2"], 14)
-    bild += farbe("e8a849") * (schein * land * .20)[..., None]
-    misch(bild, farbe("d9ac58"), m["rang2"] * .85)
+    misch(bild, farbe("4f8a57") * np.clip(krone * 1.2, 0, 1)[..., None], np.clip(krone * 4, 0, 1) * .7)
+    # Strassen in Gold, je groesser desto heller; die grossen tragen etwas Schein
+    for n, (t, kraft) in enumerate((("6e5a3a", .5), ("6e5a3a", .75), ("8a6d40", .85), ("a88046", .92), ("cc9d50", .95), ("eabb66", 1.0))):
+        i, z = b.neu()
+        for s in d["strassen"]:
+            if s["rang"] == n:
+                b.zug(z, s["p"], (3.5, 4.5, 6.5, 8.5, 11.0, 17.0)[n], 255)
+        misch(bild, farbe(t), b.fertig(i) * kraft)
+    bild += farbe("e8a849") * (b.weich(np.clip(m["rang5"] + m["rang4"], 0, 1), 14) * land * .16)[..., None]
     oben = bahnen(d, b, (0, 1), 4.0)
     misch(bild, farbe("04060a"), b.weich(oben, 7) * .55)
     misch(bild, farbe("f3cd85"), oben)

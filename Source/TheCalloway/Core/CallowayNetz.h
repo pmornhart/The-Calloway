@@ -1,0 +1,53 @@
+﻿// Port Halden als ein einziges Straßennetz: Knoten, krumme Straßen, Blöcke dazwischen, Häuser entlang der Straßen und die Adressen der Orte.
+// Erzeugt von Tools/stadt_bauen.py nach NetzData.inl, hier nur gelesen. Meter in der echten Stadt, ohne Unreal, geprüft in Tests/netz_test.cpp.
+#pragma once
+#include "CallowayCore.h"
+#include "CallowayStadtbild.h"
+
+namespace calloway::netz
+{
+enum class EKlasse : unsigned char { Gasse, Treppe, Neben, Werk, Strasse, Kai, Allee, Boulevard };
+/** Halb: halbe Fahrbahn, Weg: Breite des Gehwegs, Rang: 0 Treppe bis 5 Boulevard. */
+struct FStrasse { int A, B; EKlasse Klasse; float Halb, Weg; int Rang; const char* Name; std::vector<FPoint> P; std::vector<float> S; float Lang() const { return S.back(); } };
+struct FKnoten { FPoint P; std::vector<int> Arme; };
+const std::vector<FKnoten>& Knoten();
+const std::vector<FStrasse>& Strassen();
+/** Ort und Richtung (Einheitsvektor von A nach B) auf der Mitte. */
+struct FStelle { FPoint P, V; };
+FStelle Bei(const FStrasse& G, float S);
+/** Naechste Strasse, bis Weit Meter. Q: seitlich, rechts positiv. */
+struct FNah { int Strasse = -1; float S = 0.f, Q = 0.f, Weit = 1.e9f; };
+FNah Nah(FPoint P, float Weit = 400.f, bool bAuto = false);
+enum class EBlockart : unsigned char { Bau, Park, Platz, Rondell, Rand };
+struct FBlock { int Bezirk; EBlockart Art; std::vector<std::vector<FPoint>> Ringe; };
+const std::vector<FBlock>& Bloecke();
+/** Mitte der Grundflaeche, Vorderseite (-Y im Haus) zur Strasse. bHinten: steht im Hof. */
+struct FHaus { FPoint Ort; float Dreh, W, D, H; int Bezirk; bool bHinten; };
+const std::vector<FHaus>& Haeuser();
+/** Grundstueck eines Ortes, Ladens, Clubs oder einer Wohnung. Front: Mitte der geraden Vorderkante am Gehweg, dahinter der Vorplatz, dann das Haus. */
+struct FAdresse { int CX, CY; FPoint Front; float Dreh, Breite, Tiefe, Vorplatz; bool bFrei; };
+const std::vector<FAdresse>& Adressen();
+const FAdresse* Adresse(int CellX, int CellY);
+struct FBaumstelle { FPoint P; float Gross; };
+const std::vector<FBaumstelle>& Baeume();
+struct FParkweg { float Halb; std::vector<FPoint> P; };
+const std::vector<FParkweg>& Parkwege();
+/** Geschlossene Raender: Kanaele (Loecher sind eigene Ringe) und das Gleisfeld. */
+const std::vector<std::vector<FPoint>>& Kanaele();
+const std::vector<FPoint>& Gleise();
+const std::vector<FPoint>& Kueste();
+bool Kai(int KuestenPunkt);
+bool ImKanal(FPoint P);
+/** Meter bis zur Stadt (Strassen, Bloecke), darin 0. Ab 200 Metern grob. */
+float Stadtweit(FPoint P);
+/** Bezirk an dieser Stelle der Stadt, -1 weiter als etwa 80 Meter draussen. */
+int Bezirk(FPoint P);
+/** Kuerzester Weg auf den Strassen von Punkt zu Punkt, in echten Metern. Treppen nur, wenn es nicht anders geht. */
+struct FWeg { std::vector<FPoint> P; float Meter = 0.f; };
+FWeg Weg(FPoint Von, FPoint Nach);
+/** Haus aus Bauteilen wie frueher, in cm und schon in der echten Stadt. */
+std::vector<FTeil> Bauteile(const FHaus& H, int Nummer);
+/** Haus eines Ortes nach Kennung. */
+FHaus Ortshaus(const FAdresse& A);
+bool Umschlossen(const std::vector<FPoint>& Ring, FPoint P);
+}

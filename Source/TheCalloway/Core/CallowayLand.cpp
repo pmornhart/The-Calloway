@@ -112,12 +112,6 @@ std::vector<FTeil> Bauten()
 	std::vector<FTeil> T; const auto An = [&T](FPoint O, float Dreh, float Z, ETeil F, float X, float Y, float H0, float W, float D, float H, int Art = 0, float Mehr = 0.f) { const float A = Dreh / 57.2957795f; T.push_back({F, (O.X + X * std::cos(A) - Y * std::sin(A)) * 100.f, (O.Y + X * std::sin(A) + Y * std::cos(A)) * 100.f, (Z + H0) * 100.f, W * 100.f, D * 100.f, H * 100.f, Art, Dreh + Mehr, 0.f}); };
 	for (const FHaus& A : Haeuser())
 	{
-		if (A.Typ == 4)
-		{
-			static const char* Stil[] = {"altstadt", "oper", "casino", "bahnhof", "theater"}; const unsigned Z = static_cast<unsigned>(A.Art) * 2654435761u; const std::string Id = Stil[Z >> 8u & 3u]; const FHausform F = Haus(Id, 0.f, 0.f, A.W * 100.f, A.D * 100.f, A.H * 100.f, WandartFuer(Id, Z), false, Z);
-			const float W = A.Dreh / 57.2957795f, C = std::cos(W), S = std::sin(W); for (FTeil U : F.Teile) { const float X = U.X, Y = U.Y; U.X = A.Ort.X * 100.f + X * C - Y * S; U.Y = A.Ort.Y * 100.f + X * S + Y * C; U.Z += A.Hoch * 100.f; U.Dreh += A.Dreh; if (U.Form == ETeil::Wand && U.Z < A.Hoch * 100.f + 20.f) { U.Z -= 150.f; U.H += 150.f; } T.push_back(U); }
-			continue;
-		}
 		const float L1 = Los(A.Art, 1, 2), L2 = Los(A.Art, 2, 2), L3 = Los(A.Art, 3, 2), Seite = L1 < .5f ? -1.f : 1.f; const int Wand = WandartFuer("villen", static_cast<unsigned>(A.Art) * 2654435761u); const auto Teil = [&](ETeil F, float X, float Y, float Z, float W, float D, float H, int Art = 0, float Mehr = 0.f) { An(A.Ort, A.Dreh, A.Hoch, F, X, Y, Z, W, D, H, Art, Mehr); };
 		Teil(ETeil::Stein, 0, 0, -2.4f, A.W + .3f, A.D + .3f, 2.5f); Teil(ETeil::Wand, 0, 0, .1f, A.W, A.D, A.H, Wand); const float Dach = 2.6f + 1.4f * L2; Teil(L3 < .6f ? ETeil::Sattel : L3 < .85f ? ETeil::Walm : ETeil::Mansarde, 0, 0, A.H + .1f, A.W + 1.f, A.D + 1.f, Dach);
 		Teil(ETeil::Stein, Seite * A.W * .3f, A.D * .18f, A.H, .8f, .8f, Dach + .9f); // Schornstein

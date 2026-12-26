@@ -4,6 +4,7 @@
 #include "CallowayKarte.h"
 #include "CallowayLage.h"
 #include "CallowayLand.h"
+#include "CallowayNetz.h"
 #include "CallowayRing.h"
 #include "CallowayStadtbild.h"
 #include "CallowayWetter.h"
@@ -39,23 +40,17 @@ static void Wetterpruefung()
 }
 struct FStil { const char* Id; float Low, Tall; };
 static const FStil Stile[] = {{"altstadt", 11, 9}, {"theater", 16, 22}, {"hafen", 8, 8}, {"bahnhof", 14, 26}, {"galerie", 15, 16}, {"casino", 18, 45}, {"kanal", 9, 10}, {"speicher", 13, 7}, {"oper", 20, 24}, {"kessel", 10, 20}, {"villen", 7, 3}, {"turm", 38, 120}};
-/** Alle Haeuser der Stadt, nachgestellt mit eigenem Zufall (die Hoehen im Spiel wuerfelt CallowayCity.cpp). */
+/** Alle Haeuser der Stadt in echten Zentimetern: die Orte und Laeden auf ihren Adressen und die Reihen aus dem Netz. */
 static std::vector<FTeil> Stadt(std::vector<FHausform>* Formen = nullptr)
 {
-	std::vector<FTeil> Alle; unsigned Z = 1912; const auto Wurf = [&Z]() { Z = Z * 196314165u + 907633515u; return static_cast<float>(Z >> 9u) / 8388608.f; };
-	for (int X = 0; X < kCellsX; ++X) for (int Y = 0; Y < kCellsY; ++Y) if (Steht(X, Y))
+	std::vector<FTeil> Alle; const auto Hinstellen = [&Alle](const std::vector<FTeil>& Teile) { for (FTeil T : Teile) { const FLage L = Lage({T.X * .01f, T.Y * .01f}); T.X = L.Ort.X * 100.f; T.Y = L.Ort.Y * 100.f; T.Dreh += L.Dreh; Alle.push_back(T); } };
+	for (const netz::FAdresse& A : netz::Adressen())
 	{
-		const std::string& Id = Districts()[static_cast<size_t>(DistrictAt(X, Y))].Id; FStil S = Stile[0]; for (const FStil& T : Stile) if (Id == T.Id) S = T;
-		const float CX = Feldmitte(X, Y).X * 100.f, CY = Feldmitte(X, Y).Y * 100.f; int Ort = -1; for (int L = 0; L < kLocations; ++L) if (Locations()[static_cast<size_t>(L)].CellX == X && Locations()[static_cast<size_t>(L)].CellY == Y) Ort = L;
-		for (int I = 0; I < (Ort >= 0 ? 1 : 4); ++I)
-		{
-			const FGrund G = Grund(Block(X, Y), I);
-			FHausform F; const unsigned Nr = static_cast<unsigned>(X * 1000 + Y * 10 + I); const int Art = WandartFuer(Id, Nr);
-			if (Ort >= 0) { const FLocation& L = Locations()[static_cast<size_t>(Ort)]; const FOrtshaus O = Ortshaus(L.Id.c_str(), 1300.f + S.Low * 45.f + static_cast<float>(Ort * 37 % 9) * 90.f); F = Wahrzeichen(L.Id, CX, CY + O.Y, O.W, O.D, O.H, Art, Nr); }
-			else { const bool bV = Id == "villen"; const float H = 100.f * (S.Low * (.8f + .55f * Wurf()) + S.Tall * std::pow(Wurf(), 2.2f)); const float W = (bV ? 1700.f : 2600.f) - 260.f * Wurf(), D = (bV ? 1500.f : 2600.f) - 260.f * Wurf(); if (!G.bDa) continue; F = Haus(Id, CX + G.X, CY + G.Y, W + G.MehrW, D + G.MehrD, H, Art, bV, Nr); }
-			Alle.insert(Alle.end(), F.Teile.begin(), F.Teile.end()); if (Formen) Formen->push_back(F);
-		}
+		const std::string& Id = Districts()[static_cast<size_t>(DistrictAt(A.CX, A.CY))].Id; FStil S = Stile[0]; for (const FStil& T : Stile) if (Id == T.Id) S = T; int Ort = -1; for (int L = 0; L < kLocations; ++L) if (Locations()[static_cast<size_t>(L)].CellX == A.CX && Locations()[static_cast<size_t>(L)].CellY == A.CY) Ort = L;
+		const float CX = Feldmitte(A.CX, A.CY).X * 100.f, CY = Feldmitte(A.CX, A.CY).Y * 100.f; const unsigned Nr = static_cast<unsigned>(A.CX * 1000 + A.CY * 10); const int Art = WandartFuer(Id, Nr); const FOrtshaus O = Feldhaus(A.CX, A.CY, 1300.f + S.Low * 45.f + static_cast<float>(std::max(Ort, 0) * 37 % 9) * 90.f);
+		const FHausform F = Ort >= 0 ? Wahrzeichen(Locations()[static_cast<size_t>(Ort)].Id, CX, CY + O.Y, O.W, O.D, O.H, Art, Nr) : Haus(Id, CX, CY + O.Y, O.W, O.D, 1100.f, Art, false, Nr); Hinstellen(F.Teile); if (Formen) Formen->push_back(F);
 	}
+	int Nr = 0; for (const netz::FHaus& H : netz::Haeuser()) { const std::vector<FTeil> F = netz::Bauteile(H, Nr++); Alle.insert(Alle.end(), F.begin(), F.end()); }
 	return Alle;
 }
 static void Hauspruefung()
@@ -84,24 +79,19 @@ static void Hauspruefung()
 	const std::vector<FTeil> Weit = Ferne(); PRUEFE(Weit.size() > 300 && Weit.size() < 2500); for (const FTeil& T : Weit) PRUEFE(!AnLand({T.X * .01f, T.Y * .01f}));
 	std::printf("Haeuser %zu, Teile %zu, verschiedene Formen %zu, andere Ufer %zu Teile\n", Formen.size(), Teile, Verschieden.size(), Weit.size());
 }
-/** Biegung, Kueste, Parks: Nichts faltet sich, alle Strassen bleiben breit genug, jede Tuer liegt an Land. */
+/** Adressen, Kueste, Friedhof: Plan und Stadt passen zusammen, jede Tuer liegt an Land. */
 static void Lagepruefung()
 {
-	float Klein = 9.f, Gross = 0.f, Links = 0.f, Rechts = 0.f, Bruch = 0.f;
-	for (float X = -1280.f; X <= 1280.f; X += 9.7f) for (float Y = -960.f; Y <= 960.f; Y += 9.7f)
+	for (const netz::FAdresse& A : netz::Adressen())
 	{
-		const FLage B = Biegung({X, Y}), L = Lage({X, Y}); const FPoint Z = Plan(B.Ort); PRUEFE(std::hypot(Z.X - X, Z.Y - Y) < .02f);
-		Klein = std::min(Klein, B.Mass); Gross = std::max(Gross, B.Mass); Links = std::min(Links, B.Dreh); Rechts = std::max(Rechts, B.Dreh); Bruch = std::max(Bruch, std::hypot(L.Ort.X - B.Ort.X, L.Ort.Y - B.Ort.Y));
-		PRUEFE(AnLand(B.Ort));
-		// Winkeltreu: ein Schritt nach Osten und einer nach Sueden stehen auch gebogen senkrecht und sind gleich lang
-		const FPoint O = Biegung({X + 1.f, Y}).Ort, S = Biegung({X, Y + 1.f}).Ort; const float AX = O.X - B.Ort.X, AY = O.Y - B.Ort.Y, CX = S.X - B.Ort.X, CY = S.Y - B.Ort.Y; PRUEFE(std::fabs(AX * CX + AY * CY) < .02f && AX * CY - AY * CX > .55f);
+		const FPoint M = Feldmitte(A.CX, A.CY); PRUEFE(Steht(A.CX, A.CY) && Fern(M) && A.Breite > 7.f && A.Tiefe > 7.f); // ein Fleck gehoert nie zu zwei Adressen, sonst steht man ploetzlich woanders
+		for (float X = -A.Breite * .5f + .5f; X < A.Breite * .5f; X += 2.f) for (float Y = kVorn - 5.5f; Y < kVorn + A.Vorplatz + A.Tiefe; Y += 2.f) { const FPoint P{M.X + X, M.Y + Y}, W = Lage(P).Ort; const FPoint Z = Plan(W); PRUEFE(std::hypot(Z.X - P.X, Z.Y - P.Y) < .02f && AnLand(W)); }
 	}
-	PRUEFE(Klein > .78f && Gross < 1.3f && Links < -15.f && Rechts > 15.f && Bruch < .5f); // engste Strasse ueber 15 m, deutlich geschwungen, Bloecke passen in die Kurven
-	for (int I = 0; I < kLocations; ++I) PRUEFE(AnLand(Lage(Doorstep(I)).Ort) && Block(Locations()[static_cast<size_t>(I)].CellX, Locations()[static_cast<size_t>(I)].CellY) == EBlock::Vier);
+	for (int I = 0; I < kLocations; ++I) PRUEFE(AnLand(Lage(Doorstep(I)).Ort) && Steht(Locations()[static_cast<size_t>(I)].CellX, Locations()[static_cast<size_t>(I)].CellY));
 	for (size_t I = 0; I < Shops().size(); ++I) PRUEFE(AnLand(Lage(ShopDoor(static_cast<int>(I))).Ort));
 	const std::vector<FPoint>& K = Kueste(); PRUEFE(K.size() > 200 && K.size() < 900); float Rund = 0.f;
 	for (size_t I = 0; I < K.size(); ++I) { const FPoint A = K[I], B = K[(I + 1) % K.size()]; const float D = std::hypot(B.X - A.X, B.Y - A.Y); PRUEFE(D > .5f && D < 90.f); Rund += A.X * B.Y - B.X * A.Y; }
-	PRUEFE(Rund * .5f > 5.0e6f); for (const FPier& P : Piers()) { PRUEFE(AnLand(Biegung({P.Fuss.X + (P.Kopf.X - P.Fuss.X) * .9f, P.Fuss.Y + (P.Kopf.Y - P.Fuss.Y) * .9f}).Ort)); PRUEFE(!AnLand(Biegung({P.Fuss.X + (P.Kopf.X - P.Fuss.X) * 1.1f, P.Fuss.Y + (P.Kopf.Y - P.Fuss.Y) * 1.1f}).Ort)); }
+	PRUEFE(Rund * .5f > 5.0e6f); for (const FPier& P : Piers()) { PRUEFE(AnLand({P.Fuss.X + (P.Kopf.X - P.Fuss.X) * .9f, P.Fuss.Y + (P.Kopf.Y - P.Fuss.Y) * .9f})); PRUEFE(!AnLand({P.Fuss.X + (P.Kopf.X - P.Fuss.X) * 1.1f, P.Fuss.Y + (P.Kopf.Y - P.Fuss.Y) * 1.1f})); }
 	// Friedhof: genau ein Block, Steine auf der Wiese, Weg, Treffpunkt, Kapelle und Laden bleiben frei
 	int Hoefe = 0; for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) if (Friedhof(X, Y)) { ++Hoefe; PRUEFE(Baeume(X, Y).size() == 12); }
 	PRUEFE(Hoefe == 1 && Graeber().size() > 70 && std::hypot(Graeber()[0].X, Graeber()[0].Y) < 17.f);
@@ -118,45 +108,32 @@ static void Lagepruefung()
 		for (const FBaum& X : Baeume(L.CellX, L.CellY)) PRUEFE(std::hypot(CX + X.X - B.Ort.X, CY + X.Y - B.Ort.Y) > 2.5f);
 	}
 	for (const FGrab& G : Graeber()) { PRUEFE(std::fabs(G.X) > 3.3f && std::fabs(G.X) < 26.5f && G.Y > -28.f && G.Y < 27.f && G.Art >= 0 && G.Art < 3); PRUEFE(!(std::fabs(G.X) < 8.6f && G.Y > 1.4f) && !(G.X > 15.f && G.Y < -11.f)); for (const FGrab& H : Graeber()) PRUEFE(&G == &H || std::hypot(G.X - H.X, G.Y - H.Y) > 2.4f); }
-	int Zahl[8] = {}; for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) { ++Zahl[static_cast<int>(Block(X, Y))]; if (Block(X, Y) == EBlock::Park) PRUEFE(Baeume(X, Y).size() > 12); }
-	for (const int Z : Zahl) PRUEFE(Z > 20);
-	PRUEFE(Zahl[7] < 100);
-	for (int I = 0; I < kPages; ++I) { const FPage P = Page(I); const EBlock B = Block(P.CellX, P.CellY); PRUEFE(B == EBlock::Vier || B == EBlock::Park); for (const FBaum& T : Baeume(P.CellX, P.CellY)) PRUEFE(std::hypot(T.X - P.X, T.Y - P.Y) > 1.f); }
+	for (int I = 0; I < kPages; ++I) { const FPage P = Page(I); const FPoint Q{P.X, P.Y}; PRUEFE(P.District == I / kPagesPerDistrict && AnLand(Q) && !netz::ImKanal(Q)); for (const netz::FBaumstelle& T : netz::Baeume()) PRUEFE(std::hypot(T.P.X - P.X, T.P.Y - P.Y) > 1.f); }
 	PRUEFE(land::Baeume().size() > 3000 && land::Baeume().size() < 40000); for (const FBaum& T : land::Baeume()) PRUEFE(AnLand({T.X, T.Y}) && Stadtweit({T.X, T.Y}) > 0.f); // nie auf der Strasse
 	FGame G; for (int I = 0; I + 1 < kLocations; ++I) { const std::vector<FPoint> W = GebogenerWeg(Route(Doorstep(I), Doorstep(I + 1))); PRUEFE(W.size() >= 2); for (const FPoint& P : W) PRUEFE(AnLand(P)); }
-	std::printf("Lage: Massstab %.2f bis %.2f, Drehung %.0f bis %.0f Grad, Block gegen Strasse hoechstens %.2f m, Parks %d, Ufer %zu Punkte\n", static_cast<double>(Klein), static_cast<double>(Gross), static_cast<double>(Links), static_cast<double>(Rechts), static_cast<double>(Bruch), Zahl[7], K.size());
+	std::printf("Lage: %zu Adressen, Ufer %zu Punkte\n", netz::Adressen().size(), K.size());
 }
-/** Alles, was Tools/karte_bauen.py fuer die Karten braucht. Meter in der gebogenen Stadt. */
+/** Alles, was Tools/karte_bauen.py fuer die Karten braucht. Meter in der echten Stadt. */
 static void Lagedaten()
 {
-	const auto Punkte = [](const std::vector<FPoint>& P) { std::printf("["); for (size_t I = 0; I < P.size(); ++I) std::printf("%s[%.2f,%.2f]", I ? "," : "", static_cast<double>(P[I].X), static_cast<double>(P[I].Y)); std::printf("]"); };
-	const auto Kasten = [&](float X, float Y, float W, float D, float Dreh) { std::vector<FPoint> P; const float C = std::cos(Dreh * .0174533f), S = std::sin(Dreh * .0174533f); for (const auto& E : {FPoint{-1, -1}, FPoint{1, -1}, FPoint{1, 1}, FPoint{-1, 1}}) { const float A = E.X * W * .5f, B = E.Y * D * .5f; const FLage M = Lage({X, Y}); const float R = M.Dreh * .0174533f, QX = (A * C - B * S) * M.Mass, QY = (A * S + B * C) * M.Mass; P.push_back({M.Ort.X + QX * std::cos(R) - QY * std::sin(R), M.Ort.Y + QX * std::sin(R) + QY * std::cos(R)}); } Punkte(P); };
-	std::printf("{\"kueste\":"); Punkte(Kueste()); std::printf(",\"see\":"); Punkte(See()); std::printf(",\"strassen\":["); bool bErst = true;
-	for (int X = 0; X <= kKnotenX; ++X) for (int Y = 0; Y <= kKnotenY; ++Y) for (int Achse = 0; Achse < 2; ++Achse) if (Strasse(X, Y, Achse))
-	{
-		const FPoint A = Knoten(X, Y); std::vector<FPoint> P; for (int K = 0; K <= 4; ++K) { const float T = static_cast<float>(K) * .25f * kCellMeters; P.push_back(Biegung(Achse ? FPoint{A.X, A.Y + T} : FPoint{A.X + T, A.Y}).Ort); }
-		std::printf("%s{\"achse\":%d,\"nr\":%d,\"teil\":%d,\"p\":", bErst ? "" : ",", Achse, (Achse ? X : Y) % (kViertel + kSpalt), X / (kViertel + kSpalt) + Y / (kViertel + kSpalt) * kViertelX); Punkte(P); std::printf("}"); bErst = false;
-	}
-	std::printf("],\"bloecke\":["); bErst = true;
-	for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) if (Steht(X, Y))
-	{
-		const float CX = Feldmitte(X, Y).X, CY = Feldmitte(X, Y).Y;
-		std::printf("%s{\"x\":%d,\"y\":%d,\"bezirk\":%d,\"art\":%d,\"teich\":%d,\"mass\":%.3f,\"p\":", bErst ? "" : ",", X, Y, DistrictAt(X, Y), static_cast<int>(Friedhof(X, Y) ? EBlock::Park : Block(X, Y)), Teich(X, Y) ? 1 : 0, static_cast<double>(Lage({CX, CY}).Mass)); Kasten(CX, CY, 60.f, 60.f, 0.f);
-		std::printf(",\"m\":"); Punkte({Lage({CX, CY}).Ort}); std::printf(",\"baeume\":["); bool bB = true; for (const FBaum& T : Baeume(X, Y)) { const FPoint O = Lage({CX + T.X, CY + T.Y}).Ort; std::printf("%s[%.1f,%.1f,%.2f]", bB ? "" : ",", static_cast<double>(O.X), static_cast<double>(O.Y), static_cast<double>(T.Gross)); bB = false; } std::printf("]}"); bErst = false;
-	}
-	std::printf("],\"saum\":["); bErst = true;
-	for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) for (int I = 0; I < 4; ++I) if (Gruenseite(X, Y, I)) { std::printf("%s", bErst ? "" : ","); const float A = 30.f + kSaum * .5f, CX = Feldmitte(X, Y).X, CY = Feldmitte(X, Y).Y; Kasten(CX + (I == 0 ? A : I == 2 ? -A : 0.f), CY + (I == 1 ? A : I == 3 ? -A : 0.f), I % 2 ? 60.f : kSaum, I % 2 ? kSaum : 60.f, 0.f); bErst = false; }
-	std::printf("],\"teile\":["); bErst = true;
-	std::vector<FTeil> Alle = Stadt(); const std::vector<FTeil> Hafen = Hafenbauten(); Alle.insert(Alle.end(), Hafen.begin(), Hafen.end());
-	for (const FTeil& T : Alle) if (T.W > 160.f && T.D > 160.f) { std::printf("%s{\"f\":%d,\"z\":%.0f,\"h\":%.0f,\"a\":%d,\"p\":", bErst ? "" : ",", static_cast<int>(T.Form), static_cast<double>(T.Z), static_cast<double>(T.H), T.Art); Kasten(T.X * .01f, T.Y * .01f, T.W * .01f, T.D * .01f, T.Dreh); std::printf("}"); bErst = false; }
-	std::printf("],\"piers\":["); bErst = true; for (const FPier& P : Piers()) { std::printf("%s", bErst ? "" : ","); Punkte({Biegung(P.Fuss).Ort, Biegung(P.Kopf).Ort}); bErst = false; }
+	bool bErst = true; const auto Komma = [&bErst] { if (!bErst) std::printf(","); bErst = false; }; const auto D = [](float V) { return static_cast<double>(V); };
+	const auto Punkte = [&](const std::vector<FPoint>& P) { std::printf("["); for (size_t I = 0; I < P.size(); ++I) std::printf("%s[%.2f,%.2f]", I ? "," : "", D(P[I].X), D(P[I].Y)); std::printf("]"); };
+	const auto Teil = [&](const FTeil& T, float Z) { std::vector<FPoint> P; const float C = std::cos(T.Dreh * .0174533f), S = std::sin(T.Dreh * .0174533f); for (const auto& E : {FPoint{-1, -1}, FPoint{1, -1}, FPoint{1, 1}, FPoint{-1, 1}}) { const float A = E.X * T.W * .005f, B = E.Y * T.D * .005f; P.push_back({T.X * .01f + A * C - B * S, T.Y * .01f + A * S + B * C}); } Komma(); std::printf("{\"f\":%d,\"z\":%.0f,\"h\":%.0f,\"a\":%d,\"p\":", static_cast<int>(T.Form), D(T.Z - Z), D(T.H), T.Art); Punkte(P); std::printf("}"); };
+	std::printf("{\"kueste\":"); Punkte(Kueste()); std::printf(",\"see\":"); Punkte(See()); std::printf(",\"strassen\":[");
+	for (const netz::FStrasse& G : netz::Strassen()) { Komma(); std::printf("{\"klasse\":%d,\"rang\":%d,\"halb\":%.2f,\"weg\":%.2f,\"p\":", static_cast<int>(G.Klasse), G.Rang, D(G.Halb), D(G.Weg)); Punkte(G.P); std::printf("}"); }
+	std::printf("],\"bloecke\":["); bErst = true; for (const netz::FBlock& B : netz::Bloecke()) { Komma(); std::printf("{\"bezirk\":%d,\"art\":%d,\"ringe\":[", B.Bezirk, static_cast<int>(B.Art)); for (size_t I = 0; I < B.Ringe.size(); ++I) { if (I) std::printf(","); Punkte(B.Ringe[I]); } std::printf("]}"); }
+	std::printf("],\"parkwege\":["); bErst = true; for (const netz::FParkweg& W : netz::Parkwege()) { Komma(); std::printf("{\"halb\":%.2f,\"p\":", D(W.Halb)); Punkte(W.P); std::printf("}"); }
+	std::printf("],\"kanaele\":["); bErst = true; for (const std::vector<FPoint>& K : netz::Kanaele()) { Komma(); Punkte(K); }
+	std::printf("],\"gleise\":"); Punkte(netz::Gleise()); std::printf(",\"baeume\":["); bErst = true; for (const netz::FBaumstelle& T : netz::Baeume()) { Komma(); std::printf("[%.1f,%.1f,%.2f]", D(T.P.X), D(T.P.Y), D(T.Gross)); }
+	std::printf("],\"teile\":["); bErst = true; std::vector<FTeil> Alle = Stadt(); const std::vector<FTeil> Hafen = Hafenbauten(); Alle.insert(Alle.end(), Hafen.begin(), Hafen.end()); for (const FTeil& T : Alle) if (T.W > 160.f && T.D > 160.f) Teil(T, 0.f);
+	std::printf("],\"piers\":["); bErst = true; for (const FPier& P : Piers()) { Komma(); Punkte({P.Fuss, P.Kopf}); }
 	std::printf("],\"ufer\":["); for (size_t I = 0; I < Ufer().size(); ++I) std::printf("%s%d", I ? "," : "", Ufer()[I].bKai ? 1 : 0);
-	// Autobahnen, Landstrassen und Gelaende: Fahrbahnen als Schnitte, Hoehen, Haeuser und Baeume, alles schon in echten Metern
+	// Autobahnen, Landstrassen und Gelaende: Fahrbahnen als Schnitte, Hoehen, Haeuser und Baeume
 	std::printf("],\"bahnen\":["); bErst = true;
-	for (const ring::FBahn& W : ring::Bahnen()) { std::printf("%s{\"art\":%d,\"haus\":%d,\"p\":[", bErst ? "" : ",", static_cast<int>(W.Art), W.Haus); bErst = false; for (size_t I = 0; I < W.P.size(); ++I) { const ring::FSchnitt& X = W.P[I]; std::printf("%s[%.2f,%.2f,%.2f,%.2f,%.2f,%.4f,%.4f,%d]", I ? "," : "", static_cast<double>(X.M.X), static_cast<double>(X.M.Y), static_cast<double>(X.Z), static_cast<double>(X.L), static_cast<double>(X.Re), static_cast<double>(X.R.X), static_cast<double>(X.R.Y), X.bErde ? 1 : 0); } std::printf("]}"); }
-	const land::FGitter& H = land::Gitter(); std::printf("],\"gelaende\":{\"nx\":%d,\"ny\":%d,\"x\":%.1f,\"y\":%.1f,\"zelle\":%.1f,\"h\":[", H.NX, H.NY, static_cast<double>(H.X0), static_cast<double>(H.Y0), static_cast<double>(land::kZelle)); for (size_t I = 0; I < H.H.size(); ++I) std::printf("%s%.1f", I ? "," : "", static_cast<double>(H.H[I]));
-	std::printf("]},\"landteile\":["); bErst = true; for (const FTeil& T : land::Bauten()) if (T.W > 160.f && T.D > 160.f) { float Z = 0.f; land::Boden({T.X * .01f, T.Y * .01f}, Z); std::vector<FPoint> P; const float C = std::cos(T.Dreh * .0174533f), S = std::sin(T.Dreh * .0174533f); for (const auto& E : {FPoint{-1, -1}, FPoint{1, -1}, FPoint{1, 1}, FPoint{-1, 1}}) { const float A = E.X * T.W * .005f, B = E.Y * T.D * .005f; P.push_back({T.X * .01f + A * C - B * S, T.Y * .01f + A * S + B * C}); } std::printf("%s{\"f\":%d,\"z\":%.0f,\"h\":%.0f,\"a\":%d,\"p\":", bErst ? "" : ",", static_cast<int>(T.Form), static_cast<double>(T.Z - Z * 100.f), static_cast<double>(T.H), T.Art); Punkte(P); std::printf("}"); bErst = false; }
-	std::printf("],\"landbaeume\":["); bErst = true; for (const FBaum& T : land::Baeume()) { std::printf("%s[%.1f,%.1f,%.2f]", bErst ? "" : ",", static_cast<double>(T.X), static_cast<double>(T.Y), static_cast<double>(T.Gross)); bErst = false; }
+	for (const ring::FBahn& W : ring::Bahnen()) { Komma(); std::printf("{\"art\":%d,\"haus\":%d,\"p\":[", static_cast<int>(W.Art), W.Haus); for (size_t I = 0; I < W.P.size(); ++I) { const ring::FSchnitt& X = W.P[I]; std::printf("%s[%.2f,%.2f,%.2f,%.2f,%.2f,%.4f,%.4f,%d]", I ? "," : "", D(X.M.X), D(X.M.Y), D(X.Z), D(X.L), D(X.Re), D(X.R.X), D(X.R.Y), X.bErde ? 1 : 0); } std::printf("]}"); }
+	const land::FGitter& H = land::Gitter(); std::printf("],\"gelaende\":{\"nx\":%d,\"ny\":%d,\"x\":%.1f,\"y\":%.1f,\"zelle\":%.1f,\"h\":[", H.NX, H.NY, D(H.X0), D(H.Y0), D(land::kZelle)); for (size_t I = 0; I < H.H.size(); ++I) std::printf("%s%.1f", I ? "," : "", D(H.H[I]));
+	std::printf("]},\"landteile\":["); bErst = true; for (const FTeil& T : land::Bauten()) if (T.W > 160.f && T.D > 160.f) { float Z = 0.f; land::Boden({T.X * .01f, T.Y * .01f}, Z); Teil(T, Z * 100.f); }
+	std::printf("],\"landbaeume\":["); bErst = true; for (const FBaum& T : land::Baeume()) { Komma(); std::printf("[%.1f,%.1f,%.2f]", D(T.X), D(T.Y), D(T.Gross)); }
 	std::printf("]}\n");
 }
 /** Alles fuer die Vorschau der Bruecke und des anderen Ufers (Tests/ferne_ansehen.py): Dreiecke mit 17 Zahlen je Ecke. Stoff: 0 Haus drueben, 1 Wasser, 2 Stahl, 3 Fahrbahn, 4 Beton, 5 Lampe, 6 Rotlicht, 7 Bake, 8 dunkles Metall, 9 Dach, 10 Boden, 11 Gelaender. */
@@ -186,8 +163,8 @@ static void Fernsicht(const char* Datei)
 	for (const FTeil& T : Ferne()) Bau(T, false);
 	for (const FTeil& T : bruecke::Bauteile()) Bau(T, false);
 	for (const FTeil& T : bruecke::Gelaender()) Bau(T, false);
-	for (const FTeil& T : Stadt()) Bau(T, true);
-	for (const FTeil& T : Hafenbauten()) Bau(T, true);
+	for (const FTeil& T : Stadt()) Bau(T, false);
+	for (const FTeil& T : Hafenbauten()) Bau(T, false);
 	for (const FFlaeche& F : bruecke::Netz(bruecke::ENetz::Fahrbahn)) Flaeche(F, 3);
 	for (const FFlaeche& F : bruecke::Netz(bruecke::ENetz::Stahl)) { FFlaeche G = F; for (int J = 0; J < 3; ++J) G.Farbe[J] = Rot[J]; Flaeche(G, 2); }
 	for (const FFlaeche& F : bruecke::Netz(bruecke::ENetz::Beton)) Flaeche(F, 4);

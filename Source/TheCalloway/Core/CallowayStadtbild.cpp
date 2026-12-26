@@ -1,4 +1,4 @@
-#include "CallowayStadtbild.h"
+﻿#include "CallowayStadtbild.h"
 #include "CallowayCore.h"
 #include "CallowayLage.h"
 #include <algorithm>
@@ -289,9 +289,10 @@ std::vector<FTeil> Hafenbauten()
 	// Auf jedem Pier ein Lagerhaus mit Satteldach, ein Kran am Kopf und Stapel aus Kisten
 	int Nr = 0; for (const FPier& P : Piers())
 	{
-		const float R0 = P.Kopf.Y < P.Fuss.Y ? 1.f : -1.f, KX = P.Kopf.X * 100.f, KY = P.Kopf.Y * 100.f, Y = KY + R0 * 9400.f, H = 700.f + R(0.f, 350.f); const int Art = Nr % 3 == 0 ? 8 : Nr % 3 == 1 ? 9 : 4;
+		const size_t Ab = T.size(); const float R0 = P.Kopf.Y < P.Fuss.Y ? 1.f : -1.f, KX = P.Kopf.X * 100.f, KY = P.Kopf.Y * 100.f, Y = KY + R0 * 9400.f, H = 700.f + R(0.f, 350.f); const int Art = Nr % 3 == 0 ? 8 : Nr % 3 == 1 ? 9 : 4;
 		Nimm(T, ETeil::Wand, KX, Y, 0.f, 2100.f, 5200.f, H, Art); Kante(T, KX, Y, H, 2100.f, 5200.f); Nimm(T, ETeil::Sattel, KX, Y, H + 40.f, 5290.f, 2190.f, 520.f, 0, 90.f); Kran(KX, KY + R0 * 1900.f, .82f + R(0.f, .25f), false);
 		for (int I = 0; I < 7; ++I) { const float A = R(-1.f, 1.f) * 900.f, B = (I < 3 ? 900.f + R(0.f, 500.f) : 3500.f + R(0.f, 500.f)), S = R(150.f, 260.f); Nimm(T, ETeil::Stein, KX + A, KY + R0 * B, 0.f, S, S, S * R(.7f, 1.6f), 0, R(-14.f, 14.f)); }
+		const float Quer = std::atan2((P.Kopf.X - P.Fuss.X) * R0, (P.Fuss.Y - P.Kopf.Y) * R0), C = std::cos(Quer), S = std::sin(Quer); for (size_t I = Ab; I < T.size(); ++I) { FTeil& U = T[I]; const float DX = U.X - KX, DY = U.Y - KY; U.X = KX + DX * C - DY * S; U.Y = KY + DX * S + DY * C; U.Dreh += Quer * 57.29578f; }
 		++Nr;
 	}
 	const std::vector<FPier>& P = Piers(); Frachter((P[1].Kopf.X + P[2].Kopf.X) * 50.f, P[1].Kopf.Y * 100.f + 1500.f, 11500.f); Frachter((P[3].Kopf.X + P[4].Kopf.X) * 50.f, P[3].Kopf.Y * 100.f + 1000.f, 13000.f); return T;
