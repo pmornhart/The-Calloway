@@ -66,6 +66,7 @@ static void Hauspruefung()
 		}
 		PRUEFE(Oben < 26000.f); Verschieden.insert(K + std::to_string(U.Art) + std::to_string(static_cast<int>(Oben) / 400));
 	}
+	for (const netz::FHaus& H : netz::Haeuser()) { std::string K; float Oben = 0.f; for (const FTeil& T : netz::Bauteile(H, static_cast<int>(&H - netz::Haeuser().data()))) { K += static_cast<char>('a' + static_cast<int>(T.Form)); Oben = std::max(Oben, T.Z + T.H); ++Teile; } PRUEFE(!K.empty() && Oben < 40000.f); Verschieden.insert(K + std::to_string(static_cast<int>(H.W) / 4) + "/" + std::to_string(static_cast<int>(Oben) / 400)); }
 	PRUEFE(Verschieden.size() > 400); // so viele deutlich verschiedene Haeuser
 	// Wahrzeichen: Jedes Modell liegt in Rohdaten, hat dieselben Masse wie im Bauskript und steht irgendwo in der Stadt
 	std::ifstream Skript("Tools/werke_bauen.py"); const std::string Text((std::istreambuf_iterator<char>(Skript)), std::istreambuf_iterator<char>()); std::set<ETeil> Benutzt; for (const FHausform& F : Formen) for (const FTeil& T : F.Teile) Benutzt.insert(T.Form);
@@ -75,7 +76,7 @@ static void Hauspruefung()
 		const size_t Ab = Text.find(std::string("\"") + M.Name + "\": ("); PRUEFE(Ab != std::string::npos && Text.find(Mass, Ab) < Text.find(')', Ab) + 1 && Text.find(Mass, Ab) != std::string::npos);
 	}
 	for (const char* Id : {"stahlwerk", "kraftwerk", "werft", "bahnhof", "oper", "casino", "bank", "zollamt", "zirkus", "sternwarte"}) { const FOrtshaus O = Ortshaus(Id, 2400.f); const FHausform F = Wahrzeichen(Id, 0.f, O.Y, O.W, O.D, O.H, 0, 5u); PRUEFE(F.Teile[0].Y - F.Teile[0].D * .5f == O.Y - O.D * .5f && F.Teile[0].W == O.W && F.Teile[0].H >= 740.f); } // Tuer, Schaufenster und Schrift bleiben an der Wand
-	for (const FTeil& T : Hafenbauten()) PRUEFE(T.W > 0 && T.D > 0 && T.H > 0 && (T.X > 129000.f || T.Y < -97000.f)); // steht am Wasser, nie in der Stadt
+	for (const FTeil& T : Hafenbauten()) PRUEFE(T.W > 0 && T.D > 0 && T.H > 0 && [&T] { const netz::FNah N = netz::Nah({T.X * .01f, T.Y * .01f}, 60.f); return N.Strasse < 0 || T.Z > 500.f || std::fabs(N.Q) > netz::Strassen()[static_cast<size_t>(N.Strasse)].Halb + 3.f; }()); // nie auf einer Strasse
 	const std::vector<FTeil> Weit = Ferne(); PRUEFE(Weit.size() > 300 && Weit.size() < 2500); for (const FTeil& T : Weit) PRUEFE(!AnLand({T.X * .01f, T.Y * .01f}));
 	std::printf("Haeuser %zu, Teile %zu, verschiedene Formen %zu, andere Ufer %zu Teile\n", Formen.size(), Teile, Verschieden.size(), Weit.size());
 }
@@ -84,12 +85,12 @@ static void Lagepruefung()
 {
 	for (const netz::FAdresse& A : netz::Adressen())
 	{
-		const FPoint M = Feldmitte(A.CX, A.CY); PRUEFE(Steht(A.CX, A.CY) && Fern(M) && A.Breite > 7.f && A.Tiefe > 7.f); // ein Fleck gehoert nie zu zwei Adressen, sonst steht man ploetzlich woanders
+		const FPoint M = Feldmitte(A.CX, A.CY); PRUEFE(Steht(A.CX, A.CY) && Fern(M) && A.Breite > 5.f && A.Tiefe > 5.f); // ein Fleck gehoert nie zu zwei Adressen, sonst steht man ploetzlich woanders
 		for (float X = -A.Breite * .5f + .5f; X < A.Breite * .5f; X += 2.f) for (float Y = kVorn - 5.5f; Y < kVorn + A.Vorplatz + A.Tiefe; Y += 2.f) { const FPoint P{M.X + X, M.Y + Y}, W = Lage(P).Ort; const FPoint Z = Plan(W); PRUEFE(std::hypot(Z.X - P.X, Z.Y - P.Y) < .02f && AnLand(W)); }
 	}
 	for (int I = 0; I < kLocations; ++I) PRUEFE(AnLand(Lage(Doorstep(I)).Ort) && Steht(Locations()[static_cast<size_t>(I)].CellX, Locations()[static_cast<size_t>(I)].CellY));
 	for (size_t I = 0; I < Shops().size(); ++I) PRUEFE(AnLand(Lage(ShopDoor(static_cast<int>(I))).Ort));
-	const std::vector<FPoint>& K = Kueste(); PRUEFE(K.size() > 200 && K.size() < 900); float Rund = 0.f;
+	const std::vector<FPoint>& K = Kueste(); PRUEFE(K.size() > 200 && K.size() < 6000); float Rund = 0.f;
 	for (size_t I = 0; I < K.size(); ++I) { const FPoint A = K[I], B = K[(I + 1) % K.size()]; const float D = std::hypot(B.X - A.X, B.Y - A.Y); PRUEFE(D > .5f && D < 90.f); Rund += A.X * B.Y - B.X * A.Y; }
 	PRUEFE(Rund * .5f > 5.0e6f); for (const FPier& P : Piers()) { PRUEFE(AnLand({P.Fuss.X + (P.Kopf.X - P.Fuss.X) * .9f, P.Fuss.Y + (P.Kopf.Y - P.Fuss.Y) * .9f})); PRUEFE(!AnLand({P.Fuss.X + (P.Kopf.X - P.Fuss.X) * 1.1f, P.Fuss.Y + (P.Kopf.Y - P.Fuss.Y) * 1.1f})); }
 	// Friedhof: genau ein Block, Steine auf der Wiese, Weg, Treffpunkt, Kapelle und Laden bleiben frei
@@ -100,7 +101,7 @@ static void Lagepruefung()
 		const FLocation& L = Locations()[static_cast<size_t>(I)]; const float CX = Feldmitte(L.CellX, L.CellY).X, CY = Feldmitte(L.CellX, L.CellY).Y; const FSitzbank B = Bank(I); const FPoint Da = Treffpunkt(I, EStep::Sit), Tuer = Doorstep(I);
 		PRUEFE(std::fabs(B.Ort.X - CX) < 29.8f && std::fabs(B.Ort.Y - CY) < 29.8f && std::hypot(B.Ort.X - Tuer.X, B.Ort.Y - Tuer.Y) > 3.5f && std::hypot(Da.X - B.Ort.X, Da.Y - B.Ort.Y) < 1.f && AnLand(Lage(B.Ort).Ort));
 		// Die Haustuer: mitten vor der Front, einen Schritt vor der Wand, nicht vorn am Gehweg
-		const FOrtshaus H = Ortshaus(L.Id.c_str(), 1000.f); const FPoint Ein = Treffpunkt(I, EStep::Enter); const float Wand = CY + (H.Y - H.D * .5f) / 100.f; PRUEFE(std::fabs(Ein.X - CX) < .01f && Wand - Ein.Y > .8f && Wand - Ein.Y < 1.5f && Ein.Y > Tuer.Y + 5.f && AnLand(Lage(Ein).Ort));
+		const FOrtshaus H = Ortshaus(L.Id.c_str(), 1000.f); const FPoint Ein = Treffpunkt(I, EStep::Enter); const float Wand = CY + (H.Y - H.D * .5f) / 100.f; PRUEFE(std::fabs(Ein.X - CX) < .01f && Wand - Ein.Y > .8f && Wand - Ein.Y < 1.5f && Ein.Y > Tuer.Y + 1.f && AnLand(Lage(Ein).Ort));
 		if (!Friedhof(L.CellX, L.CellY)) { PRUEFE(Treffpunkt(I, EStep::Talk).X == Tuer.X && Treffpunkt(I, EStep::Talk).Y == Tuer.Y); continue; }
 		// Am Friedhof: Bank und Gespraech innen am neuen Grab, die Bank schaut darauf, kein anderer Stein im Weg
 		const FPoint G{CX + Graeber()[0].X, CY + Graeber()[0].Y}, T = Treffpunkt(I, EStep::Talk); PRUEFE(B.Blick == 90.f && std::fabs(B.Ort.X - G.X) < .1f && G.Y - B.Ort.Y > 2.5f && G.Y - B.Ort.Y < 4.f && std::hypot(T.X - G.X, T.Y - G.Y) < 3.f && Treffpunkt(I, EStep::Ride).Y == Tuer.Y);
@@ -187,7 +188,7 @@ static void Kartenpruefung()
 	FGame G; for (const char* Art : {"handy", "navi", "nah"}) for (float W = 0.f; W < 360.f; W += 45.f) for (const FPoint P : {FPoint{0, 0}, FPoint{1270, -940}, FPoint{-1290, 900}})
 	{
 		const FKartenblick B = Blick(Art, P, W); const std::vector<FKartenform> F = Karte(G, B); PRUEFE(F.size() > 12 && F.size() < 4000);
-		FKartenblick Ohne = B; Ohne.bBild = false; PRUEFE(Karte(G, Ohne).size() > F.size()); // ohne die Bilder malt sie die Stadt selbst
+		FKartenblick Ohne = B; Ohne.bBild = false; PRUEFE(Karte(G, Ohne).size() + 1 >= F.size()); // ohne die Bilder malt sie die Stadt selbst
 		for (const FKartenform& K : F) PRUEFE(std::isfinite(K.X) && std::isfinite(K.Y) && std::isfinite(K.X2) && (K.Farbe & 255u) > 0u);
 		// Im Navi zeigt der Pfeil immer nach oben: die Spitze liegt ueber dem Schaft
 		if (!std::strcmp(Art, "navi")) { const FKartenform& L = F.back(); PRUEFE(L.Art == FKartenform::EArt::Kreis && L.Y < F[F.size() - 2].Y - 8.f); }

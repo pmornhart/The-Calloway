@@ -12510,6 +12510,222 @@
   "mission": "stadt"
  },
  {
+  "id": "VO_729dbd6abc",
+  "sprecher": "Vorführerin Iris",
+  "text": "Der Film läuft schon. Aber der Anfang ist überbewertet, nehmen Sie lieber Popcorn.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_73c8b2eb29",
+  "sprecher": "Lucian",
+  "text": "Ich kenne den Schluss gern vorher. Popcorn, bitte.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_ef70e40cd5",
+  "sprecher": "Vorführerin Iris",
+  "text": "Leise knabbern. In Reihe acht sitzt ein Kritiker.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_bdacfaa20d",
+  "sprecher": "Spielhallenkönig Theo",
+  "text": "Neuer Rekord an Automat vier! Oh, Sie sind es. Hunger?",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_f7d31f701b",
+  "sprecher": "Lucian",
+  "text": "Durst. Ihre Rekorde machen eine trockene Kehle.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_e0028e0d00",
+  "sprecher": "Spielhallenkönig Theo",
+  "text": "Nicht auf die Tasten kleckern. Das ist hier das einzige Gesetz.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_5503b3b48f",
+  "sprecher": "Teehändlerin Ming",
+  "text": "Sie haben es eilig. Das sehe ich an Ihren Schuhen. Setzen Sie sich trotzdem.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_4dfc554c3d",
+  "sprecher": "Lucian",
+  "text": "Für Sie bleibt sogar mein Terminkalender stehen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_1273fcd444",
+  "sprecher": "Teehändlerin Ming",
+  "text": "Drei Minuten ziehen lassen. Das gilt auch für den Zorn.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_df926053e5",
+  "sprecher": "Hoteldirektor Sand",
+  "text": "Die Küche hat geschlossen. Für Sie hat sie gerade wieder aufgemacht.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_5b32857e11",
+  "sprecher": "Lucian",
+  "text": "Dann sollten wir den Koch nicht mit langem Lesen quälen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_1e191a0dc1",
+  "sprecher": "Hoteldirektor Sand",
+  "text": "Ich schreibe es auf das Zimmer. Welches, denke ich mir noch aus.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_7cd065679e",
+  "sprecher": "Taxifahrerin Paula",
+  "text": "Der Kaffee ist von gestern, die Witze sind von vorgestern.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_cb499f59ae",
+  "sprecher": "Lucian",
+  "text": "Dann nehme ich den Kaffee. Bei den Witzen warte ich auf die neue Lieferung.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_b6c0cc077e",
+  "sprecher": "Taxifahrerin Paula",
+  "text": "Becher zurückbringen. Wir haben nur neun, und einer hat ein Loch.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_4fd247846f",
+  "sprecher": "Jockey Lina",
+  "text": "Ich darf keine essen, also schauen Sie bitte nicht so glücklich dabei.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_47cd668f9d",
+  "sprecher": "Lucian",
+  "text": "Ich werde mir Mühe geben, sehr zu leiden.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_895c533baa",
+  "sprecher": "Jockey Lina",
+  "text": "Serviette dazu. Senf auf dem Hemd bringt Pech im dritten Rennen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_7a354ad152",
+  "sprecher": "Direktor Pallas",
+  "text": "Treten Sie näher! Hier verschwindet alles, zuerst Ihr Hunger, dann Ihr Kleingeld.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_ee174fcedc",
+  "sprecher": "Lucian",
+  "text": "Endlich ein Zauberer, der seine Tricks erklärt.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_24a9c62e05",
+  "sprecher": "Direktor Pallas",
+  "text": "Noch warm! Der Löwe ist leider schon satt, sonst würde er grüßen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_e5cd1df52d",
+  "sprecher": "Bademeisterin Olga",
+  "text": "Mit Schuhen kommen Sie nicht ans Becken. An die Bar schon.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_1f631356a5",
+  "sprecher": "Lucian",
+  "text": "Dann bleibe ich auf dieser Seite der Zivilisation.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_c7ffa73c91",
+  "sprecher": "Bademeisterin Olga",
+  "text": "Langsam trinken. Danach zwanzig Minuten nicht streiten.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_4e46087850",
+  "sprecher": "Sopranistin Aurelia",
+  "text": "Im zweiten Akt sterbe ich. Bis dahin habe ich Zeit für Sie.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_027c901417",
+  "sprecher": "Lucian",
+  "text": "Sterben Sie langsam. Der Sekt ist es wert.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_0a68ae4d0c",
+  "sprecher": "Sopranistin Aurelia",
+  "text": "Beim dritten Klingeln sitzen Sie bitte. Auch Sie.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_195678225c",
+  "sprecher": "Sängerin Dalia",
+  "text": "Heute stehe ich hinter der Bar. Die Band sucht noch den richtigen Ton.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_00c8846cad",
+  "sprecher": "Lucian",
+  "text": "Dann haben wir ja die halbe Nacht für uns.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_545ed7d36d",
+  "sprecher": "Sängerin Dalia",
+  "text": "Mit extra Limette. Die ist sauer, ich bin es heute nicht.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_f756c93beb",
+  "sprecher": "Uhrmacher Zeisig",
+  "text": "Ihre alte Uhr geht vor. Sie waren wohl immer etwas früher da als die anderen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_9decaa4d5b",
+  "sprecher": "Lucian",
+  "text": "Das hat mir schon ein paarmal das Leben gerettet.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_211290822e",
+  "sprecher": "Uhrmacher Zeisig",
+  "text": "Jeden Abend aufziehen. Zeit ist eine Sache, um die man sich kümmern muss.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_46346f048d",
+  "sprecher": "Juwelierin Perl",
+  "text": "Wir öffnen die Vitrinen nur für Kunden, die bezahlen. Ich nehme an, das trifft heute zu.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_cc73d10c3b",
+  "sprecher": "Lucian",
+  "text": "Heute ja. Ich habe sogar die Quittung lieb gewonnen.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_316844d9f0",
+  "sprecher": "Juwelierin Perl",
+  "text": "Schlicht, schwer und echt. So etwas erklärt man nicht, das trägt man.",
+  "mission": "stadt"
+ },
+ {
   "id": "VO_30a4e2093d",
   "sprecher": "Wachtmeister Brock",
   "text": "Halt! Polizei!",

@@ -83,7 +83,21 @@ const FOrtmodell& Ortmodell(ETeil Form)
 		{"Uhrturm", 10, 10, 34}, {"Portikus", 28, 5, 17}, {"Buehnenhaus", 30, 22, 20}, {"Lichtfront", 38, 4, 26}, {"Sternwarte", 22, 22, 18}, {"Schrott", 40, 30, 18}, {"Zelt", 46, 40, 24}, {"Tribuene", 48, 22, 24}};
 	return M[std::clamp(static_cast<int>(Form) - static_cast<int>(ETeil::Hochofen), 0, kOrtmodelle - 1)];
 }
-FHausform Wahrzeichen(const std::string& Ort, float X, float Y, float W, float D, float H, int Art, unsigned Zufall)
+/** Rueckt die Aufbauten eines Wahrzeichens auf sein Dach: Was fuer ein breiteres Haus gedacht war, wird als Ganzes kleiner. Schilder und Saeulen an der Front bleiben an der Wand. */
+static void AufsDach(std::vector<FTeil>& T)
+{
+	const FTeil U = T[0]; const float Basis = U.Z + U.H + 54.f, Rand = 90.f; float S = 1.f; // Basis: Oberkante des Gesimses
+	const auto Front = [](const FTeil& Q) { return Q.Form == ETeil::Portikus || Q.Form == ETeil::Lichtfront; };
+	const auto Raus = [&U](const FTeil& Q, bool bX) { const bool bQuer = std::fabs(Q.Dreh - 90.f) < 1.f; return bX ? std::fabs(Q.X - U.X) + (bQuer ? Q.D : Q.W) * .5f - U.W * .5f : std::fabs(Q.Y - U.Y) + (bQuer ? Q.W : Q.D) * .5f - U.D * .5f; };
+	for (const FTeil& Q : T) if (!Front(Q) && Q.Form != ETeil::Dampf) { const float A = Raus(Q, true), B = Raus(Q, false); if (A > Rand) S = std::min(S, (U.W * .5f + Rand - 5.f) / (U.W * .5f + A)); if (B > Rand) S = std::min(S, (U.D * .5f + Rand - 5.f) / (U.D * .5f + B)); }
+	for (FTeil& Q : T)
+	{
+		if (Front(Q)) { if (Q.W > U.W * .96f) { const float K = U.W * .96f / Q.W, Hinten = Q.Y + Q.D * .5f; Q.W *= K; Q.D *= K; Q.H *= K; Q.Y = Hinten - Q.D * .5f; } continue; }
+		if (S > .999f || (std::fabs(Q.X - U.X) < 1.f && std::fabs(Q.Y - U.Y) < 1.f && Raus(Q, true) <= Rand && Raus(Q, false) <= Rand)) continue; // Haus, Gesims und Dach passen schon
+		Q.X = U.X + (Q.X - U.X) * S; Q.Y = U.Y + (Q.Y - U.Y) * S; Q.W *= S; Q.D *= S; Q.H *= S; if (Q.Z > Basis) Q.Z = Basis + (Q.Z - Basis) * S;
+	}
+}
+static FHausform WahrzeichenRoh(const std::string& Ort, float X, float Y, float W, float D, float H, int Art, unsigned Zufall)
 {
 	FHausform F{{}, H, true}; std::vector<FTeil>& T = F.Teile; FWurf R(Zufall ^ 77u); R(); R(); const float Boden = 16.f;
 	const auto Ist = [&Ort](std::initializer_list<const char*> L) { return std::any_of(L.begin(), L.end(), [&Ort](const char* S) { return Ort == S; }); };
@@ -149,6 +163,8 @@ FHausform Wahrzeichen(const std::string& Ort, float X, float Y, float W, float D
 	else if (R() < .4f) { F.bFlach = false; Nimm(T, ETeil::Mansarde, X, Y, H + 60.f, W + 80.f, D + 80.f, R(480.f, 700.f)); }
 	return F;
 }
+
+FHausform Wahrzeichen(const std::string& Ort, float X, float Y, float W, float D, float H, int Art, unsigned Zufall) { FHausform F = WahrzeichenRoh(Ort, X, Y, W, D, H, Art, Zufall); if (!F.Teile.empty()) AufsDach(F.Teile); return F; }
 
 const float* Fernfarbe(int Art)
 {
@@ -223,7 +239,36 @@ namespace
 		return T;
 	}
 }
-std::vector<FTeil> Ferne() { static const std::vector<FTeil> T = BaueFerne(); return T; }
+/** Wo unser eigenes Umland bis ans andere Ufer reicht, steht dort kein fernes Haus und keine Kaimauer. */
+static std::vector<FTeil> OhneUmland(std::vector<FTeil> Alle)
+{
+	constexpr float Schritt = 40.f, Luft = 90.f; constexpr int Halb = 80; // Streifen von Nord nach Sued, in Metern
+	const auto Belegt = [](float Y0, float Y1)
+	{
+		std::vector<char> B(static_cast<size_t>(2 * Halb), 0);
+		for (int I = 0; I < 2 * Halb; ++I) for (float Y = Y0; Y <= Y1 && !B[static_cast<size_t>(I)]; Y += 20.f) for (const float K : {-Luft, 0.f, Schritt * .5f, Schritt, Schritt + Luft}) if (AnLand({static_cast<float>(I - Halb) * Schritt + K, Y})) B[static_cast<size_t>(I)] = 1;
+		return B;
+	};
+	float Nord = 0.f, Sued = 0.f; for (const FTeil& T : Alle) if (T.W > 200000.f) { if (T.Y < 0.f) Nord = std::min(Nord, T.Y * .01f + T.D * .005f); else Sued = T.Y * .01f - T.D * .005f; }
+	const std::vector<char> BN = Belegt(Nord - 800.f, Nord + Luft), BS = Belegt(Sued - Luft, Sued + 800.f); std::vector<FTeil> Neu;
+	const auto Weg = [](const std::vector<char>& B, float X0, float X1) { for (int I = static_cast<int>(std::floor(X0 / Schritt)) + Halb; I <= static_cast<int>(std::floor(X1 / Schritt)) + Halb; ++I) if (I >= 0 && I < 2 * Halb && B[static_cast<size_t>(I)]) return true; return false; };
+	for (const FTeil& T : Alle)
+	{
+		const float X = T.X * .01f, Y = T.Y * .01f, H = T.W * .005f; const bool bNord = Y < Nord + 40.f, bSued = Y > Sued - 40.f;
+		if (!bNord && !bSued) { if (!AnLand({X, Y})) Neu.push_back(T); continue; }
+		const std::vector<char>& B = bNord ? BN : BS;
+		if (T.W < 200000.f) { if (!Weg(B, X - H, X + H)) Neu.push_back(T); continue; }
+		// Kai und Uferstrasse: in freie Stuecke zerlegt
+		for (float X0 = X - H; X0 < X + H;)
+		{
+			float X1 = std::min(X + H, (std::floor(X0 / Schritt + .001f) + 1.f) * Schritt); const bool bWeg = Weg(B, X0 + .5f, X1 - .5f); while (X1 < X + H - .5f && Weg(B, X1 + .5f, std::min(X + H, X1 + Schritt) - .5f) == bWeg) X1 = std::min(X + H, X1 + Schritt);
+			if (!bWeg && X1 - X0 > 1.f) { FTeil N = T; N.X = (X0 + X1) * 50.f; N.W = (X1 - X0) * 100.f; Neu.push_back(N); } X0 = X1;
+		}
+	}
+	FSchilder.erase(std::remove_if(FSchilder.begin(), FSchilder.end(), [&](const FFernschild& F) { const float X = F.X * .01f, Y = F.Y * .01f; return Y < Nord + 40.f ? Weg(BN, X - 30.f, X + 30.f) : Y > Sued - 40.f ? Weg(BS, X - 30.f, X + 30.f) : AnLand({X, Y}); }), FSchilder.end());
+	return Neu;
+}
+std::vector<FTeil> Ferne() { static const std::vector<FTeil> T = OhneUmland(BaueFerne()); return T; }
 const std::vector<FFernschild>& Fernschilder() { Ferne(); return FSchilder; }
 const std::vector<std::vector<FKamm>>& Huegel()
 {

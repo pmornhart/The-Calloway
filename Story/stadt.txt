@@ -65,8 +65,35 @@ ware hauswein | Hauswein | essen | 8 | 0
 ware spaetlese | Spätlese | essen | 30 | 0
 ware jahrgangswein | Jahrgangswein | essen | 120 | 0
 ware pfefferminz | Pfefferminz | essen | 1 | 0
+ware popcorn | Popcorn, gesalzen | essen | 4 | 0
+ware limonade | Zitronenlimonade | essen | 3 | 0
+ware eiskonfekt | Eiskonfekt | essen | 5 | 0
+ware kola | Eiskalte Kola | essen | 3 | 0
+ware kaesenachos | Nachos mit Käse | essen | 6 | 0
+ware jasmintee | Jasmintee | essen | 4 | 0
+ware reiskuchen | Reiskuchen | essen | 4 | 0
+ware clubsandwich | Clubsandwich | essen | 14 | 0
+ware pfannkuchen | Pfannkuchen mit Ahornsirup | essen | 11 | 0
+ware schichtkaffee | Kaffee, schwarz | essen | 2 | 0
+ware kaesebrot | Käsebrot | essen | 4 | 0
+ware bratwurst | Bratwurst im Brötchen | essen | 4 | 0
+ware zuckerwatte | Zuckerwatte | essen | 4 | 0
+ware mandeln | Gebrannte Mandeln | essen | 5 | 0
+ware kinderpunsch | Heißer Apfelpunsch | essen | 4 | 0
+ware obstteller | Obstteller | essen | 9 | 0
+ware gurkenwasser | Wasser mit Gurke | essen | 3 | 0
+ware pausensekt | Pausensekt | essen | 12 | 0
+ware lachshappen | Lachshappen | essen | 18 | 0
+ware salznuesse | Salznüsse | essen | 5 | 0
+ware tonic | Tonic mit Limette | essen | 9 | 0
 ware hustenbonbons | Hustenbonbons | essen | 2 | 0
 ware verbandskasten | Verbandskasten | essen | 20 | 0
+ware armbanduhr | Armbanduhr, Stahl | schmuck | 350 | 1 | 176,180,186
+ware taschenuhr | Taschenuhr, Silber | schmuck | 900 | 2 | 206,208,212
+ware chronograph | Chronograph, Gold | schmuck | 3200 | 4 | 214,170,84
+ware krawattennadel | Krawattennadel | schmuck | 280 | 1 | 214,170,84
+ware manschettenknoepfe | Manschettenknöpfe, Onyx | schmuck | 750 | 2 | 16,16,18
+ware siegelring | Siegelring | schmuck | 2600 | 4 | 214,170,84
 ware zeitung | Hafenzeitung: Hinweis auf eine Buchseite | dienst | 1 | 0
 ware stadtplan | Stadtplan: alle Läden auf der Karte | dienst | 5 | 0
 ware veilchen | Veilchen für Helene Falk | dienst | 10 | 0
@@ -161,6 +188,54 @@ laden tankstelle | Kiosk an der Tankstelle | TABAK | kiosk | tankstelle | Tankwa
 hallo Benzin, Zeitung oder Gesellschaft? Nachts gibt es alles drei. // Die Zeitung. Die Gesellschaft bringe ich mit.
 kauf Stimmt so? Stimmt so. Guter Mann.
 waren zeitung pfefferminz stadtplan
+laden kinotheke | Theke im Astoria | POPCORN | essen | kino | Vorführerin Iris
+hallo Der Film läuft schon. Aber der Anfang ist überbewertet, nehmen Sie lieber Popcorn. // Ich kenne den Schluss gern vorher. Popcorn, bitte.
+kauf Leise knabbern. In Reihe acht sitzt ein Kritiker.
+waren popcorn limonade eiskonfekt
+laden spielbar | Bar in der Spielhalle | KOLA | essen | spielhalle | Spielhallenkönig Theo
+hallo Neuer Rekord an Automat vier! Oh, Sie sind es. Hunger? // Durst. Ihre Rekorde machen eine trockene Kehle.
+kauf Nicht auf die Tasten kleckern. Das ist hier das einzige Gesetz.
+waren kola kaesenachos limonade
+laden teestube | Teestube im Kontor | TEE | essen | teekontor | Teehändlerin Ming
+hallo Sie haben es eilig. Das sehe ich an Ihren Schuhen. Setzen Sie sich trotzdem. // Für Sie bleibt sogar mein Terminkalender stehen.
+kauf Drei Minuten ziehen lassen. Das gilt auch für den Zorn.
+waren jasmintee reiskuchen mandelgebaeck
+laden hotelbar | Hotelbar Terminus | BAR | essen | hotel | Hoteldirektor Sand
+hallo Die Küche hat geschlossen. Für Sie hat sie gerade wieder aufgemacht. // Dann sollten wir den Koch nicht mit langem Lesen quälen.
+kauf Ich schreibe es auf das Zimmer. Welches, denke ich mir noch aus.
+waren clubsandwich pfannkuchen espresso
+laden taxiimbiss | Imbiss der Taxizentrale | IMBISS | essen | taxi | Taxifahrerin Paula
+hallo Der Kaffee ist von gestern, die Witze sind von vorgestern. // Dann nehme ich den Kaffee. Bei den Witzen warte ich auf die neue Lieferung.
+kauf Becher zurückbringen. Wir haben nur neun, und einer hat ein Loch.
+waren schichtkaffee kaesebrot bockwurst
+laden rennwurst | Wurststand an der Trabrennbahn | WURST | essen | rennbahn | Jockey Lina
+hallo Ich darf keine essen, also schauen Sie bitte nicht so glücklich dabei. // Ich werde mir Mühe geben, sehr zu leiden.
+kauf Serviette dazu. Senf auf dem Hemd bringt Pech im dritten Rennen.
+waren bratwurst zuckerwatte limonade
+laden zirkuswagen | Süßer Wagen am Winterzirkus | MANDELN | essen | zirkus | Direktor Pallas
+hallo Treten Sie näher! Hier verschwindet alles, zuerst Ihr Hunger, dann Ihr Kleingeld. // Endlich ein Zauberer, der seine Tricks erklärt.
+kauf Noch warm! Der Löwe ist leider schon satt, sonst würde er grüßen.
+waren mandeln zuckerwatte kinderpunsch
+laden badebar | Saftbar im Badehaus | SAFTBAR | essen | badehaus | Bademeisterin Olga
+hallo Mit Schuhen kommen Sie nicht ans Becken. An die Bar schon. // Dann bleibe ich auf dieser Seite der Zivilisation.
+kauf Langsam trinken. Danach zwanzig Minuten nicht streiten.
+waren obstteller gurkenwasser
+laden pausenbar | Pausenbar der Staatsoper | PAUSENBAR | essen | oper | Sopranistin Aurelia
+hallo Im zweiten Akt sterbe ich. Bis dahin habe ich Zeit für Sie. // Sterben Sie langsam. Der Sekt ist es wert.
+kauf Beim dritten Klingeln sitzen Sie bitte. Auch Sie.
+waren pausensekt lachshappen pralinen
+laden clubbar | Bar im Karmesin | BAR | essen | club | Sängerin Dalia
+hallo Heute stehe ich hinter der Bar. Die Band sucht noch den richtigen Ton. // Dann haben wir ja die halbe Nacht für uns.
+kauf Mit extra Limette. Die ist sauer, ich bin es heute nicht.
+waren tonic salznuesse champagner
+laden uhren | Uhrmacherei Zeisig | UHREN | schmuck | uhrmacher | Uhrmacher Zeisig
+hallo Ihre alte Uhr geht vor. Sie waren wohl immer etwas früher da als die anderen. // Das hat mir schon ein paarmal das Leben gerettet.
+kauf Jeden Abend aufziehen. Zeit ist eine Sache, um die man sich kümmern muss.
+waren armbanduhr taschenuhr chronograph
+laden schmuck | Juwelier Tessen | JUWELIER | schmuck | juwelier | Juwelierin Perl
+hallo Wir öffnen die Vitrinen nur für Kunden, die bezahlen. Ich nehme an, das trifft heute zu. // Heute ja. Ich habe sogar die Quittung lieb gewonnen.
+kauf Schlicht, schwer und echt. So etwas erklärt man nicht, das trägt man.
+waren krawattennadel manschettenknoepfe siegelring
 
 # versteck Ort | Name | Preis (kaufbar, sobald dir das Geschaeft dort gehoert)
 versteck reiher | Hinterzimmer im Reiher | 0
