@@ -195,26 +195,33 @@ def _beulen(m, farbe, rau, leucht):
         m.an(P.MP_ROUGHNESS, m.hlsl("return lerp(.05,.45,Bruch.y);", F1, Bruch=bruch))
 
 
-def lage(m, block):
-    """Ort, Kamera und Normale auf dem geraden Plan, damit die Muster den gebogenen Strassen folgen. block: starr je Haeuserblock wie die Haeuser selbst."""
+def lage(m):
+    """Ort, Kamera und Normale auf dem Bauplan des Hauses, damit Fenster und Ziegel gerade sitzen, egal wie es steht. Vier Zahlen je Stueck aus BuildPieces, sonst die Welt selbst."""
     pos, cam, nrm = m.weltposition(), m.kamera(), m.node("VertexNormalWS")
-    l = m.hlsl(S.LAGE.replace("BLOCK", str(float(block))), F4, Pos=pos)
-    return m.hlsl(S.LAGE_ORT, F3, Lg=l, Pos=pos), m.hlsl(S.LAGE_CAM, F3, Lg=l, Pos=pos, Cam=cam), m.hlsl(S.LAGE_NRM, F3, Lg=l, Nrm=nrm), l
+    zahlen = [m.node("PerInstanceCustomData", data_index=i, const_default_value=1.0 if i == 0 else 0.0) for i in range(4)]
+    vier = m.node("VertexInterpolator")  # die Zahlen gibt es nur je Ecke, die Muster rechnen je Bildpunkt
+    MEL.connect_material_expressions(m.hlsl("return float4(A,B,C,D);", F4, **dict(zip("ABCD", zahlen))), "", vier, "")
+    l = m.hlsl(S.LAGE, F4, Lg=vier, Pos=pos)
+    return m.hlsl(S.LAGE_ORT, F3, Lg=l, Pos=pos), m.hlsl(S.LAGE_CAM, F3, Lg=l, Pos=pos, Cam=cam), m.hlsl(S.LAGE_NRM, F3, Lg=l, Nrm=nrm)
 
 
 def boden(name, farbe, trocken, nass, groesse, weg, stark):
+    """weg: 0 Asphalt der Platte, 1 Gehweg, 2 Strasse mit eigenen Koordinaten (BuildShore in CallowayBoden.cpp)."""
     m = Mat(name)
     setze(m.m, "tangent_space_normal", False)
-    (pos, cam, nrm, l), zeit = lage(m, weg), m.node("Time")
+    pos, cam, nrm, zeit = m.weltposition(), m.kamera(), m.node("VertexNormalWS"), m.node("Time")
     feucht, regen, lampen = m.regler("Feucht"), m.regler("Regen"), m.regler("Lampen")
+    art, uv = ("STRASSE", dict(Uv=m.uv(0), UvA=m.uv(1))) if weg == 2 else ("BODEN", {})
 
     def fuell(code):
         return code.replace("GROESSE", str(groesse)).replace("FARBE", "%s,%s,%s" % farbe).replace("NASS", str(nass)).replace("TROCKEN", str(trocken)).replace("WEG", str(float(weg)))
-    m.an(P.MP_BASE_COLOR, m.hlsl(fuell(S.BODEN_FARBE), F3, Pos=pos, Cam=cam, Feucht=feucht))
-    m.an(P.MP_ROUGHNESS, m.hlsl(fuell(S.BODEN_RAU), F1, Pos=pos, Cam=cam, Feucht=feucht))
+    m.an(P.MP_BASE_COLOR, m.hlsl(fuell(getattr(S, art + "_FARBE")), F3, Pos=pos, Cam=cam, Feucht=feucht, **uv))
+    m.an(P.MP_ROUGHNESS, m.hlsl(fuell(getattr(S, art + "_RAU")), F1, Pos=pos, Cam=cam, Feucht=feucht, **uv))
     ring = m.hlsl(S.BODEN_NORMALE, F3, Pos=pos, Cam=cam, T=zeit, Regen=regen)
-    m.an(P.MP_NORMAL, m.hlsl(S.LAGE_HER, F3, Lg=l, Nrm=m.hlsl(fuell(S.BODEN_RELIEF), F3, Pos=pos, Cam=cam, Nrm=nrm, Ring=ring, Feucht=feucht)))
-    m.an(P.MP_EMISSIVE_COLOR, m.plus(m.hlsl(S.BODEN_FUNKE, F3, Pos=pos, Cam=cam, T=zeit, Regen=regen), m.hlsl(fuell(S.LATERNEN).replace("STARK", str(stark)), F3, Pos=pos, Cam=cam, Nrm=nrm, Feucht=feucht, Lampen=lampen)))
+    richtung = dict(uv, Ton=m.node("VertexColor")) if uv else {}
+    m.an(P.MP_NORMAL, m.hlsl(fuell(getattr(S, art + "_RELIEF")), F3, Pos=pos, Cam=cam, Nrm=nrm, Ring=ring, Feucht=feucht, **richtung))
+    schein = m.hlsl(fuell(S.STRASSE_LATERNEN if uv else S.LATERNEN).replace("STARK", str(stark)), F3, Pos=pos, Cam=cam, Nrm=nrm, Feucht=feucht, Lampen=lampen, Uv=m.uv(0), UvA=m.uv(1), UvB=m.uv(2))
+    m.an(P.MP_EMISSIVE_COLOR, m.plus(m.hlsl(S.BODEN_FUNKE, F3, Pos=pos, Cam=cam, T=zeit, Regen=regen), schein))
     m.an(P.MP_SPECULAR, m.zahl(.5))
     m.fertig()
 
@@ -222,7 +229,7 @@ def boden(name, farbe, trocken, nass, groesse, weg, stark):
 def fassade(name, wand, breite, rahmen, anteil):
     """Breite und Rahmen muessen zu Wandart in Core/CallowayStadtbild.cpp passen. Ton faerbt je Haus, Licht ist der Anteil heller Fenster."""
     m = Mat(name)
-    pos, cam, nrm, _ = lage(m, 1)
+    pos, cam, nrm = lage(m)
     ton, licht, lampen = m.farbe(1, 1, 1, param="Ton"), m.regler("Licht"), m.regler("Lampen")
 
     def code(ende, leer):
@@ -272,6 +279,14 @@ def ferne_und_bruecke():
     bahn.an(P.MP_EMISSIVE_COLOR, bahn.hlsl(S.FAHRBAHN_LICHT, F3, Nrm=bahn.node("VertexNormalWS"), Lampen=bahn.regler("Lampen"), **ein))
     bahn.fertig()
 
+    ring = Mat("M_Ringbahn")
+    ein = dict(Pos=ring.weltposition(), Cam=ring.kamera(), Uv=ring.uv(0), UvA=ring.uv(1), Feucht=ring.regler("Feucht"))
+    ring.an(P.MP_BASE_COLOR, ring.hlsl(S.RINGBAHN_FARBE, F3, **ein))
+    ring.an(P.MP_ROUGHNESS, ring.hlsl(S.RINGBAHN_RAU, F1, **ein))
+    ring.an(P.MP_EMISSIVE_COLOR, ring.hlsl(S.RINGBAHN_LICHT, F3, Lampen=ring.regler("Lampen"), **ein))
+    ring.fertig()
+    einfach("M_Tafelblau", (.008, .045, .17), .38, .1)
+
     for name, code, rau in (("M_Beton", S.BETON_FARBE, .85), ("M_Bake", S.BAKE_FARBE, .4)):
         m = Mat(name)
         m.an(P.MP_BASE_COLOR, m.hlsl(code, F3, Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS")))
@@ -293,6 +308,7 @@ def ferne_und_bruecke():
 def materialien():
     boden("M_NasserAsphalt", (.018, .019, .023), .46, .04, .11, 0, .34)
     boden("M_Gehweg", (.07, .068, .066), .55, .09, .19, 1, .55)
+    boden("M_Strasse", (.018, .019, .023), .46, .04, .11, 2, .34)
     fassade("M_FassadeA", (.075, .045, .034), 2.6, .56, .34)
     fassade("M_FassadeB", (.055, .058, .066), 1.9, .72, .42)
     fassade("M_FassadeC", (.10, .092, .08), 3.2, .5, .28)
@@ -301,7 +317,7 @@ def materialien():
     fassade("M_FassadeF", (.030, .032, .038), 1.7, .66, .40)
     for name, farbe, rau in (("M_Ziegel", (.115, .042, .026), .72), ("M_Schiefer", (.040, .046, .056), .42)):
         dach = Mat(name)
-        pos, cam, nrm, _ = lage(dach, 1)
+        pos, cam, nrm = lage(dach)
         dach.an(P.MP_BASE_COLOR, dach.hlsl(S.ZIEGELDACH, F3, Pos=pos, Cam=cam, Nrm=nrm, Farbe=dach.farbe(*farbe, param="Color")))
         dach.an(P.MP_ROUGHNESS, dach.zahl(rau))
         dach.fertig()
@@ -323,7 +339,7 @@ def materialien():
     einfach("M_Rahmen", (.012, .022, .018), .28)
     einfach("M_Messing", (.62, .40, .14), .24, 1.0)
     stein = Mat("M_Stein")
-    pos, _, nrm, _ = lage(stein, 1)
+    pos, _, nrm = lage(stein)
     ein = dict(Pos=pos, Nrm=nrm)
     stein.an(P.MP_BASE_COLOR, stein.hlsl(S.DACH_FARBE, F3, **ein))
     stein.an(P.MP_ROUGHNESS, stein.hlsl(S.DACH_RAU, F1, **ein))
@@ -336,6 +352,12 @@ def materialien():
     einfach("M_NeonRot", (.3, 0, .02), .4, 0, (13, .4, 1.1))
     einfach("M_NeonBlau", (0, .05, .3), .4, 0, (.6, 3, 15))
     einfach("M_Wagenlack", (.05, .05, .06), .14, .35)
+    land = Mat("M_Gelaende")
+    ein = dict(Pos=land.weltposition(), Cam=land.kamera(), Nrm=land.node("VertexNormalWS"), Feucht=land.regler("Feucht"))
+    land.an(P.MP_BASE_COLOR, land.hlsl(S.GELAENDE_FARBE, F3, **ein))
+    land.an(P.MP_ROUGHNESS, land.hlsl(S.GELAENDE_RAU, F1, **ein))
+    land.an(P.MP_SPECULAR, land.zahl(.16))
+    land.fertig()
     rasen = Mat("M_Rasen")
     setze(rasen.m, "tangent_space_normal", False)
     ein = dict(Pos=rasen.weltposition(), Cam=rasen.kamera(), Feucht=rasen.regler("Feucht"))
