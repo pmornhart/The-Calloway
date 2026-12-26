@@ -3,7 +3,7 @@
 Aufruf: python Tools/requisiten_bauen.py zielordner [bild]
 Vorn ist +X, oben +Z, Masse in Metern. Die Namen der Stoffe werden im Spiel zu Materialien M_<Name>.
 """
-import math, os, sys
+import math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector, Matrix
@@ -14,6 +14,7 @@ STOFFE.update({"Filz": ((.022, .020, .020), 0, .95), "Band": ((.008, .008, .01),
                "Rot": ((.32, .012, .012), .1, .4), "Gruen": ((.012, .05, .03), .1, .4), "Stroh": ((.5, .36, .17), 0, .8), "Papier": ((.55, .5, .42), 0, .9), "Markise": ((.25, .02, .025), 0, .85), "Geruest": ((.02, .02, .022), .6, .6),
                "Leder": ((.085, .028, .014), 0, .45), "Glas": ((.5, .55, .55), 0, .05), "Bernstein": ((.42, .13, .015), 0, .12), "Flaschengruen": ((.01, .07, .025), 0, .12), "Marmor": ((.10, .095, .09), 0, .18), "Dielen": ((.075, .036, .016), 0, .38), "Teppich": ((.13, .012, .014), 0, .95), "Samt": ((.20, .008, .012), 0, .9), "Spiegel": ((.5, .5, .5), 1, .05),
                "Tapete": ((.025, .055, .035), 0, .85), "Wandblau": ((.018, .032, .055), 0, .8), "Wandrot": ((.10, .018, .016), 0, .85), "Kachel": ((.42, .40, .34), 0, .25), "Kachelgruen": ((.02, .085, .055), 0, .22), "Decke": ((.16, .145, .12), 0, .9), "Gemaelde": ((.10, .07, .04), 0, .6), "Lampenschirm": ((1, .62, .26), 0, .7), "Gluehbirne": ((1, .74, .40), 0, .4), "Glut": ((1, .22, .03), 0, .8), "Stadtnacht": ((.012, .02, .045), 0, .9), "Fensterlicht": ((1, .66, .30), 0, .5), "Taefelholz": ((.095, .042, .018), 0, .40), "Kachelwand": ((.40, .38, .32), 0, .25), "Buchrot": ((.10, .014, .014), 0, .6), "Buchgruen": ((.014, .045, .028), 0, .6), "Buchhell": ((.26, .20, .12), 0, .7)})
+STOFFE.update({"Rinde": ((.045, .034, .026), 0, .9), "Laub": ((.030, .075, .022), 0, .75), "Laubkern": ((.008, .020, .007), 0, .9)})
 STOFFE.update({"Ziegel": ((.16, .045, .025), 0, .8), "Schiefer": ((.035, .04, .05), 0, .5), "Kupfer": ((.07, .17, .13), .2, .6), "Kronenlicht": ((1, .7, .35), 0, .5), "Fensterlicht": ((1, .66, .3), 0, .5)})
 
 
@@ -415,7 +416,49 @@ def dach_kuppel():
     drehteil("Laterne", [(.09, .74), (.09, .76), (.065, .765), (.065, .85), (.09, .86), (.05, .90), (.008, .93), (.004, 1.0), (0, 1.0)], (0, 0, 0), (0, 0, 1), "Stein", 12)
 
 
-TEILE = {"Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach_Mansarde": dach_mansarde, "Dach_Krone": dach_krone, "Dach_Spitze": dach_spitze, "Dach_Kuppel": dach_kuppel,
+def ballen():
+    """Mitte und Radius der Laubballen des Strassenbaums"""
+    b = [(Vector((0, 0, 4.3)), 1.5)]
+    for i in range(7):
+        w = i * math.tau / 7 + .3; b.append((Vector((math.cos(w) * 1.62, math.sin(w) * 1.62, 3.2 + (.0, .5, .2, .65, .1, .45, .3)[i])), (1.18, 1.0, 1.12, 1.05, 1.2, .98, 1.08)[i]))
+    return b + [(Vector((.6, -.4, 5.15)), .95), (Vector((-.6, .45, 5.05)), .88)]
+
+
+def baum():
+    """Strassenbaum, gut 6 m hoch: Stamm mit Aesten, dunkle Ballen und davor Karten mit einem Blattbueschel (Tools/laub_malen.py)."""
+    z = random.Random(1931); alle = ballen()
+    rohr("Stamm", [(0, 0, 0), (.03, .02, .9), (-.02, .05, 1.8), (.04, 0, 2.8), (0, 0, 4.0)], .13, "Rinde"); drehteil("Fuss", [(.25, 0), (.18, .12), (.14, .35), (.125, .6), (0, .6)], (0, 0, 0), (0, 0, 1), "Rinde", 10)
+    for i, (q, _) in enumerate(alle[1:8]): rohr("Ast", [(0, 0, 1.7 + .12 * i), (q.x * .45, q.y * .45, 2.35 + .1 * i), (q.x * .85, q.y * .85, q.z)], .045, "Rinde")
+    for m, g in alle:
+        e = [m + Vector((math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a))) * g * (.58 + .12 * z.random()) for j in range(6) for i in range(8) for a, b in [(.05 + 3.04 * j / 5, math.tau * (i + .5 * (j % 2)) / 8)]]
+        netz("Kern", e, [(j * 8 + i, j * 8 + 8 + i, j * 8 + 8 + (i + 1) % 8, j * 8 + (i + 1) % 8) for j in range(5) for i in range(8)], ["Laubkern"])
+    e, f = [], []
+    for m, g in alle:
+        n = int(34 * g * g)
+        for i in range(n):
+            # Gleichmaessig verteilt, damit keine kahle Stelle bleibt
+            h = 1 - 2 * (i + .5) / n; w = i * 2.39996 + z.uniform(-.3, .3); d = Vector((math.sqrt(1 - h * h) * math.cos(w), math.sqrt(1 - h * h) * math.sin(w), h)); v = m + d * g * z.uniform(.78, .98)
+            if any((v - q).length < r * .62 for q, r in alle): continue
+            quer = (d.cross(Vector((z.gauss(0, 1), z.gauss(0, 1), z.gauss(0, 1)))).normalized() + d * z.uniform(-.45, .45)).normalized(); lang = (d.cross(quer).normalized() + d * z.uniform(-.3, .3)).normalized(); t = z.uniform(.42, .62); k = len(e)
+            e += [v - quer * t - lang * t, v + quer * t - lang * t, v + quer * t + lang * t, v - quer * t + lang * t]; f.append((k, k + 1, k + 2, k + 3))
+    o = netz("Laub", e, f, ["Laub"]); u = o.data.uv_layers.new(name="UVMap")
+    for l in o.data.loops: u.data[l.index].uv = ((0, 0), (1, 0), (1, 1), (0, 1))[l.vertex_index % 4]
+
+
+def laubnormalen(o):
+    """Blaetter leuchten wie die Rundung ihres Ballens, nicht jedes fuer sich. Sonst wirkt die Krone wie Konfetti."""
+    me, alle, mitte = o.data, ballen(), Vector((0, 0, 3.3)); laub = {i for i, m in enumerate(me.materials) if m.name == "Laub"}
+    def rund(v): m, g = min(alle, key=lambda b: (v - b[0]).length / b[1]); return ((v - m).normalized() * .75 + (v - mitte).normalized() * .45).normalized()
+    for p in me.polygons:
+        if p.material_index in laub and p.normal.dot(rund(p.center)) < 0: p.flip()
+    me.update(); neu = [n.vector.copy() for n in me.corner_normals]
+    for p in me.polygons:
+        if p.material_index in laub:
+            for i in p.loop_indices: neu[i] = rund(me.vertices[me.loops[i].vertex_index].co)
+    me.normals_split_custom_set([tuple(n) for n in neu])
+
+
+TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach_Mansarde": dach_mansarde, "Dach_Krone": dach_krone, "Dach_Spitze": dach_spitze, "Dach_Kuppel": dach_kuppel,
          "Hut_Fedora": lambda: hut("Fedora"), "Hut_Melone": lambda: hut("Melone"), "Hut_Zylinder": lambda: hut("Zylinder"), "Hut_Stroh": lambda: hut("Stroh"), "Telefon": telefon,
          **{"Waffe_" + n: (lambda n=n: waffe(n)) for n in ("Pistole", "Revolver", "Flinte", "Karabiner", "Trommel", "Fluester")},
          "Bank": bank, "Hydrant": hydrant, "Tonne": tonne, "Briefkasten": briefkasten, "Zelle": zelle, "Laterne": laterne, "Gully": gully, "Kisten": kisten, "Zeitung": zeitung,
@@ -437,7 +480,7 @@ def schnappschuss(o, pfad):
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); ordner = os.path.abspath(sys.argv[1]); nur = [a for a in sys.argv[2:] if a in TEILE]
     for name in nur or TEILE:
-        A.MAT.clear(); TEILE[name](); o = zusammen("SM_" + name); print("##", name, len(o.data.polygons), [round(x, 2) for x in o.dimensions], [m.name for m in o.data.materials])
+        A.MAT.clear(); TEILE[name](); o = zusammen("SM_" + name); laubnormalen(o) if name == "Baum" else None; print("##", name, len(o.data.polygons), [round(x, 2) for x in o.dimensions], [m.name for m in o.data.materials])
         if "bild" in sys.argv: schnappschuss(o, f"{ordner}/{name}.png")
         ausgeben(o, ordner); bpy.context.scene.unit_settings.scale_length = 1
         for x in list(bpy.data.objects): bpy.data.objects.remove(x)

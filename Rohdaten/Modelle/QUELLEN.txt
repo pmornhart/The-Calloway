@@ -2,6 +2,7 @@ Modelle für The Calloway
 
 Autos und Requisiten (SM_...)
     Selbst gebaut mit Tools/autos_bauen.py und Tools/requisiten_bauen.py. Keine fremden Vorlagen, keine echten Marken.
+    Das Laub der Bäume (Rohdaten/Texturen/T_Laub.png) malt Tools/laub_malen.py.
 
 Menschen (SK_..., T_..., SM_Fahrer_...)
     Gebaut mit Tools/menschen_bauen.py aus Teilen von MakeHuman und dem Blender-Zusatz MPFB (https://static.makehumancommunity.org).

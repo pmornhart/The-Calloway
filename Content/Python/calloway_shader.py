@@ -2,6 +2,8 @@
 
 Der Zufall rechnet mit ganzen Zahlen. Die uebliche Fassung frac(sin(x) * 43758) springt an Rasterlinien, weil der Shader-Compiler die
 Rechnung umstellt und anders rundet. Genau das war die harte Kante quer durch den nassen Asphalt."""
+import os
+import re
 
 ZUFALL = """
 struct Z { float h(int2 p){ uint n=uint(p.x)*1597334677u ^ uint(p.y)*3812015801u; n=(n^(n>>15u))*2246822519u; n^=n>>13u; return float(n&16777215u)/16777216.0; }
@@ -15,6 +17,22 @@ float f(float2 p){ return n(p)*.5+n(p*2.03+7.1)*.25+n(p*4.01+3.7)*.125+n(p*8.1+1
 # Feucht 0 bis 1: wie nass die Stadt ist. Regen 0 bis 1: Tropfenringe. Lampen 0 bis 1: Strassenlicht. Alles kommt aus Core/CallowayWetter.cpp.
 # belag() gibt Hoehe, Zufallswert des Steins und Art zurueck: 0 Asphalt, 1 Pflaster, 2 Platte, 3 Randstein, 4 Flicken.
 FELD, HALB = 80.0, 10.0
+
+# --- Lage: Die Stadt ist gebogen (Core/CallowayLage.h). Damit Pflaster, Fenster und Ziegel den Strassen folgen, rechnen die Muster auf dem
+# geraden Plan. Ergebnis: Ort auf dem Plan in Zentimetern und Drehung (Kosinus, Sinus). BLOCK 1: alles auf einem Haeuserblock bleibt starr.
+def _bogen():
+    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Source", "TheCalloway", "Core", "CallowayLage.h"), encoding="utf-8-sig").read()
+    re_, im = ([float(z.rstrip("f")) for z in re.search(r"kBogen%s\[kBogen\] = \{([^}]*)\}" % n, text)[1].split(", ")] for n in ("Re", "Im"))
+    wert = lambda f: "float2 " + f + "(float2 z){ float2 s=float2(0.0,0.0); " + "".join("s=mal(s+float2(%.8f,%.8f),z); " % (a / (k + 2 if f == "bieg" else 1), b / (k + 2 if f == "bieg" else 1)) for k, (a, b) in reversed(list(enumerate(zip(re_, im))))) + ("return mal(s+float2(1.0,0.0),z); }" if f == "bieg" else "return s+float2(1.0,0.0); }")
+    return "struct Z { float2 mal(float2 a, float2 b){ return float2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x); } float2 durch(float2 a, float2 b){ return float2(a.x*b.x+a.y*b.y,a.y*b.x-a.x*b.y)/dot(b,b); }\n" + wert("bieg") + "\n" + wert("steil") + " } z;\n"
+
+
+LAGE = _bogen() + """float2 w=Pos.xy/100000.0, q=w; for(int i=0;i<5;i++) q=clamp(q-z.durch(z.bieg(q)-w,z.steil(q)),float2(-1.7,-1.4),float2(1.7,1.4)); float2 s=z.steil(q);
+if(BLOCK>.5){ float2 m=(floor(q/.08)+.5)*.08, sm=z.steil(m), d=z.durch(w-z.bieg(m),sm); if(max(abs(d.x),abs(d.y))<.0306){ q=m+d; s=sm; } } s=normalize(s); return float4(q*100000.0,s.x,s.y);"""
+LAGE_ORT = "return float3(Lg.xy,Pos.z);"
+LAGE_CAM = "float2 d=Cam.xy-Pos.xy; return float3(Lg.xy+float2(d.x*Lg.z+d.y*Lg.w,d.y*Lg.z-d.x*Lg.w),Cam.z);"
+LAGE_NRM = "return float3(Nrm.x*Lg.z+Nrm.y*Lg.w,Nrm.y*Lg.z-Nrm.x*Lg.w,Nrm.z);"
+LAGE_HER = "return float3(Nrm.x*Lg.z-Nrm.y*Lg.w,Nrm.y*Lg.z+Nrm.x*Lg.w,Nrm.z);"  # zurueck in die Stadt
 BELAG = ZUFALL.replace("} z;", """float2 stein(float2 p, float2 g, float rund, float schief){ float reihe=floor(p.y/g.y); float x=p.x/g.x+reihe*.5+h(int2(int(reihe),7))*schief; float s=floor(x); float zu=h(int2(int(s),int(reihe)));
 float2 r=float2(min(x-s,1.0-x+s)*g.x, min(p.y/g.y-reihe,1.0-p.y/g.y+reihe)*g.y)-(zu*.004+.004); float d=min(r.x,r.y)-saturate(1.0-length(r)/(rund+.001))*rund*.35; return float2(smoothstep(0.0,rund,d)*(1.0-zu*.18*step(.02,rund)),zu); }
 float2 kopf(float2 p, float2 g){ float reihe=floor(p.y/g.y), zr=h(int2(int(reihe),7)); float x=p.x/g.x+reihe*.5+zr*.35+n(p*2.3)*.12; float s=floor(x); float zu=h(int2(int(s),int(reihe))); float2 u=float2(x-s,p.y/g.y-reihe)*2.0-1.0; u=u*(1.0+zu*.10)+(n(p*19.0)-.5)*.14; u*=u; u*=u;
@@ -43,11 +61,19 @@ BODEN_FUNKE = TROPFEN + "return float3(.55,.65,.8)*funke*nah*.10*Regen;"
 # Laternen in der Ferne: Echtes Licht haben nur die 72 naechsten (UpdateLights in CallowayCity.cpp). Weiter weg malt der Boden den Schein
 # selbst, sonst sind die Strassen von oben schwarz. ORT der Laternen in Metern ab der Kreuzung: 23 entlang, 9.25 quer (wie in Build).
 LATERNEN = ZUFALL + """
-float weit=smoothstep(6500.0,11500.0,length(Cam-Pos)); if(weit<=0.0||abs(Nrm.z)<.5) return float3(0.0,0.0,0.0); float2 p=Pos.xy/100.0, d=p-floor(p/FELD+.5)*FELD;
+float weit=smoothstep(6500.0,11500.0,length(Cam-Pos))*step(abs(Pos.x),129200.0)*step(abs(Pos.y),97200.0); if(weit<=0.0||abs(Nrm.z)<.5) return float3(0.0,0.0,0.0); float2 p=Pos.xy/100.0, d=p-floor(p/FELD+.5)*FELD;
 float2 a=float2(abs(d.x)-23.0,d.y-9.25), b=float2(d.x-9.25,abs(d.y)-23.0); float ga=34.0/(dot(a,a)+34.0), gb=34.0/(dot(b,b)+34.0); float hell=ga*sqrt(ga)+gb*sqrt(gb);
 float tr=(1.0-Feucht)*.62; float w=smoothstep(.36-tr,.58-tr,z.f(p*GROESSE)); float3 V=normalize(Pos-Cam); float2 q=p+V.xy/max(-V.z,.06)*5.3, r=normalize(V.xy+.0001); q-=floor(q/FELD+.5)*FELD; a=float2(abs(q.x)-23.0,q.y-9.25); b=float2(q.x-9.25,abs(q.y)-23.0);
 float2 la=float2(dot(a,r),dot(a,float2(-r.y,r.x))), lb=float2(dot(b,r),dot(b,float2(-r.y,r.x))); la*=la; lb*=lb; float glanz=(exp(-la.x*.012-la.y*.5)+exp(-lb.x*.012-lb.y*.5))*lerp(.9,.12,w);
 return float3(1.0,.60,.28)*weit*Lampen*(hell*(.55+z.f(p*.8)*.7)*STARK+glanz*STARK*1.5+.004);""".replace("FELD", str(FELD))
+# --- Rasen und Laub: Halme aus der Naehe, Flecken aus der Ferne. Nass etwas dunkler und mit Glanz.
+RASEN = ZUFALL + "float2 p=Pos.xy/100.0; float nah=saturate(1.0-(length(Cam-Pos)-300.0)/2600.0); float halm=z.n(float2(p.x*46.0+z.n(p*3.0)*5.0,p.y*17.0))*.6+z.n(p.yx*float2(52.0,19.0))*.4; float fleck=z.f(p*.23), klee=smoothstep(.60,.72,z.f(p*1.3+9.0)); "
+RASEN_FARBE = RASEN + "float3 c=lerp(float3(.018,.046,.014),float3(.046,.074,.020),fleck); c=lerp(c,float3(.060,.056,.026),smoothstep(.60,.80,z.f(p*.09+40.0))*.55); c=lerp(c,float3(.014,.056,.020),klee*.5); return c*lerp(.95,.45+halm*1.15,nah)*lerp(1.0,.72,Feucht);"
+RASEN_RAU = RASEN + "return lerp(.92,.55+halm*.25,Feucht*.8);"
+RASEN_NORMALE = RASEN + "if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(z.n(p*float2(46.0,17.0)+3.0),z.n(p.yx*float2(46.0,17.0)+11.0))-.5; return normalize(float3(g*1.1*nah,1.0));"
+LAUB = ZUFALL + "float3 p=Pos/100.0; float baum=z.h(int2(floor(p.xy/6.5))), t=z.f(p.xy*.9+p.z*.7); float3 c=Texture2DSample(Bild,BildSampler,Uv).rgb; return c*lerp(float3(.52,.78,.55),float3(1.05,.92,.48),baum*.7+t*.3)*(.22+t*.45)*lerp(.55,1.15,smoothstep(2.0,5.4,p.z));"
+LAUB_DECKT = "return Texture2DSample(Bild,BildSampler,Uv).a;"
+RINDE = ZUFALL + "float3 p=Pos/100.0; float w=(p.x+p.y)*9.0; float r=z.n(float2(w*2.2,p.z*3.0))*.6+z.n(float2(w*6.0,p.z*11.0))*.4; return float3(.052,.040,.030)*(.35+r*1.3);"
 # --- Stein: Simse, Pfosten und Daecher. Auf Daechern liegt Teerpappe mit Naehten, Pfuetzen und hier und da ein Oberlicht.
 DACH = ZUFALL + "float3 p=Pos/100.0; bool dach=Nrm.z>.5&&p.z>7.5&&p.z<300.0; float2 q=p.xy; float2 k=floor(q/float2(13.0,11.0)), l=q-k*float2(13.0,11.0)-float2(6.5,5.5); float los=z.h(int2(k)+int2(int(p.z*3.0),41)); float2 e=abs(l)-float2(1.9,1.2); float licht=dach&&los<.16?step(max(e.x,e.y),0.0):0.0; float rand=dach&&los<.16?step(max(e.x,e.y),.16)-licht:0.0; float nass=dach?smoothstep(.56,.70,z.f(q*.27+p.z))*.9:0.0; "
 DACH_FARBE = DACH + "if(!dach) return float3(.06,.056,.052)*(.75+z.f(float2(p.x+p.y,p.z)*1.7)*.55); float naht=smoothstep(.0,.05,abs(frac(q.x/1.05)-.5)-.44); float ton=.7+z.f(q*.5)*.7+(z.h(int2(int(floor(q.x/1.05+.5)),int(floor(q.y/8.0))))-.5)*.22; return lerp(lerp(float3(.050,.052,.058)*ton,float3(.020,.021,.024),naht*.6)*lerp(1.0,.5,nass),float3(.10,.10,.10),rand);"

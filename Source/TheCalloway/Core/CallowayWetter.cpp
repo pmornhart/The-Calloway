@@ -12,8 +12,8 @@ namespace
 	float Weich(float A, float B, float V) { const float Q = Klemm((V - A) / (B - A)); return Q * Q * (3.f - 2.f * Q); }
 	float Misch(float A, float B, float Q) { return A + (B - A) * Q; }
 	FTon Misch(const FTon& A, const FTon& B, float Q) { return {Misch(A.R, B.R, Q), Misch(A.G, B.G, Q), Misch(A.B, B.B, Q)}; }
-	struct FLage { float Wolken, Regen, Nebel, Gewitter; };
-	FLage Lage(EWetter Art)
+	struct FWetterlage { float Wolken, Regen, Nebel, Gewitter; };
+	FWetterlage Lage(EWetter Art)
 	{
 		switch (Art)
 		{
@@ -25,13 +25,13 @@ namespace
 		}
 	}
 	/** Das letzte Drittel eines Abschnitts geht weich ins naechste Wetter ueber. */
-	FLage LageUm(double Stunden)
+	FWetterlage LageUm(double Stunden)
 	{
 		const double Q = Stunden / kWetterStunden; const int N = static_cast<int>(std::floor(Q)); const float W = Weich(.67f, 1.f, static_cast<float>(Q - N));
-		const FLage A = Lage(WetterAm(N)), B = Lage(WetterAm(N + 1));
+		const FWetterlage A = Lage(WetterAm(N)), B = Lage(WetterAm(N + 1));
 		return {Misch(A.Wolken, B.Wolken, W), Misch(A.Regen, B.Regen, W), Misch(A.Nebel, B.Nebel, W), Misch(A.Gewitter, B.Gewitter, W)};
 	}
-	FWelt Baue(double Stunden, const FLage& L, float Nass)
+	FWelt Baue(double Stunden, const FWetterlage& L, float Nass)
 	{
 		FWelt W{}; const double TagNr = std::floor(Stunden / 24.0); const float H = static_cast<float>(Stunden - TagNr * 24.0);
 		W.Wolken = L.Wolken; W.Regen = L.Regen; W.Nebel = L.Nebel; W.Gewitter = L.Gewitter; W.Nass = Nass;
@@ -73,7 +73,7 @@ EWetter WetterAm(int Abschnitt)
 }
 EWetter Wetter(double Stunden)
 {
-	const FLage L = LageUm(Stunden); return L.Gewitter > .5f ? EWetter::Gewitter : L.Regen > .3f ? EWetter::Regen : L.Nebel > .5f ? EWetter::Nebel : L.Wolken > .4f ? EWetter::Wolken : EWetter::Klar;
+	const FWetterlage L = LageUm(Stunden); return L.Gewitter > .5f ? EWetter::Gewitter : L.Regen > .3f ? EWetter::Regen : L.Nebel > .5f ? EWetter::Nebel : L.Wolken > .4f ? EWetter::Wolken : EWetter::Klar;
 }
 const char* WetterName(EWetter Art)
 {
@@ -82,7 +82,7 @@ const char* WetterName(EWetter Art)
 FWelt Welt(double Stunden)
 {
 	float Nass = 0.f; for (int I = 0; I <= 10; ++I) Nass = std::max(Nass, Klemm(LageUm(Stunden - I * .5).Regen * 1.35f) * (1.f - static_cast<float>(I) / 11.f));
-	const FLage L = LageUm(Stunden); return Baue(Stunden, L, std::max(Nass, .35f * L.Nebel));
+	const FWetterlage L = LageUm(Stunden); return Baue(Stunden, L, std::max(Nass, .35f * L.Nebel));
 }
-FWelt WeltMit(double Stunden, EWetter Art) { const FLage L = Lage(Art); return Baue(Stunden, L, std::max(Klemm(L.Regen * 1.35f), Art == EWetter::Klar ? .12f : .35f)); }
+FWelt WeltMit(double Stunden, EWetter Art) { const FWetterlage L = Lage(Art); return Baue(Stunden, L, std::max(Klemm(L.Regen * 1.35f), Art == EWetter::Klar ? .12f : .35f)); }
 }

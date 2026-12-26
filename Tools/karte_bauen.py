@@ -1,0 +1,450 @@
+"""Malt die beiden Stadtkarten: Navi und Nahansicht (Rohdaten/Bilder/Karte_Stadt.jpg) und die Uebersicht im Telefon (Karte_Plan.jpg), dazu die Rahmen darum.
+Strassen, Haeuser, Parks und Kueste kommen aus demselben Spielkern wie die Stadt selbst (Tests/stadtbild_test.cpp, Aufruf „lage“).
+Nach jeder Aenderung an Biegung, Kueste, Bloecken oder Haeusern neu laufen lassen. Braucht g++, numpy und Pillow.
+Aufruf: python3 Tools/karte_bauen.py"""
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+KERN = os.path.join(WURZEL, "Source", "TheCalloway", "Core")
+ZIEL = os.path.join(WURZEL, "Rohdaten", "Bilder")
+Image.MAX_IMAGE_PIXELS = None
+
+
+def fenster():
+    """Ausschnitt der Bilder in Metern, steht in Core/CallowayKarte.h, damit Spiel und Bild zusammenpassen."""
+    text = open(os.path.join(KERN, "CallowayKarte.h"), encoding="utf-8-sig").read()
+    return [float(re.search(r"constexpr float %s = (-?[\d.]+)f?" % n, text)[1]) for n in ("kBildX", "kBildY", "kBildMeter")]
+
+
+def daten():
+    with tempfile.TemporaryDirectory() as t:
+        teile = ["Core", "Stadt", "Handy", "Wetter", "Stadtbild", "Karte", "Lage"]
+        laeufe = [subprocess.Popen(["g++", "-std=c++20", "-O1", "-I" + KERN, "-c", os.path.join(KERN, f"Calloway{n}.cpp"), "-o", f"{t}/{n}.o"]) for n in teile]
+        laeufe.append(subprocess.Popen(["g++", "-std=c++20", "-O1", "-I" + KERN, "-c", os.path.join(WURZEL, "Tests", "stadtbild_test.cpp"), "-o", f"{t}/test.o"]))
+        if any(p.wait() for p in laeufe):
+            sys.exit("Spielkern laesst sich nicht uebersetzen")
+        subprocess.check_call(["g++"] + [f"{t}/{n}.o" for n in teile + ["test"]] + ["-o", f"{t}/lage"])
+        return json.loads(subprocess.check_output([f"{t}/lage", "lage"]))
+
+
+class Blatt:
+    """Zeichenflaeche in Metern mit doppelter Aufloesung, am Ende sauber verkleinert."""
+
+    def __init__(self, kante, mx, my, meter):
+        self.kante, self.gross = kante, kante * 2
+        self.ox, self.oy, self.f = mx - meter / 2, my - meter / 2, self.gross / meter
+
+    def neu(self, wert=0):
+        b = Image.new("L", (self.gross, self.gross), wert)
+        return b, ImageDraw.Draw(b)
+
+    def p(self, punkte, dx=0.0, dy=0.0):
+        return [((x + dx - self.ox) * self.f, (y + dy - self.oy) * self.f) for x, y in punkte]
+
+    def zug(self, d, punkte, breite, farbe):
+        q, w = self.p(punkte), breite * self.f
+        d.line(q, fill=farbe, width=max(1, round(w)), joint="curve")
+        for x, y in (q[0], q[-1]):
+            d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=farbe)
+
+    def fertig(self, b):
+        return np.asarray(b.resize((self.kante, self.kante), Image.BOX), np.float32) / 255.0
+
+    def weich(self, maske, meter):
+        """Unscharf machen, grosse Weiten klein gerechnet."""
+        b = Image.fromarray((np.clip(maske, 0, 1) * 255).astype(np.uint8))
+        teil = max(1, min(8, int(meter * self.f / 2 / 6)))
+        k = b.resize((self.kante // teil, self.kante // teil), Image.BOX).filter(ImageFilter.GaussianBlur(meter * self.f / 2 / teil))
+        return np.asarray(k.resize((self.kante, self.kante), Image.BICUBIC), np.float32) / 255.0
+
+
+def huelle(p):
+    p = sorted(set((round(x, 2), round(y, 2)) for x, y in p))
+
+    def halb(q):
+        h = []
+        for c in q:
+            while len(h) > 1 and (h[-1][0] - h[-2][0]) * (c[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (c[0] - h[-2][0]) <= 0:
+                h.pop()
+            h.append(c)
+        return h[:-1]
+    return halb(p) + halb(p[::-1])
+
+
+def rauschen(kante, felder, saat):
+    r = np.random.default_rng(saat)
+    b = Image.fromarray((r.random((felder, felder)) * 255).astype(np.uint8)).resize((kante, kante), Image.BICUBIC)
+    return np.asarray(b, np.float32) / 255.0
+
+
+def farbe(hexa):
+    return np.array([int(hexa[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255.0
+
+
+def misch(bild, ton, maske):
+    bild += (ton - bild) * maske[..., None]
+
+
+# Hauptstrassen: Bezirksgrenzen und die Mitte dazwischen
+def rang(s):
+    rand = s["nr"] in (0, 24 + 8 * s["achse"])
+    return 1 if rand else 2 if s["nr"] % 8 == 0 else 1 if s["nr"] % 4 == 0 else 0
+
+
+def masken(d, b):
+    m = {}
+    b.ufer = d["kueste"]
+    i, z = b.neu()
+    z.polygon(b.p(d["kueste"]), fill=255)
+    m["land"] = b.fertig(i)
+    i, z = b.neu()
+    for s in d["strassen"]:
+        b.zug(z, s["p"], 17.0, 255)
+    m["strasse"] = b.fertig(i)
+    for stufe in (0, 1, 2):
+        i, z = b.neu()
+        for s in d["strassen"]:
+            if rang(s) == stufe:
+                b.zug(z, s["p"], (13.0, 15.0, 17.0)[stufe], 255)
+        m["rang%d" % stufe] = b.fertig(i)
+    i, z = b.neu()
+    park, zp = b.neu()
+    weg, zw = b.neu()
+    teich, zt = b.neu()
+    for k in d["bloecke"]:
+        z.polygon(b.p(k["p"]), fill=255)
+        if k["art"] == 7:
+            e = k["p"]
+            innen = [(x + (k["m"][0][0] - x) * .05, y + (k["m"][0][1] - y) * .05) for x, y in e]
+            zp.polygon(b.p(innen), fill=255)
+            mitte = [((e[n][0] + e[(n + 1) % 4][0]) / 2, (e[n][1] + e[(n + 1) % 4][1]) / 2) for n in range(4)]
+            b.zug(zw, [mitte[0], mitte[2]], 6.0, 255)
+            b.zug(zw, [mitte[1], mitte[3]], 6.0, 255)
+            (x, y), = b.p(k["m"])
+            r = 11.0 * k["mass"] * b.f
+            zw.ellipse((x - r, y - r, x + r, y + r), fill=255)
+            r = 7.5 * k["mass"] * b.f
+            if k["teich"]:
+                zt.ellipse((x - r, y - r, x + r, y + r), fill=255)
+    for q in d["saum"]:
+        zp.polygon(b.p(q), fill=255)
+    wiese, zi = b.neu()
+    for q in d["wiesen"]:
+        zi.polygon(b.p(q), fill=255)
+    m["wiese"] = b.fertig(wiese)
+    bruecke, zb = b.neu()
+    west = min(d["kueste"], key=lambda p: abs(p[1]) + (0 if p[0] < 0 else 9999))
+    b.zug(zb, [(west[0] + 20, west[1]), (west[0] - 2000, west[1])], 16.0, 255)
+    m["bruecke"] = b.fertig(bruecke)
+    m["block"], m["park"], m["weg"], m["teich"] = b.fertig(i), b.fertig(park), b.fertig(weg), b.fertig(teich)
+    return m
+
+
+TOENE = [(142, 92, 70), (96, 108, 126), (158, 138, 108), (164, 98, 70), (96, 84, 84), (176, 156, 114), (104, 112, 104), (140, 132, 112), (150, 74, 56), (112, 66, 60), (172, 162, 140), (112, 126, 146), (70, 78, 96), (74, 100, 112)]
+
+
+def dach(z, b, t, q, c):
+    """Schraegdach, Kuppel und Spitze: jede Flaeche bekommt ihr eigenes Licht (von Nordwesten)."""
+    art = t["f"]
+    mx, my = sum(x for x, _ in q) / 4, sum(y for _, y in q) / 4
+
+    def ton(ax, ay, bx, by, kraft):
+        nx, ny = by - ay, ax - bx
+        licht = -(nx * .7 + ny * .7) / (math.hypot(nx, ny) + 1e-6)
+        return tuple(int(max(0, min(v * (1.0 + kraft * licht), 255))) for v in c)
+    if art == 7:  # Satteldach: First laengs der ersten Kante
+        ga, gb = ((q[0][0] + q[3][0]) / 2, (q[0][1] + q[3][1]) / 2), ((q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2)
+        z.polygon([q[0], q[1], gb, ga], fill=ton(*q[0], *q[1], .42))
+        z.polygon([q[3], q[2], gb, ga], fill=ton(*q[2], *q[3], .42))
+        z.line([ga, gb], fill=tuple(int(min(v * 1.35, 255)) for v in c), width=max(1, round(.5 * b.f)))
+        return
+    innen = {8: .12, 9: .62, 10: .35, 11: 0.0, 12: .3}[art]
+    e = [(mx + (x - mx) * innen, my + (y - my) * innen) for x, y in q]
+    for n in range(4):
+        k = (n + 1) % 4
+        z.polygon([q[n], q[k], e[k], e[n]], fill=ton(*q[n], *q[k], .40))
+    if art == 12:
+        r = math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) / 2
+        for n in range(6):
+            f = 1 - n / 6
+            z.ellipse((mx - r * f - r * n * .04, my - r * f - r * n * .04, mx + r * f - r * n * .04, my + r * f - r * n * .04), fill=tuple(int(min(v * (.72 + n * .13), 255)) for v in c))
+    elif innen:
+        z.polygon(e, fill=tuple(int(min(v * 1.12, 255)) for v in c))
+
+
+def haeuser(d, b, grund):
+    """Daecher von unten nach oben, jedes mit eigenem Schatten, heller Kante nach Nordwesten und eigenem Ton."""
+    bild = Image.new("RGB", (b.gross, b.gross))
+    ist, zi = b.neu()
+    sch, zs = b.neu()
+    zb = ImageDraw.Draw(bild)
+    teile, wand = [], 0
+    for t in d["teile"]:
+        if t["f"] == 0:
+            wand = t["a"]
+        if t["f"] in (0, 2, 6, 7, 8, 9, 10, 11, 12) or (t["f"] == 1 and min(p[1] for p in t["p"]) < -930):
+            teile.append(dict(t, a=wand))
+    for t in teile:
+        lang = min((t["z"] + t["h"]) / 100 * .5, 30.0)
+        zs.polygon(b.p(huelle(t["p"] + [(x + lang * .72, y + lang * .70) for x, y in t["p"]])), fill=255)
+    for t in sorted(teile, key=lambda t: t["z"] + t["h"] * (.5 if t["f"] > 6 else 1)):
+        hoch = (t["z"] + t["h"]) / 100
+        q = b.p(t["p"])
+        if t["z"] > 200 and t["f"] < 7:
+            lang = min(t["h"] / 100 * .5, 13.0)
+            zb.polygon(b.p(huelle(t["p"] + [(x + lang * .72, y + lang * .70) for x, y in t["p"]])), fill=(14, 16, 24))
+        zufall = ((int(t["p"][0][0] * 7) * 73856093) ^ (int(t["p"][0][1] * 7) * 19349663)) % 1000 / 1000
+        roh = np.array(TOENE[t["a"] % 14], np.float32)
+        if t["f"] in (7, 8, 9):  # Ziegel, Schiefer, Kupfer
+            roh = np.array([(168, 82, 54), (86, 100, 124), (150, 92, 66), (84, 138, 116)][int(zufall * 3.99)], np.float32)
+        elif t["f"] in (1, 6):  # Kraene, Schiffe und Kisten am Hafen
+            roh = np.array((150, 104, 78) if t["f"] == 1 else (118, 128, 140), np.float32)
+        elif t["f"] == 12:
+            roh = np.array((92, 158, 134), np.float32)
+        elif t["f"] in (10, 11):
+            roh = np.array((176, 144, 92), np.float32)
+        c = roh * (.50 + min(hoch, 90) / 90 * .42) * (.84 + zufall * .32)
+        c = c * (1 - grund) + c.mean() * grund
+        zi.polygon(q, fill=255)
+        if t["f"] >= 7:
+            dach(zb, b, t, q, c)
+            continue
+        if t["f"] == 2:
+            xs, ys = [x for x, _ in q], [y for _, y in q]
+            zb.ellipse((min(xs), min(ys), max(xs), max(ys)), fill=tuple(int(v) for v in c))
+            continue
+        zb.polygon(q, fill=tuple(int(min(v, 255)) for v in c))
+        w = max(1, round(1.0 * b.f))
+        for n in range(4):
+            (ax, ay), (bx, by) = q[n], q[(n + 1) % 4]
+            nx, ny = by - ay, ax - bx  # nach aussen
+            licht = -(nx * .7 + ny * .7) / (math.hypot(nx, ny) + 1e-6)
+            zb.line((ax, ay, bx, by), fill=tuple(int(min(v * (1.1 + .6 * licht), 255)) for v in c), width=w)
+        if t["h"] > 300 and hoch > 9 and t["z"] < 200:  # Dachaufbauten: Oberlicht, Treppenhaus
+            mx, my = sum(x for x, _ in q) / 4, sum(y for _, y in q) / 4
+            for f, dx, hell in ((.84, zufall - .5, .62), (.90, .5 - zufall, 1.35)):
+                vx, vy = dx * (q[1][0] - q[0][0]) * .5, dx * (q[1][1] - q[0][1]) * .5
+                zb.polygon([(x + (mx - x) * f + vx, y + (my - y) * f + vy) for x, y in q], fill=tuple(int(min(v * hell, 255)) for v in c))
+    return np.asarray(bild.resize((b.kante, b.kante), Image.BOX), np.float32) / 255.0, b.fertig(ist), b.fertig(sch)
+
+
+def baeume(d, b):
+    bild, z = b.neu()
+    sch, zs = b.neu()
+    alle = [k["baeume"] for k in d["bloecke"]] + [d["uferbaeume"]]
+    for liste in alle:
+        for x, y, g in liste:
+            r = 2.9 * g
+            for zeichner, dx, wert in ((zs, 2.2, 255), (z, 0, 150 + int(x * 13 + y * 7) % 60)):
+                (ax, ay), = b.p([(x + dx, y + dx)])
+                zeichner.ellipse((ax - r * b.f, ay - r * b.f, ax + r * b.f, ay + r * b.f), fill=wert)
+            (ax, ay), = b.p([(x - .8, y - .8)])
+            r *= .5
+            z.ellipse((ax - r * b.f, ay - r * b.f, ax + r * b.f, ay + r * b.f), fill=240)
+    return b.fertig(bild), b.fertig(sch)
+
+
+def laternen(d, b):
+    i, z = b.neu()
+    for s in d["strassen"]:
+        p = s["p"]
+        for n in range(1, len(p), 2):
+            (x, y), = b.p([p[n]])
+            r = (2.6 if rang(s) else 1.9) * b.f
+            z.ellipse((x - r, y - r, x + r, y + r), fill=255)
+    return b.fertig(i)
+
+
+def wasser(b, land, tief, flach, ring, saat):
+    nah = b.weich(land, 14) * .45 + b.weich(land, 48) * .8 + b.weich(land, 150) * .7
+    nah = np.clip(nah, 0, 1)
+    bild = tief + (flach - tief) * (nah ** 1.35)[..., None]
+    wellen = rauschen(b.kante, 420, saat) * .5 + rauschen(b.kante, 90, saat + 1) * .5
+    bild *= (1 + (wellen - .5) * .16)[..., None]
+    linien = np.zeros_like(nah)
+    for wert, kraft in ((.62, .8), (.42, .6), (.27, .45), (.16, .3), (.085, .2)):
+        steil = np.abs(np.gradient(nah)[0]) + np.abs(np.gradient(nah)[1]) + 1e-5
+        linien += kraft * np.exp(-((nah - wert) / (steil * .9)) ** 2)
+    bild += ring * np.clip(linien, 0, 1)[..., None]
+    return bild
+
+
+def speichern(bild, name, guete):
+    os.makedirs(ZIEL, exist_ok=True)
+    Image.fromarray((np.clip(bild, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(ZIEL, name), quality=guete, subsampling=0, optimize=True)
+    print(name, os.path.getsize(os.path.join(ZIEL, name)) // 1024, "KB")
+
+
+def stadt(d, mx, my, meter):
+    """Luftbild bei Nacht: Navi und Nahansicht."""
+    b = Blatt(4096, mx, my, meter)
+    m = masken(d, b)
+    land = m["land"]
+    bild = wasser(b, land, farbe("07131c"), farbe("1d4b57"), farbe("2c5a60") * .35, 5)
+    fein = rauschen(b.kante, 1600, 9)
+    grob = rauschen(b.kante, 200, 3)
+    misch(bild, farbe("f0c987"), np.clip(b.weich(land, 3.0) * 2, 0, 1) * (1 - land) * .30)  # Licht der Kaikante auf dem Wasser
+    misch(bild, farbe("7d7263"), m["bruecke"] * (1 - land))
+    misch(bild, farbe("4a463f") * (.86 + .28 * fein[..., None]), land)
+    misch(bild, farbe("2a5236") * (.7 + .6 * grob[..., None]), m["wiese"])
+    misch(bild, farbe("6a5f50"), m["strasse"])
+    misch(bild, farbe("86714f"), m["rang1"])
+    misch(bild, farbe("b08a48"), m["rang2"])
+    misch(bild, farbe("363b45") * (.9 + .2 * grob[..., None]), m["block"])
+    misch(bild, farbe("2a5236") * (.7 + .6 * grob[..., None]), m["park"])
+    misch(bild, farbe("8a7c5e"), m["weg"] * m["block"] * (m["park"] > .3))
+    misch(bild, farbe("2f7385"), m["teich"])
+    daecher, ist, schatten = haeuser(d, b, .12)
+    krone, baumschatten = baeume(d, b)
+    misch(bild, farbe("07080c"), np.clip(schatten * .58 + baumschatten * .5, 0, 1) * (1 - ist))
+    misch(bild, daecher * (.92 + .16 * fein[..., None]), ist)
+    da = np.clip(krone * 4, 0, 1)
+    misch(bild, farbe("5fa866") * krone[..., None], da)
+    l = laternen(d, b)
+    schein = b.weich(l, 9) * 5.5 + b.weich(l, 26) * 5.0
+    offen = 1 - ist * .72
+    bild += farbe("ffb45e") * (schein * offen * land * .26)[..., None] + farbe("ffdca8") * (l * m["strasse"] * .55)[..., None]
+    rand = np.clip(b.weich(land, 1.3) * 2 - land * 2, 0, 1) + np.clip(land * 2 - b.weich(land, 2.2) * 2, 0, 1) * land
+    misch(bild, farbe("d8b36a"), np.clip(rand, 0, 1) * .75)
+    speichern(bild, "Karte_Stadt.jpg", 88)
+
+
+def zierde(b):
+    """Gradnetz, Windrose und Schriftzug auf dem Wasser, wie auf einem alten Seekartenstich."""
+    i, z = b.neu()
+    for n in range(-2000, 2001, 400):
+        for q in ([(n, -2000), (n, 2000)], [(-2000, n), (2000, n)]):
+            p = b.p(q)
+            z.line(p, fill=22, width=2)
+    land, zl = b.neu()
+    zl.polygon(b.p(b.ufer), fill=255)
+    i.paste(0, mask=land)
+    (x, y), = b.p([(1455, 1045)])  # Beides liegt so, dass die Uebersicht im Telefon es ganz zeigt
+    r = 165 * b.f
+    for f, w in ((1.0, 5), (.93, 2), (.30, 2)):
+        z.ellipse((x - r * f, y - r * f, x + r * f, y + r * f), outline=200, width=w)
+    for n in range(32):
+        a = n * math.pi / 16
+        z.line([(x + math.sin(a) * r * .93, y - math.cos(a) * r * .93), (x + math.sin(a) * r * (.84 if n % 2 else .78), y - math.cos(a) * r * (.84 if n % 2 else .78))], fill=170, width=2)
+    for laenge, versatz, weite in ((.62, math.pi / 4, .13), (.90, 0, .17)):
+        for n in range(4):
+            a = versatz + n * math.pi / 2
+            spitze = (x + math.sin(a) * r * laenge, y - math.cos(a) * r * laenge)
+            for seite, ton in ((-1, 255), (1, 90)):
+                w = a + seite * math.pi / 4
+                z.polygon([(x, y), (x + math.sin(w) * r * weite, y - math.cos(w) * r * weite), spitze], fill=ton)
+    schrift = os.path.join(WURZEL, "Content", "Schriften", "Limelight.ttf")
+    z.text((x, y - r * 1.17), "N", font=ImageFont.truetype(schrift, int(62 * b.f)), fill=255, anchor="mm")
+    (x, y), = b.p([(-1600, -880)])
+    z.text((x, y), "PORT HALDEN", font=ImageFont.truetype(schrift, int(78 * b.f)), fill=255, anchor="mm")
+    for dy, w in ((58, 4), (66, 2)):
+        z.line((x - 225 * b.f, y + dy * b.f, x + 225 * b.f, y + dy * b.f), fill=210, width=w)
+    z.text((x, y + 100 * b.f), "Stadtplan", font=ImageFont.truetype(schrift, int(42 * b.f)), fill=220, anchor="mm")
+    return b.fertig(i)
+
+
+def plan(d, mx, my, meter):
+    """Uebersicht im Telefon: dunkler Stich mit goldenen Strassen."""
+    b = Blatt(2048, mx, my, meter)
+    m = masken(d, b)
+    land = m["land"]
+    bild = wasser(b, land, farbe("060d15"), farbe("133243"), farbe("c79a4b") * .22, 11)
+    misch(bild, farbe("d9b676") * .55, m["bruecke"] * (1 - land))
+    misch(bild, farbe("171b23"), land)
+    misch(bild, farbe("1c3a2a"), m["wiese"])
+    toene = ["3a2a22", "3a2030", "1f3040", "2b2d36", "33301f", "3b2a14", "1c3634", "33261f", "2c2440", "30211d", "22331f", "20304a"]
+    i = Image.new("RGB", (b.gross, b.gross))
+    z = ImageDraw.Draw(i)
+    for k in d["bloecke"]:
+        t = farbe(toene[k["bezirk"]]) * 255
+        x0, y0 = k["m"][0]
+        z.polygon(b.p([(x + (x - x0) * .5, y + (y - y0) * .5) for x, y in k["p"]]), fill=tuple(int(v) for v in t))
+    ton = np.asarray(i.resize((b.kante, b.kante), Image.BOX).filter(ImageFilter.GaussianBlur(9)), np.float32) / 255.0
+    misch(bild, ton, np.clip(b.weich(m["block"], 8) * 1.6, 0, 1) * land * .9)
+    misch(bild, farbe("6e5a3a"), m["rang0"] * .34)
+    daecher, ist, schatten = haeuser(d, b, .45)
+    misch(bild, farbe("05070b"), schatten * land * (1 - ist) * .55)
+    misch(bild, daecher * .66 + ton * .42, ist * .94)
+    misch(bild, farbe("2c5638"), m["park"])
+    krone, _ = baeume(d, b)
+    misch(bild, farbe("5b9a62") * np.clip(krone * 1.2, 0, 1)[..., None], np.clip(krone * 4, 0, 1) * .8)
+    misch(bild, farbe("2f6b7c"), m["teich"])
+    misch(bild, farbe("9d7a42"), m["rang1"] * .50)
+    schein = b.weich(m["rang2"], 14)
+    bild += farbe("e8a849") * (schein * land * .20)[..., None]
+    misch(bild, farbe("d9ac58"), m["rang2"] * .85)
+    i, z = b.neu()
+    b.zug(z, d["kueste"] + d["kueste"][:1], 5.0, 255)
+    linie = b.fertig(i)
+    bild += farbe("e2b661") * (b.weich(linie, 12) * .35)[..., None]
+    misch(bild, farbe("f0cc82"), linie * .95)
+    misch(bild, farbe("d9b676"), zierde(b) * .62)
+    speichern(bild, "Karte_Plan.jpg", 90)
+
+
+
+def rahmen(name, breite, hoehe):
+    """Messingrahmen mit gestuften Ecken und weichem Schatten nach innen. Liegt im Spiel ueber der Karte."""
+    f, g = 2, 8  # Bildpunkte je Einheit im fertigen Bild und beim Zeichnen
+    w, h = breite * g, hoehe * g
+    y, x = np.mgrid[0:hoehe * f, 0:breite * f].astype(np.float32) / f
+    rand = np.minimum(np.minimum(x, breite - x), np.minimum(y, hoehe - y))
+    tief = min(breite, hoehe) * .16
+    schatten = np.clip(1 - rand / tief, 0, 1) ** 1.7 * .78
+    bild = np.zeros((hoehe * f, breite * f, 4), np.float32)
+    bild[..., :3], bild[..., 3] = farbe("04060a"), schatten
+
+    def lage_von(malen):
+        i = Image.new("L", (w, h), 0)
+        malen(ImageDraw.Draw(i))
+        return np.asarray(i.resize((breite * f, hoehe * f), Image.LANCZOS), np.float32) / 255.0
+
+    def stufen(abstand, ecke, dick):
+        a, b, c, d, e = abstand * g, (breite - abstand) * g, (hoehe - abstand) * g, ecke * g, ecke * g // 2
+        punkte = [(a + d, a), (b - d, a), (b - d, a + e), (b - e, a + e), (b - e, a + d), (b, a + d), (b, c - d), (b - e, c - d), (b - e, c - e), (b - d, c - e), (b - d, c), (a + d, c), (a + d, c - e), (a + e, c - e), (a + e, c - d), (a, c - d), (a, a + d), (a + e, a + d), (a + e, a + e), (a + d, a + e)]
+        return lambda z: z.line(punkte + punkte[:2], fill=255, width=int(dick * g), joint="curve")
+
+    def faecher(z):
+        # Kleine Strahlen in jeder Ecke, wie an alten Kinoportalen
+        for mx, my in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            cx, cy = (breite - 5) * g if mx else 5 * g, (hoehe - 5) * g if my else 5 * g
+            for k in range(5):
+                a = math.radians(9 + k * 18)
+                r0, r1 = 3.0 * g, (8.5 if k % 2 == 0 else 7.0) * g
+                sx, sy = (-1 if mx else 1), (-1 if my else 1)
+                z.line([(cx + sx * r0 * math.cos(a), cy + sy * r0 * math.sin(a)), (cx + sx * r1 * math.cos(a), cy + sy * r1 * math.sin(a))], fill=255, width=int(.8 * g))
+    dunkel = lage_von(lambda z: z.rectangle([0, 0, w - 1, h - 1], outline=255, width=int(3.4 * g)))
+    metall = lage_von(lambda z: z.rectangle([int(1.0 * g), int(1.0 * g), w - 1 - int(1.0 * g), h - 1 - int(1.0 * g)], outline=255, width=int(1.7 * g)))
+    fein, ecken = lage_von(stufen(5.5, 12, .8)), lage_von(faecher)
+    glanz = .74 + .26 * np.sin((x + y * 1.6) / breite * 7.5) + .22 * np.clip(1 - y / hoehe, 0, 1)
+    gold = farbe("d9a24a") * glanz[..., None]
+    for maske, ton, k in ((dunkel, np.broadcast_to(farbe("0a0b0f"), gold.shape), 1.0), (metall, gold, 1.0), (fein, gold, .85), (ecken, gold, .8)):
+        a = np.clip(maske, 0, 1) * k
+        neu = a + bild[..., 3] * (1 - a)
+        bild[..., :3] = (ton * a[..., None] + bild[..., :3] * (bild[..., 3] * (1 - a))[..., None]) / np.maximum(neu, 1e-4)[..., None]
+        bild[..., 3] = neu
+    Image.fromarray((np.clip(bild, 0, 1) * 255 + .5).astype(np.uint8), "RGBA").save(os.path.join(ZIEL, name), optimize=True)
+    print(name, breite * f, "x", hoehe * f)
+
+
+if __name__ == "__main__":
+    # Groessen wie in CallowayUi.cpp
+    rahmen("Karte_Rahmen_Navi.png", 320, 210)
+    rahmen("Karte_Rahmen_Plan.png", 700, 440)
+    if "rahmen" in sys.argv:
+        sys.exit()
+    lage = daten()
+    ausschnitt = fenster()
+    if "plan" not in sys.argv:
+        stadt(lage, *ausschnitt)
+    if "stadt" not in sys.argv:
+        plan(lage, *ausschnitt)

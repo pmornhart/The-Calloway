@@ -12,11 +12,12 @@ W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(W, "Content", "Python")); sys.dont_write_bytecode = True
 import calloway_shader as s  # noqa: E402
 
-TYP = {"Pos": "float3", "Cam": "float3", "Nrm": "float3", "T": "float", "Uv": "float2", "UvA": "float2", "UvB": "float2", "UvC": "float2", "Farbe": "float3", "Stark": "float", "Ton": "float3", "Ring": "float3", "Feucht": "float", "Regen": "float", "Licht": "float", "Lampen": "float", "Menge": "float",
+TYP = {"Pos": "float3", "Cam": "float3", "Nrm": "float3", "T": "float", "Uv": "float2", "UvA": "float2", "UvB": "float2", "UvC": "float2", "Farbe": "float3", "Stark": "float", "Ton": "float3", "Ring": "float3", "Lg": "float4", "Feucht": "float", "Regen": "float", "Licht": "float", "Lampen": "float", "Menge": "float",
        "Zenit": "float3", "Horizont": "float3", "Sonne": "float3", "SonneFa": "float3", "Mond": "float3", "Phase": "float", "Wolken": "float", "Sterne": "float", "Tag": "float", "Blitz": "float", "Dunst": "float"}
-FLOAT1 = {"DACH_RAU", "BODEN_RAU", "FENSTER_RAU", "HAUT_RAU", "REGEN", "DAMPF"}
-BLATT = {"SCHILD_LICHT", "SCHILD_BLECH", "AUSLAGE"}  # hier ist Bild ein ganzes Bild, sonst eine schon gelesene Farbe
-KEIN = {"DACH", "ZUFALL", "BELAG", "TROPFEN", "FENSTER", "HAUT_HOEHE", "FLAECHE", "MASER", "ZIEGELWAND"}  # nur Vorspann fuer andere
+FLOAT1 = {"DACH_RAU", "BODEN_RAU", "FENSTER_RAU", "RASEN_RAU", "LAUB_DECKT", "HAUT_RAU", "REGEN", "DAMPF"}
+BLATT = {"SCHILD_LICHT", "SCHILD_BLECH", "AUSLAGE", "LAUB", "LAUB_DECKT"}  # hier ist Bild ein ganzes Bild, sonst eine schon gelesene Farbe
+FLOAT4 = {"LAGE"}
+KEIN = {"RASEN", "DACH", "ZUFALL", "BELAG", "TROPFEN", "FENSTER", "HAUT_HOEHE", "FLAECHE", "MASER", "ZIEGELWAND"}  # nur Vorspann fuer andere
 
 
 def heraus(code):
@@ -37,10 +38,10 @@ def main():
         for name, code in alle:
             if not name.isupper() or not isinstance(code, str) or name in KEIN:
                 continue
-            for a, b in (("GROESSE", ".11"), ("FARBE", ".018,.019,.023"), ("NASS", ".04"), ("STARK", ".16"), ("TROCKEN", ".46"), ("BREITE", "2.6"), ("RAHMEN", ".56"), ("ANTEIL", ".34"), ("WAND", ".07,.04,.03"), ("LEER", ".6" if name in FLOAT1 else "float3(0,0,0)")):
+            for a, b in (("BLOCK", "1.0"), ("GROESSE", ".11"), ("FARBE", ".018,.019,.023"), ("NASS", ".04"), ("STARK", ".16"), ("TROCKEN", ".46"), ("BREITE", "2.6"), ("RAHMEN", ".56"), ("ANTEIL", ".34"), ("WAND", ".07,.04,.03"), ("LEER", ".6" if name in FLOAT1 else "float3(0,0,0)")):
                 code = code.replace(a, b)
             for weg in ("0.0", "1.0") if "WEG" in code else ("0",):
-                typ = "float" if name in FLOAT1 else "float3"
+                typ = "float" if name in FLOAT1 else "float4" if name in FLOAT4 else "float3"
                 if name.startswith("FENSTER_"):
                     code = code if s.FENSTER[:40] in code else "@" + code
                     kopf = s.FENSTER
@@ -51,8 +52,8 @@ def main():
                 welt = "Texture2D Bild, Vorn, Hinten; SamplerState BildSampler, VornSampler, HintenSampler;\n" if name in BLATT else ""
                 hilfe, rumpf = heraus(code.replace("WEG", weg))
                 quelle = "#define Texture2DSample(t, s, u) t.Sample(s, u)\n" + welt + hilfe + "\n%s Knoten(%s%s)\n{\n%s\n}\n" % (typ, ", ".join(f"{b} {a}" for a, b in TYP.items()), bild, rumpf)
-                werte = ", ".join({"float": "a.x", "float2": "a.xy", "float3": "a.xyz"}[b] for b in TYP.values()) + ("" if name in BLATT else ", a.yzw")
-                quelle += "float4 main(float4 a : TEXCOORD0) : SV_Target { %s r = Knoten(%s); return float4(%s, 1); }\n" % (typ, werte, "r,r,r" if typ == "float" else "r")
+                werte = ", ".join({"float": "a.x", "float2": "a.xy", "float3": "a.xyz", "float4": "a"}[b] for b in TYP.values()) + ("" if name in BLATT else ", a.yzw")
+                quelle += "float4 main(float4 a : TEXCOORD0) : SV_Target { %s r = Knoten(%s); return float4(%s, 1); }\n" % (typ, werte, "r,r,r" if typ == "float" else "r.xyz" if typ == "float4" else "r")
                 p = os.path.join(t, name + ".frag"); open(p, "w").write(quelle)
                 e = subprocess.run(["glslangValidator", "-D", "-V", "-e", "main", "--auto-map-bindings", "--auto-map-locations", "-o", p + ".spv", p], capture_output=True, text=True)
                 zahl += 1

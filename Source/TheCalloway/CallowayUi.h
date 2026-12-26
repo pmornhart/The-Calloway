@@ -3,23 +3,37 @@
 #include "CoreMinimal.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SLeafWidget.h"
+#include "Core/CallowayKarte.h"
 
 class ACallowayMode;
 class SBox;
 
 /** Stadtplan aus Core/CallowayKarte.cpp: im Wagen als Navi mit der Fahrtrichtung oben, im Handy mit Norden oben. */
+/** Ausschnitt der Karte im Handy. Gehoert der Oberflaeche, damit er beim Neuaufbau der Seite stehen bleibt. */
+struct FCallowayPlan { float X = 0.f, Y = 0.f, Zoom = 0.f; };
+
 class SCallowayMap : public SLeafWidget
 {
 public:
-	enum class EKind : uint8 { Navi, City, Near };
+	enum class EKind : uint8 { Navi, Plan };
 	SLATE_BEGIN_ARGS(SCallowayMap) : _Mode(nullptr), _Kind(EKind::Navi) {}
 		SLATE_ARGUMENT(ACallowayMode*, Mode)
 		SLATE_ARGUMENT(EKind, Kind)
+		SLATE_ARGUMENT(TSharedPtr<FCallowayPlan>, Plan)
 	SLATE_END_ARGS()
-	void Construct(const FArguments& InArgs) { Mode = InArgs._Mode; Kind = InArgs._Kind; }
+	void Construct(const FArguments& InArgs) { Mode = InArgs._Mode; Kind = InArgs._Kind; Plan = InArgs._Plan; }
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geo, const FSlateRect& Cull, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;
-	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(300.0, 190.0); }
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(320.0, 210.0); }
+	/** Im Handy: Rad zoomt auf die Maus, ziehen verschiebt, klicken setzt ein Ziel, rechts klicken loescht es. */
+	virtual FReply OnMouseWheel(const FGeometry& Geo, const FPointerEvent& Event) override;
+	virtual FReply OnMouseButtonDown(const FGeometry& Geo, const FPointerEvent& Event) override;
+	virtual FReply OnMouseMove(const FGeometry& Geo, const FPointerEvent& Event) override;
+	virtual FReply OnMouseButtonUp(const FGeometry& Geo, const FPointerEvent& Event) override;
 private:
+	calloway::FKartenblick Look(const FGeometry& Geo) const;
+	TSharedPtr<FCallowayPlan> Plan;
+	FVector2f Grip = FVector2f(0.f, 0.f);
+	bool bGrip = false, bDragged = false;
 	TWeakObjectPtr<ACallowayMode> Mode;
 	EKind Kind = EKind::Navi;
 };
@@ -44,7 +58,7 @@ private:
 	EApp App = EApp::Home;
 	enum class EMenu : uint8 { Start, Fresh, Options, Keys };
 	EMenu MenuPage = EMenu::Start;
-	bool bMapNear = false; // Karte im Handy: Umgebung statt ganzer Stadt
+	TSharedPtr<FCallowayPlan> MapPlan; // Ausschnitt der Karte im Handy
 	int32 Page = -1; // Unterseite: Auftragsart oder Bezirk, -1 = Uebersicht
 
 	void Open(EApp In, int32 InPage = -1);

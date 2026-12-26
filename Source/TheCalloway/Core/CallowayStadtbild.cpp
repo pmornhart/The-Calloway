@@ -1,5 +1,6 @@
 #include "CallowayStadtbild.h"
 #include "CallowayCore.h"
+#include "CallowayLage.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -43,7 +44,7 @@ FHausform Haus(const std::string& Bezirk, float X, float Y, float W, float D, fl
 	if (H <= 3200.f)
 	{
 		Nimm(T, ETeil::Wand, X, Y, Boden, W, D, H, Art); Kante(T, X, Y, H, W, D);
-		const bool bAlt = Bezirk == "altstadt" || Bezirk == "speicher" || Bezirk == "kanal" || Bezirk == "theater"; const float Los = R(), Oben = H + 40.f; const bool bLaengs = R() < .5f;
+		const bool bAlt = Bezirk == "altstadt" || Bezirk == "speicher" || Bezirk == "kanal" || Bezirk == "theater"; const float Los = R(), Oben = H + 40.f; const float Wuerfel = R(); const bool bLaengs = W > D * 1.4f || (D <= W * 1.4f && Wuerfel < .5f); // bei langen Zeilen laeuft der First laengs
 		const auto Dach = [&](ETeil Teil, float Hoch) { F.bFlach = false; if (bLaengs) Nimm(T, Teil, X, Y, Oben, W + 90.f, D + 90.f, Hoch); else Nimm(T, Teil, X, Y, Oben, D + 90.f, W + 90.f, Hoch, 0, 90.f); };
 		if (bVilla) { Dach(Los < .55f ? ETeil::Walm : ETeil::Sattel, R(430.f, 620.f)); if (R() < .4f) { Nimm(T, ETeil::Wand, X + (R() < .5f ? -1.f : 1.f) * (W * .5f - 190.f), Y, Boden, 420.f, D + 160.f, H + 260.f, Art); Nimm(T, ETeil::Spitze, T.back().X, Y, H + 260.f, 480.f, 480.f, 520.f); } }
 		else if (bAlt && Los < .42f) Dach(ETeil::Sattel, R(620.f, 980.f));
@@ -66,10 +67,10 @@ FHausform Haus(const std::string& Bezirk, float X, float Y, float W, float D, fl
 		WW *= Eng; DD *= Eng; const float Hoch = Rest * (Stufen == 1 ? 1.f : Stufen == 2 ? (I ? .38f : .62f) : I == 0 ? .46f : I == 1 ? .32f : .22f);
 		Nimm(T, ETeil::Wand, X + Schief, Y, Z, WW, DD, Hoch, Art); Z += Hoch; Kante(T, X + Schief, Y, Z, WW, DD, 60.f);
 	}
-	Z += 60.f; const float Oben = std::min(WW, DD), Wahl = R();
-	if (Wahl < .34f) { const float Hoch = Oben * R(1.3f, 2.1f); Nimm(T, ETeil::Krone, X + Schief, Y, Z, WW * .92f, DD * .92f, Hoch); Z += Hoch; }
-	else if (Wahl < .54f) { const float Hoch = Oben * R(1.2f, 2.1f); Nimm(T, ETeil::Spitze, X + Schief, Y, Z, WW * .9f, DD * .9f, Hoch); Z += Hoch; }
-	else if (Wahl < .68f) { const float Hoch = Oben * R(.55f, .8f); Nimm(T, ETeil::Kuppel, X + Schief, Y, Z, WW * .9f, DD * .9f, Hoch); Z += Hoch; }
+	Z += 60.f; const float Oben = std::min(WW, DD), Wahl = R(); const bool bLang = std::max(WW, DD) > Oben * 1.4f; const float KW = bLang ? Oben : WW, KD = bLang ? Oben : DD; // Kronen bleiben auch auf langen Haeusern rund
+	if (Wahl < .34f) { const float Hoch = Oben * R(1.3f, 2.1f); Nimm(T, ETeil::Krone, X + Schief, Y, Z, KW * .92f, KD * .92f, Hoch); Z += Hoch; }
+	else if (Wahl < .54f) { const float Hoch = Oben * R(1.2f, 2.1f); Nimm(T, ETeil::Spitze, X + Schief, Y, Z, KW * .9f, KD * .9f, Hoch); Z += Hoch; }
+	else if (Wahl < .68f) { const float Hoch = Oben * R(.55f, .8f); Nimm(T, ETeil::Kuppel, X + Schief, Y, Z, KW * .9f, KD * .9f, Hoch); Z += Hoch; }
 	else if (Wahl < .80f) { const float Hoch = Oben * R(.35f, .5f); Nimm(T, ETeil::Walm, X + Schief, Y, Z, WW + 60.f, DD + 60.f, Hoch); Z += Hoch; }
 	else { Nimm(T, ETeil::Stein, X + Schief, Y, Z, WW * .4f, DD * .5f, 420.f); const float Mast = R(900.f, 2200.f); Nimm(T, ETeil::Rund, X + Schief, Y, Z + 420.f, 46.f, 46.f, Mast); Z += 420.f + Mast; }
 	if (Z > 7000.f) Nimm(T, ETeil::Rotlicht, X + Schief, Y, Z, 60.f, 60.f, 60.f);
@@ -115,22 +116,17 @@ std::vector<FTeil> Ferne()
 			if (Hoch > 6000.f) { const float Mehr = Hoch * R(.14f, .34f); Nimm(T, ETeil::Fern, X, Y, Hoch, B * .62f, B * .62f, Mehr); const float Los = R(); if (Los < .5f) Nimm(T, Los < .22f ? ETeil::Krone : ETeil::Spitze, X, Y, Hoch + Mehr, B * .56f, B * .56f, B * R(.8f, 1.7f)); if (Hoch > 9000.f) Nimm(T, ETeil::Rotlicht, X, Y, Hoch + Mehr + (Los < .5f ? B * 1.2f : 0.f), 170.f, 170.f, 170.f); }
 		}
 	}
-	// Suedufer: flache Haeuserzeile. Osten: Kraene und Frachter im Hafen.
+	// Suedufer: flache Haeuserzeile. Osten: Frachter auf Reede.
 	for (float A = -HX * 1.2f; A < HX * 1.2f; A += R(5200.f, 12000.f)) { const float B = R(3000.f, 8000.f); Nimm(T, ETeil::Fern, A, HY + 105000.f + R(0.f, 26000.f), -300.f, B, 3000.f, 300.f + R(900.f, 2600.f)); }
-	for (int I = 0; I < 7; ++I)
-	{
-		const float X = HX + 14000.f + R(0.f, 9000.f), Y = -HY * .8f + static_cast<float>(I) * HY * .27f, S = R(.8f, 1.25f); // Kran: Portal, Turm, Ausleger
-		for (const float K : {-1.f, 1.f}) Nimm(T, ETeil::FernStein, X, Y + K * 700.f * S, -300.f, 160.f, 160.f, 3300.f * S);
-		Nimm(T, ETeil::FernStein, X, Y, 2900.f * S, 420.f, 1700.f * S, 260.f); Nimm(T, ETeil::FernStein, X, Y, 3100.f * S, 200.f, 200.f, 1500.f * S); Nimm(T, ETeil::FernStein, X - 900.f, Y, 4000.f * S, 5200.f * S, 170.f, 190.f); Nimm(T, ETeil::Rotlicht, X, Y, 4600.f * S, 110.f, 110.f, 110.f);
-	}
 	for (int I = 0; I < 4; ++I)
 	{
 		const float X = HX + 34000.f + R(0.f, 60000.f), Y = -HY + static_cast<float>(I) * HY * .62f + R(0.f, 9000.f); // Frachter mit Bruecke, Schornstein und Lichterkette
 		Nimm(T, ETeil::FernStein, X, Y, -350.f, 1900.f, 13000.f, 1150.f); Nimm(T, ETeil::Fern, X, Y + 4300.f, 800.f, 1600.f, 1700.f, 1500.f); Nimm(T, ETeil::FernStein, X, Y + 5000.f, 2300.f, 420.f, 420.f, 700.f); for (const float M : {-3600.f, 400.f}) Nimm(T, ETeil::FernStein, X, Y + M, 800.f, 110.f, 110.f, 2300.f); for (int K = 0; K < 7; ++K) Nimm(T, ETeil::Lampe, X - 960.f, Y - 5600.f + static_cast<float>(K) * 1500.f, 830.f, 50.f, 50.f, 50.f);
 	}
 	// Haengebruecke vom Westrand hinueber, mit Lichtern auf den Seilen
-	const float X0 = -HX - 1000.f, X1 = X0 - 94000.f, By = 0.f, Deck = 2600.f, Spitze = 11500.f, P0 = X0 - 24000.f, P1 = X1 + 24000.f;
-	Nimm(T, ETeil::FernStein, (X0 + X1) * .5f, By, Deck, X0 - X1, 1700.f, 260.f);
+	FPoint West{-1.e9f, 0.f}; for (const FPoint& P : Kueste()) if (P.X < 0.f && std::fabs(P.Y) < 60.f && P.X > West.X) West = P;
+	const float X0 = West.X * 100.f + 900.f, X1 = X0 - 94000.f, By = 0.f, Deck = 2600.f, Spitze = 11500.f, P0 = X0 - 24000.f, P1 = X1 + 24000.f;
+	Nimm(T, ETeil::FernStein, (X0 + X1) * .5f, By, Deck, X0 - X1, 1700.f, 260.f); Nimm(T, ETeil::FernStein, X0 - 600.f, By, -350.f, 1300.f, 2100.f, Deck + 480.f); // Widerlager am Ufer
 	for (const float P : {P0, P1}) { for (const float K : {-1.f, 1.f}) Nimm(T, ETeil::FernStein, P, By + K * 900.f, -400.f, 620.f, 420.f, Spitze + 400.f); for (const float Z : {6000.f, 8600.f, 11000.f}) Nimm(T, ETeil::FernStein, P, By, Z, 480.f, 2100.f, 420.f); Nimm(T, ETeil::Rotlicht, P, By, Spitze + 40.f, 200.f, 200.f, 200.f); }
 	const auto Seil = [&](float A, float B, float ZA, float ZB, float Durch)
 	{
@@ -144,5 +140,32 @@ std::vector<FTeil> Ferne()
 	};
 	Seil(P0, P1, Spitze, Spitze, Spitze - Deck - 700.f); Seil(X0, P0, Deck + 250.f, Spitze, 900.f); Seil(P1, X1, Spitze, Deck + 250.f, 900.f);
 	return T;
+}
+
+std::vector<FTeil> Hafenbauten()
+{
+	std::vector<FTeil> T; FWurf R(1934u); R(); R();
+	const auto Kran = [&](float X, float Y, float S, bool bQuer)
+	{
+		// Portal, Turm, Ausleger ueber das Wasser
+		const auto Stueck = [&](float A, float B, float Z, float W, float D, float H) { if (bQuer) Nimm(T, ETeil::FernStein, X + B, Y + A, Z, D, W, H); else Nimm(T, ETeil::FernStein, X + A, Y + B, Z, W, D, H); };
+		for (const float K : {-1.f, 1.f}) for (const float M : {-1.f, 1.f}) Stueck(M * 420.f * S, K * 700.f * S, 0.f, 120.f, 120.f, 2900.f * S);
+		Stueck(0.f, 0.f, 2900.f * S, 1100.f * S, 1700.f * S, 260.f); Stueck(0.f, 0.f, 3100.f * S, 260.f, 260.f, 1500.f * S); Stueck(-900.f * S, 0.f, 4000.f * S, 5200.f * S, 170.f, 190.f); Stueck(300.f * S, 0.f, 3160.f * S, 520.f, 420.f, 460.f); Nimm(T, ETeil::Rotlicht, X, Y, 4600.f * S, 110.f, 110.f, 110.f);
+	};
+	const auto Frachter = [&](float X, float Y, float Lang)
+	{
+		Nimm(T, ETeil::FernStein, X, Y, -350.f, 1900.f, Lang, 1050.f); Nimm(T, ETeil::FernStein, X, Y - Lang * .5f - 300.f, -350.f, 1000.f, 700.f, 1180.f); Nimm(T, ETeil::Stein, X, Y + Lang * .30f, 700.f, 1500.f, 1500.f, 1300.f); Nimm(T, ETeil::Stein, X, Y + Lang * .30f - 250.f, 2000.f, 1000.f, 700.f, 380.f);
+		Nimm(T, ETeil::Rund, X, Y + Lang * .39f, 2000.f, 420.f, 420.f, 800.f); for (const float M : {-.26f, .05f}) { Nimm(T, ETeil::Rund, X, Y + Lang * M, 700.f, 90.f, 90.f, 2000.f); Nimm(T, ETeil::Stein, X, Y + Lang * (M - .1f), 700.f, 1100.f, 1100.f, 130.f); } for (int K = 0; K < 7; ++K) Nimm(T, ETeil::Lampe, X - 940.f, Y - Lang * .42f + static_cast<float>(K) * Lang * .12f, 720.f, 45.f, 45.f, 45.f);
+	};
+	// Auf jedem Pier ein Lagerhaus mit Satteldach, ein Kran am Kopf und Stapel aus Kisten
+	int Nr = 0; for (const FPier& P : Piers())
+	{
+		const bool bOst = P.Fuss.X > 1200.f; const float X = bOst ? 140000.f : P.Fuss.X * 100.f, Y = bOst ? P.Fuss.Y * 100.f : -108000.f, W = bOst ? 5200.f : 2100.f, D = bOst ? 2100.f : 5200.f, H = 700.f + R(0.f, 350.f); const int Art = Nr % 3 == 0 ? 8 : Nr % 3 == 1 ? 9 : 4;
+		Nimm(T, ETeil::Wand, X, Y, 0.f, W, D, H, Art); Kante(T, X, Y, H, W, D); Nimm(T, ETeil::Sattel, X, Y, H + 40.f, 5290.f, 2190.f, 520.f, 0, bOst ? 0.f : 90.f);
+		const float KX = P.Kopf.X * 100.f, KY = P.Kopf.Y * 100.f; Kran(bOst ? KX - 1900.f : KX, bOst ? KY : KY + 1900.f, .82f + R(0.f, .25f), bOst);
+		for (int I = 0; I < 7; ++I) { const float A = R(-1.f, 1.f) * 900.f, B = (I < 3 ? 900.f + R(0.f, 500.f) : 3500.f + R(0.f, 500.f)), S = R(150.f, 260.f); Nimm(T, ETeil::Stein, bOst ? KX - B : KX + A, bOst ? KY + A : KY + B, 0.f, S, S, S * R(.7f, 1.6f), 0, R(-14.f, 14.f)); }
+		++Nr;
+	}
+	Frachter(11800.f, -112500.f, 11500.f); Frachter(28200.f, -113000.f, 13000.f); return T;
 }
 }

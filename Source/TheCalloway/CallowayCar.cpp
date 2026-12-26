@@ -218,15 +218,15 @@ void ACallowayCar::Roll(float DT)
 }
 
 static const FIntPoint GDirs[4] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-static FVector CallowayNode(int32 X, int32 Y) { return FVector((X - ACallowayCity::CellsX * .5f) * ACallowayCity::CellSize, (Y - ACallowayCity::CellsY * .5f) * ACallowayCity::CellSize, 75.f); }
+static FVector CallowayNode(int32 X, int32 Y) { return FVector((X - ACallowayCity::CellsX * .5f) * ACallowayCity::CellSize, (Y - ACallowayCity::CellsY * .5f) * ACallowayCity::CellSize, 75.f); } // auf dem geraden Plan
 
 void ACallowayCar::StartRoaming(int32 NodeX, int32 NodeY, int32 Direction, float InCruise)
 {
 	NX = NodeX; NY = NodeY; Dir = Direction & 3; Cruise = InCruise; bRoams = true; Speed = InCruise * .6f; StuckTime = 0.f; Way.Reset();
 	const FVector F(GDirs[Dir].X, GDirs[Dir].Y, 0), Right(-F.Y, F.X, 0);
-	SetActorLocationAndRotation(CallowayNode(NX, NY) + F * 1500.f + Right * 360.f, F.Rotation());
+	SetActorTransform(ACallowayCity::Bent(FTransform(F.Rotation(), CallowayNode(NX, NY) + F * 1500.f + Right * 360.f), false));
 	NX += GDirs[Dir].X; NY += GDirs[Dir].Y; // naechste Kreuzung
-	Way.Add(CallowayNode(NX, NY) - F * 1150.f + Right * 360.f);
+	Way.Add(ACallowayCity::ToWorld(CallowayNode(NX, NY) - F * 1150.f + Right * 360.f));
 }
 
 void ACallowayCar::Hunt(const AActor* InPrey) { Prey = InPrey; Cruise = InPrey ? 1250.f : 850.f; }
@@ -236,7 +236,7 @@ void ACallowayCar::Roam(float DT)
 	const float Now = GetWorld()->GetTimeSeconds();
 	const bool bStop = bBlocked && Now > PatienceUntil;
 	StuckTime = bStop ? StuckTime + DT : 0.f;
-	const FVector F0(GDirs[Dir].X, GDirs[Dir].Y, 0); const bool bTurning = FVector::DotProduct(GetActorForwardVector(), F0) < .93f;
+	const FVector F0 = ACallowayCity::Facing(GetActorLocation(), Dir * 90.f).Vector(); const bool bTurning = FVector::DotProduct(GetActorForwardVector(), F0) < .93f;
 	Speed = FMath::FInterpConstantTo(Speed, bStop ? 0.f : bTurning ? FMath::Min(Cruise, 700.f) : Cruise, DT, bStop ? 2200.f : 700.f);
 	float Left = Speed * DT; FVector P = GetActorLocation();
 	while (Left > 0.f)
@@ -253,13 +253,13 @@ void ACallowayCar::Roam(float DT)
 				for (const int32 T : {0, 1, 3})
 				{
 					const FIntPoint D = GDirs[(Dir + T) & 3]; if (NX + D.X < 0 || NX + D.X > ACallowayCity::CellsX || NY + D.Y < 0 || NY + D.Y > ACallowayCity::CellsY) continue;
-					const double Far = FVector::Dist2D(CallowayNode(NX + D.X, NY + D.Y), To->GetActorLocation()); if (Far < Best) { Best = Far; Next = (Dir + T) & 3; }
+					const double Far = FVector::Dist2D(ACallowayCity::ToWorld(CallowayNode(NX + D.X, NY + D.Y)), To->GetActorLocation()); if (Far < Best) { Best = Far; Next = (Dir + T) & 3; }
 				}
 			}
 			Dir = Next; const FVector F(GDirs[Dir].X, GDirs[Dir].Y, 0), Right(-F.Y, F.X, 0);
-			Way.Add(CallowayNode(NX, NY) + F * 1150.f + Right * 360.f);
+			Way.Add(ACallowayCity::ToWorld(CallowayNode(NX, NY) + F * 1150.f + Right * 360.f));
 			NX += GDirs[Dir].X; NY += GDirs[Dir].Y;
-			Way.Add(CallowayNode(NX, NY) - F * 1150.f + Right * 360.f);
+			Way.Add(ACallowayCity::ToWorld(CallowayNode(NX, NY) - F * 1150.f + Right * 360.f));
 		}
 		const FVector To = Way[0] - P; const float D = To.Size2D();
 		if (D <= Left) { P = Way[0]; Way.RemoveAt(0); Left -= D; continue; }

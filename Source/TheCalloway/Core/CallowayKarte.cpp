@@ -1,4 +1,5 @@
 #include "CallowayKarte.h"
+#include "CallowayLage.h"
 #include <algorithm>
 #include <cmath>
 
@@ -8,7 +9,7 @@ namespace
 {
 	using EArt = FKartenform::EArt;
 	constexpr float kGrad = 3.14159265f / 180.f;
-	constexpr uint32_t kWasser = 0x102C39FFu, kUfer = 0x2F6273FFu, kStrasse = 0x6A655DFFu, kAllee = 0x978B75FFu, kWeg = 0x3FB2FFFFu, kWegRand = 0x0B3A5CFFu, kGold = 0xE0A63AFFu, kRot = 0xE5263FFFu, kWeiss = 0xF6EFE3FFu, kDunkel = 0x131217FFu;
+	constexpr uint32_t kWasser = 0x102C39FFu, kUfer = 0x2F6273FFu, kStrasse = 0x6A655DFFu, kWeg = 0x3FB2FFFFu, kWegRand = 0x0B3A5CFFu, kGold = 0xE0A63AFFu, kRot = 0xE5263FFFu, kWeiss = 0xF6EFE3FFu, kDunkel = 0x131217FFu;
 	uint32_t Hell(uint32_t F, float Q)
 	{
 		uint32_t R = 0; for (const int S : {24, 16, 8}) { const float V = std::clamp(static_cast<float>((F >> S) & 255u) * Q, 0.f, 255.f); R |= static_cast<uint32_t>(V) << S; } return R | (F & 255u);
@@ -29,8 +30,6 @@ namespace
 		bool Sichtbar(FPoint Q, float Rand) const { return Q.X > -Rand && Q.Y > -Rand && Q.X < B.Breite + Rand && Q.Y < B.Hoehe + Rand; }
 		void Strich(float X, float Y, float X2, float Y2, float Dick, uint32_t F) { Aus.push_back({EArt::Linie, X, Y, X2, Y2, Dick, 0.f, F, {}}); }
 		void Kreis(FPoint P, float R, uint32_t F) { Aus.push_back({EArt::Kreis, P.X, P.Y, R, R, 0.f, 0.f, F, {}}); }
-		/** Rechteck in Metern */
-		void Feld(FPoint Mitte, float W, float H, uint32_t F) { const FPoint Q = Bild(Mitte); if (Sichtbar(Q, (W + H) * .5f * B.Mass)) Aus.push_back({EArt::Feld, Q.X, Q.Y, W * B.Mass, H * B.Mass, 0.f, B.Dreh, F, {}}); }
 		/** Zeichen in einem runden Feld: 0 Laden, 1 Club, 2 Haus, 3 Geschaeft, 4 Ziel, 5 Wagen */
 		void Zeichen(FPoint Q, float R, int Art, uint32_t Grund, uint32_t Vorn)
 		{
@@ -54,50 +53,51 @@ float WegMeter(const std::vector<FPoint>& Weg)
 	float M = 0.f; for (size_t I = 1; I < Weg.size(); ++I) M += std::hypot(Weg[I].X - Weg[I - 1].X, Weg[I].Y - Weg[I - 1].Y); return M;
 }
 
+void Einpassen(FKartenblick& B)
+{
+	B.Mass = std::clamp(B.Mass, B.Hoehe / 2560.f, 1.6f); const float X = kBildMeter * .5f - B.Breite * .5f / B.Mass, Y = kBildMeter * .5f - B.Hoehe * .5f / B.Mass;
+	B.Mitte = {std::clamp(B.Mitte.X, kBildX - std::max(X, 0.f), kBildX + std::max(X, 0.f)), std::clamp(B.Mitte.Y, kBildY - std::max(Y, 0.f), kBildY + std::max(Y, 0.f))};
+}
+FPoint Aufgedeckt(const FKartenblick& B, float X, float Y)
+{
+	const float C = std::cos(B.Dreh * kGrad), S = std::sin(B.Dreh * kGrad), U = (X - B.Breite * .5f) / B.Mass, V = (Y - B.Hoehe * .5f) / B.Mass; return {B.Mitte.X + U * C + V * S, B.Mitte.Y - U * S + V * C};
+}
+
 std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 {
-	std::vector<FKartenform> Aus; Aus.reserve(1400); FMaler M(B, Aus); const float HX = kCellsX * kCellMeters * .5f, HY = kCellsY * kCellMeters * .5f, Block = kCellMeters - 20.f; const bool bNah = B.Mass > .55f;
-	Aus.push_back({EArt::Feld, B.Breite * .5f, B.Hoehe * .5f, B.Breite, B.Hoehe, 0.f, 0.f, kWasser, {}});
-	// Das andere Ufer und die Bruecke nach Westen, dann die Stadt mit heller Uferkante
-	M.Feld({-HX - 1400.f, 0.f}, 900.f, HY * 4.f, 0x1B2024FFu); M.Feld({0.f, -HY - 1400.f}, HX * 4.f, 900.f, 0x1B2024FFu); M.Feld({-HX - 480.f, 0.f}, 960.f, bNah ? 17.f : 24.f, kStrasse);
-	const float Rand = bNah ? 3.f : 14.f; M.Feld({0.f, 0.f}, HX * 2.f + 40.f + Rand, HY * 2.f + 40.f + Rand, kUfer); M.Feld({0.f, 0.f}, HX * 2.f + 28.f, HY * 2.f + 28.f, kStrasse);
-	// Die grossen Alleen zwischen den Bezirken sind heller, das hilft beim Zurechtfinden
-	for (int I = 1; I < kCellsX / 8; ++I) M.Feld({static_cast<float>(I - kCellsX / 16) * 8.f * kCellMeters, 0.f}, 21.f, HY * 2.f + 20.f, kAllee);
-	for (int I = 1; I < kCellsY / 8; ++I) M.Feld({0.f, (static_cast<float>(I) - kCellsY / 16.f) * 8.f * kCellMeters}, HX * 2.f + 20.f, 21.f, kAllee);
-	const float Weit = std::hypot(B.Breite, B.Hoehe) * .5f / B.Mass + kCellMeters;
-	const auto Feldnr = [](float V, int N) { return std::clamp(static_cast<int>(std::floor(V / kCellMeters + static_cast<float>(N) * .5f)), 0, N - 1); };
-	const int X0 = Feldnr(B.Mitte.X - Weit, kCellsX), X1 = Feldnr(B.Mitte.X + Weit, kCellsX), Y0 = Feldnr(B.Mitte.Y - Weit, kCellsY), Y1 = Feldnr(B.Mitte.Y + Weit, kCellsY);
-	std::vector<int> Ort(static_cast<size_t>(kCellsX * kCellsY), -1); for (int L = 0; L < kLocations; ++L) { const FLocation& O = Locations()[static_cast<size_t>(L)]; Ort[static_cast<size_t>(O.CellY * kCellsX + O.CellX)] = L; }
-	const auto Mitte = [](int X, int Y) { return FPoint{(static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters, (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters}; };
-	for (int Y = Y0; Y <= Y1; ++Y) for (int X = X0; X <= X1; ++X)
+	std::vector<FKartenform> Aus; Aus.reserve(1400); FMaler M(B, Aus); const bool bNah = B.Mass > .55f, bZeichen = B.Mass > .26f;
+	Aus.push_back({EArt::Feld, B.Breite * .5f, B.Hoehe * .5f, B.Breite, B.Hoehe, 0.f, 0.f, B.bBild ? 0x07111AFFu : kWasser, {}});
+	const FPoint Bild = M.Bild({kBildX, kBildY}); if (B.bBild) Aus.push_back({EArt::Bild, Bild.X, Bild.Y, kBildMeter * B.Mass, kBildMeter * B.Mass, 0.f, B.Dreh, kWeiss, B.Mass > .3f ? "Karte_Stadt" : "Karte_Plan"});
+	else
 	{
-		const int D = DistrictAt(X, Y), L = Ort[static_cast<size_t>(Y * kCellsX + X)]; const std::string& Id = Districts()[static_cast<size_t>(D)].Id; uint32_t F = Ton(Id); const FPoint P = Mitte(X, Y);
-		if (Spiel.OwnsDistrict(D)) F = Id == "villen" ? 0x54502BFFu : 0x57401FFFu;
-		if (D == B.Bezirk) F = Hell(F, 1.45f);
-		M.Feld(P, Block, Block, F);
-		if (!bNah) { if (L >= 0) M.Feld(P, 40.f, 34.f, Hell(F, Spiel.Businesses.count(L) ? 2.6f : 1.7f)); continue; }
-		if (L >= 0) { M.Feld({P.X, P.Y + 3.f}, 53.f, 45.f, Hell(F, 1.6f)); continue; }
-		const bool bVilla = Id == "villen"; for (int I = 0; I < 4; ++I) M.Feld({P.X + (I % 2 ? 14.5f : -14.5f), P.Y + (I / 2 ? 14.5f : -14.5f)}, bVilla ? 15.f : 25.f, bVilla ? 13.f : 25.f, Hell(F, 1.22f + .1f * static_cast<float>((X * 3 + Y * 5 + I * 7) % 4)));
+		// Ersatz ohne Bilder: Uferlinie, Bloecke und Strassen aus denselben Daten
+		const auto Stueck = [&](FPoint P, float W, float H, uint32_t F) { const FLage L = Lage(P); const FPoint Q = M.Bild(L.Ort); if (M.Sichtbar(Q, (W + H) * .7f * B.Mass)) Aus.push_back({EArt::Feld, Q.X, Q.Y, W * L.Mass * B.Mass, H * L.Mass * B.Mass, 0.f, B.Dreh + L.Dreh, F, {}}); };
+		for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) Stueck({(static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters, (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters}, kCellMeters + 22.f, kCellMeters + 22.f, kStrasse);
+		for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) Stueck({(static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters, (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters}, kCellMeters - 20.f, kCellMeters - 20.f, calloway::Block(X, Y) == EBlock::Park ? 0x24452EFFu : Ton(Districts()[static_cast<size_t>(DistrictAt(X, Y))].Id));
+		const std::vector<FPoint>& U = Kueste(); for (size_t I = 0; I < U.size(); ++I) { const FPoint P = M.Bild(U[I]), Q = M.Bild(U[(I + 1) % U.size()]); if (M.Sichtbar(P, 60.f)) M.Strich(P.X, P.Y, Q.X, Q.Y, 1.6f, kUfer); }
 	}
-	// Weg zum Ziel
-	for (const int Lage : {0, 1}) for (size_t I = 1; I < B.Weg.size(); ++I)
+	// Weg zum Ziel: breiter Schein, dunkler Rand, helle Mitte
+	const float Dick = bNah ? 7.f : bZeichen ? 5.f : 3.2f; struct FStrich { float Breite; uint32_t F; };
+	for (const FStrich& L : {FStrich{Dick * 2.9f, 0x3FB2FF2Eu}, FStrich{Dick + 3.f, kWegRand}, FStrich{Dick, kWeg}, FStrich{Dick * .34f, 0xD6F1FFFFu}}) for (size_t I = 1; I < B.Weg.size(); ++I)
 	{
-		const FPoint P = M.Bild(B.Weg[I - 1]), Q = M.Bild(B.Weg[I]); const float Dick = bNah ? 7.f : 3.4f; M.Strich(P.X, P.Y, Q.X, Q.Y, Lage ? Dick : Dick + 3.f, Lage ? kWeg : kWegRand);
-		if (Lage && bNah && M.Sichtbar(Q, 10.f)) M.Kreis(Q, Dick * .5f, kWeg);
+		const FPoint P = M.Bild(B.Weg[I - 1]), Q = M.Bild(B.Weg[I]); if (!M.Sichtbar(P, 90.f) && !M.Sichtbar(Q, 90.f)) continue;
+		M.Strich(P.X, P.Y, Q.X, Q.Y, L.Breite, L.F); if (L.Breite <= Dick + 3.f && L.Breite > 2.f) M.Kreis(Q, L.Breite * .5f, L.F);
 	}
-	// Orte: im Navi mit Zeichen, im Ueberblick klein
-	const float R = bNah ? 9.f : B.Mass > .2f ? 6.5f : 4.2f; const uint32_t Laden = 0x1E8C7DFFu, Lila = 0x7A3AA0FFu, Blau = 0x33597FFFu;
-	const auto Setze = [&](FPoint P, int Art, uint32_t Grund, uint32_t Vorn) { const FPoint Q = M.Bild(P); if (M.Sichtbar(Q, R * 2.f)) M.Zeichen(Q, R, Art, Grund, Vorn); };
+	// Orte: nah mit Zeichen, im Ueberblick nur Punkte, damit nichts uebereinander liegt
+	const float R = bNah ? 9.f : 7.f; const uint32_t Laden = 0x1E8C7DFFu, Lila = 0x7A3AA0FFu, Blau = 0x33597FFFu;
+	const auto Setze = [&](FPoint P, int Art, uint32_t Grund, uint32_t Vorn) { const FPoint Q = M.Bild(Lage(P).Ort); if (!M.Sichtbar(Q, R * 2.f)) return; if (bZeichen) { M.Zeichen(Q, R, Art, Grund, Vorn); return; } const bool bMein = Grund == kGold; M.Kreis(Q, bMein ? 4.4f : 3.2f, 0x05070BE0u); M.Kreis(Q, bMein ? 3.2f : 2.1f, bMein ? 0xFFD27AFFu : Hell(Grund, 1.6f)); };
 	for (int I = 0; I < static_cast<int>(Hideouts().size()); ++I) Setze(HideoutDoor(I), 2, Spiel.Owns(Hideouts()[static_cast<size_t>(I)].Id) ? kGold : Blau, Spiel.Owns(Hideouts()[static_cast<size_t>(I)].Id) ? kDunkel : kWeiss);
 	for (int I = 0; I < static_cast<int>(Shops().size()); ++I) Setze(ShopDoor(I), Shops()[static_cast<size_t>(I)].Kind == EShop::Auto ? 5 : 0, Laden, kWeiss);
 	for (int I = 0; I < static_cast<int>(Estates().size()); ++I) Setze(EstateDoor(I), Estates()[static_cast<size_t>(I)].Club ? 1 : 2, Spiel.Holds(I) ? kGold : Lila, Spiel.Holds(I) ? kDunkel : kWeiss);
 	for (const auto& G : Spiel.Businesses) Setze(Doorstep(G.first), 3, kGold, kDunkel);
 	if (B.bNamen) for (int Y = 0; Y < kCellsY / 8; ++Y) for (int X = 0; X < kCellsX / 8; ++X)
 	{
-		const FPoint Q = M.Bild({(static_cast<float>(X) - 1.5f) * 8.f * kCellMeters, (static_cast<float>(Y) - 1.f) * 8.f * kCellMeters - (B.Mass < .2f ? 235.f : 0.f)}); const std::string& Name = Districts()[static_cast<size_t>(DistrictAt(X * 8 + 4, Y * 8 + 4))].Name; const float Gross = B.Mass < .2f ? 8.f : 12.f;
-		if (!M.Sichtbar(Q, 60.f)) continue;
-		for (const FPoint& V : {FPoint{1.f, 1.f}, FPoint{-1.f, 0.f}, FPoint{0.f, -1.f}}) Aus.push_back({EArt::Text, Q.X + V.X, Q.Y + V.Y, 0.f, 0.f, Gross, 0.f, 0x0A0A0DE0u, Name});
-		Aus.push_back({EArt::Text, Q.X, Q.Y, 0.f, 0.f, Gross, 0.f, kWeiss, Name});
+		// Grossbuchstaben mit Luft dazwischen wie auf einem alten Stadtplan, eigene Bezirke in Gold
+		const int Nr = DistrictAt(X * 8 + 4, Y * 8 + 4); const FPoint Q = M.Bild(Biegung({(static_cast<float>(X) - 1.5f) * 8.f * kCellMeters, (static_cast<float>(Y) - 1.f) * 8.f * kCellMeters - (bZeichen ? 0.f : 60.f)}).Ort); if (!M.Sichtbar(Q, 90.f)) continue;
+		std::string Weit; const std::string& Name = Districts()[static_cast<size_t>(Nr)].Name; for (size_t I = 0; I < Name.size();) { const size_t N = (static_cast<unsigned char>(Name[I]) & 0xE0u) == 0xC0u ? 2 : 1; std::string C = Name.substr(I, N); if (N == 1 && C[0] >= 'a' && C[0] <= 'z') C[0] = static_cast<char>(C[0] - 32); else if (C == "\303\244") C = "\303\204"; else if (C == "\303\266") C = "\303\226"; else if (C == "\303\274") C = "\303\234"; Weit += (I ? "\342\200\211" : "") + C; I += N; }
+		const float Gross = bNah ? 13.f : B.Mass > .2f ? 11.f : 6.2f; const uint32_t F = Spiel.OwnsDistrict(Nr) ? 0xFFD27AFFu : Nr == B.Bezirk ? kWeiss : 0xE9DCC4E6u;
+		for (const FPoint& V : {FPoint{1.2f, 1.2f}, FPoint{-1.2f, 0.f}, FPoint{0.f, -1.2f}, FPoint{0.f, 1.6f}}) Aus.push_back({EArt::Text, Q.X + V.X, Q.Y + V.Y, 0.f, 0.f, Gross, 0.f, 0x05070BD0u, Weit});
+		Aus.push_back({EArt::Text, Q.X, Q.Y, 0.f, 0.f, Gross, 0.f, F, Weit});
 	}
 	if (B.bZiel)
 	{
@@ -106,14 +106,22 @@ std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 		if (K > 1.f) Q = {B.Breite * .5f + DX / K, B.Hoehe * .5f + DY / K};
 		M.Zeichen(Q, G, 4, kRot, kWeiss);
 	}
-	// Der Boss: Pfeil in Blickrichtung
+	if (B.bKompass)
+	{
+		// Rote Nadel nach Norden, helle nach Sueden
+		const FPoint K{B.Breite - 27.f, 27.f}; M.Kreis(K, 15.5f, 0xB98A3CFFu); M.Kreis(K, 14.f, 0x0B0D12F2u); const float NX = M.S, NY = -M.C;
+		for (const float V : {1.f, -1.f}) for (int I = -2; I <= 2; ++I) { const float Q = static_cast<float>(I) * 1.3f; M.Strich(K.X - NY * Q, K.Y + NX * Q, K.X + NX * 11.f * V, K.Y + NY * 11.f * V, 1.6f, V > 0.f ? kRot : 0xCFC4B2FFu); }
+		M.Kreis(K, 1.8f, kGold);
+	}
+	// Der Boss: Pfeil in Blickrichtung auf weichem Schein
+	{ const FPoint Hier = M.Bild(B.Ich); for (const float G : {20.f, 15.f}) M.Kreis(Hier, G * (bNah ? 1.f : .7f), 0x3FB2FF30u); }
 	const FPoint Q = M.Bild(B.Ich); const float W = (B.Blick + B.Dreh) * kGrad, CW = std::cos(W), SW = std::sin(W);
 	for (const int Lage : {0, 1})
 	{
 		const float U = (bNah ? 1.f : .72f) * (Lage ? 1.f : 1.32f), V = Lage ? 0.f : -.6f; const uint32_t F = Lage ? kWeiss : kDunkel; const auto P = [&](float X, float Y) { X = X * U + V; Y *= U; return FPoint{Q.X + X * CW - Y * SW, Q.Y + X * SW + Y * CW}; };
-const FPoint Spitze = P(11.f, 0.f), Links = P(-7.f, -7.f), Rechts = P(-7.f, 7.f), Kerbe = P(-3.6f, 0.f); const float Dick = 2.4f * U;
-		for (int I = 0; I <= 6; ++I) { const float A = static_cast<float>(I) / 6.f; for (const FPoint& E : {Links, Rechts}) M.Strich(Spitze.X, Spitze.Y, E.X + (Kerbe.X - E.X) * A, E.Y + (Kerbe.Y - E.Y) * A, Dick, F); }
-		for (const FPoint& E : {Links, Rechts}) { M.Strich(Kerbe.X, Kerbe.Y, E.X, E.Y, Dick, F); M.Kreis(E, Dick * .5f, F); } M.Kreis(Spitze, Dick * .5f, F);
+		const FPoint Spitze = P(11.f, 0.f), Links = P(-7.f, -7.f), Rechts = P(-7.f, 7.f), Kerbe = P(-3.6f, 0.f); const float Stift = 2.4f * U;
+		for (int I = 0; I <= 6; ++I) { const float A = static_cast<float>(I) / 6.f; for (const FPoint& E : {Links, Rechts}) M.Strich(Spitze.X, Spitze.Y, E.X + (Kerbe.X - E.X) * A, E.Y + (Kerbe.Y - E.Y) * A, Stift, F); }
+		for (const FPoint& E : {Links, Rechts}) { M.Strich(Kerbe.X, Kerbe.Y, E.X, E.Y, Stift, F); M.Kreis(E, Stift * .5f, F); } M.Kreis(Spitze, Stift * .5f, F);
 	}
 	return Aus;
 }

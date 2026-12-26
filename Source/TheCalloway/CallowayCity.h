@@ -30,6 +30,19 @@ public:
 	ACallowayCity();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	// Der Spielkern rechnet auf einem geraden Plan, die Stadt steht gebogen (Core/CallowayLage.h). Alle Punkte hier unten sind schon die echten Orte.
+	static FVector ToWorld(const FVector& Plan);
+	static FVector ToPlan(const FVector& World);
+	/** Drehung der Stadt an dieser Stelle des Plans, in Grad. */
+	static float Twist(const FVector& Plan);
+	/** Vom echten Ort aus ein Stueck weiter, gemessen in den Richtungen der Strassen dort: X laengs, Y quer. */
+	static FVector Off(const FVector& World, const FVector& Offset);
+	/** Oertlicher Massstab: ueber 1 sind die Strassen dort laenger als auf dem Plan. */
+	static float Stretch(const FVector& World);
+	/** Blickrichtung, gemessen an den Strassen dort. */
+	static FRotator Facing(const FVector& World, float Yaw);
+	/** Vom Plan in die Stadt. bScale: waechst mit der Stadt mit (Mauern), sonst bleibt die Groesse (Laternen, Wagen). */
+	static FTransform Bent(const FTransform& Plan, bool bScale);
 	/** Treffpunkt eines Ortes: auf der Strasse vor dem Gebaeude. */
 	static FVector LocationPoint(int32 Location);
 	static FVector CellCenter(int32 X, int32 Y);
@@ -67,7 +80,10 @@ private:
 	bool bIndoors = false;
 	/** Bauteile aus Core/CallowayStadtbild.cpp, gesammelt und am Ende auf einmal gebaut. */
 	TArray<calloway::FTeil> Pieces;
-	void BuildPieces();
+	/** Die ersten Teile (Stadt und Hafen) stehen auf dem Plan, der Rest (anderes Ufer) schon am echten Ort. */
+	void BuildPieces(int32 OnPlan);
+	/** Boden, Ufer, Wiesen, Kaimauer und die unsichtbare Grenze am Wasser. */
+	void BuildShore();
 	// Tausende Laternen und Schilder leuchten, aber nur die naechsten bekommen ein echtes Licht.
 	struct FSpot { FVector At; FLinearColor Color; float Candela, Radius; };
 	static constexpr int32 PoolSize = 72, NaviSize = 26;
@@ -85,6 +101,8 @@ private:
 	FPanels Windows, Signs;
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> PanelMeshes;
 	static void Panel(FPanels& To, const FVector& Center, float Side, const FVector2D& Size, const FBox2D& Uv, const FVector2D& Info, const FColor& Tint);
+	/** Viereck aus vier echten Punkten, von vorn gesehen im Uhrzeigersinn. */
+	static void Quad(FPanels& To, const FVector& A, const FVector& B, const FVector& C, const FVector& D, const FVector& Normal);
 	void Finish(FPanels& From, const TCHAR* Material);
 	/** Leuchtschild an einer Wand, die nach Sueden (Side -1) oder Norden (Side 1) zeigt. Text wie in der Story. */
 	void Neon(const std::string& Text, const FVector& At, float Side, float Height, float MaxWidth, const FColor& Color);
@@ -93,7 +111,7 @@ private:
 	// --- Feine Teile: Fensterrahmen, Eingaenge, Feuertreppen, Markisen, Baenke, Hydranten, Parkwagen. Sie stehen nur rund um die Kamera.
 	/** Reihenfolge wie Kits in CallowayCity.cpp. */
 	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KZelle, KKisten, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KitCount };
-	struct FHouse { FVector At; float W, D, H; int32 Art; float Side; bool bShop, bVilla, bPlace; float Roof; bool bFlat; };
+	struct FHouse { FVector At; float W, D, H; int32 Art; float Side; bool bShop, bVilla, bPlace; float Roof; bool bFlat; float Step; };
 	TArray<FHouse> Houses;
 	TArray<int32> FirstHouse; // je Feld, dazu das Ende
 	struct FParked { FVector At; float Yaw; int32 Car; int32 Key; };

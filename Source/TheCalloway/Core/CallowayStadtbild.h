@@ -23,4 +23,6 @@ FHausform Haus(const std::string& Bezirk, float X, float Y, float W, float D, fl
 FHausform Wahrzeichen(const std::string& Ort, float X, float Y, float W, float D, float H, int Art, unsigned Zufall);
 /** Das andere Ufer: Hochhaeuser im Westen und Norden, Huegel im Sueden, Hafen im Osten und die Bruecke. */
 std::vector<FTeil> Ferne();
+/** Lagerhaeuser, Kraene und Frachter an den Piers, auf dem geraden Plan wie die Haeuser. */
+std::vector<FTeil> Hafenbauten();
 }

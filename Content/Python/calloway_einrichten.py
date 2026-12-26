@@ -108,7 +108,7 @@ class Mat:
         unreal.log(f"Calloway: Material {self.name} fertig")
 
 
-F1, F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
+F1, F3, F4 = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3, unreal.CustomMaterialOutputType.CMOT_FLOAT4
 
 
 def einfach(name, farbe, rau, metall=0.0, leucht=None, regler=False):
@@ -127,10 +127,17 @@ def einfach(name, farbe, rau, metall=0.0, leucht=None, regler=False):
     m.fertig()
 
 
+def lage(m, block):
+    """Ort, Kamera und Normale auf dem geraden Plan, damit die Muster den gebogenen Strassen folgen. block: starr je Haeuserblock wie die Haeuser selbst."""
+    pos, cam, nrm = m.weltposition(), m.kamera(), m.node("VertexNormalWS")
+    l = m.hlsl(S.LAGE.replace("BLOCK", str(float(block))), F4, Pos=pos)
+    return m.hlsl(S.LAGE_ORT, F3, Lg=l, Pos=pos), m.hlsl(S.LAGE_CAM, F3, Lg=l, Pos=pos, Cam=cam), m.hlsl(S.LAGE_NRM, F3, Lg=l, Nrm=nrm), l
+
+
 def boden(name, farbe, trocken, nass, groesse, weg, stark):
     m = Mat(name)
     setze(m.m, "tangent_space_normal", False)
-    pos, cam, zeit = m.weltposition(), m.kamera(), m.node("Time")
+    (pos, cam, nrm, l), zeit = lage(m, weg), m.node("Time")
     feucht, regen, lampen = m.regler("Feucht"), m.regler("Regen"), m.regler("Lampen")
 
     def fuell(code):
@@ -138,8 +145,8 @@ def boden(name, farbe, trocken, nass, groesse, weg, stark):
     m.an(P.MP_BASE_COLOR, m.hlsl(fuell(S.BODEN_FARBE), F3, Pos=pos, Cam=cam, Feucht=feucht))
     m.an(P.MP_ROUGHNESS, m.hlsl(fuell(S.BODEN_RAU), F1, Pos=pos, Cam=cam, Feucht=feucht))
     ring = m.hlsl(S.BODEN_NORMALE, F3, Pos=pos, Cam=cam, T=zeit, Regen=regen)
-    m.an(P.MP_NORMAL, m.hlsl(fuell(S.BODEN_RELIEF), F3, Pos=pos, Cam=cam, Nrm=m.node("VertexNormalWS"), Ring=ring, Feucht=feucht))
-    m.an(P.MP_EMISSIVE_COLOR, m.plus(m.hlsl(S.BODEN_FUNKE, F3, Pos=pos, Cam=cam, T=zeit, Regen=regen), m.hlsl(fuell(S.LATERNEN).replace("STARK", str(stark)), F3, Pos=pos, Cam=cam, Nrm=m.node("VertexNormalWS"), Feucht=feucht, Lampen=lampen)))
+    m.an(P.MP_NORMAL, m.hlsl(S.LAGE_HER, F3, Lg=l, Nrm=m.hlsl(fuell(S.BODEN_RELIEF), F3, Pos=pos, Cam=cam, Nrm=nrm, Ring=ring, Feucht=feucht)))
+    m.an(P.MP_EMISSIVE_COLOR, m.plus(m.hlsl(S.BODEN_FUNKE, F3, Pos=pos, Cam=cam, T=zeit, Regen=regen), m.hlsl(fuell(S.LATERNEN).replace("STARK", str(stark)), F3, Pos=pos, Cam=cam, Nrm=nrm, Feucht=feucht, Lampen=lampen)))
     m.an(P.MP_SPECULAR, m.zahl(.5))
     m.fertig()
 
@@ -147,7 +154,7 @@ def boden(name, farbe, trocken, nass, groesse, weg, stark):
 def fassade(name, wand, breite, rahmen, anteil):
     """Breite und Rahmen muessen zu Wandart in Core/CallowayStadtbild.cpp passen. Ton faerbt je Haus, Licht ist der Anteil heller Fenster."""
     m = Mat(name)
-    pos, nrm, cam = m.weltposition(), m.node("VertexNormalWS"), m.kamera()
+    pos, cam, nrm, _ = lage(m, 1)
     ton, licht, lampen = m.farbe(1, 1, 1, param="Ton"), m.regler("Licht"), m.regler("Lampen")
 
     def code(ende, leer):
@@ -170,7 +177,8 @@ def materialien():
     fassade("M_FassadeF", (.030, .032, .038), 1.7, .66, .40)
     for name, farbe, rau in (("M_Ziegel", (.115, .042, .026), .72), ("M_Schiefer", (.040, .046, .056), .42)):
         dach = Mat(name)
-        dach.an(P.MP_BASE_COLOR, dach.hlsl(S.ZIEGELDACH, F3, Pos=dach.weltposition(), Cam=dach.kamera(), Nrm=dach.node("VertexNormalWS"), Farbe=dach.farbe(*farbe, param="Color")))
+        pos, cam, nrm, _ = lage(dach, 1)
+        dach.an(P.MP_BASE_COLOR, dach.hlsl(S.ZIEGELDACH, F3, Pos=pos, Cam=cam, Nrm=nrm, Farbe=dach.farbe(*farbe, param="Color")))
         dach.an(P.MP_ROUGHNESS, dach.zahl(rau))
         dach.fertig()
     einfach("M_Kupfer", (.070, .165, .130), .55, .25)
@@ -201,10 +209,11 @@ def materialien():
     einfach("M_Rahmen", (.012, .022, .018), .28)
     einfach("M_Messing", (.62, .40, .14), .24, 1.0)
     stein = Mat("M_Stein")
-    lage = dict(Pos=stein.weltposition(), Nrm=stein.node("VertexNormalWS"))
-    stein.an(P.MP_BASE_COLOR, stein.hlsl(S.DACH_FARBE, F3, **lage))
-    stein.an(P.MP_ROUGHNESS, stein.hlsl(S.DACH_RAU, F1, **lage))
-    stein.an(P.MP_EMISSIVE_COLOR, stein.hlsl(S.DACH_LICHT, F3, **lage))
+    pos, _, nrm, _ = lage(stein, 1)
+    ein = dict(Pos=pos, Nrm=nrm)
+    stein.an(P.MP_BASE_COLOR, stein.hlsl(S.DACH_FARBE, F3, **ein))
+    stein.an(P.MP_ROUGHNESS, stein.hlsl(S.DACH_RAU, F1, **ein))
+    stein.an(P.MP_EMISSIVE_COLOR, stein.hlsl(S.DACH_LICHT, F3, **ein))
     stein.fertig()
     einfach("M_Metall", (.05, .05, .055), .32, .9)
     einfach("M_Autolack", (.004, .004, .006), .09, .2)
@@ -213,7 +222,28 @@ def materialien():
     einfach("M_NeonRot", (.3, 0, .02), .4, 0, (13, .4, 1.1))
     einfach("M_NeonBlau", (0, .05, .3), .4, 0, (.6, 3, 15))
     einfach("M_Wagenlack", (.05, .05, .06), .14, .35)
-    einfach("M_Laub", (.02, .05, .02), .8)
+    rasen = Mat("M_Rasen")
+    setze(rasen.m, "tangent_space_normal", False)
+    ein = dict(Pos=rasen.weltposition(), Cam=rasen.kamera(), Feucht=rasen.regler("Feucht"))
+    rasen.an(P.MP_BASE_COLOR, rasen.hlsl(S.RASEN_FARBE, F3, **ein))
+    rasen.an(P.MP_ROUGHNESS, rasen.hlsl(S.RASEN_RAU, F1, **ein))
+    rasen.an(P.MP_NORMAL, rasen.hlsl(S.RASEN_NORMALE, F3, Nrm=rasen.node("VertexNormalWS"), **ein))
+    rasen.fertig()
+    einfach("M_Laubkern", (.012, .030, .010), .95)
+    laub = Mat("M_Laub")  # Blattbueschel mit Durchsicht (Tools/laub_malen.py)
+    setze(laub.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
+    setze(laub.m, "two_sided", True)
+    blatt, uv0 = laub.bild("T_Laub"), laub.uv(0)
+    laub.an(P.MP_BASE_COLOR, laub.hlsl(S.LAUB, F3, Pos=laub.weltposition(), Bild=blatt, Uv=uv0))
+    laub.an(P.MP_OPACITY_MASK, laub.hlsl(S.LAUB_DECKT, F1, Bild=blatt, Uv=uv0))
+    laub.an(P.MP_ROUGHNESS, laub.zahl(.62))
+    # Unreal dreht die Normale auf Rueckseiten um. Hier zurueck, sonst sind Blaetter von hinten schwarz.
+    laub.an(P.MP_NORMAL, laub.hlsl("return float3(0.0,0.0,Seite);", F3, Seite=laub.node("TwoSidedSign")))
+    laub.fertig()
+    rinde = Mat("M_Rinde")
+    rinde.an(P.MP_BASE_COLOR, rinde.hlsl(S.RINDE, F3, Pos=rinde.weltposition()))
+    rinde.an(P.MP_ROUGHNESS, rinde.zahl(.85))
+    rinde.fertig()
     einfach("M_Buchseite", (.7, .6, .4), .5, 0, (6, 4.4, 1.6))
     einfach("M_Navi", (.1, .3, .9), .4, 0, (.6, 5, 16))
     einfach("M_Kiste", (.2, .1, .03), .55, 0, (.5, .22, .05))
@@ -536,6 +566,11 @@ importiere("Texturen", ZIEL)  # zuerst, die Materialien brauchen die Bilder
 materialien()
 modelle()
 importiere("Bilder", "/Game/Bilder")
+for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Plan"):
+    bild = unreal.load_asset(f"/Game/Bilder/{karte}")
+    if bild:  # sofort scharf, nicht erst nach und nach geladen
+        setze(bild, "never_stream", True)
+        EAL.save_loaded_asset(bild)
 importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Motor", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))
 importiere("Stimmen", "/Game/Stimmen", nur_neue=True)
 unreal.log("Calloway: EINRICHTEN FERTIG")

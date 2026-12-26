@@ -28,7 +28,8 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Offene Stadt:** Port Halden mit 12 Bezirken, 60 Orten, Verkehr, Fußgängern, Regen, Nacht und Neon. Zu Fuß oder im Wagen, mit Navi.
 - **Himmel und Wetter:** Sonne, Mond und Sterne, ziehende Wolken, Regen, Gewitter mit Blitz und Donner, Nebel. Die Uhr läuft mit, abends gehen Fenster und Laternen an.
 - **Skyline:** Jeder Bezirk baut anders, von Villen mit Ziegeldach bis zu Türmen mit Stufen, Kuppeln und Kupferspitzen, dahinter das andere Ufer.
-- **Karte:** Navi unten links im Wagen, zu Fuß der Stadtplan im Telefon.
+- **Gebogene Stadt:** Straßen, Häuser und Küste schwingen, statt auf einem Raster zu liegen. Dazu 56 Parks mit Brunnen und Bäumen, Uferwiesen und Piers.
+- **Karte:** Gemalter Stadtplan im Telefon zum Ziehen und Zoomen, ein Klick setzt das Ziel. Im Wagen ein Navi unten links, das sich mitdreht.
 - **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut, sieben Wagen im Stil der Dreißiger mit Fahrer und drehenden Rädern. Passanten grüßen, reden und telefonieren.
 - **Nasse Straßen:** Kopfsteinpflaster, geflickter Asphalt mit Rinne, Gehwegplatten und Pfützen, in denen sich die Lichter spiegeln.
 - **Faust und fremde Wagen:** Zuschlagen mit V, Getroffene zucken zusammen und schonen danach eine Weile den Arm, mit F in haltende oder geparkte Wagen steigen. Die Polizei merkt sich das.
@@ -48,7 +49,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 
 ![Die App-Icons des Telefons (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/icons.jpg)
 
-![Himmel, Wetter, Häuser und Karten (Vorschau aus den Materialien des Spiels, keine Spielaufnahme)](Doku/Bilder/himmel_haeuser_karte_vorschau.jpg)
+![Gebogene Stadt, Parks, Himmel und Karten (Vorschau aus den Materialien des Spiels, keine Spielaufnahme)](Doku/Bilder/himmel_haeuser_karte_vorschau.jpg)
 
 ![Stadtplan von Port Halden](Doku/Bilder/stadtplan.png)
 
@@ -62,7 +63,7 @@ Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.
 |---|---|
 | `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Modelle, Materialien und Sounds an |
 | `Starten.bat` | startet das Spiel |
-| `Fotos.bat` | baut neu, fotografiert 32 Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
+| `Fotos.bat` | baut neu, fotografiert 35 Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
 | `Launcher.bat` | holt und öffnet den Launcher |
 | `Menschen.bat` | (freiwillig) legt die 12 Hauptfiguren als MetaHumans an, mit fertigen Gesichtern von Epic (Unreal 5.8+, Epic-Anmeldung) |
 | `Stimmen.bat` | lässt alle Zeilen von ElevenLabs sprechen |

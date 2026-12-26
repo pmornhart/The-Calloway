@@ -29,7 +29,7 @@ Bilder aus dem Spiel
 --------------------
     Fotos.bat          doppelklicken
 
-Das baut neu, öffnet das Spiel im Fenster, fotografiert 32 Szenen und schließt sich von selbst. Bitte so lange
+Das baut neu, öffnet das Spiel im Fenster, fotografiert 35 Szenen und schließt sich von selbst. Bitte so lange
 nicht ins Fenster klicken. Die Bilder liegen danach in Saved\Fotos, der Spielstand bleibt unberührt.
 Dort liegt auch Fotos-fuer-Claude.zip: alle Bilder und das Protokoll in einer kleinen Datei zum Verschicken.
 
@@ -76,7 +76,9 @@ Tag und Nacht      Die Uhr läuft mit: ein heller Tag dauert 16 Minuten, Abend, 
 Wetter             Klar, Wolken, Regen, Gewitter und Nebel wechseln von selbst. Pfützen trocknen erst nach Stunden
 Schlafen           Im Versteck oder in der Wohnung schlafen, dann ist es acht Uhr morgens
 Navi               Im Wagen unten links: dreht sich mit, zeigt den Weg blau, dazu Entfernung, Uhrzeit und Wetter
-Karte              Zu Fuß im Telefon (Tab) unter "Karte": ganze Stadt oder Umgebung, mit Läden, Wohnungen und Ziel
+Karte              Zu Fuß im Telefon (Tab) unter "Karte": gemalter Stadtplan mit Läden, Wohnungen und Ziel
+Plan bewegen       Mausrad zoomt, gedrückte Maustaste zieht. Die Knöpfe +, - und "Ich" gehen auch
+Ziel setzen        Auf den Plan klicken, das Navi führt dich hin. Rechtsklick löscht das Ziel
 
 Gehört dir der Bezirk, sind dort alle Waren 20 % billiger. Die Pistole hat immer Munition.
 
@@ -141,7 +143,7 @@ Stimmen (ElevenLabs)
 --------------------
     Stimmen.bat        doppelklicken
 
-1229 Sätze der Geschichte sind schon aufgenommen und liegen dabei (Rohdaten\Stimmen). Einrichten.bat holt sie
+1230 Sätze der Geschichte sind schon aufgenommen und liegen dabei (Rohdaten\Stimmen). Einrichten.bat holt sie
 ins Spiel. Für diese Sätze brauchst du Stimmen.bat nicht, es nimmt nur auf, was noch fehlt.
 Das Skript fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
 12 Zeilen an. Alle 1665 Zeilen sind rund 81.000 Zeichen. Danach Einrichten.bat starten.

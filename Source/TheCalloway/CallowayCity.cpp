@@ -1,5 +1,6 @@
 ﻿#include "CallowayCity.h"
 #include "CallowayInstance.h"
+#include "Core/CallowayLage.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -46,6 +47,12 @@ namespace
 	struct FParkCar { int32 Form; float Front, Rear; FLinearColor Color; };
 	const FParkCar ParkCars[] = {{0, 162, -150, FLinearColor(.012f, .028f, .062f)}, {1, 162, -145, FLinearColor(.085f, .012f, .012f)}, {3, 155, -150, FLinearColor(.015f, .042f, .024f)}, {4, 195, -185, FLinearColor(.010f, .010f, .012f)}};
 	constexpr float Storey = 350.f;
+	// Orte auf dem geraden Plan, in Zentimetern
+	FVector FromCore(const calloway::FPoint& P) { return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
+	FVector PlanCell(int32 X, int32 Y) { return FVector((X + .5f - ACallowayCity::CellsX * .5f) * ACallowayCity::CellSize, (Y + .5f - ACallowayCity::CellsY * .5f) * ACallowayCity::CellSize, 0.f); }
+	calloway::FPoint ToCore(const FVector& P) { return {static_cast<float>(P.X / 100.0), static_cast<float>(P.Y / 100.0)}; }
+	/** Breite einer Ladenfront. Lange Haeuser haben zwei davon. */
+	float FrontWidth(float W) { return FMath::Min(W * .7f, 1900.f); }
 }
 
 ACallowayCity::ACallowayCity()
@@ -88,21 +95,31 @@ static bool Cobbled(int32 Axis, int32 Line)
 	return static_cast<float>(N & 16777215u) / 16777216.f < .5f;
 }
 
-FVector ACallowayCity::CellCenter(int32 X, int32 Y) { return FVector((X + .5f - CellsX * .5f) * CellSize, (Y + .5f - CellsY * .5f) * CellSize, 0.f); }
-FVector ACallowayCity::LocationPoint(int32 L) { const calloway::FPoint P = calloway::Doorstep(L); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
-FVector ACallowayCity::PagePoint(int32 I) { const calloway::FPage P = calloway::Page(I); return CellCenter(P.CellX, P.CellY) + FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
-FVector ACallowayCity::ShopPoint(int32 I) { const calloway::FPoint P = calloway::ShopDoor(I); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
-FVector ACallowayCity::EstatePoint(int32 I) { const calloway::FPoint P = calloway::EstateDoor(I); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
-FVector ACallowayCity::HideoutPoint(int32 I) { const calloway::FPoint P = calloway::HideoutDoor(I); return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
+FVector ACallowayCity::ToWorld(const FVector& Plan) { const calloway::FLage L = calloway::Lage(ToCore(Plan)); return FVector(L.Ort.X * 100.0, L.Ort.Y * 100.0, Plan.Z); }
+FVector ACallowayCity::ToPlan(const FVector& World) { const calloway::FPoint P = calloway::Plan(ToCore(World)); return FVector(P.X * 100.0, P.Y * 100.0, World.Z); }
+float ACallowayCity::Twist(const FVector& Plan) { return calloway::Lage(ToCore(Plan)).Dreh; }
+float ACallowayCity::Stretch(const FVector& World) { return calloway::Lage(calloway::Plan(ToCore(World))).Mass; }
+FRotator ACallowayCity::Facing(const FVector& World, float Yaw) { return FRotator(0, Yaw + Twist(ToPlan(World)), 0); }
+FVector ACallowayCity::Off(const FVector& World, const FVector& Offset) { return World + Facing(World, 0.f).RotateVector(Offset); }
+FTransform ACallowayCity::Bent(const FTransform& Plan, bool bScale)
+{
+	const FVector At = Plan.GetLocation(); const calloway::FLage L = calloway::Lage(ToCore(At)); FVector Scale = Plan.GetScale3D(); if (bScale) { Scale.X *= L.Mass; Scale.Y *= L.Mass; }
+	return FTransform(FRotator(0, L.Dreh, 0).Quaternion() * Plan.GetRotation(), FVector(L.Ort.X * 100.0, L.Ort.Y * 100.0, At.Z), Scale);
+}
+FVector ACallowayCity::CellCenter(int32 X, int32 Y) { return ToWorld(PlanCell(X, Y)); }
+FVector ACallowayCity::LocationPoint(int32 L) { return ToWorld(FromCore(calloway::Doorstep(L))); }
+FVector ACallowayCity::PagePoint(int32 I) { const calloway::FPage P = calloway::Page(I); return ToWorld(PlanCell(P.CellX, P.CellY) + FVector(P.X * 100.f, P.Y * 100.f, 0.f)); }
+FVector ACallowayCity::ShopPoint(int32 I) { return ToWorld(FromCore(calloway::ShopDoor(I))); }
+FVector ACallowayCity::EstatePoint(int32 I) { return ToWorld(FromCore(calloway::EstateDoor(I))); }
+FVector ACallowayCity::HideoutPoint(int32 I) { return ToWorld(FromCore(calloway::HideoutDoor(I))); }
 FTransform ACallowayCity::Parking(const FVector& Near)
 {
-	const calloway::FPoint R = calloway::NearestRoad({static_cast<float>(Near.X) / 100.f, static_cast<float>(Near.Y) / 100.f});
-	FVector P(R.X * 100.f, R.Y * 100.f, 0.f);
+	const FVector N = ToPlan(Near); FVector P = FromCore(calloway::NearestRoad(ToCore(N)));
 	const bool bAlongX = FMath::Abs(FMath::Fmod(FMath::Abs(P.Y) + 1.f, CellSize)) < 2.f;
 	// Rechts parken und nie mitten auf einer Kreuzung.
 	double& Along = bAlongX ? P.X : P.Y; const double Cell = FMath::FloorToDouble(Along / CellSize) * CellSize; Along = FMath::Clamp(Along, Cell + 1700.0, Cell + CellSize - 1700.0);
-	const FVector Dir = bAlongX ? FVector(Near.Y >= P.Y ? 1 : -1, 0, 0) : FVector(0, Near.X >= P.X ? -1 : 1, 0);
-	return FTransform(Dir.Rotation(), P + FVector(-Dir.Y, Dir.X, 0) * 560.f);
+	const FVector Dir = bAlongX ? FVector(N.Y >= P.Y ? 1 : -1, 0, 0) : FVector(0, N.X >= P.X ? -1 : 1, 0);
+	return Bent(FTransform(Dir.Rotation(), P + FVector(-Dir.Y, Dir.X, 0) * 560.f), false);
 }
 void ACallowayCity::ShowRoute(const TArray<FVector>& Points)
 {
@@ -129,9 +146,9 @@ UInstancedStaticMeshComponent* ACallowayCity::Batch(const TCHAR* Shape, const TC
 }
 void ACallowayCity::Box(UInstancedStaticMeshComponent* To, const FVector& Center, const FVector& Size)
 {
-	To->AddInstance(FTransform(FRotator::ZeroRotator, Center, Size / 100.f));
+	To->AddInstance(Bent(FTransform(FRotator::ZeroRotator, Center, Size / 100.f), true));
 }
-void ACallowayCity::Lamp(const FVector& At, const FLinearColor& Color, float Candela, float Radius) { Spots.Add({At, Color, Candela, Radius}); }
+void ACallowayCity::Lamp(const FVector& At, const FLinearColor& Color, float Candela, float Radius) { Spots.Add({ToWorld(At), Color, Candela, Radius}); }
 void ACallowayCity::UpdateLights(const FVector& Eye)
 {
 	TArray<TPair<float, int32>> Near; Near.Reserve(512); float Reach = 16000.f;
@@ -157,10 +174,17 @@ void ACallowayCity::UpdateLights(const FVector& Eye)
 void ACallowayCity::Panel(FPanels& To, const FVector& Center, float Side, const FVector2D& Size, const FBox2D& Uv, const FVector2D& Info, const FColor& Tint)
 {
 	// Von vorn gesehen links oben, rechts oben, rechts unten, links unten. Wer nach Sueden schaut (Side -1), hat Osten (+X) links.
-	const int32 First = To.Points.Num(); const FVector Right(Side * Size.X * .5, 0, 0), Up(0, 0, Size.Y * .5);
-	To.Points.Append({Center - Right + Up, Center + Right + Up, Center + Right - Up, Center - Right - Up});
+	const FTransform At = Bent(FTransform(FRotator::ZeroRotator, Center), true); const FVector Mid = At.GetLocation(), Front = At.GetRotation().RotateVector(FVector(0, Side, 0));
+	const int32 First = To.Points.Num(); const FVector Right = At.GetRotation().RotateVector(FVector(Side * Size.X * .5 * At.GetScale3D().X, 0, 0)), Up(0, 0, Size.Y * .5);
+	To.Points.Append({Mid - Right + Up, Mid + Right + Up, Mid + Right - Up, Mid - Right - Up});
 	To.Uv.Append({FVector2D(Uv.Min.X, Uv.Min.Y), FVector2D(Uv.Max.X, Uv.Min.Y), FVector2D(Uv.Max.X, Uv.Max.Y), FVector2D(Uv.Min.X, Uv.Max.Y)});
-	for (int32 I = 0; I < 4; ++I) { To.Normals.Add(FVector(0, Side, 0)); To.Info.Add(Info); To.Size.Add(Size / 100.f); To.Tint.Add(Tint); }
+	for (int32 I = 0; I < 4; ++I) { To.Normals.Add(Front); To.Info.Add(Info); To.Size.Add(Size / 100.f); To.Tint.Add(Tint); }
+	To.Corners.Append({First, First + 1, First + 2, First, First + 2, First + 3});
+}
+void ACallowayCity::Quad(FPanels& To, const FVector& A, const FVector& B, const FVector& C, const FVector& D, const FVector& Normal)
+{
+	const int32 First = To.Points.Num(); To.Points.Append({A, B, C, D}); To.Uv.Append({FVector2D(0, 0), FVector2D(1, 0), FVector2D(1, 1), FVector2D(0, 1)});
+	for (int32 I = 0; I < 4; ++I) { To.Normals.Add(Normal); To.Info.Add(FVector2D(0, 0)); To.Size.Add(FVector2D(1, 1)); To.Tint.Add(FColor::White); }
 	To.Corners.Append({First, First + 1, First + 2, First, First + 2, First + 3});
 }
 void ACallowayCity::Finish(FPanels& From, const TCHAR* Material)
@@ -181,7 +205,7 @@ void ACallowayCity::Neon(const std::string& Text, const FVector& At, float Side,
 	}
 	// Name ohne gezeichnetes Schild (Tools/schilder_bauen.py nicht gelaufen): einfache Schrift
 	UTextRenderComponent* T = NewObject<UTextRenderComponent>(this);
-	T->SetMobility(EComponentMobility::Movable); T->SetupAttachment(RootComponent); T->SetRelativeLocationAndRotation(At, FRotator(0, 90.f * Side, 0));
+	T->SetMobility(EComponentMobility::Movable); T->SetupAttachment(RootComponent); T->SetRelativeLocationAndRotation(ToWorld(At), FRotator(0, 90.f * Side + Twist(At), 0));
 	if (UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/RobotoDistanceField.RobotoDistanceField"))) T->SetFont(Font);
 	T->SetTextMaterial(UCallowayInstance::Material(TEXT("M_NeonSchrift")));
 	T->SetHorizontalAlignment(EHTA_Center); T->SetVerticalAlignment(EVRTA_TextCenter);
@@ -231,10 +255,9 @@ void ACallowayCity::BeginPlay()
 	Fog->SetVolumetricFog(true); Fog->SetVolumetricFogScatteringDistribution(.45f); Fog->SetVolumetricFogExtinctionScale(1.4f);
 	Fog->SetFogInscatteringColor(FLinearColor(.009f, .021f, .062f));
 
-	UInstancedStaticMeshComponent* Ground = Batch(TEXT("Cube"), TEXT("M_NasserAsphalt"), true, false);
 	UInstancedStaticMeshComponent* Walk = Batch(TEXT("Cube"), TEXT("M_Gehweg"), true, true);
 	UInstancedStaticMeshComponent* Lines = Batch(TEXT("Cube"), TEXT("M_Markierung"), false, false);
-	Mood(Ground); Mood(Walk);
+	Mood(Walk);
 	UInstancedStaticMeshComponent* Trim = Batch(TEXT("Cube"), TEXT("M_Stein"), false, true);
 	UInstancedStaticMeshComponent* Frame = Batch(TEXT("Cube"), TEXT("M_Rahmen"), false, true);
 	UInstancedStaticMeshComponent* Pole = Batch(TEXT("Cylinder"), TEXT("M_Metall"), true, true);
@@ -255,9 +278,8 @@ void ACallowayCity::BeginPlay()
 		Pool.Add(L); Lit.Add(-1);
 	}
 
-	const float WX = CellsX * CellSize, WY = CellsY * CellSize, Block = CellSize - Street;
-	Box(Ground, FVector(0, 0, -50), FVector(WX + 6000, WY + 6000, 100));
-	UInstancedStaticMeshComponent* Sea = Batch(TEXT("Cube"), TEXT("M_Meer"), false, false); Box(Sea, FVector(0, 0, -400), FVector(1200000, 1200000, 100)); // bis zum Horizont
+	const float Block = CellSize - Street; BuildShore();
+	UInstancedStaticMeshComponent* Sea = Batch(TEXT("Cube"), TEXT("M_Meer"), false, false); Sea->AddInstance(FTransform(FRotator::ZeroRotator, FVector(0, 0, -400), FVector(12000, 12000, 1))); // bis zum Horizont
 	// Himmelskuppel: wandert mit der Kamera, wirft keinen Schatten und zaehlt nicht als Gegenstand
 	Dome = Batch(TEXT("Sphere"), TEXT("M_Himmel"), false, false); Dome->bAffectDistanceFieldLighting = false; Dome->bAffectDynamicIndirectLighting = false; Dome->MarkRenderStateDirty();
 	Dome->AddInstance(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector(18000.))); Mood(Dome);
@@ -268,9 +290,16 @@ void ACallowayCity::BeginPlay()
 	static const FStyle Styles[] = {{"altstadt", 11, 9, 0, .7f, .25f}, {"theater", 16, 22, 0, .8f, .55f}, {"hafen", 8, 8, 1, .15f, .1f}, {"bahnhof", 14, 26, 1, .6f, .3f}, {"galerie", 15, 16, 2, .8f, .25f}, {"casino", 18, 45, 2, .9f, .8f},
 		{"kanal", 9, 10, 0, .4f, .2f}, {"speicher", 13, 7, 0, .3f, .15f}, {"oper", 20, 24, 2, .7f, .3f}, {"kessel", 10, 20, 1, .1f, .1f}, {"villen", 7, 3, 2, 0.f, 0.f}, {"turm", 38, 120, 1, .8f, .35f}};
 
+	// Unsichtbare Pfosten fuer alles, was schlank ist und trotzdem im Weg steht
+	UInstancedStaticMeshComponent* Solid = Batch(TEXT("Cylinder"), TEXT("M_Stein"), true, false); Solid->SetVisibility(false);
+	const auto Post = [&](const FVector& Foot, float Wide) { Solid->AddInstance(Bent(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 150), FVector(Wide, Wide, 3.f)), false)); };
+	UInstancedStaticMeshComponent* Lawn = Batch(TEXT("Cube"), TEXT("M_Rasen"), true, false); Mood(Lawn); UInstancedStaticMeshComponent* Rounds = Batch(TEXT("Cylinder"), TEXT("M_Stein"), true, true); UInstancedStaticMeshComponent* Pond = Batch(TEXT("Cylinder"), TEXT("M_Meer"), false, false);
+	TArray<FTransform> Trees, Masts; const auto Tree = [&](const FVector& Foot, float Tall, float Yaw) { Trees.Add(FTransform(FRotator(0, Yaw, 0), Foot, FVector(Tall))); Solid->AddInstance(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 150), FVector(.45f * Tall, .45f * Tall, 3.f))); };
+	const auto Disc = [&](UInstancedStaticMeshComponent* To, const FVector& Foot, float Radius, float High) { To->AddInstance(Bent(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, High * .5f), FVector(Radius / 50.f, Radius / 50.f, High / 100.f)), true)); };
+	const bool bLampModel = UCallowayInstance::Model(TEXT("SM_Laterne")) != nullptr;
 	for (int32 X = 0; X < CellsX; ++X) for (int32 Y = 0; Y < CellsY; ++Y)
 	{
-		const FVector C = CellCenter(X, Y); FirstHouse.Add(Houses.Num());
+		const FVector C = PlanCell(X, Y); const calloway::EBlock Plot = calloway::Block(X, Y); FirstHouse.Add(Houses.Num());
 		Box(Walk, C + FVector(0, 0, 8), FVector(Block, Block, 16));
 		const std::string& Bezirk = calloway::Districts()[static_cast<size_t>(calloway::DistrictAt(X, Y))].Id; FStyle Face = Styles[0];
 		for (const FStyle& S : Styles) if (Bezirk == S.Id) Face = S;
@@ -282,7 +311,7 @@ void ACallowayCity::BeginPlay()
 		// Laden: vorgesetzte Front mit Auslage, Markise und Leuchtschild. Wall ist die Hauswand dahinter.
 		const auto ShopFront = [&](int32 I, double Wall, float Wide)
 		{
-			const calloway::FShop& L = calloway::Shops()[static_cast<size_t>(I)]; const FVector D = ShopPoint(I);
+			const calloway::FShop& L = calloway::Shops()[static_cast<size_t>(I)]; const FVector D = FromCore(calloway::ShopDoor(I));
 			Box(Frame, FVector(D.X, Wall - 18, 178), FVector(Wide + 60, 36, 324)); Storefront(FVector(D.X, Wall - 36, 0), -1.f, Wide, DisplayOf(L.Kind), Frame, Glass, Brass);
 			Box(Trim, FVector(D.X, Wall - 100, 352), FVector(Wide + 80, 130, 14)); Neon(L.Sign, FVector(D.X, Wall - 62, Wide > 900.f ? 445 : 420), -1.f, Wide > 900.f ? 150.f : 105.f, Wide, NeonColors[(I + 2) % NeonColors.Num()]);
 		};
@@ -293,42 +322,57 @@ void ACallowayCity::BeginPlay()
 			const float H = 1300.f + Face.Low * 45.f + (Loc * 37 % 9) * 90.f, W = Block - 700.f, D = Block - 1500.f, Front = C.Y - D * .5f + 300.f;
 			const unsigned Nr = static_cast<unsigned>(X * 1000 + Y * 10); const calloway::FHausform Form = calloway::Wahrzeichen(Place.Id, C.X, C.Y + 300.f, W, D, H, calloway::WandartFuer(Bezirk, Nr), Nr);
 			for (const calloway::FTeil& T : Form.Teile) Pieces.Add(T);
-			Houses.Add({C + FVector(0, 300, 0), W, D, Form.Teile[0].H, Form.Teile[0].Art, -1.f, true, false, true, Form.Flachdach, Form.bFlach});
+			Houses.Add({C + FVector(0, 300, 0), W, D, Form.Teile[0].H, Form.Teile[0].Art, -1.f, true, false, true, Form.Flachdach, Form.bFlach, 0.f});
 			Storefront(FVector(C.X, Front, 0), -1.f, W * .62f, DisplayOf(Place.Id), Frame, Glass, Brass);
 			Box(Trim, FVector(C.X, Front - 90, 370), FVector(W * .7f, 200, 36));
-			for (const float Post : {-.335f, .335f}) Box(Trim, FVector(C.X + Post * W, Front - 150, 184), FVector(46, 46, 336));
+			for (const float Pillar : {-.335f, .335f}) Box(Trim, FVector(C.X + Pillar * W, Front - 150, 184), FVector(46, 46, 336));
 			Neon(Place.Name, FVector(C.X, Front - 40, 560), -1.f, 270.f, W * .8f, NeonColors[Loc % NeonColors.Num()]);
 			Box(Stripe, FVector(C.X, Front - 14, 720), FVector(W * .8f, 10, 9));
 			for (size_t I = 0; I < calloway::Shops().size(); ++I) if (calloway::Shops()[I].Location == Loc) ShopFront(static_cast<int32>(I), Front, 640.f);
 			for (size_t I = 0; I < calloway::Hideouts().size(); ++I) if (calloway::Hideouts()[I].Location == Loc)
 			{
-				const FVector H0 = HideoutPoint(static_cast<int32>(I)); // schlichte Seitentuer mit einer warmen Lampe
+				const FVector H0 = FromCore(calloway::HideoutDoor(static_cast<int>(I))); // schlichte Seitentuer mit einer warmen Lampe
 				Box(Trim, FVector(H0.X, Front - 6, 130), FVector(190, 14, 250)); Box(Glass, FVector(H0.X, Front - 14, 125), FVector(120, 8, 215)); Box(Bulb, FVector(H0.X, Front - 26, 275), FVector(40, 30, 14));
 				Lamp(FVector(H0.X, Front - 90, 260), FLinearColor(1.f, .6f, .28f), 220.f, 900.f);
 			}
 			if (!UCallowayInstance::Model(Kits[KLimousine].Model)) Limousine(FVector(C.X + 1500, C.Y - Block * .5f - 230, 0), Paint, Glass, Bulb);
 			continue;
 		}
-		// Normaler Block: vier Haeuser, dazwischen Gassen, in denen die Buchseiten versteckt sind
+		if (Plot == calloway::EBlock::Park)
+		{
+			// Park: vier Rasenstuecke, Wege als Kreuz, in der Mitte ein Brunnen oder ein Denkmal
+			for (const float SX : {-1.f, 1.f}) for (const float SY : {-1.f, 1.f}) Box(Lawn, C + FVector(SX * 1525.f, SY * 1525.f, 12), FVector(2450, 2450, 24));
+			Disc(Rounds, C, 1200.f, 26.f);
+			if (calloway::Teich(X, Y)) { const float Edge = calloway::kTeichRadius * 100.f; Disc(Rounds, C, Edge + 55.f, 66.f); Disc(Pond, C, Edge, 68.f); Disc(Rounds, C, 70.f, 190.f); Disc(Rounds, C + FVector(0, 0, 180), 210.f, 26.f); Disc(Pond, C + FVector(0, 0, 180), 190.f, 28.f); Disc(Rounds, C + FVector(0, 0, 200), 30.f, 110.f); }
+			else { Box(Trim, C + FVector(0, 0, 45), FVector(420, 420, 40)); Box(Trim, C + FVector(0, 0, 80), FVector(330, 330, 40)); Box(Trim, C + FVector(0, 0, 190), FVector(210, 210, 200)); Box(Trim, C + FVector(0, 0, 300), FVector(250, 250, 22)); Box(Trim, C + FVector(0, 0, 640), FVector(105, 105, 660)); Box(Brass, C + FVector(0, 0, 985), FVector(60, 60, 60)); Post(C, 2.6f); }
+			for (const calloway::FBaum& T : calloway::Baeume(X, Y)) { const FVector Foot = C + FVector(T.X * 100.f, T.Y * 100.f, FMath::Max(FMath::Abs(T.X), FMath::Abs(T.Y)) > 30.f ? 10.f : 20.f); Tree(ToWorld(Foot), T.Gross, T.Gross * 977.f); }
+			for (int32 S = 0; S < 4; ++S)
+			{
+				const FVector Out(S == 0 ? 1 : S == 2 ? -1 : 0, S == 1 ? 1 : S == 3 ? -1 : 0, 0), Along(-Out.Y, Out.X, 0); const float Strip = calloway::kSaum * 100.f;
+				if (calloway::Gruenseite(X, Y, S)) Box(Lawn, C + Out * (Block * .5f + Strip * .5f) + FVector(0, 0, 6), FVector(S % 2 ? Block : Strip, S % 2 ? Strip : Block, 12));
+				const FVector Foot = C + Out * 1750.f + Along * 350.f + FVector(0, 0, 16); if (!bLampModel) continue;
+				Masts.Add(Bent(FTransform((-Along).Rotation(), Foot), false)); Post(Foot, .3f); Lamp(Foot - Along * 135.f + FVector(0, 0, 530), FLinearColor(1.f, .66f, .36f), 300.f, 2200.f);
+			}
+		}
+		// Normaler Block: vier Haeuser oder zusammengelegte Zeilen, dazwischen Gassen, in denen die Buchseiten versteckt sind
 		for (int32 I = 0; I < 4; ++I)
 		{
-			const float Q = 1450.f, Side = I / 2 ? 1.f : -1.f; const FVector At = C + FVector(I % 2 ? Q : -Q, Side * Q, 0); const bool bVilla = Face.Shops <= 0.f;
-			const float H = 100.f * (Face.Low * R.FRandRange(.8f, 1.35f) + Face.Tall * FMath::Pow(R.FRand(), 2.2f)), W = (bVilla ? 1700.f : 2600.f) - R.FRandRange(0.f, 260.f), D = (bVilla ? 1500.f : 2600.f) - R.FRandRange(0.f, 260.f);
+			const calloway::FGrund Lot = calloway::Grund(Plot, I); const float Side = I / 2 ? 1.f : -1.f; const FVector At = C + FVector(Lot.X, Lot.Y, 0); const bool bVilla = Face.Shops <= 0.f;
+			const float H = 100.f * (Face.Low * R.FRandRange(.8f, 1.35f) + Face.Tall * FMath::Pow(R.FRand(), 2.2f)), W = (bVilla ? 1700.f : 2600.f) + Lot.MehrW - R.FRandRange(0.f, 260.f), D = (bVilla ? 1500.f : 2600.f) + Lot.MehrD - R.FRandRange(0.f, 260.f);
 			if (R.FRand() >= .65f) R.RandRange(0, 2); // der Zufall zaehlt weiter wie frueher, damit Tueren und Schilder an ihrem Platz bleiben
 			// Aussehen des Hauses: Fassade, Stufen, Dach und Krone kommen aus dem Spielkern
 			const unsigned Nr = static_cast<unsigned>(X * 1000 + Y * 10 + I); const int32 Art = calloway::WandartFuer(Bezirk, Nr); const calloway::FHausform Form = calloway::Haus(Bezirk, At.X, At.Y, W, D, H, Art, bVilla, Nr);
-			for (const calloway::FTeil& T : Form.Teile) Pieces.Add(T);
+			if (Lot.bDa) for (const calloway::FTeil& T : Form.Teile) Pieces.Add(T);
 			if (bVilla) for (int32 K = 0; K < 3; ++K)
 			{
-				const FVector Tree = At + FVector((K - 1) * 900.f, Side * (D * .5f + 330.f), 0); const float S = R.FRandRange(2.4f, 3.8f);
-				Pole->AddInstance(FTransform(FRotator::ZeroRotator, Tree + FVector(0, 0, 150), FVector(.25f, .25f, 3.f))); Leaves->AddInstance(FTransform(FRotator(0, R.FRandRange(0.f, 360.f), 0), Tree + FVector(0, 0, 420), FVector(S, S * .9f, S * 1.15f)));
+				const float S = R.FRandRange(2.4f, 3.8f), Yaw = R.FRandRange(0.f, 360.f); if (Lot.bDa) Tree(ToWorld(At + FVector((K - 1) * 900.f, Side * (D * .5f + 330.f), 12)), S / 3.4f, Yaw);
 			}
 			const bool bShop = R.FRand() < Face.Shops; int32 Show = (X * 7 + Y * 13 + I * 5) % Tor; // Auslage passend zum Schild, sonst bunt gemischt
 			if (Own >= 0 && I == 0) ShopFront(Own, At.Y - D * .5f, 1300.f);
 			if (Estate >= 0 && I == 0)
 			{
 				// Club: Leuchtschrift, Lichtkante und roter Teppich. Wohnung: ruhiger Eingang mit Vordach und warmem Licht.
-				const calloway::FEstate& E = calloway::Estates()[static_cast<size_t>(Estate)]; const FVector E0 = EstatePoint(Estate); const double Face0 = At.Y - D * .5f;
+				const calloway::FEstate& E = calloway::Estates()[static_cast<size_t>(Estate)]; const FVector E0 = FromCore(calloway::EstateDoor(Estate)); const double Face0 = At.Y - D * .5f;
 				Box(Trim, FVector(E0.X, Face0 - 6, 150), FVector(260, 14, 290)); Box(Glass, FVector(E0.X, Face0 - 14, 140), FVector(190, 8, 250)); Box(Trim, FVector(E0.X, Face0 - 90, 320), FVector(E.Club ? 900 : 380, 190, 20));
 				Lamp(FVector(E0.X, Face0 - 110, 290), E.Club ? FLinearColor(1.f, .18f, .3f) : FLinearColor(1.f, .62f, .3f), E.Club ? 520.f : 300.f, 1300.f);
 				if (E.Club) { Neon(E.Name, FVector(E0.X, Face0 - 60, 430), -1.f, 180.f, 1500.f, NeonColors[(Estate + 1) % NeonColors.Num()]); Box(Stripe, FVector(E0.X, Face0 - 188, 332), FVector(900, 8, 8)); }
@@ -338,26 +382,28 @@ void ACallowayCity::BeginPlay()
 				struct FName0 { const char* Text; EDisplay Show; }; // Umlaute als UTF-8-Bytes, wie im Schilderblatt
 				static const FName0 Names[] = {{"HOTEL", Halle}, {"KINO", Halle}, {"JAZZ", Bar}, {"CAF\303\211", Baeckerei}, {"PFANDHAUS", Pfand}, {"NACHTCLUB", Bar}, {"BILLARD", Bar}, {"APOTHEKE", Apotheke}, {"BLUMEN", Blumen}, {"TANZ", Bar}, {"B\303\204CKEREI", Baeckerei}, {"RADIO", Radio}};
 				const int32 Pick = R.RandRange(0, 11); const FColor Tone = NeonColors[R.RandRange(0, NeonColors.Num() - 1)]; Show = Names[Pick].Show;
-				if ((Own < 0 && Estate < 0) || I != 0) Neon(Names[Pick].Text, At + FVector(0, Side * (D * .5f + 30), 470), Side, 175.f, W * .8f, Tone);
+				if (Lot.bDa && ((Own < 0 && Estate < 0) || I != 0)) Neon(Names[Pick].Text, At + FVector(0, Side * (D * .5f + 30), 470), Side, 175.f, FMath::Min(W * .8f, 2100.f), Tone);
 			}
-			const bool bSpecial = (Own >= 0 || Estate >= 0) && I == 0; Houses.Add({At, W, D, FMath::Min(H, Form.Teile[0].H), Art, Side, bShop || bSpecial, bVilla, false, Form.Flachdach, Form.bFlach});
-			if (bShop && !bSpecial) Storefront(At + FVector(0, Side * D * .5f, 0), Side, W * .7f, Show, Frame, Glass, Brass);
+			if (!Lot.bDa) continue;
+			const float Step = Lot.MehrW > 0.f ? 1400.f : 0.f; const bool bSpecial = (Own >= 0 || Estate >= 0) && I == 0; Houses.Add({At, W, D, FMath::Min(H, Form.Teile[0].H), Art, Side, bShop || bSpecial, bVilla, false, Form.Flachdach, Form.bFlach, Step});
+			if (bShop && !bSpecial) for (const float K : {-1.f, 1.f}) if (Step > 0.f || K > 0.f) Storefront(At + FVector(K * Step, Side * D * .5f, 0), Side, FrontWidth(W), K > 0.f ? Show : (Show + 5) % Tor, Frame, Glass, Brass);
 		}
 	}
 	FirstHouse.Add(Houses.Num());
-	for (const calloway::FTeil& T : calloway::Ferne()) Pieces.Add(T);
-	BuildPieces();
+	for (const calloway::FTeil& T : calloway::Hafenbauten()) Pieces.Add(T);
+	const int32 OnPlan = Pieces.Num(); for (const calloway::FTeil& T : calloway::Ferne()) Pieces.Add(T);
+	BuildPieces(OnPlan);
+	for (const calloway::FBaum& T : calloway::Uferbaeume()) Tree(FVector(T.X * 100.f, T.Y * 100.f, 0), T.Gross, T.Gross * 977.f);
+	if (!Swarm(TEXT("SM_Baum"), Trees, 90000.f, true)) for (const FTransform& T : Trees) { const float S = 3.f * T.GetScale3D().X; Pole->AddInstance(FTransform(T.GetRotation(), T.GetLocation() + FVector(0, 0, 150), FVector(.25f, .25f, 3.f))); Leaves->AddInstance(FTransform(T.GetRotation(), T.GetLocation() + FVector(0, 0, 420), FVector(S, S * .9f, S * 1.15f))); }
 	// Schornsteine und Wassertuerme sieht man von weitem, sie stehen immer da
-	TArray<FTransform> Tanks, Chimneys, Masts; FRandomStream Q(1931);
+	TArray<FTransform> Tanks, Chimneys; FRandomStream Q(1931);
 	for (const FHouse& H : Houses) if (!H.bPlace && H.bFlat && H.Roof <= 3200.f)
 	{
 		const FVector Roof = H.At + FVector(0, 0, H.Roof + 60.f); const float DX = H.W * .5f - 260.f, DY = H.D * .5f - 260.f; const bool bTank = !H.bVilla && H.Roof > 1300.f && Q.FRand() < .34f;
-		if (bTank) Tanks.Add(FTransform(FRotator(0, Q.FRandRange(0.f, 90.f), 0), Roof + FVector(Q.FRandRange(-.5f, .5f) * DX, Q.FRandRange(-.5f, .5f) * DY, 0)));
-		for (int32 K = Q.RandRange(H.bVilla ? 1 : 0, 2); K > 0; --K) Chimneys.Add(FTransform(FRotator(0, Q.FRand() < .5f ? 0 : 90, 0), Roof + FVector((K == 1 ? -1.f : 1.f) * DX, (Q.FRand() < .5f ? -1.f : 1.f) * DY, 0)));
+		if (bTank) Tanks.Add(Bent(FTransform(FRotator(0, Q.FRandRange(0.f, 90.f), 0), Roof + FVector(Q.FRandRange(-.5f, .5f) * DX, Q.FRandRange(-.5f, .5f) * DY, 0)), false));
+		for (int32 K = Q.RandRange(H.bVilla ? 1 : 0, 2); K > 0; --K) Chimneys.Add(Bent(FTransform(FRotator(0, Q.FRand() < .5f ? 0 : 90, 0), Roof + FVector((K == 1 ? -1.f : 1.f) * DX, (Q.FRand() < .5f ? -1.f : 1.f) * DY, 0)), false));
 	}
 	Swarm(TEXT("SM_Wasserturm"), Tanks, 90000.f, true); Swarm(TEXT("SM_Schornstein"), Chimneys, 60000.f, false);
-	const bool bLampModel = UCallowayInstance::Model(TEXT("SM_Laterne")) != nullptr;
-	UInstancedStaticMeshComponent* Solid = Batch(TEXT("Cylinder"), TEXT("M_Stein"), true, false); Solid->SetVisibility(false);
 	// Strassen: Mittelstreifen und Laternen, erst alle in X-Richtung, dann alle in Y-Richtung
 	for (int32 Axis = 0; Axis < 2; ++Axis)
 	{
@@ -377,10 +423,10 @@ void ACallowayCity::BeginPlay()
 					if (bLampModel)
 					{
 						// Der Schwanenhals zeigt zur Strasse. Das Hindernis ist ein unsichtbarer Pfosten.
-						Masts.Add(FTransform(FRotator(0, Axis ? 180 : -90, 0), Foot)); Solid->AddInstance(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 150), FVector(.3f, .3f, 3.f)));
+						Masts.Add(Bent(FTransform(FRotator(0, Axis ? 180 : -90, 0), Foot), false)); Post(Foot, .3f);
 						Lamp(Foot + Turn(0, -135, 530), FLinearColor(1.f, .66f, .36f), 300.f, 2200.f); continue;
 					}
-					Pole->AddInstance(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 300), FVector(.12f, .12f, 6.f)));
+					Pole->AddInstance(Bent(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 300), FVector(.12f, .12f, 6.f)), false));
 					Box(Bulb, Foot + Turn(0, -110, 596), Size(34, 120, 12)); Box(Trim, Foot + Turn(0, -80, 606), Size(12, 170, 8));
 					Lamp(Foot + Turn(0, -130, 560), FLinearColor(1.f, .66f, .36f), 300.f, 2200.f);
 				}
@@ -389,15 +435,38 @@ void ACallowayCity::BeginPlay()
 	}
 	if (UInstancedStaticMeshComponent* M = Swarm(TEXT("SM_Laterne"), Masts, 32000.f, true)) Mood(M, M->GetMaterialIndex(TEXT("Lampe")));
 	for (const FParkCar& C : ParkCars) { UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Lack")), this); if (M) M->SetVectorParameterValue(TEXT("Color"), C.Color); ParkedPaint.Add(M); }
-	// Unsichtbarer Rand, damit niemand aus der Stadt faellt
-	UInstancedStaticMeshComponent* Wall = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Wall->SetVisibility(false);
-	const float EX = WX * .5f + Street * .5f + 100.f, EY = WY * .5f + Street * .5f + 100.f;
-	for (const float S : {-1.f, 1.f}) { Box(Wall, FVector(S * EX, 0, 1000), FVector(100, EY * 2, 2000)); Box(Wall, FVector(0, S * EY, 1000), FVector(EX * 2, 100, 2000)); }
 	// Regen: drei unsichtbare Zylinder um die Kamera, die Faeden zeichnet das Material M_Regen
 	Rain = Batch(TEXT("Cylinder"), TEXT("M_Regen"), false, false); Mood(Rain);
 	for (const float Radius : {2.2f, 6.f, 14.f}) Rain->AddInstance(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector(Radius * 2, Radius * 2, Radius * 4.2f)));
 	Finish(Windows, TEXT("M_Auslage")); Finish(Signs, TEXT("M_Schild"));
 	SetWorld(calloway::Welt(calloway::kErsteStunde), 0.f, true);
+}
+
+void ACallowayCity::BuildShore()
+{
+	// Sichtbarer Boden: je Feld eine gedrehte Platte, etwas groesser als das Feld, dazu Streifen am Stadtrand. Gelaufen und gefahren wird auf einer einzigen unsichtbaren Platte darunter.
+	UInstancedStaticMeshComponent* Floor = Batch(TEXT("Cube"), TEXT("M_NasserAsphalt"), true, false); Floor->SetVisibility(false); Floor->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-12600, 900, -50), FVector(3700, 2700, 1)));
+	UInstancedStaticMeshComponent* Ground = Batch(TEXT("Cube"), TEXT("M_NasserAsphalt"), false, false); Mood(Ground);
+	for (int32 X = -1; X <= CellsX; ++X) for (int32 Y = -1; Y <= CellsY; ++Y)
+	{
+		const bool bEdgeX = X < 0 || X == CellsX, bEdgeY = Y < 0 || Y == CellsY; FVector P = PlanCell(X, Y);
+		if (bEdgeX) P.X = (X < 0 ? -1.f : 1.f) * (CellsX * CellSize * .5f + 800.f);
+		if (bEdgeY) P.Y = (Y < 0 ? -1.f : 1.f) * (CellsY * CellSize * .5f + 800.f);
+		const calloway::FLage L = calloway::Biegung(ToCore(P)); Ground->AddInstance(FTransform(FRotator(0, L.Dreh, 0), FVector(L.Ort.X * 100.0, L.Ort.Y * 100.0, -50), FVector((bEdgeX ? 1800.f : CellSize + 300.f) * L.Mass, (bEdgeY ? 1800.f : CellSize + 300.f) * L.Mass, 100) / 100.f));
+	}
+	// Vom Stadtrand bis ans Wasser: Pflaster, darauf die Wiesen, aussen die Kaimauer mit Bruestung
+	UInstancedStaticMeshComponent* Wall = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Wall->SetVisibility(false); UInstancedStaticMeshComponent* Rim = Batch(TEXT("Cube"), TEXT("M_Stein"), false, true);
+	FPanels Pave, Green, Quay; const auto At = [](const calloway::FPoint& P, float Z) { return FVector(P.X * 100.f, P.Y * 100.f, Z); }; const FVector Up(0, 0, 1);
+	const std::vector<calloway::FUfer>& Line = calloway::Ufer();
+	for (size_t I = 0; I < Line.size(); ++I)
+	{
+		const calloway::FUfer& P = Line[I]; const calloway::FUfer& Q = Line[(I + 1) % Line.size()]; Quad(Pave, At(P.Innen, 0), At(P.Aussen, 0), At(Q.Aussen, 0), At(Q.Innen, 0), Up);
+		if (P.bWiese && Q.bWiese) Quad(Green, At(P.Wiese0, 4), At(P.Wiese1, 4), At(Q.Wiese1, 4), At(Q.Wiese0, 4), Up);
+		const FVector A = At(P.Aussen, 0), B = At(Q.Aussen, 0), Along = B - A; const float Long = static_cast<float>(Along.Size2D()); if (Long < 1.f) continue;
+		Quad(Quay, B, A, A - Up * 450.f, B - Up * 450.f, FVector(Along.Y, -Along.X, 0) / Long);
+		Wall->AddInstance(FTransform(Along.Rotation(), (A + B) * .5f + Up * 1000.f, FVector(Long + 60.f, 80, 2000) / 100.f)); Rim->AddInstance(FTransform(Along.Rotation(), (A + B) * .5f + Up * 28.f, FVector(Long + 36.f, 55, 56) / 100.f));
+	}
+	Finish(Pave, TEXT("M_NasserAsphalt")); Mood(PanelMeshes.Last()); Finish(Green, TEXT("M_Rasen")); Mood(PanelMeshes.Last()); Finish(Quay, TEXT("M_Stein"));
 }
 
 void ACallowayCity::Indoors(bool bOn)
@@ -439,7 +508,7 @@ void ACallowayCity::SetWorld(const calloway::FWelt& In, float Blitz, bool bNow)
 	// Das Umgebungslicht nimmt der Himmel selbst auf. Das kostet, deshalb nur wenn sich sichtbar etwas geaendert hat.
 	const float Key = In.Tag * 3.f + In.Wolken + In.Nebel; if (bNow || (T > NextSky && FMath::Abs(Key - SkyKey) > .06f)) { NextSky = T + 20.f; SkyKey = Key; Sky->RecaptureSky(); }
 }
-void ACallowayCity::BuildPieces()
+void ACallowayCity::BuildPieces(int32 OnPlan)
 {
 	// Je Wandart ein Stapel mit eigenem Farbton, damit nicht ein Haus wie das andere aussieht
 	UInstancedStaticMeshComponent* Walls[calloway::kWandarten] = {}; const TCHAR* const Fronts[] = {TEXT("M_FassadeA"), TEXT("M_FassadeB"), TEXT("M_FassadeC"), TEXT("M_FassadeD"), TEXT("M_FassadeE"), TEXT("M_FassadeF")};
@@ -451,9 +520,10 @@ void ACallowayCity::BuildPieces()
 	UInstancedStaticMeshComponent* Stone = Batch(TEXT("Cube"), TEXT("M_Stein"), false, true); UInstancedStaticMeshComponent* Round = Batch(TEXT("Cylinder"), TEXT("M_Stein"), true, true); UInstancedStaticMeshComponent* Red = Batch(TEXT("Sphere"), TEXT("M_Warnlicht"), false, false);
 	UInstancedStaticMeshComponent* Beacon = Batch(TEXT("Sphere"), TEXT("M_LampeWarm"), false, false); Mood(Beacon); UInstancedStaticMeshComponent* Far = Batch(TEXT("Cube"), TEXT("M_Skyline"), false, false); Mood(Far); UInstancedStaticMeshComponent* Iron = Batch(TEXT("Cube"), TEXT("M_Metall"), false, false);
 	TArray<FTransform> Roofs[6]; constexpr int32 FirstRoof = static_cast<int32>(calloway::ETeil::Sattel);
-	for (const calloway::FTeil& T : Pieces)
+	for (int32 I = 0; I < Pieces.Num(); ++I)
 	{
-		if (static_cast<int32>(T.Form) >= FirstRoof) { Roofs[static_cast<int32>(T.Form) - FirstRoof].Add(FTransform(FRotator(0, T.Dreh, 0), FVector(T.X, T.Y, T.Z), FVector(T.W, T.D, T.H) / 100.f)); continue; }
+		const calloway::FTeil& T = Pieces[I]; const auto Place = [I, OnPlan](const FTransform& At) { return I < OnPlan ? Bent(At, true) : At; };
+		if (static_cast<int32>(T.Form) >= FirstRoof) { Roofs[static_cast<int32>(T.Form) - FirstRoof].Add(Place(FTransform(FRotator(0, T.Dreh, 0), FVector(T.X, T.Y, T.Z), FVector(T.W, T.D, T.H) / 100.f))); continue; }
 		UInstancedStaticMeshComponent* To = Stone;
 		switch (T.Form)
 		{
@@ -465,7 +535,7 @@ void ACallowayCity::BuildPieces()
 		case calloway::ETeil::FernStein: To = Iron; break;
 		default: break;
 		}
-		To->AddInstance(FTransform(FRotator(T.Neigung, T.Dreh, 0), FVector(T.X, T.Y, T.Z + T.H * .5f), FVector(T.W, T.D, T.H) / 100.f));
+		To->AddInstance(Place(FTransform(FRotator(T.Neigung, T.Dreh, 0), FVector(T.X, T.Y, T.Z + T.H * .5f), FVector(T.W, T.D, T.H) / 100.f)));
 	}
 	const TCHAR* const RoofModels[] = {TEXT("SM_Dach_Sattel"), TEXT("SM_Dach_Walm"), TEXT("SM_Dach_Mansarde"), TEXT("SM_Dach_Krone"), TEXT("SM_Dach_Spitze"), TEXT("SM_Dach_Kuppel")};
 	for (int32 I = 0; I < 6; ++I) if (UInstancedStaticMeshComponent* Roof = Swarm(RoofModels[I], Roofs[I], 420000.f, true)) for (const TCHAR* Slot : {TEXT("Kronenlicht"), TEXT("Fensterlicht")}) Mood(Roof, Roof->GetMaterialIndex(Slot));
@@ -494,7 +564,7 @@ UInstancedStaticMeshComponent* ACallowayCity::Swarm(const TCHAR* Model, const TA
 }
 void ACallowayCity::UpdatePatches(const FVector& Eye)
 {
-	const int32 CX = FMath::FloorToInt32(Eye.X / CellSize + CellsX * .5f), CY = FMath::FloorToInt32(Eye.Y / CellSize + CellsY * .5f);
+	const FVector P0 = ToPlan(Eye); const int32 CX = FMath::FloorToInt32(P0.X / CellSize + CellsX * .5f), CY = FMath::FloorToInt32(P0.Y / CellSize + CellsY * .5f);
 	for (int32 I = Patches.Num() - 1; I >= 0; --I) if (FMath::Max(FMath::Abs(Patches[I].Cell % CellsX - CX), FMath::Abs(Patches[I].Cell / CellsX - CY)) > 3) DropPatch(I);
 	// Je Aufruf ein Feld, das naechste zuerst. Nur ganz am Anfang alle auf einmal.
 	for (int32 Many = Patches.Num() == 0 ? 25 : 1; Many > 0; --Many)
@@ -518,13 +588,15 @@ void ACallowayCity::DropPatch(int32 Index)
 void ACallowayCity::BuildPatch(int32 X, int32 Y)
 {
 	const int32 Cell = X + Y * CellsX, Order = X * CellsY + Y; FRandomStream R(7001 + Cell * 13); FPatch Patch; Patch.Cell = Cell;
-	TArray<FTransform> To[KitCount]; TArray<FTransform> Block, Steam; const FVector C = CellCenter(X, Y); const float Edge = (CellSize - Street) * .5f;
+	TArray<FTransform> To[KitCount]; TArray<FTransform> Block, Steam; const FVector C = PlanCell(X, Y); const bool bPark = calloway::Block(X, Y) == calloway::EBlock::Park; const float Edge = (CellSize - Street) * .5f;
 	// Wall steht an der Hauswand, Yaw zeigt nach aussen. Modelle blicken nach +X.
-	const auto Put = [&](EKit Kit, const FVector& At, float Yaw, const FVector& Scale)
+	const auto Stand = [&](EKit Kit, const FTransform& Where)
 	{
-		To[Kit].Add(FTransform(FRotator(0, Yaw, 0), At, Scale)); const FKit& K = Kits[Kit];
-		if (K.HalfX > 0.f) Block.Add(FTransform(FRotator(0, Yaw, 0), At + FVector(0, 0, K.High * .5f), FVector(K.HalfX, K.HalfY, K.High * .5f) / 50.f));
+		To[Kit].Add(Where); const FKit& K = Kits[Kit];
+		if (K.HalfX > 0.f) Block.Add(FTransform(Where.GetRotation(), Where.GetLocation() + FVector(0, 0, K.High * .5f), FVector(K.HalfX, K.HalfY, K.High * .5f) / 50.f));
 	};
+	// Was an der Wand haengt, waechst mit ihr. Was auf der Strasse steht, behaelt seine Groesse.
+	const auto Put = [&](EKit Kit, const FVector& At, float Yaw, const FVector& Scale) { FTransform T = Bent(FTransform(FRotator(0, Yaw, 0), At, Scale), Kit <= KMarkise); if (Kit <= KMarkise) T = FTransform(T.GetRotation(), T.GetLocation(), FVector(Scale.X, T.GetScale3D().Y, Scale.Z)); Stand(Kit, T); };
 	const FVector One(1.); bool bPlace = false, bVilla = false;
 	for (int32 I = FirstHouse[Order]; I < FirstHouse[Order + 1]; ++I)
 	{
@@ -533,11 +605,11 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 		for (int32 S = 0; S < 4; ++S)
 		{
 			// 0 Osten, 1 Norden, 2 Westen, 3 Sueden
-			const float Yaw = S * 90.f; const bool bX = S % 2 == 0, bFront = !bX && (S == 1) == (H.Side > 0.f), bCross = bX && FMath::Abs(Yaw - East) < 1.f;
+			const float Yaw = S * 90.f; const bool bX = S % 2 == 0, bFront = !bX && (S == 1) == (H.Side > 0.f), bCross = bX && (FMath::Abs(Yaw - East) < 1.f || FMath::Abs(H.At.X - C.X) < 1.f); // lange Zeilen grenzen an beide Querstrassen
 			const FVector Out = bX ? FVector(S == 0 ? 1 : -1, 0, 0) : FVector(0, S == 1 ? 1 : -1, 0), Along = bX ? FVector(0, 1, 0) : FVector(1, 0, 0), Foot = H.At + Out * ((bX ? H.W : H.D) * .5f);
 			const float Half = (bX ? H.D : H.W) * .5f; const double Mid = bX ? H.At.Y : H.At.X; const bool bEntry = (bFront && !H.bShop) || (bCross && bDoor);
 			if (bEntry) Put(KEingang, Foot + FVector(0, 0, 16), Yaw, One);
-			if (bFront && H.bShop && !H.bPlace && R.FRand() < .55f) { const float Wide = H.W * .7f; const int32 N = FMath::Max(1, FMath::RoundToInt(Wide / 240.f)); for (int32 K = 0; K < N; ++K) Put(KMarkise, Foot + Out * 40.f + Along * ((K + .5f) * Wide / N - Wide * .5f) + FVector(0, 0, 350), Yaw, FVector(1, Wide / N / 100.f, .8f)); }
+			if (bFront && H.bShop && !H.bPlace && R.FRand() < .55f) for (const float Half0 : {-1.f, 1.f}) if (H.Step > 0.f || Half0 > 0.f) { const float Wide = FrontWidth(H.W); const int32 N = FMath::Max(1, FMath::RoundToInt(Wide / 240.f)); for (int32 K = 0; K < N; ++K) Put(KMarkise, Foot + Out * 40.f + Along * (Half0 * H.Step + (K + .5f) * Wide / N - Wide * .5f) + FVector(0, 0, 350), Yaw, FVector(1, Wide / N / 100.f, .8f)); }
 			const int32 Floors = FMath::Min(FMath::FloorToInt32(H.H / Storey), 9);
 			if (bCross && bStairs) for (int32 F = 1; F < FMath::Min(Floors, 8); ++F) Put(KFeuertreppe, Foot + Along * StairAt + FVector(0, 0, F * Storey + 20.f), Yaw + 0.f, One);
 			// Rahmen genau um die gemalten Fenster: gleiches Raster wie im Fassadenmaterial
@@ -546,13 +618,14 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 				const double U = (K + .5) * G.Breite, Off = U - Mid; if (FMath::Abs(Off) + G.Breite * G.Offen * .75 > Half) continue;
 				for (int32 F = 0; F < Floors; ++F)
 				{
-					if (F == 0 && ((bFront && H.bShop && FMath::Abs(Off) < H.W * .35 + 170.0) || (bEntry && FMath::Abs(Off) < 118.0 + G.Breite * G.Offen * .5))) continue;
+					if (F == 0 && ((bFront && H.bShop && FMath::Abs(FMath::Abs(Off) - H.Step) < (H.bPlace ? H.W * .35f : FrontWidth(H.W) * .5f) + 170.0) || (bEntry && FMath::Abs(Off) < 118.0 + G.Breite * G.Offen * .5))) continue;
 					if ((F + 1) * Storey > H.H + 16.f) break;
-					To[KFenster].Add(FTransform(FRotator(0, Yaw, 0), Foot + Along * Off + FVector(0, 0, (F + .5) * Storey), FVector(1.f, G.Breite * G.Offen / 100.f, 2.38f)));
+					Put(KFenster, Foot + Along * Off + FVector(0, 0, (F + .5) * Storey), Yaw, FVector(1.f, G.Breite * G.Offen / 100.f, 2.38f));
 				}
 			}
 		}
 	}
+	if (bPark) for (int32 S = 0; S < 4; ++S) { const float Yaw = 45.f + S * 90.f; Put(KBank, C + FRotator(0, Yaw, 0).RotateVector(FVector(1060, 0, 26)), Yaw + 180.f, One); } // rund um den Brunnen
 	// Gehweg und Strassenrand: vier Seiten, je acht Plaetze. Laternen stehen bei +-17 m, Ladentueren und Treffpunkte bleiben frei.
 	for (int32 S = 0; S < 4; ++S)
 	{
@@ -567,22 +640,22 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 		}
 		if (R.FRand() < .6f)
 		{
-			const FVector At = C + Out * (Edge + 215.f) + Along * R.FRandRange(-1300.f, 1300.f) + FVector(0, 0, .5f); To[KGully].Add(FTransform(FRotator::ZeroRotator, At));
-			if (!bVilla && R.FRand() < .5f) Steam.Add(FTransform(FRotator::ZeroRotator, At + FVector(0, 0, 170), FVector(1.1f, 1.1f, 3.4f)));
+			const FVector At = C + Out * (Edge + 215.f) + Along * R.FRandRange(-1300.f, 1300.f) + FVector(0, 0, .5f); const bool bLawn = calloway::Gruenseite(X, Y, S); if (!bLawn) Put(KGully, At, 0.f, One);
+			if (!bVilla && R.FRand() < .5f && !bLawn) Steam.Add(Bent(FTransform(FRotator::ZeroRotator, At + FVector(0, 0, 170), FVector(1.1f, 1.1f, 3.4f)), false));
 		}
 		// Parkwagen in Fahrtrichtung, rechts am Rand
 		for (const float Slot : {-2250.f, -1250.f, 700.f, 1500.f, 2250.f})
 		{
 			const float A = Slot + R.FRandRange(-90.f, 90.f); const int32 Pick = R.RandRange(0, 3); const bool bWant = R.FRand() < (bVilla ? .25f : .42f);
-			if (!bWant || !Free(A, 260.f) || (bPlace && S == 3 && Slot < 1000.f)) continue;
+			if (!bWant || !Free(A, 260.f) || calloway::Gruenseite(X, Y, S) || (bPlace && S == 3 && Slot < 1000.f)) continue;
 			const int32 Key = Cell * 64 + S * 8 + FMath::RoundToInt((Slot + 2250.f) / 700.f); bool bGone = false; for (const int32 K : Taken) bGone |= K == Key;
 			if (bGone) continue;
-			const float Drive = S == 3 ? 0.f : S == 0 ? 90.f : S == 1 ? 180.f : 270.f; const FVector At = C + Out * (Edge + 122.f) + Along * A; Patch.Cars.Add({At, Drive, Pick, Key});
+			const float Drive = S == 3 ? 0.f : S == 0 ? 90.f : S == 1 ? 180.f : 270.f; const FVector At = C + Out * (Edge + 122.f) + Along * A; Patch.Cars.Add({ToWorld(At), Drive + Twist(At), Pick, Key});
 		}
 	}
 	for (const FParked& P : Patch.Cars)
 	{
-		const FParkCar& M = ParkCars[P.Car]; Put(static_cast<EKit>(KLimousine + P.Car), P.At, P.Yaw, One); const FRotator Turn(0, P.Yaw, 0);
+		const FParkCar& M = ParkCars[P.Car]; Stand(static_cast<EKit>(KLimousine + P.Car), FTransform(FRotator(0, P.Yaw, 0), P.At, One)); const FRotator Turn(0, P.Yaw, 0);
 		for (const float WX : {M.Front, M.Rear}) for (const float WY : {-74.f, 74.f}) To[KRad].Add(FTransform(FRotator(0, P.Yaw + (WY < 0.f ? 0.f : 180.f), 0), P.At + Turn.RotateVector(FVector(WX, WY, 37.5))));
 	}
 	const auto Keep = [&](UInstancedStaticMeshComponent* Part) { if (Part) { PatchParts.Add(Part); PartCell.Add(Cell); } };
