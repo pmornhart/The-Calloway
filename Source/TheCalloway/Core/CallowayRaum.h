@@ -63,7 +63,7 @@ inline std::vector<FKasten> Moebel(const std::string& Name, int Art)
 		Stell(-2.72f, -2.52f, 2.15f, 1.6f, 60.f); Stell(-3.52f, -1.52f, .46f, .44f, 60.f); Stell(-3.42f, .95f, .72f, 1.5f, 77.f); Stell(-2.8f, .89f, .55f, .45f, 90.f); Stell(2.42f, -2.2f, .84f, .84f, 110.f);
 		Stell(1.62f, -2.72f, .46f, .46f, 57.f); Stell(3.32f, -2.88f, .48f, .48f, 160.f); Stell(.6f, -3.19f, 1.15f, .15f, 58.f); Stell(-1.75f, 2.98f, 1.43f, .69f, 210.f); Stell(.55f, 3.12f, 1.5f, .36f, 180.f); Stell(3.4f, 2.86f, .48f, .48f, 180.f);
 	}
-	else if (Name == "Buero")
+	else if (Name == "Buero" || Name == "Kontor")
 	{	// Schreibtisch und Sessel, Tresor mit offener Tuer, Buecher, Hausbar, Ohrensessel, Stehlampe, Sofa mit Tisch, Hutstaender
 		Stell(0.f, -1.55f, 2.04f, .94f, 80.f); Stell(0.f, -2.44f, .66f, .70f, 116.f); Stell(-3.42f, -2.02f, .70f, .86f, 168.f); Stell(-2.65f, -2.62f, .80f, .44f, 142.f); Stell(-3.61f, .62f, .38f, 2.66f, 264.f);
 		Stell(3.52f, -.38f, .52f, 1.44f, 85.f); Stell(2.42f, -2.02f, .84f, .84f, 110.f); Stell(3.34f, -2.86f, .48f, .48f, 160.f); Stell(.18f, 2.80f, 2.14f, .86f, 82.f); Stell(.18f, 1.86f, 1.02f, .52f, 44.f); Stell(3.36f, 2.86f, .48f, .48f, 182.f);
@@ -93,6 +93,7 @@ inline FPlatz Sitzplatz(const std::string& Name, int Art)
 	if (Name == "Zimmer") { const FOrt S{242.f, 220.f}; return {Voran(S, -150.f, 18.f), -150.f, EHalt::Sitz, Voran(S, -150.f, 98.f)}; }
 	if (Name == "Buero") return {{0.f, 226.f}, -90.f, EHalt::Sitz, {76.f, 249.f}}; // sein Sessel hinter dem Schreibtisch
 	if (Art < 2) return kAmTisch;
+	if (Name == "Kontor") { const FOrt S{242.f, 202.f}; return {Voran(S, -150.f, 18.f), -150.f, EHalt::Sitz, Voran(S, -150.f, 98.f)}; } // der Ohrensessel am Fenster
 	if (Name == "Bar") return Hocker(90.f, -75.f);
 	if (Name == "Halle") return {{-220.f, 254.f}, -90.f, EHalt::Sitz, {-220.f, 206.f}};
 	return {{-275.f, 45.f}, -10.f, EHalt::Stuhl, {-226.f, 36.f}};
@@ -111,7 +112,8 @@ inline std::vector<FPlatz> Gaeste(const std::string& Name, int Art)
 		return P;
 	}
 	if (Name == "Zimmer") return {};
-	if (Name == "Buero") return {Steht(-274.f, -95.f, 19.f), Steht(-174.f, -60.f, -161.f), Steht(222.f, 92.f, -66.f), Steht(262.f, -5.f, 112.f)};
+	if (Name == "Kontor" && Art < 2) return {Steht(-275.f, -130.f, 5.f), Steht(-190.f, -130.f, 176.f), Steht(222.f, 92.f, -66.f), Steht(262.f, -5.f, 112.f)};
+	if (Name == "Buero" || Name == "Kontor") return {Steht(-274.f, -95.f, 19.f), Steht(-174.f, -60.f, -161.f), Steht(222.f, 92.f, -66.f), Steht(262.f, -5.f, 112.f)};
 	return {Steht(-275.f, -165.f, 5.f), Steht(-172.f, -172.f, 176.f), Steht(262.f, 95.f, 118.f), Steht(212.f, 180.f, -60.f)};
 }
 /** Alles, wogegen man laeuft: Moebel, Stuehle, Treppe. Ohne die Menschen. */

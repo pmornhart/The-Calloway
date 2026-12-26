@@ -480,9 +480,33 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_cc2a794912",
+  "sprecher": "Mara Voss",
+  "text": "Lucian Calloway hat nie etwas genommen, das er nicht auch hätte bezahlen können.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_69d0e0aa68",
+  "sprecher": "Mara Voss",
+  "text": "Er war pünktlich. Er war höflich. Und er war …",
+  "mission": "abschied"
+ },
+ {
   "id": "VO_14d24a3fe8",
   "sprecher": "Mara Voss",
   "text": "… ein bescheidener Mann …",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_0ff68ccd39",
+  "sprecher": "Mara Voss",
+  "text": "Er hat jedem hier einmal geholfen, und keiner durfte es weitersagen. Jetzt sage ich es.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_7bd704d1e6",
+  "sprecher": "Mara Voss",
+  "text": "Der Espresso geht heute aufs Haus. Er hätte das nie erlaubt. Er hätte bezahlt.",
   "mission": "abschied"
  },
  {
@@ -706,6 +730,156 @@
   "sprecher": "Lucian",
   "text": "Dann brauche ich mehr als einen Espresso.",
   "mission": "heimkehr"
+ },
+ {
+  "id": "VO_281ac81ad9",
+  "sprecher": "Mara Voss",
+  "text": "Die Brauerei liefert erst wieder, wenn die vierhundert bezahlt sind. Was hast du?",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_91435ec258",
+  "sprecher": "Lucian",
+  "text": "Einen Hut. Und ein bisschen Kleingeld.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_428322d440",
+  "sprecher": "Mara Voss",
+  "text": "Damit wirst du nicht mal mehr nass, wenn es regnet. Aber satt auch nicht.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_64364620bb",
+  "sprecher": "Lucian",
+  "text": "Wer in dieser Stadt braucht jemanden, der Kisten trägt?",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_850ceffccf",
+  "sprecher": "Mara Voss",
+  "text": "Du? Kisten?",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_b3fa10b7e5",
+  "sprecher": "Lucian",
+  "text": "In Lissabon habe ich zwei Winter lang Fisch geschleppt. Der Fisch hat sich nie beschwert.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_722f6cacf0",
+  "sprecher": "Mara Voss",
+  "text": "Die Löwe sucht jemanden. Ihr Junge hat hingeschmissen. Zieh wenigstens die Manschetten hoch.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_0a8ea42101",
+  "sprecher": "Erzähler",
+  "text": "Früher hat man mir die Türen aufgehalten. Heute halte ich sie auf.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_d2c813f61d",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Sie sind zu alt für den Posten und zu gut angezogen.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_1e5b869577",
+  "sprecher": "Lucian",
+  "text": "Beides vergeht. Wo stehen die Kisten?",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_40554e01fb",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Hinten im Regen. Dreißig Mark, wenn nichts zerbricht.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_b8477ad6b4",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Nichts zerbrochen. Mein Junge hat das nie geschafft. Wie heißen Sie eigentlich?",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_15def1637f",
+  "sprecher": "Lucian",
+  "text": "Das fragen Sie lieber nicht. Fragen Sie, ob ich morgen wiederkomme.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_b3938012c5",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Kommen Sie wieder?",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_ea0a87627d",
+  "sprecher": "Lucian",
+  "text": "Wann immer Sie mich brauchen.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_40aeecae8d",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Dann brauchen Sie mich auch einmal. So läuft das hier.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_2cce9befbe",
+  "sprecher": "Lucian",
+  "text": "Nein. Aber Sie haben etwas gut bei mir.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_68a2bef49a",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Ein Gefallen vom Kistenträger. Man soll nichts wegwerfen.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_25d313f10c",
+  "sprecher": "Erzähler",
+  "text": "Dreißig Mark. Ich habe schon Trinkgelder gegeben, die größer waren. Gefreut habe ich mich selten so.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_4a80a54733",
+  "sprecher": "Mara Voss",
+  "text": "Du hast Kisten getragen. Du hast wirklich Kisten getragen.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_722992b061",
+  "sprecher": "Lucian",
+  "text": "Vier. Schreib es an die Wand. Von den vierhundert geht heute etwas ab.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_5773e080b4",
+  "sprecher": "Lucian",
+  "text": "Nimm alles. Ich brauche nichts.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_70e162d3e0",
+  "sprecher": "Mara Voss",
+  "text": "Doch. Etwas zu essen. Setz dich, bevor du umfällst.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_e4c66bd3eb",
+  "sprecher": "Lucian",
+  "text": "Die Hälfte. Der Rest ist für Benzin.",
+  "mission": "haende"
+ },
+ {
+  "id": "VO_07ac474abd",
+  "sprecher": "Mara Voss",
+  "text": "Ein Anfang. Ein sehr kleiner.",
+  "mission": "haende"
  },
  {
   "id": "VO_e77f5afded",
@@ -1066,6 +1240,174 @@
   "sprecher": "Erzähler",
   "text": "Ein Umschlag ohne Absender. So einen hatte ich auch.",
   "mission": "kraehennest"
+ },
+ {
+  "id": "VO_8f8c60c53c",
+  "sprecher": "Lucian",
+  "text": "Du hebst den Arm nicht.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_1c2bb1d10b",
+  "sprecher": "Lucian",
+  "text": "Heb ihn.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_983c885bb3",
+  "sprecher": "Isaak Brandt",
+  "text": "Später.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_e97d37b287",
+  "sprecher": "Lucian",
+  "text": "Wie lange geht das schon?",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_2aac7e476c",
+  "sprecher": "Isaak Brandt",
+  "text": "Seit dem vierten Winter. Kisten sind schwerer, wenn sie dir nicht gehören.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_ee56ea4664",
+  "sprecher": "Lucian",
+  "text": "Und wo hast du geschlafen?",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_0ebb07eeb6",
+  "sprecher": "Isaak Brandt",
+  "text": "Im Lieferwagen. Hat Fenster.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_854a65518b",
+  "sprecher": "Lucian",
+  "text": "Ab heute hast du hier ein Bett.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_e227dda6fa",
+  "sprecher": "Isaak Brandt",
+  "text": "Mit Fenster?",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_2ffa839485",
+  "sprecher": "Lucian",
+  "text": "Mit Fenster.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_a0aac32033",
+  "sprecher": "Lucian",
+  "text": "Warum hast du nichts gesagt?",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_de463cb7aa",
+  "sprecher": "Isaak Brandt",
+  "text": "Hast nicht gefragt. Jetzt hast du.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_6dd2f6ef76",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Der Kistenträger. Diesmal zum Einkaufen?",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_894880c311",
+  "sprecher": "Lucian",
+  "text": "Für einen Freund. Die Schulter, seit acht Jahren.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_b5bb9a7b22",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Dann braucht er Salbe, Wärme und jemanden, der ihm die Kisten abnimmt.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_f264db65b5",
+  "sprecher": "Lucian",
+  "text": "Das Letzte ist schon erledigt.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_7f9fd0d3a2",
+  "sprecher": "Apothekerin Löwe",
+  "text": "Die Salbe geht aufs Haus. Sie hatten etwas gut bei mir, wissen Sie noch?",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_b8b3773984",
+  "sprecher": "Mara Voss",
+  "text": "Beeil dich. Hier sitzt jemand mit einer Aktentasche.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_ee2c745799",
+  "sprecher": "Mara Voss",
+  "text": "Die Brauerei. Er will nicht warten. Vierhundert, oder er schließt uns zu.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_49a8079e23",
+  "sprecher": "Lucian",
+  "text": "Wie viel fehlt?",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_ddb368e779",
+  "sprecher": "Mara Voss",
+  "text": "Mit dem, was die Nachbarn ihr Schutzgeld nicht mehr kostet, fast nichts. Der Bäcker hat fünfzig dagelassen. Die Löwe auch. Ohne Zettel.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_75d5b4e6b2",
+  "sprecher": "Lucian",
+  "text": "Ohne Zettel.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_e2479cb389",
+  "sprecher": "Mara Voss",
+  "text": "Die Leute wissen, wer die Krähen nach Hause geschickt hat.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_a1b4c2b773",
+  "sprecher": "Lucian",
+  "text": "Hier. Das ist alles, was ich habe.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_2123463f9b",
+  "sprecher": "Mara Voss",
+  "text": "Dann bist du jetzt wieder pleite.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_a19fe48751",
+  "sprecher": "Lucian",
+  "text": "Aber mir gehört die Bar.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_e2fd0bd4f7",
+  "sprecher": "Lucian",
+  "text": "Ich lege die Hälfte dazu. Den Rest trage ich in Kisten ab.",
+  "mission": "deckel"
+ },
+ {
+  "id": "VO_0f1f97f4b7",
+  "sprecher": "Mara Voss",
+  "text": "Er hat genickt. Ich glaube, er hat Angst vor deinem Hut.",
+  "mission": "deckel"
  },
  {
   "id": "VO_11fdaa6062",

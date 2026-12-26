@@ -65,8 +65,10 @@ Beschädigter Stand    Das Spiel nimmt von selbst die letzte Sicherung und sagt 
 Worum es geht
 -------------
 Du bist Lucian Calloway und kommst nach zwölf Jahren zurück nach Port Halden.
+Am Anfang hast du fast nichts: zwölf Mark und einen Kleinwagen. Geld wird erst nach und nach mehr.
+Gesprochen wird meist im Büro, mit Mara am Tresen.
 Du holst dir die Stadt zurück: 12 Bezirke, 60 Geschäfte, 10 Leibwächter mit eigener Geschichte.
-Die Hauptgeschichte hat 31 Missionen in 9 Kapiteln, beginnt mit einer Vorgeschichte und hat drei Enden.
+Die Hauptgeschichte hat 33 Missionen in 9 Kapiteln, beginnt mit einer Vorgeschichte und hat drei Enden.
 Daneben: Aufträge, Kopfgelder, Kurierfahrten, 12 große Coups, Straßenrennen, Kampfabende.
 Die Schwierigkeit bleibt immer gleich leicht. Stirbst du, geht es am selben Punkt weiter.
 

@@ -2,7 +2,7 @@
 # Aufbau wie story.txt, dazu ein sechstes Feld: nach welcher Mission es losgeht (mehrere mit Leerzeichen).   Nach Aenderungen: python Tools/story_bauen.py
 
 # --- Paula: Nachts im Taxi ---
-@mission paula_1 | Nachtschicht | 400 | 8 | Paulas Rücken streikt. Jemand muss heute Nacht Taxi fahren. | schatten
+@mission paula_1 | Nachtschicht | 40 | 8 | Paulas Rücken streikt. Jemand muss heute Nacht Taxi fahren. | schatten
 call Taxifahrerin Paula
 Taxifahrerin Paula: Mein Rücken streikt. Fährst du heute eine Runde Taxi für mich?
 Lucian: Ich habe keine Lizenz.
@@ -15,7 +15,7 @@ Sängerin Dalia: Stimmt. Sie dürfen öfter kommen.
 goto taxi | Bring den Schlüssel zurück
 sms Taxifahrerin Paula: Dalia hat angerufen. Sie will nur noch den Mann mit Hut. Danke dir. Der Lohn liegt im Handschuhfach.
 
-@mission paula_2 | Der stille Fahrgast | 500 | 10 | Jeden Monat fährt derselbe Mann dieselbe Strecke. Heute sollst du ihn fahren. | paula_1
+@mission paula_2 | Der stille Fahrgast | 60 | 10 | Jeden Monat fährt derselbe Mann dieselbe Strecke. Heute sollst du ihn fahren. | paula_1
 goto bahnhof | Hol Paulas Stammgast am Bahnhof ab
 ride Uhrmacher Zeisig | kapelle | Bring Zeisig zur Alten Kapelle. Kein Grund zur Eile
 Uhrmacher Zeisig: Hier haben wir geheiratet. Vor fünfzig Jahren, auf die Minute.
@@ -26,7 +26,7 @@ ride Uhrmacher Zeisig | uhrmacher | Bring Zeisig nach Hause
 Uhrmacher Zeisig: Sie haben nicht auf die Uhr gesehen. Das merkt einer wie ich.
 sms Taxifahrerin Paula: Für die Fahrt nehme ich nie Geld von ihm. Du bekommst deins trotzdem.
 
-@mission paula_3 | Freie Fahrt | 900 | 15 | Eine neue Firma nimmt Paula die Kunden weg. Mit unfairen Mitteln. | paula_2
+@mission paula_3 | Freie Fahrt | 90 | 15 | Eine neue Firma nimmt Paula die Kunden weg. Mit unfairen Mitteln. | paula_2
 call Taxifahrerin Paula
 Taxifahrerin Paula: Die Neuen zerstechen uns die Reifen. Mir und den anderen.
 Lucian: Wo schlafen deren Wagen?
@@ -58,7 +58,7 @@ Isaak Brandt: Eben.
 sit 45 | Sitz mit Isaak am Wasser. Heute beißt nichts
 sms Isaak Brandt: Guter Tag. Kein Fisch.
 
-@mission isaak_2 | Sechzehn Kerzen | 300 | 12 | Isaak braucht einen Kuchen. Er will nicht sagen, für wen. | isaak_1
+@mission isaak_2 | Sechzehn Kerzen | 30 | 12 | Isaak braucht einen Kuchen. Er will nicht sagen, für wen. | isaak_1
 call Isaak Brandt
 Isaak Brandt: Ich brauche einen Kuchen. Rosa.
 Lucian: Für wen?
@@ -76,7 +76,7 @@ sit 30 | Bleib noch. Jemand hat dir ein Stück mit Rose gegeben
 sms Isaak Brandt: Sie fragt, wann der Mann vom Lager wiederkommt.
 
 # --- Jakob Reuter: Der Journalist, der dich aufhalten koennte ---
-@mission reuter_1 | Seite drei | 600 | 12 | Ein Journalist will beweisen, dass du lebst. Er hat ein Foto. | saal
+@mission reuter_1 | Seite drei | 250 | 12 | Ein Journalist will beweisen, dass du lebst. Er hat ein Foto. | saal
 call Journalist Jakob Reuter
 Journalist Jakob Reuter: Ich habe ein Foto von einem Toten mit Hut. Was sagen Sie dazu?
 Lucian: Dass man über Tote nur Gutes schreibt.
@@ -92,7 +92,7 @@ Lucian: Junger Mann, Ihr Chef schuldet mir seinen Schnurrbart.
 > Journalist Jakob Reuter: Sie haben gar keine Angst, oder?
 sms Journalist Jakob Reuter: Das Bild bleibt in der Schublade. Vorerst. Ich fange an zu suchen.
 
-@mission reuter_2 | Das Archiv im Keller | 1000 | 15 | Reuter hat etwas gefunden. Es liegt im Museum, und das hat nachts geschlossen. | reuter_1
+@mission reuter_2 | Das Archiv im Keller | 350 | 15 | Reuter hat etwas gefunden. Es liegt im Museum, und das hat nachts geschlossen. | reuter_1
 goto verlag | Hol Reuter am Verlagshaus ab
 ride Journalist Jakob Reuter | museum | Fahr mit Reuter zum Stadtmuseum
 Journalist Jakob Reuter: Der Archivar kauft alte Zeitungen. Nur einen einzigen Jahrgang.
@@ -139,7 +139,7 @@ Vivienne Morel: Hier ist keine Musik, Lucian.
 sit 40 | Bleib noch. Das Licht kommt alle elf Sekunden vorbei
 sms Vivienne Morel: Schuld beglichen. Leider.
 
-@mission reuter_3 | Die Titelseite | 1200 | 20 | Reuter kennt jetzt die ganze Wahrheit. Er weiß nur nicht, was er damit machen soll. | reuter_2 stromausfall
+@mission reuter_3 | Die Titelseite | 1500 | 20 | Reuter kennt jetzt die ganze Wahrheit. Er weiß nur nicht, was er damit machen soll. | reuter_2 stromausfall
 call Journalist Jakob Reuter
 Journalist Jakob Reuter: Die fehlende Anzeige war die von Elias Thorn. Ich habe alles aufgeschrieben. Auch Sie.
 Lucian: Und jetzt?
@@ -159,7 +159,7 @@ Journalist Jakob Reuter: Soll ich es drucken?
 sms Journalist Jakob Reuter: Mein Chef hat sich den Schnurrbart abrasiert. Er sagt, jetzt sei er Ihnen nichts mehr schuldig.
 
 # --- Noor: Wer von oben sieht, sieht mehr ---
-@mission noor_1 | Aussicht | 500 | 12 | Noor will dir etwas zeigen. Es hat nichts mit Schießen zu tun. | scharfschuetzin
+@mission noor_1 | Aussicht | 250 | 12 | Noor will dir etwas zeigen. Es hat nichts mit Schießen zu tun. | scharfschuetzin
 goto sternwarte | Triff Noor an der Sternwarte
 sit 30 | Setz dich zu Noor aufs Dach
 talk Noor Adler | Sprich mit Noor
@@ -177,7 +177,7 @@ Noor Adler: Krimis.
 sms Noor Adler: Die Pflanzen wissen jetzt, wer es war.
 
 # --- Kaethe: Der Anker ---
-@mission kaethe_1 | Zurück an Absender | 800 | 15 | Käthe hat dir einmal einen Anker geschickt. Sie braucht ihn wieder. Sofort. | reederin
+@mission kaethe_1 | Zurück an Absender | 400 | 15 | Käthe hat dir einmal einen Anker geschickt. Sie braucht ihn wieder. Sofort. | reederin
 call Käthe Onken
 Käthe Onken: Der Anker von damals. Hast du den noch? Meine Möwe liegt sonst morgen in Dänemark.
 Lucian: Du willst dein Geschenk zurück?

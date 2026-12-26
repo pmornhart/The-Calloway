@@ -51,7 +51,7 @@ sie Hab die Halle voll. Alle wollen wissen, ob du noch zuschlagen kannst.
 > Das hast du beim letzten Mal auch gesagt. Da war der Ring danach kaputt.
 chat paula_taxi | Taxifahrerin Paula | lieferung
 sie Hatte gerade zwei Kerle im Wagen, die über dich gelästert haben. Soll ich die Umwege aufschreiben?
-? Wie viele Umwege waren es? | money=120
+? Wie viele Umwege waren es? | money=15
 > Elf. Trinkgeld haben sie trotzdem gegeben. Hier ist dein Anteil.
 ? Was haben sie gesagt? | respect=1
 > Dass dein Hut zu groß ist. Ich habe sie am Schrottplatz rausgelassen.
@@ -79,7 +79,7 @@ chat wendt_dank | Bürgermeister Wendt | buergermeister
 sie Diese Nachricht hat es nie gegeben. Danke für neulich.
 ? Welche Nachricht? | respect=2
 > Hervorragend. Sie sollten in die Politik.
-? Gern. Die Rechnung kommt mit der Post. | money=600
+? Gern. Die Rechnung kommt mit der Post. | money=60
 > Ich habe befürchtet, dass Sie das sagen.
 chat hedwig_fisch | Marktfrau Hedwig | suppe
 sie Junge, du bist zu dünn. Ich hab dir einen Aal zurückgelegt.

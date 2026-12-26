@@ -21,6 +21,9 @@
 namespace
 {
 	constexpr float ReelHigh = 60000.f, ReelGround = 22.f; // Filmzimmer hoch ueber allem anderen. Draussen zaehlt die Hoehe ab dem Rasen.
+	/** Gedreht wird in einer Kulisse hoch ueber der Stadt. Der Friedhof hat beides: eine Kulisse mit echter Grube und einen Ort, an dem es danach weitergeht. */
+	bool OnStage(const calloway::film::FFilm& F) { return !F.Raum.empty(); }
+	bool HasSky(const std::string& Raum) { return Raum == "Kai" || Raum == "Deck" || Raum == "Friedhof"; }
 	constexpr float CarHalf = 75.f;                       // Rumpfmitte eines Wagens ueber der Strasse, wie in CallowayCar.cpp
 }
 
@@ -28,10 +31,10 @@ namespace
 /** Punkt der Szene in der Welt, dazu die Drehung. */
 FVector ACallowayMode::ReelPoint(const calloway::film::FPunkt& P) const
 {
-	const FVector In(P.X * 100.f, P.Y * 100.f, P.Z * 100.f); if (Reel->Ort < 0) return ReelAt + In;
+	const FVector In(P.X * 100.f, P.Y * 100.f, P.Z * 100.f); if (OnStage(*Reel)) return ReelAt + In;
 	const FVector Flat = ACallowayCity::ToWorld(ReelAt + FVector(In.X, In.Y, 0)); return FVector(Flat.X, Flat.Y, ReelGround + In.Z);
 }
-float ACallowayMode::ReelYaw(const calloway::film::FPunkt& /*P*/, float Grad) const { return Reel->Ort < 0 ? Grad : Grad + ACallowayCity::Twist(ReelAt); /* das Grundstueck liegt starr an seiner Strasse */ }
+float ACallowayMode::ReelYaw(const calloway::film::FPunkt& /*P*/, float Grad) const { return OnStage(*Reel) ? Grad : Grad + ACallowayCity::Twist(ReelAt); /* das Grundstueck liegt starr an seiner Strasse */ }
 int32 ACallowayMode::ReelIndex(const std::string& Short) const
 {
 	int32 I = 0; for (const calloway::film::FRolle& R : Reel->Rollen) { if (R.Kurz == Short) return I; ++I; }
@@ -51,7 +54,7 @@ void ACallowayMode::ReelPlace(int32 I, float DeltaSeconds)
 		const FVector Way = DeltaSeconds > 0.f && P.bWalks ? (Foot - P.Last) / DeltaSeconds : FVector::ZeroVector; const double Pace = Way.Size2D(); P.Last = Foot;
 		F->SetActorLocationAndRotation(Foot, Turn); if (Pace > 8. && Pace < 700.) { Move->MaxFlySpeed = static_cast<float>(Pace); Move->Velocity = FVector(Way.X, Way.Y, 0); F->AddMovementInput(Way.GetSafeNormal2D()); } else Move->Velocity = FVector::ZeroVector;
 	}
-	else if (I < Many + Things) { if (AActor* A = ReelThings[I - Many]) { const FRotator Turn(P.Kipp, Yaw, 0); const FVector Down(0, 0, Reel->Ort < 0 ? 0.f : ReelGround); /* Dinge zaehlen ab der Strasse, alles andere ab dem Rasen */ A->SetActorLocationAndRotation(At - Down + (Cast<ACallowayCar>(A) ? Turn.RotateVector(FVector(0, 0, CarHalf)) : FVector::ZeroVector), Turn); } }
+	else if (I < Many + Things) { if (AActor* A = ReelThings[I - Many]) { const FRotator Turn(P.Kipp, Yaw, 0); const FVector Down(0, 0, OnStage(*Reel) ? 0.f : ReelGround); /* Dinge zaehlen ab der Strasse, alles andere ab dem Rasen */ A->SetActorLocationAndRotation(At - Down + (Cast<ACallowayCar>(A) ? Turn.RotateVector(FVector(0, 0, CarHalf)) : FVector::ZeroVector), Turn); } }
 	else if (UPointLightComponent* L = ReelLamps[I - Many - Things]) L->SetWorldLocation(At);
 }
 
@@ -67,14 +70,14 @@ bool ACallowayMode::ReelWaits()
 void ACallowayMode::StartReel()
 {
 	namespace Fi = calloway::film; calloway::FGame& G = Game(); if (bPhotos) return;
-	const Fi::FFilm* F = Fi::Film(G.Step().Who); const bool bRoom0 = F && F->Ort < 0, bEmpty = F && F->Raum == "Leer"; const calloway::orte::FHaus* Home = F && bRoom0 ? calloway::orte::Finde(Fi::Haus(*F)) : nullptr; UStaticMesh* Walls = bRoom0 && !bEmpty && !Home ? UCallowayInstance::Model(*(FString(TEXT("SM_Raum_")) + UStr(F->Raum))) : nullptr;
+	const Fi::FFilm* F = Fi::Film(G.Step().Who); const bool bRoom0 = F && OnStage(*F), bEmpty = F && F->Raum == "Leer"; const calloway::orte::FHaus* Home = F && bRoom0 ? calloway::orte::Finde(Fi::Haus(*F)) : nullptr; UStaticMesh* Walls = bRoom0 && !bEmpty && !Home ? UCallowayInstance::Model(*(FString(TEXT("SM_Raum_")) + UStr(F->Raum))) : nullptr;
 	if (!F || (bRoom0 && !bEmpty && !Walls && !(Home && Home->bBegehbar && ACallowayHaeuser::Has(Home))) || !Boss->HasFigure()) { G.OnFilm(); ReelCard(); LastKey.Reset(); return; } // ohne Modelle geht die Geschichte einfach weiter
 	Reel = F; ReelPic = -1; ReelHours = Hours; ReelSky = FixedSky; ReelFrom = GetWorld()->GetTimeSeconds(); bCall = bLoose = bChoosing = false; Lines.clear(); bFadeOut = false; FadeAlpha = 1.f;
 	if (bDriving) Car->Drive(0, 0, true); else Boss->GetCharacterMovement()->StopMovementImmediately();
 	Boss->Act("wacht"); // im Film schlaeft sein Darsteller, danach ist er selbst wieder wach
 	if (RingPlayer) { RingPlayer->Stop(); RingPlayer = nullptr; } if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; }
 	SetUi(ECallowayUi::Talk);
-	if (bRoom0) { ReelAt = FVector(Boss->GetActorLocation().X, Boss->GetActorLocation().Y, ReelHigh); City->Indoors(F->Raum != "Kai" && F->Raum != "Deck" && F->Raum != "haus:penthouse"); } // am Kai und an Deck bleibt der Himmel, ganz oben sieht man ihn durch die Scheiben
+	if (bRoom0) { ReelAt = FVector(Boss->GetActorLocation().X, Boss->GetActorLocation().Y, ReelHigh); City->Indoors(!HasSky(F->Raum) && F->Raum != "haus:penthouse"); } // am Kai und an Deck bleibt der Himmel, ganz oben sieht man ihn durch die Scheiben
 	else
 	{
 		const calloway::FLocation& L = calloway::Locations()[static_cast<size_t>(F->Ort)]; ReelAt = ACallowayCity::ToPlan(ACallowayCity::CellCenter(L.CellX, L.CellY)); ReelAt.Z = 0; City->Indoors(false);
@@ -145,7 +148,9 @@ void ACallowayMode::EndReel(bool bDone)
 	if (!Reel) return;
 	const Fi::FFilm& Was = *Reel; const bool bOutside = Was.Ort >= 0;
 	// Wo jeder zuletzt stand. Nach einer Szene draussen geht es genau dort weiter.
-	TArray<FReelSpot> Spots; if (bOutside && bDone) for (int32 I = 0; I < static_cast<int32>(Was.Rollen.size()); ++I) { Fi::FPunkt P; float Grad = 0.f; if (Fi::Zuletzt(Was, I, P, Grad)) Spots.Add({UStr(Was.Rollen[static_cast<size_t>(I)].Name), ReelPoint(P), ReelYaw(P, Grad)}); }
+	FVector Block = FVector::ZeroVector; if (bOutside) { const calloway::FLocation& Where = calloway::Locations()[static_cast<size_t>(Was.Ort)]; Block = ACallowayCity::ToPlan(ACallowayCity::CellCenter(Where.CellX, Where.CellY)); }
+	const auto Real = [&Block](const Fi::FPunkt& P) { const FVector Flat = ACallowayCity::ToWorld(FVector(Block.X + P.X * 100.f, Block.Y + P.Y * 100.f, 0)); return FVector(Flat.X, Flat.Y, ReelGround + P.Z * 100.f); };
+	TArray<FReelSpot> Spots; if (bOutside && bDone) for (int32 I = 0; I < static_cast<int32>(Was.Rollen.size()); ++I) { Fi::FPunkt P; float Grad = 0.f; if (Fi::Zuletzt(Was, I, P, Grad)) Spots.Add({UStr(Was.Rollen[static_cast<size_t>(I)].Name), Real(P), Grad + ACallowayCity::Twist(Block)}); }
 	Reel = nullptr; Lines.clear(); if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; }
 	for (ACallowayFighter* X : ReelCast) if (X) X->Destroy();
 	for (AActor* A : ReelThings) if (A) A->Destroy();
@@ -179,13 +184,14 @@ void ACallowayMode::NextPicture()
 	{
 		USoundBase* V = UCallowayInstance::Voice(L.Voice); FCallowaySay X; X.Line = L; X.At = At; X.Long = V ? V->GetDuration() + .15f : 1.4f + .055f * UStr(L.Text).Len(); At += X.Long + .55f; ReelTalk.push_back(X);
 	}
+	if (ReelPic + 1 < static_cast<int32>(Reel->Bilder.size())) { const Fi::FBild& Next = Reel->Bilder[static_cast<size_t>(ReelPic) + 1]; for (int32 I = 0; I < Next.Saetze; ++I) UCallowayInstance::Fetch(Reel->Zeilen[static_cast<size_t>(Next.Satz + I)].Voice); }
 	ReelLong = FMath::Max(B.Dauer, ReelTalk.empty() ? 0.f : At + .35f); TickReel(0.f);
 }
 void ACallowayMode::TickReel(float DeltaSeconds)
 {
 	namespace Fi = calloway::film; if (!Reel) return;
 	const Fi::FBild& B = Reel->Bilder[static_cast<size_t>(ReelPic)]; const float Now = GetWorld()->GetTimeSeconds();
-	const bool bLoads = Reel->Ort >= 0 && ReelPic == 0 && Now - ReelFrom < 4.f && (Now - ReelFrom < .5f || !City->IsBuilt()); // draussen bleibt es schwarz, bis die Strasse dort steht
+	const bool bLoads = !OnStage(*Reel) && ReelPic == 0 && Now - ReelFrom < 4.f && (Now - ReelFrom < .5f || !City->IsBuilt()); // draussen bleibt es schwarz, bis die Strasse dort steht
 	if (bLoads) DeltaSeconds = 0.f; ReelSec += DeltaSeconds;
 	for (size_t I = 0; I < B.Tun.size() && I < 64; ++I)
 	{
@@ -229,8 +235,8 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 	FilmLight(Face != nullptr);
 	if (Face)
 	{
-		const FVector H = Face->HeadPoint() - FVector(0, 0, 14); const bool bDay = Heaven.Tag > .3f && Reel->Ort >= 0;
-		LightFace(*Face, H, Eye); KeyLight->SetIntensity(bDay ? 9.f : 3.2f); FillLight->SetIntensity(bDay ? 1.6f : .55f); RimLight->SetIntensity(bDay ? 11.f : 4.5f); RimLight->SetLightColor(Reel->Ort >= 0 || Reel->Raum == "Kai" || Reel->Raum == "Deck" ? FLinearColor(.40f, .58f, 1.f) : FLinearColor(1.f, .74f, .50f));
+		const FVector H = Face->HeadPoint() - FVector(0, 0, 14); const bool bDay = Heaven.Tag > .3f && (Reel->Ort >= 0 || HasSky(Reel->Raum));
+		LightFace(*Face, H, Eye); KeyLight->SetIntensity(bDay ? 9.f : 3.2f); FillLight->SetIntensity(bDay ? 1.6f : .55f); RimLight->SetIntensity(bDay ? 11.f : 4.5f); RimLight->SetLightColor(Reel->Ort >= 0 || HasSky(Reel->Raum) ? FLinearColor(.40f, .58f, 1.f) : FLinearColor(1.f, .74f, .50f));
 	}
 	const ACallowayFighter* Main = Face; double Far = 700.; if (!Main) for (const ACallowayFighter* X : ReelCast) if (X) { const double D = FVector::Dist(X->HeadPoint(), On); if (D < Far) { Far = D; Main = X; } }
 	const FVector Skin = Main ? Main->HeadPoint() : On; Meter(Main ? &Skin : nullptr);

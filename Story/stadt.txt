@@ -11,7 +11,7 @@ waffe fluester | Flüsterpistole | 4 | 160 | 8 | 460 | 48 | 120 | 144 | 6000 | 0
 
 # wagen Kennung | Name | Preis | Form | Farbe | Spitze km/h | Anzug % | Lenkung % | Auftreten
 # Formen seit 2015: limousine = große Limousine, coupe = sportliche Limousine, lieferwagen = Kompaktwagen, staatskarosse = Sportwagen mit Heckmotor, roadster = flacher Supersportwagen. Marken und Namen sind erfunden.
-wagen halden6 | Halden Sechs | 0 | limousine | 12,12,16 | 79 | 100 | 100 | 0
+wagen halden6 | Halden Sechs | 3500 | limousine | 12,12,16 | 79 | 100 | 100 | 0
 wagen lastesel | Lüttje Eins | 2500 | lieferwagen | 92,84,66 | 72 | 90 | 90 | 1
 wagen hafenwolf | Lüttje Wolf | 4000 | lieferwagen | 38,62,70 | 74 | 92 | 92 | 1
 wagen kormoran | Kormoran Vier | 9000 | coupe | 24,58,44 | 79 | 100 | 104 | 2
@@ -179,7 +179,7 @@ waren kormoran moewe nachtfalter baronesse
 laden schrottplatz | Gebrauchtwagen Rost | GEBRAUCHT | auto | schrottplatz | Schrotthändlerin Rost
 hallo Der da hat nur einen Kratzer. Der geht einmal ganz herum. // Ein Wagen mit Lebenserfahrung. So etwas respektiere ich.
 kauf Wenn er klappert, lebt er noch.
-waren lastesel hafenwolf
+waren lastesel hafenwolf halden6
 laden werkstatt | Umbauten Jo | WERKSTATT | auto | werkstatt | Mechanikerin Jo
 hallo Den habe ich aus drei Wracks gebaut. Er weiß noch nicht, dass er keine Türen hat. // Dann sagen wir es ihm nicht.
 kauf Läuft wie geschmiert. Ist er ja auch, bis in die Polster.
@@ -296,16 +296,16 @@ auftrag Schatten | g:$ort w:45 h
 auftrag Stadtrunde | r:$ort r:$ort2 r:$ort3
 auftrag Großreinemachen | g:$ort f:8
 
-# ereignis Kennung | Titel | Gewicht | Lohn | je Rang | Respekt | Ablauf    danach je Variante: anruf Name: Zeile // Antwort
-ereignis ueberfall | Überfall auf dein Geschäft | 3 | 2000 | 250 | 10 | r:$eigen f:5 c:2
+# ereignis Kennung | Titel | Gewicht | Lohn | mal Rang im Quadrat | Respekt | Ablauf    danach je Variante: anruf Name: Zeile // Antwort
+ereignis ueberfall | Überfall auf dein Geschäft | 3 | 20 | 18 | 10 | r:$eigen f:5 c:2
 anruf Mara Voss: Lucian. In einem deiner Läden stehen Leute, die nichts kaufen wollen. Der Weg liegt auf deinem Telefon. // Sag ihnen, der Chef bedient heute selbst.
 anruf Mara Voss: Jemand räumt gerade deine Kasse aus. Am helllichten Abend! // Ohne Termin? Das ist das eigentlich Unverschämte.
-ereignis transporter | Der Geldtransporter | 2 | 4000 | 500 | 8 | g:$fern h f:4 c:3
+ereignis transporter | Der Geldtransporter | 2 | 60 | 40 | 8 | g:$fern h f:4 c:3
 anruf Pfandleiherin Lux: Ein Geldtransporter, falsche Route, müder Fahrer. Ich habe nichts gesagt. // Und ich habe nichts gehört. Wo genau habe ich es nicht gehört?
 anruf Pfandleiherin Lux: Der Transporter fährt heute ohne Begleitung. Danach wird die Polizei allerdings sehr wach sein. // Dann bekommt sie wenigstens etwas Bewegung.
-ereignis hinterhalt | Hinterhalt | 3 | 1500 | 200 | 6 | g:$nah f:6
+ereignis hinterhalt | Hinterhalt | 3 | 15 | 14 | 6 | g:$nah f:6
 anruf Mara Voss: Ganz in deiner Nähe warten ein paar Herren auf dich. Ohne Blumen. // Dann bringe ich ihnen Manieren mit.
 anruf Mara Voss: Sie glauben, du fährst in ihre Falle. // Lassen wir sie noch fünf Minuten daran glauben.
-ereignis rennen | Herausforderung | 2 | 2500 | 250 | 5 | r:$fern r:$fern2 r:$nah
+ereignis rennen | Herausforderung | 2 | 20 | 20 | 5 | r:$fern r:$fern2 r:$nah
 anruf Taxifahrerin Paula: Na, Calloway? Dreimal quer durch die Stadt. Verlierer zahlt die Taxiuhr. // Paula, meine Liebe, lassen Sie die Uhr ruhig schon laufen.
 anruf Mechanikerin Jo: Der Motor ist warm, die Straßen sind leer. Zeigen Sie mir, dass Sie nicht nur schön parken können! // Ich parke hervorragend. Aber bitte.

@@ -44,7 +44,8 @@ namespace CallowayUi
 		bool* Has = Known.Find(Path); if (!Has) Has = &Known.Add(Path, FPaths::FileExists(Path));
 		FSlateFontInfo F = *Has ? FSlateFontInfo(Path, static_cast<float>(Size)) : FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); F.LetterSpacing = Spacing; return F;
 	}
-	FSlateFontInfo Font(int32 Size, bool bBold = false, int32 Spacing = 0) { return FontFile(bBold ? TEXT("LibreFranklinFett.ttf") : TEXT("LibreFranklin.ttf"), Size, bBold, Spacing); }
+	/** Kleiner als 13 (17 Bildpunkte bei 1080) liest es am Bildschirm keiner. */
+	FSlateFontInfo Font(int32 Size, bool bBold = false, int32 Spacing = 0) { Size = FMath::Max(Size, 13); return FontFile(bBold ? TEXT("LibreFranklinFett.ttf") : TEXT("LibreFranklin.ttf"), Size, bBold, Spacing); }
 	FSlateFontInfo Fancy(int32 Size, int32 Spacing = 0) { return FontFile(TEXT("Limelight.ttf"), Size, true, Spacing); }
 	/** Brushes muessen laenger leben als die Widgets, deshalb ein dauerhafter Vorrat. */
 	const FSlateBrush* Round(const FLinearColor& C, float Radius)

@@ -54,7 +54,7 @@ AStaticMeshActor* ACallowayMode::RoomProp(UStaticMesh* What, const FVector& At, 
 }
 const calloway::szene::FRaum& ACallowayMode::RealRoom(const calloway::szene::FRaum& In, int32 Location)
 {
-	const std::string Name = In.Name; if (Location < 0 || Location >= calloway::kLocations || Name == "Buero" || Name == "Zimmer" || Rm::ImHaus(Name) || !City || !City->Homes) return In;
+	const std::string Name = In.Name; if (Location < 0 || Location >= calloway::kLocations || Name == "Buero" || Name == "Kontor" || Name == "Zimmer" || Rm::ImHaus(Name) || !City || !City->Homes) return In;
 	const std::string& Id = calloway::Locations()[static_cast<size_t>(Location)].Id; if (!ACallowayHaeuser::Has(calloway::orte::Finde(Id))) return In;
 	const std::string Code = Rm::Fuer(Id, Partner ? TCHAR_TO_UTF8(*Partner->DisplayName) : Game().RoomPerson(), In.Art); if (Code.empty()) return In;
 	RoomCode = Code; RoomReal = {In.Mission, In.Wer, RoomCode.c_str(), In.Art}; return RoomReal;
@@ -80,7 +80,7 @@ void ACallowayMode::RaiseRoom(const std::string& Name, bool bTable, const FVecto
 	{	// Deckenlampe, Nachttisch, Schreibtisch, Stehlampe am Sessel und der Schein der Leuchtschrift vor dem Fenster
 		Lamp(FVector(20, 0, 262), Warm, 4.5f, true); Lamp(FVector(-352, 158, 92), Warm, 2.2f, false); Lamp(FVector(-342, -140, 112), Warm, 2.4f, false); Lamp(FVector(320, 276, 146), FLinearColor(1.f, .72f, .42f), 4.5f, false); Lamp(FVector(15, 425, 100), FLinearColor(.95f, .22f, .30f), 7.f, false); return;
 	}
-	if (Name == "Buero")
+	if (Name == "Buero" || Name == "Kontor")
 	{	// Leuchter, Bankierlampe, Stehlampe, Licht ueber dem Stadtplan, drei Wandlampen, dazu die Nacht vor beiden Fenstern
 		const FLinearColor Soft(1.f, .72f, .42f); Lamp(FVector(0, -10, 252), Soft, 8.f, true); Lamp(FVector(66, 142, 106), Soft, 1.8f, false); Lamp(FVector(334, 286, 150), Soft, 4.2f, false); Lamp(FVector(0, 292, 238), Soft, 2.8f, false);
 		Lamp(FVector(-162, -306, 212), Warm, 2.8f, false); Lamp(FVector(198, -306, 212), Warm, 2.8f, false); Lamp(FVector(356, -75, 212), Warm, 2.8f, false); Lamp(FVector(-230, 385, 190), Cold, 5.f, false); Lamp(FVector(230, 385, 190), Cold, 5.f, false); return;

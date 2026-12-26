@@ -47,7 +47,7 @@ vor Mara Voss: Quast probt seinen großen Auftritt. Mit dreißig Statisten und s
 ende Balthasar Quast: Calloway! Der Tote kehrt zurück! Erster Akt, dritter Auftritt! Ich habe es kommen sehen!
 ende Lucian: Balthasar. Du hast dreißig Männer und keinen einzigen guten Satz.
 ende Balthasar Quast: Das Publikum ist grausam. Früher haben sie geweint, wenn ich starb.
-? Spiel wieder. Ich zahle die erste Reihe. | loyal=15 money=-300
+? Spiel wieder. Ich zahle die erste Reihe. | loyal=15 money=-60
 > Balthasar Quast: Ein Mäzen! Ich sterbe für Sie! Auf der Bühne, meine ich.
 ? Letzter Vorhang, Balthasar. | respect=15
 > Balthasar Quast: Ein guter Abgang ist alles. Darf ich mich noch verbeugen?
@@ -97,7 +97,7 @@ vor Isaak Brandt: Trautmann. Gleis neun. Alle seine Leute. // Lucian: Dann nehme
 ende Egon Trautmann: Fahrausweis, bitte!
 ende Lucian: Egon, dein halber Bahnsteig liegt am Boden.
 ende Egon Trautmann: Dreißig Jahre Dienst. Und dann nehmen sie mir die Uniform weg. Da habe ich mir eben meinen eigenen Bahnhof gebaut.
-? Du bekommst eine neue Uniform. Von mir. | loyal=15 money=-300
+? Du bekommst eine neue Uniform. Von mir. | loyal=15 money=-60
 > Egon Trautmann: Mit Mütze?
 > Lucian: Ohne Mütze wäre es doch nur eine Jacke.
 ? Endstation, Egon. Alle Koffer gehen zurück. | respect=15
@@ -244,7 +244,7 @@ vor Noor Adler: Hanno verschanzt sich im Stahlwerk. Es ist heiß da drin. // Luc
 ende Hanno Kessel: Ich habe das Werk am Laufen gehalten, als alle Herren in Anzügen weg waren! Ich!
 ende Lucian: Das stimmt. Und deshalb bin ich nicht hier, um es dir wegzunehmen.
 ende Hanno Kessel: Sondern?
-? Um dir einen anständigen Lohn zu zahlen. | loyal=20 money=-500
+? Um dir einen anständigen Lohn zu zahlen. | loyal=20 money=-200
 > Hanno Kessel: Allen? Auch der Nachtschicht?
 > Lucian: Vor allem der Nachtschicht.
 ? Um meine Limousine abzuholen. | respect=15
@@ -293,7 +293,7 @@ vor Isaak Brandt: Stahl. Penthouse der Bank. Alle Wachen. // Lucian: Dann ist he
 ende Doktor Stahl: Sie sind ein Relikt, Calloway. Heute raubt man mit dem Laptop.
 ende Lucian: Und trotzdem stehen Sie hier und schwitzen, und ich nicht.
 ende Doktor Stahl: Achttausend Familien haben mir ihr Geld gegeben. Es ist weg. Ich habe es selbst nicht verstanden.
-? Dann zahlen wir es zurück. Jede einzelne Mark. | loyal=25 money=-3000
+? Dann zahlen wir es zurück. Jede einzelne Mark. | loyal=25 money=-600
 > Doktor Stahl: Aus Ihrer Tasche? Warum?
 > Lucian: Weil ich morgens in den Spiegel schaue. Probieren Sie es mal.
 ? Kommissarin Falk wartet unten auf Sie. | falk=20 respect=15

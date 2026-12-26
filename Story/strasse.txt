@@ -28,7 +28,7 @@ Herr Tomasz: Matt in drei Zügen. Sehen Sie es?
 ? Matt in zwei. | respect=3
 > Herr Tomasz: Tatsächlich. Unverschämt. Kommen Sie wieder.
 
-@mission geige | Die Geige | 150 | 5 | Eine Musikerin hat ihr Instrument im Taxi liegen lassen. Ihr Konzert beginnt gleich. | Studentin Nele | Frau1 | oper
+@mission geige | Die Geige | 15 | 5 | Eine Musikerin hat ihr Instrument im Taxi liegen lassen. Ihr Konzert beginnt gleich. | Studentin Nele | Frau1 | oper
 talk Studentin Nele | Sprich mit Nele
 Studentin Nele: Meine Geige! Sie liegt im Taxi. Ich spiele in einer halben Stunde vor!
 Lucian: Welche Nummer hatte der Wagen?
@@ -38,7 +38,7 @@ collect 1 | Nimm den Geigenkasten
 race oper | Bring die Geige zur Staatsoper
 sms Studentin Nele: Sie haben mich genommen! Ich habe gesagt, mein Onkel habe mich gefahren. Ist das in Ordnung?
 
-@mission schutzgeld | Die falschen Krähen | 250 | 8 | Drei Halbstarke kassieren Schutzgeld. In deinem Namen. | Bäcker Yilmaz | Mann2 | theater
+@mission schutzgeld | Die falschen Krähen | 25 | 8 | Drei Halbstarke kassieren Schutzgeld. In deinem Namen. | Bäcker Yilmaz | Mann2 | theater
 talk Bäcker Yilmaz | Sprich mit Bäcker Yilmaz
 Bäcker Yilmaz: Ich habe Ihren Leuten diese Woche schon zweimal bezahlt, Herr Calloway!
 Lucian: Meine Leute zahlen für ihre Brötchen. Wie sahen sie aus?
@@ -60,7 +60,7 @@ Lucian: Vor Briefen schon. Ich habe da schlechte Erfahrungen.
 goto kaffee | Fahr zur Kaffeerösterei, dort arbeitet sie
 sms Lehrling Finn: Sie hat Ja gesagt!!! Zum Kaffee. Das reicht erst mal.
 
-@mission hund | Bruno ist weg | 80 | 4 | Ein Hund ist ausgebüxt. Sein Herrchen auch fast. | Rentner Hoppe | Mann4 | villen
+@mission hund | Bruno ist weg | 10 | 4 | Ein Hund ist ausgebüxt. Sein Herrchen auch fast. | Rentner Hoppe | Mann4 | villen
 talk Rentner Hoppe | Sprich mit Herrn Hoppe
 Rentner Hoppe: Bruno! Haben Sie einen Dackel gesehen? Klein, dick, sehr schlechte Laune.
 Lucian: Wo läuft er hin, wenn er schlechte Laune hat?
@@ -69,7 +69,7 @@ goto friedhof | Such Bruno am Nordfriedhof
 collect 1 | Locke Bruno mit einer Wurst an
 sms Rentner Hoppe: Bruno schläft. Er knurrt im Schlaf Ihren Namen. Ich glaube, er mag Sie.
 
-@mission wette | Einmal um den Hafen | 200 | 6 | Ein Mann mit einem sehr lauten Wagen hält dich für einen Rentner. | Raser Kai | Mann1 | hafen
+@mission wette | Einmal um den Hafen | 30 | 6 | Ein Mann mit einem sehr lauten Wagen hält dich für einen Rentner. | Raser Kai | Mann1 | hafen
 talk Raser Kai | Sprich mit Kai
 Raser Kai: Schicker Hut, Opa. Fährt das Ding auch?
 Lucian: Nur geradeaus. In Kurven denkt es nach.
@@ -88,7 +88,7 @@ Lucian: Deine Freundinnen sind klug.
 sit 15 | Halt still, bis das Bild etwas geworden ist
 sms Schülerin Emmi: 312 Herzen!!! Mein Mathelehrer grüßt mich jetzt.
 
-@mission miete | Der Eintreiber | 200 | 7 | Eine Mutter soll morgen aus der Wohnung. Der Vermieter hat neue Freunde. | Frau Demirci | Frau3 | kanal
+@mission miete | Der Eintreiber | 20 | 7 | Eine Mutter soll morgen aus der Wohnung. Der Vermieter hat neue Freunde. | Frau Demirci | Frau3 | kanal
 talk Frau Demirci | Sprich mit Frau Demirci
 Frau Demirci: Er sagt, die Miete war zu spät. Aber ich habe die Quittung, sehen Sie?
 Lucian: Eine sehr ordentliche Quittung. Wo sitzt der Herr?
@@ -98,7 +98,7 @@ fight 3 saal | Seine Freunde wollen nicht verhandeln
 collect 1 | Nimm den unterschriebenen Mietvertrag mit
 sms Frau Demirci: Er hat sich entschuldigt. Schriftlich. Mit Blumen. Was haben Sie dem erzählt?
 
-@mission nachtschicht | Kaffee für die Nachtschicht | 100 | 4 | Im Kesselwerk ist der Automat kaputt. Die Stimmung auch. | Schichtleiterin Birte | Frau2 | kessel
+@mission nachtschicht | Kaffee für die Nachtschicht | 20 | 4 | Im Kesselwerk ist der Automat kaputt. Die Stimmung auch. | Schichtleiterin Birte | Frau2 | kessel
 talk Schichtleiterin Birte | Sprich mit Birte
 Schichtleiterin Birte: Vierzig Leute, kein Kaffee. In einer Stunde habe ich hier eine Revolution.
 Lucian: Revolutionen sind schlecht fürs Geschäft.
@@ -124,7 +124,7 @@ Buchhalter Ernst: Das Haus.
 ? Steigen Sie ein. Ich fahre Sie heim. | loyal=4
 > Buchhalter Ernst: Meine Frau glaubt, ich mache Überstunden.
 > Lucian: Dann waren das heute die letzten.
-? Kaufen Sie Ihrer Frau davon Blumen. | money=-50 respect=4
+? Kaufen Sie Ihrer Frau davon Blumen. | money=-10 respect=4
 > Buchhalter Ernst: Das sind aber nur vier Mark.
 > Lucian: Jetzt sind es vierundfünfzig.
 ride Buchhalter Ernst | schleuse | Bring Ernst nach Hause ins Kanalviertel

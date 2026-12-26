@@ -43,9 +43,11 @@ struct FCallowayOptions
 	/** Wo Lucian beim Speichern stand (Zentimeter). Beim Fortsetzen steht er wieder dort. */
 	int32 PlaceX = 0, PlaceY = 0, PlaceZ = 0, PlaceYaw = 0;
 	bool bPlace = false;
-	float VoiceLevel() const { return Master * Voices * .0001f; }
-	float MusicLevel() const { return Master * Music * .0001f; }
-	float WorldLevel() const { return Master * World * .0001f; }
+	/** Ein Regler auf halb soll halb so laut klingen. Dafuer muss der Pegel im Quadrat fallen. */
+	static float Loud(int32 Percent) { return Percent * Percent * .0001f; }
+	float VoiceLevel() const { return Loud(Master) * Loud(Voices); }
+	float MusicLevel() const { return Loud(Master) * Loud(Music); }
+	float WorldLevel() const { return Loud(Master) * Loud(World); }
 };
 
 /** Farbe aus einer Zahl der Form 0xRRGGBB. */
@@ -83,6 +85,8 @@ public:
 	/** Bild fuer den Hafenblick, nullptr wenn es keins gibt. */
 	static UTexture2D* Photo(const FString& Name);
 	static USoundBase* Voice(const std::string& Id);
+	/** Holt eine Aufnahme schon im Hintergrund, damit das Bild beim naechsten Satz nicht stockt. */
+	static void Fetch(const std::string& Id);
 	/** Jemand sagt etwas: die Stimme kommt aus seinem Mund und geht mit ihm mit. Liefert die Laenge in Sekunden, 0 = keine Aufnahme da. */
 	static float VoiceAt(AActor* Owner, const std::string& Id, float Reach = 1800.f, float Pitch = 1.f);
 	static FCallowayOptions& Options();

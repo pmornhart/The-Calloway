@@ -1,5 +1,5 @@
 # Filmszenen in der Grafik des Spiels. Gebaut mit Tools/filme_bauen.py (und mitgelesen von Tools/story_bauen.py).
-#   @film KENNUNG | Titel          raum NAME oder raum haus:ORT (das begehbare Haus) oder ort ORT, dazu uhr HH:MM und wetter klar/wolkig/regen/gewitter/nebel
+#   @film KENNUNG | Titel          raum NAME oder raum haus:ORT (das begehbare Haus) oder ort ORT (raum und ort zusammen: Kulisse, danach geht es am Ort weiter), dazu uhr HH:MM und wetter klar/wolkig/regen/gewitter/nebel
 #   wer KURZ | Name | x y Grad [z] | steht/sitzt/hockt/schirm [hut] [jung] [trauer] [rund] | Figur      trauer = schwarze Kleidung und gefaltete Haende      sitzt = auf eigenem Stuhl, hockt = auf etwas, das schon dasteht (der Punkt ist die Mitte des Stuhls), rund = an einem kleinen runden Tisch des Hauses
 #   hut_gibt (Elias legt den Hut in die Tischmitte, 7 s), danach im selben Augenblick hut_weg fuer ihn und hut_nimmt fuer den anderen (7,5 s), dann hut_auf (4 s). Nur mit rund.
 #   schieben und loslassen: Haende am Kofferraum, Figur 3,36 m hinter der Wagenmitte. muede, schlaeft, wacht, schlief (schlaeft schon).
@@ -108,6 +108,7 @@ tut L | wacht | .5
 tut L | staunen | 2.6
 
 @film beerdigung | Der Mann, der niemanden vergaß
+raum Friedhof
 ort friedhof
 uhr 11:00
 wetter regen
@@ -121,11 +122,20 @@ wer D | Kriminalrat Dorn | -5.0 -11.6 215 | steht hut trauer
 wer G | Friedhofsgärtner Moritz | -5.6 -13.2 205 | steht
 wer P | Pfarrer Lorenz | -8.4 -12.55 -90 | steht trauer
 wer O | Käthe Onken | -11.0 -12.9 0 | schirm trauer
-ding A | SM_GrabOffen | -8.4 -14.9 .22 90 .85
-ding S | SM_Sarg | -8.4 -14.9 .52 90 .9
-ding K | SM_Kranz | -9.6 -11.9 .22 -90
+ding A | SM_GrabTief | -8.4 -14.9 0 90
+ding S | SM_SargGurt | -8.4 -14.9 .13 90
+ding K | SM_Kranz | -9.6 -11.6 0 -90
+ding B1 | SM_Baum | -23.5 -9.5 -.05 40 1.25
+ding B2 | SM_Baum | -30 -17 -.05 130 1.4
+ding B3 | SM_Baum | -15.2 -4.2 -.05 220 1.15
+ding B4 | SM_Baum | -34 -27 -.05 300 1.5
+ding B5 | SM_Baum | -26.5 -31 -.05 80 1.3
+ding B6 | SM_Baum | 3.6 -5.5 -.05 170 1.2
+ding B7 | SM_Baum | 6.5 -19 -.05 20 1.35
+ding B8 | SM_Baum | -6.5 3.5 -.05 95 1.3
+ding B9 | SM_Baum | -38 -6 -.05 10 1.45
+ding B0 | SM_Baum | -12 -33 -.05 250 1.35
 bild 8 | von -3.2 -19.2 2.5 > -4.4 -18.4 2.1 | auf -8.9 -14.4 1.1 | 48 | auf
-geht S | -8.4 -14.9 .36 90 | 1 | 7
 tut L | ernst
 bild 11 | von -7.05 -13.35 1.62 > -7.35 -13.60 1.64 | auf -9.75 -14.35 1.47 | 42 > 38
 tut L | gefasst
@@ -135,9 +145,8 @@ bild 9 | von -7.55 -14.02 1.70 > -7.8 -14.08 1.71 | auf -9.75 -14.3 1.58 | 30
 tut L | gefasst
 tut L | beide | 1.2
 Lucian: Er hat mir Schuhe gekauft, als ich keine hatte. Alles andere habe ich mir nur ausgeliehen. Von ihm.
-bild 6 | von -6.2 -17.4 1.35 > -6.6 -17.1 1.1 | auf -8.6 -14.8 .35 | 42
-geht S | -8.4 -14.9 -.55 90 5 | .6 | 4.6
-ton Kiste | 2.6
+bild 11 | von -6.1 -17.5 2.35 > -6.6 -17.0 2.55 | auf -8.6 -14.8 .30 > -8.45 -14.85 -.35 | 44 > 40
+geht S | -8.4 -14.9 -1.78 90 | 1 | 9.4
 bild 6 | von -13.2 -17.6 1.9 > -13.8 -18.4 2.3 | auf -8.6 -13.6 1.2 | 46 | ab
 tut L | ernst
 
@@ -179,37 +188,57 @@ geht V | -9 -6 1 0 | 2 | 3
 ton Vorbei1 | 2.4
 
 @film zweites_grab | Die eigene Beerdigung
+raum Friedhof
 ort friedhof
 uhr 16:30
 wetter nebel
-wer L | Lucian | -15.4 -20.3 50 | steht jung hut
-wer M | Mara Voss | -7.0 -12.6 -90 | steht trauer
-wer I | Isaak Brandt | -4.6 -14.2 180 | steht trauer
-wer V | Vivienne Morel | -4.7 -15.3 170 | steht trauer
-wer D | Kriminalrat Dorn | -2.6 -17.3 160 | steht hut trauer
-wer W | Bürgermeister Wendt | -4.2 -13.2 190 | steht trauer
-wer B | Richter Benning | -3.9 -15.9 165 | steht trauer
-wer P | Pfarrer Lorenz | -5.9 -12.3 -90 | steht trauer
-wer E | Elias Thorn | 1.5 -4.5 -140 | schirm hut
-ding A | SM_GrabOffen | -6.2 -15.1 .22 90 .72
-ding N | SM_Grab_Stele | -6.2 -13.2 .22 -90
-ding S | SM_Sarg | -6.2 -15.1 .36 90 .78
-ding K | SM_Kranz | -5.0 -11.8 .22 -90
-bild 8 | von -17.0 -21.7 1.95 > -16.7 -21.5 1.9 | auf -9 -15.6 1.35 | 40 | auf
+wer L | Lucian | -17.6 -20.1 32 | steht jung hut
+wer M | Mara Voss | -9.3 -12.5 -75 | steht trauer
+wer I | Isaak Brandt | -7.2 -12.55 -117 | steht trauer
+wer V | Vivienne Morel | -6.2 -12.7 -134 | steht trauer
+wer D | Kriminalrat Dorn | -5.6 -17.5 138 | steht hut trauer
+wer W | Bürgermeister Wendt | -9.0 -17.5 77 | steht trauer
+wer B | Richter Benning | -7.9 -17.6 100 | steht trauer
+wer P | Pfarrer Lorenz | -8.3 -12.15 -92 | steht trauer
+wer E | Elias Thorn | -.7 -4.3 -140 | schirm hut
+ding A | SM_GrabTief | -8.4 -14.9 0 90
+ding S | SM_SargGurt | -8.4 -14.9 .13 90
+ding N | SM_Grab_Stele | -11.3 -13.1 0 -90
+ding K | SM_Kranz | -10.4 -11.9 0 -80
+ding T | SM_Baum | -17.45 -19.42 -.1 70 2.3
+ding B1 | SM_Baum | -23.5 -9.5 -.05 40 1.25
+ding B2 | SM_Baum | -30 -17 -.05 130 1.4
+ding B3 | SM_Baum | -15.2 -4.2 -.05 220 1.15
+ding B4 | SM_Baum | -34 -27 -.05 300 1.5
+ding B5 | SM_Baum | -26.5 -31 -.05 80 1.3
+ding B6 | SM_Baum | 3.6 -5.5 -.05 170 1.2
+ding B7 | SM_Baum | 6.5 -19 -.05 20 1.35
+ding B8 | SM_Baum | -6.5 3.5 -.05 95 1.3
+ding B9 | SM_Baum | -38 -6 -.05 10 1.45
+ding B0 | SM_Baum | -12 -33 -.05 250 1.35
+bild 9 | von -19.3 -21.9 1.72 > -18.9 -21.55 1.70 | auf -9 -15.0 1.15 | 38 | auf
 tut L | ernst
-ab 1.2
+ab 1.6
 Erzähler: Es gibt nicht viele Menschen, die auf ihrer eigenen Beerdigung waren.
-bild 6 | von -9.4 -17.0 1.6 > -9.1 -16.8 1.6 | auf -6.4 -13.0 1.45 | 34
+bild 13 | von -16.5 -18.9 1.62 > -16.3 -18.7 1.62 | auf -9.2 -12.8 1.40 | 15 > 12
 tut M | traurig
+ab .8
+Mara Voss: Lucian Calloway hat nie etwas genommen, das er nicht auch hätte bezahlen können.
+Mara Voss: Er war pünktlich. Er war höflich. Und er war …
 Mara Voss: … ein bescheidener Mann …
-bild 5 | von -6.6 -14.75 1.66 > -6.35 -14.65 1.66 | auf -4.6 -14.2 1.68 | 32
-geht I | -4.6 -14.2 0 212 | .8 | 1.6
-tut I | schmunzeln | 2.4
-bild 5 | von -13.9 -19.0 1.70 > -14.0 -19.05 1.70 | auf -15.4 -20.3 1.66 | 34
+bild 5 | von -16.0 -19.35 1.70 > -16.05 -19.4 1.70 | auf -17.6 -20.1 1.66 | 34
 tut L | schmunzeln | 1.2
-bild 5 | von -5.4 -12.0 1.9 > -4.9 -11.4 1.9 | auf 1.5 -4.5 1.5 | 26
-bild 5 | von -5.0 -11.5 1.9 > -4.9 -11.4 1.9 | auf 1.5 -4.5 1.5 | 26 | ab
-geht E | 1.5 -4.5 -6 0 | 0 | .01
+bild 12 | von -11.0 -17.7 2.3 > -10.6 -17.3 2.5 | auf -8.0 -14.6 .5 > -8.2 -14.8 -.1 | 46 > 42
+geht S | -8.4 -14.9 -1.78 90 | 1 | 10
+ab 1
+Mara Voss: Er hat jedem hier einmal geholfen, und keiner durfte es weitersagen. Jetzt sage ich es.
+bild 7 | von -8.15 -14.05 1.66 > -8.0 -13.85 1.66 | auf -7.2 -12.55 1.68 | 32
+ab .4
+Mara Voss: Der Espresso geht heute aufs Haus. Er hätte das nie erlaubt. Er hätte bezahlt.
+tut I | schmunzeln | 3.4
+bild 5 | von -7.6 -11.8 1.9 > -7.1 -11.2 1.9 | auf -.7 -4.3 1.5 | 26
+bild 5 | von -7.2 -11.3 1.9 > -7.1 -11.2 1.9 | auf -.7 -4.3 1.5 | 26 | ab
+geht E | -.7 -4.3 -6 0 | 0 | .01
 ab .4
 Erzähler: Alle waren da. Auch der, der es war. Ich wusste nur nicht, wer.
 

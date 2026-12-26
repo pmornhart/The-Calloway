@@ -231,7 +231,7 @@ static void TestCity()
 		const FPoint D = Lage(ShopDoor(static_cast<int>(I))).Ort, N = NearestRoad(D); PRUEFE(std::hypot(D.X - N.X, D.Y - N.Y) < 30.f); PRUEFE(!Route({0, 0}, D).empty());
 	}
 	PRUEFE(Sold.size() == Goods().size());
-	for (const FGood& G : Goods()) { PRUEFE(G.Price > 0); if (G.Kind != EGood::Munition) { Sum += G.Price; Fame += G.Kind == EGood::Wagen ? 2 * G.Style : G.Style; } if (G.Kind == EGood::Waffe || G.Kind == EGood::Munition) PRUEFE(FindWeapon(G.Ref) > 0); if (G.Kind == EGood::Wagen) PRUEFE(FindCar(G.Ref) > 0); }
+	for (const FGood& G : Goods()) { PRUEFE(G.Price > 0); if (G.Kind != EGood::Munition) { Sum += G.Price; Fame += G.Kind == EGood::Wagen ? 2 * G.Style : G.Style; } if (G.Kind == EGood::Waffe || G.Kind == EGood::Munition) PRUEFE(FindWeapon(G.Ref) > 0); if (G.Kind == EGood::Wagen) PRUEFE(FindCar(G.Ref) >= 0); }
 	for (const FHideout& H : Hideouts()) { PRUEFE(Doors.insert(Locations()[static_cast<size_t>(H.Location)].District).second); Sum += H.Price; }
 	PRUEFE(Sum < 400000 && Fame <= 270);
 	for (const FCarType& C : Cars()) PRUEFE(C.TopKmh >= 72 && C.TopKmh <= 79 && C.Accel <= 100);   // kein Wagen verkuerzt die gemessene Spielzeit
@@ -268,7 +268,7 @@ static void TestCity()
 	// Autohaus: Preis wie beim einfachen Kauf, Farbe bleibt am Wagen, auch nach dem Speichern
 	for (int S = 0; S < static_cast<int>(Shops().size()); ++S) for (int I : Shops()[static_cast<size_t>(S)].Goods)
 	{
-		const FGood& X = Goods()[static_cast<size_t>(I)]; FGame A; if (!A.ShopOpen(S)) continue;
+		const FGood& X = Goods()[static_cast<size_t>(I)]; FGame A; A.Flags.insert(kPoor); if (!A.ShopOpen(S)) continue;
 		if (X.Kind != EGood::Wagen) { A.Money = 10000000; PRUEFE(!A.BuyCar(S, I, 0x101010) && A.Money == 10000000); continue; }
 		A.Money = A.Price(S, I) - 1; PRUEFE(!A.BuyCar(S, I, 0x123456) && !A.Owns(X.Id)); A.Money += 1; FGame B = A;
 		PRUEFE(A.BuyCar(S, I, 0x123456) && A.Money == 0 && A.Owns(X.Id) && A.Car == X.Ref && A.CarColor() == 0x123456); FGame C; PRUEFE(C.Load(A.Save()) && C.CarColor() == 0x123456 && C.Car == A.Car);
@@ -608,6 +608,20 @@ static void PrintMap()
 	for (size_t I = 0; I < Hideouts().size(); ++I) Punkt("versteck", HideoutDoor(static_cast<int>(I)), Hideouts()[I].Name);
 	for (size_t I = 0; I < Estates().size(); ++I) Punkt(Estates()[I].Club ? "club" : "wohnung", EstateDoor(static_cast<int>(I)), Estates()[I].Name);
 }
+/** Lucian faengt bei null an und kommt langsam hoch. Alte Spielstaende behalten Geld und Wagen. */
+static void TestPoor()
+{
+	FGame G; PRUEFE(G.Car == "halden6" && G.Owns("halden6")); while (G.InPast()) PlayStep(G, 0);
+	PRUEFE(G.Mission().Id == "heimkehr" && G.Money == 12 && G.Car == "lastesel" && !G.Owns("halden6")); { FGame L; PRUEFE(L.Load(G.Save()) && L.Save() == G.Save() && L.Car == "lastesel" && !L.Owns("halden6")); }
+	// Nur der Geschichte nach, ohne etwas zu kaufen: So viel darf er hoechstens haben
+	const std::map<std::string, int> Most = {{"schatten", 120}, {"suppe", 60}, {"falk", 250}, {"saal", 1500}, {"richter", 6500}}; size_t Seen = 0; std::string Id; int64_t War = 0;
+	while (!G.StoryDone())
+	{
+		if (G.Mission().Id != Id) { Id = G.Mission().Id; if (const auto M = Most.find(Id); M != Most.end()) { ++Seen; std::printf("  %-14s %lld Mark\n", Id.c_str(), static_cast<long long>(G.Money - War)); PRUEFE(G.Money - War <= M->second); } }
+		const int64_t Vor = G.Money; if (G.StoryLocked()) { PRUEFE(G.StartJob(NextWar(G))); while (G.Active != -1) PlayStep(G, 0); War += G.Money - Vor; } else PlayStep(G, 0);
+	}
+	PRUEFE(Seen == Most.size()); std::printf("Arm: am Ende der Geschichte %lld Mark\n", static_cast<long long>(G.Money));
+}
 static void TestSave()
 {
 	TestOldSaves();
@@ -686,6 +700,7 @@ int main(int N, char** A)
 	if (T == "alles" || T == "speichern") TestSave();
 	if (T == "alles" || T == "neustart") TestRestart();
 	if (T == "alles" || T == "balance") TestBalance();
+	if (T == "alles" || T == "arm") TestPoor();
 	if (T == "alles" || T == "zeit") TestTime();
 	if (T == "alles" || T == "ruhe") TestCalm();
 	if (T == "alles" || T == "strasse") TestStreets();

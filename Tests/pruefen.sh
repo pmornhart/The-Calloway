@@ -22,7 +22,7 @@ R=0; for i in "${O[@]}"; do wait "$i" || R=1; done
 if [[ $R == 0 ]]; then ar rcs "$T/libkern.a" "$T"/kern_*.o && for n in "${TS[@]}"; do g++ "${F[@]}" "$T/${n}_test.o" "$T/libkern.a" -o "$T/$n" || R=1; done; fi
 if [[ $R == 0 ]]; then
 	for n in "${TS[@]}"; do [[ $n == core ]] || los "$n" "$T/$n"; done
-	for t in story welt stadt handy waffe{0..5} speichern neustart balance zeit ruhe strasse apps sprueche runde; do los "$t" "$T/core" "$t"; done
+	for t in story welt stadt handy waffe{0..5} speichern neustart balance arm zeit ruhe strasse apps sprueche runde; do los "$t" "$T/core" "$t"; done
 else R=1; echo "FEHLER: Spielkern baut nicht"; fi
 W=(); for i in "${!P[@]}"; do wait "${P[$i]}" || { R=1; W+=("${N[$i]}"); }; done
 for n in "${N[@]}"; do cat "$T/$n.log"; done

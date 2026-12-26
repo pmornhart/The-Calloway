@@ -111,7 +111,8 @@ bool UCallowayInstance::SaveGame() const
 	// Erst daneben schreiben, dann tauschen: Ein Absturz beim Speichern zerstoert so nie den alten Stand.
 	const FString Tmp = SavePath() + TEXT(".neu");
 	if (!FFileHelper::SaveStringToFile(UStr(Game.Save()), *Tmp, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) || !IFileManager::Get().Move(*SavePath(), *Tmp, true, true)) return false;
-	FFileHelper::SaveStringToFile(UStr(Game.SaveStart()), *SavePath(TEXT("Calloway_mission")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM); return true;
+	const FString Start = SavePath(TEXT("Calloway_mission")), New = Start + TEXT(".neu"); if (FFileHelper::SaveStringToFile(UStr(Game.SaveStart()), *New, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) IFileManager::Get().Move(*Start, *New, true, true);
+	return true;
 }
 
 template <class T> static T* CallowayLoad(const FString& Folder, const FString& Name)
@@ -149,6 +150,10 @@ float UCallowayInstance::VoiceAt(AActor* Owner, const std::string& Id, float Rea
 	C->RegisterComponent(); C->SetRelativeLocation(FVector(0, 0, 70)); C->SetVolumeMultiplier(Options().VoiceLevel()); C->SetPitchMultiplier(Pitch); C->Play(); return V->GetDuration() / FMath::Max(.5f, Pitch);
 }
 UTexture2D* UCallowayInstance::Photo(const FString& Name) { return CallowayLoad<UTexture2D>(TEXT("/Game/Bilder/"), Name); }
+void UCallowayInstance::Fetch(const std::string& Id)
+{
+	const FString Package = TEXT("/Game/Stimmen/") + UStr(Id); if (!Id.empty() && FPackageName::DoesPackageExist(Package)) LoadPackageAsync(Package);
+}
 USoundBase* UCallowayInstance::Voice(const std::string& Id)
 {
 	USoundBase* S = Id.empty() ? nullptr : CallowayLoad<USoundBase>(TEXT("/Game/Stimmen/"), UStr(Id));

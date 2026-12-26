@@ -20,6 +20,7 @@ BEUTE = [("Geldkoffer", "Wettgeld|Beute|gehört|Jetons|Schmuck"), ("Geldtasche",
          ("Akten", "brief|papiere|Seite des|vertrag|Pläne|Wichtige"), ("Holzkiste", "")]
 def beute(ziel): return next(i for i, (_, w) in enumerate(BEUTE) if re.search(w, ziel))
 ARTEN = ["Goto", "Talk", "Call", "Fight", "Collect", "Defend", "Race", "Watch", "Chase", "Enter", "Sit", "Ride", "Film"]  # Reihenfolge wie EStep
+def lohn(bezirk, mal): return max(5, round(45 * 1.42 ** bezirk * mal / 5) * 5)  # Lucian faengt arm an: in der Altstadt gibt es Kleingeld, am Turm richtiges Geld
 EFF = ["money", "respect", "loyal", "falk"]
 
 def fehler(nr, text): sys.exit(f"story.txt Zeile {nr}: {text}")
@@ -132,7 +133,7 @@ def welt(text):
         t = [x.strip() for x in z.split("|")]; w, _, rest = z.partition(" ")
         if w == "@bezirk": b = dict(id=t[0].split()[1], name=t[1], bande=t[2], chef=t[3], ware=t[4], nach=t[5], orte=[], vor=[], ende=leer("Talk", "Stell " + t[3], wer=t[3]), sms=[], seite=""); bezirke.append(b)
         elif w == "plan": b["plan"] = rest.split()
-        elif w == "ort": b["orte"].append(dict(id=t[0].split()[1], name=t[1], art=t[2], preis=int(t[3]), geld=max(1, round(int(t[4]) / 4))))
+        elif w == "ort": b["orte"].append(dict(id=t[0].split()[1], name=t[1], art=t[2], preis=int(t[3]), geld=max(1, round(int(t[4]) / 12))))
         elif w == "vor": b["vor"].append([zeile(x) for x in rest.split(" // ")])
         elif w == "ende": b["ende"]["zeilen"].append(zeile(rest))
         elif w == "?":
@@ -154,9 +155,9 @@ def krieg(bezirke):
         wo = {"A": A, "B": B, **{str(k): frei[(k + i) % len(frei)] for k in range(3)}}; g, nach = 3 + i, b["nach"]
         for n, (titel, code) in enumerate(PHASEN):
             anruf = leer("Call", wer=b["vor"][n][0]["wer"], zeilen=b["vor"][n])
-            jobs.append(dict(id=f"{b['id']}_{n + 1}", titel=f"{b['name']}: {titel}", geld=700 + 260 * i + 90 * n, respekt=18, kurz=b["vor"][n][0]["text"], art=1, bezirk=i, nach=nach, freund="", sms=[], own=[], guard=None, schritte=[anruf] + ablauf(code, orte, g, b["bande"], b["ware"], wo)))
+            jobs.append(dict(id=f"{b['id']}_{n + 1}", titel=f"{b['name']}: {titel}", geld=lohn(i, 1 + n / 10), respekt=18, kurz=b["vor"][n][0]["text"], art=1, bezirk=i, nach=nach, freund="", sms=[], own=[], guard=None, schritte=[anruf] + ablauf(code, orte, g, b["bande"], b["ware"], wo)))
             nach = jobs[-1]["id"]
-        jobs.append(dict(id=f"{b['id']}_8", titel=f"{b['name']}: {b['chef']}", geld=3000 + 900 * i, respekt=80, kurz=f"Die Bande {b['bande']} hat nur noch einen Ort. Danach gehört dir dieser Bezirk.", art=1, bezirk=i, nach=nach, freund="", sms=b["sms"], own=[ORTE.index(E)], guard=None,
+        jobs.append(dict(id=f"{b['id']}_8", titel=f"{b['name']}: {b['chef']}", geld=lohn(i, 4), respekt=80, kurz=f"Die Bande {b['bande']} hat nur noch einen Ort. Danach gehört dir dieser Bezirk.", art=1, bezirk=i, nach=nach, freund="", sms=b["sms"], own=[ORTE.index(E)], guard=None,
                          schritte=ablauf(f"g:{E} f:10 d:60", orte, g, b["bande"], b["ware"], wo) + [b["ende"]]))
     return jobs, orte
 
@@ -168,11 +169,11 @@ def auftraege(text, bezirke, orte):
         luc = lambda s: dict(bed="", wer="Lucian", text=s)
         if w == "auftrag":
             i = bid.index(wer); kunde = t[2]; gang = 1 + k % 2
-            jobs.append(dict(id=f"auftrag_{wer}_{n}", titel=t[1], geld=1400 + 380 * i, respekt=20, kurz=t[3], art=2, bezirk=i, nach=f"{wer}_8", freund="", own=[], guard=None, sms=[dict(bed="", wer=kunde, text=t[6])],
+            jobs.append(dict(id=f"auftrag_{wer}_{n}", titel=t[1], geld=lohn(i, 2), respekt=20, kurz=t[3], art=2, bezirk=i, nach=f"{wer}_8", freund="", own=[], guard=None, sms=[dict(bed="", wer=kunde, text=t[6])],
                              schritte=[leer("Call", wer=kunde, zeilen=[dict(bed="", wer=kunde, text=t[3]), luc(t[4])])] + ablauf(t[5], orte, gang, BANDEN[gang], "alles Wichtige", {})))
         elif w == "treue":
             kurzid = re.sub(r"\W", "", wer.split()[0].lower()); gang = 1 + k % 2
-            jobs.append(dict(id=f"treue_{kurzid}_{n}", titel=f"{wer}: {t[1]}", geld=1500 + 1200 * n, respekt=25, kurz=t[2], art=3, bezirk=-1, nach=f"treue_{kurzid}_{n - 1}" if n > 1 else "", freund=wer, own=[], guard=None, sms=[dict(bed="", wer=wer, text=t[7])],
+            jobs.append(dict(id=f"treue_{kurzid}_{n}", titel=f"{wer}: {t[1]}", geld=80 * n * n, respekt=25, kurz=t[2], art=3, bezirk=-1, nach=f"treue_{kurzid}_{n - 1}" if n > 1 else "", freund=wer, own=[], guard=None, sms=[dict(bed="", wer=wer, text=t[7])],
                              schritte=[leer("Call", wer=wer, zeilen=[dict(bed="", wer=wer, text=t[2]), luc(t[3])])] + ablauf(t[4], orte, gang, BANDEN[gang], "alles Wichtige", {}) + [leer("Talk", "Sprich mit " + wer, wer=wer, zeilen=[dict(bed="", wer=wer, text=t[5]), luc(t[6])])]))
         else: sys.exit(f"auftraege.txt nicht verstanden: {roh}")
     return jobs
@@ -194,7 +195,7 @@ def geschaefte(text, bezirke, orte):
         for n, (titel, plan) in enumerate(AUFBAU):
             sie, ich = t[2 + n].split(" // "); gang = 1 + (k + n) % 2
             ruf = leer("Call", wer=t[1], zeilen=[dict(bed="", wer=t[1], text=sie), dict(bed="", wer="Lucian", text=ich)])
-            jobs.append(dict(id=f"laden_{t[0]}_{n + 1}", titel=f"{o['name']}: {titel}", geld=700 + 180 * i + 250 * n, respekt=12, kurz=sie, art=4, bezirk=i, nach=nach, freund="", ort=k, sms=[], own=[], guard=None, schritte=[ruf] + ablauf(plan[k % 4], orte, gang, BANDEN[gang], "alles, was uns gehört", wo)))
+            jobs.append(dict(id=f"laden_{t[0]}_{n + 1}", titel=f"{o['name']}: {titel}", geld=lohn(i, 1 + n / 4), respekt=12, kurz=sie, art=4, bezirk=i, nach=nach, freund="", ort=k, sms=[], own=[], guard=None, schritte=[ruf] + ablauf(plan[k % 4], orte, gang, BANDEN[gang], "alles, was uns gehört", wo)))
             nach = jobs[-1]["id"]
     if da != set(ORTE): sys.exit(f"geschaefte.txt: es fehlen {set(ORTE) - da}")
     return jobs
@@ -207,11 +208,11 @@ def extra(text, bezirke, orte):
         if w == "kopfgeld":
             wer = "Mara Voss" if i < 2 else "Helene Falk"; wo = {"X": ORTE[i * 5 + (n + i) % 5], "Y": ORTE[i * 5 + (n + i + 2) % 5]}
             ruf = leer("Call", wer=wer, zeilen=[dict(bed="", wer=wer, text=t[2]), dict(bed="", wer="Lucian", text=SPRUCH[k % len(SPRUCH)])])
-            jobs.append(dict(id=f"kopfgeld_{b}_{n}", titel="Gesucht: " + t[1], geld=1100 + 260 * i, respekt=12, kurz=t[2], art=5, bezirk=i, nach=f"{b}_3", freund="", sms=[], own=[], guard=None, schritte=[ruf] + ablauf(JAGD[(k + i) % 4], orte, gang, t[1] + " und Begleitung", "die Beute", wo)))
+            jobs.append(dict(id=f"kopfgeld_{b}_{n}", titel="Gesucht: " + t[1], geld=lohn(i, 1.6), respekt=12, kurz=t[2], art=5, bezirk=i, nach=f"{b}_3", freund="", sms=[], own=[], guard=None, schritte=[ruf] + ablauf(JAGD[(k + i) % 4], orte, gang, t[1] + " und Begleitung", "die Beute", wo)))
         elif w == "kurier":
             sie, ich = t[2].split(" // "); ziele = [ORTE[(i * 5 + n + d) % 60] for d in ((7, 23, 41, 58) if n == 1 else (13, 34, 26, 49))]
             ruf = leer("Call", wer=t[1], zeilen=[dict(bed="", wer=t[1], text=sie), dict(bed="", wer="Lucian", text=ich)])
-            jobs.append(dict(id=f"kurier_{b}_{n}", titel="Kurierfahrt für " + t[1], geld=1200 + 200 * i, respekt=12, kurz=sie, art=6, bezirk=i, nach=f"{b}_1", freund="", sms=[], own=[], guard=None, schritte=[ruf] + ablauf(f"g:{ORTE[i * 5 + n]} c:2 " + " ".join("r:" + z for z in ziele), orte, gang, "", "die Lieferung", {})))
+            jobs.append(dict(id=f"kurier_{b}_{n}", titel="Kurierfahrt für " + t[1], geld=lohn(i, 1.4), respekt=12, kurz=sie, art=6, bezirk=i, nach=f"{b}_1", freund="", sms=[], own=[], guard=None, schritte=[ruf] + ablauf(f"g:{ORTE[i * 5 + n]} c:2 " + " ".join("r:" + z for z in ziele), orte, gang, "", "die Lieferung", {})))
         else: sys.exit(f"extra.txt nicht verstanden: {roh}")
     return jobs
 
@@ -228,7 +229,7 @@ def coups(text, bezirke, orte):
             wo = dict(X=t[4], Y=t[5], Z=t[6]); t[0] = bid[i]
         elif w in "123":
             n = int(w); z = [zeile(x) for x in rest.split(" // ")]; gang = 1 + (i + n) % 2
-            j = dict(id=f"coup_{t[0]}_{n}", titel=f"{t[1]}: " + ("Ausspähen", "Vorbereiten", "Das Ding")[n - 1], geld=(2 + 2 * n) * (900 + 250 * i), respekt=20 * n, kurz=z[0]["text"], art=7, bezirk=i, nach=nach, freund="", sms=[], own=[], guard=None,
+            j = dict(id=f"coup_{t[0]}_{n}", titel=f"{t[1]}: " + ("Ausspähen", "Vorbereiten", "Das Ding")[n - 1], geld=lohn(i, 3 * (1 + n)), respekt=20 * n, kurz=z[0]["text"], art=7, bezirk=i, nach=nach, freund="", sms=[], own=[], guard=None,
                      schritte=[leer("Goto", "Triff " + t[2] + ": " + orte[t[4]]["name"], ort=ORTE.index(t[4])), leer("Talk", "Sprich mit " + t[2], wer=t[2], zeilen=z)] + ablauf(COUP[n - 1], orte, gang, BANDEN[gang], t[3], wo))
             jobs.append(j); nach = j["id"]
         elif w == "sms": x = zeile(rest); j["sms"].append(dict(bed="", wer=x["wer"], text=x["text"]))
@@ -245,11 +246,11 @@ def freizeit(text, bezirke, orte):
         if w == "rennen":
             i = bid.index(b); n = zahl[b] = zahl.get(b, 0) + 1; z = [zeile(x) for x in t[2].split(" // ")]; o = ORTE[i * 5:i * 5 + 5]
             runde = [o[k] for k in ((1, 3, 0, 4, 2, 0, 3, 1, 4, 0) if n == 1 else (4, 1, 3, 2, 4, 0, 2, 1, 3, 4))]
-            jobs.append(dict(id=f"rennen_{b}_{n}", titel="Rennen: " + t[1], geld=900 + 250 * i, respekt=12, kurz=z[0]["text"], art=8, bezirk=i, nach=f"{b}_{2 * n}", freund="", sms=[], own=[], guard=None,
+            jobs.append(dict(id=f"rennen_{b}_{n}", titel="Rennen: " + t[1], geld=lohn(i, 1.4), respekt=12, kurz=z[0]["text"], art=8, bezirk=i, nach=f"{b}_{2 * n}", freund="", sms=[], own=[], guard=None,
                 schritte=[leer("Goto", "Fahr zum Start: " + orte[o[2 * n - 2]]["name"], ort=i * 5 + 2 * n - 2), leer("Talk", "Sprich mit " + z[0]["wer"], wer=z[0]["wer"], zeilen=z)] + ablauf(" ".join("r:" + x for x in runde), orte, 0, "", "", {})))
         elif w == "ring":
             n = int(b); z = [dict(bed="", wer=("Emil Kranich", "Lucian")[k % 2], text=x) for k, x in enumerate(t[2].split(" // "))]; k = ORTE.index("boxhalle")
-            jobs.append(dict(id=f"ring_{n}", titel=f"Kampfabend {n}: {t[1]}", geld=1200 * n, respekt=10 + 2 * n, kurz=z[0]["text"], art=9, bezirk=k // 5, nach="casino_2" if n == 1 else f"ring_{n - 1}", freund="", sms=[], own=[], guard=None,
+            jobs.append(dict(id=f"ring_{n}", titel=f"Kampfabend {n}: {t[1]}", geld=150 * n, respekt=10 + 2 * n, kurz=z[0]["text"], art=9, bezirk=k // 5, nach="casino_2" if n == 1 else f"ring_{n - 1}", freund="", sms=[], own=[], guard=None,
                 schritte=[leer("Goto", "Fahr zur Boxhalle Kranich", ort=k), leer("Talk", "Sprich mit Emil Kranich", wer="Emil Kranich", zeilen=z)] + ablauf(RING[(n - 1) // 3], orte, 1 + n % 2, "Herausforderer", "", {})))
         else: sys.exit(f"freizeit.txt nicht verstanden: {roh}")
     return jobs
@@ -300,7 +301,7 @@ def stadt(text, orte):
         except (ValueError, IndexError, KeyError) as f: sys.exit(f"stadt.txt Zeile {nr}: {f}: {z}")
     # Waffen, Munition und Wagen werden von selbst zu Waren
     for x in d["waffe"][1:]: d["ware"] += [dict(id=x[0], name=x[1], art=0, preis=x[9], stil=0, ref=x[0], farbe=0), dict(id=x[0] + "_munition", name=f"{x[1]}: {x[6]} Schuss", art=1, preis=x[7], stil=0, ref=x[0], farbe=0)]
-    for x in d["wagen"][1:]: d["ware"].append(dict(id=x[0], name=x[1], art=6, preis=x[2], stil=x[8], ref=x[0], farbe=x[4]))
+    for x in d["wagen"]: d["ware"].append(dict(id=x[0], name=x[1], art=6, preis=x[2], stil=x[8], ref=x[0], farbe=x[4]))
     nummer = {x["id"]: i for i, x in enumerate(d["ware"])}
     if len(nummer) != len(d["ware"]): sys.exit("stadt.txt: Ware doppelt")
     for l in d["laden"]:

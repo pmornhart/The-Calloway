@@ -4,6 +4,12 @@
 
 ## Aktueller Stand
 - **Spiel 0.3.2: Philips Punkte vom ersten langen Test (26.12.2026 nachts, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`.
+  - **Arm anfangen (Vorgabe von Philip):** Nach `abschied` hat Lucian 12 Mark und den Kleinwagen `lastesel`, Merker `kPoor`. Alte Stände behalten Geld und Wagen. Löhne überall gesenkt, steigen mit der Geschichte (`lohn()` in `Tools/story_bauen.py`). Test `arm` hält Obergrenzen je Mission fest.
+  - **Zwei neue Missionen:** `haende` und `deckel`. Sätze nicht aufgenommen und nicht freigegeben.
+  - **Gespräche im Büro, Mara am Tresen (Vorgabe von Philip):** `raum`-Zeilen in `Story/szenen.txt`. Neues Zimmer `Kontor` (`SM_Raum_Kontor`) für fremde Büros, teilt sich Möbel und Plätze mit `Buero`.
+  - **Beerdigungen in eigener Kulisse:** `SM_Raum_Friedhof` mit echter Grube, `SM_GrabTief` (Gestell mit Gurten), `SM_SargGurt`. In `filme.txt` stehen `raum Friedhof` und `ort friedhof` zusammen: gedreht wird in der Kulisse, danach geht es am Ort weiter (`OnStage`). Die eigene Beerdigung hat eine neue Grabrede, noch nicht aufgenommen und nicht freigegeben.
+  - **Prüfung nach Unreal-Regeln:** Aufnahmen werden vorab im Hintergrund geladen (`Fetch`), `MaxUndilatedFrameTime=0.1` gegen Sprünge nach Rucklern, Lautstärkeregler gehen im Quadrat, Schrift mindestens 13, der Stand der laufenden Mission wird wie der Spielstand sicher getauscht.
+  - **Beim ersten Bau ansehen:** Licht und Himmel in der Friedhofskulisse, Sarg in den Gurten, Kontor, größere Schrift auf Tasten.
   - **Eine Geschichte nach der anderen (Vorgabe von Philip):** `Begun()` in `CallowayCore.h`. Läuft eine Mission, beginnt kein Auftrag, kein endloser Auftrag und keine kleine Geschichte von der Straße. Die Auftrags-App sagt, was zuerst fertig werden muss.
   - **Szenen spielen in den echten Häusern:** `Core/CallowayHausraum.*` (Raumnamen `haus:<Ort>`, `wirt:<Ort>`) sucht im Haus Platz für Tisch, Stühle, Gäste und Kamera und beantwortet dieselben Fragen wie `CallowayRaum.h`. `ACallowayHaeuser::Raise` stellt eine zweite Ausgabe des Hauses 400 m über der Stadt auf. Findet sich kein Platz oder fehlen Modelle, bleibt das alte Zimmer. Test `hausraum`.
   - **Büro und Schlafzimmer im Blauen Reiher:** Türen „BÜRO“ und „PRIVAT“, ab `heimkehr` jederzeit außer bei Kampf, Verfolgung oder Fahndung (`OpenHome`, `HomeDoor`).
@@ -16,6 +22,11 @@
   - **Behoben:** Absturz in `UpdateFighters`, wenn Lucian schwimmt (leere `Trail`). Wagen fielen durch Autobahnbrücken über Wasser (`ring::ImMeer`). Alle 47 Rampen endeten 1,5 m vor der Querstraße (Schleife in `CallowayRing.cpp`), Test `Muendungen`. Randlinie der Autobahn ist an Auffahrten gestrichelt.
   - **Gegen Ruckler:** `CallowayLoad` behält alles einmal Geladene, `Warm` lädt Figuren und Wagen vorab, `StepPatch` baut eine Kachel in Schritten von höchstens 1,2 ms, Skelette werden je Figur nur einmal gerechnet, ferne Figuren rechnen seltener und werfen ab 60 m keinen Schatten.
   - **Bild in Szenen:** `FilmLook` hebt die Mindestauflösung auf 88 %, die Filmkamera hat feineres Lumen. `LightFace` setzt Hauptlicht mit Schatten, Kantenlicht und Aufhellung (`FillLight`) und weicht aus, wenn jemand davor steht.
+  - **Stadt gefüllt:** 802 Füllungen in `Tools/stadt/fuellung.py` (Marktstände, Parkplätze, Spielplätze, Pavillons, Kleingärten, Beete, Teiche, Pools, Bolzplätze), im Westen neue Straßen und Häuser. Zusammen 8.886 Häuser, 849 Blöcke. Test `netz` lässt keine leere Fläche mit mehr als 280 m² Kern zu und vergleicht Boden im Spiel mit der Karte.
+  - **Hafen:** 1.629 Container, Kisten, Poller, 61 Kutter, Bänke, Lampen, Leute am Kai.
+  - **Verkehr und Leute:** Etwa die Hälfte der neuen Wagen kommt entgegen, 2.554 Fahrspuren. 656 Treffpunkte mit Gruppen von 2 bis 4 Leuten, davor 31 von 32 Läden. Passanten laufen am Rand.
+  - Ändern sich Landstraßen in `CallowayRing.cpp`, zuerst `Tools/stadt/landstrassen.cpp` laufen lassen, dann `stadt_bauen.py`. Der Stadtplan im Büro (`T_Stadtplan.jpg`) wird aus `Karte_Plan.jpg` umgefärbt.
+  - **Beim ersten Bau ansehen:** Drehrichtung und Kollision der 14 neuen Modelle, Kutter auf Wasserhöhe, Dichte des Gegenverkehrs, Gruppen im Weg, Wagen in geschlossenen Höfen. Kahle Seitenwände der Ladenhäuser sind noch offen.
   - Wer sitzt, muss 18 cm vor der Sitzmitte stehen (Hocker 14), weil die Hüfte im Sitzen hinter dem Mittelpunkt der Figur liegt.
   - **Beim ersten Bau ansehen:** Schatten der Hutkrempe im Gesicht, Bilder pro Sekunde in Szenen, Hautflecken nicht zu stark.
   - **Beim ersten Bau ansehen:** Szenen im Haus (Licht, Kamera, Höhe der Figuren, Ausgang), Türen zu Büro und Schlafzimmer.
@@ -98,7 +109,7 @@
   - Vor dem ersten Start `Einrichten.bat` laufen lassen, sonst fehlen Modelle, Materialien und Klänge. Fotolauf-Szenen 49 bis 58 zeigen alles.
   - Tempolimits und Jagd auf Raser kommen nicht (Entscheidung von Philip, 26.12.2026).
 - **Kleines Update 26.12.2026 abends, noch nicht in Unreal gebaut:** Beim Telefonieren bewegt sich der Mund auch im Gehen, auf der Bank und im Wagen (`FreeCall`, `RedeImWagen`, `Stage(bOn, bSilent)`). Auf der Bank hält er Hut und Telefon fest in der Hand. Beim Hutabnehmen arbeiten Handgelenk und Unterarm mit (geprüft in `Tests/figur.cpp`). Die Straßengeschichten haben Kennungen für Stimmen, 108 Aufnahmen fehlen noch.
-- **Spielkern fertig und getestet** (`Source/TheCalloway/Core`, ohne Unreal): 31 Story-Missionen in 9 Kapiteln (Kapitel 1 ist die spielbare Vorgeschichte), 3 Enden, 542 weitere Missionen (Bezirkskriege, Aufträge, Treue, 60 Geschäfte, Kopfgelder, Kurier, 12 Coups, Rennen, Kampfabende), 12 Bezirke, 60 Orte, 120 Buchseiten, Speichern, Routenplanung.
+- **Spielkern fertig und getestet** (`Source/TheCalloway/Core`, ohne Unreal): 33 Story-Missionen in 9 Kapiteln (Kapitel 1 ist die spielbare Vorgeschichte), 3 Enden, 542 weitere Missionen (Bezirkskriege, Aufträge, Treue, 60 Geschäfte, Kopfgelder, Kurier, 12 Coups, Rennen, Kampfabende), 12 Bezirke, 60 Orte, 120 Buchseiten, Speichern, Routenplanung.
 - **Autos lebendiger (26.12.2026), noch nicht in Unreal gebaut:**
   - Neue Töne `Reifen_Knall` und `Felge` (`Tools/sounds_bauen.py`): **vor dem ersten Start `Einrichten.bat` neu laufen lassen**, sonst fehlen sie nur, nichts stürzt ab.
   - Reifen: `FReifen` in `Core/CallowayFahrt.h`, `Pierce`, `Burst`, `UpdateTyres`, `MendTyres` in `CallowayCar.cpp`. Eigene Reifen gehen in Rennen, Verfolgung und Mitfahrt nur durch eigene Schüsse kaputt.

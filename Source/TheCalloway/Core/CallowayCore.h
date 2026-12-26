@@ -27,6 +27,7 @@ constexpr int kPagesPerDistrict = 10, kPages = kDistricts * kPagesPerDistrict;
 constexpr int kMaxLevel = 50, kMaxBusiness = 10, kMaxGuards = 10;
 constexpr float kChaseSeconds = 6.f;         // so lange muss man am Fluchtwagen dranbleiben
 constexpr int kRestSeconds = 120;            // Atempause nach einer Story-Mission, bevor das Telefon wieder klingelt
+constexpr const char* kPoor = "neuanfang";    // Merker: Lucian kam mit fast nichts zurueck. Alte Spielstaende haben ihn nicht und behalten ihren Wagen.
 constexpr float kTillMinutes = 20.f;         // so viel Betrieb macht eine Kasse voll
 
 struct FLine { std::string Cond, Who, Text, Voice; };

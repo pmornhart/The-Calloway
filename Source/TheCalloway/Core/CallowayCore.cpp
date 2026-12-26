@@ -201,6 +201,7 @@ void FGame::FinishMission()
 {
 	const FMission M = Mission(); const float Minutes = Active == -1 ? 6.f : Active <= -3 ? 2.f : 4.f;
 	Money += M.Money; Respect += M.Respect;
+	if (M.Id == "abschied") { Money = 12; Flags.insert(kPoor); Owned.insert("lastesel"); Car = "lastesel"; } // zwoelf Jahre spaeter ist alles weg: Kleingeld und ein kleiner alter Wagen
 	Notices.push_back({"Mission erf\303\274llt: " + M.Title, "+" + std::to_string(M.Money) + " Mark, +" + std::to_string(M.Respect) + " Respekt"});
 	for (int L : M.Own) if (Businesses.emplace(L, 1).second)
 		Notices.push_back({"Neues Revier: " + Locations()[static_cast<size_t>(L)].Name, "Die Kasse f\303\274llt sich, w\303\244hrend du unterwegs bist. Hol sie pers\303\266nlich ab."});
@@ -288,9 +289,9 @@ bool FGame::OnPage(int I)
 	if (I < 0 || I >= kPages || !Pages.insert(I).second) return false;
 	if (I == PageHint) PageHint = -1;
 	const int D = I / kPagesPerDistrict; int N = 0; for (int P : Pages) N += P / kPagesPerDistrict == D;
-	Money += 150; Respect += 2;
+	Money += 10 + 5 * D; Respect += 2;
 	Notices.push_back({"Seite aus dem Schuldbuch", GDistricts[static_cast<size_t>(D)].Name + ": " + std::to_string(N) + " von " + std::to_string(kPagesPerDistrict)});
-	if (N == kPagesPerDistrict) { Money += 5000; Respect += 30; Notices.push_back({"Alle Seiten gefunden: " + GDistricts[static_cast<size_t>(D)].Name, "+5000 Mark. Lies die Nachricht im Telefon."}); Inbox.push_back({"Schuldbuch", GDistricts[static_cast<size_t>(D)].Find, false}); }
+	if (N == kPagesPerDistrict) { const int Find = 250 * (D + 1); Money += Find; Respect += 30; Notices.push_back({"Alle Seiten gefunden: " + GDistricts[static_cast<size_t>(D)].Name, "+" + std::to_string(Find) + " Mark. Lies die Nachricht im Telefon."}); Inbox.push_back({"Schuldbuch", GDistricts[static_cast<size_t>(D)].Find, false}); }
 	return true;
 }
 
@@ -317,7 +318,7 @@ std::string FGame::RoomPerson() const
 }
 bool FGame::OnKill()
 {
-	Money += 20 + 10 * Rank();
+	Money += 2 * Rank(); // was so in den Taschen steckt
 	if (Step().Kind != EStep::Fight) return false;
 	if (++Progress >= EnemyCount(Step().Amount)) Advance();
 	return true;
@@ -383,7 +384,7 @@ void FGame::Work(float Minutes)
 	TickEvening(Minutes * 60.f);
 }
 int FGame::TillAt(int L) const { const auto T = Tills.find(L); return T == Tills.end() ? 0 : static_cast<int>(T->second); }
-int FGame::TillCap(int L) const { const auto B = Businesses.find(L); return B == Businesses.end() ? 0 : (100 + static_cast<int>(kTillMinutes) * GLocations[static_cast<size_t>(L)].Income) * B->second; }
+int FGame::TillCap(int L) const { const auto B = Businesses.find(L); return B == Businesses.end() ? 0 : (10 + static_cast<int>(kTillMinutes) * GLocations[static_cast<size_t>(L)].Income) * B->second; }
 int FGame::TillTotal() const { int N = 0; for (const auto& T : Tills) N += static_cast<int>(T.second); return N; }
 int FGame::Collect(int L)
 {
@@ -397,7 +398,7 @@ bool FGame::Pay(int C) { if (C <= 0 || Money < C) return false; Money -= C; retu
 int FGame::BusinessCap(int L) const { int C = 4; for (const char* N : {"_1", "_2", "_3"}) C += 2 * static_cast<int>(Done.count("laden_" + GLocations[static_cast<size_t>(L)].Id + N)); return std::min(C, kMaxBusiness); }
 int FGame::BusinessCost(int L) const { const auto I = Businesses.find(L); const FLocation& X = GLocations[static_cast<size_t>(L)]; if (I == Businesses.end()) return OwnsDistrict(X.District) ? X.Price : 0; return I->second >= BusinessCap(L) ? 0 : X.Price * I->second; }
 bool FGame::UpgradeBusiness(int L) { if (!Pay(BusinessCost(L))) return false; ++Businesses[L]; Respect += 5; return true; }
-int FGame::GuardCost() const { return Guards.size() >= static_cast<size_t>(kMaxGuards) ? 0 : 1500 + 1500 * static_cast<int>(Guards.size()); }
+int FGame::GuardCost() const { return Guards.size() >= static_cast<size_t>(kMaxGuards) ? 0 : 300 + 300 * static_cast<int>(Guards.size() * Guards.size()); }
 bool FGame::HireGuard()
 {
 	static const char* N[] = {"Bruno Eick", "Tilda Rahn", "Oskar Falke", "Yara Demir", "Henk Moor", "Lotte Prinz", "Milan Kurz", "Ada Stern"};

@@ -103,6 +103,7 @@ void ACallowayMode::BeginPlay()
 	};
 	KeyLight = Light(FLinearColor(1.f, .87f, .74f), 9.f); RimLight = Light(FLinearColor(.36f, .56f, 1.f), 11.f); FillLight = Light(FLinearColor(1.f, .93f, .86f), 1.f);
 	KeyLight->SourceRadius = 26.f; KeyLight->SoftSourceRadius = 14.f; FillLight->SourceRadius = 7.f;
+	KeyLight->ContactShadowLength = .05f; RimLight->ContactShadowLength = .03f; // feine Schatten unter Nase, Kinn, Kragen und Hutkrempe
 	{	// Diese Kamera sieht man nur in Szenen und im Menue: feineres Licht, saubere Spiegelungen, weniger Farbsaum, etwas schaerfer
 		FPostProcessSettings& P = Film->GetCameraComponent()->PostProcessSettings;
 		P.bOverride_LumenFinalGatherQuality = true; P.LumenFinalGatherQuality = 2.f; P.bOverride_LumenReflectionQuality = true; P.LumenReflectionQuality = 2.f;
@@ -298,6 +299,7 @@ void ACallowayMode::BeginLine()
 		const float Pitch = L.Who == "Der Archivar" || L.Who == "Unbekannte Nummer" ? .87f : 1.f;
 		VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, UCallowayInstance::Options().VoiceLevel(), Pitch); LineLength = V->GetDuration() / Pitch + .35f;
 	}
+	if (LineIndex + 1 < static_cast<int32>(Lines.size())) UCallowayInstance::Fetch(Lines[static_cast<size_t>(LineIndex) + 1].Voice);
 	StartCues(L); if (ACallowayFighter* Who = SpeakerHere()) Who->Talk(L.Voice, L.Text, LineLength);
 	Frame();
 }
@@ -425,6 +427,9 @@ void ACallowayMode::FilmLook(bool bOn)
 	if (bOn == bFilmLook) return;
 	bFilmLook = bOn; const auto Set = [](const TCHAR* Name, float Value) { if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name)) V->Set(Value, ECVF_SetByCode); };
 	Set(TEXT("r.DynamicRes.MinScreenPercentage"), bOn ? 88.f : 62.f); Set(TEXT("r.DynamicRes.FrameTimeBudget"), bOn ? 16.f : 14.5f);
+	// In Szenen steht die Kamera nah dran: weichere, feinere Schatten auf Gesichtern und Stoff. Danach gilt wieder, was in den Einstellungen steht.
+	static const TCHAR* const Fine[] = {TEXT("r.Shadow.Virtual.SMRT.RayCountLocal"), TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayLocal"), TEXT("r.Shadow.Virtual.ResolutionLodBiasLocal")}; static const float Best[] = {16.f, 8.f, -1.f}; static float Usual[3] = {};
+	for (int32 I = 0; I < 3; ++I) if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Fine[I])) { if (bOn) Usual[I] = V->GetFloat(); V->Set(bOn ? Best[I] : Usual[I], ECVF_SetByCode); }
 }
 void ACallowayMode::FrameMenu()
 {
@@ -1337,7 +1342,7 @@ void ACallowayMode::UpdateAmbience(float DeltaSeconds)
 	const bool bWater = D == "hafen" || D == "kanal" || D == "speicher", bQuiet = Part < 0 || D == "villen";
 	float Want[Anzahl] = {bQuiet ? .25f : .6f, D == "hafen" ? .8f : bWater ? .4f : 0.f, D == "bahnhof" ? .5f : 0.f, D == "theater" || D == "galerie" || D == "casino" || D == "oper" || D == "altstadt" ? .3f : 0.f, 0.f, (bQuiet ? .5f : .28f) * FMath::Max(Heaven.Regen, Heaven.Nass * .45f), D == "kessel" ? .7f : D == "speicher" ? .35f : 0.f};
 	for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) if (calloway::Estates()[static_cast<size_t>(I)].Club) Want[Club] = FMath::Max(Want[Club], 1.f - static_cast<float>(FVector::Dist2D(ACallowayCity::EstatePoint(I), B)) / 4500.f);
-	const float Level = UCallowayInstance::Options().WorldLevel(); const bool bTalk = Ui == ECallowayUi::Talk; const float Duck = (bDriving ? .3f : 1.f) * (bInRoom || (Reel && Reel->Ort < 0 && Reel->Raum != "Kai" && Reel->Raum != "Deck") ? .16f : bTalk ? .45f : bShopIn || bHouseIn ? .4f : 1.f);   // im Wagen gedaempft, unter Gespraechen leiser
+	const float Level = UCallowayInstance::Options().WorldLevel(); const bool bTalk = Ui == ECallowayUi::Talk; const float Duck = (bDriving ? .3f : 1.f) * (bInRoom || (Reel && !Reel->Raum.empty() && Reel->Raum != "Friedhof" && Reel->Raum != "Kai" && Reel->Raum != "Deck") ? .16f : bTalk ? .45f : bShopIn || bHouseIn ? .4f : 1.f);   // im Wagen gedaempft, unter Gespraechen leiser
 	for (int32 I = 0; I < Anzahl; ++I)
 	{
 		BedLevel[I] = FMath::FInterpTo(BedLevel[I], Want[I] * Duck, DeltaSeconds, .9f);
@@ -1494,7 +1499,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 	if (bPhotos) TakePhotos(DeltaSeconds);
 	UpdateWorld(DeltaSeconds);
 	// Unter 56 Bildern je Sekunde werden es langsam weniger Leute und Wagen, darueber wieder mehr
-	FrameTime = FMath::Lerp(FrameTime, FMath::Min(DeltaSeconds, .05f), .02f); Crowd = FMath::Clamp(Crowd + (FrameTime > 1.f / 56.f ? -.05f : FrameTime < 1.f / 59.4f ? .015f : 0.f) * DeltaSeconds, .45f, 1.f);
+	FrameTime = FMath::Lerp(FrameTime, FMath::Min(DeltaSeconds, .05f), 1.f - FMath::Exp(-1.2f * DeltaSeconds)); /* gleich schnell bei jeder Bildrate */ Crowd = FMath::Clamp(Crowd + (FrameTime > 1.f / 56.f ? -.05f : FrameTime < 1.f / 59.4f ? .015f : 0.f) * DeltaSeconds, .45f, 1.f);
 	if (Ui == ECallowayUi::Menu && Boss) FrameMenu();
 	if (Ui == ECallowayUi::Menu || !Boss) return;
 	const float Now = GetWorld()->GetTimeSeconds(); calloway::FGame& G = Game();

@@ -3,7 +3,7 @@
 import math, re, sys, hashlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-RAEUME = ["Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero", "Bahnsteig", "Deck", "Kai", "Leer"]
+RAEUME = ["Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero", "Kontor", "Bahnsteig", "Deck", "Kai", "Friedhof", "Leer"]
 WETTER = ["klar", "wolkig", "regen", "gewitter", "nebel"]  # wie EWetter
 HALTUNG = ["steht", "sitzt", "hockt", "schirm"]
 

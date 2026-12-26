@@ -43,15 +43,16 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Ducken und Deckung:** Mit Strg ducken, mit Q hinter Wagen, Mauern und Ecken. Wer beobachtet, bleibt so unentdeckt.
 - **Läden und Zimmer zum Hineingehen:** 69 von 73 Orten, Läden und Clubs sind offen, jeder mit eigenem Haus, eigenem Grundriss, Leuten darin und einer Kleinigkeit zum Tun. In 31 Läden stehen Theke, Verkäufer und Ware. Dazu die Zimmer der Geschichte und die Bar „Blauer Reiher“ mit Treppe, eigenem Zimmer und Bett.
 - **Lebendige Hände:** Das Handgelenk schwingt mit, die Handfläche wölbt sich, die Finger laufen einzeln nach. Wer etwas hält, hält es still.
-- **Filmszenen im Spiel:** 15 Szenen mit 66 Einstellungen, gespielt von den Spielfiguren. Bei der Beerdigung tragen die Gäste Schwarz und falten die Hände.
+- **Filmszenen im Spiel:** 15 Szenen mit 69 Einstellungen, gespielt von den Spielfiguren. Bei der Beerdigung tragen die Gäste Schwarz und falten die Hände.
 - **Ruhige Momente:** Lucian geht durch Türen, setzt sich, fährt mit Leuten herum, die dabei erzählen. Zwischen den Missionen ist freie Zeit, wer nicht warten will, macht am Telefon sofort weiter.
 - **Geschichten von der Straße:** Leute mit goldenem Zeichen haben etwas zu erzählen. Ansprechen, und es geht los.
 - **Nasse Straßen:** Kopfsteinpflaster, geflickter Asphalt mit Rinne, Gehwegplatten und Pfützen, in denen sich die Lichter spiegeln.
 - **Faust und fremde Wagen:** Zuschlagen mit V, Getroffene zucken zusammen und schonen danach eine Weile den Arm, mit F in haltende oder geparkte Wagen steigen. Die Polizei merkt sich das.
 - **Brücke, Wasser und Wahrzeichen:** Die Hängebrücke im Westen ist befahrbar, im Hafen kann Lucian schwimmen und an Leitern herausklettern, Wagen gehen unter. Stahlwerk, Kraftwerk, Werft, Bahnhof, Oper und Casino haben eigene Bauten. In Unreal noch nicht gebaut.
-- **Hauptgeschichte:** 31 Missionen in 9 Kapiteln mit spielbarer Vorgeschichte, drei Enden, über 1850 Zeilen Dialog.
+- **Hauptgeschichte:** 33 Missionen in 9 Kapiteln mit spielbarer Vorgeschichte, drei Enden, über 1850 Zeilen Dialog.
 - **Story-Szenen im Spiel:** Die Figuren sprechen mit Mundbewegung und Mimik. Sie spielen in den echten Häusern der Stadt, zwischen den Leuten, die dort sowieso sitzen. Lucian setzt sich, legt die Waffe auf den Tisch und den Hut darüber. Alle bewegen sich wie echte Menschen: Kein Arm geht durch den Körper, kein Gelenk knickt falsch. Mit Filmkamera, Tiefenunschärfe und Kinobalken, alles live im Spiel.
 - **Freies Spiel:** 32 Läden mit Verkäufern (Schuhe, Anzüge, Hüte, Uhren, Schmuck, Waffen, Wagen, Essen), Essen und Trinken füllt das Leben auf, 6 gleich starke Waffen, 8 Wagen, 12 Verstecke, Polizei mit drei Fahndungsstufen und überraschende Anrufe unterwegs. Während der Geschichte und danach.
+- **Ganz unten anfangen:** Lucian kommt mit zwölf Mark und einem Kleinwagen zurück, schleppt Kisten, bezahlt Schulden und kümmert sich um seine Leute. Geld kommt erst langsam.
 - **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen. Geld kommt nur durch Arbeit: Die Kassen füllen sich, wenn du unterwegs bist und Aufträge erledigst, und du holst die Einnahmen selbst ab.
 - **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
 - **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.

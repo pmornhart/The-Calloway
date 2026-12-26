@@ -21,7 +21,7 @@ static bool Hin(const std::vector<FKasten>& K, FOrt Von, FOrt Nach)
 int main()
 {
 	size_t Plaetze = 0, Kameras = 0;
-	for (const char* Name : {"Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero"}) for (int Art = HatHinter(Name) ? 2 : 1; Art <= 2; ++Art)
+	for (const char* Name : {"Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero", "Kontor"}) for (int Art = HatHinter(Name) ? 2 : 1; Art <= 2; ++Art)
 	{
 		const std::string Wo = std::string(Name) + (Art < 2 ? " mit Tisch" : ""); const std::vector<FKasten> K = Hindernisse(Name, Art), M = Moebel(Name, Art), H = Hohes(Name); const std::vector<FPlatz> G = Gaeste(Name, Art); const bool bOben = std::string(Name) == "Zimmer";
 		for (size_t A = 0; A < K.size(); ++A)

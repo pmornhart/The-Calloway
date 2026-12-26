@@ -7,41 +7,45 @@
 #   Gesten: arme_runter hand beide zeig kinn manschette haende_hoch hutgruss gefaltet achseln
 #   Gesicht: ruhig laecheln schmunzeln ernst zorn angst traurig staunen    Koerper: schraeg gerade vor zurueck mitte
 # Kamera: totale paar schulter nah gross tief haende (leer: das Spiel waehlt)
-# Zimmer: raum | Mission | Person | Bar, Salon, Theater, Halle, Turm oder Buero | sitzt (beide sitzen von Anfang an), steht (Tisch da, sie setzen sich erst) oder leer (kein Tisch)
+# Zimmer: raum | Mission | Person | Bar, Salon, Theater, Halle, Turm, Buero (sein eigenes) oder Kontor (Buero der anderen) | sitzt (beide sitzen von Anfang an), steht (Tisch da, sie setzen sich erst) oder leer (kein Tisch)
 #   Alles ohne Zimmer spielt draussen am Treffpunkt.
 # Pruefen und bauen: python3 Tools/szenen_bauen.py
 
 raum | lehrling | Mara Voss | Bar | leer
 raum | lehrling | Elias Thorn | Salon | sitzt
 raum | abschied | Mara Voss | Buero | leer
-raum | heimkehr | Mara Voss | Bar | sitzt
+raum | heimkehr | Mara Voss | Bar | leer
+raum | haende | Mara Voss | Bar | leer
+raum | deckel | Isaak Brandt | Buero | leer
+raum | deckel | Mara Voss | Bar | leer
 raum | schatten | Mara Voss | Bar | leer
 raum | kraehennest | Rocco Krahl | Theater | steht
 raum | suppe | Mara Voss | Bar | leer
 raum | anzug | Mara Voss | Bar | leer
-raum | anzug | Meister Falter | Salon | sitzt
-raum | falk | Helene Falk | Salon | sitzt
+raum | anzug | Meister Falter | Kontor | sitzt
+raum | falk | Helene Falk | Kontor | sitzt
 raum | lieferung | Mara Voss | Bar | leer
-raum | koffer | Herr Pfennig | Halle | steht
-raum | saal | Viktor Saal | Halle | sitzt
-raum | einladung | Vivienne Morel | Bar | sitzt
-raum | auktion | Cordula Weiss | Salon | leer
-raum | boxen | Emil Kranich | Halle | leer
+raum | koffer | Herr Pfennig | Kontor | steht
+raum | saal | Viktor Saal | Kontor | sitzt
+raum | einladung | Vivienne Morel | Kontor | sitzt
+raum | auktion | Cordula Weiss | Kontor | leer
+raum | auktion | Isaak Brandt | Kontor | leer
+raum | boxen | Emil Kranich | Kontor | leer
 raum | richter | Mara Voss | Bar | leer
 raum | reederin | Mara Voss | Bar | leer
-raum | richter | Richter Benning | Salon | sitzt
-raum | buergermeister | Bürgermeister Wendt | Salon | sitzt
-raum | drucker | Clara Blei | Halle | leer
-raum | einkaufen | Meister Falter | Salon | sitzt
+raum | richter | Richter Benning | Kontor | sitzt
+raum | buergermeister | Bürgermeister Wendt | Kontor | sitzt
+raum | drucker | Clara Blei | Kontor | leer
+raum | einkaufen | Meister Falter | Kontor | sitzt
 raum | ball | Vivienne Morel | Theater | leer
 raum | ball | Der Archivar | Theater | leer
-raum | katerfruehstueck | Mara Voss | Halle | sitzt
-raum | verrat | Mara Voss | Bar | sitzt
+raum | katerfruehstueck | Mara Voss | Bar | leer
+raum | verrat | Mara Voss | Bar | leer
 raum | bruder | Jonas Voss | Theater | leer
 raum | letzte_nacht | Isaak Brandt | Bar | sitzt
 raum | turm | Elias Thorn | Turm | sitzt
-raum | espresso | Mara Voss | Bar | sitzt
-raum | vivienne_1 | Vivienne Morel | Salon | sitzt
+raum | espresso | Mara Voss | Bar | leer
+raum | vivienne_1 | Vivienne Morel | Kontor | sitzt
 
 lehrling | Ich werde alt. | P:ruhig P:gefaltet | totale
 lehrling | Du wirst hundert. | L:schmunzeln L:schraeg | nah

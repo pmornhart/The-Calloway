@@ -31,7 +31,7 @@ static bool IsFlower(const FGood& G) { return G.Id == "veilchen" || G.Id == "ros
 static int WearSlot(EGood K) { return K == EGood::Anzug ? 0 : K == EGood::Hut ? 1 : K == EGood::Schuhe ? 2 : -1; }
 static bool Fighting(EStep K) { return K == EStep::Fight || K == EStep::Defend || K == EStep::Chase; }
 
-bool FGame::Owns(const std::string& Id) const { return Id == "pistole" || Id == "halden6" || Id == "reiher" || Owned.count(Id) != 0; }
+bool FGame::Owns(const std::string& Id) const { return Id == "pistole" || (Id == "halden6" && !Flags.count(kPoor)) || Id == "reiher" || Owned.count(Id) != 0; }
 bool FGame::ShopOpen(int S) const { return S >= 0 && S < static_cast<int>(Shops().size()) && !Fighting(Step().Kind) && Wanted() < 2; }
 int FGame::Price(int S, int G) const
 {
@@ -192,7 +192,7 @@ void FGame::Arrest()
 	const int64_t Fine = std::min<int64_t>(Money, BribeCost() / 2); Money -= Fine; Heat = 0.f; Caught = 0.f; bCooled = false;
 	Notices.push_back({"Festgenommen und wieder frei", "Geldbu\303\237e: " + std::to_string(Fine) + " Mark"});
 }
-int FGame::BribeCost() const { return static_cast<int>(static_cast<int64_t>(Wanted()) * (300 + 200 * Rank()) * (200 - Falk) / 200); }
+int FGame::BribeCost() const { return static_cast<int>(static_cast<int64_t>(Wanted()) * (20 + 15 * Rank() * Rank()) * (200 - Falk) / 200); }
 bool FGame::CanBribe() const { return Wanted() > 0 && Finished("falk"); }
 bool FGame::Bribe() { if (!CanBribe() || !Pay(BribeCost())) return false; Heat = 0.f; bCooled = false; Notices.push_back({"Die Akte ist verschwunden", "Niemand sucht dich mehr."}); return true; }
 
@@ -221,7 +221,7 @@ bool FGame::AcceptOffer()
 	const auto Far = [&](int From, int Not) { for (int I = 0; I < kLocations; ++I) { const int L = (Events * 31 + I * 7) % kLocations; const float M = RouteMeters(From, L); if (L != Not && M >= 600.f && M <= 1200.f) return L; } return (From + 7) % kLocations; };
 	const int Own = Businesses.empty() ? NearPlace : std::next(Businesses.begin(), (Events * 23 + 7) % static_cast<int>(Businesses.size()))->first, F1 = Far(NearPlace, NearPlace), F2 = Far(F1, NearPlace);
 	const std::vector<FLine>& Call = E.Calls[static_cast<size_t>(Events) / 4 % E.Calls.size()];
-	Event = FMission{"ereignis_" + E.Id, E.Title, Call.front().Text, 0, E.Money + E.PerRank * Rank(), E.Respect, {}, {}, {}, "", 0, 2, -1, "", "", -1};
+	Event = FMission{"ereignis_" + E.Id, E.Title, Call.front().Text, 0, E.Money + E.PerRank * Rank() * Rank(), E.Respect, {}, {}, {}, "", 0, 2, -1, "", "", -1};
 	Event.Steps = FillSteps(E.Steps, {{-2, Own}, {-3, NearPlace}, {-4, F1}, {-5, F2}}, Events % 3);
 	FStep Ring; Ring.Kind = EStep::Call; Ring.Who = Call.front().Who; Ring.Lines = Call; Event.Steps.insert(Event.Steps.begin(), Ring);
 	++Events; Switch(-3, 0); return true;
@@ -252,7 +252,7 @@ bool FGame::LoadCity(std::istream& I)
 	std::erase_if(Paint, [&](const auto& A) { return FindCar(A.first) < 0; });
 	Carry[0] = "pistole"; for (int K = 1; K < kCarry; ++K) if (FindWeapon(Carry[K]) <= 0 || !Owns(Carry[K]) || (K == 2 && Carry[2] == Carry[1])) Carry[K].clear();
 	for (int K = 0; K < 3; ++K) if (const int G = FindGood(Worn[K]); G < 0 || !Owns(Worn[K]) || WearSlot(Goods()[static_cast<size_t>(G)].Kind) != K) Worn[K].clear();
-	if (FindCar(Car) < 0 || !Owns(Car)) Car = "halden6";
+	if (FindCar(Car) < 0 || !Owns(Car)) Car = Owns("halden6") ? "halden6" : "lastesel";
 	FillMags(); if (Mag[Hand] == 0) Hand = 0;
 	return true;
 }
