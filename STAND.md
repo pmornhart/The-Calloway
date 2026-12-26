@@ -27,7 +27,7 @@
   - Faust: V. Vier Treffer je Gegner, langsamer als jede Waffe. Passanten stehen immer wieder auf. Neue Vergehen `schlag` und `diebstahl` in `Story/stadt.txt`.
   - Stadt: Fensterrahmen, Eingänge, Feuertreppen, Markisen, Bänke, Hydranten, Kiosk, Telefonzellen, Gullys mit Dampf und Parkwagen entstehen nur in den 25 Feldern um die Kamera (`BuildPatch`). Das Fensterraster steht in `Wandart` (`Core/CallowayStadtbild.cpp`) und muss zu `fassade(...)` im Einrichten-Skript passen. Laternen, Wassertürme und Schornsteine stehen fest.
   - Verkehr bis 28 Wagen, bis 20 Passanten in verschiedenen Farben und Größen, sie grüßen, reden und telefonieren. Weiter rund 90 Bilder pro Sekunde (Ziel mindestens 60).
-  - Fotolauf hat jetzt 23 Bilder, neu seit dem letzten Lauf: 17 Hut, 18 Waffe auf dem Tisch, 19 Gesicht beim Sprechen, 20 bis 23 die Zimmer Bar, Salon, Halle, Turm.
+  - Bilder 17 bis 23 im Fotolauf, noch nie in Unreal gesehen: 17 Hut, 18 Waffe auf dem Tisch, 19 Gesicht beim Sprechen, 20 bis 23 die Zimmer Bar, Salon, Halle, Turm.
 - **Story-Szenen mit Schauspiel (25.12.2026), noch nicht in Unreal gebaut:** laufen live im Spiel mit den Spielfiguren.
   - Regie je Satz in `Story/szenen.txt` (219 Sätze, Aufbau steht oben in der Datei). Danach `python3 Tools/szenen_bauen.py` (erzeugt `Core/SzenenData.inl`). Sätze ohne Regie bekommen von selbst ruhige Gesten.
   - Schauspiel in `Core/CallowaySzene.h`: Hinsetzen, Hut abnehmen, Waffe auf den Tisch legen und den Hut darüber, Gesten, Mimik, Blinzeln, Blicke. Hut geht nach der Szene von selbst wieder auf. Im Spiel `ACallowayFighter::Stage`, `Act`, `Talk`.
