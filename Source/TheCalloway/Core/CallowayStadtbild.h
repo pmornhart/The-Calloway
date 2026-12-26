@@ -6,7 +6,8 @@
 namespace calloway
 {
 /** Bauteile. Wand, Stein, Rund, Rotlicht, Lampe und Fern sind Grundformen, der Rest sind Modelle SM_Dach_* aus Tools/requisiten_bauen.py. */
-enum class ETeil { Wand, Stein, Rund, Rotlicht, Lampe, Fern, FernStein, Sattel, Walm, Mansarde, Krone, Spitze, Kuppel, Anzahl };
+enum class ETeil { Wand, Stein, Rund, Rotlicht, Lampe, Fern, FernStein, Sattel, Walm, Mansarde, Krone, Spitze, Kuppel,
+	Rohr, Stahl, Beton, Bake, Holz, Anzahl }; // ab Rohr: Bruecke und Werke (Rundstahl, rostroter Stahl, Sichtbeton, rotweisse Bake, Bauzaun)
 /** Mitte unten (cm), Groesse, Drehung um die Hochachse. Neigung nur fuer Seile der Bruecke. Art: Wandart, sonst 0. */
 struct FTeil { ETeil Form; float X, Y, Z, W, D, H; int Art = 0; float Dreh = 0.f, Neigung = 0.f; };
 /** Fassaden: Fensterabstand (cm) und Anteil des Fensters wie im Material M_Fassade<Stoff>, dazu ein Farbton. */
@@ -21,8 +22,22 @@ struct FHausform { std::vector<FTeil> Teile; float Flachdach; bool bFlach; };
 FHausform Haus(const std::string& Bezirk, float X, float Y, float W, float D, float H, int Art, bool bVilla, unsigned Zufall);
 /** Besondere Orte: Leuchtturm, Kapelle, Oper, Kraftwerk und so weiter. */
 FHausform Wahrzeichen(const std::string& Ort, float X, float Y, float W, float D, float H, int Art, unsigned Zufall);
-/** Das andere Ufer: Hochhaeuser im Westen und Norden, Huegel im Sueden, Hafen im Osten und die Bruecke. */
+/** Das andere Ufer: Kai mit Laternen, Hochhaeuser im Westen und Norden, Riesenrad, Funkturm, flache Zeile im Sueden, Frachter im Osten. Die Bruecke steht in CallowayBruecke.h.
+    Art der Form Fern: Stil (0 Altbau, 1 Buero, 2 Glas, 3 Wohnblock, 4 Art deco, 5 Lager, 6 Kai, 7 Uferstrasse) plus 16 mal Farbton. */
 std::vector<FTeil> Ferne();
+constexpr int kFernfarben = 12;
+/** Wandfarbe eines Hauses drueben. */
+const float* Fernfarbe(int Art);
+/** Leuchtreklame auf den Daechern drueben, gross genug, um sie von der Stadt aus zu lesen. Mitte des Schilds, Drehung der Vorderseite, Hoehe der Buchstaben in cm. */
+struct FFernschild { const char* Text; float X, Y, Z, Dreh, Hoch; int Farbe; };
+const std::vector<FFernschild>& Fernschilder();
+/** Huegelketten hinter der Stadt drueben: Kammlinien in Metern, von vorn nach hinten. */
+struct FKamm { float X, Y, Hoch; };
+const std::vector<std::vector<FKamm>>& Huegel();
+/** Viereck eines Netzes in cm, von vorn gesehen im Kreis herum. Uv je Ecke, A und B je Flaeche: was sie bedeuten, steht beim Shader (FERN, FAHRBAHN in calloway_shader.py). */
+struct FFlaeche { float P[4][3]; float N[3]; float Uv[4][2]; float A[2], B[2]; float Farbe[3]; };
+/** Alle Haeuser, der Kai und die Huegel drueben als ein Netz: ein einziger Zeichenaufruf. */
+std::vector<FFlaeche> Fernnetz();
 /** Lagerhaeuser, Kraene und Frachter an den Piers, auf dem geraden Plan wie die Haeuser. */
 std::vector<FTeil> Hafenbauten();
 }

@@ -5,6 +5,7 @@
 #include "CallowayFighter.h"
 #include "CallowayInstance.h"
 #include "Engine/StaticMeshActor.h"
+#include "Core/CallowayBecken.h"
 #include "Core/CallowayNavi.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/World.h"
@@ -23,6 +24,7 @@ void ACallowayMode::Marks(TArray<FCallowayMark>& Out) const
 	if (Runner) Out.Add({Runner->GetActorLocation() + FVector(0, 0, 190), ECallowayMark::Enemy});
 	if (Teller && FVector::Dist2D(Teller->GetActorLocation(), Me) < 9000.0) Out.Add({Head(*Teller), ECallowayMark::Person});
 	if (Partner && !Ringing()) Out.Add({Head(*Partner), ECallowayMark::Person});
+	if (bSwims) { const calloway::wasser::FLeiter& Way = calloway::wasser::Leitern()[static_cast<size_t>(calloway::wasser::Naechste({static_cast<float>(Me.X / 100.0), static_cast<float>(Me.Y / 100.0)}))]; Out.Add({FVector(Way.Wasser.X * 100.0, Way.Wasser.Y * 100.0, Way.Hoch * 100.0 + 130.0), ECallowayMark::Thing}); }
 	if (bWaypoint) Out.Add({Waypoint + FVector(0, 0, 230), ECallowayMark::Goal});
 	else if (L >= 0 && !Partner && Suspects.Num() == 0 && Crates.Num() == 0 && Enemies.Num() == 0 && K != calloway::EStep::Call && K != calloway::EStep::Free && K != calloway::EStep::Chase) Out.Add({GoalPoint(L) + FVector(0, 0, 230), ECallowayMark::Goal});
 	if (!bDriving && Car) { const double D = FVector::Dist2D(Car->GetActorLocation(), Me); if (D > 700.0 && D < 9000.0) Out.Add({Car->GetActorLocation() + FVector(0, 0, 190), ECallowayMark::MyCar}); }
@@ -158,9 +160,9 @@ void ACallowayMode::Roadblock()
 // ---------------------------------------------------------------- Nie festhaengen
 void ACallowayMode::UpdateStuck(float DeltaSeconds)
 {
-	if (bDriving || Boss->bDown || bInRoom || bBench || Boss->IsRiding() || Boss->IsKnockedDown()) { InWall = 0.f; return; }
+	if (bDriving || bSwims || Boss->bDown || bInRoom || bBench || Boss->IsRiding() || Boss->IsKnockedDown()) { InWall = 0.f; return; }
 	const FVector P = Boss->GetActorLocation(); FCollisionQueryParams Q; Q.AddIgnoredActor(Boss);
-	const bool bInside = GetWorld()->OverlapBlockingTestByChannel(P + FVector(0, 0, 8), FQuat(FVector(0, 0, 1), 0.0), ECC_Pawn, FCollisionShape::MakeBox(FVector(17, 17, 62)), Q), bLost = P.Z < -60.0;
+	const bool bInside = GetWorld()->OverlapBlockingTestByChannel(P + FVector(0, 0, 8), FQuat(FVector(0, 0, 1), 0.0), ECC_Pawn, FCollisionShape::MakeBox(FVector(17, 17, 62)), Q), bLost = P.Z < -60.0 && !InSea(P);
 	if (!bInside && !bLost)
 	{
 		InWall = 0.f; const float Now = GetWorld()->GetTimeSeconds();

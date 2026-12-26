@@ -116,6 +116,8 @@ int main(int Zahl, char** Arg)
 			Ruhestand(U, 1.); const FLaden W = Lade(U, 1., {0, 1, 0}, static_cast<int>(A), B, 1.); std::cout << "form " << A << "\nmagmass " << W.Mass.X << ' ' << W.Mass.Y << ' ' << W.Mass.Z << '\n'; Ding("waffe", W.W.Ort, W.W.Vorn, W.W.Oben); if (W.bNeu) Ding("magazin", W.Neu.Ort, W.Neu.Vorn, W.Neu.Oben); if (W.bAlt) Ding("altes", W.Alt.Ort, W.Alt.Vorn, W.Alt.Oben);
 		}
 		if (H == "luft") InDerLuft(U, 1., A, B);
+		if (H == "schwimm") Schwimmen(U, 1., A, B); // zeige <knochen> schwimm <0 tritt Wasser, 1 krault> <takt>
+		if (H == "leiter") calloway::griff::Leiter(U, 1., A);
 		if (H == "lande") { Ruhestand(U, 1.); Landung(U, A, 1.); }
 		if (H == "steig" || H == "steuer" || H == "mitfahrt")
 		{	// steig <ablauf 0 bis 1> <1 = rechte Tuer>, steuer <lenk> <telefon 0, 1 vor dem gesicht, 2 am ohr>, mitfahrt <0>
@@ -335,6 +337,13 @@ int main(int Zahl, char** Arg)
 		{
 			Bewege(*F, I * .1, O, D); U.Rechne(OV, DV); InDerLuft(U, std::min(1., I / 12.), 1. - I / 30., I * Takt); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1; if (I >= 12 && Beine(U, 3, 16, 95)) return 1;
 			Stehe(U, *F); Ruhestand(U, 1.); const V L0 = U.Ort(FussL), R0 = U.Ort(Fuss); Landung(U, I * .01, 1.); PRUEFE(Laengen(U) && Lang(U.Ort(FussL) - L0) < .5 && Lang(U.Ort(Fuss) - R0) < .5); if (Mensch(U, nullptr) || Beine(U, 3, 18, 90)) return 1;
+		}
+		// Schwimmen und die Leiter hinauf: Die Glieder behalten ihre Laenge und bleiben menschlich, beim Kraulen liegt er flach und der Kopf schaut heraus
+		for (int I = 0; I <= 120; ++I)
+		{
+			const double Zug = std::min(1., I / 40.); Stehe(U, *F); Schwimmen(U, 1., Zug, I * .16); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1;
+			const V Becken1 = U.Ort(Becken), Kopf1 = U.Ort(Kopf), Fuss1 = U.Ort(Fuss); PRUEFE(Kopf1.Z > Becken1.Z + 8); if (Zug >= 1) PRUEFE(Kopf1.Y > Becken1.Y + 35 && Fuss1.Y < Becken1.Y - 45 && Kopf1.Z - Becken1.Z < 45); else if (I == 0) PRUEFE(Kopf1.Z > Becken1.Z + 45);
+			Stehe(U, *F); calloway::griff::Leiter(U, 1., I / 120.); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1; PRUEFE(U.Ort(Hand).Y > U.Ort(Becken).Y + 15 && U.Ort(HandL).Y > U.Ort(Becken).Y + 15);
 		}
 		// Wagen: einsteigen links und rechts, am Steuer lenken, dabei telefonieren. Die Hand ist am Griff, wenn die Tuer aufgeht, und innen an der Tuer, wenn sie zugeht.
 		// Dazu jeder echte Wagen aus WagenData.inl, umgerechnet wie Place in CallowayCar.cpp und SeatOf in CallowayFighter.cpp.

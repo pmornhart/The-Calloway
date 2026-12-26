@@ -1,5 +1,6 @@
 // Prueft Wetter, Hausformen und Stadtplan ohne Unreal. Mit Angabe schreibt es Vorschaudaten:
 // welt <Stunde> <0-4> | haeuser | karte <handy|navi|nah> <datei.svg> [x y blick]
+#include "CallowayBruecke.h"
 #include "CallowayKarte.h"
 #include "CallowayLage.h"
 #include "CallowayStadtbild.h"
@@ -70,7 +71,7 @@ static void Hauspruefung()
 	}
 	PRUEFE(Verschieden.size() > 400); // so viele deutlich verschiedene Haeuser
 	for (const FTeil& T : Hafenbauten()) PRUEFE(T.W > 0 && T.D > 0 && T.H > 0 && (T.X > 129000.f || T.Y < -97000.f)); // steht am Wasser, nie in der Stadt
-	const std::vector<FTeil> Weit = Ferne(); PRUEFE(Weit.size() > 300 && Weit.size() < 2500); for (const FTeil& T : Weit) PRUEFE(!AnLand({T.X * .01f, T.Y * .01f}) || (std::fabs(T.Y) < 3000.f && T.X < -kCellsX * 4000.f));
+	const std::vector<FTeil> Weit = Ferne(); PRUEFE(Weit.size() > 300 && Weit.size() < 2500); for (const FTeil& T : Weit) PRUEFE(!AnLand({T.X * .01f, T.Y * .01f}));
 	std::printf("Haeuser %zu, Teile %zu, verschiedene Formen %zu, andere Ufer %zu Teile\n", Formen.size(), Teile, Verschieden.size(), Weit.size());
 }
 /** Biegung, Kueste, Parks: Nichts faltet sich, alle Strassen bleiben breit genug, jede Tuer liegt an Land. */
@@ -143,6 +144,44 @@ static void Lagedaten()
 	std::printf("],\"uferbaeume\":["); bErst = true; for (const FBaum& T : Uferbaeume()) { std::printf("%s[%.1f,%.1f,%.2f]", bErst ? "" : ",", static_cast<double>(T.X), static_cast<double>(T.Y), static_cast<double>(T.Gross)); bErst = false; }
 	std::printf("]}\n");
 }
+/** Alles fuer die Vorschau der Bruecke und des anderen Ufers (Tests/ferne_ansehen.py): Dreiecke mit 17 Zahlen je Ecke. Stoff: 0 Haus drueben, 1 Wasser, 2 Stahl, 3 Fahrbahn, 4 Beton, 5 Lampe, 6 Rotlicht, 7 Bake, 8 dunkles Metall, 9 Dach, 10 Boden, 11 Gelaender. */
+static void Fernsicht(const char* Datei)
+{
+	std::ofstream O(Datei, std::ios::binary); size_t Zahl = 0;
+	const auto Ecke = [&](const float* P, const float* N, const float* Uv, const float* A, const float* B, const float* F, int Stoff) { const float W[17] = {P[0], P[1], P[2], N[0], N[1], N[2], Uv[0], Uv[1], A[0], A[1], B[0], B[1], F[0], F[1], F[2], static_cast<float>(Stoff), 0.f}; O.write(reinterpret_cast<const char*>(W), sizeof W); ++Zahl; };
+	const auto Flaeche = [&](const FFlaeche& F, int Stoff) { for (const int I : {0, 1, 2, 0, 2, 3}) Ecke(F.P[I], F.N, F.Uv[I], F.A, F.B, F.Farbe, Stoff); };
+	// Kasten, Walze oder Dach aus sechs Ansichten. Neigung kippt um die Querachse wie FRotator in Unreal.
+	const auto Teil = [&](FTeil T, bool bPlan, int Stoff, const float* Farbe)
+	{
+		if (bPlan) { const FLage L = Lage({T.X * .01f, T.Y * .01f}); T.X = L.Ort.X * 100.f; T.Y = L.Ort.Y * 100.f; T.Dreh += L.Dreh; T.W *= L.Mass; T.D *= L.Mass; }
+		const float W = T.Dreh / 57.29578f, K = T.Neigung / 57.29578f, C = std::cos(W), S = std::sin(W), CK = std::cos(K), SK = std::sin(K), MZ = T.Z + T.H * .5f;
+		const auto Hin = [&](float X, float Y, float Z, float* P, bool bOrt) { const float A = X * CK - Z * SK, B = X * SK + Z * CK; P[0] = A * C - Y * S + (bOrt ? T.X : 0.f); P[1] = A * S + Y * C + (bOrt ? T.Y : 0.f); P[2] = B + (bOrt ? MZ : 0.f); };
+		const bool bRund = T.Form == ETeil::Rund || T.Form == ETeil::Rohr || T.Form == ETeil::Lampe || T.Form == ETeil::Rotlicht || T.Form == ETeil::Kuppel || T.Form == ETeil::Spitze || T.Form == ETeil::Krone; const int N = bRund ? (T.H > 900.f && T.W > 300.f ? 20 : 8) : 4; const float Spitz = T.Form == ETeil::Spitze ? .04f : T.Form == ETeil::Krone ? .45f : T.Form == ETeil::Kuppel ? .5f : 1.f, HW = T.W * .5f, HD = T.D * .5f, HH = T.H * .5f; const bool bFirst = T.Form == ETeil::Sattel || T.Form == ETeil::Walm || T.Form == ETeil::Mansarde;
+		for (int I = 0; I < N; ++I)
+		{
+			const float A = (static_cast<float>(I) - .5f) * 6.2831853f / static_cast<float>(N), B = A + 6.2831853f / static_cast<float>(N), R = bRund ? 1.f : 1.41421356f; FFlaeche F{}; const float X0 = std::cos(A) * R * HW, Y0 = std::sin(A) * R * HD, X1 = std::cos(B) * R * HW, Y1 = std::sin(B) * R * HD, OX = bFirst ? (T.Form == ETeil::Sattel ? 1.f : .7f) : Spitz, OY = bFirst ? .02f : Spitz;
+			Hin(X0 * OX, Y0 * OY, HH, F.P[0], true); Hin(X1 * OX, Y1 * OY, HH, F.P[1], true); Hin(X1, Y1, -HH, F.P[2], true); Hin(X0, Y0, -HH, F.P[3], true); const float M = (A + B) * .5f, Auf = bFirst ? (std::fabs(std::sin(M)) > .5f ? HD / T.H : .3f) : Spitz < 1.f ? HW * (1.f - Spitz) / T.H : 0.f, L = std::sqrt(1.f + Auf * Auf); Hin(std::cos(M) / L, std::sin(M) / L, Auf / L, F.N, false);
+			const float Breit = std::hypot(X1 - X0, Y1 - Y0) * .01f, Hoch = T.H * .01f; F.Uv[1][0] = F.Uv[2][0] = Breit; F.Uv[0][1] = F.Uv[1][1] = Hoch; F.A[0] = Breit; F.A[1] = Hoch; F.B[0] = std::fabs(std::fmod(T.X * .013f + T.Y * .037f, 4000.f)); F.B[1] = static_cast<float>(T.Art % 5); for (int J = 0; J < 3; ++J) F.Farbe[J] = Farbe[J]; Flaeche(F, Stoff);
+			FFlaeche D = F; Hin(X0 * OX, Y0 * OY, HH, D.P[0], true); Hin(X1 * OX, Y1 * OY, HH, D.P[1], true); Hin(0, 0, HH, D.P[2], true); Hin(0, 0, HH, D.P[3], true); Hin(0, 0, 1, D.N, false); Flaeche(D, Stoff);
+		}
+	};
+	const float Grau[3] = {.1f, .1f, .105f}, Rot[3] = {.255f, .046f, .024f}, Ziegel[3] = {.115f, .042f, .026f}, Holz[3] = {.19f, .12f, .06f};
+	for (const FFlaeche& F : Fernnetz()) Flaeche(F, 0);
+	const auto Bau = [&](const FTeil& T, bool bPlan) { switch (T.Form) { case ETeil::Fern: break; case ETeil::Wand: { const float* F = Fernfarbe(T.Art * 16 * 5 + 16); Teil(T, bPlan, 0, F); break; } case ETeil::Stahl: case ETeil::Rohr: Teil(T, bPlan, T.Art == 2 ? 11 : T.Art == 1 ? 8 : 2, Rot); break; case ETeil::Beton: case ETeil::Rund: Teil(T, bPlan, 4, Grau); break; case ETeil::Lampe: Teil(T, bPlan, 5, Grau); break; case ETeil::Rotlicht: Teil(T, bPlan, 6, Grau); break; case ETeil::Bake: Teil(T, bPlan, 7, Grau); break; case ETeil::Holz: Teil(T, bPlan, 9, Holz); break; case ETeil::Sattel: case ETeil::Walm: case ETeil::Mansarde: Teil(T, bPlan, 9, Ziegel); break; case ETeil::Kuppel: case ETeil::Spitze: case ETeil::Krone: Teil(T, bPlan, 9, Grau); break; default: Teil(T, bPlan, 8, Grau); } };
+	for (const FTeil& T : Ferne()) Bau(T, false);
+	for (const FTeil& T : bruecke::Bauteile()) Bau(T, false);
+	for (const FTeil& T : bruecke::Gelaender()) Bau(T, false);
+	for (const FTeil& T : Stadt()) Bau(T, true);
+	for (const FTeil& T : Hafenbauten()) Bau(T, true);
+	for (const FFlaeche& F : bruecke::Netz(bruecke::ENetz::Fahrbahn)) Flaeche(F, 3);
+	for (const FFlaeche& F : bruecke::Netz(bruecke::ENetz::Stahl)) { FFlaeche G = F; for (int J = 0; J < 3; ++J) G.Farbe[J] = Rot[J]; Flaeche(G, 2); }
+	for (const FFlaeche& F : bruecke::Netz(bruecke::ENetz::Beton)) Flaeche(F, 4);
+	for (const bruecke::FLaterne& L : bruecke::Laternen()) { const FPoint P = bruecke::Punkt(L.S, static_cast<float>(L.Seite) * 10.3f), Q = bruecke::Punkt(L.S, static_cast<float>(L.Seite) * 8.4f); const float Z = bruecke::Hoehe(L.S) * 100.f; Teil({ETeil::Stahl, P.X * 100.f, P.Y * 100.f, Z, 16.f, 16.f, 790.f}, false, 8, Grau); Teil({ETeil::Lampe, Q.X * 100.f, Q.Y * 100.f, Z + 780.f, 60.f, 30.f, 14.f}, false, 5, Grau); }
+	const auto Platte = [&](FPoint A, FPoint B, FPoint C, FPoint D, float Z, int Stoff) { FFlaeche F{}; int I = 0; for (const FPoint& P : {A, B, C, D}) { F.P[I][0] = P.X * 100.f; F.P[I][1] = P.Y * 100.f; F.P[I++][2] = Z; } F.N[2] = 1.f; F.Farbe[0] = F.Farbe[1] = F.Farbe[2] = .03f; Flaeche(F, Stoff); };
+	Platte({-60000, -60000}, {60000, -60000}, {60000, 60000}, {-60000, 60000}, -350.f, 1);
+	for (const FUfer& U : Ufer()) { const size_t I = static_cast<size_t>(&U - Ufer().data()); const FUfer& V = Ufer()[(I + 1) % Ufer().size()]; Platte(U.Innen, U.Aussen, V.Aussen, V.Innen, -2.f, 10); Platte({0, 0}, U.Innen, V.Innen, {0, 0}, 0.f, 10); }
+	std::printf("%zu Ecken\n", Zahl);
+}
 static FKartenblick Blick(const std::string& Art, FPoint Ich, float Richtung)
 {
 	FKartenblick B; B.Ich = B.Mitte = Ich; B.Blick = Richtung; B.bZiel = true; B.Weg = GebogenerWeg(Route(Ich, Doorstep(5))); B.Ziel = Lage(Doorstep(5)).Ort; B.Ich = B.Mitte = Lage(Ich).Ort; Richtung += Biegung(Ich).Dreh; B.Blick = Richtung;
@@ -191,6 +230,7 @@ static void Svg(const FKartenblick& B, const char* Datei)
 int main(int N, char** A)
 {
 	const std::string Was = N > 1 ? A[1] : "";
+	if (Was == "ferne" && N > 2) { Fernsicht(A[2]); return 0; }
 	if (Was == "welt")
 	{
 		const FWelt W = WeltMit(std::atof(A[2]), static_cast<EWetter>(std::atoi(A[3])));

@@ -92,6 +92,8 @@ public:
 	/** Sitzt unsichtbar im Wagen, unverwundbar und daran befestigt. nullptr steigt sofort aus, auch aus einem sichtbaren Platz. */
 	void Ride(AActor* Car);
 	bool IsRiding() const { return bRiding; }
+	/** Schwimmt. Climb von 0 bis 1: klettert gerade die Leiter hinauf, sonst -1. */
+	void SetSwim(bool bOn, float Climb = -1.f) { bSwim = bOn; SwimClimb = Climb; }
 
 	// --- Wagen, die Figur bleibt sichtbar
 	/** Geht zur Tuer, oeffnet sie, steigt ein und zieht sie zu. On: Bauteil des Wagens, an dem die Figur dann haengt. Seconds zaehlt ab der Tuer. */
@@ -222,6 +224,8 @@ private:
 	void ShowMags(const calloway::griff::FLaden& L);
 	// Sprung
 	float AirSince = -1.f, AirHold = 0.f, FallPace = 0.f, LandAt = -9.f, LandForce = 0.f;
+	// Schwimmen
+	bool bSwim = false; float SwimHold = 0.f, SwimPace = 0.f, SwimTurn = 0.f, SwimClimb = -1.f, ClimbHold = 0.f;
 	// Blut: ein paar Tropfen in der Luft, kleine Flecken am Boden, ein Fleck im Stoff
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Drops;
 	TArray<FVector> DropAt, DropWay; float SprayAt = -9.f, StainHold = 0.f;

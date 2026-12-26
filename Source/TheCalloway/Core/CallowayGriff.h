@@ -507,6 +507,43 @@ template <class TSkelett> void InDerLuft(TSkelett& S, double Menge, double Steig
 		ArmZu(S, A, Ziel, Aus * .5 - Vorn - Oben * .5, Aus * .55 + Vorn * .45 - Oben * .55, Vorn * .8 + Oben * .5, Menge); Finger(S, A, .20, .12, Menge);
 	}
 }
+/** Schwimmen: Zug 0 tritt er aufrecht Wasser, 1 krault er flach nach vorn. Zeit laeuft mit dem Tempo, eine Runde je 2 pi. Das Becken bleibt, wo es ist, nur beim Wassertreten sinkt es tiefer. */
+template <class TSkelett> void Schwimmen(TSkelett& S, double Menge, double Zug, double Zeit)
+{
+	if (Menge <= 0) return;
+	const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Mass = Miss(S).Mass, Neig = (.16 + 1.14 * Zug) * Menge, Roll = .20 * Zug * std::sin(Zeit) * Menge;
+	S.Schiebe(Oben * (-44. * (1 - Zug) * Menge)); const Q Lage = Um(R, Neig) * Um(Oben, Roll); S.Drehe(Becken, Lage);
+	const V Kopfwaerts = Dreh(Lage, Oben), Bauchwaerts = Dreh(Lage, Vorn), Seit = Dreh(Lage, R);
+	S.Drehe(Hals, Um(R, -.42 * Zug * Menge)); S.Drehe(Kopf, Um(R, -.40 * Zug * Menge));
+	for (const bool bR : {false, true})
+	{	// Beine: beim Kraulen kleine schnelle Schlaege aus der Huefte, beim Wassertreten ruehren sie im Kreis
+		const V H = S.Ort(bR ? Schenkel : SchenkelL), F0 = S.Ort(bR ? Fuss : FussL); const double Bein = Lang(S.Ort(bR ? Wade : WadeL) - H) + Lang(F0 - S.Ort(bR ? Wade : WadeL)), P = Zeit * (1 + 2 * Zug) + (bR ? 0 : 3.14159), Aus = bR ? 1. : -1.;
+		const V Schlag = Kopfwaerts * -1. + Bauchwaerts * (.15 * std::sin(P)), Ruehr = Kopfwaerts * -1. + Bauchwaerts * (.30 + .16 * std::sin(P)) + Seit * (Aus * (.12 + .10 * std::cos(P)));
+		const V Ziel = H + Eins(Misch(Ruehr, Schlag, Zug)) * (Bein * (.80 + .16 * Zug)); BeinZu(S, bR, Misch(F0, Ziel, Menge), Lage, .14, (.30 + .75 * Zug) * Menge, Menge);
+		const EKnochen F = bR ? Fuss : FussL; const V Zeh = Eins(S.Ort(bR ? Zehen : ZehenL) - S.Ort(F)); S.Drehe(F, Anteil(Von(Zeh, Eins(Kopfwaerts * -1. - Bauchwaerts * .1)), Zug * Menge)); // Fuesse gestreckt
+	}
+	for (const bool bR : {true, false})
+	{	// Arme: vorn eintauchen, unter dem Bauch durchziehen, mit hohem Ellbogen ueber dem Wasser wieder nach vorn
+		const Arm A{bR}; const V Aus = A.Aussen(), Neben = Seit * (bR ? 1. : -1.); const double P = Zeit + (bR ? 0 : 3.14159), C = std::cos(P), N = std::sin(P), Weit = 47. - 9. * std::max(0., -N) - 5. * std::max(0., N);
+		const V Schulter = S.Ort(A.Knochen(Oberarm)), Kraul = Schulter + (Kopfwaerts * (C * Weit) + Bauchwaerts * (N * Weit * .82) + Neben * (6. + 12. * std::max(0., -N))) * Mass;
+		const V Treten = Schulter + (Vorn * (30. + 5. * std::cos(Zeit * 1.3 + (bR ? 0 : .9))) + Aus * (17. + 13. * std::sin(Zeit * 1.3)) - Oben * 20.) * Mass;
+		const V Ziel = Misch(Treten, Kraul, Zug), Pol = Misch(Aus * .8 - Oben * .6, Neben * .8 - Bauchwaerts * .7, Zug), Zeigt = Misch(Vorn * .8 + Aus * .2, Eins(Kopfwaerts * C + Bauchwaerts * N + Kopfwaerts * .25), Zug), Flach = Misch(Oben * -1., Bauchwaerts * C - Kopfwaerts * N, Zug);
+		ArmZu(S, A, Ziel, Pol, Zeigt, Flach, Menge); Finger(S, A, .10, .06, Menge);
+	}
+}
+/** Aus dem Wasser die Leiter hinauf: Haende und Fuesse greifen abwechselnd nach. Teil 0 unten bis 1 oben. */
+template <class TSkelett> void Leiter(TSkelett& S, double Menge, double Teil)
+{
+	if (Menge <= 0) return;
+	const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Mass = Miss(S).Mass, W = Teil * 12.566;
+	S.Drehe(Bauch, Um(R, .10 * Menge)); S.Drehe(Kopf, Um(R, -.22 * Menge));
+	for (const bool bR : {false, true})
+	{
+		const double Heb = .5 + .5 * std::sin(W + (bR ? 0 : 3.14159)); const V H = S.Ort(bR ? Schenkel : SchenkelL), F0 = S.Ort(bR ? Fuss : FussL); const double Bein = Lang(S.Ort(bR ? Wade : WadeL) - H) + Lang(F0 - S.Ort(bR ? Wade : WadeL));
+		BeinZu(S, bR, Misch(F0, H + Oben * (-Bein * (.93 - .34 * Heb)) + Vorn * (12. + 9. * Heb), Menge), {}, .10, .15 * Menge, Menge);
+		const Arm A{!bR}; const V Schulter = S.Ort(A.Knochen(Oberarm)); ArmZu(S, A, Schulter + (Vorn * 36. + Oben * (-8. + 30. * Heb) - A.Aussen() * 3.) * Mass, A.Aussen() * .6 - Oben, Vorn * .4 + Oben * .8, Vorn * .9 - A.Aussen() * .3, Menge); Finger(S, A, .95, .95, Menge);
+	}
+}
 /** Landung: Die Knie federn, der Oberkoerper geht mit nach vorn, dann richtet er sich auf. Zeit in Sekunden seit dem Aufsetzen, Wucht 0 bis 1. */
 constexpr double LandeZeit = .55;
 template <class TSkelett> void Landung(TSkelett& S, double Zeit, double Wucht)

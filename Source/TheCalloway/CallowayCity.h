@@ -78,9 +78,13 @@ public:
 	float Smash(const UPrimitiveComponent* Part, int32 Item, const FVector& Where, const FVector& Velocity);
 	/** Splitter: Glas und Lack fliegen vom Aufprall weg. */
 	void Shards(const FVector& At, const FVector& Velocity, int32 Many);
+	/** Rund um die Kamera steht alles. */
+	bool IsBuilt() const;
+	/** Wasser spritzt auf. Gross 1 ist mannshoch. */
+	void Splash(const FVector& At, float Big);
 	/** Schiebt liegende Truemmer vor dem Wagen her. */
 	void Kick(calloway::fahrt::FWagen& By);
-	/** Hoehe von Strasse, Gehweg oder Wiese an dieser Stelle. */
+	/** Hoehe von Strasse, Gehweg, Wiese oder Bruecke an dieser Stelle. */
 	static float GroundAt(const UWorld* In, const FVector& At, const AActor* Ignore = nullptr);
 
 private:
@@ -105,6 +109,18 @@ private:
 	void BuildPieces(int32 OnPlan);
 	/** Boden, Ufer, Wiesen, Kaimauer und die unsichtbare Grenze am Wasser. */
 	void BuildShore(TArray<FTransform>& Masts, UInstancedStaticMeshComponent* Solid);
+	// --- Westbruecke, anderes Ufer und Kaimauer (CallowayWestbruecke.cpp)
+	void BuildGround();
+	void BuildBridge(UInstancedStaticMeshComponent* Solid);
+	void BuildFarShore();
+	/** Bruestung am Wasser, bricht unter einem schnellen Wagen, dazu die Leitern. */
+	void BuildRim();
+	/** Wagen, die ueber die Bruecke fahren, drueben wenden und zurueckkommen. */
+	struct FConvoy { float Way = 0.f, Pace = 0.f, Wait = 0.f; int32 Car = 0, Slot = 0; };
+	TArray<FConvoy> Convoy;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> ConvoyParts; // je Form Aufbau und Tuer, dann Raeder, Koerper, Licht vorn, Licht hinten
+	void BuildConvoy();
+	void UpdateConvoy(float DeltaSeconds, const FVector& Eye);
 	// Tausende Laternen und Schilder leuchten, aber nur die naechsten bekommen ein echtes Licht.
 	struct FSpot { FVector At; FLinearColor Color; float Candela, Radius; };
 	static constexpr int32 PoolSize = 72, NaviSize = 26;
@@ -124,7 +140,11 @@ private:
 	static void Panel(FPanels& To, const FVector& Center, float Side, const FVector2D& Size, const FBox2D& Uv, const FVector2D& Info, const FColor& Tint);
 	/** Viereck aus vier echten Punkten, von vorn gesehen im Uhrzeigersinn. */
 	static void Quad(FPanels& To, const FVector& A, const FVector& B, const FVector& C, const FVector& D, const FVector& Normal);
-	void Finish(FPanels& From, const TCHAR* Material);
+	static void Area(FPanels& To, const calloway::FFlaeche& F);
+	/** bSolid: man kann darauf stehen und dagegen laufen. */
+	void Finish(FPanels& From, const TCHAR* Material, bool bSolid = false, bool bShadow = false);
+	/** Wo dieser Text auf dem Schilderblatt steht. false: Er ist nicht gezeichnet. */
+	static bool SignBox(const std::string& Text, FBox2D& Uv, float& Aspect);
 	/** Leuchtschild an einer Wand, die nach Sueden (Side -1) oder Norden (Side 1) zeigt. Text wie in der Story. */
 	void Neon(const std::string& Text, const FVector& At, float Side, float Height, float MaxWidth, const FColor& Color);
 	/** Schaufensterfront: Sockel, Rahmen, Sprossen, Tuer in der Mitte und Glas mit Auslage dahinter. Kind siehe Tools/auslagen_bauen.py. */
@@ -143,6 +163,9 @@ private:
 	TArray<int32> Taken; // mitgenommene Parkwagen
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> ParkedPaint;
 	float NextPatch = 0.f;
+	FVector PatchEye = FVector(1e9, 0, 0), PatchWay = FVector::ZeroVector; double PatchTime = 0.; bool bBuilt = false;
+	UPROPERTY() TArray<TObjectPtr<UObject>> Warmed;
+	void Warm();
 	void UpdatePatches(const FVector& Eye);
 	void BuildPatch(int32 X, int32 Y);
 	void DropPatch(int32 Index);

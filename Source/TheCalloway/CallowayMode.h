@@ -109,6 +109,13 @@ public:
 	/** Schnellreise, nur zu eigenen Geschaeften. */
 	void Ride(int32 Location);
 	void CallCar();
+	// --- Im Hafenbecken (CallowayWasser.cpp)
+	bool Swims() const { return bSwims; }
+	/** Schwimmt in Wunschrichtung und greift nach der Leiter, auf die er zuhaelt. */
+	void Swim(const FVector& Wish, bool bFast, float DeltaSeconds);
+	/** Die Leiter hinauf, wenn eine in Reichweite ist. */
+	void ClimbOut();
+	static bool InSea(const FVector& At);
 	/** bAtOnce: harter Schnitt ohne Bewegung, fuer Zeitspruenge und Szenen. Sonst sieht man ihn einsteigen und aussteigen. */
 	void EnterOrLeaveCar(bool bAtOnce = true);
 	bool Driving() const { return bDriving; }
@@ -276,14 +283,14 @@ private:
 	FString LastKey;
 	TArray<FIntVector> WalkerGoals; // Block x, Block y, Ecke
 	TArray<float> WalkerSide;       // Abstand zur Mitte des Gehwegs, damit Paare nebeneinander gehen
-	float LineTime = 0.f, LineLength = 0.f, NextSpawn = 0.f, ToastUntil = 0.f, FadeAlpha = 0.f, DownSince = -1.f, NextNavi = 0.f, NextPages = 0.f, NextLife = 0.f, PanicUntil = 0.f;
+	float LineTime = 0.f, LineLength = 0.f, NextSpawn = 0.f, ToastUntil = 0.f, FadeAlpha = 0.f, BlackTime = 0.f, DownSince = -1.f, NextNavi = 0.f, NextPages = 0.f, NextLife = 0.f, PanicUntil = 0.f;
 	bool bCall = false, bChoosing = false, bFadeOut = false, bDriving = false, bPartnerIsGuard = false;
 	FString ToastText;
 	TArray<FVector> Trail;
 	// --- Offene Stadt ---
 	UPROPERTY() TObjectPtr<ACallowayFighter> Keeper;
 	/** FadeRide unter 0: -1 aufstehen, -2 nach der Festnahme, -3 geschlafen, -4 durch eine Tuer, -5 Zeitsprung. */
-	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3, FadeDoor = -4, FadeCut = -5, FadeTest = -6;
+	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3, FadeDoor = -4, FadeCut = -5, FadeTest = -6, FadeBoat = -7;
 	int32 SpotShop = -1, SpotHideout = -1, PlaceShop = -1, PlaceHideout = -1, KeeperShop = -1, Shouts = 0, SpotEstate = -1, PlaceEstate = -1;
 	FString CarKey, OutfitKey, WaypointName, RadioKey;
 	FVector Waypoint = FVector::ZeroVector;
@@ -395,6 +402,21 @@ private:
 	/** So lange flieht der Verkehr vor Schuessen. */
 	float FleeUntil = 0.f;
 	void UpdateStuck(float DeltaSeconds);
+	// --- Wasser (CallowayWasser.cpp)
+	/** Wagen im Hafenbecken. Time unter 0: Er fliegt noch. */
+	struct FSunk { TWeakObjectPtr<ACallowayCar> Car; FVector At, Speed; float Yaw = 0.f, Nose = 0.f, Time = -1.f; };
+	TArray<FSunk> Sunk;
+	bool bSwims = false; float SwimTime = 0.f, SwimRise = 0.f, NextStroke = 0.f, ClimbAt = -1.f; int32 Ladder = -1; FVector ClimbFrom = FVector::ZeroVector;
+	void UpdateWater(float DeltaSeconds);
+	void UpdateSunk(float DeltaSeconds);
+	void EnterWater();
+	void LeaveWater();
+	void BoatHome();
+	void SinkCar(ACallowayCar& C);
+	void CarGone(ACallowayCar& C);
+	void BailOut();
+	FVector Shore() const;
+	FString WaterHint() const;
 	void SetOnStreet(const FVector& Near);
 	/** Verkehrswagen in Griffweite, der steht oder langsam rollt. Streifen und Fluchtwagen zaehlen nicht. */
 	ACallowayCar* CarToSteal() const;

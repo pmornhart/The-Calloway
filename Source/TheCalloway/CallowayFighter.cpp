@@ -284,8 +284,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const bool bFree = !bDown && !bLies && (Now >= CombatUntil || bRiding) && Now - PunchAt > PunchTime;
 	const auto Ease = [DeltaSeconds](float& What, float To, float Seconds) { What = FMath::FInterpConstantTo(What, To, DeltaSeconds, 1.f / Seconds); return What * What * (3.f - 2.f * What); };
 	const float Hold = Ease(PhoneHold, bFree && Pace < 480.f && Phone != ECallowayPhone::Away && (!bRiding || (RideNow == ECallowayRide::Sits && CarAim <= .001f)) ? 1.f : 0.f, .42f), Ear = Ease(PhoneEar, Phone == ECallowayPhone::Ear ? 1.f : 0.f, .55f);
-	const float Raise = Ease(GunHold, !bDown && !bLies && !bRiding && Now < CombatUntil && Kind != ECallowayRole::Civilian ? 1.f : 0.f, .22f), Guard = Ease(GuardHold, !bDown && !bLies && !bRiding && Now >= CombatUntil && Now - PunchAt < PunchTime + .9f ? 1.f : 0.f, Now - PunchAt < PunchTime ? .13f : .35f), Wave = Ease(WaveHold, bFree && !bRiding && Now < WaveUntil ? 1.f : 0.f, .35f);
-	const float Planted = Ease(StandHold, Pace < 60.f && !GetCharacterMovement()->IsFalling() ? 1.f : 0.f, .20f); // nur im Stehen stellen sich die Beine mit auf
+	const float Raise = Ease(GunHold, !bDown && !bLies && !bRiding && !bSwim && Now < CombatUntil && Kind != ECallowayRole::Civilian ? 1.f : 0.f, .22f), Guard = Ease(GuardHold, !bDown && !bLies && !bRiding && Now >= CombatUntil && Now - PunchAt < PunchTime + .9f ? 1.f : 0.f, Now - PunchAt < PunchTime ? .13f : .35f), Wave = Ease(WaveHold, bFree && !bRiding && Now < WaveUntil ? 1.f : 0.f, .35f);
+	const float Planted = Ease(StandHold, Pace < 60.f && !bSwim && !GetCharacterMovement()->IsFalling() ? 1.f : 0.f, .20f); // nur im Stehen stellen sich die Beine mit auf
 	// Sprung: erst nach einem Moment, sonst zuckt die Figur an jedem Bordstein
 	const bool bAirborne = !bDown && !bLies && !bRiding && GetCharacterMovement()->IsFalling(); const float Climb = static_cast<float>(GetVelocity().Z);
 	if (bAirborne) { if (AirSince < 0.f) AirSince = Now; FallPace = FMath::Max(0.f, -Climb); }
@@ -308,6 +308,12 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	if (!bLies && !bDown) calloway::griff::Aufrecht(Rig, bRiding ? 1. : FMath::Clamp(1.f - (Pace - 200.f) / 500.f, .3f, .9f) * (1.f - .6f * Raise) * (1.f - .7f * Guard), bRiding ? 0. : 1.);
 	if (bRiding) PoseInCar(DeltaSeconds, Hold, Ear);
 	if (Air > .001f) calloway::griff::InDerLuft(Rig, Air, Climb / 420.f, Now);
+	if (const float Wet = Ease(SwimHold, bSwim && !bDown && !bLies && !bRiding ? 1.f : 0.f, .30f); Wet > .001f)
+	{	// Wer stehen bleibt, tritt Wasser. Auf der Leiter gehen Haende und Fuesse abwechselnd hoch.
+		const float Rung = Ease(ClimbHold, SwimClimb >= 0.f && SwimClimb < .72f ? 1.f : 0.f, .22f), Free = SwimClimb >= .72f ? 0.f : 1.f - Rung; SwimPace = FMath::FInterpTo(SwimPace, FMath::Clamp((Pace - 30.f) / 90.f, 0.f, 1.f), DeltaSeconds, 3.5f); SwimTurn += DeltaSeconds * (1.7f + Pace * .016f);
+		calloway::griff::Schwimmen(Rig, Wet * Free, SwimPace, SwimTurn); calloway::griff::Leiter(Rig, Rung, FMath::Max(0.f, SwimClimb));
+	}
+	else { SwimPace = SwimTurn = ClimbHold = 0.f; }
 	if (!bRiding && !bLies && !bDown && Now - LandAt < calloway::griff::LandeZeit) calloway::griff::Landung(Rig, Now - LandAt, LandForce);
 	const float Sore = Ease(HurtHold, bFree && !bActing && Now < HurtUntil ? 1.f : 0.f, .7f) * (1.f - Raise) * (1.f - Guard) * (1.f - Hold) * (1.f - Wave);
 	if (Sore > .001f) calloway::griff::Verletzt(Rig, Sore, Now); // schont den Arm, bis er sich erholt hat

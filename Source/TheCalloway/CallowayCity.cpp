@@ -1,6 +1,8 @@
 ﻿#include "CallowayCity.h"
 #include "CallowayCar.h"
 #include "CallowayInstance.h"
+#include "Core/CallowayBecken.h"
+#include "Core/CallowayBruecke.h"
 #include "Core/CallowayGlas.h"
 #include "Core/CallowayLage.h"
 #include "Camera/PlayerCameraManager.h"
@@ -42,8 +44,8 @@ namespace
 	}
 	/** Reihenfolge wie EKit. Cull: ab dieser Entfernung (cm) nicht mehr gezeichnet. Halb: Grundriss des Hindernisses (halbe Laenge, halbe Breite), 0 = keins. */
 	struct FKit { const TCHAR* Model; float Cull; bool bShadow; float HalfX, HalfY, High; };
-	const FKit Kits[] = {{TEXT("SM_Fenster"), 13000, false, 0, 0, 0}, {TEXT("SM_Eingang"), 20000, true, 0, 0, 0}, {TEXT("SM_Feuertreppe"), 20000, true, 0, 0, 0}, {TEXT("SM_Lisene"), 40000, false, 0, 0, 0}, {TEXT("SM_Markise"), 18000, true, 0, 0, 0}, {TEXT("SM_Bank"), 9000, true, 30, 85, 90},
-		{TEXT("SM_Hydrant"), 8000, true, 16, 16, 72}, {TEXT("SM_Tonne"), 8000, true, 30, 30, 90}, {TEXT("SM_Briefkasten"), 9000, true, 22, 26, 130}, {TEXT("SM_Zeitung"), 12000, true, 42, 110, 240}, {TEXT("SM_Vitrine"), 18000, true, 15, 68, 255}, {TEXT("SM_Kisten"), 9000, true, 32, 60, 100},
+	const FKit Kits[] = {{TEXT("SM_Fenster"), 19000, false, 0, 0, 0}, {TEXT("SM_Eingang"), 24000, true, 0, 0, 0}, {TEXT("SM_Feuertreppe"), 26000, true, 0, 0, 0}, {TEXT("SM_Lisene"), 40000, false, 0, 0, 0}, {TEXT("SM_Markise"), 24000, true, 0, 0, 0}, {TEXT("SM_Bank"), 9000, true, 30, 85, 90},
+		{TEXT("SM_Hydrant"), 8000, true, 16, 16, 72}, {TEXT("SM_Tonne"), 8000, true, 30, 30, 90}, {TEXT("SM_Briefkasten"), 9000, true, 22, 26, 130}, {TEXT("SM_Zeitung"), 12000, true, 42, 110, 240}, {TEXT("SM_Vitrine"), 22000, true, 15, 68, 255}, {TEXT("SM_Kisten"), 9000, true, 32, 60, 100},
 		{TEXT("SM_Haltestelle"), 20000, true, 59, 190, 245}, {TEXT("SM_Litfass"), 16000, true, 58, 58, 340}, {TEXT("SM_Fahrrad"), 7000, true, 88, 50, 100}, {TEXT("SM_Automat"), 8000, true, 15, 18, 200}, {TEXT("SM_Ampel"), 26000, true, 14, 14, 600}, {TEXT("SM_Gully"), 5000, false, 0, 0, 0},
 		{TEXT("SM_Limousine"), 22000, true, 255, 92, 147}, {TEXT("SM_Coupe"), 22000, true, 241, 92, 139}, {TEXT("SM_Lieferwagen"), 22000, true, 204, 90, 147}, {TEXT("SM_Staatskarosse"), 22000, true, 216, 91, 129}, {TEXT("SM_Rad"), 15000, false, 0, 0, 0},
 		{TEXT("SM_Limousine_Tuer"), 22000, false, 0, 0, 0}, {TEXT("SM_Coupe_Tuer"), 22000, false, 0, 0, 0}, {TEXT("SM_Lieferwagen_Tuer"), 22000, false, 0, 0, 0}, {TEXT("SM_Staatskarosse_Tuer"), 22000, false, 0, 0, 0}};
@@ -123,6 +125,12 @@ FVector ACallowayCity::EstatePoint(int32 I) { return ToWorld(FromCore(calloway::
 FVector ACallowayCity::HideoutPoint(int32 I) { return ToWorld(FromCore(calloway::HideoutDoor(I))); }
 FTransform ACallowayCity::Parking(const FVector& Near)
 {
+	// Auf der Bruecke: rechts am Bordstein, auf der Seite, auf der man gerade ist
+	if (float High; calloway::bruecke::Boden(ToCore(Near), High) && Near.Z > High * 100.f - 150.f)
+	{
+		namespace Br = calloway::bruecke; float S, Q; Br::Auf(ToCore(Near), S, Q); const float Way = Q >= 0.f ? 1.f : -1.f; S = FMath::Clamp(S, 30.f, Br::kKopf - 14.f); const calloway::FPoint At = Br::Punkt(S, Way * (Br::kFahrbahn - 1.3f));
+		return FTransform(FRotator(0, Br::Achse().Dreh + (Way > 0.f ? 0.f : 180.f), 0), FVector(At.X * 100.0, At.Y * 100.0, Br::Hoehe(S) * 100.0));
+	}
 	const FVector N = ToPlan(Near); FVector P = FromCore(calloway::NearestRoad(ToCore(N)));
 	const bool bAlongX = FMath::Abs(FMath::Fmod(FMath::Abs(P.Y) + 1.f, CellSize)) < 2.f;
 	// Rechts parken und nie mitten auf einer Kreuzung.
@@ -197,12 +205,22 @@ void ACallowayCity::Quad(FPanels& To, const FVector& A, const FVector& B, const 
 	// Die Ecken duerfen in beiden Richtungen kommen: Sichtbar ist immer die Seite, in die Normal zeigt
 	if (FVector::DotProduct(FVector::CrossProduct(B - A, C - A), Normal) < 0.) To.Corners.Append({First, First + 1, First + 2, First, First + 2, First + 3}); else To.Corners.Append({First, First + 2, First + 1, First, First + 3, First + 2});
 }
-void ACallowayCity::Finish(FPanels& From, const TCHAR* Material)
+void ACallowayCity::Area(FPanels& To, const calloway::FFlaeche& F)
+{
+	const auto P = [&F](int32 I) { return FVector(F.P[I][0], F.P[I][1], F.P[I][2]); }; Quad(To, P(0), P(1), P(2), P(3), FVector(F.N[0], F.N[1], F.N[2])); const FColor Tone = FLinearColor(F.Farbe[0], F.Farbe[1], F.Farbe[2]).ToFColor(false);
+	for (int32 I = 0; I < 4; ++I) { const int32 K = To.Points.Num() - 4 + I; To.Uv[K] = FVector2D(F.Uv[I][0], F.Uv[I][1]); To.Info[K] = FVector2D(F.A[0], F.A[1]); To.Size[K] = FVector2D(F.B[0], F.B[1]); To.Tint[K] = Tone; }
+}
+void ACallowayCity::Finish(FPanels& From, const TCHAR* Material, bool bSolid, bool bShadow)
 {
 	UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);
-	M->SetMobility(EComponentMobility::Movable); M->SetupAttachment(RootComponent); M->SetCollisionProfileName(TEXT("NoCollision")); M->SetCastShadow(false); M->RegisterComponent();
-	M->CreateMeshSection(0, From.Points, From.Corners, From.Normals, From.Uv, From.Info, From.Size, TArray<FVector2D>(), From.Tint, TArray<FProcMeshTangent>(), false);
+	M->SetMobility(EComponentMobility::Movable); M->SetupAttachment(RootComponent); M->SetCollisionProfileName(bSolid ? TEXT("BlockAll") : TEXT("NoCollision")); M->SetCastShadow(bShadow); M->RegisterComponent();
+	M->CreateMeshSection(0, From.Points, From.Corners, From.Normals, From.Uv, From.Info, From.Size, TArray<FVector2D>(), From.Tint, TArray<FProcMeshTangent>(), bSolid);
 	M->SetMaterial(0, UCallowayInstance::Material(Material)); PanelMeshes.Add(M); From = FPanels();
+}
+bool ACallowayCity::SignBox(const std::string& Text, FBox2D& Uv, float& Aspect)
+{
+	for (const FSignCell& S : SignCells) if (Text == S.Text) { Uv = FBox2D(FVector2D(S.U0, S.V0), FVector2D(S.U1, S.V1)); Aspect = S.Aspect; return true; }
+	return false;
 }
 void ACallowayCity::Neon(const std::string& Text, const FVector& At, float Side, float Height, float MaxWidth, const FColor& Color)
 {
@@ -259,7 +277,7 @@ void ACallowayCity::Limousine(const FVector& At, UInstancedStaticMeshComponent* 
 
 void ACallowayCity::BeginPlay()
 {
-	Super::BeginPlay();
+	Super::BeginPlay(); Warm();
 	Fog->SetFogDensity(.028f); Fog->SetFogHeightFalloff(.06f); Fog->SetFogMaxOpacity(.96f);
 	Fog->SetFogCutoffDistance(700000.f); // dahinter kommt nur noch die Himmelskuppel
 	Fog->SetVolumetricFog(true); Fog->SetVolumetricFogScatteringDistribution(.45f); Fog->SetVolumetricFogExtinctionScale(1.4f);
@@ -289,7 +307,7 @@ void ACallowayCity::BeginPlay()
 	}
 
 	const float Block = CellSize - Street;
-	UInstancedStaticMeshComponent* Sea = Batch(TEXT("Cube"), TEXT("M_Meer"), false, false); Sea->AddInstance(FTransform(FRotator::ZeroRotator, FVector(0, 0, -400), FVector(12000, 12000, 1))); // bis zum Horizont
+	UInstancedStaticMeshComponent* Sea = Batch(TEXT("Cube"), TEXT("M_Meer"), false, false); Sea->AddInstance(FTransform(FRotator::ZeroRotator, FVector(0, 0, -400), FVector(12000, 12000, 1))); Mood(Sea); // bis zum Horizont
 	// Himmelskuppel: wandert mit der Kamera, wirft keinen Schatten und zaehlt nicht als Gegenstand
 	Dome = Batch(TEXT("Sphere"), TEXT("M_Himmel"), false, false); Dome->bAffectDistanceFieldLighting = false; Dome->bAffectDynamicIndirectLighting = false; Dome->MarkRenderStateDirty();
 	Dome->AddInstance(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector(18000.))); Mood(Dome);
@@ -304,7 +322,7 @@ void ACallowayCity::BeginPlay()
 	UInstancedStaticMeshComponent* Solid = Batch(TEXT("Cylinder"), TEXT("M_Stein"), true, false); Solid->SetVisibility(false);
 	TArray<FMast> LampPosts;
 	const auto Post = [&](const FVector& Foot, float Wide) { return Solid->AddInstance(Bent(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 150), FVector(Wide, Wide, 3.f)), false)); };
-	UInstancedStaticMeshComponent* Lawn = Batch(TEXT("Cube"), TEXT("M_Rasen"), true, false); Mood(Lawn); UInstancedStaticMeshComponent* Rounds = Batch(TEXT("Cylinder"), TEXT("M_Stein"), true, true); UInstancedStaticMeshComponent* Pond = Batch(TEXT("Cylinder"), TEXT("M_Meer"), false, false);
+	UInstancedStaticMeshComponent* Lawn = Batch(TEXT("Cube"), TEXT("M_Rasen"), true, false); Mood(Lawn); UInstancedStaticMeshComponent* Rounds = Batch(TEXT("Cylinder"), TEXT("M_Stein"), true, true); UInstancedStaticMeshComponent* Pond = Batch(TEXT("Cylinder"), TEXT("M_Meer"), false, false); Mood(Pond);
 	TArray<FTransform> Trees, Masts; const auto Tree = [&](const FVector& Foot, float Tall, float Yaw) { Trees.Add(FTransform(FRotator(0, Yaw, 0), Foot, FVector(Tall))); Solid->AddInstance(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 150), FVector(.45f * Tall, .45f * Tall, 3.f))); };
 	const auto Disc = [&](UInstancedStaticMeshComponent* To, const FVector& Foot, float Radius, float High) { To->AddInstance(Bent(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, High * .5f), FVector(Radius / 50.f, Radius / 50.f, High / 100.f)), true)); };
 	TArray<FTransform> Fences, Gates, Graves[3]; TArray<FTransform> Springs, Statues; const bool bSpringModel = UCallowayInstance::Model(TEXT("SM_Brunnen")) && UCallowayInstance::Model(TEXT("SM_Denkmal"));
@@ -425,9 +443,9 @@ void ACallowayCity::BeginPlay()
 	}
 	FirstHouse.Add(Houses.Num());
 	for (const calloway::FTeil& T : calloway::Hafenbauten()) Pieces.Add(T);
-	const int32 OnPlan = Pieces.Num(); for (const calloway::FTeil& T : calloway::Ferne()) Pieces.Add(T);
-	BuildPieces(OnPlan);
-	for (const calloway::FBaum& T : calloway::Uferbaeume()) Tree(FVector(T.X * 100.f, T.Y * 100.f, 0), T.Gross, T.Gross * 977.f);
+	const int32 OnPlan = Pieces.Num(); for (const calloway::FTeil& T : calloway::Ferne()) if (T.Form != calloway::ETeil::Fern) Pieces.Add(T); // die Haeuser drueben sind ein einziges Netz
+	BuildBridge(Solid); BuildPieces(OnPlan); BuildFarShore();
+	for (const calloway::FBaum& T : calloway::Uferbaeume()) if (!calloway::bruecke::ImWeg({T.X, T.Y}, 5.f)) Tree(FVector(T.X * 100.f, T.Y * 100.f, 0), T.Gross, T.Gross * 977.f);
 	if (!Swarm(TEXT("SM_Baum"), Trees, 90000.f, true)) for (const FTransform& T : Trees) { const float S = 3.f * T.GetScale3D().X; Pole->AddInstance(FTransform(T.GetRotation(), T.GetLocation() + FVector(0, 0, 150), FVector(.25f, .25f, 3.f))); Leaves->AddInstance(FTransform(T.GetRotation(), T.GetLocation() + FVector(0, 0, 420), FVector(S, S * .9f, S * 1.15f))); }
 	// Schornsteine und Wassertuerme sieht man von weitem, sie stehen immer da
 	TArray<FTransform> Tanks, Chimneys; FRandomStream Q(1931);
@@ -512,8 +530,8 @@ void ACallowayCity::BeginPlay()
 
 void ACallowayCity::BuildShore(TArray<FTransform>& Masts, UInstancedStaticMeshComponent* Solid)
 {
-	// Sichtbarer Boden: je Feld eine gedrehte Platte, etwas groesser als das Feld, dazu Streifen am Stadtrand. Gelaufen und gefahren wird auf einer einzigen unsichtbaren Platte darunter.
-	UInstancedStaticMeshComponent* Floor = Batch(TEXT("Cube"), TEXT("M_NasserAsphalt"), true, false); Floor->SetVisibility(false); Floor->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-12600, 900, -50), FVector(3700, 2700, 1)));
+	// Sichtbarer Boden: je Feld eine gedrehte Platte, etwas groesser als das Feld, dazu Streifen am Stadtrand. Gelaufen und gefahren wird auf unsichtbaren Platten darunter, die am Wasser aufhoeren.
+	BuildGround();
 	UInstancedStaticMeshComponent* Ground = Batch(TEXT("Cube"), TEXT("M_NasserAsphalt"), false, false); Mood(Ground);
 	for (int32 X = -1; X <= CellsX; ++X) for (int32 Y = -1; Y <= CellsY; ++Y)
 	{
@@ -522,8 +540,7 @@ void ACallowayCity::BuildShore(TArray<FTransform>& Masts, UInstancedStaticMeshCo
 		if (bEdgeY) P.Y = (Y < 0 ? -1.f : 1.f) * (CellsY * CellSize * .5f + 800.f);
 		const calloway::FLage L = calloway::Biegung(ToCore(P)); Ground->AddInstance(FTransform(FRotator(0, L.Dreh, 0), FVector(L.Ort.X * 100.0, L.Ort.Y * 100.0, -50), FVector((bEdgeX ? 1800.f : CellSize + 300.f) * L.Mass, (bEdgeY ? 1800.f : CellSize + 300.f) * L.Mass, 100) / 100.f));
 	}
-	// Vom Stadtrand bis ans Wasser: Pflaster, darauf die Wiesen, aussen die Kaimauer mit Bruestung
-	UInstancedStaticMeshComponent* Wall = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Wall->SetVisibility(false); UInstancedStaticMeshComponent* Rim = Batch(TEXT("Cube"), TEXT("M_Stein"), false, true);
+	// Vom Stadtrand bis ans Wasser: Pflaster, darauf die Wiesen, aussen die Kaimauer. Bruestung und Leitern baut BuildRim.
 	FPanels Pave, Green, Quay, Walk; TArray<FTransform> Benches; const auto At = [](const calloway::FPoint& P, float Z) { return FVector(P.X * 100.f, P.Y * 100.f, Z); }; const FVector Up(0, 0, 1);
 	const std::vector<calloway::FUfer>& Line = calloway::Ufer();
 	for (size_t I = 0; I < Line.size(); ++I)
@@ -531,17 +548,17 @@ void ACallowayCity::BuildShore(TArray<FTransform>& Masts, UInstancedStaticMeshCo
 		const calloway::FUfer& P = Line[I]; const calloway::FUfer& Q = Line[(I + 1) % Line.size()]; Quad(Pave, At(P.Innen, -2), At(P.Aussen, -2), At(Q.Aussen, -2), At(Q.Innen, -2), Up);
 		if (P.bWiese && Q.bWiese) Quad(Green, At(P.Wiese0, 4), At(P.Wiese1, 4), At(Q.Wiese1, 4), At(Q.Wiese0, 4), Up);
 		const FVector A = At(P.Aussen, 0), B = At(Q.Aussen, 0), Along = B - A; const float Long = static_cast<float>(Along.Size2D()); if (Long < 1.f) continue;
-		const FVector Sea = FVector(Along.Y, -Along.X, 0) / Long; Quad(Quay, B, A, A - Up * 450.f, B - Up * 450.f, Sea);
+		const FVector Sea = FVector(Along.Y, -Along.X, 0) / Long; Quad(Quay, B, A, A - Up * 900.f, B - Up * 900.f, Sea);
 		// Uferweg: sechs Meter Gehweg an der Bruestung, darauf Laternen und Baenke mit Blick aufs Wasser
 		if (P.bWiese && Q.bWiese)
 		{
 			const FVector InP = (At(P.Innen, 0) - A).GetSafeNormal2D(), InQ = (At(Q.Innen, 0) - B).GetSafeNormal2D(); Quad(Walk, A + Up * 3.f, B + Up * 3.f, B + InQ * 620.f + Up * 3.f, A + InP * 620.f + Up * 3.f, Up);
+			if (calloway::bruecke::ImWeg(ToCore(A), 12.f)) continue; // hier geht es auf die Bruecke
 			if (I % 2 == 0) { const FVector Foot = A + InP * 560.f; Masts.Add(FTransform(Sea.Rotation(), Foot)); Solid->AddInstance(FTransform(FRotator::ZeroRotator, Foot + Up * 150.f, FVector(.3f, .3f, 3.f))); Spots.Add({Foot + Sea * 135.f + Up * 530.f, FLinearColor(1.f, .66f, .36f), 300.f, 2200.f}); }
 			else Benches.Add(FTransform(Sea.Rotation(), A + InP * 430.f + Up * 3.f));
 		}
-		Wall->AddInstance(FTransform(Along.Rotation(), (A + B) * .5f + Up * 1000.f, FVector(Long + 60.f, 80, 2000) / 100.f)); Rim->AddInstance(FTransform(Along.Rotation(), (A + B) * .5f + Up * 28.f, FVector(Long + 36.f, 55, 56) / 100.f));
 	}
-	Finish(Pave, TEXT("M_NasserAsphalt")); Mood(PanelMeshes.Last()); Finish(Green, TEXT("M_Rasen")); Mood(PanelMeshes.Last()); Finish(Quay, TEXT("M_Stein")); Finish(Walk, TEXT("M_Gehweg")); Mood(PanelMeshes.Last()); Swarm(TEXT("SM_Bank"), Benches, 9000.f, true);
+	Finish(Pave, TEXT("M_NasserAsphalt"), true); Mood(PanelMeshes.Last()); Finish(Green, TEXT("M_Rasen")); Mood(PanelMeshes.Last()); Finish(Quay, TEXT("M_Stein"), true); Finish(Walk, TEXT("M_Gehweg")); Mood(PanelMeshes.Last()); Swarm(TEXT("SM_Bank"), Benches, 9000.f, true); BuildRim();
 }
 
 void ACallowayCity::Indoors(bool bOn)
@@ -599,12 +616,15 @@ void ACallowayCity::BuildPieces(int32 OnPlan)
 		if (UMaterialInstanceDynamic* M = Mood(Walls[I])) M->SetVectorParameterValue(TEXT("Ton"), FLinearColor(A.R, A.G, A.B));
 	}
 	UInstancedStaticMeshComponent* Stone = Batch(TEXT("Cube"), TEXT("M_Stein"), false, true); UInstancedStaticMeshComponent* Round = Batch(TEXT("Cylinder"), TEXT("M_Stein"), true, true); UInstancedStaticMeshComponent* Red = Batch(TEXT("Sphere"), TEXT("M_Warnlicht"), false, false);
-	UInstancedStaticMeshComponent* Beacon = Batch(TEXT("Sphere"), TEXT("M_LampeWarm"), false, false); Mood(Beacon); UInstancedStaticMeshComponent* Far = Batch(TEXT("Cube"), TEXT("M_Skyline"), false, false); Mood(Far); UInstancedStaticMeshComponent* Iron = Batch(TEXT("Cube"), TEXT("M_Metall"), false, false);
+	// Bruecke und Werke: Stahl in Rostrot, dunklem Eisen oder Gelaendergruen (Art 0, 1, 2), Beton, Baken, Bauzaun
+	UInstancedStaticMeshComponent* Steel[3] = {Batch(TEXT("Cube"), TEXT("M_Brueckenstahl"), true, true), Batch(TEXT("Cube"), TEXT("M_Metall"), true, true), Batch(TEXT("Cube"), TEXT("M_Gelaender"), false, false)}; UInstancedStaticMeshComponent* Pipe[3] = {Batch(TEXT("Cylinder"), TEXT("M_Brueckenstahl"), true, true), Batch(TEXT("Cylinder"), TEXT("M_Metall"), true, true), Batch(TEXT("Cylinder"), TEXT("M_Gelaender"), false, true)};
+	Mood(Steel[0]); Mood(Pipe[0]); UInstancedStaticMeshComponent* Concrete = Batch(TEXT("Cube"), TEXT("M_Beton"), true, true); UInstancedStaticMeshComponent* Bar = Batch(TEXT("Cube"), TEXT("M_Bake"), true, true); UInstancedStaticMeshComponent* Planks = Batch(TEXT("Cube"), TEXT("M_Holz"), true, true);
+	UInstancedStaticMeshComponent* Beacon = Batch(TEXT("Sphere"), TEXT("M_LampeWarm"), false, false); Mood(Beacon); UInstancedStaticMeshComponent* Iron = Batch(TEXT("Cube"), TEXT("M_Metall"), false, false);
 	TArray<FTransform> Roofs[6]; constexpr int32 FirstRoof = static_cast<int32>(calloway::ETeil::Sattel);
 	for (int32 I = 0; I < Pieces.Num(); ++I)
 	{
 		const calloway::FTeil& T = Pieces[I]; const auto Place = [I, OnPlan](const FTransform& At) { return I < OnPlan ? Bent(At, true) : At; };
-		if (static_cast<int32>(T.Form) >= FirstRoof) { Roofs[static_cast<int32>(T.Form) - FirstRoof].Add(Place(FTransform(FRotator(0, T.Dreh, 0), FVector(T.X, T.Y, T.Z), FVector(T.W, T.D, T.H) / 100.f))); continue; }
+		if (const int32 Kind = static_cast<int32>(T.Form) - FirstRoof; Kind >= 0 && Kind < 6) { Roofs[Kind].Add(Place(FTransform(FRotator(0, T.Dreh, 0), FVector(T.X, T.Y, T.Z), FVector(T.W, T.D, T.H) / 100.f))); continue; }
 		UInstancedStaticMeshComponent* To = Stone;
 		switch (T.Form)
 		{
@@ -612,8 +632,12 @@ void ACallowayCity::BuildPieces(int32 OnPlan)
 		case calloway::ETeil::Rund: To = Round; break;
 		case calloway::ETeil::Rotlicht: To = Red; break;
 		case calloway::ETeil::Lampe: To = Beacon; break;
-		case calloway::ETeil::Fern: To = Far; break;
 		case calloway::ETeil::FernStein: To = Iron; break;
+		case calloway::ETeil::Rohr: To = Pipe[T.Art % 3]; break;
+		case calloway::ETeil::Stahl: To = Steel[T.Art % 3]; break;
+		case calloway::ETeil::Beton: To = Concrete; break;
+		case calloway::ETeil::Bake: To = Bar; break;
+		case calloway::ETeil::Holz: To = Planks; break;
 		default: break;
 		}
 		To->AddInstance(Place(FTransform(FRotator(T.Neigung, T.Dreh, 0), FVector(T.X, T.Y, T.Z + T.H * .5f), FVector(T.W, T.D, T.H) / 100.f)));
@@ -630,7 +654,7 @@ void ACallowayCity::Tick(float DeltaSeconds)
 	const float T = GetWorld()->GetTimeSeconds();
 	if (T > NextLights) { NextLights = T + .12f; UpdateLights(Cam->GetCameraLocation() + Cam->GetCameraRotation().Vector() * 2500.f); }
 	if (T > NextPatch) { NextPatch = T + .04f; UpdatePatches(Cam->GetCameraLocation()); MendLamps(Cam->GetCameraLocation()); }
-	UpdateDebris(DeltaSeconds); UpdateSignals();
+	UpdateDebris(DeltaSeconds); UpdateSignals(); UpdateConvoy(DeltaSeconds, Cam->GetCameraLocation());
 	if (Rain) Rain->SetWorldLocation(Cam->GetCameraLocation());
 	if (Dome) Dome->SetWorldLocation(Cam->GetCameraLocation());
 }
@@ -644,22 +668,43 @@ UInstancedStaticMeshComponent* ACallowayCity::Swarm(const TCHAR* Model, const TA
 	C->SetCullDistances(static_cast<int32>(Cull * .85f), static_cast<int32>(Cull)); C->RegisterComponent(); C->AddInstances(Where, false);
 	return C;
 }
+/** Ist rund um die Kamera alles ausgebaut? Solange bleibt das Bild nach einem Sprung schwarz. */
+bool ACallowayCity::IsBuilt() const { return bBuilt; }
 void ACallowayCity::UpdatePatches(const FVector& Eye)
 {
-	const FVector P0 = ToPlan(Eye); const int32 CX = FMath::FloorToInt32(P0.X / CellSize + CellsX * .5f), CY = FMath::FloorToInt32(P0.Y / CellSize + CellsY * .5f);
-	for (int32 I = Patches.Num() - 1; I >= 0; --I) if (FMath::Max(FMath::Abs(Patches[I].Cell % CellsX - CX), FMath::Abs(Patches[I].Cell / CellsX - CY)) > 3) DropPatch(I);
-	// Je Aufruf ein Feld, das naechste zuerst. Nur ganz am Anfang alle auf einmal.
-	for (int32 Many = Patches.Num() == 0 ? 25 : 1; Many > 0; --Many)
+	// Rundum drei Felder und noch einmal zwei um den Punkt, an dem man in drei Sekunden ist: Beim Fahren steht alles, bevor man es sieht.
+	const FVector P0 = ToPlan(Eye); const double Now = GetWorld()->GetTimeSeconds(), Span = Now - PatchTime; const bool bJump = FVector::Dist2D(P0, PatchEye) > 6000.0;
+	if (bJump) PatchWay = FVector::ZeroVector; else if (Span > .001) PatchWay = FMath::Lerp(PatchWay, (P0 - PatchEye) / Span, FMath::Min(1.0, Span * 4.0));
+	PatchEye = P0; PatchTime = Now; const FVector P1 = P0 + FVector(PatchWay.X, PatchWay.Y, 0).GetClampedToMaxSize(9000.0) * 3.0;
+	const auto CellAt = [](const FVector& P) { return FIntVector(FMath::FloorToInt32(P.X / CellSize + CellsX * .5f), FMath::FloorToInt32(P.Y / CellSize + CellsY * .5f), 0); };
+	const FIntVector C0 = CellAt(P0), C1 = CellAt(P1); const auto Off = [](const FIntVector& C, int32 X, int32 Y) { return FMath::Max(FMath::Abs(X - C.X), FMath::Abs(Y - C.Y)); };
+	bool bNone = true; bool bThere[CellsX * CellsY] = {};
+	for (int32 I = Patches.Num() - 1; I >= 0; --I)
 	{
-		int32 BX = -1, BY = -1, Best = 99;
-		for (int32 X = FMath::Max(0, CX - 2); X <= FMath::Min(CellsX - 1, CX + 2); ++X) for (int32 Y = FMath::Max(0, CY - 2); Y <= FMath::Min(CellsY - 1, CY + 2); ++Y)
-		{
-			bool bThere = false; for (const FPatch& P : Patches) bThere |= P.Cell == X + Y * CellsX;
-			const int32 Far = (X - CX) * (X - CX) + (Y - CY) * (Y - CY); if (!bThere && Far < Best) { Best = Far; BX = X; BY = Y; }
-		}
-		if (BX < 0) return;
-		BuildPatch(BX, BY);
+		const int32 Cell = Patches[I].Cell, X = Cell % CellsX, Y = Cell / CellsX; if (Off(C0, X, Y) > 4 && Off(C1, X, Y) > 3) { DropPatch(I); continue; }
+		bThere[Cell] = true; bNone &= Off(C0, X, Y) > 1;
 	}
+	// Je Aufruf ein Feld, das naechste zuerst. Am Anfang und nach einem Sprung alle auf einmal, da ist das Bild noch schwarz.
+	bBuilt = false;
+	for (int32 Many = bNone ? 49 : 1; Many > 0; --Many)
+	{
+		int32 BX = -1, BY = -1; double Best = 1e18;
+		for (int32 X = 0; X < CellsX; ++X) for (int32 Y = 0; Y < CellsY; ++Y) if ((Off(C0, X, Y) <= 3 || Off(C1, X, Y) <= 2) && !bThere[X + Y * CellsX])
+		{
+			const FVector C = PlanCell(X, Y); const double Far = FMath::Min(FVector::Dist2D(C, P0), FVector::Dist2D(C, P1) * 1.2); if (Far < Best) { Best = Far; BX = X; BY = Y; }
+		}
+		if (BX < 0) { bBuilt = true; return; }
+		BuildPatch(BX, BY); bThere[BX + BY * CellsX] = true;
+	}
+}
+/** Laedt vorab alles, was unterwegs auftaucht, und haelt es fest. Sonst stockt das Bild, wenn ein Modell zum ersten Mal gebraucht wird. */
+void ACallowayCity::Warm()
+{
+	const auto Hold = [this](UObject* O) { if (O) Warmed.Add(O); };
+	for (const FKit& K : Kits) Hold(UCallowayInstance::Model(K.Model));
+	for (const TCHAR* Name : {TEXT("SM_Leuchte"), TEXT("SM_Laterne"), TEXT("SM_Baum")}) Hold(UCallowayInstance::Model(Name));
+	for (const TCHAR* Name : {TEXT("M_Kennzeichen_Park"), TEXT("M_Dampf"), TEXT("M_Stein"), TEXT("M_Dunkel")}) Hold(UCallowayInstance::Material(Name));
+	for (const TCHAR* Name : {TEXT("Platsch"), TEXT("Schwimmzug"), TEXT("Blech"), TEXT("Kiste"), TEXT("Scherben")}) Hold(UCallowayInstance::Sound(Name));
 }
 void ACallowayCity::DropPatch(int32 Index)
 {
@@ -813,13 +858,14 @@ namespace
 	/** Gewicht in kg und ab welchem Tempo (cm/s) es nachgibt. Reihenfolge ab KBank. */
 	struct FWeak { float Mass, From; const TCHAR* Sound; };
 	const FWeak Weaks[] = {{60, 220, TEXT("Kiste")}, {90, 480, TEXT("Blech")}, {25, 80, TEXT("Blech")}, {70, 340, TEXT("Blech")}, {260, 850, TEXT("Kiste")}, {190, 560, TEXT("Scherben")}, {45, 110, TEXT("Kiste")}, {420, 800, TEXT("Scherben")}, {900, 1300, TEXT("Kiste")}, {34, 110, TEXT("Blech")}, {80, 380, TEXT("Blech")}, {240, 560, TEXT("Blech")}};
-	const FWeak WeakLamp = {190, 480, TEXT("Blech")};
+	const FWeak WeakLamp = {190, 480, TEXT("Blech")}, WeakRim = {420, 760, TEXT("Kiste")};
 	const FVector Away(0, 0, -90000);
 	calloway::fahrt::V3 ToV3(const FVector& V) { return {V.X, V.Y, V.Z}; }
 	FVector FromV3(const calloway::fahrt::V3& V) { return FVector(V.X, V.Y, V.Z); }
 }
 float ACallowayCity::GroundAt(const UWorld* In, const FVector& At, const AActor* Ignore)
 {
+	if (float High; calloway::bruecke::Boden(ToCore(At), High) && At.Z > High * 100.f - 150.f) return High * 100.f; // auf der Bruecke
 	FHitResult Hit; FCollisionQueryParams Q; if (Ignore) Q.AddIgnoredActor(Ignore);
 	if (!In || !In->LineTraceSingleByObjectType(Hit, FVector(At.X, At.Y, 44), FVector(At.X, At.Y, -30), FCollisionObjectQueryParams(ECC_WorldStatic), Q) || Hit.bStartPenetrating || Hit.Normal.Z < .8) return 0.f;
 	return static_cast<float>(Hit.ImpactPoint.Z);
@@ -871,7 +917,16 @@ float ACallowayCity::Smash(const UPrimitiveComponent* Part, int32 Item, const FV
 	{
 		if (L.bGone || L.WallIndex != Item || L.Wall != Part) continue;
 		if (L.Kit >= KLimousine) return -1.f;
-		const bool bLamp = L.Kit < 0; const FWeak& W = bLamp ? WeakLamp : Weaks[L.Kit - KBank]; const float Pace = static_cast<float>(Velocity.Size2D()); if (Pace < W.From) return 0.f;
+		const bool bRim = L.Kit == -3, bLamp = L.Kit < 0 && !bRim; const FWeak& W = bRim ? WeakRim : bLamp ? WeakLamp : Weaks[L.Kit - KBank]; const float Pace = static_cast<float>(Velocity.Size2D()); if (Pace < W.From) return 0.f;
+		if (bRim)
+		{	// Die Bruestung zerspringt in Brocken
+			const FTransform At = L.Where; Vanish(L); for (int32 I = 0; I < 5; ++I)
+			{
+				const FVector Size(FMath::FRandRange(60.f, 120.f), 50.f, FMath::FRandRange(30.f, 52.f)); FDebris* D = AddDebris(UCallowayInstance::Shape(TEXT("Cube")), FTransform(At.GetRotation().Rotator(), At.TransformPosition(FVector((I - 2) * 20.f, 0, -40.f)), Size / 100.f), Size * .5f, 90.f, 60.f); if (!D) break;
+				DebrisParts.Last()->SetMaterial(0, UCallowayInstance::Material(TEXT("M_Stein"))); D->Body.Tempo = ToV3(Velocity * FMath::FRandRange(.5f, .95f) + FVector(0, 0, FMath::FRandRange(60.f, 260.f))); D->Body.Drall = {FMath::FRandRange(-5.f, 5.f), FMath::FRandRange(-5.f, 5.f), FMath::FRandRange(-4.f, 4.f)};
+			}
+			UCallowayInstance::SoundAt(this, W.Sound, Where, 1.f, 9000.f, .8f); return W.Mass;
+		}
 		const FTransform Foot = L.Where; const float Ground = static_cast<float>(Foot.GetLocation().Z); Vanish(L);
 		const FVector Half = bLamp ? FVector(14, 14, 290) : FVector(Kits[L.Kit].HalfX, Kits[L.Kit].HalfY, Kits[L.Kit].High * .5f);
 		if (FDebris* D = AddDebris(UCallowayInstance::Model(L.Kit == -2 ? TEXT("SM_Leuchte") : bLamp ? TEXT("SM_Laterne") : Kits[L.Kit].Model), Foot, Half, W.Mass, 150.f))
@@ -895,6 +950,11 @@ void ACallowayCity::Shards(const FVector& At, const FVector& Velocity, int32 Man
 		DebrisParts.Last()->SetMaterial(0, UCallowayInstance::Material(I % 3 ? TEXT("M_DunklesGlas") : TEXT("M_Metall")));
 	}
 }
+void ACallowayCity::Splash(const FVector& At, float Big)
+{
+	UMaterialInterface* Spray = UCallowayInstance::Material(TEXT("M_Dampf")); if (!Spray) return;
+	for (int32 I = 0; I < 3; ++I) if (FDebris* D = AddDebris(UCallowayInstance::Shape(TEXT("Cylinder")), FTransform(FRotator(0, I * 70.f, 0), At + FVector(FMath::FRandRange(-40.f, 40.f) * Big, FMath::FRandRange(-40.f, 40.f) * Big, 0), FVector(1.1f, 1.1f, 1.3f - .3f * I) * Big), FVector::ZeroVector, 1.f, .45f + .3f * I)) { D->bWater = true; DebrisParts.Last()->SetMaterial(0, Spray); }
+}
 void ACallowayCity::Kick(calloway::fahrt::FWagen& By)
 {
 	namespace F = calloway::fahrt; const float Pace = static_cast<float>(F::Lang(By.Tempo)); if (Pace < 60.f) return;
@@ -912,7 +972,7 @@ void ACallowayCity::UpdateDebris(float DT)
 	{
 		FDebris& D = Debris[I]; if (Now > D.Until) { if (DebrisParts[I]) DebrisParts[I]->DestroyComponent(); DebrisParts.RemoveAt(I); Debris.RemoveAt(I); continue; }
 		if (D.bWater || D.Body.bLiegt) continue;
-		const FVector Old = FromV3(D.Body.Ort); D.Body.Schritt(DT, GroundAt(GetWorld(), Old)); const FVector New = FromV3(D.Body.Ort); FHitResult Hit;
+		const FVector Old = FromV3(D.Body.Ort); float High; const bool bSea = calloway::wasser::ImWasser(ToCore(Old)) && !calloway::bruecke::Boden(ToCore(Old), High); D.Body.Schritt(DT, bSea ? -880.f : GroundAt(GetWorld(), Old)); const FVector New = FromV3(D.Body.Ort); FHitResult Hit;
 		// Hauswaende halten auf
 		if (GetWorld()->LineTraceSingleByObjectType(Hit, Old + FVector(0, 0, 20), New + FVector(0, 0, 20), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams()) && !Hit.bStartPenetrating && FMath::Abs(Hit.Normal.Z) < .6)
 		{
