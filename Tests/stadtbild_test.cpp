@@ -124,6 +124,11 @@ static void Lagedaten()
 	for (const netz::FStrasse& G : netz::Strassen()) { Komma(); std::printf("{\"klasse\":%d,\"rang\":%d,\"halb\":%.2f,\"weg\":%.2f,\"p\":", static_cast<int>(G.Klasse), G.Rang, D(G.Halb), D(G.Weg)); Punkte(G.P); std::printf("}"); }
 	std::printf("],\"bloecke\":["); bErst = true; for (const netz::FBlock& B : netz::Bloecke()) { Komma(); std::printf("{\"bezirk\":%d,\"art\":%d,\"ringe\":[", B.Bezirk, static_cast<int>(B.Art)); for (size_t I = 0; I < B.Ringe.size(); ++I) { if (I) std::printf(","); Punkte(B.Ringe[I]); } std::printf("]}"); }
 	std::printf("],\"parkwege\":["); bErst = true; for (const netz::FParkweg& W : netz::Parkwege()) { Komma(); std::printf("{\"halb\":%.2f,\"p\":", D(W.Halb)); Punkte(W.P); std::printf("}"); }
+	std::printf("],\"fuellung\":["); bErst = true; for (const netz::FFuellung& F : netz::Fuellungen()) { Komma(); std::printf("[%.1f,%.1f,%.1f,%d,%.1f,%.1f]", D(F.P.X), D(F.P.Y), D(F.Dreh), static_cast<int>(F.Art), D(F.Lang), D(F.Breit)); }
+	for (const netz::FHafengut& G : netz::Hafengut()) if (G.Art < 3 || G.Art == 5) { Komma(); std::printf("[%.1f,%.1f,%.1f,%d,%.1f,%.1f]", D(G.P.X), D(G.P.Y), D(G.Dreh), 20 + G.Art, D(G.Lang), D(G.Breit)); }
+	// Genau die Dreiecke, die auch im Spiel den Boden bilden: graue Platte und Rasen
+	const auto Netz = [&](const netz::FBoden& B) { std::printf("{\"p\":"); Punkte(B.P); std::printf(",\"e\":["); for (size_t I = 0; I < B.Ecken.size(); ++I) std::printf("%s%d", I ? "," : "", static_cast<int>(B.Ecken[I])); std::printf("]}"); };
+	std::printf("],\"platte\":"); Netz(netz::Platte()); std::printf(",\"rasen\":["); bErst = true; for (size_t I = 1; I < netz::Belag().size(); I += 2) if (!netz::Belag()[I].Ecken.empty()) { Komma(); Netz(netz::Belag()[I]); }
 	std::printf("],\"kanaele\":["); bErst = true; for (const std::vector<FPoint>& K : netz::Kanaele()) { Komma(); Punkte(K); }
 	std::printf("],\"gleise\":"); Punkte(netz::Gleise()); std::printf(",\"baeume\":["); bErst = true; for (const netz::FBaumstelle& T : netz::Baeume()) { Komma(); std::printf("[%.1f,%.1f,%.2f]", D(T.P.X), D(T.P.Y), D(T.Gross)); }
 	std::printf("],\"teile\":["); bErst = true; std::vector<FTeil> Alle = Stadt(); const std::vector<FTeil> Hafen = Hafenbauten(); Alle.insert(Alle.end(), Hafen.begin(), Hafen.end()); for (const FTeil& T : Alle) if (T.W > 160.f && T.D > 160.f) Teil(T, 0.f);

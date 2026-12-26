@@ -378,7 +378,7 @@ private:
 	int32 LineIndex = 0, Chosen = -1, FadeRide = -1;
 	FString LastKey;
 	/** Wie die Passanten laufen, gleiche Reihenfolge wie Walkers. Immer ueber AddWalker und DropWalker aendern. */
-	struct FGehen { calloway::fluss::FGang Gang; std::vector<calloway::FPoint> Weg; size_t An = 0; };
+	struct FGehen { calloway::fluss::FGang Gang; std::vector<calloway::FPoint> Weg; size_t An = 0; bool bSteht = false; FVector Mitte = FVector::ZeroVector; }; // bSteht: gehoert zu einer Gruppe, die um Mitte beisammensteht
 	std::vector<FGehen> WalkerWays;
 	/** Ab hier laeuft er auf dem naechsten Gehsteig seiner Wege. */
 	void AddWalker(ACallowayFighter* W);

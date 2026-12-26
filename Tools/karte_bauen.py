@@ -130,6 +130,13 @@ def masken(d, b):
     for s in d["strassen"]:
         b.zug(z, s["p"], 2 * (s["halb"] + s["weg"]), 255)
     m["gehweg"] = b.fertig(i)
+    for name, netze in (("platte", [d["platte"]]), ("rasen", d["rasen"])):  # derselbe Boden wie im Spiel
+        i, z = b.neu()
+        for q in netze:
+            punkte = b.p(q["p"])
+            for n in range(0, len(q["e"]), 3):
+                z.polygon([punkte[k] for k in q["e"][n:n + 3]], fill=255, outline=255)
+        m[name] = b.fertig(i)
     i, z = b.neu()
     for s in d["strassen"]:
         b.zug(z, s["p"], 2 * s["halb"], 255)
@@ -205,6 +212,35 @@ def dach(z, b, t, q, c):
             z.ellipse((mx - r * f - r * n * .04, my - r * f - r * n * .04, mx + r * f - r * n * .04, my + r * f - r * n * .04), fill=tuple(int(min(v * (.72 + n * .13), 255)) for v in c))
     elif innen:
         z.polygon(e, fill=tuple(int(min(v * 1.12, 255)) for v in c))
+
+
+FUELLUNG = {0: ("b59a5a", None), 1: ("4c8c48", "d8d4c0"), 2: ("3f6a34", "20401e"), 3: ("1f5666", "8c8a78"), 4: ("55555a", "b8b6ac"), 5: ("b5503c", "e8d8b0"), 6: ("d8d2c2", "5f8f78"), 7: ("9a4a58", "8a8a7c"), 8: ("a79f8c", None), 20: ("8c3a30", None), 21: ("355a86", None), 22: ("35684c", None), 25: ("d8d4c8", None)}  # wie EFuellung in CallowayNetz.h, ab 20 Container und Kutter
+
+
+def fuellung(d, b, bild, land, kraft=1.0):
+    """Spielplaetze, Bolzplaetze, Gaerten, Teiche, Parkplaetze, Maerkte, Pools, Container"""
+    farben, decke = Image.new("RGB", (b.gross, b.gross)), Image.new("L", (b.gross, b.gross))
+    zf, zd = ImageDraw.Draw(farben), ImageDraw.Draw(decke)
+    for x, y, dreh, art, lang, breit in d["fuellung"]:
+        w, (innen, rand) = np.radians(dreh), FUELLUNG[art]
+        c, s = np.cos(w), np.sin(w)
+        welt = lambda ecken: b.p([(x + u * c - v * s, y + u * s + v * c) for u, v in ecken])
+        eck = lambda l, t, mx=0, my=0: [(mx - l, my - t), (mx + l, my - t), (mx + l, my + t), (mx - l, my + t)]
+        rund = lambda l, t: [(l * np.cos(q), t * np.sin(q)) for q in np.linspace(0, 6.283, 28, False)]
+        ton = lambda h: tuple(int(v * 255) for v in farbe(h))
+        form = rund if art in (3, 6) else eck
+        ecken = welt(form(lang / 2, breit / 2))
+        zf.polygon(ecken, fill=ton(rand or innen))
+        zd.polygon(ecken, fill=255)
+        if rand:
+            zf.polygon(welt(form(lang / 2 - .8, breit / 2 - .8) if art < 5 else form(lang * .3, breit * .3)), fill=ton(innen))
+        if art == 1:
+            zf.line(welt([(0, -breit / 2), (0, breit / 2)]), fill=ton(rand), width=max(1, round(.5 * b.f)))
+        if art == 8:
+            zf.polygon(welt(eck(4.2, 2.1, 0, .7)), fill=ton("3fc4d8"))
+    ton_ = np.asarray(farben.resize((b.kante, b.kante), Image.BOX), np.float32) / 255.0
+    maske = np.asarray(decke.resize((b.kante, b.kante), Image.BOX), np.float32) / 255.0
+    misch(bild, ton_ / np.maximum(maske, 1e-3)[..., None], maske * kraft)
 
 
 def haeuser(d, b, grund):
@@ -384,7 +420,7 @@ def oktaven(kante, felder, saat, stufen=4):
 
 def grund_stadt(d, b, m, land):
     """Gepflasterter Boden der Stadt und der Kais, am Rand der Insel weich in die Wiese."""
-    return np.clip(m["stadt"] * (1 - m["rand"]) + m["kai"], 0, 1) * land
+    return np.clip(np.clip(m["platte"] + m["kai"], 0, 1) * (1 - m["rasen"]), 0, 1) * land
 
 
 def landschaft(bild, d, b, m, grob, fein, wiese, fels, sand, felder):
@@ -440,6 +476,7 @@ def stadt(d, mx, my, meter):
     misch(bild, farbe("59544d") * koernig, m["gehweg"] * (1 - m["strasse"]))
     for n, ton in enumerate(("8b7a5c", "5a5148", "665a4a", "7b694c", "957b4e", "b48f4e")):
         misch(bild, farbe(ton) * (.94 + .12 * fein[..., None]), m["rang%d" % n])
+    fuellung(d, b, bild, land)
     daecher, ist, schatten = haeuser(d, b, .12)
     krone, baumschatten = baeume(d, b)
     misch(bild, farbe("07080c"), np.clip(schatten * .58 + baumschatten * .5, 0, 1) * (1 - ist))
@@ -521,6 +558,7 @@ def plan(d, mx, my, meter):
     misch(bild, farbe("7c6f60"), m["schienen"] * .7)
     misch(bild, farbe("123647"), m["kanal"])
     misch(bild, farbe("c79a4b"), np.clip(b.weich(m["kanal"], 3) * 2, 0, 1) * (1 - m["kanal"]) * .5)
+    fuellung(d, b, bild, land, .55)
     daecher, ist, schatten = haeuser(d, b, .45)
     misch(bild, farbe("05070b"), schatten * land * (1 - ist) * .5)
     misch(bild, daecher * .55 + ton * .50, ist * .92)

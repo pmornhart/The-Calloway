@@ -902,7 +902,7 @@ void ACallowayMode::UpdateTraffic()
 	for (int32 I = Traffic.Num() - 1; I >= 0; --I)
 	{
 		ACallowayCar* C = Traffic[I]; const double Far = C ? FVector::Dist2D(C->GetActorLocation(), B) : 0.;
-		if (!C || Far > 30000. || (Far > 21000. && !Seen(C->GetActorLocation())) || (!Seen(C->GetActorLocation()) && ((C->Damage() > .5f && Far > 12000.) || (C->StuckTime > 20.f && Far > 9000.)))) { if (C) C->Destroy(); Traffic.RemoveAt(I); }
+		if (!C || Far > 30000. || (Far > (bDriving ? 14000. : 21000.) && !Seen(C->GetActorLocation())) || (!Seen(C->GetActorLocation()) && ((C->Damage() > .5f && Far > 12000.) || (C->StuckTime > 20.f && Far > 9000.)))) { if (C) C->Destroy(); Traffic.RemoveAt(I); }
 	}
 	int32 Last = -1; double Farthest = 0.; // stehengelassene Wagen verschwinden nur ausser Sicht, bei zu vielen der entfernteste zuerst
 	for (int32 I = Parked.Num() - 1; I >= 0; --I)
@@ -917,14 +917,19 @@ void ACallowayMode::UpdateTraffic()
 	{
 		// Neue Autos nur ausser Sichtweite: hinter der Kamera ab 80 m, vor ihr erst weit hinten
 		namespace N = calloway::fluss; NextLife = Now + .12f; const float A = FMath::FRandRange(0.f, 2.f * UE_PI), D = FMath::FRandRange(8000.f, 23000.f), Turn = FMath::FRandRange(0.f, 2.f * UE_PI), Up = static_cast<float>(B.Z);
-		const calloway::FPoint Near{static_cast<float>(B.X + FMath::Cos(A) * D) * .01f, static_cast<float>(B.Y + FMath::Sin(A) * D) * .01f}; float Along = 0.f; N::FFahrt Where = Up > 450.f || FMath::FRand() < .22f ? N::NaheBahn(Near, Along, 90.f) : N::FFahrt(); // oben auf der Autobahn faehrt der Verkehr vor allem dort
+		const calloway::FPoint Near{static_cast<float>(B.X + FMath::Cos(A) * D) * .01f, static_cast<float>(B.Y + FMath::Sin(A) * D) * .01f}; float Along = 0.f; N::FFahrt Where; const bool bMoves = bDriving && Car && FMath::Abs(Car->Speed) > 250.f;
+		// Wer faehrt, dem kommt auf der eigenen Strasse staendig jemand entgegen, ein paar fahren vor ihm her
+		if (const float Luck = FMath::FRand(); bMoves && Luck < .65f) { const FVector Nose = Car->GetActorForwardVector() * (Car->Speed < 0.f ? -1. : 1.); Where = N::Voraus({static_cast<float>(B.X) * .01f, static_cast<float>(B.Y) * .01f}, {static_cast<float>(Nose.X), static_cast<float>(Nose.Y)}, FMath::FRandRange(172.f, 280.f), Luck < .5f, Along, Up > 450.f); }
+		// Der Rest verteilt sich ringsum, laesst beim Fahren aber Platz fuer den Gegenverkehr
+		if (!Where.Da() && bMoves && Traffic.Num() > FMath::RoundToInt32(31.f * Crowd)) return;
+		if (!Where.Da() && (Up > 450.f || FMath::FRand() < .22f)) Where = N::NaheBahn(Near, Along, 90.f); // oben auf der Autobahn faehrt der Verkehr vor allem dort
 		if (!Where.Da()) Where = N::Nahe(Near, {FMath::Cos(Turn), FMath::Sin(Turn)}, Along);
 		if (Where.Da() && !N::Sackgasse(Where))
 		{
 			// Wie auf echten Strassen: meist Schwarz, Weiss, Silber und Grau, selten ein Supersportwagen
 			static const FLinearColor Colors[] = {FLinearColor(.01f, .01f, .012f), FLinearColor(.52f, .52f, .50f), FLinearColor(.26f, .27f, .28f), FLinearColor(.05f, .053f, .058f), FLinearColor(.012f, .03f, .08f), FLinearColor(.19f, .012f, .014f), FLinearColor(.015f, .05f, .03f), FLinearColor(.14f, .12f, .09f)};
 			static const int32 Forms[] = {0, 1, 1, 1, 3, 3, 3, 3, 4, 4, 0, 1, 3, 2};
-			const std::vector<calloway::FPoint> Lane0 = N::Spurweg(Where, Along); const FVector Born(Lane0[0].X * 100., Lane0[0].Y * 100., 0.); const double Gone = FVector::Dist2D(Born, B); if (Gone < 6500. || Gone > 29000. || (Gone < 17000. && Seen(Born))) return; // auf der Bruecke ist die Stadt weit weg
+			const std::vector<calloway::FPoint> Lane0 = N::Spurweg(Where, Along); const FVector Born(Lane0[0].X * 100., Lane0[0].Y * 100., 0.); const double Gone = FVector::Dist2D(Born, B); if (Gone < 6500. || Gone > 29000. || (Gone < 17000. && Seen(Born)) || (bDriving && Gone > 13500. && !Seen(Born))) return; // auf der Bruecke ist die Stadt weit weg
 			for (const ACallowayCar* O : Traffic) if (FVector::Dist2D(O->GetActorLocation(), Born) < 1100.) return;
 			ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return; if (bPatrol) C->Paint(FLinearColor(.008f, .008f, .01f), false, 0, true); 
 			else if (FMath::FRand() < .18f) C->Paint(FLinearColor(.42f, .24f, .02f), false, -1);
@@ -1008,9 +1013,24 @@ void ACallowayMode::UpdateWalkers()
 		ACallowayFighter* W = Walkers[I];
 		if (W && W->bDown) { DropWalker(I); continue; } // liegt da, bis er von selbst verschwindet
 		if (!W || FVector::Dist2D(W->GetActorLocation(), B) > 13500.f || (FVector::Dist2D(W->GetActorLocation(), B) > 9500.f && !Seen(W->GetActorLocation()))) { if (W) W->Destroy(); DropWalker(I); continue; }
-		FGehen& G = WalkerWays[I]; const FVector Me0 = W->GetActorLocation(); while (G.An < G.Weg.size() && FVector::Dist2D(Me0, Point(G.Weg[G.An])) < 150.f) ++G.An;
+		FGehen& G = WalkerWays[I]; const FVector Me0 = W->GetActorLocation();
+		if (G.bSteht)
+		{
+			// Wer in einer Gruppe steht, bleibt da: reden, rauchen, aufs Telefon schauen. Erschrocken oder weggeschoben geht er danach normal weiter
+			if (W->bPanic || W->IsKnockedDown() || FVector::Dist2D(Me0, G.Mitte) > 220.f)
+			{
+				float Ab = 0.f; FGehen Go; Go.Gang = F::NaheZuFuss({static_cast<float>(Me0.X * .01), static_cast<float>(Me0.Y * .01)}, FMath::RandBool(), Ab, 1500.f); if (Go.Gang.Strasse < 0) { W->Destroy(); DropWalker(I); continue; }
+				Go.Weg = F::Gehweg(Go.Gang, Ab); G = Go; W->EndWait();
+			}
+			else if (!W->IsWaiting() && Now > W->FearUntil)
+			{
+				W->Greet(G.Mitte, FMath::FRandRange(5.f, 11.f), false); const float Mood0 = FMath::FRand(); W->Phone = Mood0 < .10f ? ECallowayPhone::Look : ECallowayPhone::Away;
+				if (Mood0 > .45f && FVector::Dist2D(Me0, B) < 4500.f) W->Act(Mood0 > .75f ? "beide" : "kinn");
+			}
+		}
+		while (G.An < G.Weg.size() && FVector::Dist2D(Me0, Point(G.Weg[G.An])) < 150.f) ++G.An;
 		if (G.An + 1 < G.Weg.size() && FVector::DotProduct(Point(G.Weg[G.An + 1]) - Point(G.Weg[G.An]), Me0 - Point(G.Weg[G.An])) > 0. && FVector::Dist2D(Me0, Point(G.Weg[G.An])) < 420.f) ++G.An; // schon daran vorbei
-		if (G.An >= G.Weg.size() && !W->IsKnockedDown())
+		if (G.An >= G.Weg.size() && !G.bSteht && !W->IsKnockedDown())
 		{
 			// Am Ende der Strasse: um die Ecke weiter oder hinueber. An Ampeln warten alle auf Gruen, sonst auf eine Luecke.
 			if (W->Crosses == 3) { W->Crosses = 4; W->Rush = 1.f; Stroll(I); }
@@ -1052,17 +1072,40 @@ void ACallowayMode::UpdateWalkers()
 	const bool bFast = bDriving && FMath::Abs(Car->Speed) > 600.f; if (Walkers.Num() >= FMath::RoundToInt32(84.f * Crowd) || Now < NextWalker || (bDriving && FMath::Abs(Car->Speed) > 1700.f) || Now < PanicUntil) return;
 	NextWalker = Now + .05f; const float Head = FMath::DegreesToRadians(View()->GetActorRotation().Yaw);
 	const float A = bFast ? Head + FMath::FRandRange(-.9f, .9f) : FMath::FRandRange(0.f, 2.f * UE_PI), D = bFast ? FMath::FRandRange(7500.f, 12000.f) : FMath::FRandRange(2600.f, 8800.f);
-	// Irgendwo entlang der Haeuserzeile, nah nur hinter der Kamera, damit niemand vor den Augen auftaucht
-	float Along = 0.f; F::FGang Gang = F::NaheZuFuss({static_cast<float>(B.X + FMath::Cos(A) * D) * .01f, static_cast<float>(B.Y + FMath::Sin(A) * D) * .01f}, FMath::RandBool(), Along, 90.f); if (Gang.Strasse < 0) return;
-	Gang.Breite = FMath::FRandRange(.1f, .9f); const std::vector<calloway::FPoint> Line0 = F::Gehweg(Gang, Along); const FVector At = Point(Line0[0]);
+	// Irgendwo entlang der Haeuserzeile, nah nur hinter der Kamera, damit niemand vor den Augen auftaucht. Vor Laeden und Orten der Geschichte ist am meisten los
+	calloway::FPoint Around{static_cast<float>(B.X + FMath::Cos(A) * D) * .01f, static_cast<float>(B.Y + FMath::Sin(A) * D) * .01f}; int32 Meet = -1;
+	if (const std::vector<F::FTreff>& Spots0 = F::Treffs(); !bFast && !Spots0.empty() && FMath::FRand() < .6f)
+	{
+		// Reihum irgendwo anfangen und den ersten nehmen, der passt
+		const int32 From = FMath::RandRange(0, static_cast<int32>(Spots0.size()) - 1); for (int32 K = 0; K < static_cast<int32>(Spots0.size()); ++K) { const int32 S = (From + K) % static_cast<int32>(Spots0.size()); if (const double Far = FVector::Dist2D(Point(Spots0[static_cast<size_t>(S)].P), B); Far > 2600. && Far < 9000.) { Meet = S; break; } }
+		if (Meet >= 0) { Around = Spots0[static_cast<size_t>(Meet)].P; Around.X += FMath::FRandRange(-22.f, 22.f); Around.Y += FMath::FRandRange(-22.f, 22.f); }
+	}
+	const int32 Room0 = FMath::RoundToInt32(84.f * Crowd) - Walkers.Num(); int32 Stand0 = 0; bool bGather = Meet >= 0 && Room0 >= 2 && FMath::FRand() < .5f;
+	if (bGather) { const FVector Mid = Point(F::Treffs()[static_cast<size_t>(Meet)].P); for (const FGehen& G : WalkerWays) if (G.bSteht) { ++Stand0; bGather &= FVector::Dist2D(G.Mitte, Mid) > 100.; } bGather &= Stand0 < FMath::RoundToInt32(36.f * Crowd); }
+	float Along = 0.f; F::FGang Gang = F::NaheZuFuss(Around, FMath::RandBool(), Along, 90.f); if (Gang.Strasse < 0) return;
+	Gang.Breite = FMath::FRandRange(.1f, .9f); const std::vector<calloway::FPoint> Line0 = F::Gehweg(Gang, Along); const FVector At = bGather ? Point(F::Treffs()[static_cast<size_t>(Meet)].P) : Point(Line0[0]);
 	if (FVector::Dist2D(At, B) < 2400.f || FVector::Dist2D(At, B) > 15000.f || (FVector::Dist2D(At, B) < 7200.f && Seen(At))) return;
 	static const FLinearColor Cloth[] = {FLinearColor(.035f, .033f, .032f), FLinearColor(.05f, .032f, .018f), FLinearColor(.022f, .03f, .055f), FLinearColor(.075f, .068f, .055f), FLinearColor(.03f, .042f, .03f), FLinearColor(.055f, .014f, .018f), FLinearColor(.095f, .08f, .055f), FLinearColor(.045f, .045f, .052f)};
+	const auto Dress = [&](const FVector& Where, float Pace, bool bWoman)
+	{
+		ACallowayFighter* W = SpawnFighter(Where);
+		W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor::MakeFromHSV8(static_cast<uint8>(FMath::RandRange(0, 255)), 90, static_cast<uint8>(FMath::RandRange(25, 95))), FMath::FRand() < .08f, bWoman, FString::Printf(TEXT("Passant %d"), FMath::RandRange(1, 8)));
+		W->Dye(Cloth[FMath::RandRange(0, 7)], FMath::FRandRange(.55f, .95f)); W->WalkPace = Pace; W->Frail = .51f; const float Tall = FMath::FRandRange(.96f, 1.035f); W->SetActorScale3D(FVector(Tall, Tall, Tall)); W->bWalks = true; return W;
+	};
+	if (bGather)
+	{
+		// Zwei bis vier stehen im Kreis und reden
+		const FVector Mid = Point(F::Treffs()[static_cast<size_t>(Meet)].P); const int32 N = FMath::Min(FMath::RandRange(2, 4), Room0); const float First = FMath::FRandRange(0.f, 360.f); static const float Apart[] = {0.f, 0.f, 180.f, 120.f, 90.f};
+		for (int32 I = 0; I < N; ++I)
+		{
+			const FVector Out = FRotator(0, First + Apart[N] * I + FMath::FRandRange(-9.f, 9.f), 0).Vector(); ACallowayFighter* W = Dress(Mid + Out * (F::kTreffRund * 100.f), FMath::FRandRange(118.f, 170.f), FMath::RandBool());
+			FGehen Go; Go.bSteht = true; Go.Mitte = Mid; W->bGroup = true; W->SetActorRotation((-Out).Rotation()); W->FollowTarget = W->GetActorLocation(); Walkers.Add(W); WalkerWays.push_back(Go);
+		}
+		return;
+	}
 	const auto Person = [&](const F::FGang& Where, float Pace, bool bWoman)
 	{
-		const std::vector<calloway::FPoint> Line = F::Gehweg(Where, Along); ACallowayFighter* W = SpawnFighter(Point(Line[0]));
-		W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor::MakeFromHSV8(static_cast<uint8>(FMath::RandRange(0, 255)), 90, static_cast<uint8>(FMath::RandRange(25, 95))), FMath::FRand() < .08f, bWoman, FString::Printf(TEXT("Passant %d"), FMath::RandRange(1, 8)));
-		W->Dye(Cloth[FMath::RandRange(0, 7)], FMath::FRandRange(.55f, .95f)); W->WalkPace = Pace; W->Frail = .51f; const float Tall = FMath::FRandRange(.96f, 1.035f); W->SetActorScale3D(FVector(Tall, Tall, Tall));
-		W->bWalks = true; FGehen Go; Go.Gang = Where; Go.Weg = Line; Go.An = Line.size() > 1 ? 1 : 0; W->FollowTarget = Point(Line[Go.An]); Walkers.Add(W); WalkerWays.push_back(Go); return W;
+		const std::vector<calloway::FPoint> Line = F::Gehweg(Where, Along); ACallowayFighter* W = Dress(Point(Line[0]), Pace, bWoman); FGehen Go; Go.Gang = Where; Go.Weg = Line; Go.An = Line.size() > 1 ? 1 : 0; W->FollowTarget = Point(Line[Go.An]); Walkers.Add(W); WalkerWays.push_back(Go); return W;
 	};
 	// Einzelne, Paare und Gruppen nebeneinander, Eilige und Jogger
 	const float Luck = FMath::FRand(), Pace = Luck > .94f ? 330.f : FMath::FRandRange(118.f, 190.f); const bool bWoman = FMath::RandBool(); ACallowayFighter* One = Person(Gang, Pace, bWoman);

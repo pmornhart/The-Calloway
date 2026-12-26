@@ -50,6 +50,9 @@ FFahrt Jagd(FFahrt F, FPoint Wohin);
 /** Hoechsttempo in cm/s fuer einen Knick um Winkel (Bogenmass) auf Lang Metern Weg. */
 float Kurventempo(float Winkel, float Lang);
 
+/** Stelle auf der Strasse, die man gerade entlangfaehrt, rund Weit Meter voraus und immer moeglichst geradeaus. bEntgegen: Fahrt in der Gegenrichtung, auf der Autobahn drueben auf der anderen Seite. */
+FFahrt Voraus(FPoint P, FPoint Blick, float Weit, bool bEntgegen, float& Ab, bool bBahn = false);
+
 /** Zu Fuss auf dem Gehsteig. bRechts: in Laufrichtung auf der rechten Seite. Breite 0 bis 1: vom Bordstein zur Hauswand. */
 struct FGang { int Strasse = -1; bool bVor = true, bRechts = true; float Breite = .4f; };
 /** Abstand von der Strassenmitte. In Gassen und auf Treppen laeuft man auf der Strasse selbst. */
@@ -64,4 +67,8 @@ FGang Hinueber(const FGang& G, FPoint& Drueben);
 bool Uebergang(const FGang& G);
 /** Naechster Gehsteig. Ab: Meter seit dem Anfang in Laufrichtung. */
 FGang NaheZuFuss(FPoint P, bool bVor, float& Ab, float Weit = 400.f);
+/** Wo Leute beisammenstehen: neben den Tueren von Orten, Laeden, Clubs und bei den Kisten am Kai. Nie auf der Fahrbahn, nie im Weg zur Tuer. */
+struct FTreff { FPoint P; bool bHafen; };
+constexpr float kTreffRund = .62f; // so weit stehen sie von der Mitte
+const std::vector<FTreff>& Treffs();
 }

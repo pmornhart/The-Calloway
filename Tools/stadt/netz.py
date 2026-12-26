@@ -249,8 +249,13 @@ def muster_fugen():
                  ([(-1080, -120), (-1150, -190), (-1080, -260)], 'N'), ([(-1160, -60), (-1190, 40)], 'N'), ([(330, -460), (345, -330), (420, -230)], 'N'), ([(655, -430), (780, -470), (900, -420), (930, -255)], 'N'), ([(780, -235), (800, -360), (780, -470)], 'N'), ([(1080, -300), (1020, -400), (900, -420)], 'N'), ([(400, -460), (480, -380), (628, -330)], 'N')): zug(kurve(P), k)
     for P in ([(200, 1212), (230, 1260), (330, 1262)], [(-420, 1480), (-440, 1540)], [(-900, -390), (-920, -440), (-850, -462)], [(-300, -480), (-290, -520), (-220, -527)], [(150, -470), (170, -510), (260, -515)]): zug(kurve(P), 'N', True)
 
+def muster_luecken():
+    # Quer durch die grossen Gaerten der Villen und das freie Land zwischen Theaterviertel und Autobahn
+    for P in ([(-1230, -1262), (-1212, -1190), (-1250, -1105), (-1240, -1012)], [(-1240, -1140), (-1310, -1165), (-1386, -1136)], [(-1190, -920), (-1150, -935), (-1091, -912)], [(-1190, -920), (-1200, -970), (-1241, -1011)], [(-1222, -871), (-1185, -810), (-1160, -768)],
+              [(-1470, -1010), (-1500, -950), (-1486, -893)], [(-1462, -1040), (-1410, -1015), (-1354, -1027)], [(-1500, -840), (-1550, -850), (-1590, -845)], [(-1550, -850), (-1590, -755), (-1650, -735), (-1722, -720)], [(-1677, -1030), (-1672, -920), (-1650, -780)], [(-1804, -1200), (-1730, -1170), (-1645, -1140)], [(-1730, -1170), (-1712, -1100), (-1700, -1035)],
+              [(-1316, 468), (-1303, 560), (-1308, 650), (-1335, 710), (-1384, 728)], [(-1392, 822), (-1335, 832), (-1303, 890), (-1308, 965), (-1318, 1040)], [(-1150, 466), (-1158, 560), (-1182, 660), (-1168, 772)]): zug(kurve(P), 'N')
 r_ = KUESTE.buffer(-40).buffer(40).buffer(40).buffer(-40); KUESTE_GLATT = max(r_.geoms, key=lambda a: a.area) if hasattr(r_, 'geoms') else r_
-for f in (muster_altstadt, muster_oper, muster_turm, muster_casino, muster_kanal, muster_bahnhof, muster_galerie, muster_villen, muster_theater, muster_speicher, muster_hafen, muster_kessel, muster_fugen): f()
+for f in (muster_altstadt, muster_oper, muster_turm, muster_casino, muster_kanal, muster_bahnhof, muster_galerie, muster_villen, muster_theater, muster_speicher, muster_hafen, muster_kessel, muster_fugen, muster_luecken): f()
 
 # ------------------------------------------------------------------ zu einem Netz verknuepfen
 class Netz:

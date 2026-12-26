@@ -199,7 +199,7 @@ private:
 	/** Platz am Strassenrand: Strasse, Meter ab ihrem Anfang. Stop: 1 rechts, 2 links ist hier eine Haltestelle, 3 und 4: gleich daneben, da parkt niemand. */
 	struct FKerb { int32 Street = -1; float S = 0.f; int32 Slot = 0, Stop = 0; };
 	/** Was auf einer Kachel liegt, einmal beim Start eingeteilt. */
-	struct FTile { TArray<int32> Houses, Places; TArray<FKerb> Kerbs; TArray<FTransform> Seats; TArray<FVector> Masts; };
+	struct FTile { TArray<int32> Houses, Places; TArray<FKerb> Kerbs; TArray<FTransform> Seats; TArray<FVector> Masts; TArray<int32> Lots; }; // Lots: Parkplaetze in netz::Fuellungen()
 	TArray<FTile> Tiles;
 	TArray<FVector> Doors; // vor Tueren und an Treffpunkten steht nichts im Weg
 	static int32 TileAt(const FVector& World);

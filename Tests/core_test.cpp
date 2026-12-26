@@ -137,7 +137,7 @@ static void TestWorld()
 		PRUEFE(!Way.empty() && Way.size() < 900);
 		const FPoint End = NearestRoad(To); PRUEFE(std::fabs(Way.back().X - End.X) + std::fabs(Way.back().Y - End.Y) < .1f);
 		for (size_t I = 1; I < Way.size(); ++I) { const FPoint A = Way[I - 1], B = Way[I]; PRUEFE(OnLine(A) && OnLine(B) && OnLine({(A.X + B.X) * .5f, (A.Y + B.Y) * .5f})); Len += std::hypot(A.X - B.X, A.Y - B.Y); }
-		const float Luft = std::hypot(Way[0].X - End.X, Way[0].Y - End.Y); Umweg += Len / (Luft + 50.f); PRUEFE(Len <= Luft * 2.2f + 2100.f); // zwischen zwei Bezirken kann eine Bucht liegen
+		const float Luft = std::hypot(Way[0].X - End.X, Way[0].Y - End.Y); Umweg += Len / (Luft + 50.f); PRUEFE(Len <= Luft * 2.2f + 2200.f); // zwischen zwei Bezirken kann eine Bucht oder ein Berg liegen, am weitesten ist es vom Villenhuegel ins Galerieviertel (564 m Luftlinie, 3349 m Weg)
 	}
 	PRUEFE(Umweg / 6000.f < 1.4f); std::printf("Navi: im Schnitt das %.2f-fache der Luftlinie\n", static_cast<double>(Umweg / 6000.f));
 	for (int L = 0; L < kLocations; ++L) { const FPoint D = Lage(Doorstep(L)).Ort, N = NearestRoad(D); PRUEFE(std::hypot(D.X - N.X, D.Y - N.Y) < 16.f); }

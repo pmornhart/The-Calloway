@@ -15,6 +15,7 @@ static int GChecks = 0;
 #define PRUEFE(X) do { ++GChecks; if (!(X)) { std::printf("FEHLER Zeile %d: %s\n", __LINE__, #X); std::exit(1); } } while (0)
 #define PRUEFE_BEI(Wahr, Ort_) do { ++GChecks; if (!(Wahr)) { std::printf("FEHLER Zeile %d: %s bei %.1f %.1f\n", __LINE__, #Wahr, static_cast<double>((Ort_).X), static_cast<double>((Ort_).Y)); std::exit(1); } } while (0)
 static float Weit(FPoint A, FPoint B) { return std::hypot(A.X - B.X, A.Y - B.Y); }
+static double D(float V) { return static_cast<double>(V); }
 
 /** Jede Strasse hat eine Laenge, jeder Knoten haengt an allen anderen, auch fuer Wagen. */
 static void Strassennetz()
@@ -90,4 +91,86 @@ static void Tueren()
 	}
 	std::printf("%zu Tueren, %zu Sockel, %d Stellen neben der Platte\n", Alle.size(), So.size(), Offen);
 }
-int main() { Strassennetz(); Boden(); Uebergang(); Tueren(); std::printf("OK (netz): %d Pruefungen\n", GChecks); }
+/** Container, Kisten, Poller, Kutter und Baenke am Kai: an Land oder auf dem Wasser, wie es sich gehoert, nie auf der Fahrbahn, in einem Haus, ineinander oder vor einer Tuer. */
+static void Hafen()
+{
+	std::vector<FPoint> Tuer; for (int I = 0; I < kLocations; ++I) { Tuer.push_back(Lage(Doorstep(I)).Ort); Tuer.push_back(Lage(Haustuer(I)).Ort); } for (size_t I = 0; I < Shops().size(); ++I) Tuer.push_back(Lage(ShopDoor(static_cast<int>(I))).Ort);
+	int Zahl[7] = {}, Lagen = 0; const std::vector<netz::FHafengut>& Alle = netz::Hafengut(); for (size_t Nr = 0; Nr < Alle.size(); ++Nr)
+	{
+		const netz::FHafengut& G = Alle[Nr]; PRUEFE_BEI(G.Art >= 0 && G.Art < 7 && G.Lagen >= 1 && G.Lagen <= 3 && (G.Art < 3 || G.Lagen == 1), G.P); ++Zahl[G.Art]; Lagen += G.Art < 3 ? G.Lagen : 0;
+		const float A = G.Dreh / 57.29578f, C = std::cos(A), S = std::sin(A); for (const float X : {-.5f, 0.f, .5f}) for (const float Y : {-.5f, 0.f, .5f})
+		{
+			const FPoint P{G.P.X + C * X * G.Lang - S * Y * G.Breit, G.P.Y + S * X * G.Lang + C * Y * G.Breit}; ring::FAuf Auf;
+			if (G.Art == 5) { PRUEFE_BEI(!AnLand(P) && Uferweit(P) > -9.f, P); continue; } // laengsseits am Kai
+			PRUEFE_BEI(AnLand(P) && !netz::ImKanal(P), P); PRUEFE_BEI(!ring::Finde(P, 1.f, Auf), P); const netz::FNah N = netz::Nah(P, 30.f); if (N.Strasse >= 0) PRUEFE_BEI(N.Weit > netz::Strassen()[static_cast<size_t>(N.Strasse)].Halb + .2f, P);
+		}
+		for (const FPoint& T : Tuer) PRUEFE_BEI(Weit(T, G.P) > (G.Art < 3 ? 7.f : 3.f), G.P);
+		if (G.Art < 3) for (size_t J = 0; J < Nr; ++J) if (Alle[J].Art < 3) PRUEFE_BEI(Weit(Alle[J].P, G.P) > 2.44f, G.P);
+	}
+	for (const int Z : Zahl) PRUEFE(Z > 20);
+	std::printf("Hafen: %d Container in %d Stapeln, %d Kisten, %d Poller, %d Kutter, %d Baenke\n", Lagen, Zahl[0] + Zahl[1] + Zahl[2], Zahl[3], Zahl[4], Zahl[5], Zahl[6]);
+	// Wo Leute beisammenstehen, ist Platz fuer alle, und die meisten Laeden haben welche
+	int Kai = 0; const std::vector<fluss::FTreff>& Tr = fluss::Treffs(); for (const fluss::FTreff& T : Tr)
+	{
+		Kai += T.bHafen; for (int I = 0; I < 8; ++I) { const float A = .7853982f * static_cast<float>(I); const FPoint P{T.P.X + std::cos(A) * fluss::kTreffRund, T.P.Y + std::sin(A) * fluss::kTreffRund}; PRUEFE_BEI(netz::Frei(P, .4f), P); const netz::FNah N = netz::Nah(P, 30.f); if (N.Strasse >= 0) PRUEFE_BEI(N.Weit > netz::Strassen()[static_cast<size_t>(N.Strasse)].Halb, P); for (const FPoint& D : Tuer) PRUEFE_BEI(Weit(D, P) > 1.4f, P); }
+	}
+	int Voll = 0; for (size_t I = 0; I < Shops().size(); ++I) { const FPoint D = Lage(ShopDoor(static_cast<int>(I))).Ort; bool bDa = false; for (const fluss::FTreff& T : Tr) bDa |= Weit(T.P, D) < 16.f; Voll += bDa; }
+	std::printf("Treffs: %zu, davon %d am Kai, vor %d von %zu Laeden\n", Tr.size(), Kai, Voll, Shops().size()); PRUEFE(Voll * 10 >= static_cast<int>(Shops().size()) * 8 && Kai >= 10);
+}
+/** Keine leeren Flaechen: Nirgends auf der Stadtplatte bleibt eine Stelle uebrig, an der im Umkreis von 11 Metern nichts ist, ausser sie ist winzig. Baeume allein zaehlen nicht. */
+static void Leere()
+{
+	constexpr float kSchritt = 2.5f, kWeit = 11.f; constexpr int kB = 1960, kH = 1900; constexpr float kX0 = -2450.f, kY0 = -2250.f; std::vector<char> Voll(static_cast<size_t>(kB * kH), 0), Hof(static_cast<size_t>(kB * kH), 0);
+	const auto Ort = [](int X, int Y) { return FPoint{kX0 + kSchritt * (static_cast<float>(X) + .5f), kY0 + kSchritt * (static_cast<float>(Y) + .5f)}; };
+	const auto Male = [&](FPoint M, float Dreh, float W, float D) // alles bis kWeit rund um ein Rechteck
+	{
+		const float A = Dreh / 57.29578f, C = std::cos(A), S = std::sin(A), R = std::hypot(W, D) * .5f + kWeit;
+		for (int Y = std::max(0, static_cast<int>((M.Y - R - kY0) / kSchritt)); Y <= std::min(kH - 1, static_cast<int>((M.Y + R - kY0) / kSchritt)); ++Y) for (int X = std::max(0, static_cast<int>((M.X - R - kX0) / kSchritt)); X <= std::min(kB - 1, static_cast<int>((M.X + R - kX0) / kSchritt)); ++X)
+		{
+			const FPoint P = Ort(X, Y); const float DX = P.X - M.X, DY = P.Y - M.Y, U = std::max(0.f, std::fabs(DX * C + DY * S) - W * .5f), V = std::max(0.f, std::fabs(DY * C - DX * S) - D * .5f); if (U * U + V * V <= kWeit * kWeit) Voll[static_cast<size_t>(X + Y * kB)] = 1;
+		}
+	};
+	const auto Linie = [&](const std::vector<FPoint>& P, float Halb, bool bZu) { for (size_t I = bZu ? 0 : 1; I < P.size(); ++I) { const FPoint A = P[I ? I - 1 : P.size() - 1], B = P[I]; Male({(A.X + B.X) * .5f, (A.Y + B.Y) * .5f}, std::atan2(B.Y - A.Y, B.X - A.X) * 57.29578f, Weit(A, B), Halb * 2.f); } };
+	for (const netz::FHaus& H : netz::Haeuser()) Male(H.Ort, H.Dreh, H.W, H.D);
+	for (const netz::FAdresse& A : netz::Adressen()) { const netz::FHaus H = netz::Ortshaus(A); Male(H.Ort, H.Dreh, H.W, H.D); Linie(std::vector<FPoint>{A.Front, H.Ort}, 2.f, false); }
+	for (const netz::FStrasse& G : netz::Strassen()) Linie(G.P, G.Halb + G.Weg, false);
+	for (const netz::FParkweg& W : netz::Parkwege()) Linie(W.P, W.Halb, false);
+	for (const std::vector<FPoint>& K : netz::Kanaele()) Linie(K, .5f, true);
+	for (const netz::FFuellung& F : netz::Fuellungen()) Male(F.P, F.Dreh, F.Lang, F.Breit);
+	for (const netz::FHafengut& G : netz::Hafengut()) Male(G.P, G.Dreh, G.Lang, G.Breit);
+	for (const FTeil& T : Hafenbauten()) Male({T.X * .01f, T.Y * .01f}, T.Dreh, T.W * .01f, T.D * .01f); // Lagerhaeuser und Kraene auf den Piers
+	for (const netz::FBlock& B : netz::Bloecke()) if (B.Art == netz::EBlockart::Rondell) { FPoint M{0.f, 0.f}; for (const FPoint& P : B.Ringe[0]) { M.X += P.X / static_cast<float>(B.Ringe[0].size()); M.Y += P.Y / static_cast<float>(B.Ringe[0].size()); } Male(M, 0.f, 9.f, 9.f); } // Brunnen oder Denkmal
+	const std::vector<FPoint>& Ufer = Kueste(); for (size_t I = 0; I < Ufer.size(); ++I) if (netz::Kai(static_cast<int>(I))) { const FPoint A = Ufer[I], B = Ufer[(I + 1) % Ufer.size()]; Linie(std::vector<FPoint>{A, B}, 16.f, false); } // der Streifen am Kai bleibt frei
+	for (int Y = 0; Y < kH; ++Y) for (int X = 0; X < kB; ++X) { const size_t N = static_cast<size_t>(X + Y * kB); if (Voll[N]) continue; const FPoint P = Ort(X, Y); ring::FAuf Auf; Hof[N] = netz::AufPlatte(P) && !netz::ImKanal(P) && !netz::Umschlossen(netz::Gleise(), P) && !ring::ImWeg(P, 8.f) && !ring::Finde(P, 8.f, Auf); }
+	float Groesste = 0.f; int Stellen = 0, Zuviel = 0; for (int Y = 0; Y < kH; ++Y) for (int X = 0; X < kB; ++X)
+	{
+		if (!Hof[static_cast<size_t>(X + Y * kB)]) continue;
+		std::vector<int> Stapel{X + Y * kB}; Hof[static_cast<size_t>(X + Y * kB)] = 0; int Zahl = 0;
+		while (!Stapel.empty()) { const int N = Stapel.back(); Stapel.pop_back(); ++Zahl; for (const int D : {-1, 1, -kB, kB}) if (const int M = N + D; M >= 0 && M < kB * kH && Hof[static_cast<size_t>(M)]) { Hof[static_cast<size_t>(M)] = 0; Stapel.push_back(M); } }
+		const float Kern = static_cast<float>(Zahl) * kSchritt * kSchritt; Groesste = std::max(Groesste, Kern); ++Stellen; if (Kern > 280.f) std::printf("  leer: Kern %.0f m2 bei %.0f %.0f\n", D(Kern), D(Ort(X, Y).X), D(Ort(X, Y).Y)); Zuviel += Kern > 280.f; // 280 sind eine leere Flaeche von rund 1500 m2
+	}
+	PRUEFE(Zuviel == 0);
+	// Nackte graue Platte gibt es nur auf Strassen, Kais und am Wasser. Sonst zeigt die Karte Wiese, wo im Spiel Beton liegt
+	const auto Kahl = [](FPoint P)
+	{
+		if (!netz::AufPlatte(P) || netz::AufBelag(P) || netz::ImKanal(P) || netz::Umschlossen(netz::Gleise(), P) || (P.X > 940.f && P.X < 2000.f && P.Y > -200.f && P.Y < 730.f)) return false; // im Hafen ist alles befestigt
+		const netz::FNah N = netz::Nah(P, 40.f); if (N.Strasse >= 0 && N.Weit < netz::Strassen()[static_cast<size_t>(N.Strasse)].Halb + 2.5f) return false;
+		for (int I = 0; I < 12; ++I) { const float A = static_cast<float>(I) * .5236f; for (const float R : {7.f, 15.f}) { const FPoint Q{P.X + std::cos(A) * R, P.Y + std::sin(A) * R}; if (netz::ImKanal(Q) || !AnLand(Q) || netz::Umschlossen(netz::Gleise(), Q)) return false; } }
+		return true;
+	};
+	int Nackt = 0, Flecken = 0; for (int Y = 0; Y < kH; Y += 2) for (int X = 0; X < kB; X += 2)
+	{
+		const FPoint P = Ort(X, Y); if (!Kahl(P)) continue;
+		++Nackt; bool bFleck = true; for (int I = 0; I < 8 && bFleck; ++I) { const float A = static_cast<float>(I) * .7854f; bFleck = Kahl({P.X + std::cos(A) * 4.f, P.Y + std::sin(A) * 4.f}); } if (bFleck) { ++Flecken; std::printf("  kahl bei %.0f %.0f\n", D(P.X), D(P.Y)); }
+	}
+	std::printf("Graue Platte ausserhalb von Strassen, Kais und Hafen: schmale Streifen, zusammen %d m2, groessere Flecken %d\n", Nackt * 25, Flecken); PRUEFE(Flecken == 0 && Nackt * 25 < 30000);
+	int Zahl[netz::kFuellungen] = {}; for (const netz::FFuellung& F : netz::Fuellungen())
+	{
+		++Zahl[static_cast<int>(F.Art)]; const float A = F.Dreh / 57.29578f, C = std::cos(A), S = std::sin(A); for (const float X : {-.5f, 0.f, .5f}) for (const float Y : {-.5f, 0.f, .5f})
+		{
+			const FPoint P{F.P.X + C * X * F.Lang - S * Y * F.Breit, F.P.Y + S * X * F.Lang + C * Y * F.Breit}; PRUEFE_BEI(AnLand(P) && netz::AufPlatte(P) && !netz::ImKanal(P), P); const netz::FNah N = netz::Nah(P, 30.f); if (N.Strasse >= 0) PRUEFE_BEI(N.Weit > netz::Strassen()[static_cast<size_t>(N.Strasse)].Halb + .2f, P);
+		}
+	}
+	std::printf("Freie Flaechen: %zu Stuecke (Spielplatz %d, Bolzplatz %d, Kleingarten %d, Teich %d, Parkplatz %d, Marktstand %d, Pavillon %d, Beet %d, Pool %d), leere Reste %d, groesster Kern %.0f m2\n", netz::Fuellungen().size(), Zahl[0], Zahl[1], Zahl[2], Zahl[3], Zahl[4], Zahl[5], Zahl[6], Zahl[7], Zahl[8], Stellen, D(Groesste)); for (const int Z : Zahl) PRUEFE(Z > 3);
+}
+int main() { Strassennetz(); Boden(); Uebergang(); Tueren(); Hafen(); Leere(); std::printf("OK (netz): %d Pruefungen\n", GChecks); }

@@ -372,7 +372,9 @@ def materialien():
     rasen.an(P.MP_SPECULAR, rasen.zahl(.16))
     rasen.an(P.MP_NORMAL, rasen.hlsl(S.RASEN_NORMALE, F3, Nrm=rasen.node("VertexNormalWS"), **ein))
     rasen.fertig()
-    einfach("M_Laubkern", (.012, .030, .010), .95)
+    einfach("M_Laubkern", (.018, .042, .014), .95)  # nah am Laub, sonst sieht man dunkle Klumpen in der Krone
+    einfach("M_Hecke", (.030, .070, .020), .95)
+    einfach("M_Poolwasser", (.020, .17, .22), .06)
     laub = Mat("M_Laub")  # Blattbueschel mit Durchsicht (Tools/laub_malen.py)
     setze(laub.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
     setze(laub.m, "two_sided", True)

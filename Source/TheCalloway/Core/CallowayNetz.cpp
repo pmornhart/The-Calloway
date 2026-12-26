@@ -154,6 +154,8 @@ bool AufBelag(FPoint W) { static const FDreiecke D = [] { FDreiecke V; for (cons
 float Parkreihe(const FStrasse& G) { return G.Klasse == EKlasse::Neben ? G.Halb + .1f : G.Rang >= 3 ? G.Halb - .95f : 0.f; }
 bool Kai(int I) { return I >= 0 && static_cast<size_t>(I) < Zahl(kKaien) && kKaien[I] != 0; }
 bool ImKanal(FPoint P) { if (P.X < -1460.f || P.X > -440.f || P.Y < -420.f || P.Y > 560.f) return false; bool bIn = false; for (const std::vector<FPoint>& K : Kanaele()) if (Umschlossen(K, P)) bIn = !bIn; return bIn; }
+/** Im Block, aber nicht in einem seiner Loecher: Der Saum aussen herum schliesst die ganze Stadt ein. */
+static bool ImBlock(const FBlock& B, FPoint P) { if (!Umschlossen(B.Ringe[0], P)) return false; for (size_t I = 1; I < B.Ringe.size(); ++I) if (Umschlossen(B.Ringe[I], P)) return false; return true; }
 float Stadtweit(FPoint W)
 {
 	// Raster von 16 Metern: 0 in Bloecken und auf Strassen, aussen der Abstand, dazwischen gemischt
@@ -165,7 +167,7 @@ float Stadtweit(FPoint W)
 		for (const FBlock& B : Bloecke())
 		{
 			float X0 = 1.e9f, X1 = -1.e9f, Y0 = 1.e9f, Y1 = -1.e9f; for (const FPoint& P : B.Ringe[0]) { X0 = std::min(X0, P.X); X1 = std::max(X1, P.X); Y0 = std::min(Y0, P.Y); Y1 = std::max(Y1, P.Y); }
-			for (int Y = static_cast<int>((Y0 - kY0) / kMasche); Y <= static_cast<int>((Y1 - kY0) / kMasche) + 1; ++Y) for (int X = static_cast<int>((X0 - kX0) / kMasche); X <= static_cast<int>((X1 - kX0) / kMasche) + 1; ++X) if (Umschlossen(B.Ringe[0], {kX0 + static_cast<float>(X) * kMasche, kY0 + static_cast<float>(Y) * kMasche})) Am(X, Y) = 0.f;
+			for (int Y = static_cast<int>((Y0 - kY0) / kMasche); Y <= static_cast<int>((Y1 - kY0) / kMasche) + 1; ++Y) for (int X = static_cast<int>((X0 - kX0) / kMasche); X <= static_cast<int>((X1 - kX0) / kMasche) + 1; ++X) if (ImBlock(B, {kX0 + static_cast<float>(X) * kMasche, kY0 + static_cast<float>(Y) * kMasche})) Am(X, Y) = 0.f;
 		}
 		const float D = kMasche, Q = kMasche * 1.41421356f;
 		for (int Y = 1; Y < kNY; ++Y) { for (int X = 1; X + 1 < kNX; ++X) Am(X, Y) = std::min({Am(X, Y), Am(X - 1, Y) + D, Am(X, Y - 1) + D, Am(X - 1, Y - 1) + Q, Am(X + 1, Y - 1) + Q}); }
@@ -185,7 +187,7 @@ int Bezirk(FPoint W)
 		for (const FBlock& B : Bloecke())
 		{
 			float X0 = 1.e9f, X1 = -1.e9f, Y0 = 1.e9f, Y1 = -1.e9f; for (const FPoint& P : B.Ringe[0]) { X0 = std::min(X0, P.X); X1 = std::max(X1, P.X); Y0 = std::min(Y0, P.Y); Y1 = std::max(Y1, P.Y); }
-			for (int Y = static_cast<int>((Y0 - kY0) / kMasche); Y <= static_cast<int>((Y1 - kY0) / kMasche) + 1; ++Y) for (int X = static_cast<int>((X0 - kX0) / kMasche); X <= static_cast<int>((X1 - kX0) / kMasche) + 1; ++X) if (Umschlossen(B.Ringe[0], {kX0 + static_cast<float>(X) * kMasche, kY0 + static_cast<float>(Y) * kMasche})) A[static_cast<size_t>(X + Y * kNX)] = static_cast<signed char>(B.Bezirk);
+			for (int Y = static_cast<int>((Y0 - kY0) / kMasche); Y <= static_cast<int>((Y1 - kY0) / kMasche) + 1; ++Y) for (int X = static_cast<int>((X0 - kX0) / kMasche); X <= static_cast<int>((X1 - kX0) / kMasche) + 1; ++X) if (ImBlock(B, {kX0 + static_cast<float>(X) * kMasche, kY0 + static_cast<float>(Y) * kMasche})) A[static_cast<size_t>(X + Y * kNX)] = static_cast<signed char>(B.Bezirk);
 		}
 		for (int M = 0; M < 5; ++M) { const std::vector<signed char> V = A; for (int Y = 1; Y + 1 < kNY; ++Y) for (int X = 1; X + 1 < kNX; ++X) { const size_t I = static_cast<size_t>(X + Y * kNX); if (V[I] < 0) for (const size_t J : {I - 1, I + 1, I - static_cast<size_t>(kNX), I + static_cast<size_t>(kNX)}) if (V[J] >= 0) { A[I] = V[J]; break; } } }
 		return A;
@@ -246,6 +248,26 @@ float RouteMeters(int A, int B)
 }
 namespace netz
 {
+const std::vector<FFuellung>& Fuellungen()
+{
+	static const std::vector<FFuellung> Alle = []
+	{
+		constexpr FPoint kMass[kFuellungen] = {{15.6f, 11.6f}, {43.f, 25.f}, {11.9f, 8.9f}, {23.4f, 15.2f}, {16.3f, 16.5f}, {3.7f, 2.8f}, {7.f, 7.f}, {6.2f, 3.2f}, {12.8f, 8.8f}};
+		std::vector<FFuellung> V; for (size_t I = 0; I + 3 < Zahl(kFuellung); I += 4) { const int Art = kFuellung[I + 3]; V.push_back({Punkt(kFuellung + I), static_cast<float>(kFuellung[I + 2]) * .1f, static_cast<EFuellung>(Art), kMass[Art].X, kMass[Art].Y}); }
+		return V;
+	}();
+	return Alle;
+}
+const std::vector<FHafengut>& Hafengut()
+{
+	static const std::vector<FHafengut> Alle = []
+	{
+		constexpr FPoint kMass[] = {{6.06f, 2.44f}, {6.06f, 2.44f}, {6.06f, 2.44f}, {1.3f, 1.3f}, {.52f, .52f}, {15.f, 4.8f}, {.6f, 1.7f}};
+		std::vector<FHafengut> V; for (size_t I = 0; I + 3 < Zahl(kHafengut); I += 4) { const int Art = kHafengut[I + 3] % 10; V.push_back({Punkt(kHafengut + I), static_cast<float>(kHafengut[I + 2]) * .1f, Art, 1 + kHafengut[I + 3] / 10, kMass[Art].X, kMass[Art].Y}); }
+		return V;
+	}();
+	return Alle;
+}
 bool Frei(FPoint P, float Rand)
 {
 	// Raster von 40 Metern mit allen Haeusern, die hineinreichen
@@ -255,6 +277,8 @@ bool Frei(FPoint P, float Rand)
 		std::vector<std::vector<FHaus>> V(static_cast<size_t>(kN * kN)); const auto Dazu = [&](const FHaus& H) { const float R = std::hypot(H.W, H.D) * .5f + 4.f; for (int Y = Zelle(H.Ort.Y - R); Y <= Zelle(H.Ort.Y + R); ++Y) for (int X = Zelle(H.Ort.X - R); X <= Zelle(H.Ort.X + R); ++X) V[static_cast<size_t>(X + Y * kN)].push_back(H); };
 		for (const FHaus& H : Haeuser()) Dazu(H);
 		for (const FAdresse& A : Adressen()) if (!Friedhof(A.CX, A.CY)) Dazu(Ortshaus(A));
+		for (const FHafengut& G : Hafengut()) if (G.Art < 4) Dazu({G.P, G.Dreh, G.Lang, G.Breit, 2.6f, 0, false});
+		for (const FFuellung& G : Fuellungen()) if (G.Art != EFuellung::Bolzplatz) Dazu({G.P, G.Dreh, G.Lang, G.Breit, 2.6f, 0, false}); // ueber den Bolzplatz darf man laufen
 		return V;
 	}();
 	if (ImKanal(P) || !AnLand(P)) return false;

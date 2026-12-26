@@ -30,6 +30,14 @@ const std::vector<FAdresse>& Adressen();
 const FAdresse* Adresse(int CellX, int CellY);
 struct FBaumstelle { FPoint P; float Gross; };
 const std::vector<FBaumstelle>& Baeume();
+/** Was an den Kais des Hafens herumsteht. Art: 0 bis 2 Container (rot, blau, gruen), Lagen: wie viele uebereinander, 3 Kisten, 4 Poller, 5 Kutter (Mitte auf dem Wasser), 6 Bank. Dreh in Grad, laengs X. */
+struct FHafengut { FPoint P; float Dreh; int Art, Lagen; float Lang, Breit; };
+const std::vector<FHafengut>& Hafengut();
+/** Was auf freien Flaechen in Hoefen, Gaerten, Parks und auf Plaetzen steht (Tools/stadt/fuellung.py). Mitte, Dreh in Grad, laengs X. */
+enum class EFuellung { Spielplatz, Bolzplatz, Kleingarten, Teich, Parkplatz, Marktstand, Pavillon, Beet, Pool };
+constexpr int kFuellungen = 9;
+struct FFuellung { FPoint P; float Dreh; EFuellung Art; float Lang, Breit; };
+const std::vector<FFuellung>& Fuellungen();
 struct FParkweg { float Halb; std::vector<FPoint> P; };
 const std::vector<FParkweg>& Parkwege();
 /** Geschlossene Raender: Kanaele (Loecher sind eigene Ringe) und das Gleisfeld. */

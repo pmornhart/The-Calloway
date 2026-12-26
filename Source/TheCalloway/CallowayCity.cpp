@@ -115,6 +115,8 @@ bool ACallowayCity::Cobbled(int32 Street)
 	if (G.Klasse != EKlasse::Neben) return false;
 	const calloway::FPoint M = calloway::netz::Bei(G, G.Lang() * .5f).P; const int32 D = calloway::netz::Bezirk(M); if (D < 0) return false; const std::string& Id = calloway::Districts()[static_cast<size_t>(D)].Id; return Id == "altstadt" || Id == "speicher" || Id == "kanal" || Id == "theater" || Id == "galerie";
 }
+/** Unsichtbarer Kasten an einem Modell: Mitte, Breite, Tiefe, Hoehe in Metern, Drehung in Grad. */
+struct FCallowayKlotz { float X, Y, W, D, High, Yaw; };
 float ACallowayCity::Paved(const FVector& World) { return calloway::netz::AufBelag(ToCore(World)) ? calloway::netz::kBordstein * 100.f : 0.f; }
 FVector ACallowayCity::ToWorld(const FVector& Plan) { const calloway::FLage L = calloway::Lage(ToCore(Plan)); return calloway::Fern(ToCore(Plan)) ? FVector(L.Ort.X * 100.0, L.Ort.Y * 100.0, Plan.Z) : Plan; }
 FVector ACallowayCity::ToPlan(const FVector& World) { const calloway::FPoint P = calloway::Plan(ToCore(World)); return calloway::Fern(P) ? FVector(P.X * 100.0, P.Y * 100.0, World.Z) : World; }
@@ -514,6 +516,53 @@ void ACallowayCity::BeginPlay()
 		TArray<FTransform>& Row = bNew ? Modern : Masts; Row.Add(FTransform(In.Rotation(), Foot)); (bNew ? ModernPosts : LampPosts).Add({Solid->AddInstance(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 150), FVector(.3f, .3f, 3.f))), Spots.Num(), Row.Last()}); if (const int32 T = TileAt(Foot); T >= 0) Tiles[T].Masts.Add(Foot);
 		Spots.Add({Foot + In * 135.f + FVector(0, 0, 530), bNew ? FLinearColor(1.f, .74f, .48f) : FLinearColor(1.f, .66f, .36f), 300.f, 2200.f});
 	};
+	// Freie Flaechen: Spielplaetze, Gaerten, Teiche, Maerkte, Parkplaetze. Dazu Container, Kisten, Poller und Kutter am Hafen. Koerper in Metern wie in Tools/requisiten_bauen.py, Y ist im Spiel gespiegelt.
+	const auto Wall = [&](const FTransform& At, const FCallowayKlotz& K) { Barrier->AddInstance(FTransform(FRotator(0, At.GetRotation().Rotator().Yaw - K.Yaw, 0), At.TransformPosition(FVector(K.X * 100., K.Y * -100., K.High * 50.)), FVector(K.W, K.D, K.High))); };
+	struct FFeld { const TCHAR* Model; float Cull; TArray<FCallowayKlotz> Walls; }; const float Rail = 2.37f, RailR = 2.86f, RailD = RailR * .7071f;
+	const FFeld Fields[Ne::kFuellungen] = {
+		{TEXT("SM_Spielplatz"), 20000, {{2.3f, -2.8f, 1.6f, 1.6f, 2.9f, 0}, {4.7f, -2.8f, 3.f, .7f, 1.f, 0}, {-6.4f, -2.6f, .2f, 2.1f, 2.4f, 0}, {-2.4f, -2.6f, .2f, 2.1f, 2.4f, 0}, {-3.9f, 2.9f, 3.6f, .35f, .8f, 0}, {3.6f, 2.84f, 3.5f, 2.6f, 1.7f, 0}, {-6.7f, .4f, .6f, 1.7f, .9f, 0}, {0, 5.f, 1.7f, .6f, .9f, 0}}},
+		{TEXT("SM_Bolzplatz"), 26000, {{21.6f, 0, .12f, 18.f, 4.f, 0}, {-21.6f, 0, .12f, 18.f, 4.f, 0}, {20.9f, 0, .3f, 5.f, .9f, 0}, {-20.9f, 0, .3f, 5.f, .9f, 0}, {20.2f, 2.5f, 1.5f, .1f, 1.9f, 0}, {20.2f, -2.5f, 1.5f, .1f, 1.9f, 0}, {-20.2f, 2.5f, 1.5f, .1f, 1.9f, 0}, {-20.2f, -2.5f, 1.5f, .1f, 1.9f, 0}, {5.f, 12.5f, 1.7f, .6f, .9f, 0}, {-5.f, 12.5f, 1.7f, .6f, .9f, 0}}},
+		{TEXT("SM_Kleingarten"), 20000, {{0, 4.3f, 11.9f, .6f, 1.3f, 0}, {5.8f, 0, .6f, 8.9f, 1.3f, 0}, {-5.8f, 0, .6f, 8.9f, 1.3f, 0}, {0, -4.3f, 11.9f, .6f, 1.3f, 0}, {1.2f, 2.55f, 3.6f, 2.5f, 3.f, 0}}},
+		{TEXT("SM_Teich"), 40000, {{0, 0, 20.4f, 5.6f, 1.6f, 0}, {0, 0, 17.f, 8.8f, 1.6f, 0}, {0, 0, 11.f, 12.f, 1.6f, 0}, {5.2f, -7.7f, 1.7f, .6f, .9f, 0}}},
+		{TEXT("SM_Parkplatz"), 30000, {{8.f, 7.95f, .12f, .12f, 2.7f, 0}, {-8.f, 7.95f, .12f, .12f, 2.7f, 0}}},
+		{TEXT("SM_Marktstand"), 18000, {{0, -.75f, 3.5f, 1.1f, 1.1f, 0}, {1.7f, 1.15f, .1f, .1f, 2.5f, 0}, {-1.7f, 1.15f, .1f, .1f, 2.5f, 0}, {-.9f, .78f, 1.2f, .5f, .5f, 0}}},
+		{TEXT("SM_Pavillon"), 30000, {{0, 0, 6.28f, 2.6f, .3f, 0}, {0, 0, 6.28f, 2.6f, .3f, 45}, {0, 0, 6.28f, 2.6f, .3f, 90}, {0, 0, 6.28f, 2.6f, .3f, 135}, {RailR, 0, .12f, Rail, 1.55f, 0}, {-RailR, 0, .12f, Rail, 1.55f, 0}, {RailD, RailD, .12f, Rail, 1.55f, 45}, {-RailD, -RailD, .12f, Rail, 1.55f, 45}, {RailD, -RailD, .12f, Rail, 1.55f, 135}, {-RailD, RailD, .12f, Rail, 1.55f, 135}}},
+		{TEXT("SM_Beet"), 14000, {{0, 0, 5.8f, 2.8f, .8f, 0}}},
+		{TEXT("SM_Pool"), 24000, {{0, -.7f, 9.f, 4.8f, 1.3f, 0}, {-3.45f, 2.95f, 2.8f, 1.9f, .6f, 0}, {2.95f, 2.95f, 2.8f, 1.9f, .6f, 0}}}};
+	TArray<FTransform> Fill0[Ne::kFuellungen]; const std::vector<Ne::FFuellung>& Fields0 = Ne::Fuellungen();
+	for (size_t Nr = 0; Nr < Fields0.size(); ++Nr)
+	{
+		const Ne::FFuellung& F = Fields0[Nr]; const int32 Art = static_cast<int32>(F.Art); FVector Foot = FromCore(F.P); Foot.Z = Paved(Foot); const FTransform At(FRotator(0, F.Dreh, 0), Foot);
+		if (!UCallowayInstance::Model(Fields[Art].Model)) continue;
+		Fill0[Art].Add(At); for (const FCallowayKlotz& K : Fields[Art].Walls) Wall(At, K);
+		if (F.Art == Ne::EFuellung::Parkplatz) if (const int32 T = TileAt(Foot); T >= 0) Tiles[T].Lots.Add(static_cast<int32>(Nr));
+		if (F.Art == Ne::EFuellung::Marktstand && Nr % 2 == 0) Spots.Add({At.TransformPosition(FVector(0, 60, 185)), FLinearColor(1.f, .70f, .40f), 120.f, 800.f});
+		if (F.Art == Ne::EFuellung::Pavillon) Spots.Add({Foot + FVector(0, 0, 235), FLinearColor(1.f, .72f, .44f), 160.f, 1000.f});
+		if (F.Art == Ne::EFuellung::Pool) Spots.Add({At.TransformPosition(FVector(0, 70, 70)), FLinearColor(.35f, .85f, 1.f), 60.f, 900.f});
+	}
+	for (int32 Art = 0; Art < Ne::kFuellungen; ++Art) if (UInstancedStaticMeshComponent* M = Swarm(Fields[Art].Model, Fill0[Art], Fields[Art].Cull, true)) for (const TCHAR* Slot : {TEXT("Laternenlicht"), TEXT("Fensterlicht"), TEXT("Meer")}) Mood(M, M->GetMaterialIndex(Slot));
+	TArray<FTransform> Boxes[3], Crates, Benches, Bollards, Boats; int32 Nth = 0; const auto Afloat = [](const calloway::FPoint& P, float Yaw, float Far) { const float A = FMath::DegreesToRadians(Yaw); return !calloway::AnLand({P.X + FMath::Cos(A) * Far, P.Y + FMath::Sin(A) * Far}); };
+	for (const Ne::FHafengut& G : Ne::Hafengut())
+	{
+		FVector Foot = FromCore(G.P); Foot.Z = Paved(Foot); const FTransform At(FRotator(0, G.Dreh, 0), Foot);
+		if (G.Art < 3)
+		{
+			// Hoeher Gestapeltes steht nie ganz genau uebereinander und hat oft eine andere Farbe
+			for (int32 I = 0; I < G.Lagen; ++I) Boxes[(G.Art + I * (1 + Nth % 2)) % 3].Add(FTransform(FRotator(0, G.Dreh + (I * 7 + Nth) % 3 * .5f - .5f + (Nth % 2 ? 180.f : 0.f), 0), Foot + FVector(0, 0, 259.f * I)));
+			Wall(At, {0, 0, 6.06f, 2.44f, 2.59f * G.Lagen, 0});
+		}
+		else if (G.Art == 3) { Crates.Add(At); Wall(At, {.05f, .2f, .75f, 1.4f, 1.1f, 0}); }
+		else if (G.Art == 4)
+		{
+			Bollards.Add(At); Solid->AddInstance(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 35), FVector(.42f, .42f, .7f)));
+			if (Nth % 4 == 0) for (int32 I = 0; I < 8; ++I) if (const float Yaw = I * 45.f; Afloat(G.P, Yaw, 5.f)) { const FVector In = FRotator(0, Yaw + 180.f, 0).Vector(), Post0 = Foot + In * 190.f; if (Ne::Frei(ToCore(Post0), .3f)) Mast(FVector(Post0.X, Post0.Y, Paved(Post0)), In, true); break; }
+		}
+		else if (G.Art == 5) { Boats.Add(FTransform(FRotator(0, G.Dreh, 0), FVector(Foot.X, Foot.Y, calloway::wasser::kSpiegel * 100.f))); Barrier->AddInstance(FTransform(FRotator(0, G.Dreh, 0), FVector(Foot.X, Foot.Y, -300.f), FVector(14.4f, 4.4f, 3.4f))); }
+		else { const float Yaw = G.Dreh + (Afloat(G.P, G.Dreh + 90.f, 12.f) ? 90.f : -90.f); const FTransform Seat(FRotator(0, Yaw, 0), Foot); Benches.Add(Seat); Wall(Seat, {0, 0, .6f, 1.7f, .9f, 0}); }
+		++Nth;
+	}
+	const TCHAR* BoxModels[] = {TEXT("SM_Container_Rot"), TEXT("SM_Container_Blau"), TEXT("SM_Container_Gruen")}; for (int32 I = 0; I < 3; ++I) Swarm(BoxModels[I], Boxes[I], 60000.f, true);
+	Swarm(TEXT("SM_Kisten"), Crates, 12000.f, true); Swarm(TEXT("SM_Bank"), Benches, 12000.f, true); Swarm(TEXT("SM_Poller"), Bollards, 12000.f, false); if (UInstancedStaticMeshComponent* M = Swarm(TEXT("SM_Kutter"), Boats, 60000.f, true)) Mood(M, M->GetMaterialIndex(TEXT("Fensterlicht")));
 	const std::vector<Ne::FStrasse>& Streets = Ne::Strassen(); const std::vector<Ne::FKnoten>& Nodes = Ne::Knoten();
 	for (size_t G0 = 0; G0 < Streets.size(); ++G0)
 	{
@@ -910,6 +959,16 @@ void ACallowayCity::BuildPatch(int32 Tile)
 			// Parkwagen in Fahrtrichtung, rechts am Rand
 			const float Row = Ne::Parkreihe(G); const FVector At = Mid + Right * (Row * 100.f) + V * Slip; if (Row <= 0.f || bByStop || WantCar > (bVilla ? .25f : .44f) || !Free(At, 430.)) continue;
 			const int32 Key = Kerb.Street * 256 + Kerb.Slot * 2 + Half; if (!Taken.Contains(Key)) Patch.Cars.Add({At, static_cast<float>(V.Rotation().Yaw) + (Half ? 180.f : 0.f), Pick, Key});
+		}
+	}
+	// Parkplaetze in den Hoefen: zwei Reihen zu sechs, gut die Haelfte belegt
+	for (const int32 Nr : Here.Lots)
+	{
+		const Ne::FFuellung& F = Ne::Fuellungen()[static_cast<size_t>(Nr)]; FRandomStream Q(911 + Nr * 31); FVector Foot = FromCore(F.P); Foot.Z = Paved(Foot) + 4.f; const FTransform Lot(FRotator(0, F.Dreh, 0), Foot);
+		for (int32 I = 0; I < 12; ++I)
+		{
+			const float Side = I < 6 ? 1.f : -1.f, Want = Q.FRand(), Slip = Q.FRandRange(-12.f, 12.f), Way = Q.FRand() < .7f ? 90.f : -90.f, Skew = Q.FRandRange(-1.5f, 1.5f); const int32 Pick = Q.RandRange(0, 3), Key = (1 << 22) + Nr * 16 + I;
+			if (Want < .58f && !Taken.Contains(Key)) Patch.Cars.Add({Lot.TransformPosition(FVector((I % 6) * 260.f - 650.f + Slip, Side * 525.f, 0)), F.Dreh + Side * Way + Skew, Pick, Key});
 		}
 	}
 	for (const FParked& P : Patch.Cars)

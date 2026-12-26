@@ -19,11 +19,26 @@ for f in FLAECHEN:
         k = [i for i in drin if GR_[i][0].intersects(q)]; best = max(k, key=lambda i: GR_[i][0].area) if k else None; weg_.update(k)
         neu_.append([q, GR_[best][1] if k else viertel(q.representative_point().coords[0]), GR_[best][2] if k else 'bau'])
 aussen_ = band_.difference(unary_union(FLAECHEN)); rand0_ = [b for b in BLOECKE if b[2] == 'rand']; rest_ = unary_union([aussen_] + [b[0] for b in rand0_]).difference(zu_).difference(unary_union([b[0] for b in neu_]).buffer(.02)).buffer(.05).buffer(-.05)
-BLOECKE = neu_ + [[q.simplify(.1), viertel(q.representative_point().coords[0]), 'rand'] for q in teile_(rest_) if q.area > 6]
+def nach_viertel(q, feld=80.):
+    # Der Saum um die Stadt haengt zusammen: an den Viertelgrenzen teilen, sonst gehoert alles einem Bezirk
+    x0, y0, x1, y1 = q.bounds
+    if max(x1 - x0, y1 - y0) < 240: return [q]
+    zellen = defaultdict(list)
+    for x in np.arange(math.floor(x0 / feld) * feld, x1, feld):
+        for y in np.arange(math.floor(y0 / feld) * feld, y1, feld):
+            k = shapely.box(x, y, x + feld, y + feld)
+            if k.intersects(q): zellen[viertel((x + feld / 2, y + feld / 2))].append(k)
+    return [t for k in zellen.values() for t in teile_(q.intersection(unary_union(k)))]
+BLOECKE = neu_ + [[q, viertel(q.representative_point().coords[0]), 'rand'] for r in teile_(rest_) if r.area > 6 for q in nach_viertel(r.simplify(.1)) if q.area > 6]
 ufer_ = F['kueste']; mauern = [LineString([ufer_[i], ufer_[(i + 1) % len(ufer_)]]).buffer(13, quad_segs=2) for i in range(len(ufer_)) if KAI[i]]
-platte = unary_union([FAHR.buffer(.4), GLEISE.buffer(1), WASSER.buffer(13, quad_segs=3)] + [b.buffer(.3) for b, _, _ in BLOECKE] + mauern + [LineString([a, b]).buffer(w / 2, cap_style='flat') for a, b, w in PIERS])
+platte = unary_union([FAHR.buffer(.4), GLEISE.buffer(1), WASSER.buffer(13, quad_segs=3)] + [b.buffer(.3) for b, _, _ in BLOECKE] + mauern + [LineString([a, b]).buffer(w / 2, cap_style='flat') for a, b, w in PIERS] + [unary_union([Point(h[:2]).buffer(9, quad_segs=2) for h in HAFENGUT if h[3] % 10 < 4] + [Point(f[:2]).buffer(17, quad_segs=2) for f in FUELLUNG if HAFEN.contains(Point(f[:2]))]).buffer(12, quad_segs=2).buffer(-12, quad_segs=2)]) # wo im Hafen etwas steht, ist befestigt
 platte = platte.buffer(1.5, quad_segs=2).buffer(-1.5, quad_segs=2).intersection(KUESTE.buffer(.05))
-platte = unary_union([Polygon(q.exterior) for q in (platte.geoms if hasattr(platte, 'geoms') else [platte]) if q.area > 60]).difference(WASSER).simplify(.15)
+auto_nah = unary_union(AUTO).buffer(25)
+def loecher(q): return [r for r in q.interiors if Polygon(r).area > 160 and Polygon(r).buffer(-4).intersects(auto_nah)] # neben und unter der Autobahn bleibt gewachsene Wiese statt nackter Platte
+platte = unary_union([Polygon(q.exterior, loecher(q)) for q in (platte.geoms if hasattr(platte, 'geoms') else [platte]) if q.area > 60]).difference(WASSER).simplify(.15)
+# Zwickel zwischen Gaerten, Parks und Strassen: Rasen statt grauer Platte, wie auf der Karte
+kahl_ = platte.difference(unary_union([FAHR.buffer(.45), GLEISE.buffer(1.5), WASSER.buffer(13.3), ZU, HAFEN] + mauern + [b.buffer(.02) for b, _, _ in BLOECKE])).buffer(-.6, quad_segs=2).buffer(.6, quad_segs=2)
+kahl_ = [q.simplify(.1) for q in teile_(kahl_) if q.area > 12]; BLOECKE += [[q, viertel(q.representative_point().coords[0]), 'rand'] for q in kahl_]; print('Zwickel', len(kahl_), round(sum(q.area for q in kahl_)), 'm2')
 def dreiecke(flaeche, klein=.4):
     """Eckpunkte in Dezimetern und je drei Nummern."""
     punkte, ecken, nr_ = [], [], {}

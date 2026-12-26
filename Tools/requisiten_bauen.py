@@ -17,7 +17,7 @@ STOFFE.update({"Filz": ((.022, .020, .020), 0, .95), "Band": ((.008, .008, .01),
                "Tapete": ((.025, .055, .035), 0, .85), "Wandblau": ((.018, .032, .055), 0, .8), "Wandrot": ((.10, .018, .016), 0, .85), "Kachel": ((.42, .40, .34), 0, .25), "Kachelgruen": ((.02, .085, .055), 0, .22), "Decke": ((.16, .145, .12), 0, .9), "Gemaelde": ((.10, .07, .04), 0, .6), "Lampenschirm": ((1, .62, .26), 0, .7), "Gluehbirne": ((1, .74, .40), 0, .4), "Glut": ((1, .22, .03), 0, .8), "Stadtnacht": ((.012, .02, .045), 0, .9), "Fensterlicht": ((1, .66, .30), 0, .5), "Taefelholz": ((.095, .042, .018), 0, .40), "Kachelwand": ((.40, .38, .32), 0, .25), "Buchrot": ((.10, .014, .014), 0, .6), "Buchgruen": ((.014, .045, .028), 0, .6), "Buchhell": ((.26, .20, .12), 0, .7)})
 STOFFE.update({"Meer": ((.01, .03, .04), 0, .08), "Haeuserzeile": ((.012, .014, .02), 0, .85)})
 STOFFE.update({"Plakat": ((.35, .2, .12), 0, .4), "Laternenlicht": ((1, .8, .55), 0, .3), "Ampelrot": ((.8, .03, .02), 0, .3), "Ampelgelb": ((.8, .45, .02), 0, .3), "Ampelgruen": ((.03, .7, .25), 0, .3), "Blauschild": ((.01, .06, .35), 0, .4), "Alu": ((.3, .31, .33), .9, .35)})
-STOFFE.update({"Rinde": ((.045, .034, .026), 0, .9), "Laub": ((.030, .075, .022), 0, .75), "Laubkern": ((.008, .020, .007), 0, .9)})
+STOFFE.update({"Rinde": ((.045, .034, .026), 0, .9), "Laub": ((.030, .075, .022), 0, .75), "Laubkern": ((.018, .042, .014), 0, .9), "Hecke": ((.030, .070, .020), 0, .9), "Poolwasser": ((.020, .17, .22), 0, .06)})
 STOFFE.update({"Holz": ((.14, .06, .025), 0, .35), "Weisswand": ((.62, .6, .55), 0, .6), "Ziegel": ((.16, .045, .025), 0, .8), "Schiefer": ((.035, .04, .05), 0, .5), "Kupfer": ((.07, .17, .13), .2, .6), "Kronenlicht": ((1, .7, .35), 0, .5), "Fensterlicht": ((1, .66, .3), 0, .5)})
 STOFFE.update({"Kaistein": ((.085, .085, .09), 0, .62), "Kantenstein": ((.15, .148, .14), 0, .7)}); STOFFE.update({"NeonRot": ((.9, .03, .08), 0, .4), "NeonBlau": ((.05, .25, 1), 0, .4), "Wandocker": ((.15, .092, .042), 0, .85), "Leinen": ((.42, .38, .31), 0, .9), "Decke_Wolle": ((.05, .075, .06), 0, .95), "Edelholz": ((.045, .015, .007), 0, .14), "Schirmtuch": ((.007, .007, .008), 0, .42), "Erde": ((.050, .031, .018), 0, .92), "Erdschatten": ((.016, .010, .006), 0, .95), "Grube": ((.0015, .0012, .001), 0, 1.0),
                "Zuglack": ((.012, .052, .040), .1, .16), "Zierlack": ((.52, .42, .22), 0, .3), "Dachgrau": ((.055, .058, .062), .2, .5), "Zuginnen": ((.42, .36, .27), 0, .6), "Zugsitz": ((.055, .012, .016), 0, .85), "Zugboden": ((.05, .05, .052), 0, .45), "Zifferblatt": ((.9, .86, .74), 0, .5), "Anzeige": ((.35, .55, .75), 0, .3),
@@ -996,6 +996,218 @@ def deck():
     nachtstadt(z, H)
 
 
+def seecontainer(s, zeichen):
+    """Container fuer die Kais, laengs X, Mitte unten im Ursprung. Eine Tuerseite mit Fluegeln und Verschlussstangen (+X), Kennung an beiden Laengsseiten."""
+    container((0, 0, 0), s); a, b = 3.03, 1.22
+    for t in (-1, 1):
+        kasten("Tuerfluegel", (a - .012, t * .575, 1.29), (.05, 1.10, 2.30), s, .012, stufen=1)
+        for u in (.24, .82): rohr("Stange", [(a + .035, t * u, .20), (a + .035, t * u, 2.40)], .017, "Stahl", weich=False, fein=0); kasten("Griff_", (a + .05, t * u + .10, 1.05), (.02, .24, .035), "Stahl", 0); [kasten("Lager_", (a + .025, t * u, z), (.05, .09, .06), "Geruest", 0) for z in (.35, 1.29, 2.25)]
+        for w, x in ((0, -1.1), ) if t < 0 else ((math.pi, 1.1), ): schrift(zeichen, (x, t * (b + .004), 1.98), .34, "Weisswand", w, .004)
+        schrift("22G1", (-t * 2.35, t * (b + .004), .62), .20, "Weisswand", 0 if t < 0 else math.pi, .004)
+
+
+def hafenpoller():
+    """Poller an der Kaikante mit zwei Schlaegen Tau, 0,52 m breit"""
+    drehteil("Poller", [(.26, 0), (.25, .03), (.16, .07), (.145, .30), (.175, .37), (.25, .42), (.26, .46), (.22, .50), (.10, .52), (0, .525)], (0, 0, 0), (0, 0, 1), "Schiffslack", 20)
+    p = []
+    for i in range(37): w = math.tau * i / 12; p.append((.172 * math.cos(w), .172 * math.sin(w), .10 + .05 * i / 12))
+    rohr("Tau", p, .024, "Tauwerk", weich=False, fein=0)
+
+
+def kutter():
+    """Fischkutter, 15 x 4,8 m, Bug bei +X, Wasserlinie auf Hoehe 0. Rumpf aus Spanten, Steuerhaus achtern der Mitte, Mast mit Ladebaum, Netztrommel, Reling."""
+    n, m = 25, 9; ecken = []; halb = lambda u: 2.4 * (1 - max(0, (u - .52) / .48) ** 2.3) * (1 - .22 * max(0, (.22 - u) / .22) ** 2); hoch = lambda u: 1.05 + 1.15 * max(0, (u - .45) / .55) ** 2 + .25 * max(0, (.25 - u) / .25) ** 2
+    def punkt(i, j, s, innen=0.0):
+        u, q = i / (n - 1), j / (m - 1); h, w = hoch(u), max(.02, halb(u) - innen); z = -1.25 + (h + 1.25) * q; f = min(1, (q / .42)) ** .55 * (.86 + .14 * q); return Vector((-7.5 + 15 * u - (1 - q) * 1.5 * max(0, (u - .7) / .3) ** 1.4, s * w * f, z))
+    def innen(i, s): h = hoch(i / (n - 1)); q = (h + .63) / (h + 1.25) * (m - 1); j = min(int(q), m - 2); v = punkt(i, j, s).lerp(punkt(i, j + 1, s), q - j); return Vector((v.x - .04, v.y * .92, v.z))
+    for s in (-1, 1):  # Unterwasser und Rumpf getrennt eingefaerbt
+        e = [punkt(i, j, s) for i in range(n) for j in range(m)]; f, w = [], []
+        for i in range(n - 1):
+            for j in range(m - 1): k = i * m + j; q = (k, k + m, k + m + 1, k + 1); f.append(q[::-1] if s > 0 else q); w.append(0 if punkt(i, j + 1, s).z < .12 else 1)
+        roh("Rumpf", e, f, ["Rot", "Schiffslack"], w); e = [punkt(i, m - 1, s) for i in range(n)]
+        roh("Schanzkleid", [v2 for i, v in enumerate(e) for v2 in (Vector((v.x - .04, v.y * .94, v.z)), innen(i, s))], [((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) if s > 0 else (2 * i + 1, 2 * i + 3, 2 * i + 2, 2 * i)) for i in range(n - 1)], ["Weisslack"], glatt=False)
+        rohr("Schandeck", [v - Vector((0, s * .05, -.02)) for v in e], .075, "Holz", fein=1); rohr("Scheuerleiste", [Vector((v.x, v.y * 1.012, v.z - .42)) for v in e], .055, "Holz", fein=1)
+        for x in (-4.6, -1.9, .8, 3.0): i = round((x + 7.5) / 15 * (n - 1)); v = punkt(i, m - 1, s); kissen("Reifen_", (v.x, v.y + s * .12, v.z - .62), (.62, .20, .62), "Gummi", eck=2, n=12, m=6)
+    spiegel = [punkt(0, j, -1) for j in range(m)] + [punkt(0, j, 1) for j in range(m - 1, -1, -1)]; roh("Spiegel", spiegel, [tuple(range(len(spiegel)))[::-1]], ["Schiffslack"], glatt=False)
+    deck_ = [punkt(i, m - 1, s) - Vector((0, s * .08, .60)) for i in range(n) for s in (-1, 1)]; roh("Deck", deck_, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n - 1)], ["Planken"], glatt=False)
+    # Steuerhaus mit Fenstern ringsum, Dach mit Ueberstand
+    hx, hz = -2.6, .45; kasten("Steuerhaus", (hx, 0, hz + 1.15), (2.7, 2.5, 2.3), "Weisslack", .05); kasten("Hausdach", (hx + .1, 0, hz + 2.36), (3.2, 2.9, .11), "Rot", .04); kasten("Sockelband", (hx, 0, hz + .22), (2.74, 2.54, .30), "Schiffslack", .02)
+    for y in (-.78, 0, .78): kasten("Rahmen_", (hx + 1.355, y, hz + 1.66), (.03, .70, .74), "Holz", .012); kasten("Fenster_", (hx + 1.372, y, hz + 1.66), (.012, .58, .62), "Fensterlicht", 0)
+    for s in (-1, 1):
+        for x in (-.55, .55): kasten("Rahmen_", (hx + x, s * 1.255, hz + 1.66), (.82, .03, .74), "Holz", .012); kasten("Fenster_", (hx + x, s * 1.272, hz + 1.66), (.70, .012, .62), "Fensterlicht", 0)
+    kasten("Tuer_", (hx - 1.36, .35, hz + 1.0), (.03, .74, 1.86), "Holz", .012); kasten("Bullauge", (hx - 1.38, .35, hz + 1.5), (.012, .34, .34), "Fensterlicht", 0)
+    drehteil("Schornstein_", [(.21, 0), (.20, .85), (.23, .87), (.23, .97), (.16, .97), (.15, .80), (0, .80)], (hx - .9, -.75, hz + 2.4), (0, 0, 1), "Schiffslack", 16); drehteil("Ring_", [(.212, .45), (.216, .46), (.214, .62), (.208, .63)], (hx - .9, -.75, hz + 2.4), (0, 0, 1), "Rot", 16)
+    for y in (-.55, .55): drehteil("Rettungsring", [(.30, -.05), (.37, -.05), (.40, 0), (.37, .05), (.30, .05), (.27, 0), (.30, -.05)], (hx + .1 + y * 0, (1.32 if y > 0 else -1.32), hz + .95), (0, 1, 0), "Rot", 18)
+    # Mast mit Ladebaum, Licht und Wanten
+    mx = .15; rohr("Mast_", [(mx, 0, .4), (mx, 0, 7.4)], .085, "Holz", weich=False, fein=2); rohr("Ladebaum", [(mx + .12, 0, 1.9), (mx + 4.6, 0, 4.6)], .055, "Holz", weich=False, fein=1); rohr("Saling", [(mx, -.75, 5.6), (mx, .75, 5.6)], .035, "Holz", weich=False, fein=0)
+    for a, b_ in (((mx, 0, 7.3), (7.2, 0, 2.2)), ((mx, 0, 7.3), (-7.2, 0, 1.4)), ((mx, 0, 7.0), (mx + 4.55, 0, 4.6)), ((mx, -.72, 5.6), (mx - .4, -2.2, 1.15)), ((mx, .72, 5.6), (mx - .4, 2.2, 1.15)), ((mx, 0, 7.0), (mx + .9, -2.2, 1.15)), ((mx, 0, 7.0), (mx + .9, 2.2, 1.15)), ((mx + 4.5, 0, 4.5), (mx + 4.2, .1, .8))): rohr("Want_", [a, b_], .012, "Geruest", weich=False, fein=0)
+    kissen("Topplicht", (mx, 0, 7.5), (.17, .17, .22), "Laternenlicht", n=10, m=6); kissen("Decklicht", (mx + .14, 0, 4.4), (.24, .24, .20), "Laternenlicht", n=10, m=6)
+    # An Deck: Luke, Winde, Netz, Fischkisten, Klampen
+    kasten("Luke", (2.0, 0, .62), (1.7, 1.5, .36), "Holz", .03); kasten("Lukendeckel", (2.0, 0, .82), (1.8, 1.6, .06), "Schiffslack", .02); drehteil("Netztrommel", [(0, -.85), (.42, -.85), (.42, -.78), (.12, -.77), (.12, .77), (.42, .78), (.42, .85), (0, .85)], (-5.6, 0, 1.05), (0, 1, 0), "Rost", 18); kissen("Netz_", (-5.6, 0, 1.05), (.62, 1.46, .62), "Gruen", eck=2, dicke=3, n=14, m=8)
+    for s in (-1, 1): kasten("Trommelbock", (-5.6, s * .95, .72), (.36, .07, .74), "Rost", .01)
+    for i, (x, y, q) in enumerate(((3.6, -.75, 0), (3.6, -.75, .24), (3.65, .05, 0), (3.7, .75, 0), (3.66, .75, .24))): kasten("Fischkiste", (x, y, .76 + q), (.72, .44, .22), ("Blauschild", "Weisslack", "Rot")[i % 3], .015)
+    drehteil("Winde_", [(0, -.4), (.20, -.4), (.20, -.33), (.09, -.31), (.09, .31), (.20, .33), (.20, .4), (0, .4)], (5.35, 0, 1.12), (0, 1, 0), "Rost", 14); kasten("Windenbock", (5.35, 0, .93), (.34, .62, .30), "Schiffslack", .02)
+
+
+# --- Was auf freien Flaechen steht (Tools/stadt/fuellung.py). Ursprung am Boden in der Mitte, lange Seite laengs X.
+def _boden(name, umriss, z, s):
+    """Flache Flaeche mit Sicht nach oben. umriss gegen den Uhrzeigersinn"""
+    roh(name, [(x, y, z) for x, y in umriss], [tuple(range(len(umriss)))], [s], glatt=False)
+
+
+def _bank(ort, dreh):
+    stelle(bank, ort, dreh)
+
+
+def spielplatz():
+    """Spielplatz 16 x 12 m: Sandflaeche mit Balken, Schaukel, Rutschturm, Wippe, Kletterbogen und zwei Baenke"""
+    a, b = 7.6, 5.6; _boden("Sand", [(-a, -b), (a, -b), (a, b), (-a, b)], .05, "Stroh")
+    for s in (-1, 1): kasten("Balken", (0, s * b, .10), (2 * a + .2, .20, .20), "Holz", .03); kasten("Balken", (s * a, 0, .10), (.20, 2 * b, .20), "Holz", .03)
+    for x in (-6.4, -2.4):  # Schaukel
+        for s in (-1, 1): rohr("Schaukelbein", [(x, -2.6 + s * 1.05, .02), (x, -2.6, 2.45)], .05, "Rot", weich=False, fein=2)
+    rohr("Querholm", [(-6.5, -2.6, 2.45), (-2.3, -2.6, 2.45)], .055, "Rot", weich=False, fein=2)
+    for x, v in ((-5.4, .25), (-3.4, -.12)):
+        for t in (-.24, .24): rohr("Kette", [(x + t, -2.6, 2.42), (x + t, -2.6 + v, .55)], .012, "Stahl", weich=False, fein=0)
+        kasten("Schaukelsitz", (x, -2.6 + v, .53), (.54, .20, .045), "Gummi", .015)
+    for x in (1.6, 3.0):  # Turm mit Dach
+        for y in (-3.5, -2.1): kasten("Pfosten", (x, y, 1.45), (.12, .12, 2.9), "Holz", .02)
+    kasten("Podest", (2.3, -2.8, 1.45), (1.5, 1.5, .08), "Holz", .015); netz("Turmdach", [(1.35, -3.75, 2.85), (3.25, -3.75, 2.85), (3.25, -1.85, 2.85), (1.35, -1.85, 2.85), (2.3, -2.8, 3.7)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)], ["Blauschild"], glatt=False)
+    for i in range(5): kasten("Sprosse", (1.2 - .11 * (4 - i), -2.8, .28 + i * .27), (.09, .72, .06), "Holz", .012)
+    for s in (-1, 1): kasten("Wange", (.95, -2.8 + s * .38, .80), (.08, .06, 1.75), "Holz", .012, (0, .36, 0)); kasten("Turmgelaender", (2.3, -2.8 + s * .70, 2.0), (1.4, .05, .10), "Holz", .012); kasten("Turmgelaender", (2.3, -2.8 + s * .70, 1.75), (1.4, .05, .10), "Holz", .012)
+    p = [(3.05, 1.50), (3.4, 1.42), (4.2, .98), (5.0, .56), (5.6, .36), (6.1, .32)]; roh("Rutsche", [(x, -2.8 + y, z + (0 if abs(y) < .3 else .16)) for x, z in p for y in (-.32, -.27, .27, .32)], [(4 * i + j, 4 * i + 4 + j, 4 * i + 5 + j, 4 * i + 1 + j) for i in range(5) for j in range(3)], ["Alu"], dick=.02)
+    rohr("Rutschbein", [(5.6, -2.8, .02), (5.6, -2.8, .34)], .04, "Stahl", weich=False, fein=1)
+    kasten("Wippe", (-3.9, 2.9, .62), (3.6, .22, .07), "Holz", .02, (0, .13, 0)); kasten("Wippbock", (-3.9, 2.9, .30), (.30, .34, .60), "Stahl", .03)
+    for s in (-1, 1): rohr("Wippgriff", [(-3.9 + s * 1.35, 2.72, .66 - s * .18), (-3.9 + s * 1.35, 2.72, .98 - s * .18), (-3.9 + s * 1.35, 3.08, .98 - s * .18), (-3.9 + s * 1.35, 3.08, .66 - s * .18)], .018, "Rot", weich=False, fein=1)
+    for k in range(5):  # Kletterbogen
+        y = 1.6 + k * .62; rohr("Kletterbogen", [(3.6 + 1.7 * math.cos(math.pi * i / 10), y, .02 + 1.75 * math.sin(math.pi * i / 10)) for i in range(11)], .028, "Gruen", weich=False, fein=1)
+    for i in range(1, 10): rohr("Kletterstange", [(3.6 + 1.7 * math.cos(math.pi * i / 10), 1.6, .02 + 1.75 * math.sin(math.pi * i / 10)), (3.6 + 1.7 * math.cos(math.pi * i / 10), 4.08, .02 + 1.75 * math.sin(math.pi * i / 10))], .022, "Gruen", weich=False, fein=0)
+    _bank((-6.7, .4, 0), 0); _bank((0, 5.0, 0), -math.pi / 2); stelle(tonne, (1.7, 5.0, 0))
+
+
+def bolzplatz():
+    """Fussballplatz im Kleinen, 44 x 26 m, auf dem Rasen: Kreidelinien, zwei Tore mit Netz, Ballfangzaun dahinter, zwei Baenke"""
+    a, b, t = 19.5, 11.5, .10; strich = lambda x, y, l, w: _boden("Linie", [(x - l / 2, y - w / 2), (x + l / 2, y - w / 2), (x + l / 2, y + w / 2), (x - l / 2, y + w / 2)], .04, "Weisswand")
+    for s in (-1, 1):
+        strich(0, s * b, 2 * a + t, t); strich(s * a, 0, t, 2 * b); strich(s * (a - 5), 0, t, 12); strich(s * (a - 2.5), 6, 5, t); strich(s * (a - 2.5), -6, 5, t)
+    strich(0, 0, t, 2 * b); n = 40; k = [(r * math.cos(math.tau * i / n), r * math.sin(math.tau * i / n), .042) for i in range(n) for r in (3.45, 3.55)]; roh("Kreis", k, [(2 * i, 2 * i + 1, (2 * i + 3) % (2 * n), (2 * i + 2) % (2 * n)) for i in range(n)], ["Weisswand"], glatt=False)
+    for s in (-1, 1):
+        x = s * a; rohr("Tor", [(x, -2.5, .02), (x, -2.5, 2.05), (x, 2.5, 2.05), (x, 2.5, .02)], .055, "Weisslack", weich=False, fein=2)
+        for y in (-2.5, 2.5): rohr("Torbuegel", [(x, y, 2.05), (x + s * .7, y, 2.0), (x + s * 1.6, y, .04), (x, y, .04)], .028, "Weisslack", weich=False, fein=1)
+        for i in range(17): y = -2.5 + 5 * i / 16; rohr("Netz", [(x + s * .02, y, 2.04), (x + s * .7, y, 1.98), (x + s * 1.6, y, .05)], .006, "Weisslack", weich=False, fein=0)
+        for q, z in ((.35, 2.01), (.7, 1.98), (.88, 1.6), (1.06, 1.21), (1.24, .82), (1.42, .44), (1.6, .05)): rohr("Netz", [(x + s * q, -2.5, z), (x + s * q, 2.5, z)], .006, "Weisslack", weich=False, fein=0)
+        u = s * 21.6
+        for i in range(7): rohr("Zaunpfosten", [(u, -9 + 3 * i, .0), (u, -9 + 3 * i, 4.0)], .04, "Gruen", weich=False, fein=1)
+        for z in (.12, 2.0, 3.96): rohr("Zaunholm", [(u, -9, z), (u, 9, z)], .025, "Gruen", weich=False, fein=0)
+        for i in range(60): y = -9 + 18 * i / 60; [rohr("Masche", [(u, max(-9, min(9, y + a0)), z0), (u, max(-9, min(9, y + b0)), z1)], .005, "Geruest", weich=False, fein=0) for a0, z0, b0, z1 in ((0, .12, 3.84, 3.96), (0, .12, -3.84, 3.96)) if -9 <= y + b0 <= 9]
+    for x in (-5, 5): _bank((x, 12.5, 0), -math.pi / 2)
+
+
+def kleingarten():
+    """Schrebergarten 12 x 9 m: Hecke ringsum, Tor bei -Y, Laube mit Fenster und Veranda, Beete, Regentonne, Kiesweg"""
+    a, b, z = 5.8, 4.3, random.Random(7)
+    def hecke(x0, y0, x1, y1):
+        l = math.hypot(x1 - x0, y1 - y0); kissen("Hecke", ((x0 + x1) / 2, (y0 + y1) / 2, .60), (l + .3, .62, 1.25), "Hecke", (0, 0, math.atan2(y1 - y0, x1 - x0)), eck=9, dicke=7, n=28, m=8)
+    hecke(-a, b, a, b); hecke(-a, -b, -a, b); hecke(a, -b, a, b); hecke(-a, -b, -.9, -b); hecke(.9, -b, a, -b); _boden("Kiesweg", [(-.55, -b - .3), (.55, -b - .3), (.55, 1.0), (-.55, 1.0)], .04, "Schotter")
+    for s in (-1, 1): kasten("Torpfosten", (s * .72, -b, .60), (.12, .12, 1.2), "Holz", .02)
+    for i in range(7): kasten("Torlatte", (-.54 + .18 * i, -b, .58), (.09, .03, .92), "Weisslack", .01)
+    for q in (.30, .85): kasten("Torquer", (0, -b + .03, q), (1.24, .03, .08), "Weisslack", .01)
+    kasten("Laube", (1.2, 2.55, 1.10), (3.6, 2.5, 2.2), "Holz", .02); netz("Laubendach", [(-1.0, .55, 2.15), (3.4, .55, 2.15), (3.4, 4.05, 2.15), (-1.0, 4.05, 2.15), (-1.0, 2.3, 3.05), (3.4, 2.3, 3.05)], [(0, 1, 5, 4), (2, 3, 4, 5), (0, 4, 3), (1, 2, 5), (0, 3, 2, 1)], ["Schiefer"], glatt=False)
+    kasten("Laubentuer", (0, 1.28, 1.0), (.82, .05, 1.95), "Gruen", .01); kasten("Fensterrahmen", (1.7, 1.28, 1.30), (1.24, .05, .92), "Weisslack", .01); kasten("Laubenfenster", (1.7, 1.25, 1.30), (1.06, .02, .74), "Fensterlicht", 0); kasten("Sprosse", (1.7, 1.235, 1.30), (.05, .02, .74), "Weisslack", 0)
+    for x in (-.8, 3.2): kasten("Verandapfosten", (x, .72, 1.08), (.10, .10, 2.16), "Weisslack", .015)
+    for x, y, l, w in ((-3.4, 2.4, 3.4, 1.3), (-3.4, .5, 3.4, 1.3), (-3.4, -1.5, 3.4, 1.3), (3.4, -1.7, 3.0, 1.5)):
+        kasten("Beet", (x, y, .08), (l, w, .16), "Erde", .04)
+        for i in range(int(l / .42)):
+            for j in (-.35, .35): g = z.uniform(.22, .42); kissen("Kohl", (x - l / 2 + .28 + i * .42, y + j, .16 + g * .35), (g, g, g * .9), "Hecke" if z.random() < .7 else "Gruen", eck=2, dicke=2, n=8, m=5)
+    for i in range(6): x = 2.1 + i * .52; rohr("Bohnenstange", [(x, -2.95, .05), (x + .1, -2.75, 1.9)], .015, "Holz", weich=False, fein=0); kissen("Ranke", (x + .05, -2.85, .95), (.26, .26, 1.6), "Hecke", eck=2, dicke=2.4, n=7, m=6)
+    drehteil("Regentonne", [(0, 0), (.30, 0), (.34, .45), (.30, .92), (.27, .92), (.27, .85), (0, .85)], (3.45, 1.55, .02), (0, 0, 1), "Blauschild", 18)
+
+
+def _rund(a, b, n=44, saat=3):
+    z = random.Random(saat); w = [(z.uniform(.02, .07), z.uniform(0, 6.3), k) for k in (2, 3, 5)]; return [((1 + sum(m * math.sin(k * t + p) for m, p, k in w)) * a * math.cos(t), (1 + sum(m * math.sin(k * t + p) for m, p, k in w)) * b * math.sin(t)) for t in (math.tau * i / n for i in range(n))]
+
+
+def teich():
+    """Parkteich 26 x 17 m: Wasser, Findlinge am Rand, Schilf, Seerosen, ein Holzsteg und eine Bank"""
+    z = random.Random(11); u = _rund(10.6, 6.6); _boden("Ufer", [(x * 1.07, y * 1.08) for x, y in u], .035, "Erde"); _boden("Teichwasser", u, .07, "Meer")
+    for x, y in u:
+        for k in range(2): g = z.uniform(.35, .85); f = z.uniform(.99, 1.07); kissen("Findling", (x * f + z.uniform(-.4, .4), y * f + z.uniform(-.4, .4), g * .16), (g, g * z.uniform(.7, 1), g * z.uniform(.45, .7)), "Kaistein" if z.random() < .6 else "Kantenstein", (0, 0, z.uniform(0, 6)), eck=2.6, n=9, m=5)
+    for m in (4, 14, 25, 33):
+        for i in range(26):
+            x, y = u[(m + z.randint(-2, 2)) % 44]; f = z.uniform(.86, .97); x, y = x * f + z.uniform(-.3, .3), y * f + z.uniform(-.3, .3)
+            if abs(x) < 1.1 and y < 0: continue
+            h = z.uniform(1.0, 1.9); dx, dy = z.uniform(-.25, .25), z.uniform(-.25, .25); w = z.uniform(0, 3.1); c, s = .022 * math.cos(w), .022 * math.sin(w)
+            roh("Schilf", [(x - c, y - s, .03), (x + c, y + s, .03), (x + dx * .4 + c, y + dy * .4 + s, h * .6), (x + dx * .4 - c, y + dy * .4 - s, h * .6), (x + dx, y + dy, h)], [(0, 1, 2, 3), (3, 2, 4)], ["Hecke"], dick=.006)
+            if i % 4 == 0: rohr("Kolben", [(x + dx * .7, y + dy * .7, h * .92), (x + dx * .8, y + dy * .8, h * .92 + .22)], .03, "Holz", weich=False, fein=1)
+    for i in range(16): t = z.uniform(0, 6.28); r = z.uniform(.35, .72); g = z.uniform(.18, .34); drehteil("Seerose", [(g, .078), (g * .5, .086), (0, .082)], (math.cos(t) * 10 * r, math.sin(t) * 6.2 * r, 0), (0, 0, 1), "Gruen", 11); i % 4 == 0 and kissen("Bluete", (math.cos(t) * 10 * r, math.sin(t) * 6.2 * r, .14), (.17, .17, .12), "Weisslack", eck=2, n=8, m=5)
+    for i in range(16): kasten("Stegbohle", (0, -7.6 + i * .24, .36), (1.5, .21, .05), "Holz", .01)
+    for y in (-7.4, -5.7, -4.1): [kasten("Stegpfahl", (s * .72, y, .28), (.14, .14, .72), "Holz", .02) for s in (-1, 1)]
+    _bank((5.2, -7.7, 0), math.pi / 2)
+
+
+def parkplatz():
+    """Parkplatz 16,4 x 16,6 m: gepflasterte Flaeche, zwei Reihen zu sechs Plaetzen laengs Y, Gasse in der Mitte, Radstopper, Schild"""
+    a, b = 8.1, 8.2; _boden("Pflaster", [(-a, -b), (a, -b), (a, b), (-a, b)], .035, "Platten")
+    for s in (-1, 1):
+        kasten("Bordstein", (0, s * b, .06), (2 * a, .14, .16), "Kantenstein", .02)
+        for i in range(7): x = -7.8 + 2.6 * i; _boden("Parklinie", [(x - .06, s * 5.6 - 2.5), (x + .06, s * 5.6 - 2.5), (x + .06, s * 5.6 + 2.5), (x - .06, s * 5.6 + 2.5)], .042, "Weisswand")
+        for i in range(6): kasten("Radstopper", (-6.5 + 2.6 * i, s * 7.75, .11), (1.7, .16, .14), "Kantenstein", .03)
+    for x, d in ((-8.0, 0), (8.0, math.pi)): rohr("Schildmast", [(x, 7.95, 0), (x, 7.95, 2.7)], .035, "Alu", weich=False, fein=1)
+    kasten("Schild", (-8.0, 7.95, 2.45), (.60, .03, .60), "Blauschild", .01); schrift("P", (-8.0, 7.932, 2.45), .40, "Weisswand", 0, .006); schrift("P", (-8.0, 7.968, 2.45), .40, "Weisswand", math.pi, .006)
+    kasten("Schild", (8.0, 7.95, 2.45), (.60, .03, .60), "Blauschild", .01); schrift("P", (8.0, 7.932, 2.45), .40, "Weisswand", 0, .006); schrift("P", (8.0, 7.968, 2.45), .40, "Weisswand", math.pi, .006)
+
+
+def marktstand():
+    """Marktstand 3,6 x 2,6 m, Verkauf nach -Y: gestreifte Plane, Tisch mit Kisten voll Obst und Gemuese, Lampe"""
+    z = random.Random(5)
+    for x in (-1.7, 1.7):
+        for y, h in ((-1.15, 2.15), (1.15, 2.55)): rohr("Standpfosten", [(x, y, 0), (x, y, h)], .035, "Holz", weich=False, fein=1)
+    for i in range(12): x0 = -1.86 + .31 * i; s = "Markise" if i % 2 else "Leinen"; roh("Plane", [(x0, -1.55, 2.02), (x0 + .31, -1.55, 2.02), (x0 + .31, 1.3, 2.62), (x0, 1.3, 2.62), (x0, -1.57, 1.78), (x0 + .155, -1.57, 1.70), (x0 + .31, -1.57, 1.78)], [(0, 1, 2, 3), (4, 5, 6, 1, 0)], [s], dick=.012)
+    kasten("Tisch", (0, -.75, .80), (3.5, 1.05, .05), "Holz", .012); kasten("Tischtuch", (0, -1.28, .45), (3.5, .02, .70), "Gruen", 0)
+    for x in (-1.6, 1.6): kasten("Tischbock", (x, -.72, .40), (.07, .95, .78), "Holz", .01)
+    for i in range(5):
+        for j in range(2):
+            x, y = -1.36 + .68 * i, -1.02 + .52 * j; kasten("Kiste", (x, y, .88 + j * .10), (.62, .46, .14), "Holz", .01, (.16, 0, 0)); s = ("Rot", "Stroh", "Hecke", "Bernstein", "Gruen")[(i + 2 * j) % 5]
+            for k in range(12): g = z.uniform(.11, .15); kissen("Ware", (x - .22 + .147 * (k % 4), y - .14 + .14 * (k // 4), .97 + j * .10 - .02 * (k // 4 == 0) + .02 * (k // 4 == 2)), (g, g, g), s, eck=2, dicke=2, n=8, m=5)
+    rohr("Lampenkabel", [(0, -.4, 2.26), (0, -.4, 1.98)], .008, "Geruest", weich=False, fein=0); kissen("Lampe", (0, -.4, 1.93), (.13, .13, .15), "Laternenlicht", eck=2, n=10, m=6)
+    for x, y in ((-1.2, .7), (-.6, .85), (1.3, .75)): kasten("Vorrat", (x, y, .20), (.62, .44, .38), "Holz", .012)
+
+
+def pavillon():
+    """Gartenpavillon, 7 m breit, achteckig: Sockel mit Stufe, weisse Pfosten, Gelaender, Kupferdach, Lampe, zwei Baenke"""
+    e = lambda r, i: (r * math.cos(math.tau * (i + .5) / 8), r * math.sin(math.tau * (i + .5) / 8)); netz("Podium", [(*e(3.4, i), z) for z in (0, .30) for i in range(8)], [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)] + [tuple(range(8, 16)), tuple(range(7, -1, -1))], ["Kantenstein"], glatt=False)
+    kasten("Stufe", (0, -3.35, .08), (1.9, .60, .16), "Kantenstein", .02); kasten("Stufe", (0, 3.35, .08), (1.9, .60, .16), "Kantenstein", .02)
+    for i in range(8):
+        x, y = e(3.1, i); drehteil("Saeule", [(.11, .30), (.11, .42), (.075, .46), (.065, 2.65), (.10, 2.72), (.12, 2.80), (0, 2.80)], (x, y, 0), (0, 0, 1), "Weisslack", 12); x1, y1 = e(3.1, i + 1); m = ((x + x1) / 2, (y + y1) / 2); w = math.atan2(y1 - y, x1 - x); l = math.hypot(x1 - x, y1 - y); kasten("Gebaelk", (*m, 2.86), (l + .1, .14, .16), "Weisslack", .01, (0, 0, w))
+        if i in (1, 5): continue
+        for z in (.50, 1.22): kasten("Gelaender", (*m, z), (l - .1, .07, .06), "Weisslack", .01, (0, 0, w))
+        for k in range(1, 12): t = k / 12; rohr("Stab", [(x + (x1 - x) * t, y + (y1 - y) * t, .50), (x + (x1 - x) * t, y + (y1 - y) * t, 1.2)], .014, "Weisslack", weich=False, fein=0)
+    r = [(3.65, 2.92), (2.7, 3.35), (1.6, 3.95), (.5, 4.65), (.06, 4.95)]; netz("Dach", [(*e(q, i), z) for q, z in r for i in range(8)], [(8 * j + i, 8 * j + (i + 1) % 8, 8 * j + 8 + (i + 1) % 8, 8 * j + 8 + i) for j in range(4) for i in range(8)] + [tuple(range(7, -1, -1))], ["Kupfer"], glatt=False)
+    drehteil("Spitze", [(.10, 4.9), (.05, 5.05), (.11, 5.18), (.05, 5.32), (0, 5.62)], (0, 0, 0), (0, 0, 1), "Messing", 14); rohr("Kabel", [(0, 0, 2.95), (0, 0, 2.55)], .01, "Geruest", weich=False, fein=0); kissen("Lampe", (0, 0, 2.45), (.24, .24, .28), "Laternenlicht", eck=2, n=12, m=8)
+    _bank((-2.25, 0, .30), 0); _bank((2.25, 0, .30), math.pi)
+
+
+def beet():
+    """Blumenbeet 6 x 3 m: Steinrand, Erde, Rosen und Buchs"""
+    z = random.Random(21); u = [(2.95 * math.copysign(abs(math.cos(t)) ** .6, math.cos(t)), 1.45 * math.copysign(abs(math.sin(t)) ** .6, math.sin(t))) for t in (math.tau * i / 32 for i in range(32))]; rohr("Beetrand", [(x, y, .10) for x, y in u + u[:1]], .13, "Kantenstein", weich=False, fein=1); _boden("Beeterde", u, .14, "Erde")
+    for i in range(3): kissen("Buchs", (-1.7 + 1.7 * i, 0, .50), (.85, .85, .85), "Hecke", eck=2, dicke=2, n=14, m=8)
+    for i in range(130):
+        t, r = z.uniform(0, 6.28), math.sqrt(z.uniform(.05, .8)); x, y = 2.6 * r * math.cos(t), 1.15 * r * math.sin(t)
+        if any(math.hypot(x + 1.7 - 1.7 * k, y) < .48 for k in range(3)): continue
+        h = z.uniform(.26, .48); kissen("Blatt", (x, y, .14 + h * .4), (.22, .22, h * .8), "Hecke", eck=2, dicke=2, n=6, m=4); kissen("Bluete", (x + z.uniform(-.05, .05), y, .14 + h), (.13, .13, .09), ("Rot", "Weisslack", "Bernstein", "Rot")[int((x + 3) * 1.1) % 4], (z.uniform(-.4, .4), z.uniform(-.4, .4), 0), eck=2, n=8, m=5)
+
+
+def pool():
+    """Pool einer Villa, 13 x 9 m: Terrasse aus Platten, Becken mit hellem Rand, Leiter, vier Liegen, zwei Schirme"""
+    _boden("Terrasse", [(-6.4, -4.4), (6.4, -4.4), (6.4, 4.4), (-6.4, 4.4)], .035, "Platten"); a, b = 4.2, 2.1; _boden("Poolwasser", [(-a, -b - .7), (a, -b - .7), (a, b - .7), (-a, b - .7)], .065, "Poolwasser")
+    for s in (-1, 1): kasten("Beckenrand", (0, -.7 + s * (b + .16), .08), (2 * a + .64, .34, .13), "Kachel", .03); kasten("Beckenrand", (s * (a + .16), -.7, .08), (.34, 2 * b, .13), "Kachel", .03); kasten("Beckenlicht", (s * 2.2, -.7 + b - .02, .085), (.32, .03, .04), "Laternenlicht", 0)
+    for y in (-.95, -.45): rohr("Leiter", [(4.0, y, .07), (4.0, y, .80), (4.25, y, .95), (4.55, y, .80), (4.55, y, .05)], .022, "Stahl", weich=False, fein=1)
+    for x in (-4.4, -2.5, 2.0, 3.9):
+        kasten("Liege", (x, 2.65, .30), (.68, 1.30, .06), "Holz", .015); kasten("Lehne", (x, 3.52, .50), (.68, .62, .05), "Holz", .015, (.72, 0, 0)); kissen("Auflage", (x, 2.65, .37), (.62, 1.26, .11), "Leinen", eck=8, n=16, m=6); kissen("Auflage", (x, 3.49, .57), (.62, .62, .10), "Leinen", (.72, 0, 0), eck=8, n=16, m=6)
+        for u in (-.28, .28): [kasten("Liegenfuss", (x + u, y, .15), (.05, .05, .28), "Holz", .008) for y in (2.1, 3.2)]
+    for x in (-3.45, 2.95): rohr("Schirmmast", [(x, 3.3, .02), (x, 3.3, 2.5)], .03, "Holz", weich=False, fein=1); drehteil("Schirm", [(1.55, 2.08), (1.0, 2.32), (.4, 2.52), (0, 2.60), (0, 2.57), (.4, 2.49), (1.0, 2.29), (1.55, 2.05)], (x, 3.3, 0), (0, 0, 1), "Markise", 8); drehteil("Schirmfuss", [(.30, .03), (.30, .10), (.05, .14), (0, .14)], (x, 3.3, 0), (0, 0, 1), "Kaistein", 16)
+    kasten("Tischchen", (-3.45, 2.5, .40), (.45, .45, .04), "Holz", .01); kasten("Tischbein", (-3.45, 2.5, .20), (.08, .08, .38), "Holz", 0)
+
+
 def nachtstadt(z, H):
     # Wasser bis zum Ufer, Kai mit Lichtern, Stadt als flache Silhouette
     roh("Wasser_", [(-95, -61, -H), (95, -61, -H), (95, 40, -H), (-95, 40, -H)], [(0, 1, 2, 3)], ["Meer"], glatt=False); kasten("Kai", (0, -61.5, -H + .8), (190, 2.0, 2.6), "Haeuserzeile", 0); e, f = [], []; S = Sammler()
@@ -1350,7 +1562,7 @@ def baum():
     rohr("Stamm", [(0, 0, 0), (.03, .02, .9), (-.02, .05, 1.8), (.04, 0, 2.8), (0, 0, 4.0)], .13, "Rinde"); drehteil("Fuss", [(.25, 0), (.18, .12), (.14, .35), (.125, .6), (0, .6)], (0, 0, 0), (0, 0, 1), "Rinde", 10)
     for i, (q, _) in enumerate(alle[1:8]): rohr("Ast", [(0, 0, 1.7 + .12 * i), (q.x * .45, q.y * .45, 2.35 + .1 * i), (q.x * .85, q.y * .85, q.z)], .045, "Rinde")
     for m, g in alle:
-        e = [m + Vector((math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a))) * g * (.58 + .12 * z.random()) for j in range(6) for i in range(8) for a, b in [(.05 + 3.04 * j / 5, math.tau * (i + .5 * (j % 2)) / 8)]]
+        e = [m + Vector((math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a))) * g * (.40 + .10 * z.random()) for j in range(6) for i in range(8) for a, b in [(.05 + 3.04 * j / 5, math.tau * (i + .5 * (j % 2)) / 8)]]
         netz("Kern", e, [(j * 8 + i, j * 8 + 8 + i, j * 8 + 8 + (i + 1) % 8, j * 8 + (i + 1) % 8) for j in range(5) for i in range(8)], ["Laubkern"])
     e, f = [], []
     for m, g in alle:
@@ -1385,6 +1597,7 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Grab_Rund": lambda: grab("Rund"), "Grab_Kreuz": lambda: grab("Kreuz"), "Grab_Stele": lambda: grab("Stele"), "Zaun": zaun, "Friedhofstor": friedhofstor,
          "Fenster": fenster, "Lisene": lisene, "Brunnen": brunnen, "Denkmal": denkmal, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
          "Sarg": sarg, "SargOffen": sargoffen, "Schirm": schirm, "GrabOffen": graboffen, "Kranz": kranz, "Zug": zug, "Raum_Bahnsteig": bahnsteig, "Raum_Deck": deck, "Raum_Kai": kai,
+         "Container_Rot": lambda: seecontainer("Rost_Container", "HALDEN"), "Container_Blau": lambda: seecontainer("Blauschild", "NORDLINE"), "Container_Gruen": lambda: seecontainer("Gruen", "KORMORAN"), "Poller": hafenpoller, "Kutter": kutter, "Spielplatz": spielplatz, "Bolzplatz": bolzplatz, "Kleingarten": kleingarten, "Teich": teich, "Parkplatz": parkplatz, "Marktstand": marktstand, "Pavillon": pavillon, "Beet": beet, "Pool": pool,
          "Maske_Eule": maske, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer")}}
 
 

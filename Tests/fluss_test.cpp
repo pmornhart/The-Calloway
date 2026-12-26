@@ -52,6 +52,19 @@ int main()
 	{
 		int An = 0, Weg0 = 0; for (int I = 0; I < 60; ++I) { FFahrt F = Alle[R() % Alle.size()]; const FPoint Zu = netz::Knoten()[R() % netz::Knoten().size()].P; int S = 0; while (S < 260 && Weite(Alles0(F), Zu) > 60.f) { F = Jagd(F, Zu); ++S; } An += S < 260; Weg0 += S; } std::printf("  Jagd: %d von 60 angekommen, im Schnitt %d Strassen\n", An, Weg0 / 60); PRUEFE(An >= 57, "Streifen finden nicht hin: %d", An);
 	}
+	// Gegenverkehr: Von fast jeder Strasse aus gibt es weiter vorn eine Stelle, von der einem ein Wagen auf der anderen Spur entgegenkommt
+	{
+		int Da = 0, Gegen = 0, Alle0 = 0, Nah0 = 0, Vergl = 0, Bahn0 = 0, BahnDa = 0; for (const FFahrt& F : Alle)
+		{
+			const std::vector<FPoint> W = Spurweg(F); if (W.size() < 2 || Auf(F).Lang() < 25.f || (Bahn(F) && !Schnell(F))) continue; const size_t M = W.size() / 2; const FPoint P = W[M], Q = W[M - 1]; const float L = Weite(P, Q); if (L < .01f) continue; const FPoint V{(P.X - Q.X) / L, (P.Y - Q.Y) / L};
+			for (const float Weit : {170.f, 230.f, 280.f})
+			{
+				float Ab = 0.f, Hin = 0.f; const FFahrt N = Voraus(P, V, Weit, true, Ab, Schnell(F)), H = Voraus(P, V, Weit, false, Hin, Schnell(F)); ++Alle0; Bahn0 += Schnell(F); if (!N.Da() || !H.Da()) continue; ++Da; BahnDa += Schnell(F);
+				const std::vector<FPoint> A = Spurweg(N, Ab), B = Spurweg(H, Hin); PRUEFE(!A.empty() && !B.empty(), "leere Gegenspur"); if (A.size() < 2 || B.size() < 2) continue; ++Vergl; const FPoint U{A[1].X - A[0].X, A[1].Y - A[0].Y}, O{B[1].X - B[0].X, B[1].Y - B[0].Y}; Gegen += U.X * O.X + U.Y * O.Y < 0.f; PRUEFE(Weite(A[0], P) < Weit + 60.f, "zu weit vorn: %.0f statt %.0f", Weite(A[0], P), Weit); Nah0 += Weite(A[0], P) < 65.f;
+			}
+		}
+		std::printf("  Gegenverkehr: %d von %d Stellen, davon %d auf der Autobahn (%d), Gegenrichtung %d, unter 65 m %d\n", Da, Alle0, BahnDa, Bahn0, Gegen, Nah0); PRUEFE(Da * 10 > Alle0 * 8, "zu selten Gegenverkehr: %d von %d", Da, Alle0); PRUEFE(Gegen * 100 > Vergl * 98, "faehrt in dieselbe Richtung: %d von %d", Gegen, Vergl);
+	}
 	// Zu Fuss: 4000 Leute, je zwoelf Strassen weit
 	int Wand = 0, Punkte = 0, Kanal = 0; float Laengste = 0; for (int L = 0; L < 4000; ++L)
 	{

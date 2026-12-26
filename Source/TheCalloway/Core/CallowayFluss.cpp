@@ -1,4 +1,5 @@
 #include "CallowayFluss.h"
+#include "CallowayLage.h"
 #include "CallowayRing.h"
 #include <algorithm>
 #include <cmath>
@@ -192,6 +193,27 @@ FFahrt NaheBahn(FPoint P, float& Ab, float Weit)
 	FFahrt F; float Best = Weit; const FAlles& A = Alles(); for (size_t I = static_cast<size_t>(A.Stadt); I < A.S.size(); ++I) { if (A.S[I].Klasse != EKlasse::Boulevard) continue; const FStrasse& G = A.S[I]; for (size_t J = 1; J + 1 < G.P.size(); ++J) if (const float D = Weite(G.P[J], P); D < Best) { Best = D; F = {static_cast<int>(I), true}; Ab = G.S[J]; } }
 	return F;
 }
+FFahrt Voraus(FPoint P, FPoint Blick, float Weit, bool bEntgegen, float& Ab, bool bBahn)
+{
+	float S = 0.f; FFahrt F;
+	if (bBahn) { F = NaheBahn(P, S, 40.f); if (F.Da()) { const FPoint V = netz::Bei(Auf(F), S).V; if (V.X * Blick.X + V.Y * Blick.Y < 0.f) { FFahrt N; float Best = 60.f; for (size_t I = static_cast<size_t>(Alles().Stadt); I < Alles().S.size(); ++I) { const FStrasse& G = Alles().S[I]; if (G.Klasse != EKlasse::Boulevard) continue; for (size_t J = 1; J + 1 < G.P.size(); ++J) { const FPoint U = netz::Bei(G, G.S[J]).V; if (const float D = Weite(G.P[J], P); D < Best && U.X * Blick.X + U.Y * Blick.Y > 0.f) { Best = D; N = {static_cast<int>(I), true}; S = G.S[J]; } } } F = N; } } }
+	else F = Nahe(P, Blick, S, 40.f);
+	if (!F.Da()) return {};
+	float Rest = Weit; for (int Runde = 0; Runde < 40 && Rest > Auf(F).Lang() - S; ++Runde)
+	{
+		Rest -= Auf(F).Lang() - S; S = 0.f; const std::vector<FFahrt> V = Weiter(F); if (Sackgasse(F)) return {};
+		const FStelle An = Stelle(Auf(F), F.bVor, Auf(F).Lang()); FFahrt Best; float Gerade = -2.f; for (const FFahrt& N : V) { const FStelle X = Stelle(Auf(N), N.bVor, 0.f); const float D = An.V.X * X.V.X + An.V.Y * X.V.Y + (bBahn && Schnell(N) ? 2.f : 0.f); if (D > Gerade) { Gerade = D; Best = N; } } F = Best;
+	}
+	S += Rest; if (S > Auf(F).Lang()) return {};
+	if (bEntgegen && Einbahn(F.Strasse))
+	{
+		// Die Gegenfahrbahn ist eine eigene Strasse daneben
+		const FStelle X = Stelle(Auf(F), F.bVor, S); FFahrt N; float Best = 45.f; for (size_t I = static_cast<size_t>(Alles().Stadt); I < Alles().S.size(); ++I) { const FStrasse& G = Alles().S[I]; if (G.Klasse != EKlasse::Boulevard) continue; for (size_t J = 1; J + 1 < G.P.size(); ++J) if (const float D = Weite(G.P[J], X.P); D < Best) { const FPoint U = netz::Bei(G, G.S[J]).V; if (U.X * X.V.X + U.Y * X.V.Y < -.5f) { Best = D; N = {static_cast<int>(I), true}; Ab = G.S[J]; } } }
+		return N;
+	}
+	if (bEntgegen) { F.bVor = !F.bVor; S = Auf(F).Lang() - S; }
+	const float Von = Ecke(F.bVor ? Auf(F).A : Auf(F).B, Startarm(F)), Bis = Auf(F).Lang() - Ecke(Ziel(F), Zielarm(F)) - 3.f; Ab = std::max(Von, std::min(S, Bis)); return F;
+}
 bool Wartet(FFahrt Ich, int IchWende, FFahrt Er, int ErWende)
 {
 	const int K = Ziel(Ich); if (Ziel(Er) != K || Er == Ich) return false;
@@ -218,7 +240,7 @@ float Kurventempo(float Winkel, float Lang) { const float W = std::abs(Winkel); 
 
 float Gehquer(const FStrasse& G, float Breite)
 {
-	if (G.Klasse == EKlasse::Gasse) return .5f + Breite * 1.4f;
+	if (G.Klasse == EKlasse::Gasse) return 1.5f + Breite * .9f; // am Rand entlang, knapp vor den Laternen
 	if (G.Klasse == EKlasse::Treppe) return .3f + Breite * .7f;
 	const float Von = G.Weg >= 1.9f ? 1.3f : G.Weg * .5f, Bis = std::max(Von, G.Weg - .45f); return G.Halb + Von + (Bis - Von) * Breite;
 }
@@ -246,5 +268,36 @@ bool Uebergang(const FGang& G) { return Faehrt(Str(G.Strasse)); }
 FGang NaheZuFuss(FPoint P, bool bVor, float& Ab, float Weit)
 {
 	const netz::FNah N = netz::Nah(P, Weit); Ab = 0.f; if (N.Strasse < 0) return {}; FGang G; G.Strasse = N.Strasse; G.bVor = bVor; G.bRechts = (N.Q >= 0.f) == bVor; Ab = bVor ? N.S : Str(N.Strasse).Lang() - N.S; return G;
+}
+const std::vector<FTreff>& Treffs()
+{
+	static const std::vector<FTreff> Alle = []
+	{
+		std::vector<FPoint> Tueren; const auto Tuer = [&](FPoint P) { Tueren.push_back(Lage(P).Ort); };
+		for (int I = 0; I < kLocations; ++I) { Tuer(Doorstep(I)); Tuer(Haustuer(I)); }
+		for (size_t I = 0; I < Shops().size(); ++I) Tuer(ShopDoor(static_cast<int>(I)));
+		for (size_t I = 0; I < Hideouts().size(); ++I) Tuer(HideoutDoor(static_cast<int>(I)));
+		for (size_t I = 0; I < Estates().size(); ++I) Tuer(EstateDoor(static_cast<int>(I)));
+		std::vector<FTreff> V; const auto Passt = [&](FPoint P, float Fern)
+		{
+			for (const FPoint& T : Tueren) if (Weite(T, P) < 2.6f) return false;
+			for (const FTreff& T : V) if (Weite(T.P, P) < Fern) return false;
+			const netz::FNah N = netz::Nah(P, 40.f); if (N.Strasse >= 0) { const FStrasse& G = Str(N.Strasse); if (N.Weit < G.Halb + (Faehrt(G) ? 1.7f : .9f)) return false; }
+			return netz::AufPlatte(P) && netz::Frei(P, 1.1f) && !ring::ImWeg(P, 1.f);
+		};
+		// Hoechstens zwei Gruppen je Tuer, links und rechts daneben
+		for (const FPoint& T : std::vector<FPoint>(Tueren)) { int Da = 0; for (float R = 3.2f; R < 13.f && Da < 2; R += .8f) for (int I = 0; I < 16 && Da < 2; ++I) { const float A = kPi * .125f * static_cast<float>(I); const FPoint P{T.X + std::cos(A) * R, T.Y + std::sin(A) * R}; if (Passt(P, 5.5f)) { V.push_back({P, false}); ++Da; } } }
+		// Kundschaft vor den Marktstaenden, Eltern am Spielplatz, Leute am Pavillon. Vorn am Stand ist in der Stadt +Y
+		int Lauf = 0; for (const netz::FFuellung& F : netz::Fuellungen())
+		{
+			const bool bMarkt = F.Art == netz::EFuellung::Marktstand; if (!bMarkt && F.Art != netz::EFuellung::Spielplatz && F.Art != netz::EFuellung::Pavillon) continue;
+			if (++Lauf % (bMarkt ? 2 : 1) != 0) continue;
+			const float A = F.Dreh * kPi / 180.f;
+			for (const float W : {90.f, 60.f, 120.f, 270.f, 0.f, 180.f}) { const float B = A + W * kPi / 180.f, R = (std::fabs(std::sin(W * kPi / 180.f)) > .5f ? F.Breit : F.Lang) * .5f + 1.6f; const FPoint P{F.P.X + std::cos(B) * R, F.P.Y + std::sin(B) * R}; if (Passt(P, 6.f)) { V.push_back({P, false}); break; } if (bMarkt && W > 100.f) break; }
+		}
+		int Nr = 0; for (const netz::FHafengut& G : netz::Hafengut()) if ((G.Art == 3 || G.Art == 6) && ++Nr % 3 == 0) for (int I = 0; I < 12; ++I) { const float A = kPi / 6.f * static_cast<float>(I); const FPoint P{G.P.X + std::cos(A) * 2.4f, G.P.Y + std::sin(A) * 2.4f}; if (Passt(P, 20.f)) { V.push_back({P, true}); break; } }
+		return V;
+	}();
+	return Alle;
 }
 }

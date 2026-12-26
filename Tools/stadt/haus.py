@@ -21,6 +21,7 @@ MASS['stadtpalais'] = (22, 18, 3); REIHE.add('stadtpalais'); MASS['schwarze_moew
 def frei(n): return n in MASS and n not in REIHE
 WUNSCH = {'oper': (-75, -60), 'galerie': (-300, -960), 'bahnhof': (-880, 1080), 'penthouse': (560, 90), 'bank': (700, 90), 'boerse': (520, 240), 'casino': (560, 790), 'reiher': (-130, 640), 'kapelle': (60, 760), 'leuchtturm': (1330, 650), 'hafen': (1480, 660), 'werft': (1660, 670), 'zollamt': (1250, 720), 'kuehlhaus': (1800, 760), 'schleuse': (-1050, 330), 'fischmarkt': (-700, 200), 'bootsverleih': (-990, 260), 'badehaus': (-610, -30), 'villa': (-1380, -900), 'sternwarte': (-1700, -1250), 'gestuet': (-1050, -900), 'friedhof': (-1560, -640), 'weinkeller': (-1240, -1230), 'theater': (-1420, 740), 'zirkus': (-1650, 900), 'rennbahn': (900, 1180), 'boxhalle': (900, 1000),
           'postamt': (-640, 960), 'depot': (-880, 1420), 'taxi': (-720, 1250), 'hotel': (-650, 1080), 'stahlwerk': (1840, -1420), 'kraftwerk': (2030, -1560), 'schrottplatz': (1600, -1580), 'werkstatt': (1650, -1180), 'tankstelle': (1700, -1020), 'brueckenhaus': (1160, -150), 'gewuerz': (1420, -120), 'kaffee': (1600, -130), 'grandhotel': (150, -30), 'botschaft': (190, -200), 'garage': (820, 330), 'museum': (-240, -1180), 'autohaus': (760, 250), 'club': (640, 600), 'juwelier': (-200, -60), 'apotheke': (-260, 520), 'kiosk': (-300, 830), 'uhrmacher': (80, 560), 'altbau': (-20, 860)}
+FESTORT = {(int(a[0]), int(a[1])): (float(a[2]), float(a[3])) for a in ([x.strip() for x in z.split('|')] for z in open('adressen_fest.txt', encoding='utf-8') if z[0] != '#')}
 def rechteck(c, w, b, t0, t1):
     r = math.radians(w); x, y = np.array([math.cos(r), math.sin(r)]), np.array([-math.sin(r), math.cos(r)]); return Polygon([tuple(c + x * i * b / 2 + y * j) for i, j in ((-1, t0), (1, t0), (1, t1), (-1, t1))])
 def vorn(l, d, seite, vor, b):
@@ -52,14 +53,14 @@ print('Teile', [(len(t), [round(float(x)) for x in N.K[next(iter(t))]]) for t in
 def adressen():
     E = {e: [v[2], v[2].buffer(KL[v[3]][0] + KL[v[3]][1] * .8, cap_style=2), v] for e, v in N.E.items()}; heil = len(teile(N))
     for v, name, cx, cy in sorted(SPEZ, key=lambda s: (-MASS.get(s[1], KLEIN)[0], s[1] not in WUNSCH, s[1])):
-        ziel = WUNSCH.get(name); best = None; b, t, vp = MASS.get(name, KLEIN); gross = frei(name)
+        fest_ort = FESTORT.get((cx, cy)); ziel = fest_ort or WUNSCH.get(name); best = None; b, t, vp = MASS.get(name, KLEIN); gross = frei(name)
         for e, (l, _, d) in E.items():
             if e not in N.E or d[3] in ('GT' if gross else 'T') or d[5] == 'Kreisel' or l.length < b + 14 or G[v].distance(l) > 25: continue
             for s in np.arange(b / 2 + 6, l.length - b / 2 - 5.9, 7):
                 for seite in (1, -1):
                     R = vorn(l, s, seite, KL[d[3]][0] + KL[d[3]][1], b)
                     if R is None: continue
-                    c, w = R; k = math.hypot(c[0] - ziel[0], c[1] - ziel[1]) * .06 if ziel else max(0, 200 - min([math.hypot(*(c - p[0])) for p in PLAETZE if p[2] == v] or [200])) * .03 + rng.random() * 3 + 2 * (d[3] == 'G')
+                    c, w = R; k = math.hypot(c[0] - ziel[0], c[1] - ziel[1]) * (.5 if fest_ort else .06) if ziel else max(0, 200 - min([math.hypot(*(c - p[0])) for p in PLAETZE if p[2] == v] or [200])) * .03 + rng.random() * 3 + 2 * (d[3] == 'G')
                     if best and k >= best[0] or viertel(c) != v or G[v].distance(Point(c)) > 30: continue
                     q = rechteck(c, w, b + (4 if gross else 0), 0, vp + t + (2 if gross else 0))
                     if q.intersects(ZU) or not LANDZU.contains(q) or any(q.intersects(p[1]) for p in PLAETZE): continue
@@ -105,7 +106,9 @@ class Raster:
         for z in s.zellen(q): s.d[z].append(i)
     def query(s, q): return {i for z in s.zellen(q) for i in s.d[z]}
 HAUSP = []; HAEUSER = []; DA = Raster()
-def fits(q, frei): return frei.covers(q) and not any(q.intersects(HAUSP[i]) for i in DA.query(q))
+import json; LANDSTR = [LineString(p).buffer(h + 1.4) for h, p in json.load(open('landstrassen.json'))]; LANDBAUM = STRtree(LANDSTR) # aus ring::Bahnen(): dort wuerde der Kern das Haus wieder streichen
+def aufland(q): return len(LANDBAUM.query(q, 'intersects')) > 0
+def fits(q, frei): return frei.covers(q) and not aufland(q) and not any(q.intersects(HAUSP[i]) for i in DA.query(q))
 def haus(q, c, w, b, t, v, art):
     HAUSP.append(q.buffer(-.15)); DA.rein(q, len(HAUSP) - 1); HAEUSER.append((float(c[0]), float(c[1]), w, float(b), float(t), v, art))
 for a in ADR.values():
@@ -142,7 +145,7 @@ def fuellen(bl, v, r):
             bb, tt = r.uniform(b0, b1) * f, r.uniform(t0, t1) * f * .9
             if min(bb, tt) < 6: break
             h = rechteck(p, w, bb, -tt / 2, tt / 2); hb = h.buffer(2.6)
-            if fr.covers(h) and not any(hb.intersects(HAUSP[i]) for i in DA.query(hb)): haus(h, p, w, bb, tt, v, 1); break
+            if fr.covers(h) and not aufland(h) and not any(hb.intersects(HAUSP[i]) for i in DA.query(hb)): haus(h, p, w, bb, tt, v, 1); break
 for p, art in (((-125, 660), 'platz'), ((62, 765), 'platz'), ((-60, 90), 'park'), (TURM, 'rondell'), ((250, 1090), 'park'), ((-300, 1180), 'park'), ((-330, 130), 'park'), ((830, 0), 'park'), ((-790, 300), 'park'), ((-640, -330), 'park'), ((-1060, 960), 'park'), ((820, 700), 'park'), ((-240, -930), 'platz'), ((-360, -1090), 'platz'), ((-420, -880), 'park'), ((-1640, 900), 'platz'), ((-1600, 1090), 'park'), ((1120, 1000), 'park'), ((1300, -210), 'platz'), ((-560, 720), 'park'), ((60, -420), 'park')):
     q = Point(p); min(BLOECKE, key=lambda b: b[0].distance(q))[2] = art
 for p, R, _ in KREISEL:
@@ -169,7 +172,7 @@ for i, v in enumerate(list(N.E.values())):
             if not l.is_empty and l.length > 10 and nah.intersects(l): reihe(l, apre, viertel(v[2].interpolate(.5, normalized=True).coords[0]), s > 0, np.random.default_rng(5000 + i * 2 + (s > 0)))
 # Hafen: Lagerschuppen an der Kaistrasse mit Luecken zum Wasser, davor Container, Kisten, Poller und Kutter
 PIERS = [((1222.4, 689.5), (1175.1, 352.5), 60), ((1399.4, 659.5), (1375, 367), 54), ((1575.4, 636.5), (1561.6, 409.1), 62), ((1157.3, -127.6), (1146.7, 74.5), 52), ((1310.5, -113.7), (1298.5, 89.7), 58)] # wie Piers in CallowayLage.cpp
-HAFEN = Polygon([(955, -190), (1990, -190), (1990, 720), (955, 720)]); PIERF = [LineString([a, b]).buffer(w / 2, cap_style='flat') for a, b, w in PIERS]; steg = unary_union([LineString([a, b]).buffer(9) for a, b, _ in PIERS])
+HAFEN = Polygon([(955, -190), (1990, -190), (1990, 720), (955, 720)]); PIERF = [LineString([a, b]).buffer(w / 2, cap_style='flat') for a, b, w in PIERS]; steg = unary_union([LineString([a, b]).buffer(5) for a, b, _ in PIERS])
 kai_ = KUESTE.buffer(-15).intersection(HAFEN).difference(unary_union(FLAECHEN)).difference(GEHWEG.buffer(.1)).difference(ZU).difference(unary_union([p.buffer(5) for p in PIERF])); kpre = prepared.prep(kai_.buffer(.4)); alt = CH['hafen']; CH['hafen'] = ((20, 40), (13, 21), .34, .6, 0)
 for i, v in enumerate(list(N.E.values())):
     if v[3] in 'GT' or v[5] == 'Kreisel' or not v[2].intersects(HAFEN): continue
@@ -182,7 +185,7 @@ def gut(p, w, b, t, art, rand, flaeche):
     q = rechteck(np.array(p), w, b, -t / 2, t / 2); h = q.buffer(rand)
     if not flaeche.covers(h) or any(h.intersects(HAUSP[i]) for i in DA.query(h)) or any(h.intersects(BELEGT[i]) for i in belegt.query(h)): return False
     BELEGT.append(q); belegt.rein(q, len(BELEGT) - 1); HAFENGUT.append((float(p[0]), float(p[1]), float(w), art)); return True
-hof = KUESTE.buffer(-7).intersection(HAFEN).difference(unary_union(FLAECHEN)).difference(GEHWEG.buffer(2.5)).difference(ZU); hof = unary_union([hof] + [p.buffer(-5) for p in PIERF]).difference(steg); hpre = prepared.prep(hof); ufer = LineString(list(KUESTE.exterior.coords))
+hof = KUESTE.buffer(-7).intersection(HAFEN).difference(unary_union(FLAECHEN)).difference(GEHWEG.buffer(2.5)).difference(ZU); hof = unary_union([hof] + [p.buffer(-5) for p in PIERF]).difference(steg).difference(GEHWEG.buffer(2.5)); hpre = prepared.prep(hof); ufer = LineString(list(KUESTE.exterior.coords))
 def richtung(p): d = ufer.project(Point(p)); a, b = np.array(ufer.interpolate(max(d - 4, 0)).coords[0]), np.array(ufer.interpolate(d + 4).coords[0]); return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 for _ in range(1500): # Container stehen in kurzen Reihen, bis drei hoch
     p = np.array([rh.uniform(965, 1975), rh.uniform(-180, 705)])
@@ -216,6 +219,13 @@ for q in teile_(fest_.buffer(14, quad_segs=2)): # Luecken bis 28 Meter gelten al
         for t in teile_(t):
             if t.area > 4000 and not t.intersects(HAFEN): FLAECHEN.append(t); BLOECKE.append([t, viertel(t.representative_point().coords[0]), 'park']); print('Park', round(t.area), [round(x) for x in t.representative_point().coords[0]])
 
+# Was danach zwischen Strassen, Bloecken und Hausgaerten noch eingeschlossen ist, bekommt auch Gras und spaeter eine Fuellung
+gart_ = unary_union([rechteck(np.array([h[0], h[1]]), h[2], h[3] + 7, -h[4] / 2 - 3, h[4] / 2 + 5) for h in HAEUSER]); fest_ = unary_union([GEHWEG.buffer(.1), gart_] + FLAECHEN)
+for q in teile_(fest_.buffer(6, quad_segs=2)):
+    for i in q.interiors:
+        for t in teile_(Polygon(i).buffer(7).difference(fest_).intersection(LANDZU).difference(ZU).buffer(-2).buffer(2)):
+            if t.area > 400 and not t.intersects(HAFEN): FLAECHEN.append(t); BLOECKE.append([t, viertel(t.representative_point().coords[0]), 'park']); print('Restflaeche', round(t.area), [round(x) for x in t.representative_point().coords[0]])
+
 # ---- Parkwege, Baeume, Hoehen
 r_ = np.random.default_rng(77); HAUSBAUM = STRtree(HAUSP); WEGE = []; BAEUME = []; BR = defaultdict(list)
 SL = list(N.E.values()); STRASSEN = STRtree([v[2] for v in SL])
@@ -236,6 +246,7 @@ for b, v, art in BLOECKE:
     if b.area > 14000:
         for i in (0, 1): p, z = (np.array(ring.interpolate((i * .25 + h * .5 + .1) % 1, normalized=True).coords[0]) for h in (0, 1)); c = np.array(m.coords[0]); WEGE.append((kurve([p, c + r_.normal(0, 6, 2), z]), 1.8))
 PW = unary_union([w.buffer(b + 1.2) for w, b in WEGE])
+exec(open('fuellung.py').read())
 for v in SL: # Alleen: Baeume in Reihe am Bordstein
     if v[3] in 'ABK' and v[5] != 'Kreisel':
         for s in (1, -1):
@@ -278,7 +289,7 @@ for n, vname in enumerate(VIERTEL):
         if v[5] == 'Kreisel' or v[3] in 'ABS' or viertel(v[2].interpolate(.5, normalized=True).coords[0]) != vname: continue
         for d in np.arange(9, v[2].length - 8, 23):
             p, q = np.array(v[2].interpolate(d - 2).coords[0]), np.array(v[2].interpolate(d + 2).coords[0]); u = (q - p) / np.linalg.norm(q - p); c = (p + q) / 2 + np.array([-u[1], u[0]]) * r_.choice((-1, 1)) * (KL[v[3]][0] + KL[v[3]][1] * .55); kand.append((c[0], c[1], 60 if v[3] in 'NW' else 10))
-    def gut(k): return all(BLOECKE[j][1] == vname for j in BLOCKBAUM.query(Point(k[:2]).buffer(24))) and LANDZU.contains(Point(k[:2])) and not len(HAUSBAUM.query(Point(k[:2]).buffer(1.1), 'intersects')) and all(math.hypot(k[0] - t[0], k[1] - t[1]) > 1.6 for t in BAEUME if abs(t[0] - k[0]) < 2)
+    def gut(k): return all(viertel((k[0] + 60 * math.cos(w), k[1] + 60 * math.sin(w))) == vname for w in np.arange(0, 6.2, .785)) and all(BLOECKE[j][1] == vname for j in BLOCKBAUM.query(Point(k[:2]).buffer(24))) and LANDZU.contains(Point(k[:2])) and not len(HAUSBAUM.query(Point(k[:2]).buffer(1.1), 'intersects')) and all(math.hypot(k[0] - t[0], k[1] - t[1]) > 1.6 for t in BAEUME if abs(t[0] - k[0]) < 2)
     kand = [k for k in kand if gut(k)]; wahl = []
     while len(wahl) < 10: k = max(kand, key=lambda k: min([math.hypot(k[0] - w[0], k[1] - w[1]) for w in wahl] or [100 + 100 * r_.random()]) - k[2]); wahl.append(k)
     SEITEN.append([w[:2] for w in wahl])
