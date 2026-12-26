@@ -105,7 +105,7 @@ def oper():
         moebel("Kronleuchter", 0, 22, z_=11, gross=3.6)
     theke(-3.4, 3.4, 11.6, 12.2, 1.05, "Marmor_Weiss", "Marmor_Gruen", 1, fuss="Gold"); theke_platz(0, 10.9, tief=1.95); [licht(x, 7, 4.2, "gold", 2.2, 11) for x in (-8, 0, 8)]; licht(0, 22, 6.4, "gold", 3.2, 15); licht(0, 33, 6.4, "weiss", 2.6, 12); licht(-8, 20, 3, "gold", 1.0); licht(8, 20, 3, "gold", 1.0)
     for x, r in ((-1.72, 1), (2.34, 2), (-2.96, 4), (3.58, 3), (4.82, 1)): sitz(x, 17.15 + r * 1.25, 90, .5, "gast", "schaut")
-    mensch(-2.6, 6.4, 90, "gast", "redet"); mensch(-2.4, 8.0, 260, "gast", "redet"); mensch(7.3, 12.6, -90, "personal", "steht"); klang("Theater"); tun(1.72, 16.55 + 5 * 1.25, 90, "sitzen", "Der Oper lauschen", "Jemand stirbt sehr laut und sehr lange. Schön.", True, .5)
+    mensch(-2.6, 6.4, 90, "gast", "redet"); mensch(-2.4, 8.0, 260, "gast", "redet"); mensch(7.3, 12.6, -90, "personal", "steht"); klang("Theater"); tun(1.1, 17.15 + 5 * 1.25, 90, "sitzen", "Der Oper lauschen", "Jemand stirbt sehr laut und sehr lange. Schön.", True, .5)
 
 
 @ort("museum", 36, 34, 10, kamera=((-18, -29, 2.0), (0, 0, 7.8), 20), innen=((-12.4, 1.8, 2.0), (4, 18, 3.4), 17, (1.4, 6.4, 130)))

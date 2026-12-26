@@ -119,7 +119,7 @@ def kino():
     theke_platz(0, 6.3, tief=1.95); mensch(-6.3, 8.6, 180, "personal", "steht"); mensch(3.2, 4.8, 200, "gast", "redet"); mensch(2.3, 4.5, 20, "gast", "redet")
     for x, r in ((-1.62, 2), (-2.24, 2), (2.24, 4), (3.48, 5), (1.0, 1)): sitz(x, 13.95 + r * 1.25, 90, .5, "gast", "schaut")
     sitz(-7.5, 4.6, 0); T.Z.G.klang = "Kino"; T.Z.G.dunkel = True
-    tun(1.62, 13.35 + 3 * 1.25, 90, "sitzen", "Den Film ansehen", "Ein Boot, ein Mann, eine Rechnung. Du kennst das Ende schon.", True, .5); tun(-2.1, 6.4, 90, "trinken", "Popcorn nehmen", "Süß oder salzig? Die Kasse sagt: beides.")
+    tun(1.0, 13.35 + 3 * 1.25, 90, "sitzen", "Den Film ansehen", "Ein Boot, ein Mann, eine Rechnung. Du kennst das Ende schon.", True, .5); tun(-2.1, 6.4, 90, "trinken", "Popcorn nehmen", "Süß oder salzig? Die Kasse sagt: beides.")
 
 
 def plakat(x, y, z0, b, h, nr):

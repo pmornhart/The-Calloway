@@ -73,7 +73,7 @@ def juwelier():
         for i, s in enumerate(("Buntglas_Rot", "Buntglas_Gruen", "Diamant", "Buntglas_Blau")): stein(-3.0 + i * 2.0, 7.9, 1.45, .10, s)
         k(-1.0, 1.0, 1.0, 4.4, 0, .012, "Laeufer_Schwarz"); moebel("Sessel", 3.5, 6.4, -90); spiegel(-4.36, 6.4, 90, .7, 1.3)
     lampen("Kronleuchter", ((0, 3.4),), 3.5, "weiss", 1.8); licht(-2.6, 6.6, 2.6, "weiss", .7); licht(2.6, 6.6, 2.6, "weiss", .7); theke_platz(0, 4.5, tief=1.9); waren(-2.4, 2.4, 5.2, 1.02, 6); mensch(-2.8, 3.4, 180, "gast", "schaut"); mensch(1.9, 1.6, -60, "personal", "steht"); klang("Laden")
-    tun(-1.0, 7.0, 90, "ansehen", "Den grünen Stein betrachten", "Er war schon dreimal gestohlen. Einmal vom Besitzer."); tun(3.4, 6.4, 180, "sitzen", "In den Sessel setzen", "Hier flüstert sogar die Uhr.", True, .42)
+    tun(.9, 4.4, 90, "ansehen", "Den grünen Stein betrachten", "Er war schon dreimal gestohlen. Einmal vom Besitzer.")
 
 
 def stein(x, y, z_, r, s): T.flaechen([(x + r * math.cos(PI / 3 * i), y + r * math.sin(PI / 3 * i), z_ + r * .3) for i in range(6)] + [(x + r * .55 * math.cos(PI / 3 * i), y + r * .55 * math.sin(PI / 3 * i), z_ + r * .75) for i in range(6)] + [(x, y, z_ - r * .8)], [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)] + [tuple(range(6, 12))] + [((i + 1) % 6, i, 12) for i in range(6)], s, 0)

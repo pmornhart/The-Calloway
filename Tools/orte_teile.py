@@ -27,7 +27,7 @@ class Bau:
         self.id, self.b, self.t, self.vor = kennung, b, t, vor
         self.netze = {"haus": [], "innen": [], "tuer": []}
         self.moebel, self.huelle, self.hind, self.raeume, self.sitze, self.leute, self.lichter, self.tun, self.tueren, self.regale, self.aussen, self.gaenge = [], [], [], [], [], [], [], [], [], [], [], []
-        self.dunkel, self.klang, self.hoch, self.theke, self.r = False, "", 0., None, random.Random(sum(ord(c) * (i + 7) for i, c in enumerate(kennung)))
+        self.himmel = set(); self.dunkel, self.klang, self.hoch, self.theke, self.r = False, "", 0., None, random.Random(sum(ord(c) * (i + 7) for i, c in enumerate(kennung)))
 
 
 class Zustand: G = Bau("leer"); teil = "haus"
@@ -601,7 +601,7 @@ def raum(x0, x1, y0, y1, h, boden, wand, decke="Decke", taefel=None, w=None, off
     offen: Durchgaenge (seite, von, bis, hoch, form) mit seite l, r, h, v. waende: welche gezeichnet werden. dicht: Waende sind Hindernisse"""
     decke = {"Lack_Creme": "Putz_Creme", "Lack_Schwarz": "Putz_Schwarz", "Lack_Weiss": "Putz_Weiss"}.get(decke, decke)
     with teil("innen"):
-        Z.G.raeume.append((*_kiste(x0, x1, y0, y1), h)); eck = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        Z.G.raeume.append((*_kiste(x0, x1, y0, y1), h)); decke or Z.G.himmel.add(len(Z.G.raeume) - 1); eck = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         if boden: flaechen([(a, b, 0) for a, b in eck], [(0, 1, 2, 3)], boden, 0, (0, 0, 1))
         if decke: flaechen([(a, b, h) for a, b in eck], [(0, 1, 2, 3)], decke, 0, (0, 0, -1))
         for sd, a0, a1, ebene, t, n in (("l", y0, y1, "yz", x0, 1), ("r", y0, y1, "yz", x1, -1), ("h", x0, x1, "xz", y1, -1), ("v", x0, x1, "xz", y0, 1)):

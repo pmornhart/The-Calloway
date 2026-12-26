@@ -434,7 +434,7 @@ def friedhof():
         for v in (-1, 1):
             [kx(v * 2.6, 4.0 + i * 1.7, 0, 0, 0, 0, "Eiche") for i in ()]; [moebel("Kirchenbank", v * 2.6, 4.4 + i * 1.7, 180) for i in range(4)]; [k(v * 4.98, v * 4.86, 11.4 + i * .8, 12.1 + i * .8, .6 + j * .7, 1.2 + j * .7, "Marmor_Weiss" if (i + j) % 3 else "Marmor_Schwarz", .01) or k(v * 4.86, v * 4.84, 11.55 + i * .8, 11.95 + i * .8, .85 + j * .7, .95 + j * .7, "Gold") for i in range(6) for j in range(5)]
         k(-1.1, 1.1, 14.4, 15.4, 0, .9, "Marmor_Schwarz", .03); k(-1.3, 1.3, 14.3, 15.5, .9, 1.0, "Marmor_Weiss", .02); stoss(-1.3, 1.3, 14.3, 15.5); [moebel("Kerzen", x, 13.6) for x in (-2.2, 2.2)]; [kugel(-.6 + i * .3, 14.9, 1.12, .13, ("Lack_Weiss", "Lack_Creme", "Moos")[i % 3], n=9, m=6) for i in range(5)]; engel(0, 16.2, 1.2) ; k(-.8, .8, 1.2, 14.0, 0, .012, "Laeufer_Schwarz")
-    licht(0, 4, 4.4, "warm", 1.2); licht(0, 9, 4.4, "warm", 1.2); licht(0, 13.6, 2.6, "gold", 1.2); T.Z.G.theke = None; theke_platz(0, 13.4, tief=2.5); sitz(-2.6, 6.0, 90, .45, "gast"); sitz(2.6, 4.3, 90, .45); klang("Kirche"); tun(-3.6, 12.6, 180, "ansehen", "Die Namen an der Wand lesen", "Zwei davon kanntest du. Einen besser, als gut war.")
+    licht(0, 4, 4.4, "warm", 1.2); licht(0, 9, 4.4, "warm", 1.2); licht(0, 13.6, 2.6, "gold", 1.2); T.Z.G.theke = None; theke_platz(1.0, 13.4, tief=2.5); sitz(-2.6, 6.0, 90, .45, "gast"); sitz(2.6, 4.3, 90, .45); klang("Kirche"); tun(-3.6, 12.6, 180, "ansehen", "Die Namen an der Wand lesen", "Zwei davon kanntest du. Einen besser, als gut war.")
 
 
 def engel(x, y, g=1.):

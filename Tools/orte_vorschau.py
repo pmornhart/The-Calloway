@@ -57,7 +57,7 @@ def stoff(n):
     return m
 
 
-FARBEN = {"warm": (1, .72, .44), "gold": (1, .60, .26), "weiss": (1, .92, .80), "kalt": (.74, .86, 1), "rot": (1, .10, .07), "blau": (.12, .30, 1), "gruen": (.18, 1, .42), "pink": (1, .16, .55), "lila": (.52, .20, 1), "tuerkis": (.10, .85, .85)}
+FARBEN = {"warm": (1, .72, .44), "gold": (1, .60, .26), "weiss": (1, .92, .80), "kalt": (.74, .86, 1), "rot": (1, .10, .07), "blau": (.12, .30, 1), "gruen": (.18, 1, .42), "pink": (1, .16, .55), "lila": (.52, .20, 1), "tuerkis": (.10, .85, .85), "orange": (1, .38, .08)}
 STUECKE = {}
 
 
@@ -108,7 +108,7 @@ def stueck(name):
     """Gemeinsames Moebel als Netz"""
     if name in T.FERTIG and name not in STUECKE:
         def hol(q):
-            vor = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(W, "Rohdaten", "Modelle", f"SM_{q}.fbx")); neu = [o for o in bpy.data.objects if o not in vor]; o = next(o for o in neu if o.type == "MESH"); me = o.data; me.transform(o.matrix_world); [bpy.data.objects.remove(x) for x in neu]
+            vor = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(MODELLE, f"SM_{q}.fbx")); neu = [o for o in bpy.data.objects if o not in vor]; o = next(o for o in neu if o.type == "MESH"); me = o.data; me.transform(o.matrix_world); [bpy.data.objects.remove(x) for x in neu]
             for i, s in enumerate(me.materials): me.materials[i] = stoff(re.sub(r"\.\d+$", "", s.name).removeprefix("M_"))
             return me
         me = hol(name)

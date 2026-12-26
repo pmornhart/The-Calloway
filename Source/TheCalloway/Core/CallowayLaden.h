@@ -186,7 +186,7 @@ inline int Naechste(const std::vector<FPlatz>& P, FOrt Ich, FOrt Blick)
 	int Best = -1; float Klein = 1e9f;
 	for (size_t I = 0; I < P.size(); ++I)
 	{
-		const float DX = P[I].X - Ich.X, DY = P[I].Y - Ich.Y, Weit = std::hypot(DX, DY), Greif = std::abs(P[I].Steh.X - P[I].X) + 48.f; if (Weit > Greif || Weit < 1.f) continue;
+		const float DX = P[I].X - Ich.X, DY = P[I].Y - Ich.Y, Weit = std::hypot(DX, DY), Greif = std::hypot(P[I].Steh.X - P[I].X, P[I].Steh.Y - P[I].Y) + 48.f; if (Weit > Greif || Weit < 1.f) continue;
 		const float Hin = (DX * Blick.X + DY * Blick.Y) / Weit; if (Hin < .25f) continue;
 		const float Wert = Weit + 130.f * (1.f - Hin); if (Wert < Klein) { Klein = Wert; Best = static_cast<int>(I); }
 	}
