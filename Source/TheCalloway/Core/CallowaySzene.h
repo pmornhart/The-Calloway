@@ -100,12 +100,14 @@ inline V Augenspiel(double Zeit, double Samen)
 enum EGeste { Keine, OffeneHand, BeideHaende, Zeigen, Kinn, Manschette, HaendeHoch, Hutgruss, Gefaltet, Achseln, GesteAnzahl };
 inline const char* const GestenNamen[GesteAnzahl] = {"arme_runter", "hand", "beide", "zeig", "kinn", "manschette", "haende_hoch", "hutgruss", "gefaltet", "achseln"};
 
+/** Der Tisch vor einer sitzenden Figur in Zentimetern: Abstand seiner Mitte, Radius, Hoehe der Platte. Vorgabe ist der Tisch der Szenenzimmer, in den Haeusern stehen andere. */
+struct FTafel { double Mitte = 60, Radius = 42, Hoch = 74; };
+/** Der kleine runde Tisch der Haeuser (SM_M_Tisch_Rund), wenn die Figur 22 cm vor der Stuhlmitte steht. Nur hier reicht der Arm bis zur Tischmitte, also gibt es hut_gibt und hut_nimmt nur an ihm. */
+constexpr FTafel kRundtisch{44, 37.5, 76};
 /**
  * Alles, was eine Figur gerade spielt. Ziel* gibt die Regie vor, der Rest laeuft weich hinterher.
  * Hut und Waffe gehoeren an den Tisch: hinsetzen, Hut auf den Tisch, Waffe daneben, Hut darueber. Im Stehen gibt es nur den Hut in der Hand, nie die Waffe.
  */
-/** Der Tisch vor einer sitzenden Figur in Zentimetern: Abstand seiner Mitte, Radius, Hoehe der Platte. Vorgabe ist der Tisch der Szenenzimmer, in den Haeusern stehen andere. */
-struct FTafel { double Mitte = 60, Radius = 42, Hoch = 74; };
 struct FSpiel
 {
 	bool bHut = false, bWaffe = false, bZeigt = false, bSitz = false, bSchoss = false; // bSchoss: kein Tisch da, der Hut kommt auf den Schoss und die Hand bleibt daran

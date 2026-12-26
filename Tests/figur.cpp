@@ -303,9 +303,12 @@ int main(int Zahl, char** Arg)
 		{	// Einen Wagen schieben: Beide Haende liegen fest auf der Heckkante, die Fuesse arbeiten darunter. Danach laesst er los und steht gerade.
 			Sz::FSpiel A; V H1{}, H2{}, Fest{}, FestL{}; for (int I = 0; I < 60 * 9; ++I)
 			{
-				if (I == 20) PRUEFE(A.Tue("schieben")); if (I == 60 * 6) PRUEFE(A.Tue("loslassen")); A.Stand = I < 60 * 2 ? 1 : I < 60 * 2 + 20 ? 1 - (I - 120) / 20. : I < 60 * 5 ? 0 : I < 60 * 5 + 20 ? (I - 300) / 20. : 1;
+				if (I == 20) PRUEFE(A.Tue("schieben"));
+				if (I == 60 * 6) PRUEFE(A.Tue("loslassen"));
+				A.Stand = I < 60 * 2 ? 1 : I < 60 * 2 + 20 ? 1 - (I - 120) / 20. : I < 60 * 5 ? 0 : I < 60 * 5 + 20 ? (I - 300) / 20. : 1;
 				A.Weiter(Takt, 0); const double Geht = 1 - A.Stand; Warte(Puppe(*F, .2), .2, Geht, I * Takt * 1.2, O, D); FUmzug W; PRUEFE(W.Baue(Puppe(*F, .2), *F)); W.Rechne(OV, DV); Sz::Spiele(W, A, Sz::FHutsitz(), I * Takt, .3); PRUEFE(Laengen(W));
-				if (I > 1) PRUEFE(Lang(W.Ort(Hand) - H1) < 5 && Lang(W.Ort(HandL) - H2) < 5); H1 = W.Ort(Hand); H2 = W.Ort(HandL);
+				if (I > 1) PRUEFE(Lang(W.Ort(Hand) - H1) < 5 && Lang(W.Ort(HandL) - H2) < 5);
+				H1 = W.Ort(Hand); H2 = W.Ort(HandL);
 				if (A.Schub >= 1) { if (Lang(Fest) == 0) { Fest = H1; FestL = H2; } PRUEFE(Lang(H1 - Fest) < 2.5 && Lang(H2 - FestL) < 2.5 && std::abs(H1.Y - kSchubWeit) < 3 && std::abs(H1.Z - kSchubHoch) < 3); const V Rumpf1 = W.Ort(Kopf) - W.Ort(Bauch); PRUEFE(Rumpf1.Y > .3 * Rumpf1.Z); }
 			}
 			PRUEFE(Lang(Fest) > 1 && A.Ruhig());

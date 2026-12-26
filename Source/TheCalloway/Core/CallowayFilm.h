@@ -6,8 +6,8 @@ namespace calloway::film
 {
 /** Meter ab dem Mittelpunkt der Szene: X nach rechts, Y von der Strasse zum Haus, Z nach oben. Im Zimmer ab der Zimmermitte. */
 struct FPunkt { float X = 0.f, Y = 0.f, Z = 0.f; };
-/** Haltung: 0 steht, 1 sitzt auf einem Stuhl, 2 sitzt ohne eigenen Stuhl, 3 traegt einen Schirm. Trauer: schwarze Kleidung, im Stehen liegen die Haende uebereinander. Look: Figur aus Rohdaten/Modelle, leer = wie immer. */
-struct FRolle { std::string Kurz, Name, Look; FPunkt Ort; float Grad = 0.f; int Haltung = 0; bool Hut = false, Jung = false, Trauer = false; };
+/** Haltung: 0 steht, 1 sitzt auf einem Stuhl, 2 sitzt ohne eigenen Stuhl, 3 traegt einen Schirm. Trauer: schwarze Kleidung, im Stehen liegen die Haende uebereinander. Look: Figur aus Rohdaten/Modelle, leer = wie immer. Rund: sitzt an einem kleinen runden Tisch des Hauses (szene::kRundtisch). */
+struct FRolle { std::string Kurz, Name, Look; FPunkt Ort; float Grad = 0.f; int Haltung = 0; bool Hut = false, Jung = false, Trauer = false, Rund = false; };
 struct FDing { std::string Kurz, Modell; FPunkt Ort; float Grad = 0.f, Gross = 1.f; };
 /** Kurz: nur bei Lichtern, die sich bewegen. */
 struct FLicht { std::string Kurz; FPunkt Ort; int Farbe = 0xFFFFFF; float Candela = 5.f, Radius = 8.f; };
@@ -31,6 +31,12 @@ struct FFilm
 };
 const std::vector<FFilm>& Filme();
 const FFilm* Film(const std::string& Id);
+/** Kennung des Hauses, wenn der Film im wirklichen Inneren eines Ortes spielt (raum haus:KENNUNG), sonst leer. Meter ab der Mitte seiner Haustuer. */
+inline std::string Haus(const FFilm& F) { return F.Raum.rfind("haus:", 0) == 0 ? F.Raum.substr(5) : std::string(); }
+/** Wo Rolle Nr am Ende des Films steht. Z unter -3: Sie ist da schon aus dem Bild, dann false. */
+bool Zuletzt(const FFilm& F, int Nr, FPunkt& Ort, float& Grad);
+/** Beginnt der Film mit jemandem, der schon schlaeft? Dann faellt er im Schritt davor muede in den Sessel. */
+bool Schlaeft(const FFilm& F);
 /** 0 bis 1, weich angefahren und weich gebremst. */
 inline float Weich(float T) { T = T < 0.f ? 0.f : T > 1.f ? 1.f : T; return T * T * (3.f - 2.f * T); }
 inline FPunkt Misch(const FPunkt& A, const FPunkt& B, float T) { return {A.X + (B.X - A.X) * T, A.Y + (B.Y - A.Y) * T, A.Z + (B.Z - A.Z) * T}; }

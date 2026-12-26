@@ -291,3 +291,24 @@ void ACallowayMode::UpdateHouse(float DeltaSeconds)
 	const bool bPast = Game().InPast(), bIn = InHouse(); City->Homes->Step(DeltaSeconds, View()->GetActorLocation(), People, !bIn && (bPast || Game().Wanted() >= 2), !bPast, InCombat() || GetWorld()->GetTimeSeconds() < PanicUntil);
 	bHouseIn = bIn;
 }
+
+// ---------------------------------------------------------------- Dasselbe Haus noch einmal, als Kulisse fuer eine Filmszene
+AActor* ACallowayMode::RaiseHome(const Oh::FHaus& House, const FTransform& At, TArray<TObjectPtr<UPointLightComponent>>& Lamps)
+{
+	AStaticMeshActor* Host = ACallowayHaeuser::Has(&House) && House.bBegehbar ? GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), At.GetLocation(), FRotator::ZeroRotator) : nullptr; if (!Host) return nullptr;
+	Host->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); const FString Id = UTF8_TO_TCHAR(House.Id);
+	const auto Put = [Host, &At](UStaticMesh* What, const FTransform& Where)
+	{
+		if (!What) return;
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Host); C->SetMobility(EComponentMobility::Movable); C->SetupAttachment(Host->GetRootComponent()); C->SetStaticMesh(What); C->SetCollisionProfileName(TEXT("NoCollision")); C->RegisterComponent(); C->SetWorldTransform(Where * At);
+	};
+	Put(UCallowayInstance::Model(TEXT("SM_Haus_") + Id), FTransform(FRotator::ZeroRotator, FVector::ZeroVector)); Put(UCallowayInstance::Model(TEXT("SM_Innen_") + Id), FTransform(FRotator::ZeroRotator, FVector::ZeroVector));
+	for (const Oh::FTuer& T : House.Tueren) Put(UCallowayInstance::Model(TEXT("SM_Tuer_") + Id), FTransform(FRotator(0, T.Dreh, 0), FVector(T.X, T.Y, 0)));
+	for (const Oh::FMoebel& M : House.Moebel) if (!M.bAussen) Put(UCallowayInstance::Model(UTF8_TO_TCHAR(Oh::Modell(M.Modell))), FTransform(FRotator(0, M.Dreh, 0), FVector(M.X, M.Y, M.Z), FVector(M.Gross)));
+	int32 Lit = 0; for (const Oh::FLampe& L0 : House.Lampen) if (!L0.bAussen && Lit < 14)
+	{
+		UPointLightComponent* L = NewObject<UPointLightComponent>(Host); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Host->GetRootComponent()); L->IntensityUnits = ELightUnits::Candelas; L->Intensity = 30.f * L0.Kraft; L->LightColor = LampTone(L0.Farbe).ToFColor(true); L->AttenuationRadius = L0.Weit;
+		L->SourceRadius = 14.f; L->CastShadows = false; L->VolumetricScatteringIntensity = 0.f; L->RegisterComponent(); L->SetWorldLocation(At.TransformPosition(FVector(L0.X, L0.Y, L0.Z))); Lamps.Add(L); ++Lit;
+	}
+	return Host;
+}

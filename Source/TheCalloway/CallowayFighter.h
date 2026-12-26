@@ -73,6 +73,8 @@ public:
 	void Stage(bool bOn, bool bSilent = true);
 	/** Ein Wort der Regie, siehe Story/szenen.txt. Wer keinen Hut traegt, laesst Hut und Waffe aus. */
 	void Act(const std::string& Word);
+	/** Sitzt an einem Tisch, der anders steht oder hoeher ist als der in den Zimmern der Geschichte. */
+	void AtTable(const calloway::szene::FTafel& Table) { Play.Tafel = Table; }
 	/** Bewegt den Mund zur Aufnahme. Gibt es noch keine, liest der Mund den Text mit. */
 	void Talk(const std::string& VoiceId, const std::string& Text, float Seconds);
 	void Hush() { TalkUntil = 0.f; }
@@ -218,6 +220,7 @@ private:
 	UPROPERTY() TObjectPtr<UPointLightComponent> ScreenGlow;
 	calloway::figur::FUmzug Rig;
 	calloway::szene::FSpiel Play;
+	float PushHold = 1.f;
 	calloway::griff::FHandleben HandLife;
 	calloway::szene::FMimik Mimic;
 	const char* TalkLips = nullptr; std::string TalkText; float TalkFrom = 0.f, TalkUntil = 0.f, ListenFrom = 0.f, ListenUntil = 0.f, TalkHold = 0.f, TurnHold = 0.f; double Seed = 0.;

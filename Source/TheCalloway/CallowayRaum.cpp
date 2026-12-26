@@ -384,6 +384,9 @@ void ACallowayMode::UpdateRoom(float DeltaSeconds)
 	RoomCamera(DeltaSeconds); const Rm::FOrt Me = RoomSpot(*Boss); const bool bStool = bSeated && RoomSeat.Halt == Rm::EHalt::Hocker;
 	if (bStool) { FVector P = Boss->GetActorLocation(); P.Z = RoomBase().Z + kStehen + Rm::kHocker * Boss->Seated(); Boss->SetActorLocation(P); }
 	if (bSeated && RoomThen == ECallowayRoomAct::Bett && RoomGo == 0 && Boss->Seated() > .97f) GoHouse(ECallowayHouse::Schlaf);
+	// Spielt gleich eine Szene, in der er schlaeft, fallen ihm hier schon die Augen zu
+	if (const calloway::FGame& G = Game(); bSeated && bUp && InStory() && G.Step().Kind == calloway::EStep::Sit && G.TimeLeft < 9.f && static_cast<size_t>(G.StepIndex) + 1 < G.Mission().Steps.size())
+		if (const calloway::FStep& Next = G.Mission().Steps[static_cast<size_t>(G.StepIndex) + 1]; Next.Kind == calloway::EStep::Film) if (const calloway::film::FFilm* F = calloway::film::Film(Next.Who); F && calloway::film::Schlaeft(*F)) Boss->Act(G.TimeLeft < 4.8f ? "schlaeft" : "muede");
 	if (Ui == ECallowayUi::Play && RoomGo == 0 && !bSeated && !bFadeOut)
 	{
 		if (!bUp && LastDoor == Rm::Reiher() && RoomName() == "Bar" && Rm::Hinauf(Me)) GoHouse(ECallowayHouse::Hoch);

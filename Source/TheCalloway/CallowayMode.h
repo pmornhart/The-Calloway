@@ -16,6 +16,7 @@
 #include "Core/CallowayFluss.h"
 #include "CallowayMode.generated.h"
 
+namespace calloway::orte { struct FHaus; }
 class ACallowayCar;
 class ACallowayCity;
 class ACallowayFighter;
@@ -592,6 +593,10 @@ private:
 	float ReelYaw(const calloway::film::FPunkt& P, float Grad) const;
 	int32 ReelIndex(const std::string& Short) const;
 	void ReelPlace(int32 I, float DeltaSeconds);
+	/** Stellt ein begehbares Haus samt Tueren, Moebeln und Lampen noch einmal auf, fuer Szenen in Ruhe. At: Mitte der Haustuer. Alles haengt am zurueckgegebenen Ding, die Lampen stehen auch in Lamps. nullptr: Modelle fehlen. */
+	AActor* RaiseHome(const calloway::orte::FHaus& House, const FTransform& At, TArray<TObjectPtr<UPointLightComponent>>& Lamps);
+	struct FReelSpot { FString Name; FVector At; float Yaw = 0.f; };
+	void StayThere(const TArray<FReelSpot>& Spots);
 	bool ReelWaits();
 	void StartReel();
 	void ReelHide(bool bHide);
