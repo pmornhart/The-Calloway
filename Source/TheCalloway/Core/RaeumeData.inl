@@ -1,7 +1,7 @@
 // Erzeugt von Tools/szenen_bauen.py aus Story/szenen.txt. Nicht von Hand aendern.
 {"lehrling", "Mara Voss", "Bar", 2},
 {"lehrling", "Elias Thorn", "Salon", 0},
-{"abschied", "Mara Voss", "Bar", 2},
+{"abschied", "Mara Voss", "Buero", 2},
 {"heimkehr", "Mara Voss", "Bar", 0},
 {"schatten", "Mara Voss", "Bar", 2},
 {"kraehennest", "Rocco Krahl", "Theater", 1},

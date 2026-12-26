@@ -131,6 +131,7 @@ float3 bild=lerp(hinten*(1.0-.45*schatten),ware.rgb,ware.a); float2 k=smoothstep
 SCHILD_LICHT = "float3 b=Texture2DSample(Bild,BildSampler,UvA).rgb; float heiss=smoothstep(.55,1.0,b.r); float3 fa=Ton*Ton; return (lerp(fa,float3(1.0,1.0,1.0),heiss*.35)*b.r*7.0+fa*b.g*.9)*UvB.y;"
 # Acht Plakate in einem Bild (Tools/plakate_malen.py). Uv.x zaehlt die Felder weiter, Los wuerfelt je Stueck den Anfang.
 PLAKAT = "float n=floor(Uv.x)+floor(Los*7.99); n-=8.0*floor(n/8.0); float zeile=floor(n/4.0); float2 q=float2((n-zeile*4.0+frac(Uv.x))*.25,(zeile+saturate(Uv.y))*.5); return Texture2DSample(Bild,BildSampler,q).rgb*Stark;"
+STADTPLAN = "return Texture2DSample(Bild,BildSampler,Uv.xy).rgb*Stark;"  # der gerahmte Plan im Buero
 SCHILD_BLECH = "return Texture2DSample(Bild,BildSampler,UvA).bbb*float3(.10,.11,.13);"
 
 # --- Himmel: eine Kuppel um die Kamera. Zenit und Horizont, Sonne, Mond, Wolken und Sterne kommen aus Core/CallowayWetter.cpp.

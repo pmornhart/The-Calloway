@@ -42,6 +42,11 @@ void ACallowayMode::SettleIn()
 void ACallowayMode::WalkOut()
 {
 	if (!bStay) return;
+	if (bOwnRoom)
+	{	// zurueck in den begehbaren Reiher, vor die Tuer, durch die er gerade kommt
+		const bool bBed = bUp; FTransform At = BossBack; if (!HomeDoor(bBed, At)) At = BossBack; CloseRoom(); Boss->TeleportTo(At.GetLocation(), At.GetRotation().Rotator());
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetControlRotation(FRotator(-8, At.GetRotation().Rotator().Yaw, 0)); PC->SetViewTarget(View()); } return;
+	}
 	const calloway::FStep& S = Game().Step(); const int32 L = FMath::Max(0, LastDoor);
 	if (Partner && !bVisit && !bPartnerIsGuard && UStr(S.Who) != Partner->DisplayName) { Partner->Destroy(); Partner = nullptr; } // bleibt drinnen
 	CloseRoom(); UCallowayInstance::SoundAt(this, TEXT("Ladentuer"), Boss->GetActorLocation(), .7f, 3000.f);
@@ -95,6 +100,7 @@ void ACallowayMode::LeaveBench()
 /** Auf der Bank: Die Kamera steht vor Lucian und wandert ganz langsam. */
 void ACallowayMode::FrameBench(float DeltaSeconds)
 {
+	if (FrameTalker()) return;
 	// Am Grab nimmt er aus Respekt den Hut ab und haelt ihn auf dem Schoss
 	if (!bHatDown && Boss->Seated() >= 1.f && !bOwnBench) { const int32 L = Game().MissionLocation(); bHatDown = true; if (L >= 0 && calloway::Locations()[static_cast<size_t>(L)].Id == "friedhof") { Boss->Act("traurig"); Boss->Act("hut_schoss"); } }
 	RoomYaw = FMath::FInterpTo(RoomYaw, RoomLook, DeltaSeconds, 4.f); const float Now = GetWorld()->GetTimeSeconds(); const FVector Head = Boss->HeadPoint(), Way = FRotator(0, Boss->GetActorRotation().Yaw + 34.f + RoomYaw * 1.6f + 5.f * FMath::Sin(Now * .09f), 0).Vector();
@@ -146,7 +152,8 @@ void ACallowayMode::UpdateRide()
 		if (!Rider->IsRiding() && D > 4000.0) Rider->TeleportTo(ACallowayCity::Stand(GetWorld(), B - Boss->GetActorForwardVector() * 260.f), Boss->GetActorRotation());
 	}
 	// Unterwegs reden: erst wenn der Wagen rollt, mit Pausen. Wer frueher ankommt, hoert den Rest noch zu Ende.
-	if (bStay || Ui == ECallowayUi::Talk) RideLines.clear();
+	if ((bStay && !(bAside && Game().Step().Kind == calloway::EStep::Sit)) || Ui == ECallowayUi::Talk) RideLines.clear();
+	if (LinesWait()) { RideNext = Now + .9f; return; } // erst sitzen, dann reden
 	if (RideAt >= static_cast<int32>(RideLines.size()) || Ui == ECallowayUi::Talk || InCombat()) return;
 	if (RideNext < 0.f) { if (!bStep && !bTalksBeside && !bAside) { RideLines.clear(); return; } if ((bDriving && FMath::Abs(Car->Speed) > 350.f) || (!bDriving && Boss->GetVelocity().Size2D() > 200.0 && TargetMeters() < 220.f)) RideNext = Now + 2.f; return; }
 	if (Now < RideNext) return;

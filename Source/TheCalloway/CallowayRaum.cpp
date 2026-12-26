@@ -22,22 +22,23 @@
 namespace Rm = calloway::raum;
 namespace
 {
-	constexpr float kEtage = 8000.f, kStehen = 92.f; // zweites Stockwerk ueber dem ersten, Mitte einer stehenden Figur ueber dem Boden
+	constexpr float kEtage = 8000.f, kStehen = 92.f; // Schlafzimmer ein Stockwerk ueber dem Zimmer der Geschichte, Buero zwei, Mitte einer stehenden Figur ueber dem Boden
 	bool SetztSich(ECallowayRoomAct What) { return What == ECallowayRoomAct::Setzen || What == ECallowayRoomAct::Bett; }
 }
 
 // ---------------------------------------------------------------- Wo bin ich
-FVector ACallowayMode::RoomBase() const { return RoomAt + FVector(0, 0, bUp ? kEtage : 0.f); }
+FVector ACallowayMode::RoomBase() const { return RoomAt + FVector(0, 0, bUp ? kEtage : bOffice ? kEtage * 2.f : 0.f); }
 Rm::FOrt ACallowayMode::RoomSpot(const AActor& Who) const { const FVector P = Who.GetActorLocation() - RoomBase(); return {static_cast<float>(P.X), static_cast<float>(P.Y)}; }
 FVector ACallowayMode::RoomPoint(const Rm::FOrt& At, float Up) const { return RoomBase() + FVector(At.X, At.Y, Up); }
-std::string ACallowayMode::RoomName() const { return bUp ? "Zimmer" : Room ? Room->Name : "Bar"; }
-int32 ACallowayMode::RoomArt() const { return bUp || !Room ? 2 : Room->Art; }
+std::string ACallowayMode::RoomName() const { return bUp ? "Zimmer" : bOffice ? "Buero" : Room ? Room->Name : "Bar"; }
+int32 ACallowayMode::RoomArt() const { return Away() || !Room ? 2 : Room->Art; }
 /** Spielt der laufende Schritt hier drinnen? */
 bool ACallowayMode::InStory() const { return Game().Inside() && Game().Step().Kind != calloway::EStep::Enter; }
+bool ACallowayMode::RoomStory() const { return InStory() && (!bVisit || (Game().Step().Kind == calloway::EStep::Sit && Game().Step().Gang == 1) || (bRestHere && Game().Step().Kind == calloway::EStep::Film)); }
 bool ACallowayMode::IsGuest(const ACallowayFighter* Who) const { for (const FRoomGuest& X : RoomGuests) if (Who && X.Who.Get() == Who) return true; return false; }
 std::vector<Rm::FKasten> ACallowayMode::RoomBlocks() const
 {
-	std::vector<Rm::FKasten> K = Rm::Hindernisse(RoomName(), RoomArt()); if (bUp) return K;
+	std::vector<Rm::FKasten> K = Rm::Hindernisse(RoomName(), RoomArt()); if (Away()) return K;
 	for (const FRoomGuest& X : RoomGuests) if (X.Who.IsValid()) K.push_back(Rm::Mensch(X.At.Ort));
 	if (Partner && !bVisit) K.push_back(Rm::Mensch(HostAt.Ort));
 	return K;
@@ -63,6 +64,11 @@ void ACallowayMode::RaiseRoom(const std::string& Name, bool bTable, const FVecto
 	if (Name == "Zimmer")
 	{	// Deckenlampe, Nachttisch, Schreibtisch, Stehlampe am Sessel und der Schein der Leuchtschrift vor dem Fenster
 		Lamp(FVector(20, 0, 262), Warm, 4.5f, true); Lamp(FVector(-352, 158, 92), Warm, 2.2f, false); Lamp(FVector(-342, -140, 112), Warm, 2.4f, false); Lamp(FVector(320, 276, 146), FLinearColor(1.f, .72f, .42f), 4.5f, false); Lamp(FVector(15, 425, 100), FLinearColor(.95f, .22f, .30f), 7.f, false); return;
+	}
+	if (Name == "Buero")
+	{	// Leuchter, Bankierlampe, Stehlampe, Licht ueber dem Stadtplan, drei Wandlampen, dazu die Nacht vor beiden Fenstern
+		const FLinearColor Soft(1.f, .72f, .42f); Lamp(FVector(0, -10, 252), Soft, 8.f, true); Lamp(FVector(66, 142, 106), Soft, 1.8f, false); Lamp(FVector(334, 286, 150), Soft, 4.2f, false); Lamp(FVector(0, 292, 238), Soft, 2.8f, false);
+		Lamp(FVector(-162, -306, 212), Warm, 2.8f, false); Lamp(FVector(198, -306, 212), Warm, 2.8f, false); Lamp(FVector(356, -75, 212), Warm, 2.8f, false); Lamp(FVector(-230, 385, 190), Cold, 5.f, false); Lamp(FVector(230, 385, 190), Cold, 5.f, false); return;
 	}
 	// Haengelampe ueber dem Tisch, Wandlampen, Schein von der schoenen Wand oder vom Fenster
 	Lamp(FVector(0, 0, 191), FLinearColor(1.f, .72f, .42f), 9.f, true); Lamp(FVector(0, 0, 272), Warm, 2.6f, false); Lamp(FVector(-240, 215, 215), bCold ? Cold : Warm, 5.f, false); Lamp(FVector(240, 215, 215), bCold ? Cold : Warm, 5.f, false); Lamp(FVector(330, -20, 205), Warm, 2.2f, false); Lamp(FVector(-330, 60, 205), Warm, 2.2f, false);
@@ -108,7 +114,7 @@ bool ACallowayMode::OpenRoom(const calloway::szene::FRaum& In)
 {
 	if (!UCallowayInstance::Model(*(FString(TEXT("SM_Raum_")) + UStr(In.Name))) || !Boss->HasFigure() || (Partner && !Partner->HasFigure())) return false;
 	if (Ducks()) LeaveCover();
-	Room = &In; bInRoom = true; bUp = bAbove = bSeated = false; RoomGo = 0; RoomWith = nullptr; HeldKey.Reset(); RoomGuests.Reset(); BossBack = Boss->GetActorTransform(); PartnerBack = Partner ? Partner->GetActorTransform() : BossBack;
+	Room = &In; bInRoom = true; bUp = bAbove = bOffice = bOfficeUp = bOwnRoom = bSeated = false; RoomGo = 0; RoomWith = nullptr; HeldKey.Reset(); RoomGuests.Reset(); BossBack = Boss->GetActorTransform(); PartnerBack = Partner ? Partner->GetActorTransform() : BossBack;
 	// Hoch ueber dem Haus und ein Stueck hinter der Tuer, damit nichts von der Strasse in Reichweite scheint
 	RoomAt = ACallowayCity::Off(ACallowayCity::LocationPoint(FMath::Max(0, LastDoor)), FVector(0, 1500, 0)); RoomAt.Z = 40000.f; City->Indoors(true);
 	const std::string Name = In.Name; const int32 Art = In.Art; RaiseRoom(Name, Art < 2, RoomAt); RaiseWalls(Name, Art, RoomAt); RoomTall = Rm::Hohes(Name);
@@ -131,6 +137,21 @@ bool ACallowayMode::OpenRoom(const calloway::szene::FRaum& In)
 	if (Art < 2 && (!Partner || bVisit)) Put(Rm::kGegenueber);
 	RoomChair = Put(Rm::Sitzplatz(Name, Art)); StandAt(Rm::kDavor, 180.f); bStay = true; FadeAlpha = 1.f; bFadeOut = false; return true;
 }
+/** Durch eine der beiden Tueren im begehbaren Reiher in sein Schlafzimmer oder sein Buero, ohne das Zimmer der Geschichte dazwischen. */
+bool ACallowayMode::OpenHome(bool bBed)
+{
+	static const calloway::szene::FRaum Home = {"", "", "Buero", 2}; if (!UCallowayInstance::Model(TEXT("SM_Raum_Buero")) || !UCallowayInstance::Model(TEXT("SM_Raum_Zimmer")) || !Boss->HasFigure()) return false;
+	if (Ducks()) LeaveCover();
+	HouseRise(); HomeLast = LastDoor; LastDoor = Rm::Reiher(); Room = &Home; bInRoom = bVisit = bOwnRoom = true; bUp = bAbove = bOffice = bOfficeUp = bSeated = false; RoomGo = 0; RoomWith = nullptr; HeldKey.Reset(); RoomGuests.Reset(); RoomChair = nullptr;
+	BossBack = Boss->GetActorTransform(); PartnerBack = Partner ? Partner->GetActorTransform() : BossBack; RoomAt = ACallowayCity::Off(ACallowayCity::LocationPoint(LastDoor), FVector(0, 1500, 0)); RoomAt.Z = 40000.f; City->Indoors(true);
+	bStay = true; EnterFloor(bBed, false); FadeAlpha = 1.f; bFadeOut = false; return true;
+}
+void ACallowayMode::EnterFloor(bool bBed, bool bBySide)
+{
+	bUp = bBed; bOffice = !bBed && !(Room && !bOwnRoom && std::string(Room->Name) == "Buero"); const std::string Name = RoomName(); // spielt die Geschichte schon im Buero, ist es dasselbe
+	if (bool& bThere = bBed ? bAbove : bOfficeUp; Away() && !bThere) { bThere = true; RaiseRoom(Name, false, RoomBase()); RaiseWalls(Name, 2, RoomBase()); }
+	RoomTall = Rm::Hohes(Name); if (bBySide) { const Rm::FPlatz P = Rm::Hinter(Name); StandAt(P.Ort, P.Blick); } else StandAt(Rm::kDavor, 180.f);
+}
 /** Lucian steht frei im Zimmer, der Blick geht nach Yaw. */
 void ACallowayMode::StandAt(const Rm::FOrt& At, float Yaw)
 {
@@ -140,7 +161,7 @@ void ACallowayMode::StandAt(const Rm::FOrt& At, float Yaw)
 void ACallowayMode::FreeBoss()
 {
 	RoomGo = 0; bSeated = false; RoomWith = nullptr; Boss->HideSeat(); if (RoomChair) RoomChair->SetActorHiddenInGame(false);
-	const FVector P = Boss->GetActorLocation(); if (const double Low = RoomBase().Z + kStehen; P.Z < Low || P.Z > Low + 10.0) if (!(Rm::Hinauf(RoomSpot(*Boss)) && !bUp)) Boss->SetActorLocation(FVector(P.X, P.Y, Low + 1.0));
+	const FVector P = Boss->GetActorLocation(); if (const double Low = RoomBase().Z + kStehen; P.Z < Low || P.Z > Low + 10.0) if (!(Rm::Hinauf(RoomSpot(*Boss)) && RoomName() == "Bar")) Boss->SetActorLocation(FVector(P.X, P.Y, Low + 1.0));
 	Boss->SetActorEnableCollision(true); Boss->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 }
 void ACallowayMode::CloseRoom()
@@ -148,18 +169,18 @@ void ACallowayMode::CloseRoom()
 	if (!bStay) return;
 	for (FRoomGuest& X : RoomGuests) if (ACallowayFighter* W = X.Who.Get()) { if (Guards.Contains(W)) { ReleaseGuest(*W); W->TeleportTo(BossBack.GetLocation(), BossBack.GetRotation().Rotator()); } else W->Destroy(); }
 	RoomGuests.Reset(); if (Partner && !bVisit) { ReleaseGuest(*Partner); PartnerBack = FTransform(BossBack.GetRotation(), BossBack.GetLocation() + FVector(0, 0, 4) - BossBack.GetRotation().Rotator().Vector() * 110.f); }
-	if (bVisit) LastDoor = -1;
-	FreeBoss(); bStay = bUp = bAbove = bVisit = false; RoomChair = nullptr; RoomPath.clear(); RoomTall.clear(); HeldKey.Reset(); RoomLeft = GetWorld()->GetTimeSeconds(); LeaveRoom(); Boss->Stage(false); FilmLight(false); if (Partner) Partner->Stage(false);
+	if (bVisit) LastDoor = bOwnRoom ? HomeLast : -1;
+	FreeBoss(); bRestHere = false; bStay = bUp = bAbove = bOffice = bOfficeUp = bOwnRoom = bVisit = false; RoomChair = nullptr; RoomPath.clear(); RoomTall.clear(); HeldKey.Reset(); RoomLeft = GetWorld()->GetTimeSeconds(); LeaveRoom(); Boss->Stage(false); FilmLight(false); if (Partner) Partner->Stage(false);
 }
 
 // ---------------------------------------------------------------- Die Geschichte im Zimmer
 /** Der naechste Schritt spielt draussen: Das Zimmer bleibt, bis Lucian hinausgeht. true: Die Geschichte wartet auf ihn. */
 bool ACallowayMode::RoomWaits(const FString& Key)
 {
-	if (!bStay || InStory() || Game().Step().Kind == calloway::EStep::Call) return false;
+	if (!bStay || RoomStory() || Game().Step().Kind == calloway::EStep::Call) return false;
 	if (HeldKey == Key) return true;
 	HeldKey = Key; Save(); if (RingPlayer) { RingPlayer->Stop(); RingPlayer = nullptr; } if (Widget.IsValid()) Widget->Refresh();
-	if (!bVisit && Rm::Eilig(Game().Step().Kind)) { GoHouse(ECallowayHouse::Raus); return true; }
+	if ((!bVisit || bRestHere) && Rm::Eilig(Game().Step().Kind)) { GoHouse(ECallowayHouse::Raus); return true; }
 	if (Game().Step().Kind == calloway::EStep::Enter && Game().Step().Location == LastDoor) return true; // dasselbe Haus: UpdateMission blendet gleich zur naechsten Szene
 	if (RoomGo == 0) { if (!bSeated) FreeBoss(); else if (!bVisit) RiseUp(); }
 	return true;
@@ -169,8 +190,8 @@ void ACallowayMode::RoomNext()
 {
 	if (!bStay || RoomGo > 0) return;
 	const calloway::FStep& S = Game().Step(); using EK = calloway::EStep;
-	const bool bAcross = bSeated && !bUp && RoomArt() < 2 && Partner && Rm::Weite(HostAt.Ort, Rm::kGegenueber.Ort) < 5.f; // beide sitzen schon am selben Tisch
-	if (InStory() && S.Kind == EK::Talk && Partner && (RoomWith.Get() == Partner || bAcross) && !bUp && Ui == ECallowayUi::Play) { RoomWith = Partner.Get(); BeginTalk(false); return; } // dieselbe Person redet weiter
+	const bool bAcross = bSeated && !Away() && RoomArt() < 2 && Partner && Rm::Weite(HostAt.Ort, Rm::kGegenueber.Ort) < 5.f; // beide sitzen schon am selben Tisch
+	if (RoomStory() && S.Kind == EK::Talk && Partner && (RoomWith.Get() == Partner || bAcross) && !Away() && Ui == ECallowayUi::Play) { RoomWith = Partner.Get(); BeginTalk(false); return; } // dieselbe Person redet weiter
 	if (!bSeated) { FreeBoss(); return; }
 	const bool bSit = S.Kind == EK::Sit && (S.Gang == 1) == bUp;
 	if (!bSit && S.Kind != EK::Call && S.Kind != EK::Film) { RiseUp(); return; }
@@ -184,7 +205,7 @@ void ACallowayMode::TakeHost(const FString& Name)
 	// Neu dazugekommen: der Platz des Gastgebers, sonst der erste freie
 	std::vector<Rm::FPlatz> Spots = Rm::Gaeste(Room ? Room->Name : "Bar", Room ? Room->Art : 0); Spots.insert(Spots.begin(), Rm::Gastgeber(Room ? Room->Name : "Bar", Room ? Room->Art : 0));
 	for (const Rm::FPlatz& P : Spots) { bool bFree = true; for (const FRoomGuest& X : RoomGuests) bFree = bFree && Rm::Weite(X.At.Ort, P.Ort) > 5.f; if (bFree) { HostAt = P; break; } }
-	const bool bWasUp = bUp; bUp = false; Invite(Name, BossBack.GetLocation()); if (Partner) SeatGuest(*Partner, HostAt, true); bUp = bWasUp;
+	const bool bWasUp = bUp, bWasBack = bOffice; bUp = bOffice = false; Invite(Name, BossBack.GetLocation()); if (Partner) SeatGuest(*Partner, HostAt, true); bUp = bWasUp; bOffice = bWasBack;
 }
 /** Ausgeredet: Er bleibt als Gast im Zimmer, statt sich in Luft aufzuloesen. */
 void ACallowayMode::HostStays() { if (!Partner) return; FRoomGuest X; X.Who = Partner.Get(); X.At = HostAt; X.Next = GetWorld()->GetTimeSeconds() + 3.f; RoomGuests.Add(X); }
@@ -206,13 +227,15 @@ bool ACallowayMode::MaraFree() const
 bool ACallowayMode::CanVisit() const
 {
 	if (bStay || bInRoom || bDriving || bFadeOut || bPhotos || Ui != ECallowayUi::Play || !Boss || Boss->bDown || Boss->IsRiding() || ArrestStep > 0 || !Rm::Zuhause(Game()) || Game().MissionLocation() == Rm::Reiher()) return false;
+	if (City && City->WalkIn(calloway::FindShop("tresen"))) return false; // es gibt nur einen Weg hinein: durch die Tuer in das begehbare Haus
 	return FVector::Dist2D(ACallowayCity::HouseDoor(Rm::Reiher()), Boss->GetActorLocation()) < 240.0 && UCallowayInstance::Model(TEXT("SM_Raum_Bar"));
 }
 /** Dieselbe Regel wie bei den Laeden: nicht im Kampf und nicht, solange die Polizei ihn jagt. */
-void ACallowayMode::VisitHouse(bool bSay)
+void ACallowayMode::VisitHouse(bool bSay, ECallowayHouse Where)
 {
-	const bool bHunted = Game().Wanted() >= 2; if (InCombat() || bHunted || Game().Held() > .05f) { if (bSay) Say(bHunted ? TEXT("Die Tür bleibt zu, solange die Polizei dich jagt.") : TEXT("Nicht jetzt.")); return; }
-	Save(); GoHouse(ECallowayHouse::Besuch);
+	const calloway::EStep K = Game().Step().Kind; const bool bHunted = Game().Wanted() >= 2, bRush = Where != ECallowayHouse::Besuch && (K == calloway::EStep::Race || K == calloway::EStep::Chase || K == calloway::EStep::Defend); if (bFadeOut || bStay) return;
+	if (InCombat() || bRush || bHunted || Game().Held() > .05f) { if (bSay) Say(bHunted ? TEXT("Die Tür bleibt zu, solange die Polizei dich jagt.") : TEXT("Nicht jetzt.")); return; }
+	Save(); GoHouse(Where);
 }
 void ACallowayMode::GoHouse(ECallowayHouse Where)
 {
@@ -230,11 +253,10 @@ void ACallowayMode::HouseCut()
 		static const calloway::szene::FRaum Home = {"", "", "Bar", 2}; if (bStay || !Rm::Zuhause(Game())) break;
 		LastDoor = Rm::Reiher(); bVisit = true; if (!OpenRoom(Home)) bVisit = false; break;
 	}
-	case ECallowayHouse::Hoch:
-		if (!bStay) break;
-		bUp = true; if (!bAbove) { bAbove = true; RaiseRoom("Zimmer", false, RoomBase()); RaiseWalls("Zimmer", 2, RoomBase()); }
-		RoomTall = Rm::Hohes("Zimmer"); StandAt(Rm::kDavor, 180.f); break;
-	case ECallowayHouse::Runter: if (!bStay) break; bUp = false; RoomTall = Rm::Hohes(RoomName()); StandAt(Rm::kFuss, 48.f); break;
+	case ECallowayHouse::Hoch: case ECallowayHouse::Buero:
+		if (bStay) EnterFloor(RoomTo == ECallowayHouse::Hoch, Rm::HatHinter(RoomName())); else if (Rm::Zuhause(Game())) OpenHome(RoomTo == ECallowayHouse::Hoch);
+		break;
+	case ECallowayHouse::Runter: if (!bStay) break; bUp = bOffice = false; RoomTall = Rm::Hohes(RoomName()); StandAt(Rm::kFuss, 48.f); break;
 	case ECallowayHouse::Schlaf:
 	{
 		if (!bStay) break;
@@ -246,7 +268,7 @@ void ACallowayMode::HouseCut()
 }
 
 // ---------------------------------------------------------------- Taste E
-bool ACallowayMode::RoomTalks() const { return !bVisit && !bUp && Partner && Ui == ECallowayUi::Play && RoomGo == 0 && !bFadeOut && InStory() && Game().Step().Kind == calloway::EStep::Talk && FVector::Dist2D(Partner->GetActorLocation(), Boss->GetActorLocation()) < 260.0; }
+bool ACallowayMode::RoomTalks() const { return !bVisit && !Away() && Partner && Ui == ECallowayUi::Play && RoomGo == 0 && !bFadeOut && InStory() && Game().Step().Kind == calloway::EStep::Talk && FVector::Dist2D(Partner->GetActorLocation(), Boss->GetActorLocation()) < 260.0; }
 /** Was E gerade taete. Hinweis und Taste fragen beide hier. */
 ECallowayRoomAct ACallowayMode::RoomPick() const
 {
@@ -255,13 +277,17 @@ ECallowayRoomAct ACallowayMode::RoomPick() const
 	if (Ringing()) return EA::Anruf;
 	if (bCallUi) return EA::Nichts;
 	if (bSeated) return EA::Aufstehen;
-	const Rm::FOrt Me = RoomSpot(*Boss); const Rm::FPlatz Sit = Rm::Sitzplatz(RoomName(), RoomArt()); const bool bWait = !InStory(), bRest = K == calloway::EStep::Sit && (Game().Step().Gang == 1) == bUp && !bWait;
-	const float ToSeat = FMath::Min(Rm::Weite(Me, Sit.Vor), Rm::Weite(Me, Sit.Ort)); const bool bTable = !bUp && RoomArt() < 2; // am Tisch einer Szene sitzt er nur, wenn es dazugehoert
-	if (!bUp && bVisit && Rm::Weite(Me, Rm::Lucian("Bar", 2).Ort) < 125.f && Rm::Weite(Me, Rm::Lucian("Bar", 2).Ort) < ToSeat) for (const FRoomGuest& X : RoomGuests) if (X.Who.IsValid() && X.Who->DisplayName == TEXT("Mara Voss")) return EA::Mara;
-	if ((bRest || bUp || (bWait && !bTable)) && ToSeat < (bRest ? 140.f : 95.f)) return EA::Setzen;
-	if (bUp) return bWait && Rm::Zuhause(Game()) && FMath::Min(Rm::Weite(Me, Rm::kBett.Vor), Rm::Weite(Me, {-150.f, 200.f})) < 105.f ? EA::Bett : Rm::AnTuer(Me) ? EA::Runter : EA::Nichts;
+	const Rm::FOrt Me = RoomSpot(*Boss); const Rm::FPlatz Sit = Rm::Sitzplatz(RoomName(), RoomArt()); const bool bWait = !RoomStory(), bRest = K == calloway::EStep::Sit && (Game().Step().Gang == 1) == bUp && !bWait;
+	const float ToSeat = FMath::Min(Rm::Weite(Me, Sit.Vor), Rm::Weite(Me, Sit.Ort)); const bool bTable = !Away() && RoomArt() < 2; // am Tisch einer Szene sitzt er nur, wenn es dazugehoert
+	if (!Away() && bVisit && Rm::Weite(Me, Rm::Lucian("Bar", 2).Ort) < 125.f && Rm::Weite(Me, Rm::Lucian("Bar", 2).Ort) < ToSeat) for (const FRoomGuest& X : RoomGuests) if (X.Who.IsValid() && X.Who->DisplayName == TEXT("Mara Voss")) return EA::Mara;
+	const ACallowayFighter* Near = nullptr; float NearBy = 135.f; if (!Away()) for (const FRoomGuest& X : RoomGuests) if (const float D = Rm::Weite(Me, X.At.Ort); X.Who.IsValid() && D < NearBy) { NearBy = D; Near = X.Who.Get(); }
+	if (bRest && !Away() && (Near || (Partner && Rm::Weite(Me, HostAt.Ort) < 150.f))) return EA::Setzen; // wer zu den Leuten am Tisch geht, setzt sich dazu
+	if ((bRest || Away() || (bWait && !bTable)) && ToSeat < (bRest ? 140.f : 95.f)) return EA::Setzen;
+	const bool bHere = LastDoor == Rm::Reiher(); if (bHere && Rm::AnHinter(RoomName(), Me) && (Away() || bWait)) return bUp ? EA::Buero : EA::Treppe;
+	if (bUp) return bWait && Rm::Zuhause(Game()) && FMath::Min(Rm::Weite(Me, Rm::kBett.Vor), Rm::Weite(Me, {-150.f, 200.f})) < 105.f ? EA::Bett : Rm::AnTuer(Me) ? (bOwnRoom ? EA::Raus : EA::Runter) : EA::Nichts;
+	if (bOffice) return Rm::AnTuer(Me) ? (bOwnRoom ? EA::Raus : EA::Runter) : EA::Nichts;
 	if (LastDoor == Rm::Reiher() && RoomName() == "Bar" && Rm::AnTreppe(Me)) return EA::Treppe;
-	return bWait && Rm::AnTuer(Me) ? EA::Raus : EA::Nichts;
+	return bWait && Rm::AnTuer(Me) ? EA::Raus : Near ? EA::Gruss : EA::Nichts;
 }
 void ACallowayMode::RoomAct()
 {
@@ -274,10 +300,16 @@ void ACallowayMode::RoomAct()
 		else { const Rm::FOrt P = Rm::Davor(RoomBlocks(), HostAt, RoomSpot(*Boss)); Rm::FPlatz To; To.Ort = To.Vor = P; To.Blick = Rm::Richtung(P, HostAt.Ort); RoomWalkTo(To, Do); }
 		break;
 	case EA::Anruf: if (!Game().Offered() || Game().AcceptOffer()) BeginTalk(true); break;
-	case EA::Aufstehen: if (Game().Step().Kind == calloway::EStep::Sit && InStory()) Game().SkipSit(); else RiseUp(); break; // beim Schritt "hinsetzen" sagt RoomNext, wie es weitergeht
+	case EA::Aufstehen: if (Game().Step().Kind != calloway::EStep::Sit || !RoomStory()) RiseUp(); else if (!SitAct()) Game().SkipSit(); break; // beim Schritt "hinsetzen" sagt RoomNext, wie es weitergeht
 	case EA::Setzen: RoomWalkTo(Rm::Sitzplatz(RoomName(), RoomArt()), Do); break;
 	case EA::Bett: RoomWalkTo(Rm::kBett, Do); break;
 	case EA::Treppe: GoHouse(ECallowayHouse::Hoch); break;
+	case EA::Buero: GoHouse(ECallowayHouse::Buero); break;
+	case EA::Gruss:
+	{
+		FRoomGuest* Best = nullptr; for (FRoomGuest& X : RoomGuests) if (X.Who.IsValid() && (!Best || Rm::Weite(RoomSpot(*Boss), X.At.Ort) < Rm::Weite(RoomSpot(*Boss), Best->At.Ort))) Best = &X;
+		if (Best) { Boss->Greet(Best->Who->GetActorLocation(), 1.6f, false); Best->Who->Act("laecheln"); Best->Who->Act("hand"); Best->Who->Listen(3.f); Best->Next = GetWorld()->GetTimeSeconds() + 4.f; } break;
+	}
 	case EA::Runter: GoHouse(ECallowayHouse::Runter); break;
 	case EA::Raus: GoHouse(ECallowayHouse::Raus); break;
 	case EA::Mara: for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I) if (calloway::Shops()[static_cast<size_t>(I)].Keeper == "Mara Voss") { OpenPlace(I, -1); return; } Say(TEXT("Mara Voss:\nSchön, dass du da bist.")); break;
@@ -291,27 +323,29 @@ FString ACallowayMode::RoomHint() const
 	{
 	case EA::Reden: return Key + (RoomArt() < 2 && !bSeated && Rm::Weite(HostAt.Ort, Rm::kGegenueber.Ort) < 5.f ? TEXT("Zu ") + Partner->DisplayName + TEXT(" setzen") : TEXT("Mit ") + Partner->DisplayName + TEXT(" sprechen"));
 	case EA::Anruf: return Key + TEXT("Anruf annehmen");
-	case EA::Aufstehen: return (S.Kind == EK::Sit && InStory() ? TEXT("Kurz durchatmen.  ") : TEXT("")) + Key + TEXT("Aufstehen");
-	case EA::Setzen: return Key + TEXT("Hinsetzen");
+	case EA::Aufstehen: return S.Kind == EK::Sit && RoomStory() ? SitHint(true) : (RoomName() == "Buero" ? TEXT("[") + UCallowayInstance::Options().KeyName(ECallowayKey::Phone) + TEXT("] Aufträge und Imperium im Telefon.  ") : FString()) + Key + TEXT("Aufstehen");
+	case EA::Setzen: return S.Kind == EK::Sit && RoomStory() ? SitHint(false) : Key + (RoomName() == "Buero" ? TEXT("An den Schreibtisch setzen") : TEXT("Hinsetzen"));
 	case EA::Bett: return Key + TEXT("Schlafen bis zum Morgen");
-	case EA::Treppe: return Key + TEXT("Hoch in dein Zimmer");
+	case EA::Treppe: return Key + TEXT("Hoch in dein Schlafzimmer");
+	case EA::Buero: return Key + TEXT("Hintertreppe hinunter ins Büro");
+	case EA::Gruss: for (const FRoomGuest& X : RoomGuests) if (X.Who.IsValid() && Rm::Weite(RoomSpot(*Boss), X.At.Ort) < 135.f) return Key + (X.Who->DisplayName.StartsWith(TEXT("Passant")) ? FString(TEXT("Dem Gast")) : X.Who->DisplayName) + TEXT(" zunicken"); return FString();
 	case EA::Runter: return Key + TEXT("Hinunter in die Bar");
-	case EA::Raus: return Key + TEXT("Hinaus auf die Straße");
+	case EA::Raus: return Key + (bOwnRoom ? TEXT("Hinaus in die Bar") : TEXT("Hinaus auf die Straße"));
 	case EA::Mara: return Key + TEXT("Mit Mara sprechen");
 	default: break;
 	}
-	if (RoomGo > 0 || bFadeOut || bVisit) return FString();
-	if (!InStory()) return S.Kind == EK::Call ? FString() : bUp ? FString(TEXT("Geh wieder hinunter.")) : S.Kind == EK::Free ? TEXT("Durch die Tür geht es hinaus.") : TEXT("Zur Tür hinaus geht es weiter.");
-	if (S.Kind == EK::Sit) return S.Gang == 1 && !bUp ? TEXT("Geh die Treppe hoch.") : S.Gang != 1 && bUp ? TEXT("Geh wieder hinunter.") : S.Gang == 1 ? TEXT("Geh zu deinem Sessel.") : TEXT("Such dir einen Platz.");
-	if (S.Kind == EK::Talk && Partner) return bUp ? FString(TEXT("Geh wieder hinunter.")) : TEXT("Geh zu ") + Partner->DisplayName + TEXT(".");
+	if (RoomGo > 0 || bFadeOut || (bVisit && !RoomStory())) return FString();
+	if (!RoomStory()) return S.Kind == EK::Call ? FString() : Away() ? FString(TEXT("Geh zurück in die Bar.")) : S.Kind == EK::Free ? TEXT("Durch die Tür geht es hinaus.") : TEXT("Zur Tür hinaus geht es weiter.");
+	if (S.Kind == EK::Sit) return S.Gang == 1 && !bUp ? (Rm::HatHinter(RoomName()) ? TEXT("Geh die Hintertreppe hoch.") : TEXT("Geh die Treppe hoch.")) : S.Gang != 1 && bUp ? TEXT("Geh wieder hinunter.") : S.Gang == 1 ? TEXT("Geh zu deinem Sessel.") : TEXT("Such dir einen Platz.");
+	if (S.Kind == EK::Talk && Partner) return Away() ? FString(TEXT("Geh zurück in die Bar.")) : TEXT("Geh zu ") + Partner->DisplayName + TEXT(".");
 	return FString();
 }
 void ACallowayMode::RoomMarks(TArray<FCallowayMark>& Out) const
 {
 	if (Ui != ECallowayUi::Play || Ringing() || bFadeOut || Sits()) return;
-	const calloway::FStep& S = Game().Step(); using EK = calloway::EStep; const FVector Door = RoomPoint({352.f, Rm::kTuer.Y}, 232.f), Stairs = RoomPoint({-120.f, -285.f}, 205.f);
-	if (!InStory()) { if (!bVisit || bUp) Out.Add({Door, ECallowayMark::Goal}); return; }
-	if (S.Kind == EK::Talk && Partner) { if (bUp) Out.Add({Door, ECallowayMark::Goal}); else Out.Add({Partner->HeadPoint() + FVector(0, 0, 46), ECallowayMark::Person}); }
+	const calloway::FStep& S = Game().Step(); using EK = calloway::EStep; const FVector Door = RoomPoint({352.f, Rm::kTuer.Y}, 232.f), Stairs = Rm::HatHinter(RoomName()) ? RoomPoint(RoomName() == "Buero" ? Rm::kHinterBuero : Rm::kHinterZimmer, 232.f) : RoomPoint({-120.f, -285.f}, 205.f);
+	if (!RoomStory()) { if (!bVisit || Away()) Out.Add({Door, ECallowayMark::Goal}); return; }
+	if (S.Kind == EK::Talk && Partner) { if (Away()) Out.Add({Door, ECallowayMark::Goal}); else Out.Add({Partner->HeadPoint() + FVector(0, 0, 46), ECallowayMark::Person}); }
 	if (S.Kind != EK::Sit) return;
 	const bool bWantUp = S.Gang == 1; if (bWantUp != bUp) Out.Add({bUp ? Door : Stairs, ECallowayMark::Goal}); else Out.Add({RoomPoint(Rm::Sitzplatz(RoomName(), RoomArt()).Ort, 150.f), ECallowayMark::Goal});
 }
@@ -381,15 +415,16 @@ void ACallowayMode::UpdateRoom(float DeltaSeconds)
 		return;
 	}
 	if (RoomGo > 0) UpdateGo(DeltaSeconds);
+	if (bVisit && bUp && RoomStory() && Game().Step().Kind == calloway::EStep::Sit) bRestHere = true;
 	RoomCamera(DeltaSeconds); const Rm::FOrt Me = RoomSpot(*Boss); const bool bStool = bSeated && RoomSeat.Halt == Rm::EHalt::Hocker;
 	if (bStool) { FVector P = Boss->GetActorLocation(); P.Z = RoomBase().Z + kStehen + Rm::kHocker * Boss->Seated(); Boss->SetActorLocation(P); }
 	if (bSeated && RoomThen == ECallowayRoomAct::Bett && RoomGo == 0 && Boss->Seated() > .97f) GoHouse(ECallowayHouse::Schlaf);
 	if (Ui == ECallowayUi::Play && RoomGo == 0 && !bSeated && !bFadeOut)
 	{
-		if (!bUp && LastDoor == Rm::Reiher() && RoomName() == "Bar" && Rm::Hinauf(Me)) GoHouse(ECallowayHouse::Hoch);
-		else if (Rm::InTuer(Me) && FVector::DotProduct(Boss->GetVelocity(), FVector(1, 0, 0)) > 20.0 && (bUp || !InStory())) GoHouse(bUp ? ECallowayHouse::Runter : ECallowayHouse::Raus);
+		if (!Away() && LastDoor == Rm::Reiher() && RoomName() == "Bar" && Rm::Hinauf(Me)) GoHouse(ECallowayHouse::Hoch);
+		else if (Rm::InTuer(Me) && FVector::DotProduct(Boss->GetVelocity(), FVector(1, 0, 0)) > 20.0 && (Away() || !RoomStory())) GoHouse(Away() && !bOwnRoom ? ECallowayHouse::Runter : ECallowayHouse::Raus);
 	}
-	if (bFadeOut && FadeRide == FadeHouse && !bSeated && RoomGo == 0) Boss->AddMovementInput(FVector(RoomTo == ECallowayHouse::Hoch ? -.5 : .5, 0, 0)); // geht im Dunkeln noch einen Schritt
+	if (bFadeOut && FadeRide == FadeHouse && !bSeated && RoomGo == 0 && !Rm::AnHinter(RoomName(), Me)) Boss->AddMovementInput(FVector(RoomTo == ECallowayHouse::Hoch ? -.5 : .5, 0, 0)); // geht im Dunkeln noch einen Schritt
 	// Die anderen: zueinander schauen, zu Lucian, wenn er nah vorbeikommt, ab und zu eine Geste
 	static const char* const Gesten[] = {"arme_runter", "hand", "beide", "kinn", "arme_runter", "gefaltet", "achseln", "manschette"}; static const char* const Mienen[] = {"ruhig", "laecheln", "schmunzeln", "ernst", "schraeg", "gerade"};
 	for (int32 I = 0; I < RoomGuests.Num(); ++I)
@@ -397,12 +432,12 @@ void ACallowayMode::UpdateRoom(float DeltaSeconds)
 		FRoomGuest& X = RoomGuests[I]; ACallowayFighter* W = X.Who.Get(); if (!W) continue;
 		if (Now > X.Next) { X.Next = Now + FMath::FRandRange(4.f, 11.f); W->Act(Gesten[FMath::RandRange(0, X.At.Halt == Rm::EHalt::Steht ? 7 : 5)]); W->Act(Mienen[FMath::RandRange(0, 5)]); }
 		if (X.At.Halt == Rm::EHalt::Stuhl) continue; // der Stuhl dreht sich nicht mit
-		float Look = X.At.Blick; if (!bUp && Ui == ECallowayUi::Play && Rm::Weite(Me, X.At.Ort) < 190.f) Look = Rm::Richtung(X.At.Ort, Me);
+		float Look = X.At.Blick; if (!Away() && Ui == ECallowayUi::Play && Rm::Weite(Me, X.At.Ort) < 190.f) Look = Rm::Richtung(X.At.Ort, Me);
 		else { float Near = 215.f; for (const FRoomGuest& Y : RoomGuests) if (&Y != &X && Y.Who.IsValid()) if (const float D = Rm::Weite(X.At.Ort, Y.At.Ort); D < Near) { Near = D; Look = Rm::Richtung(X.At.Ort, Y.At.Ort); } }
 		if (X.At.Halt == Rm::EHalt::Hocker) Look = X.At.Blick + FMath::Clamp(Rm::Drehung(X.At.Blick, Look), -75.f, 75.f);
 		TurnTo(*W, Look, DeltaSeconds);
 	}
-	if (Partner && !bVisit && !bUp && Ui == ECallowayUi::Play && HostAt.Halt == Rm::EHalt::Steht) TurnTo(*Partner, Rm::Weite(Me, HostAt.Ort) < 330.f ? Rm::Richtung(HostAt.Ort, Me) : HostAt.Blick, DeltaSeconds);
+	if (Partner && !bVisit && !Away() && Ui == ECallowayUi::Play && HostAt.Halt == Rm::EHalt::Steht) TurnTo(*Partner, Rm::Weite(Me, HostAt.Ort) < 330.f ? Rm::Richtung(HostAt.Ort, Me) : HostAt.Blick, DeltaSeconds);
 }
 void ACallowayMode::TurnTo(ACallowayFighter& Who, float Yaw, float DeltaSeconds) const { Who.SetActorRotation(FMath::RInterpTo(Who.GetActorRotation(), FRotator(0, Yaw, 0), DeltaSeconds, 2.6f)); }
 
@@ -425,7 +460,8 @@ FVector ACallowayMode::KeepInside(const FVector& Eye) const
 /** Lucian sitzt und schaut vor sich hin: am Tisch das ganze Zimmer, sonst nah und ruhig von schraeg vorn. */
 void ACallowayMode::FrameSeat(float DeltaSeconds)
 {
-	ShotKey = 5; if (!bUp && RoomArt() < 2) { FrameRoom(DeltaSeconds); return; }
+	if (FrameTalker()) return;
+	ShotKey = 5; if (!Away() && RoomArt() < 2) { FrameRoom(DeltaSeconds); return; }
 	RoomYaw = FMath::FInterpTo(RoomYaw, RoomLook, DeltaSeconds, 4.f); const float Now = GetWorld()->GetTimeSeconds(); const FVector Head = Boss->HeadPoint(), Way = FRotator(0, RoomSeat.Blick + 30.f + RoomYaw * 1.4f + 4.f * FMath::Sin(Now * .1f), 0).Vector();
 	Shot(Head + Way * 235.f + FVector(0, 0, 14), Head - FVector(0, 0, 24), 50.f, Boss);
 }

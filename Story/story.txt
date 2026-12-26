@@ -299,6 +299,8 @@ talk Anselm | Sprich mit Anselm
 Anselm: In den Notizbüchern steht immer dasselbe Zeichen. Eine Schreibfeder. Kennst du das?
 Lucian: Nein. Aber ich mag es jetzt schon nicht.
 sit 25 | Iss eine Suppe mit Anselm
+Lucian: Schmeckt sie?
+Anselm: Frag mich nach dem zweiten Teller.
 call Unbekannte Nummer
 Unbekannte Nummer: Guten Abend, Herr Calloway. Für einen Toten haben Sie einen gesunden Appetit.
 Lucian: Wer spricht da?
@@ -332,6 +334,9 @@ collect 3 | Die Diebe laufen davon: Hol die Anzüge zurück
 goto schneiderei | Bring die Anzüge zurück
 enter schneiderei | Geh hinein
 sit 30 | Nimm Platz, bis der Anzug sitzt
+Meister Falter: Stillhalten, Herr Calloway. Die Naht sieht alles.
+Lucian: Ich sitze doch.
+Meister Falter: Sie sitzen wie jemand, der gleich aufsteht.
 own schneiderei
 sms Meister Falter: Der dunkelblaue steht Ihnen. Bitte bluten Sie nicht hinein.
 sms Mara Voss: Eine Frau von der Polizei hat nach dir gefragt. Freundlich. Das macht mir Sorgen.
@@ -567,6 +572,8 @@ Lucian: Mara hat Wolle. Kistenweise.
 Noor Adler: Dann bleibe ich länger.
 enter reiher | Geh mit Noor hinein, die Suppe wird kalt | Anselm
 sit 25 | Setz dich zu Noor und Anselm und iss eine Suppe
+Anselm: Sie sind also die mit den guten Augen. Und die Suppe?
+Noor Adler: Trifft.
 guard Noor Adler | scharfschuetze
 own oper
 sms Noor Adler: Ich sehe euch. Das ist beruhigend gemeint.
@@ -1009,6 +1016,8 @@ Lucian: Das ist die längste Rede, die ich je von dir gehört habe.
 ? Morgen Abend zahlst du die Runde. | respect=10 loyal=10
 > Isaak Brandt: Du hast noch nie gewartet, bis ich zahle.
 sit 45 | Bleib noch sitzen. Alle sind da
+Mara Voss: Heute hält keiner eine Rede. Versprochen?
+Isaak Brandt: Ich bestimmt nicht.
 goto garage | Unter dem Turm liegen drei Sprengladungen. Fahr zur Tiefgarage
 fight 10 maskierte | Wenn die Ladungen hochgehen, fällt der ganze Block. Räum die Tiefgarage
 collect 3 | Entschärfe die drei Sprengladungen

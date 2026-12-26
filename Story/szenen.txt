@@ -7,13 +7,13 @@
 #   Gesten: arme_runter hand beide zeig kinn manschette haende_hoch hutgruss gefaltet achseln
 #   Gesicht: ruhig laecheln schmunzeln ernst zorn angst traurig staunen    Koerper: schraeg gerade vor zurueck mitte
 # Kamera: totale paar schulter nah gross tief haende (leer: das Spiel waehlt)
-# Zimmer: raum | Mission | Person | Bar, Salon, Theater, Halle oder Turm | sitzt (beide sitzen von Anfang an), steht (Tisch da, sie setzen sich erst) oder leer (kein Tisch)
+# Zimmer: raum | Mission | Person | Bar, Salon, Theater, Halle, Turm oder Buero | sitzt (beide sitzen von Anfang an), steht (Tisch da, sie setzen sich erst) oder leer (kein Tisch)
 #   Alles ohne Zimmer spielt draussen am Treffpunkt.
 # Pruefen und bauen: python3 Tools/szenen_bauen.py
 
 raum | lehrling | Mara Voss | Bar | leer
 raum | lehrling | Elias Thorn | Salon | sitzt
-raum | abschied | Mara Voss | Bar | leer
+raum | abschied | Mara Voss | Buero | leer
 raum | heimkehr | Mara Voss | Bar | sitzt
 raum | schatten | Mara Voss | Bar | leer
 raum | kraehennest | Rocco Krahl | Theater | steht
