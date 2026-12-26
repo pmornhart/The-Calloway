@@ -171,7 +171,7 @@ private:
 	void Storefront(const FVector& Foot, float Side, float Width, int32 Kind, UInstancedStaticMeshComponent* Frame, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Brass);
 	// --- Feine Teile: Fensterrahmen, Eingaenge, Feuertreppen, Markisen, Baenke, Hydranten, Parkwagen. Sie stehen nur rund um die Kamera.
 	/** Reihenfolge wie Kits in CallowayCity.cpp. */
-	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KLisene, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KVitrine, KKisten, KHaltestelle, KLitfass, KFahrrad, KAutomat, KAmpel, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KTuerLimousine, KTuerCoupe, KTuerLieferwagen, KTuerStaatskarosse, KitCount };
+	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KLisene, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KVitrine, KKisten, KHaltestelle, KLitfass, KFahrrad, KAutomat, KAmpel, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KTuerLimousine, KTuerCoupe, KTuerLieferwagen, KTuerStaatskarosse, KRadCoupe, KRadLieferwagen, KRadStaatskarosse, KitCount };
 	struct FHouse { FVector At; float W, D, H; int32 Art; float Side; bool bShop, bVilla, bPlace; float Roof; bool bFlat; float Step; };
 	TArray<FHouse> Houses;
 	TArray<int32> FirstHouse; // je Feld, dazu das Ende

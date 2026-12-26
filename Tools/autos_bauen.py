@@ -554,27 +554,41 @@ def rohr(name, punkte, r, s, weich=True, fein=2):
     return o
 
 
-def rad():
-    """Rad mit flachem Reifen und Leichtmetallfelge, fuenf Doppelspeichen. Achse Y, aussen +Y."""
-    b, r = .117, .287
+# Speichen je Wagen: (Anzahl, [(Winkel innen, Winkel aussen, Breite innen, Breite aussen)], Stoff, Woelbung innen, Woelbung aussen, Deckel). Winkel als Weg in m neben der Mittellinie, Breite halbiert
+RAEDER = {
+    "": (5, [(-.019, -.055, .0165, .0120), (.019, .055, .0165, .0120)], "Felge", .50, .86, "Glanz"),                                   # Halden Sechs: fuenf Doppelspeichen
+    "Coupe": (10, [(-.004, -.030, .0075, .0065), (.004, .030, .0075, .0065)], "Felge", .42, .90, "Glanz"),                          # Kormoran: zehn schlanke V-Speichen
+    "Lieferwagen": (7, [(0, 0, .0230, .0300)], "Felge", .58, .80, "Felge"),                                                        # Luettje: sieben breite, schlichte Speichen
+    "Staatskarosse": (5, [(0, .034, .0310, .0200)], "Felge", .40, .92, "Chrom"),                                                   # Moewe: fuenf kraeftige, leicht gedreht
+    "Roadster": (10, [(0, -.028, .0125, .0070), (0, .012, .0090, .0060)], "Glanz", .30, .94, "Chrom"),                               # Baronesse: schwarz, tief geschuesselt, je Speiche ein Zweig
+    "Polizei": (12, [(0, 0, .0120, .0260)], "Dunkel", .66, .72, "Chrom"),                                                          # Streife: Stahlrad, flach und dunkel
+    "Taxi": (14, [(0, .012, .0100, .0230)], "Felge", .72, .78, "Felge"),                                                           # Taxi: Radkappe wie eine Turbine
+}
+
+
+def rad(art=""):
+    """Rad mit flachem Reifen und Felge, Speichen aus RAEDER. Achse Y, aussen +Y."""
+    b, r = .117, .287; zahl, zweige, s_speiche, w0, w1, deckel = RAEDER[art]; horn = "Dunkel" if art == "Polizei" else "Felge"; tiefe = w0 + .12
     drehteil("Reifen", [(r - .012, -b * .80), (r + .004, -b * .96), (.325, -b), (.355, -b * .93), (.369, -b * .80), (R, -b * .55), (R, b * .55), (.369, b * .80), (.355, b * .93), (.325, b), (r + .010, b * .97), (r + .002, b * .90), (r - .006, b * .80)], (0, 0, 0), (0, 1, 0), "Gummi", 48)
-    drehteil("Horn", [(r + .003, b * .86), (r + .005, b * .93), (r - .004, b * .95), (r - .014, b * .88), (r - .020, b * .70), (r - .034, b * .45), (r - .040, -b * .78)], (0, 0, 0), (0, 1, 0), "Felge", 48, sicht=1)
+    drehteil("Horn", [(r + .003, b * .86), (r + .005, b * .93), (r - .004, b * .95), (r - .014, b * .88), (r - .020, b * .70), (r - .034, b * .45), (r - .040, -b * .78)], (0, 0, 0), (0, 1, 0), horn, 48, sicht=1)
     drehteil("Rueckseite", [(r - .012, -b * .80), (0, -b * .72)], (0, 0, 0), (0, 1, 0), "Dunkel", 24, sicht=-1)
     drehteil("Innen", [(r - .036, -b * .5), (0, -b * .5)], (0, 0, 0), (0, 1, 0), "Dunkel", 24, sicht=1)
-    drehteil("Scheibe", [(.070, -b * .02), (.178, -b * .02), (.186, -b * .08), (.186, -b * .5)], (0, 0, 0), (0, 1, 0), "Felge", 36, sicht=1)
-    drehteil("Nabe", [(0, b * .62), (.026, b * .62), (.032, b * .57), (.060, b * .54), (.074, b * .40), (.080, b * .0), (.080, -b * .4)], (0, 0, 0), (0, 1, 0), "Felge", 30)
-    drehteil("Deckel", [(0, b * .67), (.022, b * .66), (.027, b * .60)], (0, 0, 0), (0, 1, 0), "Glanz", 20)
-    for i in range(5):
-        a = 2 * math.pi * i / 5 + math.pi / 2
-        for d in (-1, 1):
+    gross = .215 if art in ("Roadster", "Staatskarosse") else .186; drehteil("Scheibe", [(.070, -b * .02), (gross - .008, -b * .02), (gross, -b * .08), (gross, -b * .5)], (0, 0, 0), (0, 1, 0), "Felge", 36, sicht=1)
+    drehteil("Nabe", [(0, b * tiefe), (.026, b * tiefe), (.032, b * (tiefe - .05)), (.060, b * (tiefe - .08)), (.074, b * (tiefe - .22)), (.080, b * .0), (.080, -b * .4)], (0, 0, 0), (0, 1, 0), s_speiche, 30)
+    if art == "Roadster": drehteil("Zentralmutter", [(0, b * (tiefe + .20)), (.022, b * (tiefe + .20)), (.036, b * (tiefe + .10)), (.038, b * (tiefe - .06))], (0, 0, 0), (0, 1, 0), deckel, 6)
+    else: drehteil("Deckel", [(0, b * (tiefe + .05)), (.022, b * (tiefe + .04)), (.027, b * (tiefe - .02))], (0, 0, 0), (0, 1, 0), deckel, 20)
+    for i in range(zahl):
+        a = 2 * math.pi * i / zahl + math.pi / 2; c, s = math.cos(a), math.sin(a)
+        for innen, aussen, b0, b1 in zweige:
             e, f = [], []
             for t in np.linspace(0, 1, 6):  # Speiche: innen dick, aussen schmal, leicht nach aussen gewoelbt
-                rr = .050 + t * (r - .062); w = .0165 - .0045 * t; mitte = d * (.019 + .036 * t ** 1.3); v = b * (.50 + .36 * t ** 1.6); h = .034 - .010 * t
+                rr = .050 + t * (r - .062); w = b0 + (b1 - b0) * t; mitte = innen + (aussen - innen) * t ** 1.3; v = b * (w0 + (w1 - w0) * t ** 1.6); h = .034 - .010 * t
                 e += [(rr, v - h, mitte - w), (rr, v - .005, mitte - w), (rr, v, mitte - w * .55), (rr, v, mitte + w * .55), (rr, v - .005, mitte + w), (rr, v - h, mitte + w)]
             for j in range(5): f += [(j * 6 + q, (j + 1) * 6 + q, (j + 1) * 6 + (q + 1) % 6, j * 6 + (q + 1) % 6) for q in range(6)]
-            c, s = math.cos(a), math.sin(a); e = [(x * c - z * s, y, x * s + z * c) for x, y, z in e]
-            o = netz("Speiche", e, f + [tuple(range(6)), tuple(range(30, 36))], ["Felge"]); o.modifiers.new("k", "EDGE_SPLIT").split_angle = math.radians(40)
-        q = a + math.pi / 5; drehteil("Schraube", [(0, b * .60), (.0065, b * .59), (.0075, b * .5)], (.048 * math.cos(q), 0, .048 * math.sin(q)), (0, 1, 0), "Chrom", 8)
+            e = [(x * c - z * s, y, x * s + z * c) for x, y, z in e]
+            o = netz("Speiche", e, f + [tuple(range(6)), tuple(range(30, 36))], [s_speiche]); o.modifiers.new("k", "EDGE_SPLIT").split_angle = math.radians(40)
+    if art != "Roadster":
+        for i in range(5): q = 2 * math.pi * i / 5 + math.pi / 2 + math.pi / 5; drehteil("Schraube", [(0, b * (tiefe - .02)), (.0065, b * (tiefe - .03)), (.0075, b * (tiefe - .12))], (.048 * math.cos(q), 0, .048 * math.sin(q)), (0, 1, 0), "Chrom", 8)
 
 
 def spiegel(f, x, z, s_oben="Lack"):
@@ -885,7 +899,7 @@ def zusammen(name, behalten=(), tuer=False, k=None, blech=True):
             w = np.isin(M, z) & (P[:, :, 1].mean(1) < -.25) & (np.abs(P[:, :, 0].mean(1)) > 1.2)
             if not tuer: k[x] = kiste(P[w])[0]
         if tuer: P = P - np.array(k["angel"])
-    if blech and name != "SM_Rad": P, N, M = kuerzen(P, N, M)  # kurze Kanten, damit sich Blech verbeulen kann
+    if blech and not name.startswith("SM_Rad"): P, N, M = kuerzen(P, N, M)  # kurze Kanten, damit sich Blech verbeulen kann
     M[M == "Radkasten"] = "Dunkel"
     alle = [s for s in STOFFE if (M == s).any()]; M = np.array([alle.index(x) for x in M])
     for o in list(bpy.data.objects):
@@ -936,7 +950,7 @@ VORSCHAU = {"Limousine": (.006, .007, .011), "Coupe": (.012, .10, .055), "Roadst
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.preferences.view.use_translate_new_dataname = False
     ordner, name = os.path.abspath(sys.argv[1]), sys.argv[2]; art = sys.argv[3] if len(sys.argv) > 3 else ""
-    if name == "Rad": rad(); o = zusammen("SM_Rad"); k = None
+    if name.split("_")[0] == "Rad": rad(name[4:]); o = zusammen("SM_" + name); k = None
     else:
         k = baue(name); t = zusammen("SM_" + name + "_Tuer", tuer=True, k=k); o = zusammen("SM_" + name, (t,), k=k); print("## Tuer", name, "Dreiecke", len(t.data.polygons), "Scharnier cm (x vorn, y rechts, z oben)", [round(q * 100, 1) for q in (k["angel"][0], -k["angel"][1], k["angel"][2])], "Sitz", k["sitz"])
         if art != "nurbild": ausgeben(t, ordner)
@@ -948,7 +962,7 @@ if __name__ == "__main__":
     if art:
         bpy.context.scene.unit_settings.scale_length = 1
         if k:
-            rad(); r = zusammen("SM_Rad", (o, t)); t.matrix_world = Matrix.Translation(k["angel"]) @ Matrix.Rotation(math.radians(-62 if "offen" in sys.argv else 0), 4, "Z")
+            rad(name if name in RAEDER else ""); r = zusammen("SM_Rad", (o, t)); t.matrix_world = Matrix.Translation(k["angel"]) @ Matrix.Rotation(math.radians(-62 if "offen" in sys.argv else 0), 4, "Z")
             for x in (k["vorn"], k["hinten"]):
                 for s in (1, -1): c = r.copy(); bpy.context.scene.collection.objects.link(c); c.matrix_world = Matrix.Translation((x, s * SPUR, R)) @ Matrix.Rotation(0 if s > 0 else math.pi, 4, "Z")
             bpy.data.objects.remove(r)
