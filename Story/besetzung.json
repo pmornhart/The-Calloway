@@ -568,5 +568,35 @@
   "geschlecht": "m",
   "alter": 39,
   "stimme": "Seca2SXp7hIZ3wdrjhWc"
+ },
+ "Erzähler": {
+  "geschlecht": "m",
+  "alter": 57,
+  "stimme": "ouunbG5xVVZXKLq4Cigw"
+ },
+ "Krähe": {
+  "geschlecht": "m",
+  "alter": 24,
+  "stimme": "s4tfUoQXKHI6ERH0abfW"
+ },
+ "Saals Mann": {
+  "geschlecht": "m",
+  "alter": 38,
+  "stimme": "VatflTWtrbEh3nBzvwpy"
+ },
+ "Erster Mann": {
+  "geschlecht": "m",
+  "alter": 41,
+  "stimme": "fXs2CFyuBRKvePULIzOE"
+ },
+ "Zweiter Mann": {
+  "geschlecht": "m",
+  "alter": 33,
+  "stimme": "FFxOzjvwsscARJlhbn9n"
+ },
+ "Maskierter": {
+  "geschlecht": "m",
+  "alter": 44,
+  "stimme": "InLtacktnBeWTgU6rBwe"
  }
 }

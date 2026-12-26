@@ -1,5 +1,6 @@
 // Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, neustart, balance, zeit, ruhe, strasse; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
 #include "CallowayCore.h"
+#include "CallowayFilm.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -30,12 +31,13 @@ static void PlayStep(FGame& G, int Choice, FClock* C = nullptr)
 	PRUEFE(!G.Objective().empty()); PRUEFE(S.Kind != EStep::Free);
 	if (C)
 	{
-		const double Before = C->Talk; C->Say(G.VisibleLines(S.Lines)); if (S.Kind == EStep::Ride) { C->Drive += C->Talk - Before; C->Talk = Before; }
+		// Saetze unter einem anderen Schritt laufen nebenher: Es zaehlt, was laenger dauert
+		const bool bAside = S.Kind != EStep::Talk && S.Kind != EStep::Call && S.Kind != EStep::Film; double Spoken = 0; if (bAside) for (const FLine& X : S.Lines) Spoken += 1.4 + .055 * static_cast<double>(X.Text.size());
+		const double Whole = C->Talk + C->Drive + C->Other + C->Fight; if (!bAside) C->Say(G.VisibleLines(S.Lines)); else PRUEFE(S.Choices.empty());
 		if (!S.Choices.empty()) { C->Talk += 5; C->Say(S.Choices[static_cast<size_t>(Choice) % S.Choices.size()].Reply); }
 		switch (S.Kind)
 		{
-		case EStep::Goto: case EStep::Race: C->Go(S.Location); break;
-		case EStep::Ride: { const double Said = C->Drive; double Spoken = 0; for (const FLine& X : S.Lines) Spoken += 1.4 + .055 * static_cast<double>(X.Text.size()); C->Drive -= Spoken; const double From = C->Drive; C->Go(S.Location); C->Drive = From + std::max(C->Drive - From, Spoken); PRUEFE(C->Drive >= Said - .001); break; }   // Reden und Fahren zugleich
+		case EStep::Goto: case EStep::Race: case EStep::Ride: C->Go(S.Location); break;
 		case EStep::Enter: C->Other += 6; break;
 		case EStep::Sit: C->Other += S.Amount * .5; break;   // die Haelfte steht frueher auf
 		case EStep::Fight: { bool W = false; double T = 0; ::Fight(G, GRng, W, S.Amount, &T); C->Fight += std::max(T, 1.1 * G.EnemyCount(S.Amount)) + 5; break; }
@@ -45,6 +47,7 @@ static void PlayStep(FGame& G, int Choice, FClock* C = nullptr)
 		case EStep::Collect: C->Other += 5.0 * S.Amount; break;
 		default: C->Other += 3; break;
 		}
+		if (bAside) C->Talk += std::max(0., Spoken - (C->Talk + C->Drive + C->Other + C->Fight - Whole));
 	}
 	while (G.Mission().Id == Mission && G.StepIndex == I && G.SideJobs == J)
 	{
@@ -58,7 +61,8 @@ static void PlayStep(FGame& G, int Choice, FClock* C = nullptr)
 		case EStep::Fight: G.OnKill(); break;
 		case EStep::Collect: G.OnCollect(); break;
 		case EStep::Defend: case EStep::Watch: case EStep::Chase: { const float T = G.TimeLeft; PRUEFE(!G.OnTick(.5f, false)); PRUEFE(G.TimeLeft == T); G.OnTick(.5f); break; }
-		default: PRUEFE(G.OnTalkDone(S.Choices.empty() ? -1 : Choice % static_cast<int>(S.Choices.size())));
+		case EStep::Film: PRUEFE(!G.OnTalkDone(-1) && !G.OnArrived(0) && !G.OnTick(1.f) && G.OnFilm()); break;
+		default: PRUEFE(!G.OnFilm()); PRUEFE(G.OnTalkDone(S.Choices.empty() ? -1 : Choice % static_cast<int>(S.Choices.size())));
 		}
 	}
 	if (G.Resting()) PRUEFE(G.EndRest());   // die Atempause prueft TestCalm
@@ -420,7 +424,7 @@ static void TestCalm()
 	for (size_t I = 0; I < Missions().size(); ++I)
 	{
 		const FMission& M = Missions()[I]; std::set<EStep> Kinds; bool bRough = false;
-		for (const FStep& S : M.Steps) { ++Calm[S.Kind]; bRough |= Rough(S.Kind); if (S.Kind != EStep::Goto && S.Kind != EStep::Fight) Kinds.insert(S.Kind); if (S.Kind == EStep::Enter || S.Kind == EStep::Ride) PRUEFE(S.Location >= 0); if (S.Kind == EStep::Sit) PRUEFE(S.Amount >= 10 && S.Amount <= 60); if (S.Kind == EStep::Ride) PRUEFE(!S.Who.empty() && !S.Lines.empty() && S.Choices.empty()); }
+		for (const FStep& S : M.Steps) { ++Calm[S.Kind]; if (S.Kind == EStep::Film) { const film::FFilm* F = film::Film(S.Who); PRUEFE(F && !F->Bilder.empty() && F->Zeilen.size() == S.Lines.size()); } if (S.Kind == EStep::Call) PRUEFE(S.Gang >= 0 && S.Gang <= 2); if (S.Kind == EStep::Watch) PRUEFE(S.Gang >= 0 && S.Gang <= 2); bRough |= Rough(S.Kind); if (S.Kind != EStep::Goto && S.Kind != EStep::Fight) Kinds.insert(S.Kind); if (S.Kind == EStep::Enter || S.Kind == EStep::Ride) PRUEFE(S.Location >= 0); if (S.Kind == EStep::Sit) PRUEFE(S.Amount >= 10 && S.Amount <= 60); if (S.Kind == EStep::Ride) PRUEFE(!S.Who.empty() && !S.Lines.empty() && S.Choices.empty()); }
 		PRUEFE((M.Clock >= 0) == (M.Start >= 0)); // Wer woanders beginnt, sagt auch, wie spaet es ist
 		if (I < 2) PRUEFE(!bRough && M.Rest == 0); else PRUEFE(M.Rest >= 60 && M.Rest <= 180);
 		PRUEFE(Kinds.size() >= 2); Peaceful += !bRough; Links += !M.Sms.empty() || M.Rest == 0;
@@ -429,7 +433,12 @@ static void TestCalm()
 	// Zwoelf Jahre vorher gibt es nur die Geschichte: keine Auftraege, Angebote, Strassengeschichten oder Beitraege. Gesperrt wird die Story dort nie.
 	{ FGame G; while (G.InPast()) { PRUEFE(G.OpenJobs().empty() && !G.CanStreet() && !G.StoryLocked() && !G.Resting() && G.Businesses.empty()); for (int I = 0; I < static_cast<int>(Posts().size()); ++I) PRUEFE(!G.PostVisible(I)); if (G.Step().Kind == EStep::Goto) for (int I = 0; I < 2000; ++I) PRUEFE(!G.OnRoam(1.f, true, I % kLocations)); PlayStep(G, 0); } PRUEFE(G.Mission().Id == "heimkehr" && G.PostVisible(0)); PlayMission(G, 0); PRUEFE(!G.OpenJobs().empty()); }
 	// Zimmer: wer hineingeht, landet beim richtigen Gespraech
-	{ FGame G; while (G.Step().Kind != EStep::Enter) { PRUEFE(!G.Inside() && G.RoomPerson().empty()); PlayStep(G, 0); } PRUEFE(!G.Inside() && G.RoomPerson() == "Elias Thorn"); PlayStep(G, 0); PRUEFE(G.Inside() && G.Step().Kind == EStep::Sit && G.RoomPerson() == "Elias Thorn"); const int L = G.MissionLocation(); PRUEFE(Locations()[static_cast<size_t>(L)].Id == "konditorei"); G.OnTick(1.f, false); PRUEFE(G.TimeLeft == 25.f); G.OnTick(1.f); PRUEFE(G.TimeLeft == 24.f && G.SkipSit() && !G.SkipSit()); PlayStep(G, 0); PRUEFE(!G.Inside() && G.RoomPerson().empty()); }
+	{ FGame G; while (G.Step().Kind != EStep::Enter) { PRUEFE(!G.Inside() && G.RoomPerson().empty()); PlayStep(G, 0); } PRUEFE(!G.Inside() && G.RoomPerson() == "Mara Voss"); PlayStep(G, 0); PRUEFE(G.Inside() && G.Step().Kind == EStep::Talk); const int L = G.MissionLocation(); PRUEFE(Locations()[static_cast<size_t>(L)].Id == "reiher"); PlayStep(G, 0); PRUEFE(G.Step().Kind == EStep::Call && G.Inside());
+	  while (G.Step().Kind != EStep::Enter) PlayStep(G, 0);
+	  PRUEFE(G.RoomPerson() == "Elias Thorn"); PlayStep(G, 0); PRUEFE(G.Inside() && G.RoomPerson() == "Elias Thorn"); while (G.Step().Kind != EStep::Film) PlayStep(G, 0);
+	  PRUEFE(G.Inside());
+	  while (G.Step().Kind != EStep::Sit) PlayStep(G, 0);
+	  const float T = G.TimeLeft; PRUEFE(T >= 10.f); G.OnTick(1.f, false); PRUEFE(G.TimeLeft == T); G.OnTick(1.f); PRUEFE(G.TimeLeft == T - 1.f && G.SkipSit() && !G.SkipSit()); }
 	// Atempause: freies Spiel, laeuft ab oder endet auf Wunsch, Auftraege gehen, der Spielstand vergisst sie
 	FGame G; while (G.Mission().Id != "schatten") PlayStep(G, 0); while (G.StepIndex + 1 < static_cast<int>(G.Mission().Steps.size())) PlayStep(G, 0); PRUEFE(G.SkipSit()); PRUEFE(G.Resting() && G.Step().Kind == EStep::Free && !G.CanRestart() && !G.StoryLocked() && G.MissionLocation() < 0 && G.RestLeft() == 120.f && !G.Objective().empty() && G.CanStreet());
 	{ FGame A = G; int T = 0; while (A.Resting()) { A.OnTick(1.f); PRUEFE(++T <= 120); } PRUEFE(T == 120 && A.Step().Kind == EStep::Call && A.Mission().Id == "kraehennest" && !A.EndRest()); }

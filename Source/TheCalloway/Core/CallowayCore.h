@@ -11,8 +11,11 @@
 namespace calloway
 {
 /** Ruhige Schritte: Enter = zur Tuer gehen und hineingehen (OnEnter). Sit = hinsetzen und durchatmen, Amount Sekunden (OnTick, jederzeit SkipSit).
- *  Ride = Who steigt mit ein, Lines laufen waehrend der Fahrt, fertig bei Ankunft an Location (OnArrived). */
-enum class EStep { Goto, Talk, Call, Fight, Collect, Defend, Race, Watch, Chase, Enter, Sit, Ride, Free };
+ *  Ride = Who steigt mit ein, Lines laufen waehrend der Fahrt, fertig bei Ankunft an Location (OnArrived).
+ *  Film = Szene aus CallowayFilm, Who ist ihre Kennung (OnFilm, auch wenn uebersprungen). Bei allen anderen Schritten laufen Lines nebenbei. */
+enum class EStep { Goto, Talk, Call, Fight, Collect, Defend, Race, Watch, Chase, Enter, Sit, Ride, Film, Free };
+/** Gang eines Call-Schritts: das Telefon klingelt, Lucian ruft selbst an, oder die Person kommt zu ihm und redet. Bei Sit heisst Gang 1: oben in seinem Zimmer. */
+enum class ECall { Klingelt, Waehlt, Kommt };
 enum class EJob { Story, Krieg, Auftrag, Treue, Geschaeft, Kopfgeld, Kurier, Coup, Rennen, Ring, Strang };
 constexpr int kJobKinds = 11;
 enum class EGuard { Leibwaechter, Scharfschuetze, Schlaeger, Sanitaeter };
@@ -203,6 +206,8 @@ public:
 	bool OnEnter(int Location);
 	/** Schritt Sit: aufstehen, bevor die Zeit um ist. */
 	bool SkipSit();
+	/** Filmszene zu Ende oder uebersprungen. */
+	bool OnFilm();
 	/** Drinnen seit dem letzten Enter dieser Mission. RoomPerson: Wessen Zimmer (RaeumeData) dazugehoert, leer = keines. */
 	bool Inside() const;
 	std::string RoomPerson() const;

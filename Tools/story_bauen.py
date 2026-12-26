@@ -3,7 +3,10 @@
 Umlaute werden als Oktal-Escapes geschrieben, damit jeder Windows-Compiler sie richtig liest."""
 import json, re, sys, hashlib
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import filme_bauen
 ROOT = Path(__file__).resolve().parent.parent
+FILME = {}  # Kennung: Filmszene aus Story/filme.txt
 ORTE, LAGE = [], ["villen", "galerie", "oper", "speicher", "theater", "altstadt", "turm", "hafen", "kessel", "bahnhof", "casino", "kanal"]
 PHASEN = [("Erste Spur", "g:1 w:30 f:6 c:2 g:2 f:5"), ("Der Kurier", "g:2 h f:5 c:3 r:0"), ("Unter Schutz", "g:A d:60 h g:1 f:7"), ("Das Lager", "g:B w:30 f:9 c:5 d:40"),
           ("Die Antwort", "g:0 f:7 r:2 d:55 h"), ("Der Überläufer", "g:2 w:25 f:7 h r:1 d:40"), ("Alle Mann", "g:0 f:8 g:1 f:8 g:B f:8 c:3")]
@@ -16,7 +19,7 @@ BEUTE = [("Geldkoffer", "Wettgeld|Beute|gehört|Jetons|Schmuck"), ("Geldtasche",
          ("Ladung", "Spreng"), ("Schluessel", "[Ss]chlüssel"), ("Torte", "Kuchen"), ("Anker", "Anker"), ("Geigenkasten", "Geigenkasten"), ("Wurst", "Wurst"), ("Milchkannen", "Kannen"),
          ("Akten", "brief|papiere|Seite des|vertrag|Pläne|Wichtige"), ("Holzkiste", "")]
 def beute(ziel): return next(i for i, (_, w) in enumerate(BEUTE) if re.search(w, ziel))
-ARTEN = ["Goto", "Talk", "Call", "Fight", "Collect", "Defend", "Race", "Watch", "Chase", "Enter", "Sit", "Ride"]  # Reihenfolge wie EStep
+ARTEN = ["Goto", "Talk", "Call", "Fight", "Collect", "Defend", "Race", "Watch", "Chase", "Enter", "Sit", "Ride", "Film"]  # Reihenfolge wie EStep
 EFF = ["money", "respect", "loyal", "falk"]
 
 def fehler(nr, text): sys.exit(f"story.txt Zeile {nr}: {text}")
@@ -50,17 +53,21 @@ def parse(text, mehr=0):
             schritt = neu("Race", ort=ORTE.index(w[1])); wahl = None
         elif w[0] == "enter" and len(w) == 2:
             if w[1] not in ORTE: fehler(nr, f"Ort {w[1]} unbekannt")
-            schritt = neu("Enter", ort=ORTE.index(w[1])); wahl = None
-        elif w[0] == "sit" and len(w) == 2: schritt = neu("Sit", n=int(w[1])); wahl = None
+            schritt = neu("Enter", ort=ORTE.index(w[1]), wer=t[2] if len(t) > 2 else ""); wahl = None
+        elif w[0] == "sit" and (len(w) == 2 or w[2:] == ["oben"]): schritt = neu("Sit", n=int(w[1]), gang=len(w) - 2); wahl = None
+        elif w[0] == "film" and len(w) == 2:
+            if w[1] not in FILME: fehler(nr, f"Film {w[1]} steht nicht in filme.txt")
+            x = FILME[w[1]]; x["benutzt"] = True; ziel = x["titel"]; neu("Film", wer=w[1], zeilen=[dict(l) for l in x["zeilen"]]); schritt = wahl = None
         elif w[0] == "ride" and len(t) == 3:
             if t[1] not in ORTE: fehler(nr, f"Ort {t[1]} unbekannt")
             ziel = t[2]; schritt = neu("Ride", wer=t[0].split(" ", 1)[1], ort=ORTE.index(t[1])); wahl = None
         elif w[0] == "rest" and len(w) == 2: mission["pause"] = int(w[1])
         elif w[0] == "start" and len(w) == 2: mission["start"] = ORTE.index(w[1])
         elif w[0] == "uhr" and len(w) == 2 and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", w[1]): mission["uhr"] = int(w[1][:2]) * 60 + int(w[1][3:])
-        elif w[0] == "watch" and len(w) == 2: schritt = neu("Watch", n=int(w[1])); wahl = None
+        elif w[0] == "watch" and len(w) == 2: schritt = neu("Watch", n=int(w[1]), gang=-1); wahl = None
         elif w[0] == "chase" and len(w) == 2: schritt = neu("Chase", gang=GANGS.index(w[1])); wahl = None
         elif w[0] in ("talk", "call"): schritt = neu(w[0].title(), wer=t[0].split(" ", 1)[1]); wahl = None
+        elif w[0] in ("ruf", "kommt"): schritt = neu("Call", wer=t[0].split(" ", 1)[1], gang=1 + (w[0] == "kommt")); wahl = None  # wie ECall
         elif w[0] in ("fight", "defend") and len(w) == 3:
             if w[2] not in GANGS: fehler(nr, f"Gang {w[2]} unbekannt")
             schritt = neu(w[0].title(), n=int(w[1]), gang=GANGS.index(w[2])); wahl = None
@@ -84,8 +91,12 @@ def parse(text, mehr=0):
                 if not wahl: fehler(nr, "Reaktion ohne Antwort")
                 wahl["zeilen"].append(l)
             else:
-                if not schritt or schritt["art"] not in ("Talk", "Call", "Ride"): fehler(nr, "Dialog ohne Gespräch")
+                if not schritt: fehler(nr, "Dialog ohne Schritt")
                 schritt["zeilen"].append(l)
+    # Wen man belauscht, gegen den geht es gleich danach: die Bande des naechsten Kampfes in derselben Mission.
+    for m in missionen:
+        for i, s in enumerate(m["schritte"]):
+            if s["art"] == "Watch": s["gang"] = next((x["gang"] for x in m["schritte"][i:] if x["art"] in ("Fight", "Defend", "Chase")), 2)
     return kapitel, missionen
 
 def zeile(roh):
@@ -368,7 +379,9 @@ def strassen(text, bezirke):
 def main():
     lies = lambda n: (ROOT / "Story" / n).read_text(encoding="utf-8")
     bezirke = welt(lies("welt.txt")); ORTE.extend(o["id"] for b in bezirke for o in b["orte"])
+    FILME.update({f["id"]: f for f in filme_bauen.lies(lies("filme.txt"))})
     kapitel, missionen = parse(lies("story.txt"))
+    if rest := [k for k, f in FILME.items() if not f.get("benutzt")]: sys.exit(f"filme.txt: kommt in der Geschichte nicht vor: {rest}")
     jobs, orte = krieg(bezirke); jobs += auftraege(lies("auftraege.txt"), bezirke, orte) + geschaefte(lies("geschaefte.txt"), bezirke, orte) + extra(lies("extra.txt"), bezirke, orte) + coups(lies("coups.txt"), bezirke, orte) + freizeit(lies("freizeit.txt"), bezirke, orte)  # nosec B610 - eigene Funktion extra(), kein Datenbankzugriff
     for m in missionen: m.update(art=0, bezirk=-1, nach="", freund="")
     straenge = parse(lies("straenge.txt"), 1)[1]

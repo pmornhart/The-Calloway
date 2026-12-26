@@ -7,15 +7,16 @@ F=(-std=c++20 -O1 -Wall -Wextra -Wshadow -Wconversion -Werror -ISource/TheCallow
 P=(); N=(); los() { local n="$1"; shift; ("$@") >"$T/$n.log" 2>&1 & P+=($!); N+=("$n"); }
 einzeln() { g++ "${F[@]}" "Tests/$1.cpp" -o "$T/$1" && "$T/$1"; }
 los story_daten python3 Tools/story_bauen.py --check
+los filme python3 Tools/filme_bauen.py --check
 los regie python3 Tools/regie_pruefen.py
 los stimmen python3 Tests/stimmen_test.py
 los szenen python3 Tools/szenen_bauen.py --check
 los lippen python3 Tools/lippen_bauen.py pruefe
 for t in figur fahrt_test verkehr_test glas_test deckung_test; do los "$t" einzeln "$t"; done
-O=(); for n in Core Stadt Handy Wetter Stadtbild Karte Lage; do g++ "${F[@]}" -c "Source/TheCalloway/Core/Calloway$n.cpp" -o "$T/$n.o" & O+=($!); done
+O=(); for n in Core Stadt Handy Film Wetter Stadtbild Karte Lage; do g++ "${F[@]}" -c "Source/TheCalloway/Core/Calloway$n.cpp" -o "$T/$n.o" & O+=($!); done
 for n in core stadtbild laden; do g++ "${F[@]}" -c "Tests/${n}_test.cpp" -o "$T/${n}_test.o" & O+=($!); done
 R=0; for i in "${O[@]}"; do wait "$i" || R=1; done
-if [[ $R == 0 ]] && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,core_test}.o -o "$T/test" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Wetter,Stadtbild,Karte,Lage,stadtbild_test}.o -o "$T/bildtest" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Lage,laden_test}.o -o "$T/ladentest"; then
+if [[ $R == 0 ]] && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Film,core_test}.o -o "$T/test" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Wetter,Stadtbild,Karte,Lage,stadtbild_test}.o -o "$T/bildtest" && g++ "${F[@]}" "$T"/{Core,Stadt,Handy,Lage,laden_test}.o -o "$T/ladentest"; then
 	los stadtbild "$T/bildtest"
 	los laden "$T/ladentest"
 	for t in story welt stadt handy waffe{0..5} speichern neustart balance zeit ruhe strasse; do los "$t" "$T/test" "$t"; done

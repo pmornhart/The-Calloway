@@ -1,0 +1,43 @@
+// THE CALLOWAY - Filmszenen: kurze Szenen in der Grafik des Spiels, geschrieben in Story/filme.txt. Ohne Unreal, damit Tests/ sie pruefen kann.
+#pragma once
+#include "CallowayCore.h"
+
+namespace calloway::film
+{
+/** Meter ab dem Mittelpunkt der Szene: X nach rechts, Y von der Strasse zum Haus, Z nach oben. Im Zimmer ab der Zimmermitte. */
+struct FPunkt { float X = 0.f, Y = 0.f, Z = 0.f; };
+/** Haltung: 0 steht, 1 sitzt auf einem Stuhl, 2 sitzt ohne eigenen Stuhl, 3 traegt einen Schirm. Look: Figur aus Rohdaten/Modelle, leer = wie immer. */
+struct FRolle { std::string Kurz, Name, Look; FPunkt Ort; float Grad = 0.f; int Haltung = 0; bool Hut = false, Jung = false; };
+struct FDing { std::string Kurz, Modell; FPunkt Ort; float Grad = 0.f, Gross = 1.f; };
+/** Kurz: nur bei Lichtern, die sich bewegen. */
+struct FLicht { std::string Kurz; FPunkt Ort; int Farbe = 0xFFFFFF; float Candela = 5.f, Radius = 8.f; };
+/** Weg waehrend eines Bildes, fuer Figuren und Dinge. */
+struct FWeg { std::string Wer; FPunkt Ziel; float Grad = 0.f, Kipp = 0.f, Ab = 0.f, Dauer = 1.f; };
+/** Regiewort fuer eine Figur (siehe FSpiel::Tue) oder ein Geraeusch, wenn Wer leer ist. */
+struct FTun { std::string Wer, Was; float Ab = 0.f; };
+struct FBild
+{
+	float Dauer = 4.f, Winkel = 40.f, WinkelBis = 40.f; FPunkt Von, Nach, Auf, AufBis;
+	bool Auf_ = false, Ab_ = false;      // blendet auf, blendet ab
+	bool Schwarz = false;                // nur Schrift und Ton
+	float SatzAb = .6f; int Satz = 0, Saetze = 0; // Bereich in FFilm::Zeilen
+	std::string Schrift, Unterzeile;
+	std::vector<FWeg> Wege; std::vector<FTun> Tun;
+};
+struct FFilm
+{
+	std::string Id, Titel, Raum; int Ort = -1, Uhr = -1, Wetter = -1;
+	std::vector<FRolle> Rollen; std::vector<FDing> Dinge; std::vector<FLicht> Lichter; std::vector<FBild> Bilder; std::vector<FLine> Zeilen;
+};
+const std::vector<FFilm>& Filme();
+const FFilm* Film(const std::string& Id);
+/** 0 bis 1, weich angefahren und weich gebremst. */
+inline float Weich(float T) { T = T < 0.f ? 0.f : T > 1.f ? 1.f : T; return T * T * (3.f - 2.f * T); }
+inline FPunkt Misch(const FPunkt& A, const FPunkt& B, float T) { return {A.X + (B.X - A.X) * T, A.Y + (B.Y - A.Y) * T, A.Z + (B.Z - A.Z) * T}; }
+/** Kamera zur Zeit Sek des Bildes. Lang ist seine wirkliche Laenge, sie waechst mit den Aufnahmen. */
+struct FSicht { FPunkt Auge, Auf; float Winkel = 40.f; };
+FSicht Sicht(const FBild& B, float Sek, float Lang);
+/** So hell ist das Bild: 0 schwarz, 1 ganz da. */
+float Helligkeit(const FBild& B, float Sek, float Lang);
+constexpr float kBlende = 1.1f;
+}

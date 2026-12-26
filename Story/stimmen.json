@@ -1,5 +1,35 @@
 [
  {
+  "id": "VO_301f30df9f",
+  "sprecher": "Erzähler",
+  "text": "Zwölf Jahre lang habe ich diese Nummer nicht gewählt. Tote telefonieren nicht.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_b9e88825a3",
+  "sprecher": "Lucian",
+  "text": "Mara. Ich bin's.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_b591bf26ff",
+  "sprecher": "Mara Voss",
+  "text": "Er übt das seit drei Wochen.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_ec35d474d3",
+  "sprecher": "Lucian",
+  "text": "Er wird besser.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_ca483b3861",
+  "sprecher": "Isaak Brandt",
+  "text": "Nein.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_89c55feb27",
   "sprecher": "Elias Thorn",
   "text": "Lucian, mein Junge. Hol mich ab. Und zieh den guten Mantel an.",
@@ -15,6 +45,72 @@
   "id": "VO_28547b018e",
   "sprecher": "Elias Thorn",
   "text": "Sonntags macht man die besten. Da sind alle höflich.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_3c94c27854",
+  "sprecher": "Erzähler",
+  "text": "Das war Elias Thorn. Die Stadt hatte einen Bürgermeister. Aber gehört hat sie Elias.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_ea8788a0af",
+  "sprecher": "Erzähler",
+  "text": "Ich war vierzehn, als er mich beim Stehlen erwischt hat. Er hat nicht die Polizei gerufen. Er hat mir ein Paar Schuhe gekauft.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_fb5863591b",
+  "sprecher": "Lucian",
+  "text": "Was ist da drin?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_eb08a6827c",
+  "sprecher": "Elias Thorn",
+  "text": "Ein Geschenk.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_cf44a4f7f6",
+  "sprecher": "Lucian",
+  "text": "Für mich?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_1be7776c54",
+  "sprecher": "Elias Thorn",
+  "text": "Für später. Fahr los, Junge. Und fahr langsam. Ich möchte meine Stadt ansehen.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_e5d06bc0ff",
+  "sprecher": "Elias Thorn",
+  "text": "Da, die Werft. Käthe Onken. Als ihr das Eis die Schiffe zerdrückt hat, habe ich ihr Geld geliehen. Ohne Zinsen.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_71dea708b9",
+  "sprecher": "Lucian",
+  "text": "Du bist zu gut für diese Welt.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_77a22d8016",
+  "sprecher": "Elias Thorn",
+  "text": "Und dort, das Meridian. Vivienne. Sie wollte eine Bühne, ich habe ihr ein Haus gegeben.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_d3921d8644",
+  "sprecher": "Lucian",
+  "text": "Und was hast du dafür bekommen?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_36240f77d0",
+  "sprecher": "Elias Thorn",
+  "text": "Nichts. Das ist der Trick. Sie wissen es alle noch.",
   "mission": "lehrling"
  },
  {
@@ -45,6 +141,54 @@
   "id": "VO_7ecefd26a4",
   "sprecher": "Elias Thorn",
   "text": "Dann schreibst du es auf.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_8d068e3977",
+  "sprecher": "Anselm",
+  "text": "Und was willst du dafür?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_7ed274d8ad",
+  "sprecher": "Lucian",
+  "text": "Dass du trocken bleibst.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_c285142bf1",
+  "sprecher": "Erzähler",
+  "text": "Ich hätte es aufschreiben müssen. Einen Schirm, für den Zeitungsmann. Ich habe es gelassen.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_5bcd51ae8b",
+  "sprecher": "Elias Thorn",
+  "text": "Lies mir vor.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_aced72f821",
+  "sprecher": "Lucian",
+  "text": "Benning, der Richter. Seine Tochter war krank, wir haben den Arzt bezahlt. Käthe Onken, ein Schiff. Vivienne, das Haus. Wendt, die ersten Plakate.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_82ceaca5bd",
+  "sprecher": "Elias Thorn",
+  "text": "Und was ist das alles wert?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_95f8554bfa",
+  "sprecher": "Lucian",
+  "text": "Ein paar Millionen.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_8a3477663e",
+  "sprecher": "Elias Thorn",
+  "text": "Falsch. Es ist Port Halden wert. Wer weiß, was die Leute einem schulden, der braucht keine Pistole. Pass gut auf das Buch auf. Es ist deine Schrift.",
   "mission": "lehrling"
  },
  {
@@ -90,6 +234,54 @@
   "mission": "lehrling"
  },
  {
+  "id": "VO_2cda8b3c7f",
+  "sprecher": "Elias Thorn",
+  "text": "Ein Boss trägt Hut.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_78db7fdfdd",
+  "sprecher": "Lucian",
+  "text": "Das ist deiner.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_a8499cc9d3",
+  "sprecher": "Elias Thorn",
+  "text": "Jetzt nicht mehr. Nicht so tief, Junge. Man muss deine Augen sehen.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_5927e51c2f",
+  "sprecher": "Mara Voss",
+  "text": "Den gibt er dir? Einfach so?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_33ffd194e6",
+  "sprecher": "Lucian",
+  "text": "Er meint, er wird alt.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_02195e3bb6",
+  "sprecher": "Isaak Brandt",
+  "text": "Steht dir.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_6cf3dc2589",
+  "sprecher": "Erzähler",
+  "text": "Er sagte, bald gehört das alles mir. Und er hatte recht.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_3aed00d356",
+  "sprecher": "Erzähler",
+  "text": "Er hat die Nacht nicht überlebt.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_d7c0c9f48a",
   "sprecher": "Isaak Brandt",
   "text": "Du weinst.",
@@ -105,6 +297,18 @@
   "id": "VO_1151904619",
   "sprecher": "Isaak Brandt",
   "text": "Im Auto.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_c3de099506",
+  "sprecher": "Lucian",
+  "text": "Er hätte gewollt, dass ich etwas Kluges sage. Er hat immer gesagt: Rede kurz, Junge, die Leute wollen zum Kuchen.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_5e5299c5ba",
+  "sprecher": "Lucian",
+  "text": "Er hat mir Schuhe gekauft, als ich keine hatte. Alles andere habe ich mir nur ausgeliehen. Von ihm.",
   "mission": "abschied"
  },
  {
@@ -138,6 +342,18 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_837f83d97d",
+  "sprecher": "Lucian",
+  "text": "Wer erzählt das?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_a2b47ebee5",
+  "sprecher": "Vivienne Morel",
+  "text": "Das weiß niemand. Und genau deshalb glauben es alle.",
+  "mission": "abschied"
+ },
+ {
   "id": "VO_6169fd5330",
   "sprecher": "Mara Voss",
   "text": "Der Tresor steht offen. Wo ist das Buch, Lucian?",
@@ -162,6 +378,12 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_ef700ec236",
+  "sprecher": "Erzähler",
+  "text": "Das war gelogen. Aber wer nichts weiß, dem tut auch keiner etwas.",
+  "mission": "abschied"
+ },
+ {
   "id": "VO_f5c43ee579",
   "sprecher": "Lucian",
   "text": "Und halt mir eine Rede. Eine gute.",
@@ -183,6 +405,36 @@
   "id": "VO_13f8aa1569",
   "sprecher": "Mara Voss",
   "text": "Geh, bevor ich dich festbinde.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_f2525a284b",
+  "sprecher": "Isaak Brandt",
+  "text": "Schade um den Wagen.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_427ca6605a",
+  "sprecher": "Lucian",
+  "text": "Es ist deiner.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_962ee84f4e",
+  "sprecher": "Erzähler",
+  "text": "Es gibt nicht viele Menschen, die auf ihrer eigenen Beerdigung waren.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_14d24a3fe8",
+  "sprecher": "Mara Voss",
+  "text": "… ein bescheidener Mann …",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_66a8662d9c",
+  "sprecher": "Erzähler",
+  "text": "Alle waren da. Auch der, der es war. Ich wusste nur nicht, wer.",
   "mission": "abschied"
  },
  {
@@ -216,6 +468,18 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_de72dea6d2",
+  "sprecher": "Erzähler",
+  "text": "Lissabon. Marseille. Dann wieder Lissabon. Ich habe Kaffee ausgeschenkt und nie meinen Namen gesagt.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_a296bf83b7",
+  "sprecher": "Erzähler",
+  "text": "Und dann kam das hier. Jemand wusste, dass ich lebe. Und jemand wollte, dass ich nach Hause komme.",
+  "mission": "heimkehr"
+ },
+ {
   "id": "VO_f6163274ee",
   "sprecher": "Mara Voss",
   "text": "Sag mir, dass du nicht wirklich am Bahnhof stehst. Im Regen. Mit Hut.",
@@ -243,6 +507,54 @@
   "id": "VO_78350e2119",
   "sprecher": "Mara Voss",
   "text": "Der Blaue Reiher steht noch. Komm ins Hinterzimmer. Und zieh keine Aufmerksamkeit auf dich.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_1b2d3a54d3",
+  "sprecher": "Erzähler",
+  "text": "Am Meridian brennt jedes Licht. Vivienne geht es also gut.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_8f792d512a",
+  "sprecher": "Erzähler",
+  "text": "Wendt hängt auf jedem Plakat. Bürgermeister. Er hat damals nicht einmal seinen Schirm wiedergefunden.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_4ff5348a35",
+  "sprecher": "Erzähler",
+  "text": "Und der Turm da vorn, der ist neu. Ich frage mich, wer sich so etwas leisten kann.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_f0a8c50f1c",
+  "sprecher": "Mara Voss",
+  "text": "Du bist grau geworden.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_4231e55cfd",
+  "sprecher": "Lucian",
+  "text": "Du nicht.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_2dd5fc1f2b",
+  "sprecher": "Mara Voss",
+  "text": "Lügner.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_8b12225c55",
+  "sprecher": "Lucian",
+  "text": "Hast du mir die Fahrkarte geschickt?",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_42a3400a32",
+  "sprecher": "Mara Voss",
+  "text": "Welche Fahrkarte?",
   "mission": "heimkehr"
  },
  {
@@ -300,6 +612,48 @@
   "mission": "heimkehr"
  },
  {
+  "id": "VO_858c5db995",
+  "sprecher": "Mara Voss",
+  "text": "Dein Zimmer ist noch da. Ich habe nur Staub gewischt.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_7a79d25231",
+  "sprecher": "Krähe",
+  "text": "Letzte Woche waren es zweihundert, Frau Voss. Jetzt sind es vierhundert.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_6c06a35c85",
+  "sprecher": "Mara Voss",
+  "text": "Ich habe keine vierhundert.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_fe1c8445ac",
+  "sprecher": "Krähe",
+  "text": "Dann nehmen wir eben das Klavier.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_8992dc2838",
+  "sprecher": "Lucian",
+  "text": "Meine Herren. Wir haben geschlossen.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_c30c3f993d",
+  "sprecher": "Mara Voss",
+  "text": "Die kommen wieder. Und dann mehr.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_4db8c199e8",
+  "sprecher": "Lucian",
+  "text": "Dann brauche ich mehr als einen Espresso.",
+  "mission": "heimkehr"
+ },
+ {
   "id": "VO_e77f5afded",
   "sprecher": "Mara Voss",
   "text": "Du brauchst jemanden, der hinter dir steht. Wortwörtlich.",
@@ -321,6 +675,54 @@
   "id": "VO_918819aff3",
   "sprecher": "Lucian",
   "text": "Dann holen wir ihn dort ab. Schulden sind mein Fachgebiet.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_c2e842c8d4",
+  "sprecher": "Mara Voss",
+  "text": "Er hat nie nach Geld gefragt. Jeden Sonntag war er hier und hat das Dach geflickt. Und einmal im Monat war er an deinem Grab. Mit einer Gießkanne.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_2d345e279b",
+  "sprecher": "Lucian",
+  "text": "Wusste er es nicht mehr?",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_232dc4e270",
+  "sprecher": "Mara Voss",
+  "text": "Doch. Er meinte, irgendwer muss es ja machen.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_86eb4558d5",
+  "sprecher": "Erzähler",
+  "text": "Ich wollte erst nur schauen. Wie viele sind es, wo stehen sie, wie komme ich an ihn heran.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_508b794309",
+  "sprecher": "Saals Mann",
+  "text": "Schneller, Brandt. Dein Calloway hat Herrn Saal vierzigtausend geschuldet.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_442fbd5d20",
+  "sprecher": "Isaak Brandt",
+  "text": "Hat er nicht.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_a90b0eaf92",
+  "sprecher": "Saals Mann",
+  "text": "Calloway ist tot, also zahlst du. Noch elf Jahre, dann sind wir quitt.",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_233e16d470",
+  "sprecher": "Saals Mann",
+  "text": "He! Wer ist da? Moment. Der Hut. Das ist er. Das ist Calloway!",
   "mission": "schatten"
  },
  {
@@ -402,6 +804,18 @@
   "mission": "schatten"
  },
  {
+  "id": "VO_735b844c1c",
+  "sprecher": "Mara Voss",
+  "text": "Hast du Hunger?",
+  "mission": "schatten"
+ },
+ {
+  "id": "VO_54e210aa04",
+  "sprecher": "Isaak Brandt",
+  "text": "Ja.",
+  "mission": "schatten"
+ },
+ {
   "id": "VO_0229b53ef7",
   "sprecher": "Isaak Brandt",
   "text": "Krahl sitzt im alten Theater. Neun Mann. Schlechte Schützen.",
@@ -414,6 +828,30 @@
   "mission": "kraehennest"
  },
  {
+  "id": "VO_b2e1494b8b",
+  "sprecher": "Mara Voss",
+  "text": "Du willst da einfach hineingehen?",
+  "mission": "kraehennest"
+ },
+ {
+  "id": "VO_79ca95f5d1",
+  "sprecher": "Lucian",
+  "text": "Ich will mit ihm reden. Er schickt Leute zu dir, also soll er es mir ins Gesicht sagen.",
+  "mission": "kraehennest"
+ },
+ {
+  "id": "VO_7fab1da709",
+  "sprecher": "Lucian",
+  "text": "Ich möchte zu Rocco Krahl. Sagen Sie ihm, ein alter Freund seiner Familie ist da.",
+  "mission": "kraehennest"
+ },
+ {
+  "id": "VO_cc860bdc66",
+  "sprecher": "Krähe",
+  "text": "Der vom Reiher! Das ist der, der unsere Leute verprügelt hat!",
+  "mission": "kraehennest"
+ },
+ {
   "id": "VO_d071b89fdb",
   "sprecher": "Rocco Krahl",
   "text": "Bitte! Ich wusste nicht, dass der Reiher dir gehört! Du bist doch tot!",
@@ -423,6 +861,30 @@
   "id": "VO_06e66fcecc",
   "sprecher": "Lucian",
   "text": "Das höre ich öfter. Setz dich, Rocco. Dein Großvater hat mir das Kartenspielen beigebracht. Er hat betrogen. Sehr elegant.",
+  "mission": "kraehennest"
+ },
+ {
+  "id": "VO_529d7589f6",
+  "sprecher": "Lucian",
+  "text": "Eine Frage noch. Warum ausgerechnet der Reiher? Da ist nichts zu holen.",
+  "mission": "kraehennest"
+ },
+ {
+  "id": "VO_42f14869f5",
+  "sprecher": "Rocco Krahl",
+  "text": "Jemand bezahlt mich dafür. Jeden Monat ein Umschlag. Ich soll den Reiher klein halten. Ganz klein.",
+  "mission": "kraehennest"
+ },
+ {
+  "id": "VO_96beccf271",
+  "sprecher": "Lucian",
+  "text": "Wer?",
+  "mission": "kraehennest"
+ },
+ {
+  "id": "VO_0c1e6c05fb",
+  "sprecher": "Rocco Krahl",
+  "text": "Steht nicht drauf. Ich schwöre!",
   "mission": "kraehennest"
  },
  {
@@ -468,6 +930,18 @@
   "mission": "kraehennest"
  },
  {
+  "id": "VO_c3d5fb1137",
+  "sprecher": "Erzähler",
+  "text": "Ein Umschlag ohne Absender. So einen hatte ich auch.",
+  "mission": "kraehennest"
+ },
+ {
+  "id": "VO_11fdaa6062",
+  "sprecher": "Lucian",
+  "text": "Jemand bezahlt dafür, dass wir klein bleiben. Und jemand hat mir eine Fahrkarte geschickt. Wer sieht in dieser Stadt alles?",
+  "mission": "suppe"
+ },
+ {
   "id": "VO_35da6b6e1a",
   "sprecher": "Mara Voss",
   "text": "Am Brunnen steht ein Kiosk. Der alte Anselm sieht dort seit vierzig Jahren alles.",
@@ -477,6 +951,24 @@
   "id": "VO_70bd30c287",
   "sprecher": "Lucian",
   "text": "Anselm. Er hat mir meine erste Zeitung geschenkt. Mein Nachruf stand auf Seite drei. Ich war beleidigt.",
+  "mission": "suppe"
+ },
+ {
+  "id": "VO_612d315770",
+  "sprecher": "Anselm",
+  "text": "Den hat mir mal einer geschenkt. Der wollte nicht einmal etwas dafür. Ist lange tot.",
+  "mission": "suppe"
+ },
+ {
+  "id": "VO_8b5dd53d59",
+  "sprecher": "Lucian",
+  "text": "So lange nun auch nicht.",
+  "mission": "suppe"
+ },
+ {
+  "id": "VO_a04a4b1d7b",
+  "sprecher": "Anselm",
+  "text": "Na. Du hast dir Zeit gelassen.",
   "mission": "suppe"
  },
  {
@@ -534,6 +1026,36 @@
   "mission": "suppe"
  },
  {
+  "id": "VO_df8470aa18",
+  "sprecher": "Erzähler",
+  "text": "Hier hatte ich Elias abgeholt. An seinem letzten Sonntag.",
+  "mission": "suppe"
+ },
+ {
+  "id": "VO_baed5f824f",
+  "sprecher": "Erster Mann",
+  "text": "Er ist es wirklich. Grau ist er geworden.",
+  "mission": "suppe"
+ },
+ {
+  "id": "VO_2fd3f17f37",
+  "sprecher": "Zweiter Mann",
+  "text": "Schreib alles auf. Wann er isst, mit wem er redet, wo er schläft. Der Alte will jeden Schritt wissen.",
+  "mission": "suppe"
+ },
+ {
+  "id": "VO_02bbddb70d",
+  "sprecher": "Erster Mann",
+  "text": "Was will der von einem Toten?",
+  "mission": "suppe"
+ },
+ {
+  "id": "VO_1b871a799b",
+  "sprecher": "Zweiter Mann",
+  "text": "Das fragt man den Alten nicht.",
+  "mission": "suppe"
+ },
+ {
   "id": "VO_75eea43339",
   "sprecher": "Anselm",
   "text": "In den Notizbüchern steht immer dasselbe Zeichen. Eine Schreibfeder. Kennst du das?",
@@ -582,6 +1104,12 @@
   "mission": "anzug"
  },
  {
+  "id": "VO_f54afb0e28",
+  "sprecher": "Mara Voss",
+  "text": "Wenn dich schon die halbe Stadt beobachtet, dann sollst du wenigstens gut aussehen.",
+  "mission": "anzug"
+ },
+ {
   "id": "VO_55356b7edb",
   "sprecher": "Meister Falter",
   "text": "Herr Calloway. Ich habe Ihren Totenanzug genäht. Er wurde nie abgeholt.",
@@ -597,6 +1125,24 @@
   "id": "VO_a11054e433",
   "sprecher": "Meister Falter",
   "text": "Er ist fertig. Aber man hat ihn mir heute Morgen gestohlen. Mitsamt der ganzen Lieferung.",
+  "mission": "anzug"
+ },
+ {
+  "id": "VO_ca424e27f8",
+  "sprecher": "Meister Falter",
+  "text": "Bei Herrn Thorn war es übrigens dasselbe. Für den hatte ich auch einen genäht. Den hat auch nie jemand geholt.",
+  "mission": "anzug"
+ },
+ {
+  "id": "VO_fdcb229356",
+  "sprecher": "Lucian",
+  "text": "In der Trauer vergisst man so etwas.",
+  "mission": "anzug"
+ },
+ {
+  "id": "VO_0f02ddd276",
+  "sprecher": "Meister Falter",
+  "text": "Sicher. So wird es gewesen sein.",
   "mission": "anzug"
  },
  {
@@ -648,6 +1194,18 @@
   "mission": "falk"
  },
  {
+  "id": "VO_73d9ac499c",
+  "sprecher": "Isaak Brandt",
+  "text": "Polizei.",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_cc1a135a31",
+  "sprecher": "Lucian",
+  "text": "Kuchen, Isaak. Wir brauchen Kuchen.",
+  "mission": "falk"
+ },
+ {
   "id": "VO_bc3355f4a2",
   "sprecher": "Helene Falk",
   "text": "Viktor Saal schmuggelt über den Hafen. Ich komme nicht an ihn heran. Sie schon.",
@@ -696,6 +1254,18 @@
   "mission": "falk"
  },
  {
+  "id": "VO_5129a6cad5",
+  "sprecher": "Erzähler",
+  "text": "Saal. Derselbe Mann, der Isaak noch elf Jahre Kisten schleppen lassen wollte. Es gibt Tage, an denen ist die Welt praktisch eingerichtet.",
+  "mission": "falk"
+ },
+ {
+  "id": "VO_e7dfa063fd",
+  "sprecher": "Helene Falk",
+  "text": "Die gehören zu Saal. Sie wissen, dass ich gegen ihn ermittle.",
+  "mission": "falk"
+ },
+ {
   "id": "VO_8b57d635b9",
   "sprecher": "Helene Falk",
   "text": "Mein Chef heißt Dorn. Kriminalrat Dorn. Ihr Foto hängt an seiner Wand.",
@@ -723,6 +1293,30 @@
   "id": "VO_294a6cfdf7",
   "sprecher": "Lucian",
   "text": "Ware ohne Papiere ist wie ein Waisenkind. Man muss sich ihrer annehmen.",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_86611c9f34",
+  "sprecher": "Lucian",
+  "text": "Falk braucht Beweise gegen Saal. Dann schauen wir doch nach, was in den Kisten ist.",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_185afa4414",
+  "sprecher": "Mara Voss",
+  "text": "Ich fahre den Lastwagen.",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_b279a71aaa",
+  "sprecher": "Lucian",
+  "text": "Das ist zu gefährlich.",
+  "mission": "lieferung"
+ },
+ {
+  "id": "VO_64a1a3cf7d",
+  "sprecher": "Mara Voss",
+  "text": "Ich fahre den Lastwagen, Lucian.",
   "mission": "lieferung"
  },
  {
@@ -798,6 +1392,12 @@
   "mission": "lieferung"
  },
  {
+  "id": "VO_d2ffcc936b",
+  "sprecher": "Erzähler",
+  "text": "Elias, Mara, Isaak und ich. Elias ist tot, Isaak lügt nie, und Mara … Mara hätte mir einen Zettel hingelegt.",
+  "mission": "lieferung"
+ },
+ {
   "id": "VO_48432e7692",
   "sprecher": "Helene Falk",
   "text": "Saal lässt seine Frachtbriefe im alten Zollamt fälschen. Ich bekomme keinen Durchsuchungsbeschluss.",
@@ -807,6 +1407,24 @@
   "id": "VO_a42413e652",
   "sprecher": "Lucian",
   "text": "Ich habe noch nie einen gebraucht. Tee oder Kaffee, während Sie warten?",
+  "mission": "zollamt"
+ },
+ {
+  "id": "VO_c772971f1e",
+  "sprecher": "Saals Mann",
+  "text": "Der Alte zahlt das Dreifache, wenn nichts auf Papier steht.",
+  "mission": "zollamt"
+ },
+ {
+  "id": "VO_c64454c6b2",
+  "sprecher": "Zweiter Mann",
+  "text": "Und warum steht es dann auf Papier?",
+  "mission": "zollamt"
+ },
+ {
+  "id": "VO_d79ed550ca",
+  "sprecher": "Saals Mann",
+  "text": "Weil Saal ihm auch nicht traut.",
   "mission": "zollamt"
  },
  {
@@ -861,6 +1479,12 @@
   "id": "VO_e4b79995f2",
   "sprecher": "Lucian",
   "text": "Buchhalter packen nie leicht. Sie tragen die Wahrheit mit sich herum.",
+  "mission": "koffer"
+ },
+ {
+  "id": "VO_d7c6ab5602",
+  "sprecher": "Lucian",
+  "text": "Er weiß, wer die Seite geliefert hat. Oder wenigstens, wer sie bezahlt hat.",
   "mission": "koffer"
  },
  {
@@ -954,6 +1578,12 @@
   "mission": "koffer"
  },
  {
+  "id": "VO_6b9fb05c28",
+  "sprecher": "Erzähler",
+  "text": "Zwölf Jahre lang hatte dieser Mann ein Foto von mir an der Wand. Von einem Toten. Warum hängt man sich einen Toten an die Wand?",
+  "mission": "koffer"
+ },
+ {
   "id": "VO_4c5a04d16f",
   "sprecher": "Isaak Brandt",
   "text": "Saal flieht. Bahnhof. Letzter Zug.",
@@ -1038,6 +1668,12 @@
   "mission": "saal"
  },
  {
+  "id": "VO_f631e7071d",
+  "sprecher": "Erzähler",
+  "text": "Walzer. Es gab nur einen Menschen, der mir Walzer beigebracht hat. Aber halb Port Halden tanzt Walzer, dachte ich.",
+  "mission": "saal"
+ },
+ {
   "id": "VO_7340cf87c3",
   "sprecher": "Vivienne Morel",
   "text": "Lucian Calloway. Bei deiner Beerdigung habe ich Weiß getragen.",
@@ -1053,6 +1689,30 @@
   "id": "VO_b3a9d2186c",
   "sprecher": "Vivienne Morel",
   "text": "Komm ins Meridian. Ich habe eine Seite, die dich interessieren wird.",
+  "mission": "einladung"
+ },
+ {
+  "id": "VO_0775a490a8",
+  "sprecher": "Isaak Brandt",
+  "text": "Eine Falle.",
+  "mission": "einladung"
+ },
+ {
+  "id": "VO_a3a6f267c5",
+  "sprecher": "Lucian",
+  "text": "Natürlich. Aber sie hat einen sehr guten Barkeeper.",
+  "mission": "einladung"
+ },
+ {
+  "id": "VO_6b51e4cfab",
+  "sprecher": "Vivienne Morel",
+  "text": "Du trägst seinen Hut.",
+  "mission": "einladung"
+ },
+ {
+  "id": "VO_b1777d9286",
+  "sprecher": "Lucian",
+  "text": "Er passt noch.",
   "mission": "einladung"
  },
  {
@@ -1110,6 +1770,24 @@
   "mission": "einladung"
  },
  {
+  "id": "VO_992688d327",
+  "sprecher": "Vivienne Morel",
+  "text": "Er hat gesagt, er gibt mir bis Mitternacht.",
+  "mission": "einladung"
+ },
+ {
+  "id": "VO_17f9211b64",
+  "sprecher": "Lucian",
+  "text": "Wie spät ist es?",
+  "mission": "einladung"
+ },
+ {
+  "id": "VO_04ae406d4d",
+  "sprecher": "Vivienne Morel",
+  "text": "Fünf nach.",
+  "mission": "einladung"
+ },
+ {
   "id": "VO_9c1c15f08a",
   "sprecher": "Isaak Brandt",
   "text": "Dach gegenüber der Oper. Seit drei Nächten. Dieselbe Frau.",
@@ -1119,6 +1797,18 @@
   "id": "VO_fa9f1767b4",
   "sprecher": "Lucian",
   "text": "Und sie hat nicht geschossen. Entweder ist sie höflich, oder sie sucht Arbeit.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_3d582430e4",
+  "sprecher": "Maskierter",
+  "text": "Drei Nächte, Adler. Er wird ungeduldig.",
+  "mission": "scharfschuetzin"
+ },
+ {
+  "id": "VO_f84652d648",
+  "sprecher": "Noor Adler",
+  "text": "Dann soll er selbst schießen.",
   "mission": "scharfschuetzin"
  },
  {
@@ -1260,6 +1950,30 @@
   "mission": "auktion"
  },
  {
+  "id": "VO_886a67959d",
+  "sprecher": "Isaak Brandt",
+  "text": "Was steht drauf?",
+  "mission": "auktion"
+ },
+ {
+  "id": "VO_cbf98eaad5",
+  "sprecher": "Lucian",
+  "text": "Sechs Namen. Alles Leute, denen ich geholfen habe.",
+  "mission": "auktion"
+ },
+ {
+  "id": "VO_5beb6ab97e",
+  "sprecher": "Isaak Brandt",
+  "text": "Steht Anselm drauf? Der Schirm?",
+  "mission": "auktion"
+ },
+ {
+  "id": "VO_955495bdb0",
+  "sprecher": "Lucian",
+  "text": "Nein. Den habe ich nie aufgeschrieben.",
+  "mission": "auktion"
+ },
+ {
   "id": "VO_e5fb9cb75c",
   "sprecher": "Isaak Brandt",
   "text": "Ein Freund boxt heute. Er soll umfallen. Er will nicht.",
@@ -1332,6 +2046,18 @@
   "mission": "richter"
  },
  {
+  "id": "VO_ceaeb00c8d",
+  "sprecher": "Mara Voss",
+  "text": "Er sammelt nicht irgendwen. Schau. Ein Richter, eine Reederin, der Bürgermeister. Wer die drei in der Hand hat, dem gehören die Gerichte, das Wasser und das Rathaus.",
+  "mission": "richter"
+ },
+ {
+  "id": "VO_fa25f6dc04",
+  "sprecher": "Lucian",
+  "text": "Dann gehört ihm die Stadt, und keiner hat es gemerkt. Wir holen sie einzeln zurück.",
+  "mission": "richter"
+ },
+ {
   "id": "VO_c9299125dd",
   "sprecher": "Richter Benning",
   "text": "Vor zwanzig Jahren habe ich ein Urteil verkauft. Meine Tochter war krank. Sie haben bezahlt, Calloway.",
@@ -1371,6 +2097,12 @@
   "id": "VO_370f08bf45",
   "sprecher": "Richter Benning",
   "text": "Ein Urteil gegen ein Urteil. Einverstanden.",
+  "mission": "richter"
+ },
+ {
+  "id": "VO_d38ed1bd42",
+  "sprecher": "Richter Benning",
+  "text": "Die Seite liegt in der Halden-Bank. Er lässt sie heute holen. Und meine Tochter gleich mit.",
   "mission": "richter"
  },
  {
@@ -1422,6 +2154,12 @@
   "mission": "reederin"
  },
  {
+  "id": "VO_50ee9bb34f",
+  "sprecher": "Käthe Onken",
+  "text": "Er hat meine Papiere im Kühlhaus. Ohne die gehört mir kein einziger Kahn mehr.",
+  "mission": "reederin"
+ },
+ {
   "id": "VO_90424d69bb",
   "sprecher": "Lucian",
   "text": "Dann versenken wir sein Angebot.",
@@ -1464,6 +2202,12 @@
   "mission": "reederin"
  },
  {
+  "id": "VO_7886359c10",
+  "sprecher": "Käthe Onken",
+  "text": "Das sind meine, ihr Quallen!",
+  "mission": "reederin"
+ },
+ {
   "id": "VO_dd354d11d7",
   "sprecher": "Vivienne Morel",
   "text": "Bürgermeister Wendt verliert jeden Abend an meinem Tisch. Seit gestern gewinnt er. Mit fremdem Geld.",
@@ -1473,6 +2217,24 @@
   "id": "VO_49c971047e",
   "sprecher": "Lucian",
   "text": "Ein Politiker, der plötzlich Glück hat. Das macht mich immer traurig.",
+  "mission": "buergermeister"
+ },
+ {
+  "id": "VO_e03c05f4b2",
+  "sprecher": "Vivienne Morel",
+  "text": "Gleich trifft er im Grandhotel den, der ihn bezahlt.",
+  "mission": "buergermeister"
+ },
+ {
+  "id": "VO_2ecef364e4",
+  "sprecher": "Bürgermeister Wendt",
+  "text": "Moment, das war nicht abgemacht! Ich habe doch unterschrieben!",
+  "mission": "buergermeister"
+ },
+ {
+  "id": "VO_82fb33ef2e",
+  "sprecher": "Maskierter",
+  "text": "Eben. Jetzt brauchen wir Sie nicht mehr.",
   "mission": "buergermeister"
  },
  {
@@ -1554,6 +2316,18 @@
   "mission": "drucker"
  },
  {
+  "id": "VO_058d24a123",
+  "sprecher": "Lucian",
+  "text": "Wer kann das? Meine Schrift, mein Papier, sogar meine Tintenflecken?",
+  "mission": "drucker"
+ },
+ {
+  "id": "VO_758816b190",
+  "sprecher": "Noor Adler",
+  "text": "Eine Frau. Hinterhof, Galerieviertel. Ich war einmal ihre Wache.",
+  "mission": "drucker"
+ },
+ {
   "id": "VO_a859f7d380",
   "sprecher": "Clara Blei",
   "text": "Er hat mir ein echtes Blatt gegeben und gesagt: Mach daraus hundert.",
@@ -1614,6 +2388,12 @@
   "mission": "drucker"
  },
  {
+  "id": "VO_eceae899de",
+  "sprecher": "Erzähler",
+  "text": "Er klang nicht wie ein Feind. Er klang wie jemand, der zu lange allein gegessen hat.",
+  "mission": "drucker"
+ },
+ {
   "id": "VO_142c9e42fd",
   "sprecher": "Vivienne Morel",
   "text": "Winterball in der Oper. Masken sind Pflicht. Er wird da sein, Lucian. Er liebt Publikum.",
@@ -1635,6 +2415,12 @@
   "id": "VO_da996fd2f2",
   "sprecher": "Lucian",
   "text": "Du wirst dich wundern.",
+  "mission": "einkaufen"
+ },
+ {
+  "id": "VO_d050b94b9f",
+  "sprecher": "Lucian",
+  "text": "Er hat mich eingeladen. Also soll er mich auch sehen. Aber wir sehen ihn dann auch.",
   "mission": "einkaufen"
  },
  {
@@ -1672,6 +2458,24 @@
   "sprecher": "Meister Falter",
   "text": "Dann bekommt Frau Morel den Reiher. Sie wird Sie auslachen.",
   "mission": "einkaufen"
+ },
+ {
+  "id": "VO_518476ec71",
+  "sprecher": "Lucian",
+  "text": "Nicht ein Wort, versprochen.",
+  "mission": "ball"
+ },
+ {
+  "id": "VO_af9bf41069",
+  "sprecher": "Isaak Brandt",
+  "text": "Danke.",
+  "mission": "ball"
+ },
+ {
+  "id": "VO_37bb354611",
+  "sprecher": "Lucian",
+  "text": "Brumm vielleicht einmal.",
+  "mission": "ball"
  },
  {
   "id": "VO_0e18cbfec6",
@@ -1758,6 +2562,18 @@
   "mission": "ball"
  },
  {
+  "id": "VO_5b3ade2047",
+  "sprecher": "Isaak Brandt",
+  "text": "Tote schreiben nicht.",
+  "mission": "ball"
+ },
+ {
+  "id": "VO_58af8bdf9c",
+  "sprecher": "Lucian",
+  "text": "Ich habe telefoniert.",
+  "mission": "ball"
+ },
+ {
   "id": "VO_c6b04f3854",
   "sprecher": "Mara Voss",
   "text": "Während ihr getanzt habt, haben sie das Teekontor und die Rösterei überfallen. Beides unsere Leute.",
@@ -1830,6 +2646,18 @@
   "mission": "verrat"
  },
  {
+  "id": "VO_2ac6fb311e",
+  "sprecher": "Isaak Brandt",
+  "text": "Wer sitzt an deinem Tisch?",
+  "mission": "verrat"
+ },
+ {
+  "id": "VO_a6b1799adf",
+  "sprecher": "Lucian",
+  "text": "Du. Noor. Mara.",
+  "mission": "verrat"
+ },
+ {
   "id": "VO_4e6bbb812e",
   "sprecher": "Mara Voss",
   "text": "Sie hatten meinen Bruder. Ich habe ihnen Fotos gegeben. Nur Fotos.",
@@ -1845,6 +2673,18 @@
   "id": "VO_475d9b3af3",
   "sprecher": "Mara Voss",
   "text": "Ich wollte es dir jeden Morgen sagen. Jeden einzelnen Morgen.",
+  "mission": "verrat"
+ },
+ {
+  "id": "VO_9aea55536a",
+  "sprecher": "Lucian",
+  "text": "Seit wann?",
+  "mission": "verrat"
+ },
+ {
+  "id": "VO_b4a6a2d62b",
+  "sprecher": "Mara Voss",
+  "text": "Seit dem Winterball. Er hat mir ein Foto geschickt. Jonas, an einem Klavier, mit einer Zeitung in der Hand. Die von heute.",
   "mission": "verrat"
  },
  {
@@ -1929,6 +2769,12 @@
   "id": "VO_4c4c2328d4",
   "sprecher": "Lucian",
   "text": "Elias Thorn hat mir alles beigebracht. Wie man eine Krawatte bindet. Wie man ein Buch führt. Ich habe an seinem Grab geweint.",
+  "mission": "bruder"
+ },
+ {
+  "id": "VO_6a5054d03e",
+  "sprecher": "Lucian",
+  "text": "Drei Leute haben mir an dem Tag die Hand gegeben, und keiner hat gefragt, warum es im Sarg klappert.",
   "mission": "bruder"
  },
  {
@@ -2028,6 +2874,36 @@
   "mission": "grab"
  },
  {
+  "id": "VO_86af894f22",
+  "sprecher": "Erzähler",
+  "text": "Der Totenanzug, den keiner geholt hat. Der Sarg, der geklappert hat. Der Mann mit dem Schirm unter den Bäumen. Ich habe alles gesehen. Ich wollte es nur nicht wissen.",
+  "mission": "grab"
+ },
+ {
+  "id": "VO_cd69ee5f02",
+  "sprecher": "Friedhofsgärtner Moritz",
+  "text": "Der Herr mit dem Schirm kommt jeden Sonntag. Er setzt sich immer auf Ihre Seite, nicht auf seine.",
+  "mission": "grab"
+ },
+ {
+  "id": "VO_3ad063642d",
+  "sprecher": "Lucian",
+  "text": "Wohin geht er danach?",
+  "mission": "grab"
+ },
+ {
+  "id": "VO_61f6519493",
+  "sprecher": "Friedhofsgärtner Moritz",
+  "text": "Den Hügel hinauf. Zur Villa Rhoden.",
+  "mission": "grab"
+ },
+ {
+  "id": "VO_2326e53eb8",
+  "sprecher": "Lucian",
+  "text": "„Heute hat er wieder gelacht. Es war ein Gast mit einem Hund.“",
+  "mission": "grab"
+ },
+ {
   "id": "VO_1e56f2e635",
   "sprecher": "Elias Thorn",
   "text": "Du hast mein Grab geöffnet, Junge. Das macht man nicht.",
@@ -2067,6 +2943,18 @@
   "id": "VO_5b6c212bd8",
   "sprecher": "Lucian",
   "text": "Dann hat er vergessen, was er mir als Erstes beigebracht hat. Die Stadt fasst man nicht an.",
+  "mission": "stromausfall"
+ },
+ {
+  "id": "VO_45658f2990",
+  "sprecher": "Helene Falk",
+  "text": "Was will er damit?",
+  "mission": "stromausfall"
+ },
+ {
+  "id": "VO_88562aaf4b",
+  "sprecher": "Lucian",
+  "text": "Dass alle nach oben schauen. Und sehen, wer das Licht anmachen kann.",
   "mission": "stromausfall"
  },
  {
@@ -2304,6 +3192,24 @@
   "mission": "letzte_nacht"
  },
  {
+  "id": "VO_f2503e84ce",
+  "sprecher": "Lucian",
+  "text": "Könntest du?",
+  "mission": "letzte_nacht"
+ },
+ {
+  "id": "VO_031bdc04a5",
+  "sprecher": "Noor Adler",
+  "text": "Seit einer Stunde.",
+  "mission": "letzte_nacht"
+ },
+ {
+  "id": "VO_7f3a312ff9",
+  "sprecher": "Lucian",
+  "text": "Nein. Er schuldet mir noch ein Gespräch.",
+  "mission": "letzte_nacht"
+ },
+ {
   "id": "VO_1d5ba21828",
   "sprecher": "Elias Thorn",
   "text": "Lucian. Du trägst den Hut immer noch zu tief.",
@@ -2328,6 +3234,12 @@
   "mission": "turm"
  },
  {
+  "id": "VO_dd9fd0b629",
+  "sprecher": "Lucian",
+  "text": "Ich komme runter, Isaak.",
+  "mission": "turm"
+ },
+ {
   "id": "VO_15e816d119",
   "sprecher": "Elias Thorn",
   "text": "Da liegt es. Jede Seite. Ich habe es für dich aufbewahrt, Junge.",
@@ -2340,6 +3252,36 @@
   "mission": "turm"
  },
  {
+  "id": "VO_04dafdbbc6",
+  "sprecher": "Lucian",
+  "text": "Die Fahrkarte. Das warst du.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_a653ec4941",
+  "sprecher": "Elias Thorn",
+  "text": "Zwölf Jahre sind lang. Ich wollte dich noch einmal sehen, bevor ich wirklich sterbe.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_fc51cccd96",
+  "sprecher": "Lucian",
+  "text": "Du hättest anrufen können.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_89c0d5edaa",
+  "sprecher": "Elias Thorn",
+  "text": "Und was hätte ich sagen sollen?",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_a06be62f33",
+  "sprecher": "Lucian",
+  "text": "Dass es dir leidtut.",
+  "mission": "turm"
+ },
+ {
   "id": "VO_e69139e1d4",
   "sprecher": "Elias Thorn",
   "text": "Ich habe dich fertig gemacht. Ein Boss muss einmal alles verlieren. Jetzt sieh dich an.",
@@ -2349,6 +3291,24 @@
   "id": "VO_32c9ba6b83",
   "sprecher": "Lucian",
   "text": "Weißt du, was ich in zwölf Jahren gelernt habe? Dass Menschen bleiben, wenn sie einem nichts schulden.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_813c227386",
+  "sprecher": "Lucian",
+  "text": "Der Mann mit dem Schirm, Elias. An unserem letzten Sonntag. Den habe ich nie aufgeschrieben.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_74bb2a8db6",
+  "sprecher": "Elias Thorn",
+  "text": "Ich weiß. Ich habe zwölf Jahre lang nach der Zeile gesucht.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_e613161113",
+  "sprecher": "Lucian",
+  "text": "Er hat den Schirm heute noch.",
   "mission": "turm"
  },
  {
@@ -2412,6 +3372,30 @@
   "mission": "turm"
  },
  {
+  "id": "VO_59099adee0",
+  "sprecher": "Elias Thorn",
+  "text": "Du weinst.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_88a8fe6474",
+  "sprecher": "Lucian",
+  "text": "Das ist Regen.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_302bd3e7e9",
+  "sprecher": "Elias Thorn",
+  "text": "Hier oben?",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_971309c812",
+  "sprecher": "Elias Thorn",
+  "text": "So. Jetzt sieht man deine Augen.",
+  "mission": "turm"
+ },
+ {
   "id": "VO_62ba706b4a",
   "sprecher": "Anselm",
   "text": "Steht alles schon in der Zeitung von morgen. Willst du wissen, wie es ausgeht?",
@@ -2421,6 +3405,24 @@
   "id": "VO_68f4978247",
   "sprecher": "Lucian",
   "text": "Nein. Diesmal lasse ich mich überraschen.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_a40984d1d2",
+  "sprecher": "Anselm",
+  "text": "Den kannst du zurückhaben.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_b220c3d99b",
+  "sprecher": "Lucian",
+  "text": "Behalt ihn. Es regnet wieder. Irgendwann.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_66b2fe3fbb",
+  "sprecher": "Anselm",
+  "text": "Ist hier noch frei?",
   "mission": "espresso"
  },
  {
@@ -2481,6 +3483,18 @@
   "id": "VO_2b48e3f669",
   "sprecher": "Lucian",
   "text": "Trink aus, Mara. Die Stadt wacht gleich auf.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_7f4bfa27f1",
+  "sprecher": "Lucian",
+  "text": "Ja?",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_6d123b0293",
+  "sprecher": "Elias Thorn",
+  "text": "Die Suppe hier ist versalzen, Junge.",
   "mission": "espresso"
  },
  {

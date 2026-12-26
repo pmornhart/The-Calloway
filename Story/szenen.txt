@@ -2,7 +2,7 @@
 # Mission | Anfang des Satzes | Regie | Kamera
 # Regie: L: gilt fuer Lucian, P: fuer das Gegenueber, @1.5 heisst nach anderthalb Sekunden. Ohne Eintrag spielt das Spiel selbst passende Gesten.
 #   Setzen: setzen aufstehen (nur im Zimmer mit Tisch)
-#   Hut: hut_ab hut_auf. Am Tisch liegt er dann neben Lucian, im Stehen haelt er ihn vor dem Bauch.
+#   Hut: hut_ab hut_auf. Selten: Er nimmt ihn nur ab, wenn es etwas bedeutet. Am Tisch liegt er dann neben Lucian, im Stehen haelt er ihn vor dem Bauch.
 #   Waffe, nur am Tisch: hut_waffe (legt sie hin und den Hut darueber) hut_zeigt (Hut weg, man sieht sie) waffe_weg. Auf der Strasse bedroht er niemanden.
 #   Gesten: arme_runter hand beide zeig kinn manschette haende_hoch hutgruss gefaltet achseln
 #   Gesicht: ruhig laecheln schmunzeln ernst zorn angst traurig staunen    Koerper: schraeg gerade vor zurueck mitte
@@ -11,18 +11,25 @@
 #   Alles ohne Zimmer spielt draussen am Treffpunkt.
 # Pruefen und bauen: python3 Tools/szenen_bauen.py
 
+raum | lehrling | Mara Voss | Bar | leer
 raum | lehrling | Elias Thorn | Salon | sitzt
 raum | abschied | Mara Voss | Bar | leer
 raum | heimkehr | Mara Voss | Bar | sitzt
+raum | schatten | Mara Voss | Bar | leer
 raum | kraehennest | Rocco Krahl | Theater | steht
+raum | suppe | Mara Voss | Bar | leer
+raum | anzug | Mara Voss | Bar | leer
 raum | anzug | Meister Falter | Salon | sitzt
 raum | falk | Helene Falk | Salon | sitzt
+raum | lieferung | Mara Voss | Bar | leer
 raum | koffer | Herr Pfennig | Halle | steht
 raum | saal | Viktor Saal | Halle | sitzt
 raum | einladung | Vivienne Morel | Bar | sitzt
 raum | auktion | Cordula Weiss | Salon | leer
 raum | boxen | Emil Kranich | Halle | leer
-raum | richter | Richter Benning | Halle | sitzt
+raum | richter | Mara Voss | Bar | leer
+raum | reederin | Mara Voss | Bar | leer
+raum | richter | Richter Benning | Salon | sitzt
 raum | buergermeister | Bürgermeister Wendt | Salon | sitzt
 raum | drucker | Clara Blei | Halle | leer
 raum | einkaufen | Meister Falter | Salon | sitzt
@@ -36,7 +43,7 @@ raum | turm | Elias Thorn | Turm | sitzt
 raum | espresso | Mara Voss | Bar | sitzt
 raum | vivienne_1 | Vivienne Morel | Salon | sitzt
 
-lehrling | Ich werde alt. | P:ruhig P:gefaltet L:hut_ab | totale
+lehrling | Ich werde alt. | P:ruhig P:gefaltet | totale
 lehrling | Du wirst hundert. | L:schmunzeln L:schraeg | nah
 lehrling | Merk dir eins, Junge. | P:zeig P:ernst P:vor | gross
 lehrling | Dann verliere ich lieber | L:gerade L:laecheln | schulter
@@ -45,35 +52,35 @@ lehrling | Wen hast du denn verloren? | L:vor L:ernst | nah
 lehrling | Iss deinen Kuchen. | P:mitte P:arme_runter P:laecheln | gross
 
 abschied | Ein schwerer Sarg war das. | P:hand P:ernst | paar
-abschied | Er hatte immer die Taschen voll. | L:hut_ab L:traurig | gross
+abschied | Er hatte immer die Taschen voll. | L:traurig | gross
 abschied | Der Tresor steht offen. | P:zeig P:angst L:ernst | totale
 abschied | Verbrannt. Frag mich das | L:ernst L:kinn | gross
 abschied | Und du? | P:arme_runter P:traurig P:vor | nah
 abschied | Ich auch. Ab heute Nacht | L:arme_runter L:ruhig | nah
 abschied | Und halt mir eine Rede. | L:schmunzeln L:schraeg | schulter
 abschied | Ich werde schamlos lügen. | P:traurig P:schmunzeln@0.8 | gross
-abschied | Pass auf den Reiher auf. | L:hut_auf L:ernst | tief
+abschied | Pass auf den Reiher auf. | L:ernst | tief
 abschied | Geh, bevor ich dich festbinde. | P:zorn P:traurig@1 | gross
 
-heimkehr | Sieh dich um. | P:beide P:ernst L:hut_ab@1.2 | totale
+heimkehr | Sieh dich um. | P:beide P:ernst | totale
 heimkehr | In Lissabon kannte ich | L:schmunzeln L:schraeg | nah
 heimkehr | Und was macht man mit einem Löffel? | P:arme_runter P:staunen P:schraeg | schulter
 heimkehr | Man rührt um. | L:gerade L:laecheln@0.6 | gross
 heimkehr | Die Krähen kassieren hier | P:gerade P:ernst P:hand L:ernst | nah
-heimkehr | Dann empfangen wir sie höflich. | L:hut_auf L:schmunzeln | haende
+heimkehr | Dann empfangen wir sie höflich. | L:schmunzeln | haende
 heimkehr | Höflich. Du hast dich | P:schmunzeln P:schraeg | nah
-heimkehr | Nein. Ich empfange sie draußen. | L:hut_auf L:ernst | tief
+heimkehr | Nein. Ich empfange sie draußen. | L:ernst | tief
 heimkehr | Das hatte ich befürchtet. | P:ernst P:zeig@1.2 | schulter
 
 schatten | Zwölf Jahre. | P:ernst P:gefaltet | paar
-schatten | Du bist gesprächiger geworden. | L:schmunzeln L:hut_ab | nah
+schatten | Du bist gesprächiger geworden. | L:schmunzeln | nah
 schatten | Du bist dünner geworden. | P:schraeg | nah
 schatten | Ich brauche einen Mann, dem | L:ruhig L:vor | nah
 schatten | Viermal. Einmal hast du geschlafen. | P:schmunzeln@1 | gross
 schatten | Komm als mein Freund zurück. | L:hand L:laecheln | schulter
-schatten | Dann gehe ich vor. | P:arme_runter P:ruhig L:hut_auf | nah
+schatten | Dann gehe ich vor. | P:arme_runter P:ruhig | nah
 schatten | Komm zurück. Ich zahle das Doppelte. | L:manschette L:schmunzeln | schulter
-schatten | Behalt dein Geld. | P:zeig P:ernst P:schmunzeln@1.6 L:hut_auf | nah
+schatten | Behalt dein Geld. | P:zeig P:ernst P:schmunzeln@1.6 | nah
 
 kraehennest | Bitte! Ich wusste nicht, dass | P:haende_hoch P:angst P:zurueck L:ruhig | totale
 kraehennest | Das höre ich öfter. | L:schmunzeln L:setzen@0.8 P:arme_runter@1.4 P:setzen@2 L:hut_waffe@2.4 | paar
@@ -86,12 +93,12 @@ kraehennest | Ich bin schon weg. | P:arme_runter@0.8 P:zurueck L:waffe_weg@0.6 L
 kraehennest | Das sagen sie alle. | L:hut_auf L:ernst | tief
 
 suppe | Zwei Männer stehen jede Nacht | P:zeig P:ernst P:vor | paar
-suppe | Haben Sie heute schon gegessen, Anselm? | L:hut_ab L:schraeg | nah
+suppe | Haben Sie heute schon gegessen, Anselm? | L:schraeg | nah
 suppe | Was hat das damit zu tun? | P:achseln P:staunen P:mitte | schulter
 suppe | Alles. Man redet nicht | L:gerade L:laecheln | nah
 suppe | Mit Einlage? | P:arme_runter P:staunen | gross
-suppe | Wir sind doch keine Unmenschen. | L:hut_auf L:laecheln | nah
-suppe | Für Geld schreibe ich sogar | P:schmunzeln P:hand L:hut_auf | nah
+suppe | Wir sind doch keine Unmenschen. | L:laecheln | nah
+suppe | Für Geld schreibe ich sogar | P:schmunzeln P:hand | nah
 suppe | In den Notizbüchern steht immer | P:hand P:ernst L:kinn | paar
 suppe | Nein. Aber ich mag es jetzt | L:arme_runter L:ernst | gross
 
@@ -102,21 +109,21 @@ anzug | Niemand stiehlt einem Toten | L:arme_runter L:zorn | gross
 anzug | Seit zwölf Jahren warte ich | P:laecheln P:gefaltet | nah
 
 falk | Viktor Saal schmuggelt über | P:ernst P:gefaltet | paar
-falk | Sie wollen ein Bündnis. | L:schmunzeln L:schraeg L:hut_ab@0.8 | nah
+falk | Sie wollen ein Bündnis. | L:schmunzeln L:schraeg | nah
 falk | Ich will Saal. Danach | P:zeig P:zorn | nah
 falk | Ich gebe Ihnen Namen. | L:gerade L:ernst L:vor | gross
-falk | Sie bekommen Saal, mein Wort | L:mitte L:hut_auf | haende
+falk | Sie bekommen Saal, mein Wort | L:mitte | haende
 falk | Das Wort eines Toten. | P:arme_runter P:schmunzeln | nah
-falk | Sie bekommen, was übrig bleibt. | L:mitte L:hut_auf L:schmunzeln | tief
+falk | Sie bekommen, was übrig bleibt. | L:mitte L:schmunzeln | tief
 falk | Ich hasse es jetzt schon. | P:arme_runter P:ernst | gross
 
 lieferung | Lucian. In der dritten Kiste | P:ernst P:hand | paar
-lieferung | Das Schuldbuch. | L:hut_ab L:ernst | gross
+lieferung | Das Schuldbuch. | L:ernst | gross
 lieferung | Du hast gesagt, es sei verbrannt. | P:zorn P:arme_runter | nah
 lieferung | Jeder Gefallen, den mir | L:traurig L:ernst@3 | nah
 lieferung | Ich hätte es dir sagen müssen. | L:traurig L:vor | gross
 lieferung | Ja. Hättest du. | P:traurig P:ruhig@1.5 L:mitte | nah
-lieferung | Dann merk dir: Ab heute | P:zeig P:zorn L:hut_auf@0.6 | schulter
+lieferung | Dann merk dir: Ab heute | P:zeig P:zorn | schulter
 
 zollamt | Zweihundert Lieferungen. | P:hand P:ernst | paar
 zollamt | Schon wieder diese Feder. | L:kinn L:ernst | nah
@@ -125,12 +132,12 @@ zollamt | Das ist der Wind. | L:arme_runter L:hutgruss L:schmunzeln | gross
 zollamt | Ich habe das nicht gehört. | P:arme_runter P:ernst | nah
 
 koffer | Bitte nicht schlagen! | P:haende_hoch P:angst P:zurueck | totale
-koffer | Dann rechnen Sie mir etwas vor | L:setzen P:arme_runter@0.6 P:setzen@1.2 L:hut_ab@1.6 L:schmunzeln L:schraeg | tief
+koffer | Dann rechnen Sie mir etwas vor | L:setzen P:arme_runter@0.6 P:setzen@1.2 L:schmunzeln L:schraeg | tief
 koffer | Er hat keines. Aber er hat | P:arme_runter@0.6 P:hand@2 P:mitte | nah
-koffer | Sie rechnen ab heute für mich. | L:gerade L:hut_auf | nah
+koffer | Sie rechnen ab heute für mich. | L:gerade | nah
 koffer | Gibt es bei Ihnen Urlaub? | P:gefaltet P:staunen | gross
 koffer | Es gibt bei mir vor allem | L:schmunzeln | nah
-koffer | Nehmen Sie den Bus. | L:gerade L:ernst L:hut_auf | tief
+koffer | Nehmen Sie den Bus. | L:gerade L:ernst | tief
 koffer | Ich nehme zwei Busse. | P:haende_hoch P:angst P:arme_runter@2 | nah
 
 saal | Du verstehst nicht, mit wem | P:haende_hoch P:zorn | totale
@@ -144,50 +151,50 @@ saal | Einen Gefallen. Du fängst | P:arme_runter P:ernst L:waffe_weg | nah
 saal | Das alte war ohnehin | L:hut_auf L:schmunzeln | gross
 
 einladung | Die Seite mit meinem Namen darauf. | P:ernst P:schraeg L:hutgruss | totale
-einladung | Und was willst du? | L:arme_runter L:hut_ab@0.3 L:ruhig | nah
+einladung | Und was willst du? | L:arme_runter L:ruhig | nah
 einladung | Meinen Namen aus deinem Buch. | P:gerade P:ernst P:vor | gross
 einladung | Erledigt. Partner schulden | L:hand L:laecheln | schulter
 einladung | Partner. Du hast dieses Wort | P:schmunzeln P:schraeg | nah
-einladung | Diesmal lese ich vorher | L:arme_runter L:hut_auf L:schmunzeln | nah
-einladung | Dein Gefallen bleibt stehen | L:ernst L:hut_auf | gross
+einladung | Diesmal lese ich vorher | L:arme_runter L:schmunzeln | nah
+einladung | Dein Gefallen bleibt stehen | L:ernst | gross
 einladung | Dann spielen wir eben. | P:schmunzeln P:mitte | nah
 einladung | Deshalb kaufe ich das Haus. | L:hutgruss L:laecheln | tief
 
 scharfschuetzin | Der Archivar hat mich bezahlt | P:ernst | totale
-scharfschuetzin | Und nach drei Nächten hast du | L:hut_ab L:schmunzeln | tief
+scharfschuetzin | Und nach drei Nächten hast du | L:schmunzeln | tief
 scharfschuetzin | Du hast jeden Abend dem alten | P:ruhig P:hand | nah
-scharfschuetzin | Abgemacht. Mit Brot. | P:arme_runter P:laecheln L:hut_auf | nah
-scharfschuetzin | Du kannst gehen. Niemand folgt | L:hut_auf L:ruhig | nah
+scharfschuetzin | Abgemacht. Mit Brot. | P:arme_runter P:laecheln | nah
+scharfschuetzin | Du kannst gehen. Niemand folgt | L:ruhig | nah
 scharfschuetzin | Genau deshalb bleibe ich. | P:arme_runter P:laecheln | gross
 
 auktion | Das Mindestgebot liegt bei | P:beide P:laecheln | paar
-auktion | Ich biete Ihnen etwas Besseres. | L:hut_ab L:schmunzeln | nah
+auktion | Ich biete Ihnen etwas Besseres. | L:schmunzeln | nah
 auktion | Diskretion ist unser Geschäft. | P:gefaltet P:ernst P:angst@2 | nah
-auktion | Dann erhöhe ich hiermit | L:hut_auf L:schmunzeln | tief
+auktion | Dann erhöhe ich hiermit | L:schmunzeln | tief
 auktion | Bitte nicht im Saal | P:haende_hoch P:angst | nah
-auktion | Meine Damen und Herren, wir | P:beide P:angst L:hut_auf | totale
+auktion | Meine Damen und Herren, wir | P:beide P:angst | totale
 
 boxen | Wenn ich gewinne, brennt | P:traurig P:zorn@2 | paar
-boxen | In Marseille hat mir ein Boxer | L:hut_ab L:ruhig L:schraeg | nah
+boxen | In Marseille hat mir ein Boxer | L:ruhig L:schraeg | nah
 boxen | Gewinn. Um den Rest | L:gerade L:vor L:ernst | gross
-boxen | Dann hau ich ihn | P:laecheln P:zeig L:mitte L:hut_auf | nah
+boxen | Dann hau ich ihn | P:laecheln P:zeig L:mitte | nah
 boxen | Wie viel? | P:staunen | gross
-boxen | Genug, dass ich sehr freundlich | L:hut_auf L:laecheln | nah
+boxen | Genug, dass ich sehr freundlich | L:laecheln | nah
 
-richter | Vor zwanzig Jahren habe ich | P:traurig P:gefaltet L:hut_ab@1 | paar
+richter | Vor zwanzig Jahren habe ich | P:traurig P:gefaltet | paar
 richter | Ich habe nie etwas dafür | L:ruhig | nah
 richter | Sie haben es aufgeschrieben. | P:zorn P:zeig | gross
 richter | Sie haben recht. Es war | L:traurig | gross
-richter | Mit diesem Satz habe ich | P:arme_runter P:staunen P:ruhig@1.5 L:hut_auf | nah
+richter | Mit diesem Satz habe ich | P:arme_runter P:staunen P:ruhig@1.5 | nah
 richter | Dann verdienen Sie sich | L:ernst L:vor | nah
-richter | Ein Urteil gegen ein Urteil. | P:arme_runter P:ernst L:mitte L:hut_auf | gross
+richter | Ein Urteil gegen ein Urteil. | P:arme_runter P:ernst L:mitte | gross
 
 reederin | Der Archivar will drei | P:zorn P:beide | paar
-reederin | Und was willst du für die | L:hut_ab L:schmunzeln | nah
+reederin | Und was willst du für die | L:schmunzeln | nah
 reederin | Dass sie bei mir bleiben | P:arme_runter P:zeig P:schmunzeln@1 | nah
 reederin | Ich entschuldige mich für | L:traurig | gross
-reederin | Den Anker behältst du trotzdem. | P:arme_runter P:laecheln L:hut_auf | nah
-reederin | Das ist der erste vernünftige | P:arme_runter P:laecheln L:hut_auf | nah
+reederin | Den Anker behältst du trotzdem. | P:arme_runter P:laecheln | nah
+reederin | Das ist der erste vernünftige | P:arme_runter P:laecheln | nah
 
 buergermeister | Ich bin ein Mann des Volkes | P:beide P:laecheln | totale
 buergermeister | Natürlich. Das Volk hat nur | L:schmunzeln L:manschette | nah
@@ -199,10 +206,10 @@ buergermeister | Treten Sie zurück. Mit Würde. | L:arme_runter L:ernst | tief
 buergermeister | Kann man das üben? | P:achseln P:traurig | nah
 
 drucker | Er hat mir ein echtes Blatt | P:hand P:ernst | paar
-drucker | Ihre Unterschleifen sind | L:hut_ab L:schmunzeln | nah
+drucker | Ihre Unterschleifen sind | L:schmunzeln | nah
 drucker | Er hat immer über einen | P:arme_runter P:traurig L:ernst@2 | gross
-drucker | Mit Fenster? Wo muss ich | P:staunen P:laecheln@1 L:hut_auf | nah
-drucker | Mit Vergnügen. Treten Sie | P:laecheln P:hand L:hut_auf L:zurueck@1 | nah
+drucker | Mit Fenster? Wo muss ich | P:staunen P:laecheln@1 | nah
+drucker | Mit Vergnügen. Treten Sie | P:laecheln P:hand L:zurueck@1 | nah
 
 einkaufen | Drei Masken. Der Fuchs | P:hand P:laecheln | paar
 einkaufen | Isaak wird begeistert sein. | L:kinn L:schmunzeln | nah
@@ -215,35 +222,35 @@ ball | Tanz mit mir. | P:hand P:schmunzeln | nah
 ball | Du führst immer noch zu früh. | P:arme_runter P:laecheln | nah
 ball | Und du lässt dich immer | L:laecheln L:schraeg | gross
 ball | Zwölf Jahre tot und immer | P:arme_runter P:schmunzeln P:schraeg | nah
-ball | Mein lieber Junge. Du tanzt | L:hut_ab L:ernst L:traurig@4 | nah
+ball | Mein lieber Junge. Du tanzt | L:ernst L:traurig@4 | nah
 ball | E? | P:staunen | gross
 ball | Es gibt nur einen Menschen | L:traurig L:ernst@2.5 | gross
 
 katerfruehstueck | Sie wussten, dass wir auf | P:ernst P:hand | paar
-katerfruehstueck | Dann hört jemand mit. | L:hut_ab L:ernst | nah
+katerfruehstueck | Dann hört jemand mit. | L:ernst | nah
 katerfruehstueck | Lucian, ich... Ach, nichts. | P:arme_runter P:traurig | gross
 katerfruehstueck | Was wolltest du sagen, Mara? | L:schraeg L:ruhig | gross
 katerfruehstueck | Dass du müde aussiehst. | P:gefaltet P:traurig P:schmunzeln@1.2 | nah
-katerfruehstueck | Wir finden den Verräter. | L:hut_auf L:ernst | nah
+katerfruehstueck | Wir finden den Verräter. | L:ernst | nah
 katerfruehstueck | Ja. Das habe ich befürchtet. | P:gefaltet P:angst P:traurig@1 | gross
 
 verrat | Sie hatten meinen Bruder. | P:traurig P:gefaltet L:ernst | paar
-verrat | Ich wollte es dir jeden | P:traurig L:hut_ab@0.6 | gross
+verrat | Ich wollte es dir jeden | P:traurig | gross
 verrat | Wo ist dein Bruder? | L:ruhig L:vor | nah
 verrat | Du bist nicht wütend? | P:staunen P:traurig@1 L:mitte | gross
-verrat | Ich bin außer mir, Mara. | L:zorn L:ruhig@2 L:hut_auf@1.5 | nah
-verrat | Du gehst. Und ich hole ihn | L:zorn L:hut_auf@1 | tief
+verrat | Ich bin außer mir, Mara. | L:zorn L:ruhig@2 | nah
+verrat | Du gehst. Und ich hole ihn | L:zorn | tief
 verrat | Das habe ich verdient. | P:traurig P:arme_runter | gross
 verrat | Das tue ich nicht für dich. | L:ernst L:traurig@2 | nah
 
 bruder | Boss! Ich habe den Hintereingang | P:laecheln P:zeig P:beide@2 | totale
 bruder | Rocco, dein Großvater wäre | L:laecheln L:hutgruss@0.5 L:arme_runter@2.5 | nah
 bruder | Der Archivar hat mir von früher | P:ernst P:hand | paar
-bruder | Elias. | L:hut_ab L:staunen L:traurig@1 | gross
+bruder | Elias. | L:staunen L:traurig@1 | gross
 bruder | Sie kennen ihn? | P:arme_runter P:staunen | nah
 bruder | Elias Thorn hat mir alles | L:traurig L:zorn@7 | gross
-bruder | Er wartet auf Sie. Im Turm. | P:ernst L:hut_auf | nah
-bruder | Er ist im Turm. Bitte passen | P:angst L:hut_auf | nah
+bruder | Er wartet auf Sie. Im Turm. | P:ernst | nah
+bruder | Er ist im Turm. Bitte passen | P:angst | nah
 
 grab | Steine. Und eine Schreibfeder. | P:ernst L:hut_ab L:traurig | totale
 grab | Er hat mir beigebracht, wie | L:traurig L:ernst@3 | gross
@@ -258,19 +265,19 @@ stromausfall | Ich fange an, Sie zu mögen. | P:laecheln P:ernst@1.5 L:arme_runt
 stromausfall | Einen trockenen. Aus Prinzip. | P:schmunzeln L:arme_runter | gross
 
 bruecken | Drei Schiffe liegen quer | P:zeig P:laecheln | paar
-bruecken | Käthe, du hast mir gerade | L:hut_ab L:laecheln | nah
-bruecken | Geliehen, Landratte. | P:zeig P:schmunzeln L:hut_auf | gross
+bruecken | Käthe, du hast mir gerade | L:laecheln | nah
+bruecken | Geliehen, Landratte. | P:zeig P:schmunzeln | gross
 bruecken | Zwölf Boxer. Keiner von uns | P:ernst P:vor | tief
 bruecken | Hinter Isaak sieht man nichts. | P:achseln P:schmunzeln | nah
 bruecken | Das ist der beste Ring | P:laecheln P:arme_runter | nah
 
-letzte_nacht | Wenn das morgen schiefgeht. | P:ernst P:gefaltet L:hut_ab | paar
+letzte_nacht | Wenn das morgen schiefgeht. | P:ernst P:gefaltet | paar
 letzte_nacht | Dann? | L:ruhig | nah
 letzte_nacht | Dann war es trotzdem gut. | P:ruhig P:laecheln@1 | gross
 letzte_nacht | Das ist die längste Rede | L:laecheln L:schraeg | nah
 letzte_nacht | Du bist mein Bruder, Isaak. | L:gerade L:ruhig | gross
-letzte_nacht | Weiß ich. | P:laecheln L:hut_auf | gross
-letzte_nacht | Du hast noch nie gewartet | P:schmunzeln P:schraeg L:hut_auf | nah
+letzte_nacht | Weiß ich. | P:laecheln | gross
+letzte_nacht | Du hast noch nie gewartet | P:schmunzeln P:schraeg | nah
 letzte_nacht | Von hier sehe ich jedes Fenster. | P:zeig P:ernst | totale
 letzte_nacht | Neun? | L:staunen L:schraeg | gross
 letzte_nacht | Er hat uns alle gezählt. | P:arme_runter P:ernst L:ernst | gross
@@ -347,7 +354,7 @@ reuter_1 | Ein toter Lebender. | L:schmunzeln | gross
 reuter_1 | Drucken Sie es. Aber | L:kinn L:schmunzeln | gross
 reuter_1 | Sie haben gar keine Angst | P:staunen L:arme_runter | nah
 
-vivienne_1 | Ich habe dich damals gewarnt. | P:ernst P:vor L:hut_ab | paar
+vivienne_1 | Ich habe dich damals gewarnt. | P:ernst P:vor | paar
 vivienne_1 | Weil ich die Antwort nicht | L:traurig | gross
 vivienne_1 | Es war ein Brief. | P:gefaltet P:ernst | nah
 vivienne_1 | Du hast mir das Leben gerettet. | L:laecheln L:vor | nah

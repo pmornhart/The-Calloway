@@ -18,7 +18,7 @@ STOFFE.update({"Meer": ((.01, .03, .04), 0, .08), "Haeuserzeile": ((.012, .014, 
 STOFFE.update({"Plakat": ((.35, .2, .12), 0, .4), "Laternenlicht": ((1, .8, .55), 0, .3), "Ampelrot": ((.8, .03, .02), 0, .3), "Ampelgelb": ((.8, .45, .02), 0, .3), "Ampelgruen": ((.03, .7, .25), 0, .3), "Blauschild": ((.01, .06, .35), 0, .4), "Alu": ((.3, .31, .33), .9, .35)})
 STOFFE.update({"Rinde": ((.045, .034, .026), 0, .9), "Laub": ((.030, .075, .022), 0, .75), "Laubkern": ((.008, .020, .007), 0, .9)})
 STOFFE.update({"Holz": ((.14, .06, .025), 0, .35), "Weisswand": ((.62, .6, .55), 0, .6), "Ziegel": ((.16, .045, .025), 0, .8), "Schiefer": ((.035, .04, .05), 0, .5), "Kupfer": ((.07, .17, .13), .2, .6), "Kronenlicht": ((1, .7, .35), 0, .5), "Fensterlicht": ((1, .66, .3), 0, .5)})
-STOFFE.update({"NeonRot": ((.9, .03, .08), 0, .4), "NeonBlau": ((.05, .25, 1), 0, .4), "Wandocker": ((.15, .092, .042), 0, .85), "Leinen": ((.42, .38, .31), 0, .9), "Decke_Wolle": ((.05, .075, .06), 0, .95), "Edelholz": ((.045, .015, .007), 0, .14), "Schirmtuch": ((.007, .007, .008), 0, .42), "Erde": ((.050, .031, .018), 0, .92), "Erdschatten": ((.016, .010, .006), 0, .95), "Grube": ((.0015, .0012, .001), 0, 1.0),
+STOFFE.update({"Kaistein": ((.085, .085, .09), 0, .62), "Kantenstein": ((.15, .148, .14), 0, .7)}); STOFFE.update({"NeonRot": ((.9, .03, .08), 0, .4), "NeonBlau": ((.05, .25, 1), 0, .4), "Wandocker": ((.15, .092, .042), 0, .85), "Leinen": ((.42, .38, .31), 0, .9), "Decke_Wolle": ((.05, .075, .06), 0, .95), "Edelholz": ((.045, .015, .007), 0, .14), "Schirmtuch": ((.007, .007, .008), 0, .42), "Erde": ((.050, .031, .018), 0, .92), "Erdschatten": ((.016, .010, .006), 0, .95), "Grube": ((.0015, .0012, .001), 0, 1.0),
                "Zuglack": ((.012, .052, .040), .1, .16), "Zierlack": ((.52, .42, .22), 0, .3), "Dachgrau": ((.055, .058, .062), .2, .5), "Zuginnen": ((.42, .36, .27), 0, .6), "Zugsitz": ((.055, .012, .016), 0, .85), "Zugboden": ((.05, .05, .052), 0, .45), "Zifferblatt": ((.9, .86, .74), 0, .5), "Anzeige": ((.35, .55, .75), 0, .3),
                "Platten": ((.07, .068, .066), 0, .25), "Backstein": ((.115, .046, .030), 0, .78), "Kantstein": ((.17, .165, .155), 0, .6), "Schotter": ((.085, .078, .070), 0, .85), "Rost": ((.075, .030, .016), .3, .75), "Planken": ((.085, .066, .048), 0, .34), "Schiffslack": ((.030, .042, .048), .1, .38), "Weisslack": ((.50, .50, .47), 0, .35), "Tauwerk": ((.22, .165, .095), 0, .9), "Rost_Container": ((.16, .040, .020), .1, .55), "Putz": ((.20, .175, .14), 0, .9)})
 
@@ -976,6 +976,10 @@ def deck():
     lx, ly = mx - 1.10, my - .86; drehteil("Decklampe", [(.03, 4.22), (.055, 4.20), (.065, 4.12), (.15, 4.07), (.24, 3.98), (.25, 3.955), (.235, 3.958), (.14, 4.05), (.05, 4.09)], (lx, ly, 0), (0, 0, 1), "Weisslack", 30); drehteil("Birne_", [(.04, 4.08), (.065, 4.03), (.070, 3.98), (.045, 3.93), (0, 3.915)], (lx, ly, 0), (0, 0, 1), "Laternenlicht", 20)
     for i in range(6): w = math.tau * i / 6; rohr("Lampenkorb", [(lx + .10 * math.cos(w), ly + .10 * math.sin(w), 4.05), (lx + .10 * math.cos(w), ly + .10 * math.sin(w), 3.95), (lx + .04 * math.cos(w), ly + .04 * math.sin(w), 3.885), (lx, ly, 3.88)], .0045, "Geruest", fein=1)
     drehteil("Lueftermast", [(.17, 0), (.17, .04), (.12, .06), (.12, .95)], (-5.1, 1.5, 0), (0, 0, 1), "Weisslack", 20); drehteil("Lueftermund", [(.12, -.30), (.15, -.05), (.24, .12), (.27, .15), (.25, .15), (.12, -.02), (0, -.04)], (-5.1, 1.28, 1.22), (0, -1, .0), "Weisslack", 24); kissen("Luefterbogen", (-5.1, 1.50, 1.08), (.26, .30, .42), "Weisslack", eck=2, dicke=2.4, n=20, m=12)
+    nachtstadt(z, H)
+
+
+def nachtstadt(z, H):
     # Wasser bis zum Ufer, Kai mit Lichtern, Stadt als flache Silhouette
     roh("Wasser_", [(-95, -61, -H), (95, -61, -H), (95, 40, -H), (-95, 40, -H)], [(0, 1, 2, 3)], ["Meer"], glatt=False); kasten("Kai", (0, -61.5, -H + .8), (190, 2.0, 2.6), "Haeuserzeile", 0); e, f = [], []; S = Sammler()
     fenster_ = lambda x, y, h, w, g: S.dazu([Vector((x - w, y, h - g)), Vector((x + w, y, h - g)), Vector((x + w, y, h + g)), Vector((x - w, y, h + g))], [(3, 2, 1, 0)], "Fensterlicht")
@@ -998,6 +1002,27 @@ def deck():
     for x, h in ((-48, 15), (-39, 15), (46, 13)):  # Hafenkraene
         for d in (-1.6, 1.6): rohr("Kranbein", [(x + d, -61.2, -H + 2), (x + d * .8, -61.2, h * .62 - H)], .16, "Haeuserzeile", weich=False, fein=0)
         rohr("Kranarm", [(x - 7.5, -61.2, h * .62 - H + 1.2), (x, -61.2, h * .62 - H), (x + 4.2, -61.2, h * .62 - H)], .20, "Haeuserzeile", weich=False, fein=0); rohr("Kranturm", [(x, -61.2, h * .62 - H), (x, -61.2, h - H)], .16, "Haeuserzeile", weich=False, fein=0); rohr("Kranseil", [(x - 7.3, -61.2, h * .62 - H + 1.2), (x, -61.2, h - H), (x + 4.1, -61.2, h * .62 - H)], .06, "Haeuserzeile", weich=False, fein=0); kissen("Warnlicht_", (x, -61.1, h - H + .15), (.28, .28, .28), "Ruecklicht", n=6, m=4)
+
+
+def kai():
+    """Hafenbecken bei Nacht: Kaimauer laengs X, Kante bei y = 0, Land nach +Y (bis 24), Wasser 3,2 m tiefer. Gegenueber Port Halden."""
+    z = random.Random(31); H = 3.2; kasten("Pflaster_", (0, 12.4, -.10), (70, 24.0, .20), "Kaistein", 0); kasten("Kaimauer", (0, .35, -H / 2 - .6), (70, .7, H + 1.0), "Kaistein", .03)
+    for i in range(35): kasten("Kantenstein", (-34 + i * 2.0, .26, -.03), (1.97, .52, .22), "Kantenstein", .035, stufen=2)
+    for i in range(24): x = -34.5 + i * 3.0; kasten("Reibholz", (x, -.10, -1.5), (.24, .20, 2.6), "Holz", .02)
+    for y in (6.6, 8.1): kasten("Kranschiene", (0, y, .012), (70, .075, .03), "Stahl", 0); kasten("Schienenrille", (0, y + .075, .004), (70, .06, .012), "Dunkel", 0)
+    for x in (-15, -7.4, 7.4, 15, 24):  # Poller an der Kante
+        drehteil("Poller", [(.24, 0), (.22, .03), (.15, .07), (.14, .30), (.17, .37), (.25, .42), (.26, .46), (.22, .50), (.10, .52), (0, .525)], (x, .95, 0), (0, 0, 1), "Schiffslack", 28)
+    p = []
+    for i in range(70): w = math.tau * i / 18; p.append((7.4 + (.165 + .02 * (i % 18) / 18) * math.cos(w), .95 + (.165 + .02 * (i % 18) / 18) * math.sin(w), .09 + .05 * i / 18))
+    rohr("Tau", p + [(7.7, .5, .22), (8.1, -.1, .06), (9.0, -1.4, -1.6), (9.8, -2.6, -H)], .026, "Tauwerk", weich=False, fein=2)
+    for x, y, h, st in ((-17, 14.5, 0, "Rost_Container"), (-17, 14.6, 2.62, "Blauschild"), (-10.4, 14.5, 0, "Gruen"), (12.5, 13.8, 0, "Blauschild"), (12.6, 13.8, 2.62, "Rost_Container"), (19.2, 14.0, 0, "Kupfer"), (19.0, 14.0, 2.62, "Gruen"), (25.8, 14.2, 0, "Rost_Container")): container((x, y, h + .02), st)
+    stelle(kisten, (-5.4, 11.6, 0), .4, 1.0); stelle(kisten, (6.2, 12.6, 0), 1.9, .9)
+    for x in (-12, 0, 12, 24):  # Kailaternen
+        rohr("Mast", [(x, 10.6, 0), (x, 10.6, 5.6), (x, 10.2, 6.05), (x, 9.3, 6.15)], .055, "Geruest"); drehteil("Mastfuss", [(.16, 0), (.16, .05), (.09, .12), (.075, .5), (0, .5)], (x, 10.6, 0), (0, 0, 1), "Geruest", 20)
+        drehteil("Schirm_", [(.04, .16), (.10, .14), (.26, .02), (.27, 0), (.25, 0), (.08, .11)], (x, 9.25, 6.0), (0, 0, 1), "Geruest", 28); drehteil("Birne_", [(.05, .10), (.10, .04), (.10, 0), (.05, -.04), (0, -.05)], (x, 9.25, 6.0), (0, 0, 1), "Laternenlicht", 18)
+    for i in range(26):  # Pfuetzen
+        x, y, r = z.uniform(-20, 20), z.uniform(1.4, 12), z.uniform(.25, .95); n = 22; e = [(x + r * (1.5 + .3 * math.sin(3 * w + i)) * math.cos(w), y + r * (.8 + .22 * math.sin(2 * w + i)) * math.sin(w), .004) for w in (math.tau * k / n for k in range(n))]; roh("Pfuetze_", e, [tuple(range(n))], ["Meer"], glatt=False)
+    nachtstadt(z, H)
 
 
 def treppe():
@@ -1342,7 +1367,7 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Bank": bank, "Hydrant": hydrant, "Tonne": tonne, "Briefkasten": briefkasten, "Vitrine": vitrine, "Haltestelle": haltestelle, "Litfass": litfass, "Fahrrad": fahrrad, "Automat": automat, "Ampel": ampel, "Leuchte": leuchte, "Laterne": laterne, "Gully": gully, "Kisten": kisten, "Zeitung": zeitung,
          "Grab_Rund": lambda: grab("Rund"), "Grab_Kreuz": lambda: grab("Kreuz"), "Grab_Stele": lambda: grab("Stele"), "Zaun": zaun, "Friedhofstor": friedhofstor,
          "Fenster": fenster, "Lisene": lisene, "Brunnen": brunnen, "Denkmal": denkmal, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
-         "Sarg": sarg, "Schirm": schirm, "GrabOffen": graboffen, "Kranz": kranz, "Zug": zug, "Raum_Bahnsteig": bahnsteig, "Raum_Deck": deck,
+         "Sarg": sarg, "Schirm": schirm, "GrabOffen": graboffen, "Kranz": kranz, "Zug": zug, "Raum_Bahnsteig": bahnsteig, "Raum_Deck": deck, "Raum_Kai": kai,
          "Maske_Eule": maske, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer")}}
 
 
