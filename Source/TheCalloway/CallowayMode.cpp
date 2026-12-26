@@ -1442,9 +1442,10 @@ void ACallowayPlayer::Drive(ACallowayCar& Car, float DeltaTime)
 	ACallowayMode* Mode = GetWorld()->GetAuthGameMode<ACallowayMode>(); ACallowayFighter* Boss = Mode ? Mode->GetBoss() : nullptr;
 	const bool bFree = Boss && Mode->Ui == ECallowayUi::Play && !Boss->bDown, bAim = bFree && (IsInputKeyDown(O.Key(ECallowayKey::Aim)) || IsInputKeyDown(EKeys::Gamepad_LeftShoulder)), bFire = bFree && (IsInputKeyDown(O.Key(ECallowayKey::Fire)) || (bAim && IsInputKeyDown(EKeys::Gamepad_RightThumbstick)));
 	if (bAim || bFire) LookIdle = 0.f;
-	Zoom = FMath::FInterpTo(Zoom, bAim ? 1.f : 0.f, DeltaTime, 8.f); Car.Arm->TargetArmLength = FMath::Lerp(720.f, 430.f, Zoom); Car.Arm->SocketOffset = FVector(0, 70.f * Zoom, FMath::Lerp(130.f, 95.f, Zoom));
-	if (LookIdle > .9f && FMath::Abs(Car.Speed) > 150.f) Look = FMath::RInterpTo(Look, FRotator(-8, Car.GetActorRotation().Yaw + (Car.Speed < -150.f ? 180.f : 0.f), 0), DeltaTime, 3.2f);
-	SetControlRotation(Look); Car.Arm->SetWorldRotation(Look); Car.Camera->SetFieldOfView(FMath::Lerp(80.f + 14.f * FMath::Abs(Car.Speed) / ACallowayCar::MaxSpeed, 62.f, Zoom));
+	Zoom = FMath::FInterpTo(Zoom, bAim ? 1.f : 0.f, DeltaTime, 8.f); const float Calm = 1.f - Zoom; // Die Kamera faellt beim Gasgeben etwas zurueck, schiebt sich beim Bremsen heran und wandert in Kurven leicht nach aussen
+	Car.Arm->TargetArmLength = FMath::Lerp(720.f, 430.f, Zoom) + Calm * FMath::Clamp(Car.PullAhead() * .035f, -58.f, 38.f); Car.Arm->SocketOffset = FVector(0, 70.f * Zoom - Calm * FMath::Clamp(Car.PullSide() * .016f, -26.f, 26.f), FMath::Lerp(130.f, 95.f, Zoom));
+	if (LookIdle > .9f && FMath::Abs(Car.Speed) > 150.f) Look = FMath::RInterpTo(Look, FRotator(-8, Car.GetActorRotation().Yaw + (Car.Speed < -150.f ? 180.f : FMath::Clamp(Car.SlideAngle() * .4f, -16.f, 16.f)), 0), DeltaTime, 3.2f);
+	SetControlRotation(Look); Car.Arm->SetWorldRotation(FRotator(Look.Pitch, Look.Yaw, Calm * FMath::Clamp(Car.PullSide() * .0008f, -1.3f, 1.3f))); Car.Camera->SetFieldOfView(FMath::Lerp(80.f + 14.f * FMath::Abs(Car.Speed) / ACallowayCar::MaxSpeed, 62.f, Zoom));
 	if (Boss) Boss->Steer(FMath::Clamp(Turn, -1.f, 1.f));
 	if (bAim || bFire) { FVector From; FRotator Along; GetPlayerViewPoint(From, Along); Boss->AimFromCar(From + Along.Vector() * 4000.f, true); }
 	if (bFire && Fire(*Mode, *Boss, bAim ? 6.f : 4.f)) SetControlRotation(Look + FRotator(.2f, FMath::FRandRange(-.15f, .15f), 0));

@@ -33,7 +33,7 @@ ACallowayCar::ACallowayCar()
 	Hull->SetCanEverAffectNavigation(false);
 	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
 	Arm->SetupAttachment(RootComponent); Arm->TargetArmLength = 720.f; Arm->SocketOffset = FVector(0, 0, 130); Arm->ProbeSize = 16.f; Arm->bUsePawnControlRotation = false;
-	Arm->SetUsingAbsoluteRotation(true); Arm->bEnableCameraLag = true; Arm->CameraLagSpeed = 12.f; Arm->SetRelativeRotation(FRotator(-9, 0, 0));
+	Arm->SetUsingAbsoluteRotation(true); Arm->bEnableCameraLag = true; Arm->CameraLagSpeed = 10.f; Arm->SetRelativeRotation(FRotator(-9, 0, 0));
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Kamera"));
 	Camera->SetupAttachment(Arm); Camera->SetFieldOfView(80.f);
 	Beams = CreateDefaultSubobject<USpotLightComponent>(TEXT("Scheinwerfer"));
@@ -134,10 +134,11 @@ void ACallowayCar::Animate(float DT, bool bStopping)
 	const float Yaw = GetActorRotation().Yaw, Step = FMath::Max(DT, .001f), Turned = FMath::FindDeltaAngleDegrees(LastYaw, Yaw) / Step; LastYaw = Yaw;
 	const float Push = (Speed - LastSpeed) / Step; LastSpeed = Speed;
 	WheelTurn = FMath::Fmod(WheelTurn + Speed * DT / WheelRadius, 2.f * UE_PI);
-	WheelAngle = FMath::FInterpTo(WheelAngle, FMath::Clamp(bRoams ? Turned * .5f : Steer * 28.f, -30.f, 30.f), DT, 7.f);
+	WheelAngle = FMath::FInterpTo(WheelAngle, FMath::Clamp(bRoams ? Turned * .5f : Lean * (30.f - 13.f * FMath::Min(1.f, FMath::Abs(Speed) / MaxSpeed)), -30.f, 30.f), DT, 7.f);
 	for (int32 I = 0; I < Wheels.Num(); ++I)
 		Wheels[I]->SetRelativeRotation(FQuat(FVector(0, 0, 1), FMath::DegreesToRadians(I < 2 ? WheelAngle : 0.f)) * FQuat(FVector(0, 1, 0), WheelTurn) * FQuat(FVector(0, 0, 1), I % 2 ? UE_PI : 0.f));
-	Sway = FMath::FInterpTo(Sway, FMath::Clamp(-Turned * Speed * .00004f, -2.6f, 2.6f), DT, 5.f); Nod = FMath::FInterpTo(Nod, FMath::Clamp(Push * .0011f, -1.7f, 1.3f), DT, 5.f);
+	const float Rails = bRoams && !IsDazed() ? 1.f : 0.f; // wer wirklich federt, neigt sich schon in Settle
+	Sway = FMath::FInterpTo(Sway, Rails * FMath::Clamp(-Turned * Speed * .00004f, -2.6f, 2.6f), DT, 5.f); Nod = FMath::FInterpTo(Nod, Rails * FMath::Clamp(Push * .0011f, -1.7f, 1.3f), DT, 5.f);
 	const float Rough = FMath::Min(FMath::Abs(Speed) / 1400.f, 1.f), T = GetWorld()->GetTimeSeconds();
 	Shell->SetRelativeLocationAndRotation(FVector(0, 0, AxleGround + Rough * .5f * FMath::Sin(T * 17.f)), FRotator(Nod + Rough * .12f * FMath::Sin(T * 9.f) + FMath::RadiansToDegrees(static_cast<float>(Spring.Nick)), 0, Sway + FMath::RadiansToDegrees(static_cast<float>(Spring.Roll))));
 	if (BrakeGlow) BrakeGlow->SetScalarParameterValue(TEXT("Hell"), bStopping ? 5.f : 1.f);
@@ -210,7 +211,8 @@ void ACallowayCar::Tick(float DeltaSeconds)
 	if (bRoams && !IsOut()) Roam(DeltaSeconds); else Roll(DeltaSeconds);
 	const bool bStopping = bBrake || bBlocked || (bRoams && bAtLight) || Throttle * Speed < -1.f;
 	if (Shell) Animate(DeltaSeconds, bStopping);
-	if (bMine) { const float Age = GetWorld()->GetTimeSeconds() - ShakeAt, Rest = Shake * FMath::Exp(-Age * 5.f); if (Rest < .01f) Shake = 0.f; Camera->SetRelativeLocationAndRotation(FVector(0, FMath::Sin(Age * 61.f) * 9.f * Rest, FMath::Sin(Age * 47.f) * 13.f * Rest), FRotator(FMath::Sin(Age * 53.f) * 1.5f * Rest, 0, FMath::Sin(Age * 41.f) * 1.9f * Rest)); }
+	if (bMine) { const float Age = GetWorld()->GetTimeSeconds() - ShakeAt, Rest = Shake * FMath::Exp(-Age * 5.f); if (Rest < .01f) Shake = 0.f; const float T = GetWorld()->GetTimeSeconds(), Hum = .7f * FMath::Clamp((FMath::Abs(Speed) - 1100.f) / 1100.f, 0.f, 1.f) + .9f * static_cast<float>(calloway::fahrt::Rutscher(Body.Rutscht())); // die Strasse ist bei Tempo leise zu spueren
+		Camera->SetRelativeLocationAndRotation(FVector(0, FMath::Sin(Age * 61.f) * 9.f * Rest + Hum * FMath::Sin(T * 23.f), FMath::Sin(Age * 47.f) * 13.f * Rest + Hum * FMath::Sin(T * 31.f + 1.f)), FRotator(FMath::Sin(Age * 53.f) * 1.5f * Rest, 0, FMath::Sin(Age * 41.f) * 1.9f * Rest)); }
 	for (UStaticMeshComponent* L : BrakeLights) L->SetRelativeScale3D(bStopping ? FVector(.1f, .28f, .2f) : FVector(.06f, .16f, .11f));
 	if (bPolice)
 	{
@@ -221,7 +223,7 @@ void ACallowayCar::Tick(float DeltaSeconds)
 		SwitchEngine(bHunts, .8f);
 		return;
 	}
-	if (bMine && bBrake && FMath::Abs(Speed) > 900.f && GetWorld()->GetTimeSeconds() > NextSkid) { NextSkid = GetWorld()->GetTimeSeconds() + 2.5f; UCallowayInstance::SoundAt(this, TEXT("Reifen"), GetActorLocation(), .5f, 6000.f, FMath::FRandRange(.94f, 1.05f)); }
+	if (bMine && ((bBrake && FMath::Abs(Speed) > 900.f) || FMath::Abs(Body.Rutscht()) > 330.) && GetWorld()->GetTimeSeconds() > NextSkid) { NextSkid = GetWorld()->GetTimeSeconds() + 2.5f; UCallowayInstance::SoundAt(this, TEXT("Reifen"), GetActorLocation(), .5f, 6000.f, FMath::FRandRange(.94f, 1.05f)); }
 	Hear(DeltaSeconds);
 }
 UAudioComponent* ACallowayCar::Voice(const TCHAR* Name, float Reach)
@@ -336,19 +338,21 @@ void ACallowayCar::Roll(float DT)
 	DT = FMath::Min(DT, .05f); if (Speed == 0.f && Fa::Lang(Body.Tempo) > 60.) Halt(); // von aussen angehalten
 	const float Now = GetWorld()->GetTimeSeconds(); const bool bDriven = bMine && !IsOut() && (Throttle != 0.f || Steer != 0.f || bBrake || Driver == nullptr || !DriverName.IsEmpty());
 	const bool bStill = Fa::Lang(Body.Tempo) < 1. && FMath::Abs(Body.Drall) < .002 && FMath::Abs(Throttle) < .01f;
-	Lean = FMath::FInterpTo(Lean, Steer, DT, 7.f);
-	if (bStill) { Halt(); if (bMine || Now < SagUntil) Settle(DT); return; }
+	Lean = static_cast<float>(Fa::Lenkrad(Lean, Steer, Speed, DT)); const float Before = Speed;
+	const auto Feel = [&](float Ahead, float Aside1, float Slide) { LongPull = FMath::FInterpTo(LongPull, FMath::Clamp(Ahead, -2600.f, 1300.f), DT, 14.f); SidePull = FMath::FInterpTo(SidePull, FMath::Clamp(Aside1, -2000.f, 2000.f), DT, 14.f); CamAhead = FMath::FInterpTo(CamAhead, LongPull, DT, 3.f); CamSide = FMath::FInterpTo(CamSide, SidePull, DT, 3.f); CamSlide = FMath::FInterpTo(CamSlide, Slide, DT, 5.f); };
+	if (bStill) { Halt(); Feel(0.f, 0.f, 0.f); if (bMine || Now < SagUntil) Settle(DT); return; }
 	Adopt(); const Fa::V2 Old = Body.Ort;
 	if (Now > NextForget) { NextForget = Now + 2.f; Hull->ClearMoveIgnoreActors(); }
 	if (bDriven)
 	{
-		Fa::FPedal P; P.Gas = Throttle; P.Lenk = Lean; P.bBremse = bBrake; P.Spitze = Top; P.Anzug = Accel; P.Wende = Steering; Rubber.Wirke(P, Body.Fahrt()); Fa::Fahre(Body, P, DT);
+		Fa::FPedal P; P.Gas = Throttle; P.Lenk = Lean; P.bBremse = bBrake; P.Spitze = Top; P.Anzug = Accel; P.Wende = Steering; const Fa::FArt A = Fa::Art(Look); P.Nass = Wet; P.Heck = A.Heck; P.Traege = A.Traege; Rubber.Wirke(P, Body.Fahrt()); Fa::Fahre(Body, P, DT);
 	}
 	else if (IsOut() && Now > DazedUntil) Fa::RolltAus(Body, OutPull, DT);
 	else Fa::Rolle(Body, DT);
 	if (ACallowayCity* City = Town()) City->Kick(Body);
 	SetActorRotation(FRotator(0, FMath::RadiansToDegrees(static_cast<float>(Body.Yaw)), 0)); Shift(Wide(Body.Ort - Old));
-	Settle(DT); Speed = static_cast<float>(Body.Fahrt()); if (Speed == 0.f) Speed = .01f;
+	const float Gone = static_cast<float>(Body.Fahrt()); if (DT > 1e-4f) Feel((Gone - Before) / DT, static_cast<float>(Body.Drall) * Gone, Gone > 200.f ? FMath::RadiansToDegrees(static_cast<float>(FMath::Atan2(Body.Rutscht(), static_cast<double>(Gone)))) : 0.f);
+	Settle(DT); Speed = Gone; if (Speed == 0.f) Speed = .01f;
 	// Steckt er in beide Richtungen fest, kommt er von selbst frei
 	const bool bPinned = bMine && !bBrake && FMath::Abs(Throttle) > .5f && Fa::Lang(Fa::V2{GetActorLocation().X, GetActorLocation().Y} - Old) < 14. * DT; float& Jam = Throttle > 0.f ? JamAhead : JamBack;
 	if (bPinned) Jam += DT; else if (Fa::Lang(Body.Tempo) > 150.) JamAhead = JamBack = 0.f;
@@ -359,7 +363,7 @@ void ACallowayCar::Settle(float DT)
 {
 	double Ground[4]; int32 I = 0; const FVector P = GetActorLocation(), F = GetActorForwardVector(), R = GetActorRightVector();
 	for (const float X : {155.f, -148.f}) for (const float Y : {-74.f, 74.f}) { Ground[I] = ACallowayCity::GroundAt(GetWorld(), P + F * X + R * Y, this) - Rubber.Sack(I); ++I; }
-	Spring.Schritt(Ground, 303., 148., 0., 0., DT); SetActorLocation(FVector(P.X, P.Y, 75.0 + Spring.Hoch));
+	const double Soft = Fa::Art(Look).Weich; Spring.Schritt(Ground, 303., 148., Fa::Nicken(LongPull, Soft), Fa::Neigen(SidePull, Soft), DT); SetActorLocation(FVector(P.X, P.Y, 75.0 + Spring.Hoch));
 }
 /** Bewegt den Wagen Stueck fuer Stueck. Was nachgibt, wird umgefahren, an Festem prallt er ab oder rutscht entlang. */
 void ACallowayCar::Shift(FVector Want)

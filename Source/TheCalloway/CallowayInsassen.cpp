@@ -10,6 +10,7 @@
 void ACallowayMode::UpdateInsassen(float DeltaSeconds)
 {
 	if (!Car) return;
+	Car->Wet = static_cast<float>(Heaven.Nass);
 	// Eigener Wagen: Beim Haendler, in der Werkstatt und im Versteck wird alles gerichtet, auch die Reifen
 	const bool bAtShop = Ui == ECallowayUi::Place && !bTest && FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) < 7000. && (PlaceHideout >= 0 || PlaceEstate >= 0 || (PlaceShop >= 0 && calloway::Shops()[static_cast<size_t>(PlaceShop)].Kind == calloway::EShop::Auto));
 	if (bAtShop && !bMended) Car->Repair();

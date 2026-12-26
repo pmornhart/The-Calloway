@@ -32,26 +32,46 @@ struct FWagen
 	std::array<V2, 4> Ecken() const { const V2 F = Vorn() * HalbL, R = Rechts() * HalbB; return {Ort + F - R, Ort + F + R, Ort - F + R, Ort - F - R}; }
 };
 
-/** Was der Fahrer will. Spitze in cm/s, Anzug in cm/s^2, Wende in Grad je Sekunde. Traege ueber 1: Die Lenkung antwortet schwammig. */
-struct FPedal { double Gas = 0, Lenk = 0; bool bBremse = false; double Spitze = 2200, Anzug = 1050, Wende = 92, Haftung = 1, Traege = 1; };
+/** Was der Fahrer will. Spitze in cm/s, Anzug in cm/s^2, Wende in Grad je Sekunde. Traege ueber 1: Die Lenkung antwortet schwammig. Nass 0 bis 1: Strasse. Heck: 1 brav, darueber kommt es leichter. */
+struct FPedal { double Gas = 0, Lenk = 0; bool bBremse = false; double Spitze = 2200, Anzug = 1050, Wende = 92, Haftung = 1, Traege = 1, Nass = 0, Heck = 1; };
+/** Wie sich ein Wagen anfuehlt, Reihenfolge wie die Formen. Spitze und Anzug kommen aus dem Spielkern und bleiben, wie sie sind. */
+struct FArt { double Heck, Traege, Weich; };
+inline FArt Art(int Form)
+{
+	static constexpr FArt Alle[] = {{1., 1., 1.}, {1.12, .92, .85}, {1.3, .82, .62}, {.85, 1.18, 1.35}, {.92, 1.12, 1.3}}; // Limousine, Coupe, Roadster, Lieferwagen, Staatskarosse
+	return Alle[Form >= 0 && Form < 5 ? Form : 0];
+}
+/** Wie sehr der Wagen gerade rutscht statt rollt: 0 haftet, 1 haengt voll im Rutschen. */
+inline double Rutscher(double Seit) { const double X = std::clamp((std::abs(Seit) - 170) / 420, 0., 1.); return X * X * (3 - 2 * X); }
 
-/** Ein Schritt Fahren: Motor, Bremse, Reifen. Die Reifen halten nur bis zu einer Grenze, danach rutscht der Wagen. Die Handbremse laesst das Heck ausbrechen. */
+/** Ein Schritt Fahren: Motor, Bremse, Reifen. Die Reifen halten nur bis zu einer Grenze. Dahinter greifen sie schlechter als davor, deshalb rutscht er weiter, bis er sich gerade zieht. Die Handbremse laesst das Heck ausbrechen, Gegenlenken faengt es. */
 inline void Fahre(FWagen& W, const FPedal& P, double DT)
 {
-	double Vor = W.Fahrt(), Seit = W.Rutscht(); const double Anteil = std::min(1., std::abs(Vor) / P.Spitze);
-	if (P.bBremse) Vor = Naeher(Vor, 0, 1500 * P.Haftung * DT);
+	double Vor = W.Fahrt(), Seit = W.Rutscht(); const double Anteil = std::min(1., std::abs(Vor) / P.Spitze), Los = Rutscher(Seit);
+	if (P.bBremse) Vor = Naeher(Vor, 0, 1500 * (1 - .3 * std::abs(P.Lenk) - .25 * Los) * P.Haftung * DT); // quer blockieren nur die Hinterraeder, er behaelt Schwung
 	else if (P.Gas * Vor < 0) Vor += P.Gas * 2400 * P.Haftung * DT;
 	else if (std::abs(P.Gas) > .01) { const double Neu = Vor + P.Gas * P.Anzug * (1 - Anteil * .75) * DT; Vor = std::abs(Neu) < std::abs(Vor) ? Neu : std::clamp(Neu, std::min(Vor, -700.), std::max(Vor, P.Spitze)); }
 	else Vor = Naeher(Vor, 0, 420 * DT);
 	if (std::abs(Vor) > P.Spitze) Vor = Naeher(Vor, Vor > 0 ? P.Spitze : -P.Spitze, 900 * DT);
-	// Seitenfuehrung: erst haften die Reifen, dann rutschen sie
-	Seit = Naeher(Seit, 0, (P.bBremse ? 620 : 1750) * P.Haftung * DT);
-	const double Griff = std::min(1., std::abs(Vor) / 500) * (1 - .5 * Anteil) * (P.bBremse ? 1.45 : 1), Soll = P.Lenk * P.Wende * 3.14159265358979 / 180 * Griff * (Vor < 0 ? -1 : 1);
-	const double Wild = std::max(0., std::abs(W.Drall) - 1.8); // nach einem Schlag dreht er sich erst einmal weiter
-	W.Drall = Naeher(W.Drall, Soll, (Wild > 0 ? 3.4 : 9. / P.Traege) * P.Haftung * DT);
+	// Seitenfuehrung: erst haften die Reifen, dann rutschen sie. Naesse nimmt etwas davon weg.
+	const double Seite = (P.bBremse ? 620 / P.Heck : 1750) * (1 - .16 * P.Nass) * (1 - (P.bBremse ? 0. : .36 * P.Heck) * Los); Seit = Naeher(Seit, 0, Seite * P.Haftung * DT);
+	const double Rueck = Vor < 0 ? -1 : 1, Griff = std::min(1., std::abs(Vor) / 500) * (1 - .47 * Anteil) * (P.bBremse ? 1.45 * std::sqrt(P.Heck) : 1), Fang = P.Lenk * Seit > 0 ? 1 + .35 * Los : 1; // Gegenlenken greift kraeftiger
+	// Im Rutschen zieht sich der Wagen dorthin gerade, wohin er wirklich faehrt. Mit angezogener Handbremse kaum.
+	const double Gerade = std::atan2(Seit, std::max(std::abs(Vor), 250.)) * Los * (P.bBremse ? .5 : 2.2), Soll = (P.Lenk * P.Wende * 3.14159265358979 / 180 * Griff * Fang + Gerade) * Rueck;
+	const double Wild = std::max(0., std::abs(W.Drall) - 2.2); // nach einem Schlag dreht er sich erst einmal weiter
+	W.Drall = Naeher(W.Drall, Soll, (Wild > 0 ? 3.4 : (10.5 - 3. * Anteil) / P.Traege) * P.Haftung * DT); // je schneller, desto schwerer liegt er in der Hand
 	W.Tempo = W.Vorn() * Vor + W.Rechts() * Seit; if (Lang(W.Tempo) < 2 && std::abs(P.Gas) < .01) W.Tempo = {};
 	W.Yaw += W.Drall * DT; W.Ort = W.Ort + W.Tempo * DT;
 }
+/** Das Lenkrad: Bei Tempo geht es ruhiger hinueber, zurueck und beim Gegenlenken schnell. */
+inline double Lenkrad(double Ist, double Soll, double Tempo, double DT)
+{
+	const double Schnell = std::clamp(std::abs(Tempo) / 2200, 0., 1.), Rate = std::abs(Soll) < std::abs(Ist) || Soll * Ist < 0 ? 11. : 9.5 - 2.8 * Schnell; return Ist + (Soll - Ist) * (1 - std::exp(-Rate * DT));
+}
+/** Aufbau: Soll fuer Nicken und Neigen aus den Kraeften. Laengs und Quer in cm/s2, vorn hoch und links hoch sind positiv. */
+inline double Nicken(double Laengs, double Weich) { return std::clamp(Laengs * 2.1e-5, -.046, .030) * Weich; }
+inline double Neigen(double Quer, double Weich) { return std::clamp(-Quer * 2.7e-5, -.050, .050) * Weich; }
+
 /** Ohne Fahrer oder nach einem Unfall: rutscht und dreht sich, bis die Reifen ihn festhalten. */
 inline void Rolle(FWagen& W, double DT)
 {
@@ -188,7 +208,7 @@ struct FReifen
 	{
 		if (Heil()) return;
 		const double Vorne = Platt(0) + Platt(1), Alle = Summe();
-		P.Spitze *= Tempo(); P.Anzug *= 1 - .09 * Alle; P.Haftung *= 1 - .085 * Alle; P.Lenk = std::clamp(P.Lenk * (1 - .16 * Vorne) + Zug() * std::min(1., std::abs(Fahrt) / 500), -1., 1.); P.Traege = 1 + .8 * Vorne;
+		P.Spitze *= Tempo(); P.Anzug *= 1 - .09 * Alle; P.Haftung *= 1 - .085 * Alle; P.Lenk = std::clamp(P.Lenk * (1 - .16 * Vorne) + Zug() * std::min(1., std::abs(Fahrt) / 500), -1., 1.); P.Traege *= 1 + .8 * Vorne;
 	}
 	/** Um so viel liegt der Aufbau an dieser Ecke tiefer. */
 	double Sack(int I) const { return kTief * Platt(I); }

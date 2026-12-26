@@ -92,6 +92,12 @@ public:
 	bool bSpared = false;
 	/** Frisch getroffen, Richtung der Kugel. Der Spielmodus liest und leert das. */
 	bool bShot = false; FVector ShotWay = FVector::ZeroVector;
+	/** Wie nass die Strasse ist, 0 bis 1, vom Spielmodus gesetzt. */
+	float Wet = 0.f;
+	/** Kraefte fuer die Kamera, weich nachgefuehrt: laengs und quer in cm/s2, dazu der Winkel, um den er gerade quer rutscht, in Grad. */
+	float PullAhead() const { return CamAhead; }
+	float PullSide() const { return CamSide; }
+	float SlideAngle() const { return CamSlide; }
 	/** Haertester Aufprall seit dem letzten Blick des Spielmodus, nur beim eigenen Wagen. */
 	float HardHit = 0.f;
 	/** Scheibe an dieser Seite einschlagen, um hinauszuschiessen. Art wie in calloway::glas::FScheibe. */
@@ -188,6 +194,7 @@ private:
 	// --- Fahrphysik
 	calloway::fahrt::FWagen Body;
 	calloway::fahrt::FFeder Spring;
+	float LongPull = 0.f, SidePull = 0.f, CamAhead = 0.f, CamSide = 0.f, CamSlide = 0.f;
 	float Wear = 0.f, DazedUntil = 0.f, NextCrash = 0.f, NextForget = 0.f, JamAhead = 0.f, JamBack = 0.f, Shake = 0.f, ShakeAt = 0.f;
 	/** Beulen: Ort im Wagen und Tiefe in cm. */
 	TArray<FVector4> Dents;
