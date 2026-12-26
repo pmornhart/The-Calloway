@@ -28,6 +28,8 @@ namespace
 	struct FSignCell { const char* Text; float U0, V0, U1, V1, Aspect; };
 	const FSignCell SignCells[] = {
 #include "SchilderData.inl"
+#include "Engine/StaticMesh.h"
+#include "Engine/HitResult.h"
 	};
 	// Reihenfolge wie NAMEN in Tools/auslagen_bauen.py
 	enum EDisplay { Essen, Kiosk, Apotheke, Herren, Schuhe, Hut, Barbier, Blumen, Pfand, Auto, Bar, Halle, Baeckerei, Radio, Buecher, Schmuck, Tor };

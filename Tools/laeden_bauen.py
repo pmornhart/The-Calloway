@@ -13,7 +13,7 @@ import requisiten_bauen as Q
 from autos_bauen import netz, kasten, drehteil, rohr, zusammen, ausgeben, STOFFE
 from requisiten_bauen import stelle, kissen
 
-STOFFE.update({"Schuhleder": ((.085, .030, .012), 0, .28), "Stoff": ((.03, .035, .05), 0, .9), "Porzellan": ((.70, .69, .65), 0, .14), "Teig": ((.42, .20, .065), 0, .7), "Violett": ((.10, .03, .32), 0, .6), "Rosa": ((.60, .13, .27), 0, .55), "Blatt": ((.028, .10, .024), 0, .55),
+STOFFE.update({"Schuhleder": ((.085, .030, .012), 0, .28), "Stoff": ((.03, .035, .05), 0, .9), "Porzellan": ((.70, .69, .65), 0, .14), "Teig": ((.42, .20, .065), 0, .7), "Violett": ((.10, .03, .32), 0, .6), "Stahl": ((.55, .56, .58), 1, .22), "Rosa": ((.60, .13, .27), 0, .55), "Blatt": ((.028, .10, .024), 0, .55),
                "Rahmen": ((.012, .022, .018), 0, .28), "Metall": ((.2, .2, .2), 1, .4), "Kachelwand": ((.40, .38, .32), 0, .2), "Taefelholz": ((.095, .042, .018), 0, .38), "Dunkel": ((.01, .01, .012), 0, .4)})
 LINKS, RECHTS, VORN, HINTEN, HOCH = -5.0, 3.4, .20, 8.0, 3.30
 OBEN = (0, 0, 1)
@@ -220,6 +220,80 @@ def wein():
 def bonbons():
     for i, y in enumerate((-.075, .0, .075)): kasten("Dose", (0, y, .022), (.060, .064, .044), ("Gruen", "Rot", "Gruen")[i], .008); kasten("Deckel", (0, y, .046), (.062, .066, .010), "Messing", .005); kasten("Bild", (.0305, y, .022), (.002, .044, .026), "Papier", 0)
     kasten("Tuete", (-.045, .02, .070), (.040, .120, .140), "Papier", .012, (0, -.1, 0)); kasten("Aufdruck", (-.022, .02, .075), (.003, .080, .060), "Gruen", 0, (0, -.1, 0))
+
+
+def popcorn():
+    """Gestreifter Becher, randvoll"""
+    z = random.Random(5); h = .15
+    for i in range(16):
+        w0, w1 = math.tau * i / 16, math.tau * (i + 1) / 16; p = lambda w, r, zz: (r * math.cos(w), r * math.sin(w), zz); s = "Rot" if i % 2 else "Papier"
+        netz("Streif", [p(w0, .036, 0), p(w1, .036, 0), p(w1, .052, h), p(w0, .052, h)], [(0, 1, 2, 3), (3, 2, 1, 0)], [s])
+    drehteil("Boden", [(0, .002), (.036, .002)], (0, 0, 0), OBEN, "Papier", 16)
+    for i in range(70): w, r = z.uniform(0, 6.28), .050 * math.sqrt(z.random()); d = .016 * z.uniform(.8, 1.25); kissen("Korn", (r * math.cos(w), r * math.sin(w), h - .004 + .026 * (1 - (r / .05) ** 2) + z.uniform(-.004, .006)), (d, d * .9, d * .8), "Creme" if "Creme" in STOFFE else "Papier", (z.random(), z.random(), 0), n=8, m=5)
+
+
+def flasche():
+    """Glasflasche mit Kronkorken, dunkel gefuellt"""
+    drehteil("Flasche", [(0, .002), (.027, 0), (.030, .008), (.029, .085), (.031, .118), (.024, .150), (.0125, .188), (.0125, .220), (.0145, .224), (.0145, .232), (0, .232)], (0, 0, 0), OBEN, "Glas", 28)
+    drehteil("Kola", [(0, .008), (.025, .008), (.026, .085), (.028, .118), (.021, .148), (.011, .180), (0, .182)], (0, 0, 0), OBEN, "Leder", 24); drehteil("Banderole", [(.0305, .050), (.0305, .098)], (0, 0, 0), OBEN, "Rot", 28)
+    drehteil("Korken", [(0, .240), (.012, .240), (.0165, .234), (.0170, .228)], (0, 0, 0), OBEN, "Chrom", 20)
+
+
+def glas():
+    """Hohes Glas mit Limette"""
+    drehteil("Glas", [(0, .004), (.030, .004), (.032, 0), (.037, .150), (.0345, .150), (.030, .012), (0, .010)], (0, 0, 0), OBEN, "Glas", 32); drehteil("Getraenk", [(0, .012), (.029, .012), (.0335, .122), (0, .122)], (0, 0, 0), OBEN, "Bernstein", 28)
+    for x, y, zz in ((.010, .006, .112), (-.012, .008, .104), (.002, -.013, .118)): kasten("Eis", (x, y, zz), (.021, .021, .021), "Glas", .003, (.3, .2, zz * 20))
+    drehteil("Limette", [(0, -.002), (.018, -.002), (.018, .002), (0, .002)], (.036, 0, .150), (0, 1, .15), "Blatt", 22); rohr("Halm", [(-.006, .004, .02), (.016, -.006, .205)], .0028, "Rot", weich=False)
+
+
+def tuete():
+    """Spitze Papiertuete mit gebrannten Mandeln"""
+    z = random.Random(8); drehteil("Tuete", [(.004, 0), (.044, .140), (.046, .152), (.043, .150), (.004, .006)], (0, 0, 0), OBEN, "Papier", 20); drehteil("Staender", [(.030, 0), (.034, 0), (.034, .070), (.030, .070)], (0, 0, 0), OBEN, "Holz", 24)
+    for i in range(46): w, r = z.uniform(0, 6.28), .038 * math.sqrt(z.random()); kissen("Mandel", (r * math.cos(w), r * math.sin(w), .144 + .018 * (1 - (r / .038) ** 2) + z.uniform(-.003, .004)), (.019, .012, .010), "Leder" if i % 3 else "Teig", (z.random() * 2, z.random(), z.random() * 3), n=8, m=5)
+
+
+def zuckerwatte():
+    z = random.Random(3); rohr("Stab", [(0, 0, 0), (0, 0, .24)], .0045, "Holz", weich=False); drehteil("Fuss", [(0, 0), (.032, 0), (.030, .010), (.008, .014), (.007, .030), (0, .030)], (0, 0, 0), OBEN, "Holz", 20)
+    for i in range(26): w, h = z.uniform(0, 6.28), z.uniform(-1, 1); r = .042 * math.sqrt(1 - h * h * .8); d = z.uniform(.045, .065); kissen("Watte", (r * math.cos(w), r * math.sin(w), .255 + .058 * h), (d, d, d * .9), "Rosa", (z.random(), z.random(), z.random()), n=12, m=8)
+
+
+def polster(h=.052):
+    """Schmales Samtpult, darauf liegt das Schmuckstueck schraeg"""
+    netz("Pult", [(-.05, -.045, 0), (.05, -.045, 0), (.05, .045, 0), (-.05, .045, 0), (-.05, -.045, h), (.05, -.045, .012), (.05, .045, .012), (-.05, .045, h)], [(3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], ["Samt"]); n = Vector((h - .012, 0, .10)).normalized()
+    return Vector((0, 0, (h + .012) / 2)), n
+
+
+def uhr():
+    """Uhr mit Lederband auf dem Pult. Fach Stahl traegt die Farbe der Ware"""
+    p, n = polster(); q = p + n * .006; laengs = Vector((n.z, 0, -n.x)); quer = Vector((0, 1, 0))
+    drehteil("Gehaeuse", [(0, 0), (.0195, 0), (.0215, .002), (.0215, .007), (.0190, .0095), (.0180, .0085)], q, n, "Stahl", 36); drehteil("Blatt", [(0, .0078), (.0182, .0078)], q, n, "Porzellan", 32)
+    for i in range(12): w = math.tau * i / 12; r = laengs * math.cos(w) + quer * math.sin(w); rohr("Strich", [q + r * .0138 + n * .0082, q + r * .0168 + n * .0082], .0006, "Dunkel", weich=False)
+    for w, l in ((-.9, .009), (.95, .0135)): r = -laengs * math.cos(w) + quer * math.sin(w); rohr("Zeiger", [q + n * .0086, q + r * l + n * .0086], .0007, "Dunkel", weich=False)
+    drehteil("Krone", [(0, .004), (.0028, .004), (.0028, 0), (0, 0)], q + quer * .0215 + n * .004, quer, "Stahl", 14)
+    for s in (-1, 1): a, b = q + laengs * (s * .019) + n * .002, q + laengs * (s * .047) - n * .003; netz("Band", [a - quer * .009, a + quer * .009, b + quer * .008, b - quer * .008, a - quer * .009 + n * .002, a + quer * .009 + n * .002, b + quer * .008 + n * .002, b - quer * .008 + n * .002], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 3, 7, 4), (1, 5, 6, 2), (2, 6, 7, 3), (3, 2, 1, 0), (4, 5, 6, 7), (4, 7, 3, 0), (2, 6, 5, 1)], ["Leder"])
+
+
+def ring():
+    p, n = polster(); q = p + n * .010; rohr("Reif", [q + Vector((0, .0105 * math.cos(math.tau * i / 28), 0)) + n * (.0105 * math.sin(math.tau * i / 28)) for i in range(29)], .0021, "Stahl", weich=False)
+    drehteil("Platte", [(0, 0), (.0070, 0), (.0078, .0015), (.0072, .0032), (0, .0036)], q + n * .0095, n, "Stahl", 24); drehteil("Stein", [(0, .0042), (.0052, .0036)], q + n * .0095, n, "Dunkel", 20)
+
+
+def nadel():
+    p, n = polster(); quer = Vector((0, 1, 0)); laengs = Vector((n.z, 0, -n.x))
+    for s in (-1, 1): drehteil("Knopf", [(0, 0), (.0075, 0), (.0082, .0015), (.0080, .0045), (.0060, .0055), (0, .0056)], p + quer * (s * .020) - laengs * .014 + n * .001, n, "Stahl", 24); drehteil("Onyx", [(0, .0060), (.0056, .0058)], p + quer * (s * .020) - laengs * .014 + n * .001, n, "Dunkel", 20)
+    kasten("Spange", p + laengs * .018 + n * .003, (.005, .055, .003), "Stahl", .001, (0, math.atan2(n.x, n.z), 0))
+
+
+def schmucktheke():
+    """Vitrine wie die Kuchentheke, innen Samt und Uhren"""
+    kasten("Rumpf", (.32, 0, .28), (.60, B, .56), "Holz", .010); kasten("Sockel", (.31, 0, .04), (.56, B - .04, .08), "Dunkel", 0)
+    for y in reihe(4): kasten("Feld", (.624, y, .31), (.016, .58, .36), "Holz", .012)
+    kasten("Rueckwand", (.030, 0, .88), (.04, B, .64), "Holz", .006); kasten("Boden", (.32, 0, .565), (.62, B, .03), "Samt", .006); kasten("Zwischenboden", (.26, 0, .86), (.40, B - .10, .010), "Glas", 0); kasten("Glas", (.625, 0, .87), (.008, B, .58), "Glas", 0)
+    for y in (-B / 2 + .02, 0, B / 2 - .02): kasten("Holm", (.625, y, .87), (.030, .030, .60), "Messing", .006)
+    for q in (-1, 1): kasten("Glas", (.33, q * (B / 2 - .012), .87), (.56, .008, .58), "Glas", 0)
+    kasten("Platte", (.325, 0, 1.18), (.67, B + .02, .055), "Marmor", .012); kasten("Leuchtband", (.58, 0, 1.146), (.014, B - .10, .008), "Lampe", 0)
+    for i, y in enumerate(reihe(10)): stelle((uhr, nadel, ring)[i % 3], (.36, y, .58), 0, 1.25)
+    for i, y in enumerate(reihe(9)): stelle((ring, uhr, uhr)[i % 3], (.28, y, .866), 0, 1.1)
 
 
 def verband():
@@ -532,10 +606,11 @@ def esstisch():
     kasten("Serviette", (.16, -.03, .758), (.13, .13, .005), "Weisswand", 0, (0, 0, .3)); stelle(tasse, (.17, -.02, .760), .8)
 
 
-FEST = {"Schale": schale, "Front": front, "Tuer": tuer, "Theke": theke, "Teppich": teppich, "Schuhregal": schuhregal, "Kleiderwand": kleiderwand, "Hutwand": hutwand, "Waffenwand": waffenwand, "Munitionsregal": munitionsregal, "Apothekenregal": apothekenregal, "Tiegelregal": tiegelregal, "Lagerregal": lagerregal, "Flaschenregal": flaschenregal, "Kuchentheke": kuchentheke,
+FEST = {"Schmucktheke": schmucktheke, "Schale": schale, "Front": front, "Tuer": tuer, "Theke": theke, "Teppich": teppich, "Schuhregal": schuhregal, "Kleiderwand": kleiderwand, "Hutwand": hutwand, "Waffenwand": waffenwand, "Munitionsregal": munitionsregal, "Apothekenregal": apothekenregal, "Tiegelregal": tiegelregal, "Lagerregal": lagerregal, "Flaschenregal": flaschenregal, "Kuchentheke": kuchentheke,
         "Blumenstand": blumenstand, "Friseurplatz": friseurplatz, "Friseurstuhl": friseurstuhl, "Standspiegel": standspiegel, "Sitzbank": sitzbank, "Kleiderstaender": kleiderstaender, "Huttisch": huttisch, "Waffenvitrine": waffenvitrine, "Esstisch": esstisch, "Esstuhl": Q.stuhl}
 WAREN = {"Schuhe": schuhe, "Stiefel": lambda: schuhe(True), "Sakko": sakko, "Mantel": lambda: sakko("Mantel"), "Smoking": lambda: sakko("Smoking"), "Weste": lambda: sakko("Weste"), "Munition": munition, "Tasse": tasse, "Suppe": suppe, "Wurst": wurst, "Fisch": fisch, "Torte": torte, "Gebaeck": gebaeck, "Gericht": gericht, "Wein": wein, "Bonbons": bonbons, "Verband": verband,
-         "Veilchen": veilchen, "Rosen": lambda: strauss("Rosen"), "Orchidee": orchidee}
+         "Veilchen": veilchen, "Rosen": lambda: strauss("Rosen"), "Orchidee": orchidee,
+         "Popcorn": popcorn, "Flasche": flasche, "Glas": glas, "Tuete": tuete, "Zuckerwatte": zuckerwatte, "Uhr": uhr, "Ring": ring, "Nadel": nadel}
 TEILE = {**FEST, **WAREN}
 
 if __name__ == "__main__":

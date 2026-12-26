@@ -254,8 +254,8 @@ def freizeit(text, bezirke, orte):
         else: sys.exit(f"freizeit.txt nicht verstanden: {roh}")
     return jobs
 
-GUT = ["waffe", "munition", "anzug", "hut", "schuhe", "essen", "wagen", "dienst", "lack"]  # Reihenfolge wie EGood
-LADEN = ["schuhe", "herren", "hut", "barbier", "waffen", "auto", "essen", "kiosk", "apotheke", "blumen"]  # wie EShop
+GUT = ["waffe", "munition", "anzug", "hut", "schuhe", "essen", "wagen", "dienst", "lack", "schmuck"]  # Reihenfolge wie EGood
+LADEN = ["schuhe", "herren", "hut", "barbier", "waffen", "auto", "essen", "kiosk", "apotheke", "blumen", "schmuck"]  # wie EShop
 WAGENFORM = ["limousine", "coupe", "roadster", "lieferwagen", "staatskarosse"]
 VERGEHEN = ["schuss", "schuss_nah", "gerammt", "transporter", "schlag", "diebstahl", "angefahren", "angeschossen"]  # wie ECrime
 PLATZ = {"$eigen": -2, "$nah": -3, "$fern": -4, "$fern2": -5, "$ort": -6, "$ort2": -7, "$ort3": -8}  # setzt der Kern ein

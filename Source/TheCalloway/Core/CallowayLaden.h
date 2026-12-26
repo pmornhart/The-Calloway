@@ -60,6 +60,7 @@ inline FAussehen Aussehen(EShop Art)
 	case EShop::Waffen: return {"Decke", "Taefelholz", "Dielen"};
 	case EShop::Apotheke: return {"Weisswand", "Kachelwand", "Kachel"};
 	case EShop::Blumen: return {"Weisswand", "Kachelgruen", "Kachel"};
+	case EShop::Schmuck: return {"Wandblau", "Taefelholz", "Dielen"};
 	default: return {"Decke", "Taefelholz", "Dielen"};
 	}
 }
@@ -78,6 +79,7 @@ inline FRegal Regal(EShop Art)
 	case EShop::Apotheke: return {"Apothekenregal", "Apothekenregal", 42.f, 26.f, 106.f, 43.f, 101.f, 106.f};
 	case EShop::Blumen: return {"Blumenstand", "Blumenstand", 74.f, 34.f, 62.f, 75.f, 26.f, 132.f};
 	case EShop::Barbier: return {"Friseurplatz", "Friseurplatz", 34.f, 34.f, 88.f, 35.f, 84.f, 212.f};
+	case EShop::Schmuck: return {"Schmucktheke", "", 64.f, 40.f, 121.f, 65.f, 112.f, 122.f};
 	default: return {"Kuchentheke", "", 64.f, 40.f, 121.f, 65.f, 112.f, 122.f};
 	}
 }
@@ -89,13 +91,14 @@ inline std::vector<FMoebel> Moebel(EShop Art)
 	const FRegal R = Regal(Art); std::vector<FMoebel> M = {{"Theke", 95.f, (kThekeVorn + kThekeHinten) * .5f, -90.f, kThekeHinten - kThekeVorn, 490.f, kThekeHoch}, {Rueckwand(Art), 95.f, kHinten, -90.f, 0.f, 0.f, 0.f}};
 	M.push_back({R.A, kLinks, kFeldA, 0.f, R.Tief, kFeld, 220.f}); if (*R.B) M.push_back({R.B, kLinks, kFeldB, 0.f, R.Tief, kFeld, 220.f});
 	const auto Rechts = [&M](const char* Was, float Y, float Tief, float Breit, float Hoch) { M.push_back({Was, kRechts, Y, 180.f, Tief, Breit, Hoch}); };
-	if (Art == EShop::Schuhe || Art == EShop::Herren || Art == EShop::Hut || Art == EShop::Waffen) M.push_back({"Teppich", -95.f, 355.f, 0.f, 0.f, 0.f, 0.f});
+	if (Art == EShop::Schuhe || Art == EShop::Herren || Art == EShop::Hut || Art == EShop::Waffen || Art == EShop::Schmuck) M.push_back({"Teppich", -95.f, 355.f, 0.f, 0.f, 0.f, 0.f});
 	switch (Art)
 	{
 	case EShop::Schuhe: Rechts("Standspiegel", 170.f, 40.f, 80.f, 190.f); Rechts("Sitzbank", 345.f, 62.f, 170.f, 48.f); break;
 	case EShop::Herren: Rechts("Standspiegel", 170.f, 40.f, 80.f, 190.f); Rechts("Kleiderstaender", 345.f, 66.f, 180.f, 150.f); break;
 	case EShop::Hut: Rechts("Standspiegel", 170.f, 40.f, 80.f, 190.f); Rechts("Huttisch", 345.f, 80.f, 170.f, 110.f); break;
 	case EShop::Barbier: M.push_back({"Friseurstuhl", kLinks + 122.f, kFeldA, 180.f, 74.f, 66.f, 120.f}); M.push_back({"Friseurstuhl", kLinks + 122.f, kFeldB, 180.f, 74.f, 66.f, 120.f}); Rechts("Sitzbank", 290.f, 62.f, 170.f, 48.f); break;
+	case EShop::Schmuck: Rechts("Standspiegel", 170.f, 40.f, 80.f, 190.f); Rechts("Sitzbank", 345.f, 62.f, 170.f, 48.f); break;
 	case EShop::Waffen: Rechts("Waffenvitrine", 300.f, 62.f, 240.f, 100.f); break;
 	case EShop::Apotheke: Rechts("Apothekenregal", 300.f, 42.f, 300.f, 220.f); break;
 	case EShop::Blumen: Rechts("Blumenstand", 300.f, 74.f, 300.f, 130.f); break;
@@ -138,6 +141,7 @@ inline FWare Ware(const FGood& G)
 	case EGood::Anzug: return {G.Id == "pelzkragen" ? "Laden_Mantel" : G.Id == "frack" || G.Id == "smoking" ? "Laden_Smoking" : G.Id == "tweed" ? "Laden_Weste" : "Laden_Sakko", "Stoff", 0.f, 0.f};
 	case EGood::Waffe: { const std::string W = G.Ref == "revolver" ? "Revolver" : G.Ref == "flinte" ? "Flinte" : G.Ref == "karabiner" ? "Karabiner" : G.Ref == "trommel" ? "Trommel" : G.Ref == "fluester" ? "Fluester" : "Pistole"; return {"Waffe_" + W, "", 90.f, 90.f, W == "Revolver" || W == "Fluester" || W == "Pistole" ? -22.f : 0.f}; }
 	case EGood::Munition: return {"Laden_Munition", "", 0.f, 0.f};
+	case EGood::Schmuck: return {Ist({"armbanduhr", "taschenuhr", "chronograph"}) ? "Laden_Uhr" : G.Id == "siegelring" ? "Laden_Ring" : "Laden_Nadel", "Stahl", 0.f, 0.f};
 	case EGood::Dienst: if (Ist({"veilchen"})) return {"Laden_Veilchen"}; if (Ist({"rosen"})) return {"Laden_Rosen"}; if (Ist({"orchidee"})) return {"Laden_Orchidee"}; return {};
 	default: break;
 	}
@@ -150,6 +154,15 @@ inline FWare Ware(const FGood& G)
 	if (Ist({"sahnetorte"})) return {"Laden_Torte"};
 	if (Ist({"zimtschnecke", "mandelgebaeck", "pralinen", "puffer"})) return {"Laden_Gebaeck", "", 0.f, 20.f};
 	if (Ist({"hauswein", "spaetlese", "jahrgangswein", "champagner"})) return {"Laden_Wein"};
+	if (Ist({"popcorn"})) return {"Laden_Popcorn"};
+	if (Ist({"kola", "limonade", "gurkenwasser"})) return {"Laden_Flasche"};
+	if (Ist({"pausensekt", "tonic", "kinderpunsch"})) return {"Laden_Glas"};
+	if (Ist({"mandeln", "salznuesse", "eiskonfekt", "kaesenachos"})) return {"Laden_Tuete"};
+	if (Ist({"zuckerwatte"})) return {"Laden_Zuckerwatte"};
+	if (Ist({"jasmintee", "schichtkaffee"})) return {"Laden_Tasse", "", 0.f, 20.f};
+	if (Ist({"bratwurst"})) return {"Laden_Wurst", "", 0.f, 20.f};
+	if (Ist({"reiskuchen", "pfannkuchen"})) return {"Laden_Gebaeck", "", 0.f, 20.f};
+	if (Ist({"lachshappen"})) return {"Laden_Fisch", "", 0.f, 20.f};
 	return {"Laden_Gericht", "", 0.f, 20.f};
 }
 /** Platz einer Ware im Laden. Gut: Nummer in Goods(). Blick: Richtung, in die sie schaut. Steh: von hier aus greift man zu. Schild: Preisschild. */
