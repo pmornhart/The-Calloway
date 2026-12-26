@@ -15,6 +15,9 @@
 #include "ProceduralMeshComponent.h"
 #include <map>
 
+/** Ende einer Strasse an einer Kreuzung */
+struct FCrossArm { FVector L, R, V; bool bStone = false; double Turn = 0.; };
+
 namespace
 {
 	FVector Spot(const calloway::FPoint& P, double Z) { return FVector(P.X * 100.0, P.Y * 100.0, Z); }
@@ -79,7 +82,31 @@ void ACallowayCity::BuildShore()
 			Old[0] = L; Old[1] = R; OldWay = Way;
 		}
 	}
-	Build(Roads, TEXT("M_Strasse"), false);
+	// Kreuzungen im Pflasterviertel sind auch gepflastert. Wo Pflaster an Asphalt stoesst, liegt ein Band aus Granit dazwischen.
+	TArray<FPanels> Bands; Bands.SetNum(1); const std::vector<Ne::FKnoten>& Nodes = Ne::Knoten();
+	for (size_t K0 = 0; K0 < Nodes.size(); ++K0)
+	{
+		TArray<FCrossArm> Arms; int32 Stones = 0;
+		for (size_t A = 0; A < Nodes[K0].Arme.size(); ++A)
+		{
+			const Ne::FStrasse& G = Streets[static_cast<size_t>(Nodes[K0].Arme[A])]; if (G.Klasse == Ne::EKlasse::Treppe) continue;
+			const float S = FMath::Clamp(calloway::fluss::Ecke(static_cast<int>(K0), static_cast<int>(A)), 0.f, G.Lang()); const bool bFrom = G.A == static_cast<int>(K0); const Ne::FStelle M = Ne::Bei(G, bFrom ? S : G.Lang() - S);
+			FCrossArm X; X.V = FVector(M.V.X, M.V.Y, 0) * (bFrom ? 1. : -1.); const FVector Right = FVector(-X.V.Y, X.V.X, 0) * (G.Halb * 100.); X.L = Spot(M.P, 1.5) - Right; X.R = Spot(M.P, 1.5) + Right; X.bStone = Cobbled(Nodes[K0].Arme[A]); X.Turn = FMath::Atan2(X.V.Y, X.V.X); Stones += X.bStone ? 1 : 0; Arms.Add(X);
+		}
+		if (Arms.Num() < 2 || Stones == 0) continue;
+		const bool bStone = Stones * 2 >= Arms.Num(); const FVector Mid = Spot(Nodes[K0].P, 1.5); Arms.Sort([](const FCrossArm& A, const FCrossArm& B) { return A.Turn < B.Turn; });
+		for (const FCrossArm& X : Arms) if (X.bStone != bStone) Quad(Bands[0], X.L - X.V * 14. + Up * .4, X.R - X.V * 14. + Up * .4, X.R + X.V * 14. + Up * .4, X.L + X.V * 14. + Up * .4, Up);
+		if (!bStone) continue;
+		// Faecher um die Mitte: durch die Enden aller Arme. Was ueber die Ecken hinausragt, liegt unter dem hoeheren Gehweg.
+		FPanels& To = Roads[SheetAt(Nodes[K0].P)];
+		const auto Fan = [&](const FVector& A, const FVector& B)
+		{
+			if (FVector::Dist2D(A, B) < 1. || FVector::CrossProduct(A - Mid, B - Mid).Z <= 0.) return; Quad(To, Mid, A, (A + B) * .5, B, Up); const int32 K = To.Points.Num() - 4;
+			for (int32 J = 0; J < 4; ++J) { const FVector& P = To.Points[K + J]; To.Uv[K + J] = FVector2D((P.X - Mid.X) * .01, (P.Y - Mid.Y) * .01); To.Info[K + J] = FVector2D(60., 1.); To.Size[K + J] = FVector2D(0., -1.); To.Tint[K + J] = FColor(255, 128, 0); }
+		};
+		for (int32 I = 0; I < Arms.Num(); ++I) { const FCrossArm &X = Arms[I], &N = Arms[(I + 1) % Arms.Num()]; Fan(X.L, X.R); Fan(X.R, N.L); }
+	}
+	Build(Roads, TEXT("M_Strasse"), false); Build(Bands, TEXT("M_Stein"), false);
 	// Rand der Platte: Wo das Gelaende daneben tiefer liegt, sieht man eine Mauer und keinen Spalt
 	TArray<FPanels> Skirts; Skirts.SetNum(1); std::map<std::pair<int, int>, int> Uses; const Ne::FBoden& Base = Ne::Platte(); const auto Key = [](int A, int B) { return std::make_pair(std::min(A, B), std::max(A, B)); };
 	for (size_t I = 0; I + 2 < Base.Ecken.size(); I += 3) for (size_t K = 0; K < 3; ++K) ++Uses[Key(Base.Ecken[I + K], Base.Ecken[I + (K + 1) % 3])];

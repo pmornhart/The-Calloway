@@ -255,11 +255,11 @@ bool FGame::JobOpen(int J) const
 }
 std::vector<int> FGame::OpenJobs() const { std::vector<int> R; for (int J = 0; J < static_cast<int>(GJobs.size()); ++J) if (JobOpen(J)) R.push_back(J); return R; }
 void FGame::Switch(int To, int AtStep) { if (Active == -1) StoryStep = StepIndex; Active = To; StepIndex = AtStep; Effect[1] = {}; EnterStep(); }
-bool FGame::StartJob(int J) { if (J == Active || !JobOpen(J)) return false; Switch(J, 0); return true; }
-bool FGame::CanStreet() const { const EStep K = Step().Kind; return Active == -1 && !InPast() && (K == EStep::Free || K == EStep::Goto) && Wanted() == 0 && !Offered(); }
+bool FGame::StartJob(int J) { if (Begun() || !JobOpen(J)) return false; Switch(J, 0); return true; }
+bool FGame::CanStreet() const { const EStep K = Step().Kind; return Active == -1 && !InPast() && K == EStep::Free && Wanted() == 0 && !Offered(); }
 bool FGame::StreetOpen(int I) const { return I >= 0 && I < static_cast<int>(GStory.Streets.size()) && !Met.count(GStory.Streets[static_cast<size_t>(I)].Mission.Id); }
 bool FGame::StartStreet(int I) { if (!CanStreet() || !StreetOpen(I)) return false; Street = I; Switch(-4, 0); return true; }
-bool FGame::StartEndless() { if (Active == -2 || DistrictsOwned() == 0) return false; Switch(-2, 0); return true; }
+bool FGame::StartEndless() { if (Begun() || DistrictsOwned() == 0) return false; Switch(-2, 0); return true; }
 bool FGame::RestartMission()
 {
 	if (!CanRestart()) return false;
@@ -329,7 +329,7 @@ bool FGame::OnTick(float S, bool bActive)
 	TickGun(S);
 	if (Resting())
 	{
-		if ((RestTime -= S) > 0.f) return false;
+		if (Offered() || (RestTime -= S) > 0.f) return false; // klingelt gerade jemand anderes, wartet die Geschichte
 		RestTime = 0.f; EnterStep();
 		if (Step().Kind != EStep::Call) Notices.push_back({"Die Geschichte geht weiter", Mission().Title});
 		return false;

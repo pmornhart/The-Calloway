@@ -97,7 +97,7 @@ void ACallowayMode::BeginPlay()
 		UPointLightComponent* L = NewObject<UPointLightComponent>(Film); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Film->GetCameraComponent()); L->SetUsingAbsoluteLocation(true);
 		L->IntensityUnits = ELightUnits::Candelas; L->Intensity = Candela; L->LightColor = Color.ToFColor(true); L->AttenuationRadius = 480.f; L->SourceRadius = 18.f; L->CastShadows = false; L->VolumetricScatteringIntensity = 0.f; L->SetVisibility(false); L->RegisterComponent(); return L;
 	};
-	KeyLight = Light(FLinearColor(1.f, .76f, .54f), 9.f); RimLight = Light(FLinearColor(.36f, .56f, 1.f), 26.f);
+	KeyLight = Light(FLinearColor(1.f, .87f, .74f), 9.f); RimLight = Light(FLinearColor(.36f, .56f, 1.f), 11.f);
 	Beam = SpawnProp(TEXT("Cylinder"), TEXT("M_Ziel"), Start, FVector(2.6f, 2.6f, 1.1f));
 	if (Beam) Beam->SetActorHiddenInGame(true); // erst ein Auftrag zeigt den Ring am Boden, nie das Menue
 	Boss->GetCharacterMovement()->JumpZVelocity = 470.f; Boss->GetCharacterMovement()->AirControl = .3f;
@@ -338,7 +338,7 @@ void ACallowayMode::LeaveRoom()
 	bInRoom = false; City->Indoors(false);
 	for (AStaticMeshActor* A : RoomProps) if (A) A->Destroy();
 	for (UPointLightComponent* L : RoomLights) if (L) L->DestroyComponent();
-	RoomProps.Reset(); RoomLights.Reset(); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(26.f); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
+	RoomProps.Reset(); RoomLights.Reset(); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(11.f); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
 	Boss->CutScene(); Boss->SetActorTransform(BossBack); Boss->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	if (Partner) { Partner->CutScene(); Partner->SetActorTransform(PartnerBack); Partner->GetCharacterMovement()->SetMovementMode(MOVE_Walking); }
 	FadeAlpha = 1.f; bFadeOut = false;
@@ -366,6 +366,23 @@ void ACallowayMode::Focus(const FVector& Eye, const FVector& On, float Blende)
 	P.bOverride_DepthOfFieldFstop = P.bOverride_DepthOfFieldFocalDistance = P.bOverride_VignetteIntensity = bSoft; if (!bSoft) return;
 	P.DepthOfFieldFstop = Blende; P.DepthOfFieldFocalDistance = static_cast<float>(FVector::Dist(Eye, On)); P.VignetteIntensity = .55f;
 }
+/** Belichtungsmesser wie am Filmset: zaehlt zusammen, was gerade auf das Gesicht faellt, und haelt die Kamera so, dass Haut wie Haut aussieht. Null: normale Belichtung. */
+void ACallowayMode::Meter(const FVector* Face)
+{
+	FPostProcessSettings& P = Film->GetCameraComponent()->PostProcessSettings; const bool bOn = Face && City;
+	P.bOverride_AutoExposureMinBrightness = P.bOverride_AutoExposureMaxBrightness = P.bOverride_AutoExposureSpeedUp = P.bOverride_AutoExposureSpeedDown = bOn; if (!bOn) return;
+	for (ACallowayCar* C : Traffic) if (C) C->Shade(*Face);
+	for (ACallowayCar* C : Parked) if (C) C->Shade(*Face);
+	if (Car) Car->Shade(*Face);
+	if (OwnCar && OwnCar != Car) OwnCar->Shade(*Face);
+	float Lux = City->LuxAt(*Face);
+	const auto Add = [&Lux, Face](const UPointLightComponent* L) { if (L && L->IsVisible()) Lux += ACallowayCity::LampLux(*L, *Face); };
+	Add(KeyLight); for (const UPointLightComponent* L : RoomLights) Add(L);
+	for (const UPointLightComponent* L : ReelLamps) Add(L);
+	// Haut wirft rund 14 % als Leuchtdichte zurueck und soll im Bild bei etwa 0,3 liegen
+	const FVector Usual = City->Exposure(); const float Need = FMath::Log2(FMath::Max(.01f, FMath::Pow(2.f, static_cast<float>(Usual.Z)) * Lux * .143f / (1.2f * .30f)));
+	P.AutoExposureMinBrightness = FMath::Clamp(Need, static_cast<float>(Usual.X), 5.f); P.AutoExposureMaxBrightness = FMath::Max(static_cast<float>(Usual.Y), P.AutoExposureMinBrightness + .1f); P.AutoExposureSpeedUp = P.AutoExposureSpeedDown = 8.f;
+}
 void ACallowayMode::FilmLight(bool bOn) { for (UPointLightComponent* L : {KeyLight.Get(), RimLight.Get()}) if (L) L->SetVisibility(bOn); }
 void ACallowayMode::FrameMenu()
 {
@@ -379,10 +396,11 @@ void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, c
 	if (bStay) At = KeepInside(Eye); else if (!bFree && GetWorld()->LineTraceSingleByObjectType(Hit, Target, Eye, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) At = Hit.ImpactPoint + (Target - Eye).GetSafeNormal() * 25.f;
 	FVector To0 = Target; float Wide = Fov; EaseShot(At, To0, Wide);
 	Focus(At, To0, 0.f); Film->SetActorLocationAndRotation(At, (To0 - At).Rotation()); Film->GetCameraComponent()->SetFieldOfView(Wide); PC->SetViewTarget(Film);
-	const ACallowayFighter* Who = Cast<const ACallowayFighter>(About); FilmLight(Who && !bFree); if (!Who || !KeyLight || !RimLight) return;
+	const ACallowayFighter* Who = Cast<const ACallowayFighter>(About); FilmLight(Who && !bFree); if (!Who || !KeyLight || !RimLight) { Meter(nullptr); return; }
 	const FVector On = Who->HeadPoint() - FVector(0, 0, 14), To = (At - On).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To);
 	KeyLight->SetWorldLocation(On + To * 165.f + Across * 125.f + FVector(0, 0, 44)); RimLight->SetWorldLocation(On - To * 135.f - Across * 95.f + FVector(0, 0, 70));
-	if (bInRoom) { KeyLight->SetIntensity(3.6f); RimLight->SetIntensity(9.f); RimLight->SetLightColor(FLinearColor(1.f, .62f, .34f)); }
+	if (bInRoom) { KeyLight->SetIntensity(3.6f); RimLight->SetIntensity(4.5f); RimLight->SetLightColor(FLinearColor(1.f, .74f, .50f)); }
+	const FVector Skin = Who->HeadPoint(); Meter(bFree ? nullptr : &Skin);
 }
 void ACallowayMode::Frame()
 {
@@ -1106,11 +1124,13 @@ void ACallowayMode::UpdateNavi()
 		const calloway::FPoint To{static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f}; float Tall = 0.f; if (!calloway::land::Boden(To, Tall) || calloway::netz::AufPlatte(To)) Tall = 0.f;
 		calloway::weiser::FWeg Best = calloway::weiser::Weg(From, FMath::Max(static_cast<float>(B.Z) / 100.f - .9f, 0.f), To, Tall, bDriving); Road = std::move(Best.P); ExitName = UStr(Best.Ausfahrt); ExitAt = Best.Bis;
 		const bool bNear = !Road.empty() && FVector::Dist2D(B, FVector(Road[0].X * 100.f, Road[0].Y * 100.f, 0)) < 6000.0; double High = B.Z;
-		float Rest = 600.f;
-		for (size_t I = 1; I < Road.size() && bNear && Points.Num() < 27; ++I)
+		// Vom Ziel aus abgezaehlt: So liegen die Pfeile fest auf der Strasse und rutschen nicht mit dem Wagen mit
+		float Whole = 0.f; for (size_t I = 1; I < Road.size(); ++I) Whole += FMath::Sqrt(FMath::Square(Road[I].X - Road[I - 1].X) + FMath::Square(Road[I].Y - Road[I - 1].Y)) * 100.f;
+		float Rest = 600.f + FMath::Fmod(FMath::Max(Whole - 600.f, 0.f), 900.f);
+		for (size_t I = 1; I < Road.size() && bNear && Points.Num() < 28; ++I)
 		{
 			const FVector P(Road[I - 1].X * 100.f, Road[I - 1].Y * 100.f, 0), Q(Road[I].X * 100.f, Road[I].Y * 100.f, 0); const float Len = FVector::Dist2D(P, Q);
-			while (Rest < Len && Points.Num() < 27) { FVector At = P + (Q - P) * (Rest / Len); At.Z = High; High = At.Z = ACallowayCity::GroundAt(GetWorld(), At, View()); Points.Add(At); Rest += 900.f; }
+			while (Rest < Len && Points.Num() < 28) { FVector At = P + (Q - P) * (Rest / Len); At.Z = High; High = At.Z = ACallowayCity::GroundAt(GetWorld(), At, View()); Points.Add(At); FVector Ahead = At + (Q - P).GetSafeNormal2D() * 100.; Ahead.Z = ACallowayCity::GroundAt(GetWorld(), Ahead, View()); Points.Add(Ahead); Rest += 900.f; }
 			Rest -= Len;
 		}
 	}

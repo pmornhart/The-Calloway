@@ -124,7 +124,7 @@ void ACallowayMode::EndReel(bool bDone)
 	for (UPointLightComponent* L : ReelLamps) if (L) L->DestroyComponent();
 	for (UAudioComponent* A : ReelSounds) if (IsValid(A)) A->FadeOut(.8f, 0.f);
 	if (ReelWalls) ReelWalls->Destroy(); ReelWalls = nullptr; ReelCast.Reset(); ReelThings.Reset(); ReelLamps.Reset(); ReelSounds.Reset(); ReelPoses.Reset(); ReelWays.Reset(); ReelTalk.clear();
-	if (bOutside) ReelHide(false); City->Indoors(bInRoom); Hours = ReelHours; FixedSky = ReelSky; UpdateWorld(0.f, true); FilmLight(false); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(26.f); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
+	if (bOutside) ReelHide(false); City->Indoors(bInRoom); Hours = ReelHours; FixedSky = ReelSky; UpdateWorld(0.f, true); FilmLight(false); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(11.f); Meter(nullptr); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
 	FadeAlpha = 1.f; bFadeOut = false; SetUi(ECallowayUi::Play); if (!bDone) return;
 	Game().OnFilm(); ReelCard(); LastKey.Reset(); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTarget(View());
 }
@@ -197,8 +197,10 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 	if (Face)
 	{
 		const FVector H = Face->HeadPoint() - FVector(0, 0, 14), To = (Eye - H).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To); const bool bDay = Heaven.Tag > .3f && Reel->Ort >= 0;
-		KeyLight->SetWorldLocation(H + To * 165.f + Across * 125.f + FVector(0, 0, 44)); RimLight->SetWorldLocation(H - To * 135.f - Across * 95.f + FVector(0, 0, 70)); KeyLight->SetIntensity(bDay ? 9.f : 3.2f); RimLight->SetIntensity(bDay ? 20.f : 8.f); RimLight->SetLightColor(Reel->Ort >= 0 || Reel->Raum == "Kai" || Reel->Raum == "Deck" ? FLinearColor(.40f, .58f, 1.f) : FLinearColor(1.f, .62f, .34f));
+		KeyLight->SetWorldLocation(H + To * 165.f + Across * 125.f + FVector(0, 0, 44)); RimLight->SetWorldLocation(H - To * 135.f - Across * 95.f + FVector(0, 0, 70)); KeyLight->SetIntensity(bDay ? 9.f : 3.2f); RimLight->SetIntensity(bDay ? 11.f : 4.5f); RimLight->SetLightColor(Reel->Ort >= 0 || Reel->Raum == "Kai" || Reel->Raum == "Deck" ? FLinearColor(.40f, .58f, 1.f) : FLinearColor(1.f, .74f, .50f));
 	}
+	const ACallowayFighter* Main = Face; double Far = 700.; if (!Main) for (const ACallowayFighter* X : ReelCast) if (X) { const double D = FVector::Dist(X->HeadPoint(), On); if (D < Far) { Far = D; Main = X; } }
+	const FVector Skin = Main ? Main->HeadPoint() : On; Meter(Main ? &Skin : nullptr);
 	FadeAlpha = bLoads ? 1.f : 1.f - Fi::Helligkeit(B, ReelSec, ReelLong); if (ReelSec >= ReelLong) NextPicture();
 }
 /** Titelschrift auf schwarzem Bild: kommt weich und geht weich, darum erst nach einem Moment. */

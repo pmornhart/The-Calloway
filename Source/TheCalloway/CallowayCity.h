@@ -171,6 +171,13 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Pool;
 	float NextLights = 0.f;
 	void UpdateLights(const FVector& Eye);
+public:
+	/** Wie viel Licht auf ein Gesicht an dieser Stelle faellt, in Lux. */
+	float LuxAt(const FVector& Face) const;
+	static float LampLux(const UPointLightComponent& L, const FVector& Face);
+	/** Kleinste und groesste Belichtungsstufe, Zuschlag. */
+	FVector Exposure() const;
+private:
 
 	UInstancedStaticMeshComponent* Batch(const TCHAR* Shape, const TCHAR* Material, bool bCollision, bool bShadow);
 	static void Box(UInstancedStaticMeshComponent* To, const FVector& Center, const FVector& Size);

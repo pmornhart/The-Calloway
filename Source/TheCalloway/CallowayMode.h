@@ -326,6 +326,7 @@ private:
 	UPROPERTY() TObjectPtr<UPointLightComponent> KeyLight;
 	UPROPERTY() TObjectPtr<UPointLightComponent> RimLight;
 	void FilmLight(bool bOn);
+	void Meter(const FVector* Face);
 	/** Unschaerfe vor und hinter dem Gesicht. Blende 0: alles scharf. */
 	void Focus(const FVector& Eye, const FVector& On, float Blende);
 	/** Regieworte des laufenden Satzes, die noch kommen. */

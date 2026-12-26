@@ -59,13 +59,13 @@ void ACallowayMode::RaiseRoom(const std::string& Name, bool bTable, const FVecto
 		UPointLightComponent* L = NewObject<UPointLightComponent>(Film); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Film->GetCameraComponent()); L->SetUsingAbsoluteLocation(true);
 		L->IntensityUnits = ELightUnits::Candelas; L->Intensity = Candela; L->LightColor = Color.ToFColor(true); L->AttenuationRadius = 700.f; L->SourceRadius = 5.f; L->CastShadows = bShadow; L->VolumetricScatteringIntensity = 0.f; L->RegisterComponent(); L->SetWorldLocation(At + Where); RoomLights.Add(L);
 	};
-	const FLinearColor Warm(1.f, .66f, .36f), Cold(.34f, .52f, 1.f); const bool bCold = Name == "Turm" || Name == "Halle";
+	const FLinearColor Warm(1.f, .77f, .54f), Cold(.34f, .52f, 1.f); const bool bCold = Name == "Turm" || Name == "Halle";
 	if (Name == "Zimmer")
 	{	// Deckenlampe, Nachttisch, Schreibtisch, Stehlampe am Sessel und der Schein der Leuchtschrift vor dem Fenster
 		Lamp(FVector(20, 0, 262), Warm, 4.5f, true); Lamp(FVector(-352, 158, 92), Warm, 2.2f, false); Lamp(FVector(-342, -140, 112), Warm, 2.4f, false); Lamp(FVector(320, 276, 146), FLinearColor(1.f, .72f, .42f), 4.5f, false); Lamp(FVector(15, 425, 100), FLinearColor(.95f, .22f, .30f), 7.f, false); return;
 	}
 	// Haengelampe ueber dem Tisch, Wandlampen, Schein von der schoenen Wand oder vom Fenster
-	Lamp(FVector(0, 0, 191), FLinearColor(1.f, .72f, .42f), 9.f, true); Lamp(FVector(0, 0, 272), Warm, 2.6f, false); Lamp(FVector(-240, 215, 215), bCold ? Cold : Warm, 5.f, false); Lamp(FVector(240, 215, 215), bCold ? Cold : Warm, 5.f, false); Lamp(FVector(330, -20, 205), Warm, 2.2f, false); Lamp(FVector(-330, 60, 205), Warm, 2.2f, false);
+	Lamp(FVector(0, 0, 191), FLinearColor(1.f, .82f, .62f), 3.2f, true); Lamp(FVector(0, 0, 272), Warm, 2.6f, false); Lamp(FVector(-240, 215, 215), bCold ? Cold : Warm, 5.f, false); Lamp(FVector(240, 215, 215), bCold ? Cold : Warm, 5.f, false); Lamp(FVector(330, -20, 205), Warm, 2.2f, false); Lamp(FVector(-330, 60, 205), Warm, 2.2f, false);
 	if (Name == "Salon") Lamp(FVector(0, 245, 45), FLinearColor(1.f, .30f, .07f), 7.f, false);
 }
 /** Unsichtbare Koerper zum Dagegenlaufen. Ueber niedrige Moebel schaut die Kamera hinweg. */

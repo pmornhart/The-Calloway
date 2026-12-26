@@ -163,10 +163,15 @@ FTransform ACallowayCity::Parking(const FVector& Near)
 void ACallowayCity::ShowRoute(const TArray<FVector>& Points)
 {
 	if (!Navi) return;
+	// Pfeile auf der Fahrbahn: je zwei schmale Schenkel. Die Richtung steckt in Points: immer Ort, dann ein Punkt knapp davor.
 	for (int32 I = 0; I < NaviSize; ++I)
 	{
-		FTransform T(FRotator::ZeroRotator, FVector(0, 0, -5000), FVector(.01f));
-		if (I + 1 < Points.Num()) T = FTransform((Points[I + 1] - Points[I]).Rotation(), Points[I] + FVector(0, 0, 3), FVector(2.2f, .22f, .02f));
+		FTransform T(FRotator::ZeroRotator, FVector(0, 0, -5000), FVector(.01f)); const int32 K = I / 2 * 2; const float Side = I % 2 ? 1.f : -1.f;
+		if (K + 1 < Points.Num())
+		{
+			const FQuat Along = (Points[K + 1] - Points[K]).Rotation().Quaternion(); constexpr float Long = 95.f, Bend = 40.f;
+			const FQuat Leg = Along * FRotator(0, Side * Bend * -1.f, 0).Quaternion(); T = FTransform(Leg, Points[K] + FVector(0, 0, 3) - Leg.RotateVector(FVector(Long * .5f, 0, 0)), FVector(Long * .01f, .15f, .02f));
+		}
 		Navi->UpdateInstanceTransform(I, T, true, I + 1 == NaviSize, true);
 	}
 }
@@ -210,6 +215,16 @@ void ACallowayCity::UpdateLights(const FVector& Eye)
 	}
 	for (const int32 I : Free) Pool[I]->SetVisibility(false);
 }
+float ACallowayCity::LampLux(const UPointLightComponent& L, const FVector& Face)
+{
+	const float D = static_cast<float>(FVector::Dist(L.GetComponentLocation(), Face)), Edge = FMath::Clamp(1.f - FMath::Pow(D / FMath::Max(1.f, L.AttenuationRadius), 4.f), 0.f, 1.f); return L.Intensity * Edge * Edge / FMath::Square(FMath::Max(.3f, D / 100.f));
+}
+float ACallowayCity::LuxAt(const FVector& Face) const
+{
+	if (bIndoors) return .1f;
+	float Lux = Moon->Intensity * .8f + Skyglow->Intensity * .4f + (Fill->IsVisible() ? Fill->Intensity * .5f : 0.f); for (const UPointLightComponent* L : Pool) if (L && L->IsVisible()) Lux += LampLux(*L, Face); return Lux;
+}
+FVector ACallowayCity::Exposure() const { const FPostProcessSettings& P = Look->Settings; return FVector(P.AutoExposureMinBrightness, P.AutoExposureMaxBrightness, P.AutoExposureBias); }
 void ACallowayCity::Panel(FPanels& To, const FVector& Center, float Side, const FVector2D& Size, const FBox2D& Uv, const FVector2D& Info, const FColor& Tint)
 {
 	// Von vorn gesehen links oben, rechts oben, rechts unten, links unten. Wer nach Sueden schaut (Side -1), hat Osten (+X) links.

@@ -113,6 +113,7 @@ public:
 	struct FCarPlace Place(bool bDriver) const;
 	/** Fahrertuer, 0 zu bis 1 ganz offen. */
 	void SwingDoor(float Open);
+	void Shade(const FVector& Face);
 	/** Ist neben der Fahrertuer Platz zum Aussteigen? */
 	bool DoorFree() const;
 	/** Alles wieder heil. */
@@ -245,7 +246,7 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BlinkGlow[2]; // links, rechts
 	FString DriverName;
 	bool bMine = false;
-	float WheelTurn = 0.f, WheelAngle = 0.f, LastYaw = 0.f, LastSpeed = 0.f, Sway = 0.f, Nod = 0.f, NextBeams = 0.f;
+	float WheelTurn = 0.f, WheelAngle = 0.f, LastYaw = 0.f, LastSpeed = 0.f, Sway = 0.f, Nod = 0.f, NextBeams = 0.f, ShadeUntil = 0.f, ShadeFrom = 0.f;
 	bool BuildModel(const FLinearColor& Color, int32 Form);
 	UStaticMeshComponent* Attach(const TCHAR* Model, USceneComponent* To, const FVector& At);
 	UMaterialInstanceDynamic* Own(UStaticMeshComponent* C, const TCHAR* Slot);

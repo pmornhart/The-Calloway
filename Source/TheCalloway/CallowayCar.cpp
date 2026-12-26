@@ -122,6 +122,14 @@ bool ACallowayCar::DoorFree() const
 	for (const double X : {-25., 55.}) { const FVector A = C + GetActorForwardVector() * X; if (GetWorld()->LineTraceSingleByObjectType(Hit, A, A + Out, FCollisionObjectQueryParams(ECC_WorldStatic), Q) || GetWorld()->LineTraceSingleByObjectType(Hit, A, A + Out, FCollisionObjectQueryParams(ECC_Vehicle), Q)) return false; }
 	return true;
 }
+/** Blendet ab, solange eine Szene laeuft und die Scheinwerfer jemandem voll ins Gesicht leuchten. */
+void ACallowayCar::Shade(const FVector& Face)
+{
+	if (!Beams || (!Beams->IsVisible() && ShadeUntil <= 0.f)) return;
+	const FVector To = Face - Beams->GetComponentLocation(); const double D = FMath::Max(.5, To.Size() / 100.);
+	if (ShadeUntil <= 0.f) { if (D > 45. || FVector::DotProduct(To.GetSafeNormal(), Beams->GetForwardVector()) < .74) return; ShadeFrom = Beams->Intensity; }
+	ShadeUntil = GetWorld()->GetTimeSeconds() + .4f; Beams->SetIntensity(FMath::Min(ShadeFrom, static_cast<float>(.25 * D * D)));
+}
 void ACallowayCar::Seat(const FString& Figure)
 {
 	DriverName = Figure; if (!Driver) return;
@@ -150,12 +158,13 @@ void ACallowayCar::Animate(float DT, bool bStopping)
 	if (bMine) { if (FMath::Abs(Steer) > .55f && FMath::Abs(Speed) > 60.f && FMath::Abs(Speed) < 1300.f) { Blink = Steer > 0.f ? 1 : -1; BlinkUntil = T + .9f; } else if (T > BlinkUntil) Blink = 0; }
 	const bool bWarns = !bMine && Wear > 900.f && FMath::Abs(Speed) < 60.f && !DriverName.IsEmpty(), bLit = calloway::verkehr::BlinktAn(T + BlinkSeed);
 	for (int32 I = 0; I < 2; ++I) if (BlinkGlow[I]) BlinkGlow[I]->SetScalarParameterValue(TEXT("Hell"), bLit && (bWarns || Blink == 2 || Blink == (I ? 1 : -1)) ? 5.f : .03f);
+	if (ShadeUntil > 0.f && T > ShadeUntil) { ShadeUntil = 0.f; Beams->SetIntensity(ShadeFrom); }
 	// Fremde Wagen in der Naehe werfen auch echtes Licht, ohne Schatten und ohne Strahlen im Nebel, damit es nichts kostet
 	if (bMine || T < NextBeams) return;
 	NextBeams = T + .25f + FMath::FRand() * .1f; const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	const bool bClose = Cam && FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) < 4500.0;
 	if (bClose == Beams->IsVisible()) return;
-	Beams->SetCastShadows(false); Beams->SetIntensity(450.f); Beams->SetAttenuationRadius(2200.f); Beams->SetVolumetricScatteringIntensity(.15f); Beams->SetVisibility(bClose);
+	ShadeUntil = 0.f; Beams->SetCastShadows(false); Beams->SetIntensity(450.f); Beams->SetAttenuationRadius(2200.f); Beams->SetVolumetricScatteringIntensity(.15f); Beams->SetVisibility(bClose);
 }
 
 void ACallowayCar::Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form, bool bInPolice)
