@@ -1,6 +1,8 @@
 ﻿#include "CallowayMode.h"
 #include "Core/CallowayLage.h"
+#include "Core/CallowayLand.h"
 #include "Core/CallowayNetz.h"
+#include "Core/CallowayWeiser.h"
 #include "CallowayCar.h"
 #include "CallowayCity.h"
 #include "CallowayFighter.h"
@@ -26,6 +28,7 @@
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/HitResult.h"
+#include <utility>
 
 struct FCallowayLook { const TCHAR* Name; FLinearColor Suit; bool bWoman; };
 static FCallowayLook CallowayLookOf(const FString& Name)
@@ -1082,15 +1085,18 @@ void ACallowayMode::UpdatePages()
 }
 void ACallowayMode::UpdateNavi()
 {
-	Road.clear(); TArray<FVector> Points; const calloway::EStep K = Game().Step().Kind; const int32 L = Game().MissionLocation();
+	Road.clear(); ExitName.Reset(); ExitAt = 0.f; TArray<FVector> Points; const calloway::EStep K = Game().Step().Kind; const int32 L = Game().MissionLocation();
 	if (bWaypoint && FVector::Dist2D(Boss->GetActorLocation(), Waypoint) < 1500.f) bWaypoint = false;
 	if (bWaypoint || (L >= 0 && K != calloway::EStep::Chase && K != calloway::EStep::Call && TargetMeters() > 45.f))
 	{
 		// Route rechnet auf den echten Strassen. Die Pfeile liegen auf der Fahrbahn, auch auf Rampen und Bruecken.
 		const FVector B = Boss->GetActorLocation(), T = bWaypoint ? Waypoint : GoalPoint(L); const calloway::FPoint From{static_cast<float>(B.X) / 100.f, static_cast<float>(B.Y) / 100.f};
-		Road = calloway::Route(From, {static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f}); const bool bCityRoad = calloway::netz::Nah(From, 60.f).Strasse >= 0; double High = B.Z;
+		// Im Wagen auch ueber Autobahn und Landstrassen, zu Fuss nur, wo man laufen kann
+		const calloway::FPoint To{static_cast<float>(T.X) / 100.f, static_cast<float>(T.Y) / 100.f}; float Tall = 0.f; if (!calloway::land::Boden(To, Tall) || calloway::netz::AufPlatte(To)) Tall = 0.f;
+		calloway::weiser::FWeg Best = calloway::weiser::Weg(From, FMath::Max(static_cast<float>(B.Z) / 100.f - .9f, 0.f), To, Tall, bDriving); Road = std::move(Best.P); ExitName = UStr(Best.Ausfahrt); ExitAt = Best.Bis;
+		const bool bNear = !Road.empty() && FVector::Dist2D(B, FVector(Road[0].X * 100.f, Road[0].Y * 100.f, 0)) < 6000.0; double High = B.Z;
 		float Rest = 600.f;
-		for (size_t I = 1; I < Road.size() && bCityRoad && Points.Num() < 27; ++I)
+		for (size_t I = 1; I < Road.size() && bNear && Points.Num() < 27; ++I)
 		{
 			const FVector P(Road[I - 1].X * 100.f, Road[I - 1].Y * 100.f, 0), Q(Road[I].X * 100.f, Road[I].Y * 100.f, 0); const float Len = FVector::Dist2D(P, Q);
 			while (Rest < Len && Points.Num() < 27) { FVector At = P + (Q - P) * (Rest / Len); At.Z = High; High = At.Z = ACallowayCity::GroundAt(GetWorld(), At, View()); Points.Add(At); Rest += 900.f; }

@@ -8,6 +8,7 @@
   - Autobahn und Landstraßen: `Core/CallowayRing.*`. Gelände mit Bergen und Strand: `Core/CallowayLand.*`. Ufer und Wasser: `Core/CallowayBecken.*`. Verkehr und Gehwege: `Core/CallowayFluss.*`.
   - **Der Boden ist nicht mehr überall auf Höhe 0.** Figuren immer mit `ACallowayCity::Stand` hinstellen, Höhe mit `GroundAt`, freie Stelle mit `Clearing`. Nie eine feste Zahl nehmen.
   - Gespeicherte Stelle heißt in `Einstellungen.txt` jetzt `insel_x`, `insel_y`, `insel_z`. Die alte (`ort_x`) wird übergangen, dann beginnt Lucian vor dem Ort seiner Mission. Spielstände gelten weiter.
+  - Navi: `Core/CallowayWeiser.*` sucht den schnellsten Weg über Stadt, Autobahn und Landstraßen und nennt die Ausfahrt. Zu Fuß nie über die Autobahn. Fahrzeiten und Schwierigkeit rechnen weiter mit `netz::Weg`. Test `weiser`.
   - Läden: 32 Stück in `Story/stadt.txt`, Aufbau der Räume in `Core/CallowayLaden.h`, Spiel in `CallowayLaden.cpp`. Hinter dem Tresen steht jemand, E öffnet das Angebot, Essen und Trinken füllt das Leben auf. Neu: Uhren und Schmuck. Häuser mit eigenem Gesicht: `Tools/orte_bauen.py` und `Tools/orte/`.
   - Der Stadtplan im Handbuch (`Doku/Bilder/stadtplan.jpg`) entsteht aus der gemalten Karte (`Tests/core_test.cpp karte`).
   - 36 neue Sätze der Verkäufer sind noch nicht aufgenommen und nicht freigegeben, sie laufen als Untertitel.
