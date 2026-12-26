@@ -57,7 +57,7 @@ namespace
 	calloway::griff::FSitz SeatOf(const FCarPlace& P)
 	{
 		const auto To = [&P](const FVector& X) { return FPoint3{P.Hip.Y - X.Y, X.X - P.Hip.X, X.Z}; };
-		calloway::griff::FSitz S; S.Huefte = To(P.Hip); S.Lenkrad = To(P.Wheel); S.Griff = To(P.Handle); S.Angel = To(P.Hinge); S.Kante = P.Sill; S.Dach = P.Roof; S.Boden = P.Floor; S.Kranz = P.Rim; S.Auf = FMath::DegreesToRadians(P.DoorAngle); S.Lehne = FMath::DegreesToRadians(P.Lean); S.Himmel = P.Ceiling; S.bLinks = P.Hip.Y < 0.0; S.bLenkt = P.bSteers; return S;
+		calloway::griff::FSitz S; S.Huefte = To(P.Hip); S.Lenkrad = To(P.Wheel); S.Griff = To(P.Handle); S.Angel = To(P.Hinge); S.Kante = P.Sill; S.Dach = P.Roof; S.Boden = P.Floor; S.Kranz = P.Rim; S.Auf = FMath::DegreesToRadians(P.DoorAngle); S.Lehne = FMath::DegreesToRadians(P.Lean); S.Himmel = P.Ceiling; S.bLinks = P.Hip.Y < 0.0; S.bLenkt = P.bSteers; for (int32 I = 0; I < 7; ++I) S.Wand[I] = P.DoorWall[I]; return S;
 	}
 	/** Alle Flecken der Stadt zusammen. Der aelteste verschwindet zuerst. */
 	TArray<TWeakObjectPtr<AStaticMeshActor>>& BloodSpots() { static TArray<TWeakObjectPtr<AStaticMeshActor>> All; return All; }

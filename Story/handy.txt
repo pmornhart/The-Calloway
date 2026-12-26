@@ -169,9 +169,9 @@ mein hut | - | 320 | Ein Hut auf dem Tresen | Man hat mir gesagt, hier zeigt man
 kommentar Hutmacher Krempe: Endlich ein Beitrag mit Niveau.
 mein erster_laden | suppe | 640 | Schild im Regen | Neue Öffnungszeiten: immer, wenn ich da bin.
 kommentar Mara Voss: Also nie pünktlich.
-mein moewe_foto | moewe | 1100 | Ein Roadster am Wasser | Sie heißt Möwe. Sie ist laut, weiß und nimmt sich, was sie will.
+mein moewe_foto | moewe | 1100 | Ein Sportwagen am Wasser | Sie heißt Möwe. Sie ist laut, weiß und nimmt sich, was sie will.
 kommentar Autohändlerin Gloria: Ich weine ein bisschen.
-mein baronesse_foto | baronesse | 2600 | Eine Staatskarosse vor der Oper | Der Fahrer sagt, sie passt in keine Lücke. Ich sagte: Dann macht Platz.
+mein baronesse_foto | baronesse | 2600 | Ein Supersportwagen vor der Oper | Der Parkwächter sagt, sie passt in keine Lücke. Ich sagte: Dann macht Platz.
 kommentar Wachtmeister Brock: Sie stehen im Halteverbot.
 mein smoking_foto | smoking | 900 | Spiegelbild im Smoking | Für den Fall, dass jemand stirbt oder heiratet.
 kommentar Meister Falter: Er sitzt. Mein Gott, er sitzt.

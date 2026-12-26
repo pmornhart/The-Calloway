@@ -859,10 +859,12 @@ void ACallowayMode::UpdateTraffic()
 		static const FIntPoint Dirs[4] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}}; const int32 TX = X + Dirs[Way].X, TY = Y + Dirs[Way].Y;
 		if (FMath::Min(FMath::Min(X, TX), FMath::Min(Y, TY)) >= 0 && FMath::Max(X, TX) <= ACallowayCity::CellsX && FMath::Max(Y, TY) <= ACallowayCity::CellsY)
 		{
-			static const FLinearColor Colors[] = {FLinearColor(.01f, .01f, .012f), FLinearColor(.09f, .012f, .012f), FLinearColor(.012f, .03f, .07f), FLinearColor(.14f, .13f, .11f), FLinearColor(.015f, .045f, .025f), FLinearColor(.20f, .16f, .09f), FLinearColor(.05f, .05f, .055f), FLinearColor(.10f, .035f, .012f)};
+			// Wie auf echten Strassen: meist Schwarz, Weiss, Silber und Grau, selten ein Supersportwagen
+			static const FLinearColor Colors[] = {FLinearColor(.01f, .01f, .012f), FLinearColor(.52f, .52f, .50f), FLinearColor(.26f, .27f, .28f), FLinearColor(.05f, .053f, .058f), FLinearColor(.012f, .03f, .08f), FLinearColor(.19f, .012f, .014f), FLinearColor(.015f, .05f, .03f), FLinearColor(.14f, .12f, .09f)};
+			static const int32 Forms[] = {0, 1, 1, 1, 3, 3, 3, 3, 4, 4, 0, 1, 3, 2};
 			ACallowayCar* C = GetWorld()->SpawnActor<ACallowayCar>(); if (bPatrol) C->Paint(FLinearColor(.008f, .008f, .01f), false, 0, true); 
 			else if (FMath::FRand() < .18f) C->Paint(FLinearColor(.42f, .24f, .02f), false, -1);
-			else C->Paint(Colors[FMath::RandRange(0, 7)], false, FMath::RandRange(0, 4));
+			else C->Paint(Colors[FMath::Min(FMath::RandRange(0, 7), FMath::RandRange(0, 9))], false, Forms[FMath::RandRange(0, 13)]);
 			static const TCHAR* const Drivers[] = {TEXT("Mann1"), TEXT("Mann3"), TEXT("Frau3")}; C->Seat(Drivers[bPatrol ? 0 : FMath::RandRange(0, 2)]);
 			C->StartRoaming(X, Y, Way, FMath::FRandRange(750.f, 1050.f)); Traffic.Add(C);
 		}

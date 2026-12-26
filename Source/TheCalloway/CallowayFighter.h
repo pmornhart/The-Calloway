@@ -25,6 +25,8 @@ struct FCarPlace
 	FVector Hip = FVector(0, -36, 62), Wheel = FVector(45, -36, 94), Handle = FVector(-14, -94, 90), Hinge = FVector(66, -92, 90);
 	/** Unter- und Oberkante des Seitenfensters, Wagenboden, halbe Laenge des Wagens, Tuerwinkel in Grad, Radius des Lenkrads, Strasse, Neigung der Lehne in Grad, Innenhimmel. */
 	float Sill = 98.f, Roof = 150.f, Floor = 26.f, HalfLength = 245.f, DoorAngle = 60.f, Rim = 18.5f, Ground = 0.f, Lean = 9.f, Ceiling = 150.f;
+	/** Innenseite der Tuer: Abstand von der Huefte zur Seite in 65, 75 ... 125 cm Hoehe, 0 = unbekannt. */
+	double DoorWall[7] = {};
 	/** Sitzt am Steuer. Sonst Mitfahrer. Links oder rechts ergibt sich aus Hip. */
 	bool bSteers = true;
 };

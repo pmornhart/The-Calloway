@@ -1,5 +1,6 @@
 ﻿#include "CallowayCity.h"
 #include "CallowayInstance.h"
+#include "Core/CallowayGlas.h"
 #include "Core/CallowayLage.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
@@ -43,10 +44,11 @@ namespace
 	const FKit Kits[] = {{TEXT("SM_Fenster"), 13000, false, 0, 0, 0}, {TEXT("SM_Eingang"), 20000, true, 0, 0, 0}, {TEXT("SM_Feuertreppe"), 20000, true, 0, 0, 0}, {TEXT("SM_Lisene"), 40000, false, 0, 0, 0}, {TEXT("SM_Markise"), 18000, true, 0, 0, 0}, {TEXT("SM_Bank"), 9000, true, 30, 85, 90},
 		{TEXT("SM_Hydrant"), 8000, true, 16, 16, 72}, {TEXT("SM_Tonne"), 8000, true, 30, 30, 90}, {TEXT("SM_Briefkasten"), 9000, true, 22, 26, 130}, {TEXT("SM_Zeitung"), 12000, true, 42, 110, 240}, {TEXT("SM_Vitrine"), 18000, true, 15, 68, 255}, {TEXT("SM_Kisten"), 9000, true, 32, 60, 100},
 		{TEXT("SM_Haltestelle"), 20000, true, 59, 190, 245}, {TEXT("SM_Litfass"), 16000, true, 58, 58, 340}, {TEXT("SM_Fahrrad"), 7000, true, 88, 50, 100}, {TEXT("SM_Automat"), 8000, true, 15, 18, 200}, {TEXT("SM_Ampel"), 26000, true, 14, 14, 600}, {TEXT("SM_Gully"), 5000, false, 0, 0, 0},
-		{TEXT("SM_Limousine"), 22000, true, 236, 92, 150}, {TEXT("SM_Coupe"), 22000, true, 236, 92, 140}, {TEXT("SM_Lieferwagen"), 22000, true, 236, 92, 190}, {TEXT("SM_Staatskarosse"), 22000, true, 265, 92, 150}, {TEXT("SM_Rad"), 15000, false, 0, 0, 0}};
-	/** Parkwagen: Form wie im Spielkern, Achsen aus Tools/autos_bauen.py, Lack. */
-	struct FParkCar { int32 Form; float Front, Rear; FLinearColor Color; };
-	const FParkCar ParkCars[] = {{0, 162, -150, FLinearColor(.012f, .028f, .062f)}, {1, 162, -145, FLinearColor(.085f, .012f, .012f)}, {3, 155, -150, FLinearColor(.015f, .042f, .024f)}, {4, 195, -185, FLinearColor(.010f, .010f, .012f)}};
+		{TEXT("SM_Limousine"), 22000, true, 255, 92, 147}, {TEXT("SM_Coupe"), 22000, true, 241, 92, 139}, {TEXT("SM_Lieferwagen"), 22000, true, 204, 90, 147}, {TEXT("SM_Staatskarosse"), 22000, true, 216, 91, 129}, {TEXT("SM_Rad"), 15000, false, 0, 0, 0},
+		{TEXT("SM_Limousine_Tuer"), 22000, false, 0, 0, 0}, {TEXT("SM_Coupe_Tuer"), 22000, false, 0, 0, 0}, {TEXT("SM_Lieferwagen_Tuer"), 22000, false, 0, 0, 0}, {TEXT("SM_Staatskarosse_Tuer"), 22000, false, 0, 0, 0}};
+	/** Parkwagen: Form wie im Spielkern, Lack. Achsen und Tuerangel stehen in Core/WagenData.inl. Die Fahrertuer ist ein eigenes Modell. */
+	struct FParkCar { int32 Form; const char* Name; FLinearColor Color; };
+	const FParkCar ParkCars[] = {{0, "SM_Limousine", FLinearColor(.010f, .012f, .016f)}, {1, "SM_Coupe", FLinearColor(.20f, .21f, .22f)}, {3, "SM_Lieferwagen", FLinearColor(.48f, .48f, .46f)}, {4, "SM_Staatskarosse", FLinearColor(.012f, .032f, .075f)}};
 	constexpr float Storey = 350.f;
 	// Orte auf dem geraden Plan, in Zentimetern
 	FVector FromCore(const calloway::FPoint& P) { return FVector(P.X * 100.f, P.Y * 100.f, 0.f); }
@@ -717,15 +719,17 @@ void ACallowayCity::BuildPatch(int32 X, int32 Y)
 	for (const FParked& P : Patch.Cars)
 	{
 		const FParkCar& M = ParkCars[P.Car]; Stand(static_cast<EKit>(KLimousine + P.Car), FTransform(FRotator(0, P.Yaw, 0), P.At, One)); const FRotator Turn(0, P.Yaw, 0);
-		for (const float WX : {M.Front, M.Rear}) for (const float WY : {-74.f, 74.f}) To[KRad].Add(FTransform(FRotator(0, P.Yaw + (WY < 0.f ? 0.f : 180.f), 0), P.At + Turn.RotateVector(FVector(WX, WY, 37.5))));
+		const calloway::glas::FWagenmass* Size = calloway::glas::Finde(M.Name); if (!Size) continue;
+		To[KTuerLimousine + P.Car].Add(FTransform(FRotator(0, P.Yaw, 0), P.At + Turn.RotateVector(FVector(Size->AngelX, Size->AngelY, Size->AngelZ))));
+		for (const double WX : {Size->Vorn, Size->Hinten}) for (const float WY : {-74.f, 74.f}) To[KRad].Add(FTransform(FRotator(0, P.Yaw + (WY < 0.f ? 0.f : 180.f), 0), P.At + Turn.RotateVector(FVector(WX, WY, 37.5))));
 	}
 	const auto Keep = [&](UInstancedStaticMeshComponent* Part) { if (Part) { PatchParts.Add(Part); PartCell.Add(Cell); } };
 	bool bAny = false;
 	for (int32 K = 0; K < KitCount; ++K)
 	{
 		UInstancedStaticMeshComponent* Part = Swarm(Kits[K].Model, To[K], Kits[K].Cull, Kits[K].bShadow); Keep(Part); bAny |= Part != nullptr;
-		for (int32 I = First; I < Looses.Num(); ++I) { if (Looses[I].Kit == K) Looses[I].Part = Part; if (K == KRad && Looses[I].Wheel >= 0) Looses[I].Wheels = Part; }
-		if (Part && K >= KLimousine && K < KRad) if (const int32 Slot = Part->GetMaterialIndex(TEXT("Lack")); Slot >= 0) Part->SetMaterial(Slot, ParkedPaint[K - KLimousine]);
+		for (int32 I = First; I < Looses.Num(); ++I) { if (Looses[I].Kit == K) Looses[I].Part = Part; if (K == KRad && Looses[I].Wheel >= 0) Looses[I].Wheels = Part; if (K >= KTuerLimousine && Looses[I].Kit == K - KTuerLimousine + KLimousine) Looses[I].Door = Part; }
+		if (Part && K >= KLimousine && K != KRad) if (const int32 Slot = Part->GetMaterialIndex(TEXT("Lack")); Slot >= 0) Part->SetMaterial(Slot, ParkedPaint[K > KRad ? K - KTuerLimousine : K - KLimousine]);
 	}
 	if (bAny)
 	{
@@ -790,6 +794,7 @@ void ACallowayCity::Vanish(FLoose& L)
 	// Nicht loeschen, nur wegstellen: Sonst rutschen die Nummern der anderen durch
 	const FTransform Gone(FRotator::ZeroRotator, Away, FVector(.01f)); L.bGone = true;
 	if (L.Part) L.Part->UpdateInstanceTransform(L.Index, Gone, true, true, true);
+	if (L.Door) L.Door->UpdateInstanceTransform(L.Index, Gone, true, true, true); // je Wagen eine Tuer, gleiche Nummer
 	if (L.Wall) L.Wall->UpdateInstanceTransform(L.WallIndex, Gone, true, true, true);
 	if (L.Wheels) for (int32 I = 0; I < 4; ++I) L.Wheels->UpdateInstanceTransform(L.Wheel + I, Gone, true, I == 3, true);
 	if (L.Spot >= 0) Spots[L.Spot].Candela = 0.f;

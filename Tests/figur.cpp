@@ -78,6 +78,7 @@ static FSitz AusWagen(const calloway::glas::FWagenmass& M, bool bLinks)
 	FSitz P; P.bLinks = P.bLenkt = bLinks; P.Huefte = Zu(HX, HY, HZ); P.Lenkrad = Zu(M.LenkX, M.LenkY * Seite, M.LenkZ); P.Angel = Zu(M.AngelX, M.AngelY * Seite, std::max(M.AngelZ, 80.)); P.Lehne = M.Lehne / 57.2958; P.Boden = M.Boden; P.Himmel = M.Himmel;
 	for (const calloway::glas::FScheibe& S : M.Scheiben) if (S.bTuer) { P.Kante = S.MZ - S.HZ; P.Dach = S.MZ + S.HZ; P.Griff = Zu(S.MX - S.HX + 6., (M.AngelY - 3.) * Seite, P.Kante - 15.); }
 	if (M.GriffZ > 0.) P.Griff = Zu(M.GriffX, M.GriffY * Seite, M.GriffZ);
+	for (int I = 0; I < 7; ++I) P.Wand[I] = M.Wand[I] > 0. ? M.Wand[I] - std::abs(HY) : 0.;
 	P.Auf = calloway::glas::Tuerwinkel(P.Angel.Y - P.Griff.Y) / 57.2958;
 	return P;
 }
@@ -124,7 +125,7 @@ int main(int Zahl, char** Arg)
 		}
 		if (H == "schuss" || H == "beischuss")
 		{	// schuss <winkel in grad, links positiv> <heben 0 bis 1>[.f = form], beischuss: der Mitfahrer rechts
-			FSitz P; if (H == "beischuss") { P.bLinks = P.bLenkt = false; P.Griff.X *= -1; P.Angel.X *= -1; } Ruhestand(U, 1.); const V Ri{std::sin(A / 57.2958), std::cos(A / 57.2958), 0}; const int Form = B > 1 ? 4 : 0;
+			FSitz P; if (H == "beischuss") { P.bLinks = P.bLenkt = false; P.Griff.X *= -1; P.Angel.X *= -1; } if (const char* W1 = std::getenv("WAGEN")) if (const auto* M = calloway::glas::Finde(W1)) P = AusWagen(*M, P.bLinks); Ruhestand(U, 1.); const V Ri{std::sin(A / 57.2958), std::cos(A / 57.2958), 0}; const int Form = B > 1 ? 4 : 0;
 			const Waffe W = AmSteuerZiele(U, P, 0., Ri, SchussHand(P, Ri), std::min(1., B), Form); std::cout << "form " << Form << '\n'; Ding("waffe", W.Ort, W.Vorn, W.Oben);
 			const double s = P.bLinks ? 1 : -1; Ding("tuer", {P.Angel.X, P.Griff.Y + 40, P.Kante - 45}, {0, 1, 0}, {0, 0, 1}); (void)s; if (P.bLenkt) Ding("lenkrad", P.Lenkrad, P.Neig, {0, .4, .9}); std::cout << "sitz " << P.Huefte.X << ' ' << P.Huefte.Y << ' ' << P.Huefte.Z - 10 << '\n';
 		}
@@ -318,13 +319,20 @@ int main(int Zahl, char** Arg)
 		}
 		for (const FProbe& Probe : Proben)
 		{
-			const FSitz P = Probe.P; const double Hoch = Probe.Hoch; const bool bLinks = P.bLinks; if (Probe.M && F == &Lucian) { Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, 0.); std::cout << Probe.M->Name << (bLinks ? " links" : " rechts") << ": Kopfgelenk " << U.Ort(Kopf).Z << ", Himmel " << Probe.M->Himmel << ", Knie " << std::max(U.Ort(Wade).Z, U.Ort(WadeL).Z) << ", Lenkrad unten " << P.Lenkrad.Z - P.Kranz * .9 << '\n'; } V Alt1[6]; const EKnochen Teile[6] = {Hand, HandL, Kopf, Fuss, FussL, Becken}; double TuerAlt = 0;
+			const FSitz P = Probe.P; const double Hoch = Probe.Hoch; const bool bLinks = P.bLinks; if (Probe.M && F == &Lucian) { Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, 0.); std::cout << Probe.M->Name << (bLinks ? " links" : " rechts") << ": Kopfgelenk " << U.Ort(Kopf).Z << ", Himmel " << Probe.M->Himmel << ", Knie " << std::max(U.Ort(Wade).Z, U.Ort(WadeL).Z) << ", Lenkrad unten " << P.Lenkrad.Z - P.Kranz * .9 << '\n'; } double Tiefst = -99; const double Grenze = std::getenv("LOCKER") ? 99 : .5; V Alt1[6]; const EKnochen Teile[6] = {Hand, HandL, Kopf, Fuss, FussL, Becken}; double TuerAlt = 0;
 			for (int I = 0; I <= 150; ++I)
 			{
 				const double T = I / 150.; Stehe(U, *F); Ruhestand(U, 1.); Einsteigen(U, T, P); PRUEFE(Laengen(U)); if (Mensch(U, nullptr) || Beine(U, -181, 181, 140, 11., 38.)) { std::cerr << "beim Einsteigen " << (bLinks ? "links" : "rechts") << ", Sitz " << Hoch << ", T " << T << '\n'; return 1; }
 				for (int K = 0; K < 6; ++K) { const V X = U.Ort(Teile[K]); if (I && Lang(X - Alt1[K]) > (K == 3 || K == 4 ? 10. : 7.5) * Dauer(P)) { std::cerr << "Sprung beim Einsteigen " << T << ' ' << Namen[Teile[K]] << ' ' << Lang(X - Alt1[K]) << " cm\n"; return 1; } Alt1[K] = X; }
 				const double Auf1 = Tuer(T); PRUEFE(std::abs(Auf1 - TuerAlt) < .12); TuerAlt = Auf1; const V Faust = (U.Ort(bLinks ? HandL : Hand) + U.Ort(bLinks ? MittelL2 : Mittel2)) * .5;
-				const double Ab = Lang(Faust - Tuerpunkt(P, Auf1, 1., 0., 0.)), An = Lang(Faust - Tuerpunkt(P, Auf1, .78, 7., Innengriff(P))); if ((T > .11 && T < .222 - .02 * Tiefe(P) && Ab > 13) || (T > .78 && T < .885 && An > 17.)) { std::cerr << "Hand nicht an der Tuer: T " << T << ", aussen " << Ab << " cm, innen " << An << " cm, Sitz " << Hoch << '\n'; return 1; }
+				// Finger bleiben innen: Punkt in die geschlossene Tuer zurueckdrehen und mit der Innenseite vergleichen
+				if (Probe.M && ((T > .46 && T < .54) || (T > .77 && T < .89))) for (const EKnochen K : {Zeige2, Zeige3, Mittel2, Mittel3, Ring2, Ring3, Klein3, ZeigeL2, ZeigeL3, MittelL2, MittelL3, RingL2, RingL3, KleinL3})
+				{
+					if ((K >= ZeigeL2 || K == KleinL3) != bLinks) continue;
+					const double Sinn = bLinks ? 1. : -1.; const V X = P.Angel + Dreh(Um({0, 0, 1}, -Sinn * P.Auf * Auf1), U.Ort(K) - P.Angel); const double Teil = (X.Y - P.Angel.Y) / (P.Griff.Y - P.Angel.Y); if (Teil < .5 || Teil > 1.05) continue;
+					const V W = P.Angel + (P.Griff - P.Angel) * Teil; const double Durch = std::abs(X.X) - (std::abs(W.X) - Innenwand(P, Teil, X.Z - W.Z, 0.)); Tiefst = std::max(Tiefst, Durch); if (Durch > Grenze) { std::cerr << "Finger durch die Tuer: " << Probe.M->Name << (bLinks ? " links" : " rechts") << ", T " << T << ' ' << Namen[K] << ' ' << Durch << " cm\n"; return 1; }
+				}
+				const double Ab = Lang(Faust - Tuerpunkt(P, Auf1, 1., 0., 0.)), An = Lang(Faust - Tuerpunkt(P, Auf1, .78, Innenwand(P, .78, Innengriff(P), 2.) + 5., Innengriff(P))); if ((T > .11 && T < .222 - .02 * Tiefe(P) && Ab > 13) || (T > .78 && T < .885 && An > 17.)) { std::cerr << "Hand nicht an der Tuer: T " << T << ", aussen " << Ab << " cm, innen " << An << " cm, Sitz " << Hoch << '\n'; return 1; }
 			}
 			V Ende = U.Ort(HandL); Stehe(U, *F); Ruhestand(U, 1.); AmSteuer(U, P, 0.); PRUEFE(Lang(U.Ort(HandL) - Ende) < 1.);
 			for (int I = 0; I <= 40; ++I) for (const double Ohr : {0., 1.})

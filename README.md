@@ -32,9 +32,10 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Skyline:** Jeder Bezirk baut anders, von Villen mit Ziegeldach bis zu Türmen mit Stufen, Kuppeln und Kupferspitzen, dahinter das andere Ufer.
 - **Gebogene Stadt:** Straßen, Häuser und Küste schwingen, statt auf einem Raster zu liegen. Dazu 56 Parks mit Springbrunnen, Denkmälern und Bäumen, Uferpromenade und Piers.
 - **Karte:** Gemalter Stadtplan im Telefon zum Ziehen und Zoomen, ein Klick setzt das Ziel. Im Wagen ein Navi unten links, das sich mitdreht.
-- **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut mit gekämmten Frisuren, sieben moderne Wagen im Stil von 2015 mit eigenen Marken, Fahrer und drehenden Rädern. Passanten gehen in Paaren und Gruppen, joggen, grüßen, reden und telefonieren.
+- **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut mit gekämmten Frisuren, sieben moderne Wagen im Stil von 2015 mit eigenen Marken (Halden, Lüttje, Kormoran, Möwe, Stilett): Limousine, Coupé, Kompaktwagen, Sportwagen, Supersportwagen, Streife und Taxi, mit LED-Licht, Innenraum, Fahrer und drehenden Rädern. Passanten gehen in Paaren und Gruppen, joggen, grüßen, reden und telefonieren.
 - **Fahren mit Folgen:** Blech verbeult an der Stelle des Aufpralls, Laternen, Hydranten und Tonnen fallen um, Scherben und Kisten fliegen. Auf Gehwegen und durch Parks geht es auch. Wer festsitzt, kommt mit einer Taste frei.
 - **Scheiben und Schüsse:** Autoscheiben bekommen Löcher und Risse und fallen heraus. Kugeln gehen durch den Wagen durch, und aus dem fahrenden Wagen schießen du und deine Leibwächter auch.
+- **Einsteigen wie echt:** Hand an den Griff, Tür auf, setzen, Tür zu, in jedem Wagen passend. In flachen Wagen nimmt Lucian den Hut ab. Am Steuer telefoniert er und fährt dabei weiter.
 - **Autohaus:** Die Wagen stehen vor der Tür. Herumgehen, Farbe aussuchen, kostenlos Probe fahren, kaufen.
 - **Polizei zu Fuß:** Beamte steigen aus, laufen hinterher und nehmen fest. Bei der höchsten Stufe steht eine Straßensperre. Geschossen wird nie.
 - **Ruhige Momente:** Lucian geht durch Türen, setzt sich, fährt mit Leuten herum, die dabei erzählen. Zwischen den Missionen ist freie Zeit, wer nicht warten will, macht am Telefon sofort weiter.
@@ -61,7 +62,11 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 
 ![Stadtplan von Port Halden](Doku/Bilder/stadtplan.png)
 
-![Eigene Modelle: Haltungen, Wagen und Straßenmöbel (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/modelle.jpg)
+![Die sieben Wagen (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/autos_vorschau.jpg)
+
+![Einsteigen, am Steuer telefonieren, aus dem Wagen schießen (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/einsteigen_vorschau.jpg)
+
+![Eigene Modelle: Straßenmöbel, Hüte und Waffen (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/modelle.jpg)
 
 ## Installation
 
@@ -118,7 +123,7 @@ Launcher/         Startprogramm (Go, Wails); cmd/setup ist das Setup, cmd/browse
 Tests/            pruefen.sh (Spielkern), ue_pruefen.sh (Unreal-Code gegen Attrappe)
 ```
 
-Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, der Stand vom 25.12.2026 mittags ist in Unreal 5.8.4 gebaut und gelaufen. Die Modelle, Fäuste und fremden Wagen liefen dort am Abend des 25.12.2026 im Fotolauf. Story-Szenen, App-Icons und die neue Telefonhaltung sind in Unreal noch nicht gebaut. Die Spielzeit ist simuliert, nicht gemessen.
+Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, der Stand vom 25.12.2026 mittags ist in Unreal 5.8.4 gebaut und gelaufen. Die Modelle, Fäuste und fremden Wagen liefen dort am Abend des 25.12.2026 im Fotolauf. Am 26.12.2026 früh liefen auch Story-Szenen, Zimmer, Himmel und Karten. Alles danach (neue Geschichte, moderne Wagen, Unfälle, Scheiben, Autohaus, Einsteigen) ist in Unreal noch nicht gebaut, und 200 neue Sätze sind noch nicht gesprochen. Die Spielzeit ist simuliert, nicht gemessen.
 
 ---
 

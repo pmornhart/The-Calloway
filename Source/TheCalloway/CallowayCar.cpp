@@ -48,9 +48,9 @@ UStaticMeshComponent* ACallowayCar::Part(const TCHAR* Shape, const TCHAR* Materi
 
 namespace
 {
-	/** Masse aus Tools/autos_bauen.py in cm: Achsen vor und hinter der Mitte, Beginn des Dachs. */
-	struct FModel { const TCHAR* Name; float Front, Rear, Roof; };
-	const FModel Models[] = {{TEXT("SM_Limousine"), 162, -150, 36}, {TEXT("SM_Coupe"), 162, -145, 2}, {TEXT("SM_Roadster"), 155, -135, 5}, {TEXT("SM_Lieferwagen"), 155, -150, 42}, {TEXT("SM_Staatskarosse"), 195, -185, 42}, {TEXT("SM_Polizei"), 162, -150, 36}, {TEXT("SM_Taxi"), 162, -150, 36}};
+	/** Form wie im Spielkern, dazu Streife und Taxi. Gewicht in kg, alle anderen Masse stehen in Core/WagenData.inl. */
+	struct FModel { const TCHAR* Name; double Mass; };
+	const FModel Models[] = {{TEXT("SM_Limousine"), 1950}, {TEXT("SM_Coupe"), 1700}, {TEXT("SM_Roadster"), 1450}, {TEXT("SM_Lieferwagen"), 1300}, {TEXT("SM_Staatskarosse"), 1480}, {TEXT("SM_Polizei"), 2250}, {TEXT("SM_Taxi"), 1700}};
 	constexpr float WheelRadius = 37.5f, AxleGround = -75.f; // Rumpfmitte liegt 75 cm ueber der Strasse
 }
 UStaticMeshComponent* ACallowayCar::Attach(const TCHAR* Model, USceneComponent* To, const FVector& At)
@@ -73,16 +73,19 @@ bool ACallowayCar::BuildModel(const FLinearColor& Color, int32 Form)
 	if (UMaterialInstanceDynamic* Lack = Own(Shell, TEXT("Lack"))) Lack->SetVectorParameterValue(TEXT("Color"), Color);
 	if (bPolice) if (UMaterialInstanceDynamic* Lack2 = Own(Shell, TEXT("Lack2"))) Lack2->SetVectorParameterValue(TEXT("Color"), FLinearColor(.55f, .55f, .53f));
 	BrakeGlow = Own(Shell, TEXT("Ruecklicht")); BlueGlow = bPolice ? Own(Shell, TEXT("Blaulicht")) : nullptr;
-	for (const float X : {M.Front, M.Rear}) for (const float Y : {-74.f, 74.f}) if (UStaticMeshComponent* W = Attach(TEXT("SM_Rad"), Shell, FVector(X, Y, WheelRadius))) { W->SetRelativeRotation(FRotator(0, Y < 0.f ? 0 : 180, 0)); Wheels.Add(W); }
+	const calloway::glas::FWagenmass* Size = calloway::glas::Finde(TCHAR_TO_UTF8(M.Name));
+	for (const float X : {Size ? static_cast<float>(Size->Vorn) : 160.f, Size ? static_cast<float>(Size->Hinten) : -150.f}) for (const float Y : {-74.f, 74.f}) if (UStaticMeshComponent* W = Attach(TEXT("SM_Rad"), Shell, FVector(X, Y, WheelRadius))) { W->SetRelativeRotation(FRotator(0, Y < 0.f ? 0 : 180, 0)); Wheels.Add(W); }
 	const FVector Half = UCallowayInstance::Model(M.Name)->GetBoundingBox().GetExtent();
-	if (const calloway::glas::FWagenmass* Size = calloway::glas::Finde(TCHAR_TO_UTF8(M.Name)))
+	if (Size)
 	{
 		Measure = Size; for (const calloway::glas::FScheibe& S : Size->Scheiben) Panes.Add(S);
 		PaneState.SetNum(Panes.Num()); PaneSkin.SetNum(Panes.Num()); Hinge = FVector(Size->AngelX, Size->AngelY, Size->AngelZ);
 		Door = Attach(*(FString(M.Name) + TEXT("_Tuer")), Shell, Hinge); if (Door) if (UMaterialInstanceDynamic* Lack = Own(Door, bPolice ? TEXT("Lack2") : TEXT("Lack"))) Lack->SetVectorParameterValue(TEXT("Color"), bPolice ? FLinearColor(.55f, .55f, .53f) : Color);
 	}
-	Hull->SetBoxExtent(FVector(Half.X, 95, 40)); Body.HalbL = Half.X; Body.HalbB = 95.; Body.Masse = Form == 3 ? 2400. : Form == 4 ? 2100. : 1550.; Beams->SetRelativeLocation(FVector(Half.X + 12.f, 0, 8));
-	Driver = NewObject<UStaticMeshComponent>(this); Driver->SetupAttachment(Shell); Driver->SetCollisionProfileName(TEXT("NoCollision")); Driver->SetRelativeLocation(FVector(M.Roof - 55.f, -34, 71)); Driver->SetRelativeScale3D(FVector(.94f)); /* Augen auf Fensterhoehe */ Driver->SetCullDistance(9000.f); Driver->RegisterComponent();
+	Hull->SetBoxExtent(FVector(Half.X, 95, 40)); Body.HalbL = Half.X; Body.HalbB = 95.; Body.Masse = M.Mass; Beams->SetRelativeLocation(FVector(Half.X + 12.f, 0, 8));
+	Driver = NewObject<UStaticMeshComponent>(this); Driver->SetupAttachment(Shell); Driver->SetCollisionProfileName(TEXT("NoCollision")); Driver->SetRelativeLocation(Size ? FVector(Size->SitzX, Size->SitzY, Size->SitzZ) : FVector(-5, -34, 47));
+	// Das Modell lehnt schon 8 Grad zurueck. Unter einem flachen Dach liegt der Fahrer weiter hinten, wie ImSitz in Core/CallowayGriff.h
+	if (Size) Driver->SetRelativeRotation(FRotator(FMath::Clamp(FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((Size->Himmel - 2. - Size->SitzZ) / 93., .5, 1.))), Size->Lehne, 39.) - 8., 0, 0)); Driver->SetCullDistance(9000.f); Driver->RegisterComponent();
 	return true;
 }
 // ---------------------------------------------------------------- Insassen und Tuer
@@ -96,6 +99,7 @@ FCarPlace ACallowayCar::Place(bool bDriver) const
 		P.Hinge = FVector(M->AngelX, M->AngelY * Side, FMath::Max(M->AngelZ, 80.)); P.Handle = FVector(M->SitzX - 14., (M->AngelY - 3.) * Side, 88.);
 		for (const calloway::glas::FScheibe& S : M->Scheiben) if (S.bTuer) { P.Sill = S.MZ - S.HZ; P.Roof = S.MZ + S.HZ; P.Handle = FVector(S.MX - S.HX + 6., (M->AngelY - 3.) * Side, P.Sill - 15.); }
 		if (M->GriffZ > 0.) P.Handle = FVector(M->GriffX, M->GriffY * Side, M->GriffZ);
+		for (int32 I = 0; I < 7; ++I) P.DoorWall[I] = M->Wand[I] > 0. ? M->Wand[I] - FMath::Abs(P.Hip.Y) : 0.;
 		P.DoorAngle = static_cast<float>(calloway::glas::Tuerwinkel(P.Hinge.X - P.Handle.X));
 	}
 	else { P.Hip.Y *= Side; P.Wheel.Y *= Side; P.Handle.Y *= Side; P.Hinge.Y *= Side; }

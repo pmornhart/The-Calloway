@@ -127,7 +127,7 @@ private:
 	void Storefront(const FVector& Foot, float Side, float Width, int32 Kind, UInstancedStaticMeshComponent* Frame, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Brass);
 	// --- Feine Teile: Fensterrahmen, Eingaenge, Feuertreppen, Markisen, Baenke, Hydranten, Parkwagen. Sie stehen nur rund um die Kamera.
 	/** Reihenfolge wie Kits in CallowayCity.cpp. */
-	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KLisene, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KVitrine, KKisten, KHaltestelle, KLitfass, KFahrrad, KAutomat, KAmpel, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KitCount };
+	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KLisene, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KVitrine, KKisten, KHaltestelle, KLitfass, KFahrrad, KAutomat, KAmpel, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KTuerLimousine, KTuerCoupe, KTuerLieferwagen, KTuerStaatskarosse, KitCount };
 	struct FHouse { FVector At; float W, D, H; int32 Art; float Side; bool bShop, bVilla, bPlace; float Roof; bool bFlat; float Step; };
 	TArray<FHouse> Houses;
 	TArray<int32> FirstHouse; // je Feld, dazu das Ende
@@ -144,7 +144,7 @@ private:
 	void DropPatch(int32 Index);
 	int32 FindParked(const FVector& At) const;
 	// --- Was nachgibt: Laternen (Cell -1) und alles auf dem Gehweg. Wand ist das unsichtbare Hindernis dazu.
-	struct FLoose { int32 Kit = -1, Cell = -1; UInstancedStaticMeshComponent* Part = nullptr; int32 Index = -1; UInstancedStaticMeshComponent* Wall = nullptr; int32 WallIndex = -1; FTransform Where, WallAt; int32 Spot = -1; UInstancedStaticMeshComponent* Wheels = nullptr; int32 Wheel = -1; float Candela = 0.f; bool bGone = false; };
+	struct FLoose { int32 Kit = -1, Cell = -1; UInstancedStaticMeshComponent* Part = nullptr; int32 Index = -1; UInstancedStaticMeshComponent* Wall = nullptr; int32 WallIndex = -1; FTransform Where, WallAt; int32 Spot = -1; UInstancedStaticMeshComponent* Wheels = nullptr; UInstancedStaticMeshComponent* Door = nullptr; int32 Wheel = -1; float Candela = 0.f; bool bGone = false; };
 	struct FMast { int32 Post, Spot; FTransform At; };
 	TArray<FLoose> Looses;
 	void Vanish(FLoose& L);

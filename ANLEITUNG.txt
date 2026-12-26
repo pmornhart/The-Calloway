@@ -70,7 +70,7 @@ Nach der kurzen Vorgeschichte kannst du machen, was du willst. Die Geschichte wa
 Läden              20 Stück: Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen, Barbier, Blumen und mehr
 Waffen             6 Stück, alle gleich stark. Sie unterscheiden sich in Klang, Tempo und Magazin
 Autohaus           Die Wagen stehen vor der Tür. Hingehen, E drücken, Farbe wählen, Probe fahren, kaufen
-Garage             8 Wagen, neuer Lack in der Werkstatt. Wählen im Telefon unter "Garage"
+Garage             8 Wagen von 2015 mit eigenen Marken (Halden, Lüttje, Kormoran, Möwe, Stilett), neuer Lack in der Werkstatt. Wählen im Telefon unter "Garage"
 Kleidung           8 Anzüge, 6 Hüte, 8 Paar Schuhe. Du siehst sie an Lucian
 Verstecke          12 Stück, eins je Bezirk: schlafen, umziehen, Waffen und Wagen wählen
 Anrufe             Unterwegs klingelt es: Überfall, Hinterhalt, Geldtransporter oder ein Rennen
@@ -149,7 +149,8 @@ Stimmen (ElevenLabs)
 --------------------
     Stimmen.bat        doppelklicken
 
-Alle 1665 Sätze sind aufgenommen und liegen dabei (Rohdaten\Stimmen), Geschichte und offene Stadt.
+1658 Sätze sind aufgenommen und liegen dabei (Rohdaten\Stimmen). 200 neue Sätze der Geschichte sind
+noch stumm, dort bewegt sich nur der Mund und der Untertitel läuft mit.
 Einrichten.bat holt sie ins Spiel. Stimmen.bat brauchst du nur, wenn später neue Sätze dazukommen.
 Das Skript fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
 12 Zeilen an, es nimmt nur auf, was noch fehlt. Danach Einrichten.bat starten.

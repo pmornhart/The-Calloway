@@ -19,6 +19,7 @@ namespace calloway::glas
 		/** Neigung der Lehne in Grad, Wagenboden im Fussraum und Innenhimmel ueber dem Kopf in cm ueber der Strasse. */
 		double Lehne = 9., Boden = 26., Himmel = 150.;
 		double GriffX = 0., GriffY = 0., GriffZ = 0.; // Mitte des Tuergriffs aussen, 0 = unbekannt
+		double Wand[7] = {}; // Innenseite der Fahrertuer, wo die Hand sie zuzieht: Abstand von der Wagenmitte in 65, 75 ... 125 cm Hoehe, 0 = unbekannt
 	};
 	/** Wie weit die Tuer aufgeht, in Grad. Lang: von der Angel bis zum Griff in cm. Lange Tueren gehen weniger weit auf, sonst kommt im Sitzen keine Hand mehr hin. */
 	inline double Tuerwinkel(double Lang) { return std::clamp(60. * 92. / std::max(Lang, 1.), 42., 60.); }

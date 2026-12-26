@@ -306,23 +306,30 @@ def schneider():
 def garage():
     vorher = set(bpy.data.objects)
     modelle = os.path.join(WURZEL, "Rohdaten", "Modelle")
-    bpy.ops.import_scene.fbx(filepath=os.path.join(modelle, "SM_Limousine.fbx"))
+    with open(os.path.join(WURZEL, "Source", "TheCalloway", "Core", "WagenData.inl"), encoding="utf-8") as d:
+        mass = next([float(x) / 100 for x in q.split(",")[1:12]] for q in d if q.startswith('{"SM_Staatskarosse"'))
+    bpy.ops.import_scene.fbx(filepath=os.path.join(modelle, "SM_Staatskarosse.fbx"))
     bpy.context.view_layer.update()
     # Die Raeder sitzen dort, wo sie auch im Spiel sitzen (CallowayCar.cpp)
     eins = 1. if max(max(o.matrix_world @ Vector(c)) for o in bpy.data.objects if o.type == "MESH" for c in o.bound_box) < 20 else 100.
-    for x in (1.62, -1.50):
+    da = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(modelle, "SM_Staatskarosse_Tuer.fbx"))
+    for o in set(bpy.data.objects) - da:
+        if o.parent is None:
+            o.location = Vector((mass[6], -mass[7], mass[8])) * eins
+    for x in mass[3:5]:
         for y in (-.74, .74):
             da = set(bpy.data.objects)
             bpy.ops.import_scene.fbx(filepath=os.path.join(modelle, "SM_Rad.fbx"))
             for o in set(bpy.data.objects) - da:
                 if o.parent is None:
                     o.location = Vector((x, y, .375)) * eins
-                    if y > 0:
+                    if y < 0:
                         o.rotation_mode = "XYZ"
                         o.rotation_euler.z += math.pi
     neu = [o for o in bpy.data.objects if o not in vorher]
     wahl = {"Lack": stoff("L", hexa("7c0f1c"), .12, .3, 1), "Lack2": stoff("L2", hexa("16181d"), .15, .3, 1), "Chrom": STAHL(), "Glas": stoff("G", (.02, .03, .04), .04, 0, 1), "Reifen": stoff("R", (.012, .012, .012), .8),
-            "Scheinwerfer": stoff("S", (1, .85, .6), .2, 0, 0, 5), "Licht": stoff("S2", (1, .85, .6), .2, 0, 0, 5)}
+            "Scheibe": stoff("G2", (.02, .03, .04), .04, 0, 1), "Felge": STAHL(), "Led": stoff("S3", (1, .95, .85), .2, 0, 0, 8), "Lampe": stoff("S4", (1, .95, .85), .2, 0, 0, 5), "Ruecklicht": stoff("R2", (1, .02, .01), .2, 0, 0, 2), "Scheinwerfer": stoff("S", (1, .85, .6), .2, 0, 0, 5), "Licht": stoff("S2", (1, .85, .6), .2, 0, 0, 5)}
     for o in neu:
         for s in o.material_slots:
             n = s.material.name.split(".")[0]

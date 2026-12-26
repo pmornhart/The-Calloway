@@ -375,11 +375,13 @@ def sitze(rig):
         akt(); m = P[n].matrix.copy(); o = m.translation.copy(); P[n].matrix = Matrix.Translation(o) @ q.to_matrix().to_4x4() @ Matrix.Translation(-o) @ m; akt()
 
     def richte(n, kind, ziel): dreh(n, (P[kind].head - P[n].head).rotation_difference(ziel - P[n].head))
-    dreh("spine_01", Quaternion((1, 0, 0), .10)); dreh("neck_01", Quaternion((1, 0, 0), -.10)); h = P["pelvis"].head.copy()
+    dreh("pelvis", Quaternion((1, 0, 0), -.14)); dreh("neck_01", Quaternion((1, 0, 0), .10)); h = (P["thigh_l"].head + P["thigh_r"].head) / 2  # Lehne 8 Grad
     for s, v in (("l", 1), ("r", -1)):
-        dreh("thigh_" + s, Quaternion((1, 0, 0), -1.32) @ Quaternion((0, 1, 0), .06 * v)); dreh("calf_" + s, Quaternion((1, 0, 0), .95)); dreh("foot_" + s, Quaternion((1, 0, 0), -.05))
+        a, b, c = (P[x + s].head.copy() for x in ("thigh_", "calf_", "foot_")); A, B = (b - a).length, (c - b).length; fuss = P["foot_" + s].matrix.to_quaternion()
+        ziel = h + Vector(((.125 if v > 0 else -.085) , -.69, -.15)); d = ziel - a; L = min(d.length, (A + B) * .985); d.normalize(); pol = Vector((.10 * v, 0, 1)); pol = (pol - d * pol.dot(d)).normalized(); k = (A * A + L * L - B * B) / (2 * A * L)  # im Wagen sitzt man tief, die Knie stehen hoch
+        richte("thigh_" + s, "calf_" + s, a + d * A * k + pol * A * math.sqrt(max(0, 1 - k * k))); richte("calf_" + s, "foot_" + s, ziel); dreh("foot_" + s, Quaternion((1, 0, 0), -.45) @ fuss @ P["foot_" + s].matrix.to_quaternion().inverted())
         a, b, c = (P[x + s].head.copy() for x in ("upperarm_", "lowerarm_", "hand_")); A, B = (b - a).length, (c - b).length
-        ziel = h + Vector((.20 * v, -.36, .30)); d = ziel - a; L = min(d.length, (A + B) * .985); d.normalize(); pol = Vector((.55 * v, .1, -1)); pol = (pol - d * pol.dot(d)).normalized()
+        ziel = h + Vector((.185 * v, -.33, .40)); d = ziel - a; L = min(d.length, (A + B) * .985); d.normalize(); pol = Vector((.55 * v, .1, -1)); pol = (pol - d * pol.dot(d)).normalized()
         k = (A * A + L * L - B * B) / (2 * A * L); richte("upperarm_" + s, "lowerarm_" + s, a + d * A * k + pol * A * math.sqrt(max(0, 1 - k * k))); richte("lowerarm_" + s, "hand_" + s, ziel)
         richte("hand_" + s, "middle_01_" + s, P["hand_" + s].head + Vector((-.35 * v, -1, .25)))
         quer = (P["index_01_" + s].head - P["pinky_01_" + s].head).normalized(); achse = (P["middle_01_" + s].head - P["hand_" + s].head).normalized(); soll = Vector((-.3 * v, -.1, 1)); soll = (soll - achse * soll.dot(achse)).normalized()
@@ -392,8 +394,8 @@ def sitze(rig):
 
 
 def als_fahrer(rig, teile, ordner, name):
-    """Sitzende Figur als festes Modell fuer die Wagen, Ursprung an der Huefte, Blick nach +X, Meter wie bei den Wagen"""
-    sitze(rig); h = rig.matrix_world @ rig.pose.bones["pelvis"].head; dg = bpy.context.evaluated_depsgraph_get(); b = bmesh.new(); neu = bpy.data.meshes.new("roh"); fach = {"Brauen": "Haarkarte", "Wimpern": "Haarkarte2", "Straehnen": "Haar", "Manschetten": "Stoff"}; namen = []
+    """Sitzende Figur als festes Modell fuer die Wagen, Ursprung zwischen den Hueftgelenken wie SitzX und SitzZ in WagenData.inl, Blick nach +X, Meter wie bei den Wagen"""
+    sitze(rig); h = rig.matrix_world @ ((rig.pose.bones["thigh_l"].head + rig.pose.bones["thigh_r"].head) / 2); dg = bpy.context.evaluated_depsgraph_get(); b = bmesh.new(); neu = bpy.data.meshes.new("roh"); fach = {"Brauen": "Haarkarte", "Wimpern": "Haarkarte2", "Straehnen": "Haar", "Manschetten": "Stoff"}; namen = []
     for t, o in teile.items():
         if t in ("Wimpern", "Haar"): continue
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.transform(o.matrix_world); f = fach.get(t, t)

@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = os.path.join(W, "Doku", "Bilder")
 NAMEN = {"Hauptstory": "Hauptgeschichte", "Bezirkskriege": "Bezirkskriege", "Einzelauftraege": "Aufträge", "Bodyguard-Geschichten": "Leibwächter", "Geschaefte": "Geschäfte",
-         "Kopfgelder": "Kopfgelder", "Kurierfahrten": "Kurierfahrten", "Grosse Coups": "Coups", "Strassenrennen": "Straßenrennen", "Kampfabende": "Kampfabende", "120 Buchseiten": "Buchseiten"}
+         "Kopfgelder": "Kopfgelder", "Kurierfahrten": "Kurierfahrten", "Grosse Coups": "Coups", "Strassenrennen": "Straßenrennen", "Kampfabende": "Kampfabende", "Bekannte": "Bekannte", "120 Buchseiten": "Buchseiten"}
 
 
 def komma(x):
@@ -136,7 +136,9 @@ def main():
     bild("strasse.jpg", 16.5, "Port Halden bei Nacht (Konzeptbild)")
     doc.add_heading("Die Hauptfigur", 1)
     bild("lucian.jpg", 14.5, "Lucian Calloway am Bahnhof von Port Halden. Konzeptbild aus einem KI-Bildgenerator, keine Aufnahme aus dem Spiel. Im Spiel trägt er denselben Anzug und Hut als eigenes 3D-Modell.")
-    bild("modelle.jpg", 15.5, "Eigene Modelle: Haltungen mit Waffe und Telefon, Wagen, Straßenmöbel. In Blender gerendert, keine Aufnahme aus dem Spiel.")
+    bild("autos_vorschau.jpg", 14, "Die sieben Wagen, eigene Entwürfe im Stil von 2015. In Blender gerendert, keine Aufnahme aus dem Spiel.")
+    bild("einsteigen_vorschau.jpg", 16, "Einsteigen, am Steuer telefonieren, aus dem Wagen schießen. In Blender gerendert, keine Aufnahme aus dem Spiel.")
+    bild("modelle.jpg", 15.5, "Eigene Modelle: Straßenmöbel, Hüte und Waffen. In Blender gerendert, keine Aufnahme aus dem Spiel.")
     doc.add_heading("In fünf Schritten", 1); bild("ablauf.png", 17)
 
     i = 0
