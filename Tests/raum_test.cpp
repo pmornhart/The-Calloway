@@ -21,7 +21,7 @@ static bool Hin(const std::vector<FKasten>& K, FOrt Von, FOrt Nach)
 int main()
 {
 	size_t Plaetze = 0, Kameras = 0;
-	for (const char* Name : {"Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer"}) for (int Art = std::string(Name) == "Zimmer" ? 2 : 1; Art <= 2; ++Art)
+	for (const char* Name : {"Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero"}) for (int Art = HatHinter(Name) ? 2 : 1; Art <= 2; ++Art)
 	{
 		const std::string Wo = std::string(Name) + (Art < 2 ? " mit Tisch" : ""); const std::vector<FKasten> K = Hindernisse(Name, Art), M = Moebel(Name, Art), H = Hohes(Name); const std::vector<FPlatz> G = Gaeste(Name, Art); const bool bOben = std::string(Name) == "Zimmer";
 		for (size_t A = 0; A < K.size(); ++A)
@@ -46,10 +46,11 @@ int main()
 		for (size_t A = 0; A + 1 < G.size(); A += 2) for (const auto& [I, J] : {std::pair{A, A + 1}, std::pair{A + 1, A}}) Pruefe(std::abs(Drehung(G[I].Blick, Richtung(G[I].Ort, G[J].Ort))) < 75.f || Weite(G[I].Ort, G[J].Ort) > 200.f, Wo + ": Gast " + Zahl(I) + " kehrt seinem Nachbarn den Ruecken zu");
 		// Mit allen Leuten darin kommt Lucian ueberall hin
 		std::vector<FKasten> Voll = K; for (const FPlatz& P : Alle) Voll.push_back(Mensch(P.Ort));
-		std::vector<FOrt> Ziele = {Sitzplatz(Name, Art).Vor}; if (!bOben) Ziele.push_back(Lucian(Name, Art).Vor); else Ziele.push_back(kBett.Vor); if (std::string(Name) == "Bar") Ziele.push_back(kFuss);
+		std::vector<FOrt> Ziele = {Sitzplatz(Name, Art).Vor}; if (!bOben) Ziele.push_back(Lucian(Name, Art).Vor); else Ziele.push_back(kBett.Vor); if (std::string(Name) == "Bar") Ziele.push_back(kFuss); if (HatHinter(Name)) Ziele.push_back(Hinter(Name).Ort);
 		std::vector<FKasten> Ohne = K; const FPlatz Sitz = Sitzplatz(Name, Art); for (const FPlatz& P : Alle) if (Weite(P.Ort, Sitz.Ort) > 20.f) Ohne.push_back(Mensch(P.Ort)); // auf seinen Hocker setzt sich keiner, solange er dort hin soll
 		for (size_t I = 0; I < Ziele.size(); ++I) { Pruefe(Passt(Ohne, Ziele[I], kMensch - 1.f), Wo + ": Ziel " + Zahl(I) + " ist verstellt"); Pruefe(Hin(Ohne, kDavor, Ziele[I]) && Hin(Ohne, Ziele[I], kDavor), Wo + ": Ziel " + Zahl(I) + " ist nicht zu erreichen"); }
 		if (std::string(Name) == "Bar") Pruefe(AnTreppe(kFuss) && !Hinauf(kFuss) && Hinauf({kAntritt - 45.f, -285.f}) && !Hinauf({kAntritt - 45.f, -190.f}), "Bar: die Treppe liegt falsch");
+		if (HatHinter(Name)) { const FOrt P = Hinter(Name).Ort; Pruefe(AnHinter(Name, P) && !AnTuer(P) && !AnHinter(Name, kDavor) && !InTuer(P), Wo + ": die Tuer zur Hintertreppe liegt falsch"); for (const FPlatz& X : G) Pruefe(Weite(X.Ort, P) > 90.f, Wo + ": ein Gast versperrt die Hintertreppe"); }
 		for (size_t A = 0; A < G.size(); ++A)
 		{
 			std::vector<FKasten> Rest = K; for (size_t B = 0; B < Alle.size(); ++B) if (A != B) Rest.push_back(Mensch(Alle[B].Ort));
@@ -82,6 +83,6 @@ int main()
 	Pruefe(Zimmer > 20 && Voll >= 7 && bOben, "Die Szenen drinnen fehlen in der Geschichte");
 	// Der Reiher: erst nach der Heimkehr offen
 	FGame Neu; Pruefe(!Zuhause(Neu) && Reiher() >= 0, "Der Reiher steht zu frueh offen"); for (size_t I = 0; I < Missions().size(); ++I) if (Missions()[I].Id == "heimkehr") Neu.MissionIndex = static_cast<int>(I) + 1; Neu.StepIndex = 0; Neu.Businesses[Reiher()] = 1; Pruefe(Zuhause(Neu), "Der Reiher bleibt nach der Heimkehr zu");
-	if (Fehler) std::printf("GESCHEITERT: %d Fehler\n", Fehler); else std::printf("OK: 6 Zimmer, %zu Plaetze, %zu Kameras, %zu Szenen drinnen, hoechstens %zu Gaeste\n", Plaetze, Kameras, Zimmer, Voll);
+	if (Fehler) std::printf("GESCHEITERT: %d Fehler\n", Fehler); else std::printf("OK: 7 Zimmer, %zu Plaetze, %zu Kameras, %zu Szenen drinnen, hoechstens %zu Gaeste\n", Plaetze, Kameras, Zimmer, Voll);
 	return Fehler ? 1 : 0;
 }

@@ -605,6 +605,11 @@ def modellmaterialien():
     plakat.an(P.MP_EMISSIVE_COLOR, plakat.hlsl(S.PLAKAT, F3, Bild=blatt, Uv=uv0, Los=los, Stark=plakat.zahl(1.5)))
     plakat.an(P.MP_ROUGHNESS, plakat.zahl(.12))
     plakat.fertig()
+    plan = Mat("M_Stadtplan")
+    papier, uv0 = plan.bild("T_Stadtplan"), plan.uv(0)
+    plan.an(P.MP_BASE_COLOR, plan.hlsl(S.STADTPLAN, F3, Bild=papier, Uv=uv0, Stark=plan.zahl(.72)))
+    plan.an(P.MP_ROUGHNESS, plan.zahl(.62))
+    plan.fertig()
 
     leer = Mat("M_Unsichtbar")
     setze(leer.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)

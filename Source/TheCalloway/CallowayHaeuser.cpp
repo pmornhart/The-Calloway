@@ -253,7 +253,8 @@ int32 ACallowayMode::HouseThing(int32& Which) const
 {
 	Which = -1; if (!InHouse() || Ui != ECallowayUi::Play || InCombat() || Boss->bDown || Game().InPast()) return -1;
 	const int32 I = City->Homes->Inside(Boss->GetActorLocation()); const Oh::FHaus& H = City->Homes->House(I); const FVector P = City->Homes->Frame(I).InverseTransformPosition(Boss->GetActorLocation()); double Best = 1e9;
-	for (int32 K = 0; K < H.Tun.N; ++K) { const Oh::FTun& T = H.Tun[K]; const double D = FVector::Dist2D(P, FVector(T.X, T.Y, 0)); if (D < (T.bSitzt ? 150. : 110.) && D < Best) { Best = D; Which = K; } }
+	const bool bOwn = calloway::raum::Zuhause(Game()) && UCallowayInstance::Model(TEXT("SM_Raum_Buero")) && UCallowayInstance::Model(TEXT("SM_Raum_Zimmer"));
+	for (int32 K = 0; K < H.Tun.N; ++K) { const Oh::FTun& T = H.Tun[K]; if (Oh::EigeneTuer(T) && !bOwn) continue; const double D = FVector::Dist2D(P, FVector(T.X, T.Y, 0)); if (D < (T.bSitzt ? 150. : 110.) && D < Best) { Best = D; Which = K; } }
 	return Which >= 0 ? I : -1;
 }
 FString ACallowayMode::HouseHint() const
@@ -266,6 +267,7 @@ bool ACallowayMode::HouseAct()
 {
 	if (bHouseSeat) { HouseRise(); return true; }
 	int32 Which = -1; const int32 I = HouseThing(Which); if (I < 0) return false;
+	if (const Oh::FTun& Door = City->Homes->House(I).Tun[Which]; Oh::EigeneTuer(Door)) { VisitHouse(true, static_cast<Oh::EArt>(Door.Art) == Oh::EArt::Buero ? ECallowayHouse::Buero : ECallowayHouse::Hoch); return true; }
 	const Oh::FTun& T = City->Homes->House(I).Tun[Which]; const FTransform& At = City->Homes->Frame(I); const float Yaw = At.GetRotation().Rotator().Yaw + T.Blick; Boss->GetCharacterMovement()->StopMovementImmediately();
 	if (T.bSitzt)
 	{
@@ -275,6 +277,16 @@ bool ACallowayMode::HouseAct()
 	if (static_cast<Oh::EArt>(T.Art) == Oh::EArt::Trinken) Blip(TEXT("Tippen"));
 	if (*T.Sagt) Say(FString(UTF8_TO_TCHAR(T.Sagt)), 4.5f);
 	return true;
+}
+bool ACallowayMode::HomeDoor(bool bBed, FTransform& Out) const
+{
+	if (!City || !City->Homes) return false;
+	const Oh::EArt Want = bBed ? Oh::EArt::Schlafzimmer : Oh::EArt::Buero;
+	for (int32 I = 0; I < City->Homes->Count(); ++I) for (int32 K = 0; K < City->Homes->House(I).Tun.N; ++K) if (const Oh::FTun& T = City->Homes->House(I).Tun[K]; static_cast<Oh::EArt>(T.Art) == Want)
+	{
+		const FTransform& At = City->Homes->Frame(I); Out = FTransform(FRotator(0, At.GetRotation().Rotator().Yaw + T.Blick + 180.f, 0), At.TransformPosition(FVector(T.X, T.Y, 94.f + T.H - 47.f))); return true;
+	}
+	return false;
 }
 void ACallowayMode::HouseRise()
 {

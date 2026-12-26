@@ -1,4 +1,4 @@
-// Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, neustart, balance, zeit, ruhe, strasse, apps, sprueche; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
+// Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, neustart, balance, zeit, ruhe, strasse, apps, sprueche, runde; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
 #include "CallowayCore.h"
 #include "CallowayKarte.h"
 #include "CallowayFilm.h"
@@ -6,6 +6,7 @@
 #include "CallowayLage.h"
 #include "CallowayNetz.h"
 #include "CallowaySpruch.h"
+#include "CallowayRunde.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -654,6 +655,23 @@ static void TestTime()
 	std::printf("  Respekt %d, Rang %d, Geld %lld, volle Kassen %d, Waffe Stufe %d, voll nach %.1f h\n", G.Respect, G.Rank(), static_cast<long long>(G.Money), [&] { int N = 0; for (int L = 0; L < kLocations; ++L) N += G.TillCap(L); return N; }(), G.Weapon, MaxedAt);
 	PRUEFE(C.Hours() + PagesTime >= 40.0);
 }
+/** Zusammensitzen: Wer sich zu jemandem setzt, bekommt ein Gespraech. Geht alle Schritte "sit" der ganzen Geschichte durch. */
+static void TestTable()
+{
+	namespace Ru = runde; FGame G; for (const FMission& J : Jobs()) G.Done.insert(J.Id); int Sitze = 0, Gleich = 0, Saetze = 0;
+	for (size_t I = 0; I < Missions().size(); ++I) for (size_t J = 0; J < Missions()[I].Steps.size(); ++J)
+	{
+		G.MissionIndex = static_cast<int>(I); G.StepIndex = static_cast<int>(J); const FStep& S = Missions()[I].Steps[J]; if (S.Kind != EStep::Sit) { PRUEFE(Ru::Naechster(G).empty()); continue; }
+		++Sitze; const std::string N = Ru::Naechster(G); Gleich += !N.empty(); Saetze += !S.Lines.empty(); if (S.Gang == 1) continue; // oben im Zimmer ist er allein
+		// Unten am Tisch oder auf der Bank: Es gibt eigene Saetze, oder es geht gleich mit einem Gespraech weiter
+		PRUEFE(!S.Lines.empty() || !N.empty());
+		if (!N.empty()) { PRUEFE(Ru::Lage(G, {N}, false) == Ru::ELage::Gleich); PRUEFE(Ru::Einladung(G, {"Anselm", N}) == "Zu " + N + " setzen"); PRUEFE(Ru::ImSitzen(G, Ru::ELage::Gleich).Tut == "Mit " + N + " sprechen"); }
+		else PRUEFE(Ru::Lage(G, {"Anselm"}, false) == Ru::ELage::Still);
+		PRUEFE(Ru::Lage(G, {"Anselm"}, true) == Ru::ELage::Spricht && Ru::Lage(G, {}, false) == Ru::ELage::Allein);
+	}
+	PRUEFE(Sitze > 10 && Gleich >= 3 && Saetze >= 6);
+	std::printf("Zusammensitzen: %d Mal in der Geschichte, %d Mal gleich ins Gespraech, %d Mal mit eigenen Saetzen\n", Sitze, Gleich, Saetze);
+}
 int main(int N, char** A)
 {
 	const std::string T = N > 1 ? A[1] : "alles";
@@ -671,5 +689,6 @@ int main(int N, char** A)
 	if (T == "alles" || T == "strasse") TestStreets();
 	if (T == "alles" || T == "apps") TestApps();
 	if (T == "alles" || T == "sprueche") TestQuips();
+	if (T == "alles" || T == "runde") TestTable();
 	std::printf("OK (%s): %d Pruefungen\n", T.c_str(), GChecks);
 }
