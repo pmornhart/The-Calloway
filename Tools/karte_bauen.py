@@ -27,7 +27,7 @@ def fenster():
 
 def daten():
     with tempfile.TemporaryDirectory() as t:
-        teile = ["Core", "Stadt", "Handy", "Wetter", "Stadtbild", "Karte", "Lage", "Bruecke", "Ring", "Land", "Netz"]
+        teile = ["Core", "Stadt", "Handy", "Wetter", "Stadtbild", "Karte", "Lage", "Bruecke", "Ring", "Land", "Netz", "Becken"]
         laeufe = [subprocess.Popen(["g++", "-std=c++20", "-O1", "-I" + KERN, "-c", os.path.join(KERN, f"Calloway{n}.cpp"), "-o", f"{t}/{n}.o"]) for n in teile]
         laeufe.append(subprocess.Popen(["g++", "-std=c++20", "-O1", "-I" + KERN, "-c", os.path.join(WURZEL, "Tests", "stadtbild_test.cpp"), "-o", f"{t}/test.o"]))
         if any(p.wait() for p in laeufe):
