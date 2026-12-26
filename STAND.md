@@ -9,6 +9,15 @@
   - **Büro und Schlafzimmer im Blauen Reiher:** Türen „BÜRO“ und „PRIVAT“, ab `heimkehr` jederzeit außer bei Kampf, Verfolgung oder Fahndung (`OpenHome`, `HomeDoor`).
   - **Wer sich zu jemandem setzt, redet auch:** `Core/CallowayRunde.h`, `CallowayRunde.cpp`. Aufstehen geht erst, wenn alles gesagt ist. Neue Sätze dafür sind nicht aufgenommen und nicht freigegeben.
   - Essen am Tresen zählt für den Schritt „setzen“ (`EatsHere`). Hut geht nicht mehr durch den Kopf. Navi als Pfeile auf der Straße statt Leuchtband. Sitzhaltung neu, Belichtung in Szenen weicher.
+  - **Filmszenen überarbeitet:** `schieben` und `loslassen` (Isaak am Wagen), nur noch ein Hut (`ablegen`, `nehmen`, `ansehen`, `aufsetzen`), Szenen in echten Häusern über `raum haus:<Ort>`. Nach Szenen draußen bleibt Lucian dort stehen (`StayThere`). `filme_bauen.py` lehnt Sprecher mit stillem Mund in Nahaufnahme ab. Test `film`.
+  - **Aufgaben erklärt:** `Core/CallowayAnleitung.*`, `HowTo` in `CallowaySpaeh.cpp`. Eine Zeile unter dem Ziel und im Telefon. Test `anleitung` prüft jeden Schritt der Geschichte.
+  - **Navi-Pfeile:** `weiser::Pfeile` glättet den Weg je 8 m, in Kurven stehen sie enger und drehen sich mit.
+  - **Beobachtete reden und gestikulieren** (`WatchTalk`).
+  - **Behoben:** Absturz in `UpdateFighters`, wenn Lucian schwimmt (leere `Trail`). Wagen fielen durch Autobahnbrücken über Wasser (`ring::ImMeer`). Alle 47 Rampen endeten 1,5 m vor der Querstraße (Schleife in `CallowayRing.cpp`), Test `Muendungen`. Randlinie der Autobahn ist an Auffahrten gestrichelt.
+  - **Gegen Ruckler:** `CallowayLoad` behält alles einmal Geladene, `Warm` lädt Figuren und Wagen vorab, `StepPatch` baut eine Kachel in Schritten von höchstens 1,2 ms, Skelette werden je Figur nur einmal gerechnet, ferne Figuren rechnen seltener und werfen ab 60 m keinen Schatten.
+  - **Bild in Szenen:** `FilmLook` hebt die Mindestauflösung auf 88 %, die Filmkamera hat feineres Lumen. `LightFace` setzt Hauptlicht mit Schatten, Kantenlicht und Aufhellung (`FillLight`) und weicht aus, wenn jemand davor steht.
+  - Wer sitzt, muss 18 cm vor der Sitzmitte stehen (Hocker 14), weil die Hüfte im Sitzen hinter dem Mittelpunkt der Figur liegt.
+  - **Beim ersten Bau ansehen:** Schatten der Hutkrempe im Gesicht, Bilder pro Sekunde in Szenen, Hautflecken nicht zu stark.
   - **Beim ersten Bau ansehen:** Szenen im Haus (Licht, Kamera, Höhe der Figuren, Ausgang), Türen zu Büro und Schlafzimmer.
 - **Mitfahrer steigen selbst ein und aus (Vorgabe von Philip, 26.12.2026, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`, sonst bleibt die rechte Tür fest am Wagen wie bisher.
   - Alle sieben Wagen haben auch rechts eine echte Tür: `SM_*_Tuer2`, gespiegelt aus der linken (`Tools/autos_bauen.py`). Der Wagen selbst ist jetzt auf beiden Seiten gleich ausgeschnitten, Maße unverändert. Auch bei parkenden Wagen (`KTuer2*`) und auf der Westbrücke.
@@ -23,7 +32,7 @@
     - Fotolauf: `PhotoSee` sucht freie Sicht (05, 06, 12, 15, 16, 38, 43, 44, 50, 51, 54, 55, 57, 60, 74, 77, 78 zeigten Wände, Schwarz oder das Innere von Wagen). Lucian dort mit Hut und Bart.
     - `MeasurePhotos` misst zum Schluss, was in der Innenstadt bremst, Ergebnis unten in `bericht.txt`. **Danach gezielt schneller machen.**
     - Innenräume heller, Kollision an fünf Stellen ergänzt.
-  - Noch schlecht: Rückwände mancher Ladenhäuser kahl (Juwelier), Mond am Tag sehr groß, Bäume im Park von unten dunkel, Autobahnteiler endet mit Knick an der Abfahrt.
+  - Noch schlecht: Rückwände mancher Ladenhäuser kahl (Juwelier), Bäume im Park von unten dunkel, Autobahnteiler endet mit Knick an der Abfahrt.
 - **Eigene Häuser für alle 73 Orte, Läden und Clubs, 69 begehbar (26.12.2026 abends, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`, sonst stehen die alten Häuser da.
   - Bauen: `Tools/orte_bauen.py` mit den Beschreibungen in `Tools/orte/*.py` (Python mit `bpy`). `alles` schreibt die Modelle und `Core/OrteData.inl`, `alles <Kennung>` nur einzelne, `tabelle` nur die Tabelle, `bild=<Ordner>` rendert Vorschauen. **Nach jeder Änderung an einem Haus danach einmal `tabelle` laufen lassen.** `OrteData.inl` nie von Hand ändern.
   - Je Ort `SM_Haus_*` (außen), `SM_Innen_*`, `SM_Tuer_*`, dazu Möbel `SM_M_*`. Tabelle und Wege im Kern: `Core/CallowayOrte.*` (Rahmen: Türmitte, X längs der Wand, Y hinein, Zentimeter).

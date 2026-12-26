@@ -31,7 +31,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Himmel und Wetter:** Sonne, Mond und Sterne, ziehende Wolken, Regen, Gewitter mit Blitz und Donner, Nebel. Die Uhr läuft mit, abends gehen Fenster und Laternen an.
 - **Skyline:** Jeder Bezirk baut anders, von Villen mit Ziegeldach bis zu Türmen mit Stufen, Kuppeln und Kupferspitzen, dahinter das andere Ufer.
 - **Kein Raster:** Enge Gassen in der Altstadt, Sterne aus Alleen, Grachten, Serpentinen in die Villen. Straßen, Häuser und Küste schwingen. Dazu Parks, Plätze, Kreisel, Kanäle, Hafenbecken und Piers.
-- **Karte:** Gemalter Stadtplan im Telefon zum Ziehen und Zoomen, ein Klick setzt das Ziel. Im Wagen ein Navi unten links, das sich mitdreht.
+- **Karte:** Gemalter Stadtplan im Telefon zum Ziehen und Zoomen, ein Klick setzt das Ziel. Im Wagen ein Navi unten links, das sich mitdreht, dazu Pfeile auf der Straße. Unter jedem Ziel steht, was genau zu tun ist.
 - **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut mit gekämmten Frisuren, sieben moderne Wagen im Stil von 2015 mit eigenen Marken (Halden, Lüttje, Kormoran, Möwe, Stilett): Limousine, Coupé, Kompaktwagen, Sportwagen, Supersportwagen, Streife und Taxi, mit LED-Licht, Innenraum, Fahrer und drehenden Rädern. Passanten gehen in Paaren und Gruppen, joggen, grüßen, reden und telefonieren.
 - **Fahren mit Folgen:** Blech verbeult an der Stelle des Aufpralls, Laternen, Hydranten und Tonnen fallen um, Scherben und Kisten fliegen. Auf Gehwegen und durch Parks geht es auch. Wer festsitzt, kommt mit einer Taste frei.
 - **Fahrgefühl:** Der Wagen taucht beim Bremsen ein, legt sich in die Kurve und rutscht mit Handbremse oder bei Nässe. Gegenlenken fängt ihn. Jedes Modell fährt sich etwas anders.

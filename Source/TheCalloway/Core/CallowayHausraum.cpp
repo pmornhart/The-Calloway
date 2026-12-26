@@ -79,15 +79,17 @@ FPlan Plan(const orte::FHaus& H, int Art, bool bWirt)
 	P.Tuer = P.Rein(FOrt{0.f, 0.f}); P.Davor = P.Rein(S.Tuer); P.TuerBlick = P.Winkel(90.f);
 	for (const orte::TStueck<FKasten>* T : {&H.Huelle, &H.Hind}) for (const FKasten& K : *T) if (K.Z1 > 25.f && K.Z0 < 200.f && !(K.Z1 < 135.f && K.X1 - K.X0 < 160.f && K.Y1 - K.Y0 < 160.f && P.Weicht({(K.X0 + K.X1) * .5f, (K.Y0 + K.Y1) * .5f}, K.Z0))) P.Moebel.push_back(P.Rein(K));
 	if (P.bTisch) P.Moebel.push_back(raum::Um({0.f, 0.f}, 40.f, 74.f));
+	// Im Sitzen liegt die Huefte hinter dem Mittelpunkt der Figur, deshalb steht der ein Stueck vor der Sitzmitte
+	const auto Drauf = [](FOrt O, const orte::FSitz& Q) { return raum::Voran(O, Q.Blick, Q.H > 70.f ? 14.f : 18.f); };
 	// Wo Lucian durchatmet: am Tisch, sonst auf dem naechsten Sitz des Hauses, zuletzt auf einem eigenen Stuhl
 	if (Art < 2) P.Sitz = P.Lucian;
 	else
 	{
-		float Best = 1e9f; for (int I = 0; I < H.Sitze.N; ++I) { const orte::FSitz& Q = H.Sitze[I]; const FOrt O{Q.X, Q.Y}; FOrt V; const float D = raum::Weite(O, P.Mitte) + (Q.H > 56.f ? 900.f : 0.f); if (D < Best && S.Neben(O, Q.Blick, V)) { Best = D; SitzIch = I; P.Sitz = Hin(O, Q.Blick, Q.H > 70.f ? EHalt::Hocker : EHalt::Sitz, V); } }
+		float Best = 1e9f; for (int I = 0; I < H.Sitze.N; ++I) { const orte::FSitz& Q = H.Sitze[I]; const FOrt O{Q.X, Q.Y}; FOrt V; const float D = raum::Weite(O, P.Mitte) + (Q.H > 56.f ? 900.f : 0.f); if (D < Best && S.Neben(O, Q.Blick, V)) { Best = D; SitzIch = I; P.Sitz = Hin(Drauf(O, Q), Q.Blick, Q.H > 70.f ? EHalt::Hocker : EHalt::Sitz, V); } }
 		if (Best > 1e8f) { const FOrt O = raum::Voran(Ich, BlickEr + 70.f, 90.f); P.Sitz = Hin(O, raum::Richtung(O, Er), EHalt::Stuhl, Ich); }
 	}
 	// Andere Leute der Geschichte: zuerst auf freie Stuehle, dann im Raum verteilt, mit Blick in die Mitte
-	for (int I = 0; I < H.Sitze.N; ++I) if (const orte::FSitz& Q = H.Sitze[I]; I != SitzEr && I != SitzIch && Q.H < 90.f) { const FOrt O{Q.X, Q.Y}; FOrt V; if (S.Neben(O, Q.Blick, V)) P.Gaeste.push_back(Hin(O, Q.Blick, Q.H > 70.f ? EHalt::Hocker : EHalt::Sitz, V)); }
+	for (int I = 0; I < H.Sitze.N; ++I) if (const orte::FSitz& Q = H.Sitze[I]; I != SitzEr && I != SitzIch && Q.H < 90.f) { const FOrt O{Q.X, Q.Y}; FOrt V; if (S.Neben(O, Q.Blick, V)) P.Gaeste.push_back(Hin(Drauf(O, Q), Q.Blick, Q.H > 70.f ? EHalt::Hocker : EHalt::Sitz, V)); }
 	std::vector<FOrt> Steht; for (const float Ring : {235.f, 300.f, 370.f, 450.f, 540.f, 650.f, 780.f}) for (int I = 0; I < 16 && P.Gaeste.size() < 14; ++I)
 	{
 		const FOrt O = raum::Voran(P.Mitte, BlickEr + 180.f + 22.5f * static_cast<float>((I + 1) / 2) * (I % 2 ? 1.f : -1.f), Ring); if (raum::Weite(O, S.Tuer) < 160.f || (std::abs(O.X) < 70.f && O.Y < P.Mitte.Y) || !S.Geht(O)) continue;
@@ -145,7 +147,7 @@ std::vector<FPlatz> Hausleute(const std::string& Name, int Art, int Hoechstens)
 	std::vector<FPlatz> R; const FPlan* P = Zu(Name, Art); if (!P) return R;
 	const auto Geht = [&](FOrt O) { for (const FPlatz& X : {P->Lucian, P->Andere, P->Sitz}) if (Weite(O, X.Ort) < 150.f || Weite(O, X.Vor) < 90.f) return false; if (Weite(O, P->Davor) < 150.f) return false; return std::none_of(R.begin(), R.end(), [O](const FPlatz& X) { return Weite(O, X.Ort) < 80.f; }); };
 	for (const orte::FMensch& M : P->Haus->Leute) if (const FOrt O = P->Rein(FOrt{M.X, M.Y}); static_cast<int>(R.size()) < Hoechstens && std::abs(M.Z) < 3.f && Geht(O)) R.push_back({O, P->Winkel(M.Blick), EHalt::Steht, O});
-	for (const orte::FSitz& X : P->Haus->Sitze) if (const FOrt O = P->Rein(FOrt{X.X, X.Y}); X.bGast && static_cast<int>(R.size()) < Hoechstens && std::abs(X.H - 47.f) < 6.f && Geht(O)) R.push_back({O, P->Winkel(X.Blick), EHalt::Sitz, O});
+	for (const orte::FSitz& X : P->Haus->Sitze) if (const FOrt O = P->Rein(FOrt{X.X, X.Y}); X.bGast && static_cast<int>(R.size()) < Hoechstens && std::abs(X.H - 47.f) < 6.f && Geht(O)) R.push_back({Voran(O, P->Winkel(X.Blick), 18.f), P->Winkel(X.Blick), EHalt::Sitz, O});
 	return R;
 }
 static bool Platz(const FPlan& P, const std::vector<FKasten>& K, FOrt Q, float R)

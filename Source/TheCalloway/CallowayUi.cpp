@@ -761,7 +761,7 @@ int32 SCallowayMarks::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 		// Ausserhalb: Pfeil auf einem Oval, in die Richtung, in die man sich drehen muss
 		const FVector To = Look.UnrotateVector(M.At - Eye); float DX = static_cast<float>(To.Y), DY = static_cast<float>(-To.Z) * .6f; if (To.X < 0.) DY = FMath::Abs(DX) * .35f + 1.f;
 		const float Len = FMath::Max(.001f, FMath::Sqrt(DX * DX + DY * DY)); DX /= Len; DY /= Len; const float EX = MX + DX * MX * .62f, EY = MY + DY * MY * .62f, S = bEnemy ? 10.f : 12.f;
-		const std::initializer_list<FVector2f> Arrow = {{EX - DX * S - DY * S, EY - DY * S + DX * S}, {EX, EY}, {EX - DX * S + DY * S, EY - DY * S - DX * S}}; C.A *= .85f; Shape(Arrow, Shade, 7.f); Shape(Arrow, C, 3.5f); if (bGoal && Far >= 20.f) Words(Metres(Far), EX - DX * 30.f, EY - DY * 26.f, C);
+		const std::initializer_list<FVector2f> Arrow = {{EX - DX * S - DY * S, EY - DY * S + DX * S}, {EX, EY}, {EX - DX * S + DY * S, EY - DY * S - DX * S}}; C.A *= .85f; Shape(Arrow, Shade, 7.f); Shape(Arrow, C, 3.5f); if (bGoal && Far >= 20.f) Words(Metres(Far), EX - DX * 48.f, EY - DY * 28.f, C);
 	}
 	return Layer + 1;
 }

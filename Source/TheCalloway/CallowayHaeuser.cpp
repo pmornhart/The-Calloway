@@ -201,8 +201,8 @@ void ACallowayHaeuser::Invite(FRoom& R)
 	{
 		if (!bStaff) for (int32 I = 0; I < H.Sitze.N; ++I) if (H.Sitze[I].bGast && Turn())
 		{
-			const Oh::FSitz& S = H.Sitze[I]; ACallowayFighter* X = Come(FVector(S.X, S.Y, 92.f + S.H - 47.f), S.Blick, 100 + I, false); R.Next = Seq; if (!X) return;
-			X->GetCharacterMovement()->DisableMovement(); X->SetActorLocation(Home.At.TransformPosition(FVector(S.X, S.Y, 92.f + S.H - 47.f))); X->Stage(true); X->SitNow(); return;
+			const Oh::FSitz& S = H.Sitze[I]; const FVector At = FVector(S.X, S.Y, 92.f + S.H - 47.f) + FRotator(0, S.Blick, 0).Vector() * 18.f; /* im Sitzen liegt die Huefte hinter dem Mittelpunkt der Figur */ ACallowayFighter* X = Come(At, S.Blick, 100 + I, false); R.Next = Seq; if (!X) return;
+			X->GetCharacterMovement()->DisableMovement(); X->SetActorLocation(Home.At.TransformPosition(At)); X->Stage(true); X->SitNow(); return;
 		}
 		for (int32 I = 0; I < H.Leute.N; ++I)
 		{
@@ -292,7 +292,7 @@ bool ACallowayMode::HouseAct()
 	const Oh::FTun& T = City->Homes->House(I).Tun[Which]; const FTransform& At = City->Homes->Frame(I); const float Yaw = At.GetRotation().Rotator().Yaw + T.Blick; Boss->GetCharacterMovement()->StopMovementImmediately();
 	if (T.bSitzt)
 	{
-		bHouseSeat = true; HouseFrom = Boss->GetActorLocation(); Boss->GetCharacterMovement()->DisableMovement(); Boss->SetActorLocationAndRotation(At.TransformPosition(FVector(T.X, T.Y, 92.f + T.H - 47.f)), FRotator(0, Yaw, 0)); Boss->Stage(true); Boss->Act("setzen");
+		bHouseSeat = true; HouseFrom = Boss->GetActorLocation(); Boss->GetCharacterMovement()->DisableMovement(); Boss->SetActorLocationAndRotation(At.TransformPosition(FVector(T.X, T.Y, 92.f + T.H - 47.f) + FRotator(0, T.Blick, 0).Vector() * 18.f), FRotator(0, Yaw, 0)); Boss->Stage(true); Boss->Act("setzen");
 	}
 	else { Boss->SetActorRotation(FRotator(0, Yaw, 0)); Boss->Greet(Boss->GetActorLocation() + FRotator(0, Yaw, 0).Vector() * 200., 2.4f, false); }
 	if (static_cast<Oh::EArt>(T.Art) == Oh::EArt::Trinken) Blip(TEXT("Tippen"));
