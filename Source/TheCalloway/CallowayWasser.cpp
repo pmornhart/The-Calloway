@@ -105,7 +105,7 @@ void ACallowayMode::CarGone(ACallowayCar& C)
 		}
 		Traffic.Remove(&C); Parked.Remove(&C); C.Destroy(); return;
 	}
-	FTransform T = ACallowayCity::Parking(Land); T.AddToTranslation(FVector(0, 0, 75)); C.bAfloat = false; C.Halt(); C.Repair(); C.SetActorTransform(T); Say(TEXT("Dein Wagen steht wieder an der Straße."), 3.5f);
+	FTransform T = ACallowayCity::Parking(Land); ClearSlot(T.GetLocation()); T.AddToTranslation(FVector(0, 0, 75)); C.bAfloat = false; C.Halt(); C.Repair(); C.SetActorTransform(T); Say(TEXT("Dein Wagen steht wieder an der Straße."), 3.5f);
 }
 void ACallowayMode::UpdateSunk(float DT)
 {

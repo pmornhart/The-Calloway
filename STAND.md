@@ -3,6 +3,15 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Fotolauf vom 26.12.2026, 22:05 Uhr: 78 Bilder, kein Absturz. Der ganze Umbau (Insel, Autobahn, 73 Häuser, Läden, Handteller, Film) baut in Unreal und läuft.** Wo weiter unten „noch nie in Unreal gebaut“ steht, ist das damit überholt, von Hand durchgespielt ist aber noch nichts. Bilder in `Doku/Bilder/Spiel`.
+  - Tempo: Innenstadt 43 bis 65 Bilder pro Sekunde, draußen 80 bis 90. Ziel sind 60.
+  - **Danach geändert, in Unreal noch nicht gebaut (0.3.1):**
+    - `ClearSlot`: Der gerufene Wagen stand in einem parkenden, die Spielkamera steckte dann in dessen Innenraum.
+    - Außenlampen der eigenen Häuser zusammen begrenzt (`Settle`), weiße Fronten waren ausgebrannt. Belichtung am Tag nach unten begrenzt, `LocalExposure` und `DynamicRes` in `DefaultEngine.ini`.
+    - Fotolauf: `PhotoSee` sucht freie Sicht (05, 06, 12, 15, 16, 38, 43, 44, 50, 51, 54, 55, 57, 60, 74, 77, 78 zeigten Wände, Schwarz oder das Innere von Wagen). Lucian dort mit Hut und Bart.
+    - `MeasurePhotos` misst zum Schluss, was in der Innenstadt bremst, Ergebnis unten in `bericht.txt`. **Danach gezielt schneller machen.**
+    - Innenräume heller, Kollision an fünf Stellen ergänzt.
+  - Noch schlecht: Rückwände mancher Ladenhäuser kahl (Juwelier), Mond am Tag sehr groß, Bäume im Park von unten dunkel, Autobahnteiler endet mit Knick an der Abfahrt.
 - **Eigene Häuser für alle 73 Orte, Läden und Clubs, 69 begehbar (26.12.2026 abends, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`, sonst stehen die alten Häuser da.
   - Bauen: `Tools/orte_bauen.py` mit den Beschreibungen in `Tools/orte/*.py` (Python mit `bpy`). `alles` schreibt die Modelle und `Core/OrteData.inl`, `alles <Kennung>` nur einzelne, `tabelle` nur die Tabelle, `bild=<Ordner>` rendert Vorschauen. **Nach jeder Änderung an einem Haus danach einmal `tabelle` laufen lassen.** `OrteData.inl` nie von Hand ändern.
   - Je Ort `SM_Haus_*` (außen), `SM_Innen_*`, `SM_Tuer_*`, dazu Möbel `SM_M_*`. Tabelle und Wege im Kern: `Core/CallowayOrte.*` (Rahmen: Türmitte, X längs der Wand, Y hinein, Zentimeter).

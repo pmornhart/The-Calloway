@@ -589,16 +589,22 @@ void ACallowayMode::DropStolen()
 /** Die feste Figur am Steuer ist nur Ersatz, solange die bewegliche fehlt. */
 void ACallowayMode::SeatDriver() { if (Car) Car->Seat(bDriving && !(Boss && Boss->HasFigure() && Car->Cabin()) ? TEXT("Lucian") : TEXT("")); }
 bool ACallowayMode::CanEnterCar() const { return !bDriving && Car && Boss && !Car->bAfloat && !bSwims && !Boss->bDown && !Boss->IsRiding() && !Boss->IsBoarding() && FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) < 480.f; }
+void ACallowayMode::ClearSlot(const FVector& At)
+{
+	const auto Sweep = [this, &At](TArray<TObjectPtr<ACallowayCar>>& From, double Near) { for (int32 I = From.Num() - 1; I >= 0; --I) if (!From[I] || (From[I] != Car && From[I] != OwnCar && FVector::Dist2D(From[I]->GetActorLocation(), At) < Near)) { if (From[I]) From[I]->Destroy(); From.RemoveAt(I); } };
+	Sweep(Traffic, 900.0); Sweep(Parked, 560.0);
+	for (int32 Try = 0; Try < 4; ++Try) { FTransform Gone; int32 Form = 0, Number = 0; FLinearColor Color; if (!City || !City->TakeParked(At, Gone, Form, Color, Number)) break; } // reicht 4 m weit
+	const FVector Ahead = ACallowayCity::Parking(At).GetRotation().Rotator().Vector() * 260.0;
+	for (const double Side : {-1.0, 1.0}) { FTransform Gone; int32 Form = 0, Number = 0; FLinearColor Color; if (City) City->TakeParked(At + Ahead * Side, Gone, Form, Color, Number); } // Wagen sind gut 5 m lang
+}
 void ACallowayMode::CallCar()
 {
 	if (!Car) return;
 	if (bSwims) { Say(TEXT("Erst an Land."), 1.5f); return; }
 	if (bDriving) { Unstick(); return; }
 	DropStolen(); // gerufen wird immer der eigene Wagen
-	FTransform T = ACallowayCity::Parking(Boss->GetActorLocation()); T.AddToTranslation(FVector(0, 0, 75));
+	FTransform T = ACallowayCity::Parking(Boss->GetActorLocation()); ClearSlot(T.GetLocation()); T.AddToTranslation(FVector(0, 0, 75));
 	Car->bAfloat = false; Car->Halt(); Car->Repair(); Car->Drive(0, 0, true); Car->SetActorTransform(T);
-	// Steht dort schon ein Fahrzeug, macht der Verkehr Platz.
-	for (int32 I = Traffic.Num() - 1; I >= 0; --I) if (!Traffic[I] || FVector::Dist2D(Traffic[I]->GetActorLocation(), T.GetLocation()) < 900.f) { if (Traffic[I]) Traffic[I]->Destroy(); Traffic.RemoveAt(I); }
 	if (Ui != ECallowayUi::Menu) Blip(TEXT("Wagen"));
 }
 /** Haengt der Wagen irgendwo fest, steht er danach wieder auf der naechsten Strasse. */
@@ -606,7 +612,7 @@ void ACallowayMode::Unstick()
 {
 	if (!bDriving || !Car || Car->bAfloat || FMath::Abs(Car->Speed) > 250.f) return;
 	if (Car->Free()) { Say(TEXT("Wieder frei."), 1.2f); return; }
-	FTransform T = ACallowayCity::Parking(Car->GetActorLocation()); T.AddToTranslation(FVector(0, 0, 75)); Car->Halt(); Car->SetActorTransform(T); Say(TEXT("Zurück auf der Straße."), 1.5f);
+	FTransform T = ACallowayCity::Parking(Car->GetActorLocation()); ClearSlot(T.GetLocation()); T.AddToTranslation(FVector(0, 0, 75)); Car->Halt(); Car->SetActorTransform(T); Say(TEXT("Zurück auf der Straße."), 1.5f);
 }
 void ACallowayMode::PlaceTeam(const FVector& At, float Yaw)
 {
@@ -1186,11 +1192,11 @@ void ACallowayMode::SyncOutfit()
 {
 	const calloway::FGame& G = Game(); const FString Key = UStr(G.Worn[0] + "/" + G.Worn[1] + "/" + G.Worn[2]) + (G.InPast() ? TEXT("/jung") : TEXT("")) + (NoHatYet() ? TEXT("/ohne") : TEXT(""));
 	if (Key == OutfitKey) return;
-	OutfitKey = Key; WearOutfit(*Boss); Boss->Shave(G.InPast()); if (NoHatYet()) Boss->Headwear(false); // der junge Lucian ist glatt rasiert, der Bart kommt erst nach den zwoelf Jahren
+	OutfitKey = Key; WearOutfit(*Boss); Boss->Shave(G.InPast() && !bPhotos); if (NoHatYet()) Boss->Headwear(false); // der junge Lucian ist glatt rasiert, der Bart kommt erst nach den zwoelf Jahren
 }
 bool ACallowayMode::NoHatYet() const
 {
-	const calloway::FGame& G = Game(); if (G.Active != -1 || !G.InPast()) return false;
+	const calloway::FGame& G = Game(); if (bPhotos || G.Active != -1 || !G.InPast()) return false; // der Fotolauf zeigt ihn mit Hut
 	const std::vector<calloway::FStep>& All = G.Mission().Steps; for (size_t I = static_cast<size_t>(G.StepIndex); I < All.size(); ++I) if (All[I].Kind == calloway::EStep::Film && All[I].Who == "hut") return true;
 	return false;
 }

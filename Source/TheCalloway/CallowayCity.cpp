@@ -603,7 +603,9 @@ bool ACallowayCity::Settle(const calloway::orte::FHaus* H, int32 X, int32 Y)
 	namespace Oh = calloway::orte; if (!Homes || !ACallowayHaeuser::Has(H)) return false;
 	const FVector Foot = FromCore(Oh::Tuerpunkt(*H, X, Y)) + FVector(0, 0, Oh::Bodenhoehe(*H)); const FTransform At = Bent(FTransform(FRotator::ZeroRotator, Foot), false); Homes->Place(*H, At);
 	static const FLinearColor Tones[] = {{1.f, .72f, .44f}, {1.f, .60f, .26f}, {1.f, .92f, .80f}, {.74f, .86f, 1.f}, {1.f, .10f, .07f}, {.12f, .30f, 1.f}, {.18f, 1.f, .42f}, {1.f, .16f, .55f}, {.52f, .20f, 1.f}, {.10f, .85f, .85f}, {1.f, .38f, .08f}};
-	for (const Oh::FLampe& L : H->Lampen) if (L.bAussen) Spots.Add({At.TransformPosition(FVector(L.X, L.Y, L.Z)), Tones[FMath::Clamp(L.Farbe, 0, 10)], 170.f * L.Kraft, 1000.f});
+	// Zusammen hoechstens so hell, dass eine weisse Wand noch Zeichnung hat
+	float Sum = 0.f; for (const Oh::FLampe& L : H->Lampen) if (L.bAussen) Sum += L.Kraft; const float Even = 58.f * FMath::Min(1.f, 2.6f / FMath::Max(Sum, .1f));
+	for (const Oh::FLampe& L : H->Lampen) if (L.bAussen) Spots.Add({At.TransformPosition(FVector(L.X, L.Y, L.Z)), Tones[FMath::Clamp(L.Farbe, 0, 10)], Even * L.Kraft, 1000.f});
 	const FVector Door = At.TransformPosition(FVector(0, -100, 0)), Beside = At.TransformPosition(FVector(-260, -110, 0));
 	for (size_t I = 0; I < calloway::Shops().size(); ++I) if (const calloway::FShop& S = calloway::Shops()[I]; Oh::HausVon(S) == H && S.CellX == X && S.CellY == Y)
 	{
@@ -659,7 +661,7 @@ void ACallowayCity::SetWorld(const calloway::FWelt& In, float Blitz, bool bNow)
 	}
 	// Nebel: klare Luft laesst die andere Uferseite sehen, bei Regen verschwindet sie im Dunst
 	Fog->SetFogInscatteringColor(Tone(In.Horizont)); Fog->SetFogDensity(FMath::Lerp(FMath::Lerp(.0045f, .003f, Day), .028f, FMath::Clamp(FMath::Max(In.Regen * 1.33f, In.Wolken * .22f), 0.f, 1.f)) + .055f * In.Nebel * In.Nebel); Fog->SetVolumetricFogExtinctionScale(FMath::Lerp(1.4f, .7f, Day));
-	FPostProcessSettings& P = Look->Settings; P.AutoExposureMinBrightness = FMath::Lerp(-1.f, .2f, Day); P.AutoExposureMaxBrightness = FMath::Lerp(2.f, 3.4f, Day); P.AutoExposureBias = FMath::Lerp(-.4f, .62f, Day);
+	FPostProcessSettings& P = Look->Settings; P.AutoExposureMinBrightness = FMath::Lerp(-.6f, 1.8f, Day); P.AutoExposureMaxBrightness = FMath::Lerp(2.f, 3.4f, Day); P.AutoExposureBias = FMath::Lerp(-.4f, .62f, Day);
 	P.ColorGainShadows = FVector4(FMath::Lerp(.88f, 1.f, Day), FMath::Lerp(.97f, .99f, Day), FMath::Lerp(1.16f, 1.02f, Day), 1.f);
 	const float Rich = FMath::Lerp(1.10f, 1.15f, Day); P.ColorSaturation = FVector4(Rich, Rich, Rich, 1.f); P.ColorGainHighlights = FVector4(FMath::Lerp(1.02f, 1.04f, Day), 1.f, FMath::Lerp(.98f, .96f, Day), 1.f); // kraeftigere Farben, Sonne etwas waermer
 	const float Hard = FMath::Lerp(1.06f, 1.02f, Day); P.ColorContrast = FVector4(Hard, Hard, Hard, 1.f);

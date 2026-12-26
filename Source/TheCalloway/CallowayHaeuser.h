@@ -36,6 +36,7 @@ public:
 	/** Raeumt alle Zimmer aus. */
 	void Clear();
 	const calloway::orte::FHaus& House(int32 Index) const { return *Homes[Index].House; }
+	int32 Count() const { return Homes.Num(); }
 	const FTransform& Frame(int32 Index) const { return Homes[Index].At; }
 
 private:

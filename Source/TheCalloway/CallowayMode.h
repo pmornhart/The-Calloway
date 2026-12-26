@@ -91,6 +91,8 @@ public:
 	void SmashOut(const FVector& Target);
 	/** Ein geparkter Wagen, der gerammt wurde und jetzt frei herumsteht. */
 	void KeepParked(ACallowayCar* In) { Parked.Add(In); }
+	/** Raeumt weg, was hier parkt oder faehrt, damit nie zwei Wagen ineinander stehen. Der eigene bleibt. */
+	void ClearSlot(const FVector& At);
 	const TArray<TObjectPtr<ACallowayFighter>>& GetGuards() const { return Guards; }
 	const TArray<TObjectPtr<ACallowayFighter>>& GetEnemies() const { return Enemies; }
 
@@ -766,10 +768,14 @@ private:
 	void Loop(TObjectPtr<UAudioComponent>& Slot, const TCHAR* Name, float Volume);
 	/** Fotolauf (Fotos.bat, Startwort -CallowayFotos): stellt Szenen nach, fotografiert sie und beendet das Spiel. Speichert nie. */
 	bool bPhotos = false, bPhotoReady = false;
-	int32 PhotoStep = 0, PhotoFrames = 0;
+	int32 PhotoStep = 0, PhotoFrames = 0, MeasureStep = -1;
 	float PhotoClock = 0.f, PhotoWait = 0.f, PhotoSeconds = 0.f;
 	FString PhotoReport;
 	void TakePhotos(float DeltaSeconds);
 	void PreparePhoto();
+	/** Sucht vom Motiv aus die freie Sicht zur gewuenschten Kamera: Haeuser und parkende Wagen sind dann nie im Weg. */
+	FVector PhotoSee(const FVector& About, const FVector& Eye);
+	/** Misst nach den Bildern, was in der Innenstadt wie viel Zeit kostet. */
+	bool MeasurePhotos(float DeltaSeconds);
 	void AimPhoto();
 };
