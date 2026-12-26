@@ -410,7 +410,7 @@ static void TestRestart()
 		if (G.StoryLocked()) { PRUEFE(!G.CanRestart()); const std::string S = G.Save(); PRUEFE(!G.RestartMission()); PRUEFE(G.Save() == S); PRUEFE(G.StartJob(NextWar(G))); }
 		const std::string Id = G.Mission().Id; Mix(); if (G.Mission().Id == Id) PlayMission(G, static_cast<int>(R() % 6));
 	}
-	// Ein Auftrag dazwischen darf den Merkzettel der Geschichte nicht anfassen
+	// Mitten in einer Geschichte beginnt kein Auftrag. Ihr Merkzettel bleibt dabei heil. Vor dem ersten Schritt geht einer, und danach steht die Geschichte, wo sie war
 	FGame H; H.Money = 1000; std::string At = H.Mission().Id; int Lo = H.Loyalty, Re = H.Respect, Fa = H.Falk; bool bChecked = false;
 	while (!bChecked)
 	{
@@ -418,7 +418,9 @@ static void TestRestart()
 		if (H.Mission().Id != At) { At = H.Mission().Id; Lo = H.Loyalty; Re = H.Respect; Fa = H.Falk; }
 		const bool bAsked = !H.Step().Choices.empty(); PlayStep(H, 0); if (!bAsked || H.Mission().Id != At || H.OpenJobs().empty()) continue;
 		const int J = H.OpenJobs().front(), L = H.Loyalty, X = H.Respect; PRUEFE(L != Lo || X != Re || H.Falk != Fa || H.Money != 0);
-		PRUEFE(H.StartJob(J)); PlayStep(H, 0); if (H.Active == J) { PRUEFE(H.RestartMission()); PRUEFE(H.Loyalty == L && H.Respect == X); PRUEFE(H.LeaveJob()); PRUEFE(H.RestartMission()); PRUEFE(H.Loyalty == Lo && H.Respect == Re && H.Falk == Fa); bChecked = true; }
+		{ const std::string Vor = H.Save(); PRUEFE(H.Begun() && !H.StartJob(J) && !H.StartEndless()); PRUEFE(H.Save() == Vor && H.Loyalty == L && H.Respect == X); }
+		PRUEFE(H.RestartMission()); PRUEFE(H.Loyalty == Lo && H.Respect == Re && H.Falk == Fa); PRUEFE(!H.Begun() && H.Mission().Id == At);
+		PRUEFE(H.StartJob(J)); PlayStep(H, 0); if (H.Active == J) { PRUEFE(H.RestartMission()); PRUEFE(H.Loyalty == Lo && H.Respect == Re); PRUEFE(H.LeaveJob()); PRUEFE(H.Mission().Id == At && !H.Begun()); bChecked = true; }
 	}
 	PRUEFE(!G.CanRestart()); std::printf("Neustart: %d Missionen mittendrin von vorn begonnen, nichts doppelt\n", Times); PRUEFE(Times > 60);
 }

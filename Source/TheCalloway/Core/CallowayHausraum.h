@@ -42,6 +42,12 @@ std::vector<FKasten> Hohes(const std::string& Name);
 FPlatz Eingang(const std::string& Name);
 bool AnTuer(const std::string& Name, FOrt P, float Weit = 100.f);
 bool InTuer(const std::string& Name, FOrt P);
+/** Tuer hinauf ins Schlafzimmer oder ins Buero, und wo steht, wer dort herauskommt. Nur im Blauen Reiher. */
+bool AnTreppe(const std::string& Name, FOrt P);
+bool AnBuero(const std::string& Name, FOrt P);
+FPlatz VorTreppe(const std::string& Name, bool bBuero = false);
+/** Leute, die zum Haus gehoeren: Personal und Gaeste auf freien Plaetzen. */
+std::vector<FPlatz> Hausleute(const std::string& Name, int Art, int Hoechstens);
 /** Richtung zur Tuer hinaus. */
 FOrt Hinaus(const std::string& Name);
 FOrt Tuer(const std::string& Name);

@@ -163,6 +163,27 @@ void ACallowayHaeuser::Furnish(FRoom& R)
 	}
 }
 
+void ACallowayHaeuser::Raise(const calloway::hausraum::FPlan& Plan, const FVector& At, AStaticMeshActor& Host)
+{
+	const Oh::FHaus& H = *Plan.Haus; const FString Id = UTF8_TO_TCHAR(H.Id); const Oh::FOrt O = Plan.Rein(Oh::FOrt{0.f, 0.f}); const FTransform T(FRotator(0, 90.f * Plan.Dreh, 0), At + FVector(O.X, O.Y, 0));
+	const auto Piece = [&](UStaticMesh* What, const FTransform& Where) { if (!What) return; UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(&Host); C->SetMobility(EComponentMobility::Movable); C->SetupAttachment(Host.GetRootComponent()); C->SetStaticMesh(What); C->SetCollisionProfileName(TEXT("NoCollision")); C->RegisterComponent(); C->SetWorldTransform(Where); };
+	Piece(UCallowayInstance::Model(TEXT("SM_Haus_") + Id), T); Piece(UCallowayInstance::Model(TEXT("SM_Innen_") + Id), T);
+	UStaticMesh* Door = H.Tueren.N > 0 ? UCallowayInstance::Model(TEXT("SM_Tuer_") + Id) : nullptr; for (const Oh::FTuer& D : H.Tueren) Piece(Door, FTransform(FRotator(0, D.Dreh, 0), FVector(D.X, D.Y, 0)) * T);
+	TMap<int32, UInstancedStaticMeshComponent*> Kinds; for (const Oh::FMoebel& M : H.Moebel) if (!M.bAussen && !Plan.Weicht({M.X, M.Y}, M.Z))
+	{
+		UInstancedStaticMeshComponent*& C = Kinds.FindOrAdd(M.Modell); if (!C) { UStaticMesh* What = UCallowayInstance::Model(UTF8_TO_TCHAR(Oh::Modell(M.Modell))); if (!What) continue; C = Many(&Host, What, 0.f); }
+		C->AddInstance(FTransform(FRotator(0, M.Dreh, 0), FVector(M.X, M.Y, M.Z), FVector(M.Gross)) * T, true);
+	}
+	// Die Lampen des Hauses, die naechsten zuerst
+	TArray<const Oh::FLampe*> Near; for (const Oh::FLampe& L : H.Lampen) if (!L.bAussen) Near.Add(&L);
+	Near.Sort([&Plan](const Oh::FLampe& A, const Oh::FLampe& B) { return calloway::raum::Weite({A.X, A.Y}, Plan.Mitte) < calloway::raum::Weite({B.X, B.Y}, Plan.Mitte); });
+	for (int32 I = 0; I < FMath::Min(14, Near.Num()); ++I)
+	{
+		const Oh::FLampe& L0 = *Near[I]; UPointLightComponent* L = NewObject<UPointLightComponent>(&Host); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Host.GetRootComponent()); L->IntensityUnits = ELightUnits::Candelas; L->Intensity = 30.f * L0.Kraft; L->LightColor = LampTone(L0.Farbe).ToFColor(true);
+		L->AttenuationRadius = L0.Weit; L->SourceRadius = 14.f; L->CastShadows = false; L->VolumetricScatteringIntensity = 0.f; L->RegisterComponent(); L->SetWorldLocation(T.TransformPosition(FVector(L0.X, L0.Y, L0.Z)));
+	}
+}
+
 // ---------------------------------------------------------------- Leute
 void ACallowayHaeuser::Invite(FRoom& R)
 {

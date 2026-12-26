@@ -3,6 +3,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Core/CallowayHausraum.h"
 #include "Core/CallowayOrte.h"
 #include <memory>
 #include "CallowayHaeuser.generated.h"
@@ -33,6 +34,8 @@ public:
 	FVector Way(const FVector& From, const FVector& To);
 	/** People: wer Tueren aufmacht. bShut: von aussen zu. bGuests: Leute duerfen drin sein. bFear: sie rennen hinaus. */
 	void Step(float DeltaSeconds, const FVector& Eye, const TArray<FVector>& People, bool bShut, bool bGuests, bool bFear);
+	/** Eine zweite Ausgabe dieses Hauses samt Einrichtung und Licht, fuer eine Szene der Geschichte. Plan: wo die Szene darin spielt. At: Mitte der Szene. Alles haengt an Host. */
+	void Raise(const calloway::hausraum::FPlan& Plan, const FVector& At, AStaticMeshActor& Host);
 	/** Raeumt alle Zimmer aus. */
 	void Clear();
 	const calloway::orte::FHaus& House(int32 Index) const { return *Homes[Index].House; }

@@ -518,6 +518,7 @@ private:
 	calloway::raum::FPlatz HostAt, RoomSeat;
 	std::vector<calloway::raum::FOrt> RoomPath;
 	std::vector<calloway::raum::FKasten> RoomTall;
+	std::string RoomCode; calloway::szene::FRaum RoomReal{"", "", "", 0};
 	FString HeldKey;
 	ECallowayHouse RoomTo = ECallowayHouse::Raus;
 	ECallowayRoomAct RoomThen = ECallowayRoomAct::Nichts;
@@ -562,6 +563,8 @@ private:
 	AStaticMeshActor* RoomProp(UStaticMesh* What, const FVector& At, float Yaw);
 	void RaiseRoom(const std::string& Name, bool bTable, const FVector& At);
 	void RaiseWalls(const std::string& Name, int32 Art, const FVector& At);
+	/** Dasselbe Zimmer im echten Haus dieses Ortes, wenn dort Platz fuer die Szene ist. */
+	const calloway::szene::FRaum& RealRoom(const calloway::szene::FRaum& In, int32 Location);
 	void SeatGuest(ACallowayFighter& Who, const calloway::raum::FPlatz& At, bool bSits);
 	void ReleaseGuest(ACallowayFighter& Who);
 	ACallowayFighter* AddGuest(const FString& Name, const calloway::raum::FPlatz& At);
