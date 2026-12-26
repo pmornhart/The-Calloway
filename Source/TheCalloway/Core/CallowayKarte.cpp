@@ -113,6 +113,7 @@ std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 		// Liegt das Ziel ausserhalb, klebt die Flagge am Rand in seiner Richtung
 		FPoint Q = M.Bild(B.Ziel); const float G = bNah ? 11.f : 7.5f, HB = B.Breite * .5f - G - 4.f, HH = B.Hoehe * .5f - G - 4.f, DX = Q.X - B.Breite * .5f, DY = Q.Y - B.Hoehe * .5f, K = std::max(std::fabs(DX) / HB, std::fabs(DY) / HH);
 		if (K > 1.f) Q = {B.Breite * .5f + DX / K, B.Hoehe * .5f + DY / K};
+		for (const float Schein : {2.1f, 1.6f}) M.Kreis(Q, G * Schein, 0xE0A63A3Cu); // goldener Schein, damit man das Ziel sofort findet
 		M.Zeichen(Q, G, 4, kRot, kWeiss);
 	}
 	if (B.bKompass)

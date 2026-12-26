@@ -7,6 +7,7 @@
 #include "Core/CallowayCore.h"
 #include "Core/CallowayKarte.h"
 #include "Core/CallowayLaden.h"
+#include "Core/CallowaySpaeh.h"
 #include "Core/CallowaySzene.h"
 #include "Core/CallowayWetter.h"
 #include "CallowayMode.generated.h"
@@ -28,7 +29,8 @@ class USoundBase;
 enum class ECallowayUi : uint8 { Menu, Play, Phone, Talk, Place };
 /** Zeichen ueber Zielen und Leuten, gemalt in SCallowayMarks. */
 enum class ECallowayMark : uint8 { Goal, Person, Enemy, Thing, MyCar };
-struct FCallowayMark { FVector At; ECallowayMark Kind; };
+/** Text steht klein darueber, zum Beispiel ein Name. */
+struct FCallowayMark { FVector At; ECallowayMark Kind; FString Text = FString(); };
 
 UCLASS()
 class ACallowayPlayer : public APlayerController
@@ -146,6 +148,24 @@ public:
 	/** Beim Fotolauf zaehlen Maus und Tasten nicht. */
 	bool TakesPhotos() const { return bPhotos; }
 	bool InCombat() const { return Enemies.Num() > 0; }
+	// --- Beobachten und Auftritte (CallowaySpaeh.cpp)
+	/** Figur zu einem Sprechernamen aus den Zeilen des Schritts: Beobachtete, auch wenn sie inzwischen kaempfen, und um wen es geht. nullptr: steht nicht da. */
+	ACallowayFighter* WatchedFor(const FString& Name) const;
+	/** Nah genug, um die Beobachteten reden zu hoeren. */
+	bool InEarshot() const;
+	/** Schaut gerade jemandem zu und ist in Reichweite. */
+	bool Watching() const;
+	/** 0 bis 1: wie misstrauisch sie sind, dazu ein Satz. Entdeckt: Sie suchen ihn. */
+	float Suspicion() const { return static_cast<float>(Distrust.Wert); }
+	bool Noticed() const { return Distrust.bEntdeckt; }
+	FString SuspicionText() const;
+	/** 0 bis 1: was er schon herausgefunden hat. */
+	float Learned() const { return WatchShown; }
+	/** Neuer Schritt: 1 steht gross oben links, danach blendet es aus. */
+	float News() const { return FMath::Clamp(NewsLeft / .6f, 0.f, 1.f); }
+	/** Was zu tun ist und wie weit es ist. */
+	FString GoalLine() const;
+	FString GoalWay() const;
 	bool Ringing() const;
 	/** Alles, was gerade markiert gehoert. */
 	void Marks(TArray<FCallowayMark>& Out) const;
@@ -376,6 +396,48 @@ private:
 	void UpdateFade(float DeltaSeconds);
 	void SpawnEnemy(int32 Gang, const FVector& Around);
 	void ClearStep();
+	// --- Beobachten und Auftritte (CallowaySpaeh.cpp)
+	/** Aufgabe eines Beobachteten. Art: 0 und 1 reden miteinander, 2 geht Streife, 3 steht und schaut. Via: erst um diese Ecke. */
+	struct FPosten { int32 Art = 0; FVector Spot = FVector::ZeroVector, Look = FVector::ZeroVector, Via = FVector::ZeroVector; bool bVia = false; float Next = 0.f, Pause = 0.f, Slow = 0.f; int32 Leg = 1; };
+	TArray<FPosten> Posts; // zu jedem in Suspects
+	/** Wer gerade als Gegner auftritt: erst um die Ecke, dann ruft und zielt er, dann kaempft er. */
+	struct FAuftritt { TWeakObjectPtr<ACallowayFighter> Who; FVector Via = FVector::ZeroVector; bool bVia = false; float Until = 0.f, Aim = 1.f; };
+	TArray<FAuftritt> Entrants;
+	/** Um wen es beim Beobachten geht, wenn er nicht zur Bande gehoert. Er bleibt bis zum Gespraech dieselbe Person. */
+	UPROPERTY() TObjectPtr<ACallowayFighter> Subject;
+	FPosten SubjectPost;
+	/** Liegengebliebenes aus einem abgebrochenen Schritt, verschwindet erst ausser Sicht. */
+	UPROPERTY() TArray<TObjectPtr<AStaticMeshActor>> Leftover;
+	calloway::spaeh::FVerdacht Distrust;
+	FString WatchKey; FVector SeenAt = FVector::ZeroVector;
+	double Stimulus = 0.; int32 WatchGang = 2, NearPost = -1;
+	float WatchShown = 0.f, NewsLeft = 0.f, NextLook = 0.f, AlarmAt = -99.f, TurnUntil = 0.f, LoudFrom = 0.f; bool bCalled = false, bFoes = false;
+	static FLinearColor GangSuit(int32 Gang);
+	/** Schritt, in dem hier gleich beobachtet wird: der laufende oder der direkt nach der Fahrt hierher. -1: keiner. */
+	int32 WatchStep() const;
+	/** Ab dieser Entfernung gilt er als angekommen. Zum Beobachten haelt man vorher an. */
+	float ArriveAt() const;
+	void PrepareWatch();
+	void UpdateWatch(float DeltaSeconds);
+	void Notice(float DeltaSeconds);
+	void Patrol(ACallowayFighter& X, FPosten& J, bool bAlarm, float DeltaSeconds);
+	bool GoTo(ACallowayFighter& X, FPosten& J, const FVector& To, float Pace, float DeltaSeconds) const;
+	bool NeedsSubject() const;
+	bool TakeSubject(const FString& Name);
+	void WalkOff(ACallowayFighter& X, bool bFlees);
+	/** Raeumt auf, was zum alten Schritt gehoerte, ohne dass vor seinen Augen etwas verschwindet. */
+	void LeaveScene();
+	void NewStep();
+	/** Die Beobachteten erkennen ihn und werden die ersten Gegner. */
+	void TurnOnHim();
+	bool InSight(const FVector& At) const;
+	/** Ein Platz ausser Sicht, von dem jemand zu diesem Ort kommen kann. Via: die Ecke, um die er zuerst muss. */
+	FVector HiddenEntry(const FVector& Around, FVector& Via, bool& bVia) const;
+	bool Entering(const ACallowayFighter* E) const;
+	/** true, solange sein Auftritt laeuft. */
+	bool Enters(ACallowayFighter& E);
+	void Callout(const ACallowayFighter& Who, const TCHAR* Text);
+	FString SceneHint() const;
 	// --- Ruhige Schritte (CallowayInside.cpp)
 	UPROPERTY() TObjectPtr<ACallowayFighter> Rider;
 	UPROPERTY() TObjectPtr<ACallowayFighter> Teller;
