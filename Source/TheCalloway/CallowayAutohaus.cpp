@@ -81,7 +81,7 @@ void ACallowayMode::EndTest()
 	if (!bTest) return;
 	const bool bBent = Car && Car->Damage() > .12f; if (bDriving) EnterOrLeaveCar();
 	DropStolen(); const FVector At = TestSpot.GetLocation(), Side = TestSpot.GetRotation().RotateVector(FVector(0, 1, 0)); const FRotator Yaw = (-Side).Rotation();
-	if (!Boss->TeleportTo(FVector(At.X, At.Y, 112) + Side * 260.f, Yaw)) SetOnStreet(At);
+	if (!Boss->TeleportTo(ACallowayCity::Stand(GetWorld(), At + Side * 260.f), Yaw)) SetOnStreet(At);
 	PlaceTeam(Boss->GetActorLocation(), Yaw.Yaw); Trail.Reset(); LastGood.Reset(); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetControlRotation(FRotator(-8, Yaw.Yaw, 0)); PC->SetViewTarget(View()); }
 	ShowShop = -2; SpotShop = -1; UpdateSpots(); PlaceShop = ShowShop; PlaceHideout = PlaceEstate = -1; // die Ausstellung steht wieder vollzaehlig da
 	Say(bBent ? TEXT("Die Beule geht aufs Haus. Diesmal.") : TEXT("Und? Passt er zu dir?"), 3.f);

@@ -117,7 +117,7 @@ void ACallowayMode::StartRide()
 	bool bGuard = false; for (const ACallowayFighter* X : Guards) bGuard = bGuard || (X && X->DisplayName == Name);
 	if (bGuard || (Rider && Rider->DisplayName == Name)) return;
 	DropRider(); const FVector B = View()->GetActorLocation(), F = View()->GetActorForwardVector(), R = View()->GetActorRightVector();
-	Rider = SpawnNamed(Name, FVector(B.X, B.Y, 0) - F * 160.f + R * (bDriving ? 260.f : 120.f)); Rider->bWalks = true; Rider->WalkPace = 330.f; if (bDriving) SeatNext(*Rider);
+	Rider = SpawnNamed(Name, B - F * 160.f + R * (bDriving ? 260.f : 120.f)); Rider->bWalks = true; Rider->WalkPace = 330.f; if (bDriving) SeatNext(*Rider);
 }
 /** Wer mitgefahren ist und nicht mehr gebraucht wird, geht als Fussgaenger seiner Wege. */
 void ACallowayMode::DropRider()
@@ -206,7 +206,7 @@ void ACallowayMode::UpdateStreetStory()
 	const std::vector<calloway::FPoint> Walk = calloway::fluss::Gehweg(G0, Ab); if (Walk.size() < 2) return;
 	const FVector Dir = FVector(Walk[1].X - Walk[0].X, Walk[1].Y - Walk[0].Y, 0).GetSafeNormal2D(), Side = FVector(-Dir.Y, Dir.X, 0) * (G0.bRechts ? 1. : -1.), At(Walk[0].X * 100., Walk[0].Y * 100., 0); if (FVector::Dist2D(At, B) < 4500.0) return; // Side zeigt zur Hauswand
 	TellerStory = Open[FMath::RandRange(0, Open.Num() - 1)]; const calloway::FStreet& S = All[static_cast<size_t>(TellerStory)];
-	Teller = SpawnFighter(FVector(At.X, At.Y, 0)); Teller->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.05f, .05f, .055f), false, S.bWoman, UStr(S.Look)); Teller->DisplayName = UStr(S.Who); Teller->SetActorRotation((-Side).Rotation());
+	Teller = SpawnFighter(At); Teller->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.05f, .05f, .055f), false, S.bWoman, UStr(S.Look)); Teller->DisplayName = UStr(S.Who); Teller->SetActorRotation((-Side).Rotation());
 }
 bool ACallowayMode::MeetTeller()
 {

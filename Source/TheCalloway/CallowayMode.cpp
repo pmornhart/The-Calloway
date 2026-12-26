@@ -68,7 +68,9 @@ void ACallowayMode::Loop(TObjectPtr<UAudioComponent>& Slot, const TCHAR* Name, f
 ACallowayFighter* ACallowayMode::SpawnFighter(const FVector& At)
 {
 	FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	return GetWorld()->SpawnActor<ACallowayFighter>(ACallowayFighter::StaticClass(), At + FVector(0, 0, 110), FRotator::ZeroRotator, P);
+	// Zimmer liegen 400 m ueber der Stadt. Alles darunter steht auf dem echten Boden, auch am Berg und oben auf der Autobahn, wenn At dort oben liegt.
+	const FVector Foot(At.X, At.Y, At.Z > 20000.0 ? At.Z : ACallowayCity::GroundAt(GetWorld(), At));
+	return GetWorld()->SpawnActor<ACallowayFighter>(ACallowayFighter::StaticClass(), Foot + FVector(0, 0, 110), FRotator::ZeroRotator, P);
 }
 AStaticMeshActor* ACallowayMode::SpawnProp(const TCHAR* Shape, const TCHAR* Material, const FVector& At, const FVector& Scale)
 {
@@ -204,7 +206,7 @@ void ACallowayMode::ToMenu()
 	Guards.Reset(); if (Beam) Beam->SetActorHiddenInGame(true);
 	if (Car) { Car->Drive(0, 0, true); Car->SetActorHiddenInGame(true); }
 	bWaypoint = false; bFadeOut = false; FadeAlpha = FilmBars = 0.f; FadeRide = FadeRevive; DownSince = -1.f; ToastText.Reset();
-	const FVector Start = ACallowayCity::LocationPoint(0); Boss->TeleportTo(FVector(Start.X, Start.Y, 112), FRotator(0, 212, 0));
+	const FVector Start = ACallowayCity::LocationPoint(0); Boss->TeleportTo(ACallowayCity::Stand(GetWorld(), Start), FRotator(0, 212, 0));
 	SetUi(ECallowayUi::Menu); if (Widget.IsValid()) Widget->OpenMenu();
 }
 // ---------------------------------------------------------------- Tonausgabe, Helligkeit, Menuetasten
@@ -566,7 +568,7 @@ void ACallowayMode::StealCar(ACallowayCar& C)
 	if (!C.Seated().IsEmpty())
 	{
 		// Die Fahrerin oder der Fahrer landet auf der Strasse, rappelt sich auf und rennt weg
-		ACallowayFighter* W = PullOut(C); const bool bLimp = C.IsOut(); if (!W) W = SpawnFighter(FVector(At.X, At.Y, 0) - R * 185.f - C.GetActorForwardVector() * 20.f);
+		ACallowayFighter* W = PullOut(C); const bool bLimp = C.IsOut(); if (!W) W = SpawnFighter(At - R * 185.f - C.GetActorForwardVector() * 20.f);
 		if (W->DisplayName.IsEmpty()) W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.03f, .03f, .035f), false, C.Seated().StartsWith(TEXT("Frau")), C.Seated()); W->bWalks = true; W->SetActorRotation((-R).Rotation()); W->KnockDown(-R); if (bLimp) W->LieFor(FMath::Max(4.f, C.OutFor())); else Shout(*W, calloway::ERuf::Klau, true); 
 		AddWalker(W);
 		PanicUntil = FMath::Max(PanicUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + 3.f);
@@ -766,7 +768,7 @@ ACallowayFighter* ACallowayMode::SpawnNamed(const FString& Name, const FVector& 
 {
 	// Wer eben noch als Fussgaenger unterwegs war, soll nicht doppelt herumlaufen
 	for (int32 I = Walkers.Num() - 1; I >= 0; --I) if (Walkers[I] && Walkers[I]->DisplayName == Name) { Walkers[I]->Destroy(); DropWalker(I); }
-	return SpawnLike(Name, FVector(At.X, At.Y, 0));
+	return SpawnLike(Name, At.Z > 20000.0 ? FVector(At.X, At.Y, 0) : At);
 }
 ACallowayFighter* ACallowayMode::SpawnLike(const FString& Name, const FVector& At)
 {
