@@ -157,6 +157,8 @@ def main():
                 bild("bruecke_vorschau.jpg", 15, "Die Westbrücke bei Tag und Nacht. Vorschau, keine Aufnahme aus dem Spiel")
                 bild("wahrzeichen_vorschau.jpg", 16, "Stahlwerk, Kraftwerk, Werft und Bahnhof. In Blender gerendert, keine Aufnahme aus dem Spiel")
                 bild("stadtplan.jpg", 17, "Port Halden mit allen Läden, Verstecken, Clubs und Wohnungen, gemalt aus den Spieldaten")
+                bild("laeden_aussen_vorschau.jpg", 17, "Jeder Laden hat sein eigenes Haus. In Blender gerendert, keine Aufnahme aus dem Spiel")
+                bild("laeden_innen_vorschau.jpg", 17, "Innen: zum Hineingehen und Einkaufen. In Blender gerendert, keine Aufnahme aus dem Spiel")
             if zeile.startswith("Handy, Wohnungen"):
                 bild("handy.jpg", 17, "Chats, Hafenblick, Radio und Immobilien. Nachgebaute Vorschau mit den echten Texten, keine Spielaufnahme")
                 bild("icons.jpg", 13, "Die App-Icons des Telefons. In Blender gerendert, keine Aufnahme aus dem Spiel")

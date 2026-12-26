@@ -2,6 +2,9 @@
 # Prueft den Unreal-Code gegen eine Attrappe (Schreibweise, Typen, verdeckte Namen). Ersetzt keinen echten Build.
 set -euo pipefail
 cd "$(dirname "$0")/.."; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; Q=Source/TheCalloway
+# Unreal bricht ab, wenn zwei Quelldateien gleich heissen, auch in verschiedenen Ordnern
+Doppelt=$(find "$(git rev-parse --show-toplevel)/Source" \( -name '*.cpp' -o -name '*.h' \) -printf '%f\n' | tr 'A-Z' 'a-z' | sort | uniq -d)
+[ -z "$Doppelt" ] || { echo "FEHLER: Dateiname doppelt, das baut Unreal nicht: $Doppelt"; exit 1; }
 grep -rhoE '#include "[^"]+"' $Q/*.h $Q/*.cpp | sed 's/#include "//;s/"//' | sort -u | while read -r h; do
 	[[ -e "$Q/$h" ]] || { mkdir -p "$T/$(dirname "$h")"; echo '#include "ue.h"' >"$T/$h"; }
 done

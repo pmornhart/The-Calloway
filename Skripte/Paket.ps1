@@ -26,7 +26,7 @@ Write-Host 'Baue und packe (30 Minuten oder länger). Zwischendurch bewegt sich 
 } | Out-File -LiteralPath $log -Encoding UTF8
 if ($LASTEXITCODE -ne 0) {
     Write-Host 'Das Paket konnte nicht gebaut werden. Die letzten Fehlerzeilen:' -ForegroundColor Red
-    Select-String -LiteralPath $log -Pattern 'error' | Select-Object -Last 15 | ForEach-Object { Write-Host $_.Line }
+    Zeige-Fehler $log
     Write-Host "Ganzes Protokoll: $log"
     Ende 1
 }
