@@ -178,10 +178,13 @@ bool FGame::OnPolice(float S, bool bSeen, bool bClose)
 	if (bSeen) { Heat -= S; Grace = 5.f; } else if (Grace > 0.f) Grace -= S; else Heat -= 10.f * S;
 	Heat = std::max(0.f, Heat); Caught = bClose && Heat > 0.f ? Caught + S : 0.f;
 	if (Caught < kArrestSeconds) return false;
+	Arrest(); return true;
+}
+void FGame::Arrest()
+{
 	const int64_t Fine = std::min<int64_t>(Money, BribeCost() / 2); Money -= Fine; Heat = 0.f; Caught = 0.f; bCooled = false;
 	Notices.push_back({"Festgenommen und wieder frei", "Geldbu\303\237e: " + std::to_string(Fine) + " Mark"});
 	if (Active <= -3) LeaveJob();
-	return true;
 }
 int FGame::BribeCost() const { return static_cast<int>(static_cast<int64_t>(Wanted()) * (300 + 200 * Rank()) * (200 - Falk) / 200); }
 bool FGame::CanBribe() const { return Wanted() > 0 && Finished("falk"); }
@@ -193,7 +196,7 @@ bool FGame::OnRoam(float S, bool bDriving, int Near)
 	S = std::clamp(S, 0.f, 1.f); if (Near >= 0 && Near < kLocations) NearPlace = Near;
 	// Unterwegs sein heisst Betrieb. Wer herumsteht oder zwischen zwei Ecken pendelt, verdient nichts.
 	if (Near >= 0 && Near < kLocations && std::find(std::begin(LastPlace), std::end(LastPlace), Near) == std::end(LastPlace)) { if (LastPlace[2] >= 0) Work(.3f); LastPlace[0] = LastPlace[1]; LastPlace[1] = LastPlace[2]; LastPlace[2] = Near; }
-	const EStep K = Step().Kind; const bool bFree = Active == -1 && !InPast() && (K == EStep::Free || K == EStep::Goto || K == EStep::Talk) && Wanted() == 0 && !Quiet;
+	const EStep K = Step().Kind; const bool bFree = Active == -1 && !InPast() && (K == EStep::Free || (StepIndex == 0 && (K == EStep::Goto || K == EStep::Talk))) && Wanted() == 0 && !Quiet;
 	if (OfferLeft > 0.f) { OfferLeft -= S; if (!bFree || OfferLeft <= 0.f) DropOffer(); return false; }
 	if (!bFree || !bDriving) return false;
 	RoamClock += S;

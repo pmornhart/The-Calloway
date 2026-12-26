@@ -10998,6 +10998,36 @@
   "mission": "stadt"
  },
  {
+  "id": "VO_0d74a65b8e",
+  "sprecher": "Wachtmeister Brock",
+  "text": "So, der Herr mit dem Hut. Kein Ausweis, kein Name. Dann eben eine Geldbuße für Unbekannt.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_386e25043f",
+  "sprecher": "Wachtmeister Brock",
+  "text": "Hände auf den Rücken. Schön langsam.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_4684cc034b",
+  "sprecher": "Wachtmeister Brock",
+  "text": "Sie sind festgenommen. Der Hut darf mit.",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_af48fcd0f7",
+  "sprecher": "Wachtmeister Brock",
+  "text": "Waffe runter! Sofort!",
+  "mission": "stadt"
+ },
+ {
+  "id": "VO_fa8626b657",
+  "sprecher": "Wachtmeister Brock",
+  "text": "Letzte Warnung! Waffe weg!",
+  "mission": "stadt"
+ },
+ {
   "id": "VO_c10ec9d74c",
   "sprecher": "Helene Falk",
   "text": "Sagen Sie nichts. Ich höre die Sirenen durch den Hörer.",
@@ -12627,6 +12657,78 @@
   "id": "VO_77771db9f9",
   "sprecher": "Passantin B",
   "text": "Schon gut, schon gut! Ich geh ja!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_0a2c116210",
+  "sprecher": "Passant A",
+  "text": "Polizei? Hier schießt einer! Schnell!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_01722e7606",
+  "sprecher": "Passant B",
+  "text": "Polizei? Hier schießt einer! Schnell!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_3bcf2a4da3",
+  "sprecher": "Passantin A",
+  "text": "Polizei? Hier schießt einer! Schnell!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_cc260da38b",
+  "sprecher": "Passantin B",
+  "text": "Polizei? Hier schießt einer! Schnell!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_4203c3b1c9",
+  "sprecher": "Passant A",
+  "text": "Ja, hallo, hier liegt einer! Kommen Sie!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_0e375eadc5",
+  "sprecher": "Passant B",
+  "text": "Ja, hallo, hier liegt einer! Kommen Sie!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_8b86aefc39",
+  "sprecher": "Passantin A",
+  "text": "Ja, hallo, hier liegt einer! Kommen Sie!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_4677716537",
+  "sprecher": "Passantin B",
+  "text": "Ja, hallo, hier liegt einer! Kommen Sie!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_79d44cc3a6",
+  "sprecher": "Passant A",
+  "text": "Ich hab ihn gesehen! Ein Mann mit Hut!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_46fab6a96d",
+  "sprecher": "Passant B",
+  "text": "Ich hab ihn gesehen! Ein Mann mit Hut!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_aa4e66a166",
+  "sprecher": "Passantin A",
+  "text": "Ich hab ihn gesehen! Ein Mann mit Hut!",
+  "mission": "passanten"
+ },
+ {
+  "id": "VO_210385d7e6",
+  "sprecher": "Passantin B",
+  "text": "Ich hab ihn gesehen! Ein Mann mit Hut!",
   "mission": "passanten"
  }
 ]

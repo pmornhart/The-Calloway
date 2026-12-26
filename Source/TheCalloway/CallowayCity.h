@@ -66,6 +66,15 @@ public:
 	void SetWorld(const calloway::FWelt& In, float Blitz, bool bNow);
 	/** Drinnen gibt es weder Himmel noch Regen noch Mond. */
 	void Indoors(bool bOn);
+	/** Unter einem Dach faellt kein Regen, sonst bleibt alles wie draussen. */
+	void Shelter(bool bOn);
+	// --- Laeden zum Hineingehen (Masse und Einrichtung in Core/CallowayLaden.h, das Leben darin in CallowayLaden.cpp)
+	/** Hat dieser Laden einen echten Raum? */
+	bool WalkIn(int32 Shop) const { return ShopRoom(Shop) != nullptr; }
+	/** Ursprung mitten in der Tuer auf dem Ladenboden, X laengs der Hauswand, Y ins Haus hinein. */
+	FTransform ShopFrame(int32 Shop) const;
+	/** Tuer: 0 zu, 1 offen. bShut: abgeschlossen, dann kommt niemand durch. */
+	void SwingDoor(int32 Shop, float Open, bool bShut);
 	/** Leuchtende Pfeile auf der Strasse bis zum Ziel. Leere Liste blendet sie aus. */
 	void ShowRoute(const TArray<FVector>& Points);
 	/** Steht hier ein geparkter Wagen? */
@@ -98,7 +107,16 @@ private:
 	UMaterialInstanceDynamic* Mood(UPrimitiveComponent* Of, int32 Slot = 0);
 	calloway::FWelt World0{};
 	float Lamps = 1.f, NextWorld = 0.f, NextSky = 0.f, SkyKey = -9.f, LastFlash = 0.f;
-	bool bIndoors = false;
+	bool bIndoors = false, bShelter = false;
+	/** Raum eines Ladens. Plan: Tuer an der Hauswand auf dem geraden Plan, At: derselbe Punkt in der Stadt, Leaf: erster von drei Eintraegen in ShopLeaves (zwei Fluegel und der Riegel). */
+	struct FShopRoom { int32 Shop = -1; FVector Plan = FVector::ZeroVector; float Mass = 1.f; FTransform At; int32 Leaf = -1; };
+	TArray<FShopRoom> ShopRooms;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ShopLeaves;
+	const FShopRoom* ShopRoom(int32 Shop) const;
+	UStaticMeshComponent* ShopPart(const TCHAR* Model, const FTransform& Where, bool bShadow);
+	bool CarveShop(int32 Shop, const FVector& Foot, int32 Piece, UInstancedStaticMeshComponent* Barrier);
+	/** Liegt dieser Punkt der Hauswand (auf dem Plan) an der Glasfront eines Ladens? */
+	bool AtShop(const FVector& Plan) const;
 	/** Bauteile aus Core/CallowayStadtbild.cpp, gesammelt und am Ende auf einmal gebaut. */
 	TArray<calloway::FTeil> Pieces;
 	/** Die ersten Teile (Stadt und Hafen) stehen auf dem Plan, der Rest (anderes Ufer) schon am echten Ort. */

@@ -220,3 +220,6 @@ ruf klau | Nicht das Auto! Das ist geleast!
 ruf schlag | Aua! Bist du irre?
 ruf schlag | Ich ruf die Bullen!
 ruf schlag | Schon gut, schon gut! Ich geh ja!
+ruf zeuge | Polizei? Hier schießt einer! Schnell!
+ruf zeuge | Ja, hallo, hier liegt einer! Kommen Sie!
+ruf zeuge | Ich hab ihn gesehen! Ein Mann mit Hut!

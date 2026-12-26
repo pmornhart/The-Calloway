@@ -374,6 +374,15 @@ FACH = {"Haut": "Haut", "Scheitel": "Haut", "Augen": "Augen", "Haarkarte": "Haar
         "Zaehne": "Zaehne", "Zunge": "Zunge"}
 
 
+# Muster fuer Bahnhof und Friedhof, gerechnet wie die INNEN_-Muster in calloway_shader.py
+BACKSTEIN = S.FLAECHE + "float r=floor(q.y/.078); float2 g=float2(q.x/.25+r*.5,q.y/.078); float2 i=floor(g), l=g-i; float fuge=smoothstep(.0,.10,min(min(l.x,1.0-l.x)*3.2,min(l.y,1.0-l.y))); float los=z.h(int2(i)); return lerp(float3(.10,.092,.082)*(.6+z.n(q*60.0)*.5),Farbe*(.60+los*.75)*(.8+z.n(q*45.0)*.4),fuge)*(.65+z.f(q*.7)*.7);"
+SCHOTTER = S.FLAECHE + "float grob=z.n(q*19.0), fein=z.n(q*47.0); float spalt=smoothstep(.18,.55,grob*.6+fein*.5); return Farbe*(.45+z.h(int2(floor(q*21.0)))*.9)*lerp(.22,1.0,spalt);"
+ERDE = S.FLAECHE + "float grob=z.f(p.xy*3.1+p.z*2.3), fein=z.n(p.xy*31.0+p.z*17.0), korn=z.n(p.xy*90.0+p.z*51.0); return Farbe*(.35+grob*.75)*(.62+fein*.45+korn*.32);"
+_PLATTEN = S.FLAECHE + "float2 g=q/.60; float2 i=floor(g), l=min(g-i,1.0-(g-i)); float fuge=smoothstep(.0,.014,min(l.x,l.y)); float nass=smoothstep(.44,.60,z.f(q*.55+3.0)); "
+PLATTEN = _PLATTEN + "return Farbe*(.80+z.h(int2(i))*.35)*(.82+z.n(q*70.0)*.36)*lerp(.35,1.0,fuge)*lerp(1.0,.55,nass);"
+PLATTEN_RAU = _PLATTEN + "return lerp(lerp(.55,.30,fuge)+z.n(q*40.0)*.12,.05,nass);"
+
+
 def modellmaterialien():
     """Stoffe der eigenen Modelle. Der Name nach M_ ist der Name des Faches im Modell (Tools/autos_bauen.py, requisiten_bauen.py, menschen_bauen.py)."""
     einfach("M_Lack", (.012, .012, .016), .13, .25, blech=True)
@@ -397,6 +406,12 @@ def modellmaterialien():
     einfach("M_Gruen", (.012, .05, .03), .4, .1)
     einfach("M_Stroh", (.46, .33, .16), .8)
     einfach("M_Papier", (.50, .46, .38), .9)
+    # Zum Einsammeln (Tools/beute_bauen.py)
+    for name, farbe, rau in (("M_Geldschein", (.20, .27, .17), .75), ("M_Gelddruck", (.035, .085, .045), .75), ("M_Segeltuch", (.052, .056, .042), .9), ("M_Karton", (.30, .19, .10), .85), ("M_Signalrot", (.62, .02, .015), .35), ("M_Kreuzgruen", (.01, .22, .07), .4), ("M_Kistenholz", (.24, .135, .06), .7)):
+        einfach(name, farbe, rau)
+    # Waren in den Laeden (Tools/laeden_bauen.py)
+    for name, farbe, rau in (("M_Schuhleder", (.085, .030, .012), .28), ("M_Porzellan", (.70, .69, .65), .14), ("M_Teig", (.42, .20, .065), .7), ("M_Violett", (.10, .03, .32), .6), ("M_Rosa", (.60, .13, .27), .55), ("M_Blatt", (.028, .10, .024), .55)):
+        einfach(name, farbe, rau)
     einfach("M_Markise", (.22, .018, .022), .8)
     einfach("M_Geruest", (.020, .020, .022), .55, .6)
     einfach("M_Lampe", (1, .8, .55), .3, 0, (13, 10, 6.5), True, blech=True)
@@ -409,11 +424,23 @@ def modellmaterialien():
     # Innenraeume der Story-Szenen: Muster gerechnet, Farbe je Material
     for name, code, farbe, rau in (("M_Dielen", S.INNEN_DIELEN, (.075, .036, .016), .36), ("M_Taefelholz", S.INNEN_HOLZ, (.095, .042, .018), .38), ("M_Tapete", S.INNEN_TAPETE, (.025, .055, .035), .85), ("M_Wandblau", S.INNEN_TAPETE, (.018, .032, .055), .8),
                                    ("M_Wandrot", S.INNEN_TAPETE, (.10, .018, .016), .85), ("M_Kachel", S.INNEN_KACHEL, (.42, .40, .34), .2), ("M_Kachelwand", S.INNEN_KACHEL, (.40, .38, .32), .2), ("M_Kachelgruen", S.INNEN_KACHEL, (.02, .085, .055), .18),
-                                   ("M_Marmor", S.INNEN_MARMOR, (.055, .052, .05), .14), ("M_Teppich", S.INNEN_STOFF, (.13, .012, .014), .95), ("M_Samt", S.INNEN_STOFF, (.20, .008, .012), .9), ("M_Gemaelde", S.INNEN_BILD, (1, 1, 1), .5)):
+                                   ("M_Marmor", S.INNEN_MARMOR, (.055, .052, .05), .14), ("M_Teppich", S.INNEN_STOFF, (.13, .012, .014), .95), ("M_Samt", S.INNEN_STOFF, (.20, .008, .012), .9), ("M_Gemaelde", S.INNEN_BILD, (1, 1, 1), .5),
+                                   ("M_Wandocker", S.INNEN_TAPETE, (.15, .092, .042), .85), ("M_Edelholz", S.INNEN_HOLZ, (.045, .015, .007), .12), ("M_Planken", S.INNEN_DIELEN, (.085, .066, .048), .26),
+                                   ("M_Backstein", BACKSTEIN, (.115, .046, .030), .74), ("M_Schotter", SCHOTTER, (.085, .078, .070), .8), ("M_Erde", ERDE, (.050, .031, .018), .9), ("M_Platten", PLATTEN, (.07, .068, .066), None)):
         m = Mat(name)
         m.an(P.MP_BASE_COLOR, m.hlsl(code, F3, Pos=m.weltposition(), Nrm=m.node("VertexNormalWS"), Farbe=m.farbe(*farbe, param="Color")))
-        m.an(P.MP_ROUGHNESS, m.zahl(rau))
+        m.an(P.MP_ROUGHNESS, m.zahl(rau) if rau else m.hlsl(PLATTEN_RAU, F1, Pos=m.weltposition(), Nrm=m.node("VertexNormalWS")))
         m.fertig()
+    # Friedhof, Bahnhof, Schiff und Lucians altes Zimmer (requisiten_bauen.py)
+    for name, farbe, rau, metall in (("Leinen", (.42, .38, .31), .9, 0), ("Decke_Wolle", (.05, .075, .06), .95, 0), ("Putz", (.20, .175, .14), .9, 0), ("Schirmtuch", (.007, .007, .008), .42, 0), ("Erdschatten", (.016, .010, .006), .95, 0), ("Grube", (.0015, .0012, .001), 1.0, 0),
+                                     ("Zuglack", (.012, .052, .040), .16, .1), ("Zierlack", (.52, .42, .22), .3, 0), ("Dachgrau", (.055, .058, .062), .5, .2), ("Zugboden", (.05, .05, .052), .45, 0), ("Kantstein", (.17, .165, .155), .45, 0), ("Rost", (.075, .030, .016), .75, .3),
+                                     ("Schiffslack", (.030, .042, .048), .38, .1), ("Weisslack", (.50, .50, .47), .35, 0), ("Tauwerk", (.22, .165, .095), .9, 0), ("Rost_Container", (.16, .040, .020), .55, .1)):
+        einfach("M_" + name, farbe, rau, metall)
+    # Der Wagen leuchtet innen selbst ein wenig, sonst waeren die Fenster ohne eigene Lampen schwarz
+    einfach("M_Zuginnen", (.42, .36, .27), .6, 0, (.48, .35, .20))
+    einfach("M_Zugsitz", (.055, .012, .016), .85, 0, (.022, .006, .006))
+    einfach("M_Zifferblatt", (.8, .76, .66), .5, 0, (1.5, 1.35, 1.05))
+    einfach("M_Anzeige", (.2, .3, .4), .3, 0, (.7, 1.3, 2.0))
     einfach("M_Decke", (.16, .145, .12), .9)
     einfach("M_Spiegel", (.50, .50, .52), .16, 1.0)
     einfach("M_Haeuserzeile", (.010, .012, .018), .85, 0, (.0045, .006, .012))
@@ -614,6 +641,20 @@ def glatt_rasiert():
     EAL.save_loaded_asset(m)
 
 
+def ergraut():
+    """Lucian nach zwoelf Jahren: graues Haar, grauer Bart, dunkelgraue Brauen (Tools/grau_malen.py). Je Fach am Kopf eine Instanz:
+    Haut und Scheitel MI_Lucian_HautGrau, Haar MI_Lucian_HaarGrau, Straehnen MI_Lucian_StraehnenGrau, Haarkarte MI_Lucian_HaarkarteGrau."""
+    for vater, name in (("Haut", "HautGrau"), ("Haar", "HaarGrau"), ("Haar", "StraehnenGrau"), ("Haarkarte", "HaarkarteGrau")):
+        eltern, bild, pfad = unreal.load_asset(f"{ZIEL}/M_Fig_{vater}"), f"/Game/Modelle/T_Lucian_{name}", f"/Game/Modelle/MI_Lucian_{name}"
+        if not eltern or not EAL.does_asset_exist(bild):
+            unreal.log_error(f"Calloway: Bild oder Material fuer {name} fehlt")
+            continue
+        m = EAL.load_asset(pfad) if EAL.does_asset_exist(pfad) else TOOLS.create_asset(f"MI_Lucian_{name}", "/Game/Modelle", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        MEL.set_material_instance_parent(m, eltern)
+        MEL.set_material_instance_texture_parameter_value(m, "Bild", unreal.load_asset(bild))
+        EAL.save_loaded_asset(m)
+
+
 def belege(pfad, neu):
     """Legt auf jedes Fach das Material mit demselben Namen. Unbekannte Faecher werden gemeldet."""
     netz, name = unreal.load_asset(pfad), pfad.split("/")[-1]
@@ -699,6 +740,7 @@ importiere("Texturen", ZIEL)  # zuerst, die Materialien brauchen die Bilder
 materialien()
 modelle()
 glatt_rasiert()
+ergraut()
 importiere("Bilder", "/Game/Bilder")
 for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Plan"):
     bild = unreal.load_asset(f"/Game/Bilder/{karte}")

@@ -6,6 +6,7 @@
 #include "AudioMixerBlueprintLibrary.h"
 #include "Core/CallowayCore.h"
 #include "Core/CallowayKarte.h"
+#include "Core/CallowayLaden.h"
 #include "Core/CallowaySzene.h"
 #include "Core/CallowayWetter.h"
 #include "CallowayMode.generated.h"
@@ -18,6 +19,9 @@ class AStaticMeshActor;
 class SCallowayUi;
 class UAudioComponent;
 class UPointLightComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+class UTextRenderComponent;
 class UCallowayInstance;
 class USoundBase;
 
@@ -116,6 +120,24 @@ public:
 	bool CanEnterCar() const;
 	/** Steht ein fremder Wagen griffbereit, den man sich nehmen kann? */
 	bool CanStealCar() const;
+	// --- Deckung, Zeugen, Festnahme (CallowayDeckung.cpp)
+	void ToggleDuck();
+	void ToggleCover();
+	void LeaveCover();
+	bool InCover() const { return bCover; }
+	bool Ducks() const { return bDuck || bCover; }
+	FVector CoverWalk(const FVector& Wish, bool bRun, bool bAim, float DeltaSeconds);
+	FString PlanText() const;
+	ACallowayFighter* Beside() const;
+	/** Kurz nach einem Schuss bleibt er oben. */
+	void Peek(float Seconds) { PeekUntil = static_cast<float>(GetWorld()->GetTimeSeconds()) + Seconds; }
+	/** Steht zwischen dem Schuetzen und dem hockenden Lucian etwas, das Kugeln aufhaelt? */
+	bool Shielded(const FVector& Shooter, const ACallowayFighter& Who) const;
+	/** Wer auf der Strasse genau in der Schusslinie steht. */
+	ACallowayFighter* PersonInLine(const FVector& Eye, const FVector& Dir, double Far) const;
+	void PersonShot(ACallowayFighter& Who);
+	/** Wird gerade abgefuehrt. Dann kann er nur schauen. */
+	bool Arrested() const { return ArrestStep > 0; }
 	/** Zuschlagen: dreht den Boss zum naechsten Ziel und holt aus. */
 	void Strike();
 	ACallowayCar* GetCar() const { return Car; }
@@ -173,6 +195,8 @@ public:
 	void BuyHere(int32 Good);
 	void SleepHere();
 	void BribePolice();
+	/** Steht Lucian in einem Laden (CallowayLaden.cpp)? Dann rueckt die Kamera naeher und die Strasse klingt gedaempft. */
+	bool InShop() const;
 	void SetWaypoint(const FVector& At, const FString& Name);
 	void ClearWaypoint() { bWaypoint = false; NextNavi = 0.f; }
 	bool HasWaypoint() const { return bWaypoint; }
@@ -212,6 +236,30 @@ private:
 	void SyncInput();
 	/** Bricht ein Gespraech ab, ohne dass es zaehlt. */
 	void DropTalk();
+	bool bDuck = false, bCover = false, WitnessSaid = false;
+	FVector CoverSpot = FVector::ZeroVector, CoverOut = FVector::ZeroVector;
+	float CoverLeave = 0.f, CoverSide = 1.f, PeekUntil = 0.f, WitnessUntil = 0.f, AngryUntil = -9.f, ArrestAt = 0.f;
+	int32 ArrestStep = 0;
+	TWeakObjectPtr<ACallowayFighter> Witness;
+	void CarsAround(const FVector& At, double Far, TArray<FTransform>& Out) const;
+	bool FindCover(const FVector& From, FVector& Spot, FVector& Outward, double Reach) const;
+	void UpdateCover();
+	// --- Zwischen den Missionen (CallowayPause.cpp)
+	void UpdatePlan();
+	void StartBeside();
+	void UpdateBeside();
+	int32 PlanNow = -1, PlanShop = -1; uint32 PlansDone = 0; float PlanFrom = 0.f, PlanStay = 0.f; FString PlanMark;
+	bool bPlanThere = false, bTalksBeside = false;
+	/** Legt hin, was in diesem Schritt eingesammelt wird: das passende Modell mit etwas warmem Licht. */
+	void LayLoot(const FVector& At, int32 Kind, int32 Count);
+	float BendUntil = 0.f;
+	void CallWitness(const ACallowayFighter& Who);
+	void UpdateWitness();
+	void PoliceSay(const std::vector<calloway::FLine>& Pool);
+	void Resist();
+	void BeginArrest();
+	void UpdateArrest(float DeltaSeconds);
+	void ArmOfficers();
 	UPROPERTY() TObjectPtr<ACallowayFighter> Boss;
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Guards;
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Enemies;
@@ -357,6 +405,46 @@ private:
 	void TakeTill();
 	void UpdateStreetStory();
 	bool MeetTeller();
+	// --- Laeden von innen (CallowayLaden.cpp)
+	/** Alles, was gerade in dem einen eingerichteten Laden steht, haengt an ShopHost. */
+	UPROPERTY() TObjectPtr<AStaticMeshActor> ShopHost;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ShopWares;
+	UPROPERTY() TArray<TObjectPtr<UTextRenderComponent>> ShopTags;
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> ShopLights;
+	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> ShopGuests;
+	TArray<bool> GuestAtB;
+	std::vector<calloway::laden::FPlatz> ShopSpots;
+	std::vector<calloway::FLine> ShopLines;
+	TMap<int32, float> ShopSeen;
+	int32 ShopNow = -1, ShopStep = 0, ShopPick = -1, ShopLine = 0;
+	float NextShop = 0.f, NextShut = 0.f, ShopSwing = 0.f, ShopTalkNext = 0.f;
+	bool bShopIn = false, bShopShut = false;
+	calloway::laden::FOrt InFrame(const FVector& World) const;
+	FVector FromFrame(const calloway::laden::FOrt& At, float Up) const;
+	FVector KeeperPoint(int32 Shop) const;
+	/** Naechstes Stueck Weg durch die Ladentuer, wenn eine Glasfront dazwischen liegt, sonst To. */
+	FVector ShopWay(const FVector& From, const FVector& To) const;
+	FVector GuardPost(int32 I) const;
+	UStaticMeshComponent* ShopThing(UStaticMesh* What, const FTransform& Local);
+	UStaticMeshComponent* Ware(int32 Good, const FTransform& Local);
+	void OpenUpShop(int32 Shop);
+	void CloseUpShop();
+	bool FillShop();
+	void StockUp(int32 I);
+	void PriceTags();
+	bool Mine(int32 Good) const;
+	void InviteGuests();
+	void UpdateGuests();
+	void UpdateKeeper();
+	void EnterShop();
+	float ShopSay(const calloway::FLine& L);
+	bool BuyGood(int32 Shop, int32 Good);
+	FString WhyNot(int32 Shop, int32 Good) const;
+	bool ShopServes() const;
+	/** Taste E im Laden: die Ware kaufen, vor der er steht, oder an der Theke alles zeigen lassen. false: nichts davon. */
+	bool ShopAct();
+	FString ShopHint() const;
+	void UpdateShop(float DeltaSeconds);
 	// --- Strasse (CallowayStreet.cpp)
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Officers;
 	TArray<FVector> LastGood;

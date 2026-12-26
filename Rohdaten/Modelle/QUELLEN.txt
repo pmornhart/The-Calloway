@@ -12,3 +12,4 @@ Menschen (SK_..., T_..., SM_Fahrer_...)
     Die Figuren sind frei erfunden und stellen keine echten Personen dar.
 
 T_Lucian_Haut.jpg: Hautbild von MakeHuman (CC0), Bart und Falten darauf selbst gemalt mit Tools/bart_malen.py.
+T_Lucian_HautGrau.jpg, T_Lucian_HaarGrau.png, T_Lucian_StraehnenGrau.png, T_Lucian_HaarkarteGrau.png: Lucian zwölf Jahre später. Aus denselben Bildern (CC0) ergraut mit Tools/grau_malen.py.

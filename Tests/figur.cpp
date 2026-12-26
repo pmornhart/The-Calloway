@@ -116,6 +116,9 @@ int main(int Zahl, char** Arg)
 			Ruhestand(U, 1.); const FLaden W = Lade(U, 1., {0, 1, 0}, static_cast<int>(A), B, 1.); std::cout << "form " << A << "\nmagmass " << W.Mass.X << ' ' << W.Mass.Y << ' ' << W.Mass.Z << '\n'; Ding("waffe", W.W.Ort, W.W.Vorn, W.W.Oben); if (W.bNeu) Ding("magazin", W.Neu.Ort, W.Neu.Vorn, W.Neu.Oben); if (W.bAlt) Ding("altes", W.Alt.Ort, W.Alt.Vorn, W.Alt.Oben);
 		}
 		if (H == "luft") InDerLuft(U, 1., A, B);
+		if (H == "geduckt") { Ruhestand(U, 1.); Geduckt(U, 1., A, 1.); }
+		if (H == "gefesselt") { Ruhestand(U, 1.); Gefesselt(U, A); }
+		if (H == "deckt") { Geduckt(U, 1., A, 1.); const Waffe W = Ziele(U, 1., {0, 1, 0}, static_cast<int>(B), 0.); Ding("waffe", W.Ort, W.Vorn, W.Oben); }
 		if (H == "lande") { Ruhestand(U, 1.); Landung(U, A, 1.); }
 		if (H == "steig" || H == "steuer" || H == "mitfahrt")
 		{	// steig <ablauf 0 bis 1> <1 = rechte Tuer>, steuer <lenk> <telefon 0, 1 vor dem gesicht, 2 am ohr>, mitfahrt <0>
@@ -336,6 +339,15 @@ int main(int Zahl, char** Arg)
 			Bewege(*F, I * .1, O, D); U.Rechne(OV, DV); InDerLuft(U, std::min(1., I / 12.), 1. - I / 30., I * Takt); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1; if (I >= 12 && Beine(U, 3, 16, 95)) return 1;
 			Stehe(U, *F); Ruhestand(U, 1.); const V L0 = U.Ort(FussL), R0 = U.Ort(Fuss); Landung(U, I * .01, 1.); PRUEFE(Laengen(U) && Lang(U.Ort(FussL) - L0) < .5 && Lang(U.Ort(Fuss) - R0) < .5); if (Mensch(U, nullptr) || Beine(U, 3, 18, 90)) return 1;
 		}
+		// Ducken und Deckung: im Stehen bleibt der Boden unter den Fuessen, beim Schleichen laufen die Beine mit, beim Zielen aus der Hocke auch
+		for (int I = 0; I <= 60; ++I)
+		{
+			const double M = std::min(1., I / 30.), Tief = I / 60.; Stehe(U, *F); Ruhestand(U, 1.); const double Boden = std::min(U.Ort(FussL).Z, U.Ort(Fuss).Z), Kopf0 = U.Ort(Kopf).Z; Geduckt(U, M, Tief, 1.); PRUEFE(Laengen(U) && U.Ort(FussL).Z > Boden - .5 && U.Ort(Fuss).Z > Boden - .5); if (Mensch(U, nullptr) || Beine(U, 2, 20, 125)) return 1; if (I == 60) PRUEFE(Kopf0 - U.Ort(Kopf).Z > 42);
+			Bewege(*F, I * .1, O, D); U.Rechne(OV, DV); Geduckt(U, M, Tief * .5, 0.); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1;
+			Stehe(U, *F); Ruhestand(U, 1.); Geduckt(U, 1., Tief, 1.); Ziele(U, M, {0, 1, 0}, I % 6, 0.); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1;
+		}
+		// Handschellen: kein Sprung, nichts geht durch den Bauch, am Ende liegen beide Handgelenke hinter dem Ruecken
+		{ V V1, V2; for (int I = 0; I <= 60; ++I) { Stehe(U, *F); Ruhestand(U, 1.); Gefesselt(U, I / 60.); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1; const V H1 = U.Ort(Hand), H2 = U.Ort(HandL); if (I) PRUEFE(Lang(H1 - V1) < 9 && Lang(H2 - V2) < 9); V1 = H1; V2 = H2; } PRUEFE(V1.Y < U.Ort(Becken).Y - 9 && V2.Y < U.Ort(Becken).Y - 9 && Lang(V1 - V2) < 16); }
 		// Wagen: einsteigen links und rechts, am Steuer lenken, dabei telefonieren. Die Hand ist am Griff, wenn die Tuer aufgeht, und innen an der Tuer, wenn sie zugeht.
 		// Dazu jeder echte Wagen aus WagenData.inl, umgerechnet wie Place in CallowayCar.cpp und SeatOf in CallowayFighter.cpp.
 		struct FProbe { FSitz P; double Hoch; const calloway::glas::FWagenmass* M; }; std::vector<FProbe> Proben;

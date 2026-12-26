@@ -46,8 +46,8 @@ const TArray<FCallowayAction>& CallowayActions()
 	static const TArray<FCallowayAction> A = {
 		{TEXT("vor"), TEXT("Vorwärts, Gas"), EKeys::W}, {TEXT("zurueck"), TEXT("Rückwärts"), EKeys::S}, {TEXT("links"), TEXT("Links"), EKeys::A}, {TEXT("rechts"), TEXT("Rechts"), EKeys::D},
 		{TEXT("rennen"), TEXT("Sprinten"), EKeys::LeftShift}, {TEXT("zielen"), TEXT("Zielen"), EKeys::RightMouseButton}, {TEXT("schiessen"), TEXT("Schießen"), EKeys::LeftMouseButton}, {TEXT("schlagen"), TEXT("Zuschlagen"), EKeys::V},
-		{TEXT("nachladen"), TEXT("Nachladen"), EKeys::R}, {TEXT("waffe"), TEXT("Nächste Waffe"), EKeys::Q}, {TEXT("sprechen"), TEXT("Ansprechen, abheben, betreten"), EKeys::E}, {TEXT("wagen"), TEXT("Ein- und aussteigen"), EKeys::F},
-		{TEXT("rufen"), TEXT("Wagen rufen, im Wagen: freisetzen"), EKeys::C}, {TEXT("bremse"), TEXT("Springen, im Wagen Handbremse"), EKeys::SpaceBar}, {TEXT("telefon"), TEXT("Telefon"), EKeys::Tab}, {TEXT("speichern"), TEXT("Speichern"), EKeys::F5}, {TEXT("hupe"), TEXT("Hupe"), EKeys::H}};
+		{TEXT("nachladen"), TEXT("Nachladen"), EKeys::R}, {TEXT("waffe"), TEXT("Nächste Waffe, auch mit dem Mausrad"), EKeys::X}, {TEXT("sprechen"), TEXT("Ansprechen, abheben, betreten"), EKeys::E}, {TEXT("wagen"), TEXT("Ein- und aussteigen"), EKeys::F},
+		{TEXT("rufen"), TEXT("Wagen rufen, im Wagen: freisetzen"), EKeys::C}, {TEXT("bremse"), TEXT("Springen, im Wagen Handbremse"), EKeys::SpaceBar}, {TEXT("telefon"), TEXT("Telefon"), EKeys::Tab}, {TEXT("speichern"), TEXT("Speichern"), EKeys::F5}, {TEXT("hupe"), TEXT("Hupe"), EKeys::H}, {TEXT("ducken"), TEXT("Ducken"), EKeys::LeftControl}, {TEXT("deckung"), TEXT("In Deckung gehen"), EKeys::Q}};
 	return A;
 }
 FString CallowayKeyName(const FKey& Key)

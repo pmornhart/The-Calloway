@@ -14,17 +14,25 @@ OBEN = [(0, 911), (20, 912), (30, 920), (48, 926), (75, 918), (98, 902), (110, 8
 UNTEN = [(0, 992), (50, 988), (90, 972), (120, 948), (150, 915)]
 
 
+def weich(a, b, w):
+    return np.clip((w - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((w - a) / (b - a), 0, 1))
+
+
+def bartmaske(xs, ys):
+    """Wo der Bart waechst (0 bis 1). Tools/grau_malen.py benutzt dieselbe Form."""
+    ab = np.abs(ys - MITTE)
+    oben, unten = np.interp(ab, *zip(*OBEN)), np.interp(ab, *zip(*UNTEN))
+    bart = weich(-3, 5, xs - oben) * (1 - weich(-14, 6, xs - unten)) * (1 - weich(124, 131, ab))
+    lippe = 1 - weich(.85, 1.15, np.sqrt(((xs - 933) / 16) ** 2 + (ab / 25) ** 2))
+    return bart * (1 - lippe)
+
+
 def main(quelle, ziel, glatt=False):
     """glatt: der junge Lucian aus der Vorgeschichte, frisch rasiert und ohne Falten"""
     wahl = random.Random(1931)
     bild = Image.open(quelle).convert("RGB").resize((1024 * G, 1024 * G), Image.LANCZOS)
     xs, ys = np.meshgrid(np.arange(1024 * G) / G, np.arange(1024 * G) / G)
-    ab = np.abs(ys - MITTE)
-    weich = lambda a, b, w: np.clip((w - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((w - a) / (b - a), 0, 1))
-    oben, unten = np.interp(ab, *zip(*OBEN)), np.interp(ab, *zip(*UNTEN))
-    bart = weich(-3, 5, xs - oben) * (1 - weich(-14, 6, xs - unten)) * (1 - weich(124, 131, ab))
-    lippe = 1 - weich(.85, 1.15, np.sqrt(((xs - 933) / 16) ** 2 + (ab / 25) ** 2))
-    bart *= 1 - lippe
+    ab, bart = np.abs(ys - MITTE), bartmaske(xs, ys)
     # Haut des ganzen Koerpers etwas gebraeunter, im Gesicht roetlicher und unruhiger
     p = np.asarray(bild, np.float32) / 255 * np.array([.90, .83, .77], np.float32)
     r = np.random.default_rng(7)

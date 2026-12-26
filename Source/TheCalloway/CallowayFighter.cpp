@@ -114,6 +114,7 @@ void ACallowayFighter::Tint(UStaticMeshComponent* To, const TCHAR* Shape, const 
 
 void ACallowayFighter::BeginPlay() { Super::BeginPlay(); AimPoint = GetActorLocation() + GetActorForwardVector() * 1000.f; }
 
+void ACallowayFighter::Enlist(const calloway::FFighterStats& InStats) { Kind = ECallowayRole::Guard; Frail = 0.f; bWalks = bPanic = bPistol = false; FearUntil = 0.f; Health = InStats.Health; SetStats(InStats); }
 void ACallowayFighter::Setup(ECallowayRole InRole, const calloway::FFighterStats& InStats, const FLinearColor& Suit, bool bHat, bool bWoman, const FString& InName)
 {
 	Kind = InRole; Stats = InStats; Health = InStats.Health; DisplayName = InName; bWearsHat = bHat; VoiceKind = (bWoman ? 2 : 0) + FMath::RandRange(0, 1); VoicePitch = FMath::FRandRange(.93f, 1.07f);
@@ -197,7 +198,7 @@ bool ACallowayFighter::WearFigure(int32 Index)
 	if (!Dressed->GetSkeleton()) { UE_LOG(LogTemp, Error, TEXT("Calloway: %s hat kein Skelett, bitte Einrichten.bat starten"), Figures[Index].Name); return false; }
 	BoneScale.Reset(); const std::vector<calloway::figur::FKnochen> Own = BonesOf(Dressed->GetRefSkeleton(), &BoneScale), Source = BonesOf(Doll->GetRefSkeleton(), nullptr);
 	if (!Rig.Baue(Source, Own) || !Rig.Haltbar()) return false;
-	Mimic.Baue(Rig); Seed = FMath::FRand(); HairBefore.Reset(); BeardSkin = nullptr; bHairHidden = false;
+	Mimic.Baue(Rig); Seed = FMath::FRand(); HairBefore.Reset(); YoungLook.Reset(); bHairHidden = false;
 	SourceBones = static_cast<int32>(Source.size()); BoneHead = Rig.Knochen(calloway::griff::Kopf); FigureIndex = Index;
 	Body->SetSkinnedAssetAndUpdate(Dressed); if (Body->BoneSpaceTransforms.Num() != static_cast<int32>(Own.size())) Body->BoneSpaceTransforms = Dressed->GetRefSkeleton().GetRefBonePose();
 	if (UStaticMesh* M = UCallowayInstance::Model(TEXT("SM_Telefon"))) Handset->SetStaticMesh(M);
@@ -226,9 +227,19 @@ void ACallowayFighter::StowHat()
 void ACallowayFighter::Shave(bool bSmooth)
 {
 	if (!bFigure) return;
-	int32 Slot = Body->GetMaterialIndex(TEXT("Haut")); if (Slot < 0) Slot = Body->GetMaterialIndex(TEXT("F_Haut")); if (Slot < 0) return;
-	if (!BeardSkin) { if (!bSmooth) return; BeardSkin = Body->GetMaterial(Slot); }
-	UMaterialInterface* Skin = bSmooth ? UCallowayInstance::FigureSkin(TEXT("MI_Lucian_HautGlatt")) : BeardSkin.Get(); if (Skin) Body->SetMaterial(Slot, Skin);
+	// Jung: glatt rasiert und dunkles Haar. Zwoelf Jahre spaeter: grauer Bart, graues Haar. Unter dem Hut merkt sich der Schopf sein Material nur.
+	const TCHAR* Names[] = {TEXT("Haut"), TEXT("Scheitel"), TEXT("Haar"), TEXT("Straehnen"), TEXT("Haarkarte")}; const TCHAR* Greys[] = {TEXT("MI_Lucian_HautGrau"), TEXT("MI_Lucian_HautGrau"), TEXT("MI_Lucian_HaarGrau"), TEXT("MI_Lucian_StraehnenGrau"), TEXT("MI_Lucian_HaarkarteGrau")};
+	for (int32 I = 0; I < 5; ++I)
+	{
+		int32 Slot = Body->GetMaterialIndex(Names[I]); if (Slot < 0) Slot = Body->GetMaterialIndex(*(FString(TEXT("F_")) + Names[I]));
+		const int32 Kept = I == 1 ? 0 : I == 3 ? 1 : -1; const bool bUnder = Kept >= 0 && bHairHidden && HairBefore.Num() > Kept;
+		if (YoungLook.Num() <= I) YoungLook.Add(Slot < 0 ? nullptr : bUnder ? HairBefore[Kept].Get() : Body->GetMaterial(Slot));
+		if (Slot < 0) continue;
+		UMaterialInterface* To = bSmooth ? (I == 0 ? UCallowayInstance::FigureSkin(TEXT("MI_Lucian_HautGlatt")) : YoungLook[I].Get()) : UCallowayInstance::FigureSkin(Greys[I]); if (!To) To = YoungLook[I];
+		if (!To) continue;
+		if (Kept >= 0 && HairBefore.Num() > Kept) HairBefore[Kept] = To;
+		if (!bUnder) Body->SetMaterial(Slot, To);
+	}
 }
 /** Unter dem Hut ist der Schopf unsichtbar. Nimmt die Figur den Hut ab, kommt er zurueck. */
 void ACallowayFighter::ShowHair(bool bShow)
@@ -284,7 +295,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const bool bFree = !bDown && !bLies && (Now >= CombatUntil || bRiding) && Now - PunchAt > PunchTime;
 	const auto Ease = [DeltaSeconds](float& What, float To, float Seconds) { What = FMath::FInterpConstantTo(What, To, DeltaSeconds, 1.f / Seconds); return What * What * (3.f - 2.f * What); };
 	const float Hold = Ease(PhoneHold, bFree && Pace < 480.f && Phone != ECallowayPhone::Away && (!bRiding || (RideNow == ECallowayRide::Sits && CarAim <= .001f)) ? 1.f : 0.f, .42f), Ear = Ease(PhoneEar, Phone == ECallowayPhone::Ear ? 1.f : 0.f, .55f);
-	const float Raise = Ease(GunHold, !bDown && !bLies && !bRiding && Now < CombatUntil && Kind != ECallowayRole::Civilian ? 1.f : 0.f, .22f), Guard = Ease(GuardHold, !bDown && !bLies && !bRiding && Now >= CombatUntil && Now - PunchAt < PunchTime + .9f ? 1.f : 0.f, Now - PunchAt < PunchTime ? .13f : .35f), Wave = Ease(WaveHold, bFree && !bRiding && Now < WaveUntil ? 1.f : 0.f, .35f);
+	const float Raise = Ease(GunHold, !bDown && !bLies && !bRiding && !bCuffed && Now < CombatUntil && (Kind != ECallowayRole::Civilian || bPistol) ? 1.f : 0.f, .22f), Guard = Ease(GuardHold, !bDown && !bLies && !bRiding && Now >= CombatUntil && Now - PunchAt < PunchTime + .9f ? 1.f : 0.f, Now - PunchAt < PunchTime ? .13f : .35f), Wave = Ease(WaveHold, bFree && !bRiding && Now < WaveUntil ? 1.f : 0.f, .35f);
 	const float Planted = Ease(StandHold, Pace < 60.f && !GetCharacterMovement()->IsFalling() ? 1.f : 0.f, .20f); // nur im Stehen stellen sich die Beine mit auf
 	// Sprung: erst nach einem Moment, sonst zuckt die Figur an jedem Bordstein
 	const bool bAirborne = !bDown && !bLies && !bRiding && GetCharacterMovement()->IsFalling(); const float Climb = static_cast<float>(GetVelocity().Z);
@@ -306,6 +317,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	if (!bLies && !bDown) calloway::griff::Ruhestand(Rig, bRiding ? 1.f : Planted);
 	// Gerade stehen und gehen. Beim Rennen und beim Zielen darf er sich nach vorn legen.
 	if (!bLies && !bDown) calloway::griff::Aufrecht(Rig, bRiding ? 1. : FMath::Clamp(1.f - (Pace - 200.f) / 500.f, .3f, .9f) * (1.f - .6f * Raise) * (1.f - .7f * Guard), bRiding ? 0. : 1.);
+	const bool bLow = DuckWish > .01f && !bRiding && !bDown && !bLies && !bAirborne; if (bLow) DuckDeep = FMath::FInterpConstantTo(DuckDeep, FMath::Clamp((DuckWish - .35f) / .65f, 0.f, 1.f), DeltaSeconds, 3.5f);
+	const float Low = Ease(DuckHold, bLow ? 1.f : 0.f, .26f); if (Low > .001f && !bRiding && !bLies && !bDown) calloway::griff::Geduckt(Rig, Low, DuckDeep, Planted);
 	if (bRiding) PoseInCar(DeltaSeconds, Hold, Ear);
 	if (Air > .001f) calloway::griff::InDerLuft(Rig, Air, Climb / 420.f, Now);
 	if (!bRiding && !bLies && !bDown && Now - LandAt < calloway::griff::LandeZeit) calloway::griff::Landung(Rig, Now - LandAt, LandForce);
@@ -322,6 +335,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	else if (Wave > .001f && Hold <= .001f) calloway::griff::Winke(Rig, Wave, Now);
 	if (Guard > .001f && Raise <= .001f) calloway::griff::Schlage(Rig, Guard, FMath::Min(1.f, (Now - PunchAt) / PunchTime), bPunchRight, Planted, Now, PunchReach);
 	if (ReloadAt >= 0.f && (Now - ReloadAt >= ReloadTime || Raise <= .001f)) { ReloadAt = -1.f; ShowMags({}); }
+	const float Tied = Ease(CuffHold, bCuffed && !bRiding && !bDown && !bLies ? 1.f : 0.f, .9f); if (Tied > .001f) calloway::griff::Gefesselt(Rig, Tied);
 	calloway::szene::FAuftritt Scene;
 	if (bActing)
 	{
@@ -655,22 +669,22 @@ bool ACallowayFighter::Shoot(const FVector& Aim, ACallowayFighter* Victim)
 	Tracer->SetWorldLocationAndRotation(From + Way * .5f, Way.Rotation()); Tracer->SetWorldScale3D(FVector(Way.Size() / 100.f, .012f, .012f));
 	Tracer->SetVisibility(true); Flash->SetVisibility(GunForm != 5);
 	UCallowayInstance::SoundAt(this, GunForm == 5 ? TEXT("Plopp") : GunForm == 2 || GunForm == 3 ? TEXT("Flinte") : TEXT("Schuss"), From, Kind == ECallowayRole::Boss ? .9f : .7f, GunForm == 5 ? 3000.f : 16000.f, FMath::FRandRange(.94f, 1.06f));
-	if (Victim) { if (!Victim->bRiding && !Victim->bDown && Victim->Kind != ECallowayRole::Civilian) Victim->Bleed(Way.GetSafeNormal2D(), Victim->Health <= Stats.Damage); Victim->Hurt(Stats.Damage); }
+	if (Victim) { const float Harm = Victim->Frail > 0.f ? Victim->Stats.Health * Victim->Frail : Stats.Damage; if (!Victim->bRiding && !Victim->bDown && (Victim->Kind != ECallowayRole::Civilian || Victim->Frail > 0.f)) Victim->Bleed(Way.GetSafeNormal2D(), Victim->Health <= Harm); Victim->Hurt(Harm); }
 	if (ACallowayMode* Mode = GetWorld()->GetAuthGameMode<ACallowayMode>()) Mode->Bullet(From, Aim, this);
 	return true;
 }
 
 void ACallowayFighter::Hurt(float Damage)
 {
-	if (bDown || bRiding || Kind == ECallowayRole::Civilian) return;
+	if (bDown || bRiding || (Kind == ECallowayRole::Civilian && Frail <= 0.f)) return;
 	LastHurt = GetWorld()->GetTimeSeconds(); if (LastHurt - FlinchAt > .25f) Flinch(Damage > 0.f ? .55f : 0.f, FMath::RandBool() ? 1.f : -1.f); CombatUntil = LastHurt + 4.f; Health = FMath::Max(0.f, Health - Damage); if (Health < Stats.Health * .5f) HurtUntil = LastHurt + 12.f;
 	if (Health > 0.f) return;
 	bDown = true; GetCharacterMovement()->StopMovementImmediately();
-	if (Kind == ECallowayRole::Enemy)
+	if (Kind == ECallowayRole::Enemy || Kind == ECallowayRole::Civilian)
 	{
 		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); GetCharacterMovement()->DisableMovement();
 		if (GetMesh()->GetPhysicsAsset()) { GetMesh()->SetCollisionProfileName(TEXT("Ragdoll")); GetMesh()->SetSimulatePhysics(true); GetMesh()->AddImpulse(-GetActorForwardVector() * 220.f, NAME_None, true); }
-		SetLifeSpan(7.f);
+		SetLifeSpan(Kind == ECallowayRole::Enemy ? 7.f : 40.f);
 	}
 	else ReviveAt = LastHurt + 7.f; // Bodyguards sterben nie, sie gehen in die Knie und kommen wieder hoch.
 	if (Kind == ECallowayRole::Guard) Crouch();
@@ -685,7 +699,7 @@ void ACallowayFighter::Tick(float DeltaSeconds)
 	if (FlashOff > 0.f && Now > FlashOff) { FlashOff = 0.f; Tracer->SetVisibility(false); Flash->SetVisibility(false); }
 	if (bLies && Now > UpAt) StandUp();
 	StepRide(DeltaSeconds); Pose(DeltaSeconds); StepBlood(DeltaSeconds);
-	const bool bArmed = Now < CombatUntil && !bDown && Kind != ECallowayRole::Civilian;
+	const bool bArmed = Now < CombatUntil && !bDown && (Kind != ECallowayRole::Civilian || bPistol);
 	if (!bFigure) Gun->SetVisibility(bArmed);
 	if (bArmed && !bFigure)
 	{
@@ -725,9 +739,10 @@ void ACallowayFighter::Think(float DeltaSeconds)
 		{
 			FCollisionQueryParams Q; Q.AddIgnoredActor(this); FHitResult Hit;
 			const bool bBlocked = GetWorld()->LineTraceSingleByObjectType(Hit, Me + FVector(0, 0, 50), T->GetActorLocation() + FVector(0, 0, 40), FCollisionObjectQueryParams(ECC_WorldStatic), Q);
-			const bool bHit = FMath::FRand() < (Kind == ECallowayRole::Enemy ? .35f : .5f);
-			if (!bBlocked) Shoot(T->GetActorLocation() + (bHit ? FVector(0, 0, 30) : FVector(FMath::FRandRange(-90.f, 90.f), FMath::FRandRange(-90.f, 90.f), 95)), bHit ? T : nullptr);
-			if (Kind == ECallowayRole::Enemy) NextShot += FMath::FRandRange(0.f, .5f);
+			// Wer hinter einem Wagen hockt, ist sicher: Die Kugel geht ins Blech
+			const ACallowayMode* Mode = GetWorld()->GetAuthGameMode<ACallowayMode>(); const bool bShield = Mode && Mode->Shielded(Me, *T), bHit = !bShield && FMath::FRand() < (Kind == ECallowayRole::Guard ? .5f : .35f);
+			if (!bBlocked) Shoot(T->GetActorLocation() + (bHit ? FVector(0, 0, T->Ducked() > .5f ? -15 : 30) : bShield ? FVector(FMath::FRandRange(-70.f, 70.f), FMath::FRandRange(-70.f, 70.f), FMath::FRandRange(-30.f, 45.f)) : FVector(FMath::FRandRange(-90.f, 90.f), FMath::FRandRange(-90.f, 90.f), 95)), bHit ? T : nullptr);
+			if (Kind != ECallowayRole::Guard) NextShot += FMath::FRandRange(0.f, .5f);
 		}
 		return;
 	}

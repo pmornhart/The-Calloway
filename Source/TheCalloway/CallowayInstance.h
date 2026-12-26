@@ -15,7 +15,7 @@ class UStaticMesh;
 inline FString UStr(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 
 /** Alles, was sich auf eine andere Taste legen laesst. Reihenfolge wie in CallowayActions(). */
-enum class ECallowayKey : uint8 { Forward, Back, Left, Right, Run, Aim, Fire, Strike, Reload, NextGun, Interact, Car, CallCar, Brake, Phone, Save, Horn, Count };
+enum class ECallowayKey : uint8 { Forward, Back, Left, Right, Run, Aim, Fire, Strike, Reload, NextGun, Interact, Car, CallCar, Brake, Phone, Save, Horn, Duck, Cover, Count };
 /** Kennung in Einstellungen.txt, Name im Menue, Taste am Anfang. */
 struct FCallowayAction { const TCHAR* Id; const TCHAR* Name; FKey Start; };
 const TArray<FCallowayAction>& CallowayActions();

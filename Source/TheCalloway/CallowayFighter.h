@@ -46,6 +46,8 @@ public:
 
 	void Setup(ECallowayRole InRole, const calloway::FFighterStats& InStats, const FLinearColor& Suit, bool bHat, bool bWoman, const FString& InName);
 	void SetStats(const calloway::FFighterStats& InStats);
+	/** Kommt zur Mannschaft: kein neuer Mensch, nur eine neue Aufgabe. */
+	void Enlist(const calloway::FFighterStats& InStats);
 	/** Schuss mit Trefferentscheidung; Aim ist der Zielpunkt. */
 	bool Shoot(const FVector& Aim, ACallowayFighter* Victim);
 	/** Waffe in der Hand, Form wie im Spielkern: Pistole, Revolver, Flinte, Karabiner, Trommel, Fluesterpistole. */
@@ -125,6 +127,15 @@ public:
 	ECallowayRole Kind = ECallowayRole::Civilian;
 	calloway::FFighterStats Stats{100.f, 10.f, 1.f};
 	float Health = 100.f;
+	/** Anteil der Gesundheit, den ein Schuss kostet, fuer Leute, die sonst niemand treffen kann. 0: unverwundbar wie alle Personen der Geschichte. */
+	float Frail = 0.f;
+	/** Ein Polizist, der die Waffe gezogen hat. */
+	bool bPistol = false;
+	/** 0 aufrecht, .35 gebueckt schleichen, 1 hinter der Deckung hocken. */
+	float DuckWish = 0.f;
+	float Ducked() const { return DuckHold; }
+	/** Haende auf den Ruecken, fuer die Festnahme. */
+	bool bCuffed = false;
 	bool bDown = false;
 	FString DisplayName;
 	/** Folgeposition der Bodyguards, vom Spielmodus gesetzt. */
@@ -183,7 +194,7 @@ private:
 	calloway::szene::FMimik Mimic;
 	const char* TalkLips = nullptr; std::string TalkText; float TalkFrom = 0.f, TalkUntil = 0.f, ListenFrom = 0.f, ListenUntil = 0.f, TalkHold = 0.f, TurnHold = 0.f; double Seed = 0.;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> HairBefore;
-	UPROPERTY() TObjectPtr<UMaterialInterface> BeardSkin;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> YoungLook;
 	int32 GunBefore = -1;
 	bool bStage = false, bHairHidden = false;
 	void ShowHair(bool bShow);
@@ -218,6 +229,7 @@ private:
 	// Nachladen
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> MagNew;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> MagOld;
+	float DuckHold = 0.f, DuckDeep = 0.f, CuffHold = 0.f;
 	float ReloadAt = -1.f, ReloadTime = 1.f; int32 MagShape = -1;
 	void ShowMags(const calloway::griff::FLaden& L);
 	// Sprung

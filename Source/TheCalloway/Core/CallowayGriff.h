@@ -517,6 +517,31 @@ template <class TSkelett> void Landung(TSkelett& S, double Zeit, double Wucht)
 	S.Drehe(Bauch, Um(R, .26 * T)); S.Drehe(Brust, Um(R, .12 * T)); S.Drehe(Hals, Um(R, -.12 * T)); S.Drehe(Kopf, Um(R, -.14 * T));
 }
 
+/**
+ * Geducktes Gehen und Hocken in der Deckung. Tief 0 bis 1: gebueckt schleichen bis hinter einem Wagen hocken. Stand 1: Die Fuesse stellen sich versetzt hin, links vorn, rechts auf dem Ballen; 0: sie laufen weiter wie in der Animation.
+ * Die Huefte sinkt gerade zwischen den Fuessen, der Ruecken bleibt lang, der Blick geht nach vorn.
+ */
+template <class TSkelett> void Geduckt(TSkelett& S, double Menge, double Tief, double Stand)
+{
+	if (Menge <= 0) return;
+	const V R{-1, 0, 0}; const double T = Zwischen(.62, 1., std::clamp(Tief, 0., 1.)), Mass = Miss(S).Mass; const V L0 = S.Ort(FussL), R0 = S.Ort(Fuss); const double Boden = std::min(L0.Z, R0.Z), AL = Fussaussen(S, false), AR = Fussaussen(S, true), M = Menge * std::clamp(Stand, 0., 1.), Heb = 8.5 * T * M;
+	S.Schiebe(V{0, -9., -40. * T} * (Menge * Mass));
+	BeinZu(S, false, Misch(L0, V{11.5, 19. * Mass, Boden}, M), {}, Zwischen(AL, .10, M), 0., Menge); BeinZu(S, true, Misch(R0, V{-12.5, -20. * Mass, Boden + Heb}, M), {}, Zwischen(AR, .24, M), .62 * T * M, Menge);
+	S.Drehe(Bauch, Um(R, .34 * T * Menge)); S.Drehe(Brust, Um(R, .20 * T * Menge)); S.Drehe(Hals, Um(R, -.14 * T * Menge)); S.Drehe(Kopf, Um(R, -.24 * T * Menge));
+}
+/** Handschellen: beide Arme hinter dem Ruecken, die Handgelenke uebereinander, die Schultern gehen zurueck, der Kopf senkt sich etwas. */
+template <class TSkelett> void Gefesselt(TSkelett& S, double Menge)
+{
+	if (Menge <= 0) return;
+	const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Mass = Miss(S).Mass; S.Drehe(Brust, Um(R, -.06 * Menge)); S.Drehe(Kopf, Um(R, .14 * Menge));
+	const V Mitte = (S.Ort(Schenkel) + S.Ort(SchenkelL)) * .5;
+	for (const bool bR : {true, false})
+	{	// Der Weg fuehrt aussen um die Huefte herum, nie durch den Bauch
+		const Arm A{bR}; const V Aus = A.Aussen(), Seite = Mitte + (Aus * 30. - Vorn * 4. + Oben * 8.) * Mass, Hinten = Mitte + (Aus * 5.5 - Vorn * (bR ? 23. : 19.5) + Oben * (bR ? 9. : 12.)) * Mass; const double G = Glatt((Menge - .35) / .65);
+		const V Ziel = Misch(S.Ort(A.Knochen(Hand)), Misch(Seite, Hinten, G), Glatt(Menge / .4)); S.Drehe(bR ? Schluessel : SchluesselL, Um(Oben, (bR ? -1. : 1.) * .10 * G));
+		ArmZu(S, A, Ziel, Aus * .75 - Vorn * .85 - Oben * .2, Misch(Oben * -1. + Aus * .1, Eins(Aus * -.62 - Oben * .78), G), Misch(Vorn, Aus * -.78 + Oben * .62, G), Menge); Finger(S, A, .42, .36, Menge);
+	}
+}
 /** Platz im Wagen, im Raum der Figur: vorn +Y, links +X, Boden der Strasse bei Z = 0. Huefte ist das Hueftgelenk im Sitzen, Griff der Tuergriff aussen, Angel die Drehachse der Tuer. Kante und Dach: Unter- und Oberkante des Seitenfensters. */
 struct FSitz { V Huefte{0, 0, 62}, Lenkrad{0, 45, 94}, Neig{0, -.90, .44}, Griff{58, -14, 90}, Angel{56, 66, 90}; double Kranz = 18.5, Boden = 26, Auf = 1.05, Kante = 98, Dach = 150, Himmel = 170, Lehne = .16, Wand[7] = {}; /* Innenseite der Tuer: Abstand von der Huefte zur Seite in 65, 75 ... 125 cm Hoehe */ bool bLinks = true, bLenkt = true; };
 /** Wie weit die Tuer beim Einsteigen offen ist, 0 bis 1. Beim Aussteigen laeuft T rueckwaerts. */

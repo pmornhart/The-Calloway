@@ -30,7 +30,7 @@ void ACallowayMode::Marks(TArray<FCallowayMark>& Out) const
 FString ACallowayMode::FarText() const { const std::string T = calloway::navi::Text(FarShown); return T.empty() ? FString(TEXT("Gleich da")) : UStr(T); }
 FString ACallowayMode::TurnText() const
 {
-	if (Road.empty()) return TEXT("Freie Fahrt");
+	if (Road.empty()) return PlanNow >= 0 && bPlanThere ? TEXT("Du bist da") : bWaypoint ? TEXT("Gleich da") : TEXT("Such dir ein Ziel auf der Karte");
 	if (TurnWay == 0) return FarShown == 0 ? TEXT("Gleich da") : TEXT("Geradeaus bis zum Ziel");
 	const FString Way = TurnWay > 0 ? TEXT("rechts") : TEXT("links");
 	return TurnShown == 0 ? TEXT("Jetzt ") + Way : TEXT("In ") + UStr(calloway::navi::Text(TurnShown)) + TEXT(" ") + Way;
@@ -108,19 +108,19 @@ void ACallowayMode::UpdateStruck()
 }
 
 // ---------------------------------------------------------------- Polizisten zu Fuss
-/** Steigen aus der Streife, laufen hinterher und nehmen fest. Sie schiessen nie. true: Einer hat Lucian am Kragen. */
+/** Steigen aus der Streife, laufen hinterher und nehmen fest. Schiessen nur, wenn er sich wehrt. true: Einer hat Lucian am Kragen. */
 bool ACallowayMode::UpdateOfficers(const TArray<ACallowayCar*>& Patrols, int32 Hunters)
 {
 	const float Now = GetWorld()->GetTimeSeconds(); const FVector B = View()->GetActorLocation(); const double Pace = bDriving ? FMath::Abs(Car->Speed) : Boss->GetVelocity().Size2D(); bool bHeld = false;
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	for (int32 I = Officers.Num() - 1; I >= 0; --I)
 	{
-		ACallowayFighter* O = Officers[I]; if (!O) { Officers.RemoveAt(I); continue; }
+		ACallowayFighter* O = Officers[I]; if (!O || O->bDown) { Officers.RemoveAt(I); continue; }
 		const FVector P = O->GetActorLocation(); const double D = FVector::Dist2D(P, B); const bool bChase = Hunters > 0 && D < 7000.0;
 		if (O->IsKnockedDown()) continue;
 		if (bChase)
 		{
-			O->bPanic = D > 260.0; O->FollowTarget = bDriving ? B - View()->GetActorRightVector() * 170.f : B; // rennt, bis er da ist
+			O->bPanic = D > 260.0; O->FollowTarget = bDriving ? B - View()->GetActorRightVector() * 170.f : ShopWay(O->GetActorLocation(), B); // rennt, bis er da ist
 			if (D < (bDriving ? 330.0 : 185.0) && Pace < 260.0) { bHeld = true; O->Greet(B, .4f, false); }
 			continue;
 		}
@@ -136,7 +136,7 @@ bool ACallowayMode::UpdateOfficers(const TArray<ACallowayCar*>& Patrols, int32 H
 		if (FVector::Dist2D(C->GetActorLocation(), B) > 2200.0 || FMath::Abs(C->Speed) > 160.f) continue;
 		const FVector Side = C->GetActorRightVector() * (Officers.Num() % 2 ? 175.f : -175.f), At = C->GetActorLocation() + Side;
 		ACallowayFighter* O = SpawnFighter(FVector(At.X, At.Y, 0)); O->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.008f, .012f, .03f), false, Officers.Num() % 3 == 2, FString::Printf(TEXT("Polizist %d"), Officers.Num() + 1));
-		O->Dye(FLinearColor(.006f, .011f, .032f), .94f); O->bWalks = true; O->bGreeted = true; O->SetActorRotation((B - At).GetSafeNormal2D().Rotation()); Officers.Add(O); NextOfficer = Now + .7f;
+		O->Dye(FLinearColor(.006f, .011f, .032f), .94f); O->bWalks = true; O->bGreeted = true; O->Frail = .34f; O->SetActorRotation((B - At).GetSafeNormal2D().Rotation()); Officers.Add(O); NextOfficer = Now + .7f;
 		UCallowayInstance::SoundAt(this, TEXT("Wagentuer"), At, .8f, 4000.f); break;
 	}
 	return bHeld;

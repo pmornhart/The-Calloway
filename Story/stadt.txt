@@ -184,8 +184,10 @@ vergehen transporter | 150
 vergehen schlag | 12
 vergehen diebstahl | 45
 vergehen angefahren | 18
+vergehen angeschossen | 90
 
-# ruf: aus dem Streifenwagen. festnahme und freikauf: Zeile // Antwort
+# ruf: aus dem Streifenwagen. festnahme und freikauf: Zeile // Antwort. festnahme_fremd: solange die Polizei seinen Namen nicht kennt.
+# Steht "Calloway" in einem Ruf, kommt er erst, wenn sie ihn kennt. handschellen: beim Festnehmen. warnung: bevor sie schiessen.
 ruf Halt! Polizei!
 ruf Rechts ranfahren, Calloway!
 ruf Bleiben Sie stehen, der Herr mit dem Hut!
@@ -193,6 +195,11 @@ ruf Zentrale, er biegt schon wieder ab!
 ruf Das ist eine Einbahnstraße! War eine Einbahnstraße!
 ruf Ich hatte gleich Feierabend!
 festnahme So, Herr Calloway. Schluss mit dem Ausflug. Das macht eine Geldbuße, und der Hut bleibt auf. // Sehr anständig, Wachtmeister. Quittung brauche ich keine.
+festnahme_fremd So, der Herr mit dem Hut. Kein Ausweis, kein Name. Dann eben eine Geldbuße für Unbekannt. // Sehr anständig, Wachtmeister. Quittung brauche ich keine.
+handschellen Hände auf den Rücken. Schön langsam.
+handschellen Sie sind festgenommen. Der Hut darf mit.
+warnung Waffe runter! Sofort!
+warnung Letzte Warnung! Waffe weg!
 freikauf Sagen Sie nichts. Ich höre die Sirenen durch den Hörer. // Frau Kommissarin. Ich wollte nur Ihre Stimme hören. Und danach keine Sirenen mehr.
 freikauf Schon wieder Sie. Ich verliere die Akte. Genau eine. // Sie verlieren Akten so elegant wie andere Menschen Handschuhe.
 freikauf Es gab einen Zahlendreher im Funkspruch. Zufrieden? // Zutiefst. Grüßen Sie den Zahlendreher von mir.

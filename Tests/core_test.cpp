@@ -270,7 +270,10 @@ static void TestCity()
 	}
 	// Ereignisse: jede Art kommt vor, jede endet genau dort, wo die Geschichte wartete
 	std::map<std::string, int> Seen; FGame G; while (G.DistrictsOwned() < 1) { if (G.StoryLocked()) { G.StartJob(NextWar(G)); PlayMission(G, 0); } else PlayStep(G, 0); }
-	while (G.Step().Kind != EStep::Goto && G.Step().Kind != EStep::Free) PlayStep(G, 0);
+	// Mitten in einer Mission ruft niemand an
+	while (G.StepIndex == 0 || G.Active != -1) PlayStep(G, 0);
+	{ FGame Mid = G; for (int T = 0; T < 2000; ++T) PRUEFE(!Mid.OnRoam(1.f, true, 3)); }
+	while (!(G.Step().Kind == EStep::Free || (G.StepIndex == 0 && (G.Step().Kind == EStep::Goto || G.Step().Kind == EStep::Talk)))) PlayStep(G, 0);
 	for (int K = 0; K < 400; ++K)
 	{
 		const std::string Id = G.Mission().Id; const int St = G.StepIndex; int T = 0; const int Near = static_cast<int>(GRng() % kLocations); G.Heat = 0;

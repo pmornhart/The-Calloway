@@ -52,7 +52,7 @@ struct FStoryReader
 		List([&] { Crimes.push_back(N()); });
 		List([&] { FEndless E; E.Title = S(); Steps(E.Steps); Endless.push_back(E); });
 		List([&] { FEventType E; E.Id = S(); E.Title = S(); E.Weight = N(); E.Money = N(); E.PerRank = N(); E.Respect = N(); Steps(E.Steps); List([&] { E.Calls.emplace_back(); Lines(E.Calls.back()); }); Events.push_back(E); });
-		Lines(Police.Shouts); Lines(Police.Arrest); List([&] { Police.Bribe.emplace_back(); Lines(Police.Bribe.back()); }); Lines(Police.Home);
+		Lines(Police.Shouts); Lines(Police.Arrest); Lines(Police.ArrestStranger); Lines(Police.Cuffs); Lines(Police.Warn); List([&] { Police.Bribe.emplace_back(); Lines(Police.Bribe.back()); }); Lines(Police.Home);
 		List([&] { FChat X; X.Id = S(); X.Who = S(); X.After = S(); X.Text = S(); List([&] { FChatReply R; R.Text = S(); R.Answer = S(); R.Money = N(); R.Respect = N(); R.Loyalty = N(); R.Falk = N(); X.Replies.push_back(R); }); Chats.push_back(X); });
 		List([&] { FPost X; X.Id = S(); X.Who = S(); X.After = S(); X.Likes = N(); X.Picture = S(); X.Text = S(); X.Reply = S(); X.Own = N() != 0; Lines(X.Comments); Posts.push_back(X); });
 		List([&] { FStation X; X.Id = S(); X.Name = S(); X.Host = S(); X.Sound = S(); X.Text = S(); Stations.push_back(X); });

@@ -28,6 +28,9 @@ constexpr float kTillMinutes = 20.f;         // so viel Betrieb macht eine Kasse
 struct FLine { std::string Cond, Who, Text, Voice; };
 struct FChoice { std::string Text, Voice; int Money = 0, Respect = 0, Loyalty = 0, Falk = 0; std::string Flag; std::vector<FLine> Reply; };
 struct FStep { EStep Kind = EStep::Free; std::string Cond, Goal; int Location = -1, Amount = 0, Gang = 0; std::string Who; std::vector<FLine> Lines; std::vector<FChoice> Choices; };
+/** Was beim Einsammeln daliegt. Der Schritt traegt die Nummer in Gang (Reihenfolge wie BEUTE in Tools/story_bauen.py). */
+inline constexpr const char* kBeute[] = {"Geldkoffer", "Geldtasche", "Geldkassette", "Eulenmaske", "Einladungen", "Buecher", "Kleider", "Bauplan", "Druckplatten", "Spaten", "Sicherungen", "Arznei", "Ladung", "Schluessel", "Torte", "Anker", "Geigenkasten", "Wurst", "Milchkannen", "Akten", "Holzkiste"};
+inline constexpr int kBeuten = static_cast<int>(sizeof(kBeute) / sizeof(kBeute[0]));
 struct FMission { std::string Id, Title, Brief; int Chapter = 0, Money = 0, Respect = 0; std::vector<FStep> Steps; std::vector<FLine> Sms; std::vector<int> Own; std::string GuardName; int GuardClass = 0; int Kind = 0, District = -1; std::string After, Friend; int Place = -1;
 	/** Pause danach in Sekunden, 0 = Schnitt: direkt weiter mit Schwarzblende. Start: hier steht Lucian zu Beginn, -1 = wo er gerade ist. Clock: Uhrzeit dieses Anfangs in Minuten, -1 = sie laeuft weiter. */
 	int Rest = kRestSeconds, Start = -1, Clock = -1; };
@@ -42,9 +45,9 @@ struct FFighterStats { float Health, Damage, Interval; };
 // --- Offene Stadt: Tabellen aus Story/stadt.txt ---
 enum class EGood { Waffe, Munition, Anzug, Hut, Schuhe, Essen, Wagen, Dienst, Lack };
 enum class EShop { Schuhe, Herren, Hut, Barbier, Waffen, Auto, Essen, Kiosk, Apotheke, Blumen };
-enum class ECrime { Schuss, SchussNaheStreife, StreifeGerammt, Transporter, Schlag, Diebstahl, Angefahren };
+enum class ECrime { Schuss, SchussNaheStreife, StreifeGerammt, Transporter, Schlag, Diebstahl, Angefahren, Angeschossen };
 constexpr int kCarry = 3, kMaxWanted = 3;
-constexpr float kHeatPerLevel = 100.f, kArrestSeconds = 5.f, kOfferSeconds = 20.f;
+constexpr float kHeatPerLevel = 100.f, kArrestSeconds = 3.f, kOfferSeconds = 20.f;
 /** Hits: so viele Treffer braucht jeder Gegner, auf jeder Stufe. Form nur fuers Aussehen. */
 struct FWeapon { std::string Id, Name; int Hits = 3, IntervalMs = 240, Magazine = 12, ReloadMs = 660, Pack = 0, PackPrice = 0, MaxAmmo = 0, Price = 0, Noise = 0, Form = 0; };
 /** Accel und Turn in Prozent des Startwagens. Form: Limousine, Coupe, Roadster, Lieferwagen, Staatskarosse. */
@@ -56,7 +59,7 @@ struct FEndless { std::string Title; std::vector<FStep> Steps; };
 struct FEventType { std::string Id, Title; int Weight = 1, Money = 0, PerRank = 0, Respect = 0; std::vector<FStep> Steps; std::vector<std::vector<FLine>> Calls; };
 /** Strassengeschichte: beginnt, wenn man Who anspricht. Nur Text, ohne Aufnahme. Look: Figur aus Rohdaten/Modelle (Mann1, Frau3 ...). District -1 = ueberall. */
 struct FStreet { FMission Mission; std::string Who, Look; bool bWoman = false; int District = -1; };
-struct FPoliceTalk { std::vector<FLine> Shouts, Arrest; std::vector<std::vector<FLine>> Bribe; std::vector<FLine> Home; };
+struct FPoliceTalk { std::vector<FLine> Shouts, Arrest, ArrestStranger, Cuffs, Warn; std::vector<std::vector<FLine>> Bribe; std::vector<FLine> Home; };
 
 // --- Telefon: Tabellen aus Story/handy.txt ---
 struct FChatReply { std::string Text, Answer; int Money = 0, Respect = 0, Loyalty = 0, Falk = 0; };
@@ -90,8 +93,8 @@ constexpr int kVoices = 4;
 struct FGruss { std::string Text; int Who = 0; std::string Voice; };
 struct FRuf { std::string Text; std::string Voice[kVoices]; };
 /** Anlass, aus dem jemand auf der Strasse von sich aus losschimpft. Reihenfolge wie ANLASS in Tools/story_bauen.py. */
-enum class ERuf { Rempler, Folgt1, Folgt2, Folgt3, Hupe, Angst, Klau, Schlag };
-constexpr int kRufe = 8;
+enum class ERuf { Rempler, Folgt1, Folgt2, Folgt3, Hupe, Angst, Klau, Schlag, Zeuge };
+constexpr int kRufe = 9;
 /** Kurze Saetze von Passanten, wenn man sie anspricht: 0 freundlich, 1 aengstlich, 2 frech. */
 const std::vector<FGruss>& Greetings(int Mood);
 const std::vector<FRuf>& Shouts(ERuf Why);
@@ -300,6 +303,12 @@ public:
 	/** bSeen: Streife naeher als 80 m. bClose: naeher als 10 m und der Boss steht fast. true = festgenommen. */
 	bool OnPolice(float Seconds, bool bSeen, bool bClose);
 	bool Seen() const { return bSeenLast && Wanted() > 0; }
+	/** Wie weit die Festnahme schon ist, 0 bis 1. Nur solange ihn einer am Kragen hat. */
+	float Held() const { return std::min(1.f, Caught / kArrestSeconds); }
+	/** Festnahme: hoechstens die halbe Bestechung als Geldbusse, danach ist die Fahndung vorbei. */
+	void Arrest();
+	/** Kennt die Polizei seinen Namen? Erst seit dem Schliessfach. Vorher ist er ein Unbekannter mit Hut. */
+	bool KnownToPolice() const { return Finished("koffer"); }
 	int BribeCost() const;
 	/** Helene Falk kennt man erst nach ihrer Mission. */
 	bool CanBribe() const;

@@ -143,13 +143,13 @@ void ACallowayMode::UpdateRide()
 	{
 		if (bDriving && !Rider->IsRiding()) { if (FVector::Dist2D(Rider->GetActorLocation(), Car->GetActorLocation()) < 900.0 || FMath::Abs(Car->Speed) > 300.f) { SeatNext(*Rider); Blip(TEXT("Wagentuer")); } }
 		else if (!bDriving && Rider->IsRiding()) { const FVector C = Car->GetActorLocation(); Rider->Ride(nullptr); Rider->TeleportTo(FVector(C.X, C.Y, 112) + Car->GetActorRightVector() * 210.f, FRotator(0, Car->GetActorRotation().Yaw, 0)); }
-		const FVector B = Boss->GetActorLocation(); const double D = FVector::Dist2D(Rider->GetActorLocation(), B); Rider->bWalks = !Rider->IsRiding() && D > 210.0; Rider->WalkPace = D > 600.0 ? 640.f : 330.f; Rider->FollowTarget = B;
+		const FVector B = Boss->GetActorLocation(); const double D = FVector::Dist2D(Rider->GetActorLocation(), B); Rider->bWalks = !Rider->IsRiding() && D > 210.0; Rider->WalkPace = D > 600.0 ? 640.f : 330.f; Rider->FollowTarget = ShopWay(Rider->GetActorLocation(), B);
 		if (!Rider->IsRiding() && D > 4000.0) Rider->TeleportTo(FVector(B.X, B.Y, 112) - Boss->GetActorForwardVector() * 260.f, Boss->GetActorRotation());
 	}
 	// Unterwegs reden: erst wenn der Wagen rollt, mit Pausen. Wer frueher ankommt, hoert den Rest noch zu Ende.
 	if (bStay || Ui == ECallowayUi::Talk) RideLines.clear();
 	if (RideAt >= static_cast<int32>(RideLines.size()) || Ui == ECallowayUi::Talk || InCombat()) return;
-	if (RideNext < 0.f) { if (!bStep) { RideLines.clear(); return; } if ((bDriving && FMath::Abs(Car->Speed) > 350.f) || (!bDriving && Boss->GetVelocity().Size2D() > 200.0 && TargetMeters() < 220.f)) RideNext = Now + 2.f; return; }
+	if (RideNext < 0.f) { if (!bStep && !bTalksBeside) { RideLines.clear(); return; } if ((bDriving && FMath::Abs(Car->Speed) > 350.f) || (!bDriving && Boss->GetVelocity().Size2D() > 200.0 && TargetMeters() < 220.f)) RideNext = Now + 2.f; return; }
 	if (Now < RideNext) return;
 	const calloway::FLine& L = RideLines[static_cast<size_t>(RideAt++)]; float Long = 1.6f + .06f * UStr(L.Text).Len(); if (VoicePlayer) VoicePlayer->Stop();
 	if (USoundBase* V = UCallowayInstance::Voice(L.Voice)) { VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, UCallowayInstance::Options().VoiceLevel()); Long = V->GetDuration() + .4f; }

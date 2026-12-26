@@ -10,6 +10,12 @@ PHASEN = [("Erste Spur", "g:1 w:30 f:6 c:2 g:2 f:5"), ("Der Kurier", "g:2 h f:5 
 GANGS = ["kraehen", "saal", "maskierte"]
 BANDEN = ["Krähen", "Saal-Syndikat", "Maskierte"]
 KLASSEN = ["leibwaechter", "scharfschuetze", "schlaeger", "sanitaeter"]
+# Was beim Einsammeln daliegt (Modelle aus Tools/beute_bauen.py, Reihenfolge wie kBeute in CallowayCore.h). Das erste passende Wort im Ziel gewinnt.
+BEUTE = [("Geldkoffer", "Wettgeld|Beute|gehört|Jetons|Schmuck"), ("Geldtasche", "Geldtasche"), ("Geldkassette", "kasse|Kasse"), ("Eulenmaske", "Eulenmaske|Requisiten"), ("Einladungen", "Einladung|Zugangskarten|Erpresser|gezinkte"),
+         ("Buecher", "Notizb|Tageb|Zeitungsb|Notenbl"), ("Kleider", "Anz[üu]ge"), ("Bauplan", "Turmplan|Leinw"), ("Druckplatten", "Druckplatten"), ("Spaten", "Grab"), ("Sicherungen", "Sicherungen|Ventile|Uhrwerke|Zugbauteile"), ("Arznei", "Medikamente"),
+         ("Ladung", "Spreng"), ("Schluessel", "[Ss]chlüssel"), ("Torte", "Kuchen"), ("Anker", "Anker"), ("Geigenkasten", "Geigenkasten"), ("Wurst", "Wurst"), ("Milchkannen", "Kannen"),
+         ("Akten", "brief|papiere|Seite des|vertrag|Pläne|Wichtige"), ("Holzkiste", "")]
+def beute(ziel): return next(i for i, (_, w) in enumerate(BEUTE) if re.search(w, ziel))
 ARTEN = ["Goto", "Talk", "Call", "Fight", "Collect", "Defend", "Race", "Watch", "Chase", "Enter", "Sit", "Ride"]  # Reihenfolge wie EStep
 EFF = ["money", "respect", "loyal", "falk"]
 
@@ -58,7 +64,7 @@ def parse(text, mehr=0):
         elif w[0] in ("fight", "defend") and len(w) == 3:
             if w[2] not in GANGS: fehler(nr, f"Gang {w[2]} unbekannt")
             schritt = neu(w[0].title(), n=int(w[1]), gang=GANGS.index(w[2])); wahl = None
-        elif w[0] == "collect" and len(w) == 2: schritt = neu("Collect", n=int(w[1])); wahl = None
+        elif w[0] == "collect" and len(w) == 2: schritt = neu("Collect", n=int(w[1]), gang=beute(ziel)); wahl = None
         elif w[0] == "own": mission["own"].append(ORTE.index(w[1]))
         elif w[0] == "guard": mission["guard"] = (t[0].split(" ", 1)[1], KLASSEN.index(t[1]))
         elif w[0] == "sms":
@@ -90,7 +96,7 @@ def zeile(roh):
 def leer(art, ziel="", **k):
     s = dict(art=art, ziel=ziel, bed="", ort=-1, n=0, gang=0, wer="", zeilen=[], wahl=[]); s.update(k); return s
 
-def ablauf(code, orte, gang, bande, beute, wo):
+def ablauf(code, orte, gang, bande, ware, wo):
     """Kurzschrift wie "g:hafen f:6 h" in echte Missionsschritte uebersetzen."""
     aus = []
     for c in code.split():
@@ -101,7 +107,7 @@ def ablauf(code, orte, gang, bande, beute, wo):
             aus.append(leer("Goto" if a == "g" else "Race", ("Fahr zum Ziel: " if a == "g" else "Beeil dich: ") + orte[o]["name"], ort=ORTE.index(o)))
         elif a == "f": aus.append(leer("Fight", "Schalte die Gegner aus: " + bande, n=int(x), gang=gang))
         elif a == "d": aus.append(leer("Defend", "Halte die Stellung: " + bande, n=int(x), gang=gang))
-        elif a == "c": aus.append(leer("Collect", "Einsammeln: " + beute, n=int(x)))
+        elif a == "c": aus.append(leer("Collect", "Einsammeln: " + ware, n=int(x), gang=beute(ware)))
         elif a == "w": aus.append(leer("Watch", "Beobachte aus der Entfernung", n=int(x)))
         elif a == "h": aus.append(leer("Chase", "Stopp den Fluchtwagen", gang=gang))
         else: sys.exit(f"Ablauf nicht verstanden: {c}")
@@ -240,12 +246,12 @@ def freizeit(text, bezirke, orte):
 GUT = ["waffe", "munition", "anzug", "hut", "schuhe", "essen", "wagen", "dienst", "lack"]  # Reihenfolge wie EGood
 LADEN = ["schuhe", "herren", "hut", "barbier", "waffen", "auto", "essen", "kiosk", "apotheke", "blumen"]  # wie EShop
 WAGENFORM = ["limousine", "coupe", "roadster", "lieferwagen", "staatskarosse"]
-VERGEHEN = ["schuss", "schuss_nah", "gerammt", "transporter", "schlag", "diebstahl", "angefahren"]  # wie ECrime
+VERGEHEN = ["schuss", "schuss_nah", "gerammt", "transporter", "schlag", "diebstahl", "angefahren", "angeschossen"]  # wie ECrime
 PLATZ = {"$eigen": -2, "$nah": -3, "$fern": -4, "$fern2": -5, "$ort": -6, "$ort2": -7, "$ort3": -8}  # setzt der Kern ein
 
 def stadt(text, orte):
     """Waffen, Wagen, Waren, Laeden, Verstecke, Polizei, Ereignisse und endlose Auftraege."""
-    d = {k: [] for k in ("waffe", "wagen", "ware", "laden", "versteck", "auftrag", "ereignis", "ruf", "festnahme", "freikauf", "heim")}; d["vergehen"] = [0] * len(VERGEHEN)
+    d = {k: [] for k in ("waffe", "wagen", "ware", "laden", "versteck", "auftrag", "ereignis", "ruf", "festnahme", "festnahme_fremd", "handschellen", "warnung", "freikauf", "heim")}; d["vergehen"] = [0] * len(VERGEHEN)
     farbe = lambda t: int("%02x%02x%02x" % tuple(int(x) for x in t.split(",")), 16)
     luc = lambda s: dict(bed="", wer="Lucian", text=s)
     def paar(rest, wer): a, b = rest.split(" // "); return [dict(bed="", wer=wer, text=a), luc(b)]
@@ -272,9 +278,9 @@ def stadt(text, orte):
             elif w == "waren": l["waren"] = rest.split()
             elif w == "versteck": d[w].append([t[0], t[1], ORTE.index(t[0]), int(t[2])])
             elif w == "vergehen": d[w][VERGEHEN.index(t[0])] = int(t[1])
-            elif w == "ruf": d[w].append(dict(bed="", wer="Wachtmeister Brock", text=rest))
+            elif w in ("ruf", "handschellen", "warnung"): d[w].append(dict(bed="", wer="Wachtmeister Brock", text=rest))
             elif w == "heim": d[w].append(luc(rest))
-            elif w == "festnahme": d[w] = paar(rest, "Wachtmeister Brock")
+            elif w in ("festnahme", "festnahme_fremd"): d[w] = paar(rest, "Wachtmeister Brock")
             elif w == "freikauf": d[w].append(paar(rest, "Helene Falk"))
             elif w == "auftrag": d[w].append(dict(titel=t[0], schritte=schritte(t[1])))
             elif w == "ereignis": e = dict(id=t[0], titel=t[1], zahlen=[int(x) for x in t[2:6]], schritte=schritte(t[6]), rufe=[]); d[w].append(e)
@@ -289,7 +295,7 @@ def stadt(text, orte):
     for l in d["laden"]:
         if fehlt := [w for w in l["waren"] if w not in nummer]: sys.exit(f"stadt.txt: {l['id']} fuehrt unbekannte Waren {fehlt}")
         l["waren"] = [nummer[w] for w in l["waren"]]
-    d["zeilen"] = [z for l in d["laden"] for z in l["hallo"] + l["dank"]] + d["ruf"] + d["festnahme"] + [z for p in d["freikauf"] for z in p] + d["heim"] + [z for e in d["ereignis"] for r in e["rufe"] for z in r]
+    d["zeilen"] = [z for l in d["laden"] for z in l["hallo"] + l["dank"]] + d["ruf"] + d["festnahme"] + d["festnahme_fremd"] + d["handschellen"] + d["warnung"] + [z for p in d["freikauf"] for z in p] + d["heim"] + [z for e in d["ereignis"] for r in e["rufe"] for z in r]
     return d
 
 def handy(text, missionen, w, belegt):
@@ -343,7 +349,7 @@ def vo_id(wer, text): return "VO_" + hashlib.sha1(f"{wer}|{text}".encode(), used
 def c(s): return '"' + "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "".join(f"\\{b:03o}" for b in ch.encode()) for ch in s) + '"'
 
 STIMMUNG = ["freundlich", "aengstlich", "frech"]
-ANLASS = ["rempler", "folgt1", "folgt2", "folgt3", "hupe", "angst", "klau", "schlag"]  # Reihenfolge wie ERuf in CallowayCore.h
+ANLASS = ["rempler", "folgt1", "folgt2", "folgt3", "hupe", "angst", "klau", "schlag", "zeuge"]  # Reihenfolge wie ERuf in CallowayCore.h
 PASSANTEN = ["Passant A", "Passant B", "Passantin A", "Passantin B"]
 def strassen(text, bezirke):
     """Strassengeschichten und Saetze der Passanten. Die haben vier Stimmen: Gruesse spricht je eine davon, Rufe sprechen alle."""
@@ -414,7 +420,7 @@ def main():
     def auftrag(a): f.append(a["titel"]); liste(a["schritte"], schritt)
     liste(w["auftrag"], auftrag)
     def ereignis(e): f.extend([e["id"], e["titel"], *e["zahlen"]]); liste(e["schritte"], schritt); liste(e["rufe"], zeilen)
-    liste(w["ereignis"], ereignis); zeilen(w["ruf"]); zeilen(w["festnahme"]); liste(w["freikauf"], zeilen); zeilen(w["heim"])
+    liste(w["ereignis"], ereignis); zeilen(w["ruf"]); zeilen(w["festnahme"]); zeilen(w["festnahme_fremd"]); zeilen(w["handschellen"]); zeilen(w["warnung"]); liste(w["freikauf"], zeilen); zeilen(w["heim"])
     def chat(x): f.extend([x["id"], x["wer"], x["nach"], x["text"]]); liste(x["wahl"], f.extend)
     def beitrag(x): f.extend([x["id"], x["wer"], x["nach"], x["herz"], x["bild"], x["text"], x["antwort"], x["mein"]]); zeilen(x["komm"])
     liste(tel["chat"], chat); liste(tel["beitrag"], beitrag); liste(tel["sender"], f.extend); liste(tel["wohnung"] + tel["club"], f.extend)
