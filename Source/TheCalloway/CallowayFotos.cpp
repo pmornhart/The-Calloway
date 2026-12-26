@@ -9,6 +9,7 @@
 #include "Core/CallowayBruecke.h"
 #include "Core/CallowayFluss.h"
 #include "Core/CallowayLand.h"
+#include "Core/CallowayRing.h"
 #include "Camera/CameraActor.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -32,12 +33,21 @@ static const FCallowayPhoto GPhotos[] = {
 	{TEXT("40_scheiben"), 3.f, false}, {TEXT("41_autohaus"), 6.f, false}, {TEXT("42_wagen_ansehen"), 5.f, true}, {TEXT("43_ampel"), 9.f, false}, {TEXT("44_ampel_gruen"), 11.f, false},
 	{TEXT("45_nachladen"), 2.6f, false}, {TEXT("46_einsteigen"), 1.9f, false}, {TEXT("47_telefon_am_steuer"), 3.f, false}, {TEXT("48_aus_dem_wagen"), 2.4f, false},
 	{TEXT("49_bruecke_nacht"), 5.f, false}, {TEXT("50_bruecke_tag"), 5.f, false}, {TEXT("51_fahrt_ueber_die_bruecke"), 6.f, true}, {TEXT("52_schwimmen"), 4.f, false}, {TEXT("53_wagen_im_hafen"), 3.4f, false},
-	{TEXT("54_stahlwerk"), 5.f, false}, {TEXT("55_kraftwerk"), 5.f, false}, {TEXT("56_werft"), 5.f, false}, {TEXT("57_bahnhof"), 5.f, false}, {TEXT("58_casino"), 5.f, false}};
-static constexpr int32 GPhotoCount = 58;
+	{TEXT("54_stahlwerk"), 5.f, false}, {TEXT("55_kraftwerk"), 5.f, false}, {TEXT("56_werft"), 5.f, false}, {TEXT("57_bahnhof"), 5.f, false}, {TEXT("58_casino"), 5.f, false},
+	{TEXT("59_autobahn_tag"), 5.f, false}, {TEXT("60_autobahn_nacht"), 6.f, true}, {TEXT("61_abfahrt"), 5.f, false}, {TEXT("62_landstrasse"), 5.f, false}, {TEXT("63_konditorei"), 5.f, false}, {TEXT("64_kinotheke"), 5.f, false}, {TEXT("65_spielbar"), 5.f, false}, {TEXT("66_apotheke"), 5.f, false}, {TEXT("67_hutsalon"), 5.f, false}, {TEXT("68_uhren"), 5.f, false}, {TEXT("69_barbier"), 5.f, false}, {TEXT("70_roesterei"), 5.f, false}};
+static constexpr int32 GPhotoCount = 70;
 /** Stelle an der Westbruecke: S Meter ab der Stadt, Q Meter nach rechts, Up Meter ueber der Fahrbahn. */
 static FVector PhotoBridge(float S, float Q, float Up) { const calloway::FPoint P = calloway::bruecke::Punkt(S, Q); return FVector(P.X, P.Y, calloway::bruecke::Hoehe(S) + Up) * 100.f; }
 /** Tuer eines Orts nach seinem Namen im Spielkern. */
 static FVector PhotoPlace(const char* Id) { for (int32 I = 0; I < calloway::kLocations; ++I) if (calloway::Locations()[static_cast<size_t>(I)].Id == Id) return ACallowayCity::LocationPoint(I); return FVector::ZeroVector; }
+static const char* const GPhotoShops[] = {"konditorei", "kinotheke", "spielbar", "apotheke", "hutsalon", "uhren", "barbier", "roesterei"};
+static FVector PhotoShop(const char* Id) { for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I) if (calloway::Shops()[static_cast<size_t>(I)].Id == Id) return ACallowayCity::ShopPoint(I); return ACallowayCity::ShopPoint(0); }
+/** Auf einer Autobahn, Rampe oder Landstrasse: S Meter ab ihrem Anfang, Q Meter rechts der Mitte, Up Meter ueber dem Belag. */
+static FVector PhotoLane(int32 Lane, float S, float Q, float Up) { const calloway::ring::FSchnitt X = calloway::ring::Schnitt(calloway::ring::Bahnen()[static_cast<size_t>(Lane)], S); const calloway::FPoint P = calloway::ring::Quer(X, Q); return FVector(P.X, P.Y, X.Z + Up) * 100.f; }
+/** Die laengste Landstrasse. */
+static int32 PhotoCountry() { int32 Best = 0; float Long = 0.f; for (int32 I = 0; I < static_cast<int32>(calloway::ring::Bahnen().size()); ++I) { const calloway::ring::FBahn& B = calloway::ring::Bahnen()[static_cast<size_t>(I)]; if (B.Art == calloway::ring::EBahn::Land && B.Lang() > Long) { Long = B.Lang(); Best = I; } } return Best; }
+/** Erste Abfahrt, die es gibt. */
+static int32 PhotoRamp() { for (int32 I = 0; I < static_cast<int32>(calloway::ring::Stellen().size()); ++I) if (const int32 L = calloway::ring::Rampe(I, true, false); L >= 0) return L; return 0; }
 static const char* const GPhotoPlaces[] = {"stahlwerk", "kraftwerk", "werft", "bahnhof", "casino"};
 static calloway::FPoint PhotoCore(const FVector& P) { return {static_cast<float>(P.X) / 100.f, static_cast<float>(P.Y) / 100.f}; }
 /** An der Haltelinie der Ampelkreuzung, die dem ersten Laden am naechsten liegt: Back Meter davor, Right Meter rechts der Strassenmitte. */
@@ -199,6 +209,15 @@ void ACallowayMode::PreparePhoto()
 	case 52: { const FVector B0 = Boss->GetActorLocation(), Way = Boss->GetActorForwardVector(); LeaveWater(); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(ACallowayCity::LocationPoint(0) + FVector(0, 0, 112), FRotator::ZeroRotator); Car->Halt(); Car->SetActorLocationAndRotation(FVector(B0.X, B0.Y, 60) + Way * 900.f, Way.Rotation()); break; }
 	case 53: case 54: case 55: case 56: case 57:
 		Force(PhotoStep == 54 || PhotoStep == 55 ? 13.5 : 22.3, PhotoStep == 54 ? calloway::EWetter::Wolken : calloway::EWetter::Klar); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(ACallowayCity::Off(PhotoPlace(GPhotoPlaces[PhotoStep - 53]), FVector(-1500, 0, 110)), FRotator::ZeroRotator); break;
+	case 58: case 60: case 61: Force(PhotoStep == 60 ? 18.2 : 12.5, calloway::EWetter::Klar); OutOfCar(); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(PhotoStep == 58 ? PhotoLane(0, 5800.f, 4.f, 1.1f) : PhotoStep == 60 ? PhotoLane(PhotoRamp(), 30.f, 0.f, 1.1f) : PhotoLane(PhotoCountry(), 200.f, 0.f, 1.1f), FRotator::ZeroRotator); break;
+	case 59:
+	{
+		// Lucian faehrt nachts selbst ueber den Hafenring
+		Force(22.5, calloway::EWetter::Regen); Boss->SetActorHiddenInGame(false); const FVector At = PhotoLane(0, 5000.f, calloway::ring::kRechts, .8f), To = PhotoLane(0, 5060.f, calloway::ring::kRechts, .8f); Car->Repair(); Car->Halt(); Car->SetActorLocationAndRotation(At, (To - At).Rotation());
+		if (!bDriving) GetIn(); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetControlRotation(FRotator(-6, (To - At).Rotation().Yaw, 0)); break;
+	}
+	case 62: case 63: case 64: case 65: case 66: case 67: case 68: case 69:
+		Force(21.8, calloway::EWetter::Regen); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(ACallowayCity::Stand(GetWorld(), ACallowayCity::Off(PhotoShop(GPhotoShops[PhotoStep - 62]), FVector(-1500, -120, 0))), FRotator::ZeroRotator); break;
 	default: break;
 	}
 }
@@ -261,6 +280,11 @@ void ACallowayMode::AimPhoto()
 	case 51: if (bSwims) { Swim(F, true, GetWorld()->GetDeltaSeconds()); Boss->AddMovementInput(F); } Shot(B + F * 330.f + R * 260.f + FVector(0, 0, 130), B + FVector(0, 0, 10), 56.f, Boss, true); break;
 	case 52: { const FVector C = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector().GetSafeNormal2D(); Shot(FVector(C.X, C.Y, -120) - Ahead * 620.f + Car->GetActorRightVector().GetSafeNormal2D() * 480.f, FVector(C.X, C.Y, -330), 58.f, Car, true); break; }
 	case 53: case 54: case 55: case 56: case 57: { const FVector P = PhotoPlace(GPhotoPlaces[PhotoStep - 53]); Shot(ACallowayCity::Off(P, FVector(2900, -3700, 180)), ACallowayCity::Off(P, FVector(-100, 1500, 1900)), 84.f, nullptr, true); break; }
+	case 58: Shot(PhotoLane(0, 5700.f, 16.f, 12.f), PhotoLane(0, 5960.f, 0.f, 0.f), 68.f, nullptr, true); break;
+	case 59: Car->Drive(Car->Speed < 2200.f ? .8f : 0.f, 0.f, false); break;
+	case 60: { const int32 L = PhotoRamp(); const float Long = calloway::ring::Bahnen()[static_cast<size_t>(L)].Lang(); Shot(PhotoLane(L, Long * .9f, 9.f, 5.f), PhotoLane(L, Long * .3f, 0.f, 0.f), 66.f, nullptr, true); break; }
+	case 61: { const int32 L = PhotoCountry(); Shot(PhotoLane(L, 160.f, 7.f, 5.f), PhotoLane(L, 260.f, 0.f, 0.f), 66.f, nullptr, true); break; }
+	case 62: case 63: case 64: case 65: case 66: case 67: case 68: case 69: { const FVector P = PhotoShop(GPhotoShops[PhotoStep - 62]); Shot(ACallowayCity::Off(P, FVector(760, -1050, 170)), ACallowayCity::Off(P, FVector(-60, 300, 330)), 72.f, nullptr, true); break; }
 	default: break;
 	}
 }

@@ -198,9 +198,13 @@ def _beulen(m, farbe, rau, leucht):
 def lage(m):
     """Ort, Kamera und Normale auf dem Bauplan des Hauses, damit Fenster und Ziegel gerade sitzen, egal wie es steht. Vier Zahlen je Stueck aus BuildPieces, sonst die Welt selbst."""
     pos, cam, nrm = m.weltposition(), m.kamera(), m.node("VertexNormalWS")
-    zahlen = [m.node("PerInstanceCustomData", data_index=i, const_default_value=1.0 if i == 0 else 0.0) for i in range(4)]
-    vier = m.node("VertexInterpolator")  # die Zahlen gibt es nur je Ecke, die Muster rechnen je Bildpunkt
-    MEL.connect_material_expressions(m.hlsl("return float4(A,B,C,D);", F4, **dict(zip("ABCD", zahlen))), "", vier, "")
+    try:
+        zahlen = [m.node("PerInstanceCustomData", data_index=i, const_default_value=1.0 if i == 0 else 0.0) for i in range(4)]
+        vier = m.node("VertexInterpolator")  # die Zahlen gibt es nur je Ecke, die Muster rechnen je Bildpunkt
+        MEL.connect_material_expressions(m.hlsl("return float4(A,B,C,D);", F4, **dict(zip("ABCD", zahlen))), "", vier, "")
+    except Exception as fehler:  # lieber Muster in Himmelsrichtung als graue Haeuser
+        unreal.log_error(f"Calloway: Lage je Haus fehlt ({fehler})")
+        vier = m.hlsl("return float4(1,0,0,0);", F4)
     l = m.hlsl(S.LAGE, F4, Lg=vier, Pos=pos)
     return m.hlsl(S.LAGE_ORT, F3, Lg=l, Pos=pos), m.hlsl(S.LAGE_CAM, F3, Lg=l, Pos=pos, Cam=cam), m.hlsl(S.LAGE_NRM, F3, Lg=l, Nrm=nrm)
 
