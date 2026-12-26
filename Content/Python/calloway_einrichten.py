@@ -607,6 +607,11 @@ def modellmaterialien():
     plakat.an(P.MP_EMISSIVE_COLOR, plakat.hlsl(S.PLAKAT, F3, Bild=blatt, Uv=uv0, Los=los, Stark=plakat.zahl(1.5)))
     plakat.an(P.MP_ROUGHNESS, plakat.zahl(.12))
     plakat.fertig()
+    plan = Mat("M_Stadtplan")
+    papier, uv0 = plan.bild("T_Stadtplan"), plan.uv(0)
+    plan.an(P.MP_BASE_COLOR, plan.hlsl(S.STADTPLAN, F3, Bild=papier, Uv=uv0, Stark=plan.zahl(.72)))
+    plan.an(P.MP_ROUGHNESS, plan.zahl(.62))
+    plan.fertig()
 
     leer = Mat("M_Unsichtbar")
     setze(leer.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -621,7 +626,7 @@ def modellmaterialien():
     dampf.fertig()
 
     # Figuren: ein Material je Fach, das Bild kommt je Figur dazu
-    for fach, rau in (("Haut", .52), ("Stoff", .80), ("Schuhe", .46), ("Augen", .10), ("Zaehne", .22), ("Zunge", .30), ("Haar", .56), ("Haarkarte", .7), ("Haarkarte2", .7)):
+    for fach, rau in (("Haut", .52), ("Stoff", .80), ("Schuhe", .46), ("Augen", .05), ("Zaehne", .22), ("Zunge", .30), ("Haar", .56), ("Haarkarte", .7), ("Haarkarte2", .7)):
         m = Mat("M_Fig_" + fach)
         if fach.startswith(("Haar", "Augen")):
             setze(m.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -636,6 +641,8 @@ def modellmaterialien():
         if fach in ("Stoff", "Schuhe"):
             dazu = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS"), Uv=m.uv(0), Leib=m.kurz(m.node("ActorPositionWS")), Blut=m.node("ScalarParameter", parameter_name="Blut", default_value=0.0), Trauer=m.node("ScalarParameter", parameter_name="Trauer", default_value=0.0)) if fach == "Stoff" else {}
             m.an(P.MP_BASE_COLOR, m.hlsl(S.TUCH_WOLLE if fach == "Stoff" else S.SCHUH, F3, Bild=bild, Farbe=m.farbe(*((.03, .03, .035) if fach == "Stoff" else (.026, .013, .008)), "Farbe"), Stark=m.node("ScalarParameter", parameter_name="Stark", default_value=0.0 if fach == "Stoff" else .85), **dazu))
+        elif fach == "Haut":
+            m.an(P.MP_BASE_COLOR, m.hlsl(S.HAUT_FARBE, F3, Bild=bild, Pos=m.weltposition(), Cam=m.kamera(), Uv=m.uv(0)))
         else:
             m.an(P.MP_BASE_COLOR, bild, "RGB")
         if fach.startswith(("Haar", "Augen")):

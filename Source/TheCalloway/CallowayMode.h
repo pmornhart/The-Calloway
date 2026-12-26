@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "Core/CallowayCore.h"
+#include "Core/CallowayPlausch.h"
 #include "Core/CallowayFilm.h"
 #include "Core/CallowayKarte.h"
 #include "Core/CallowayLaden.h"
@@ -16,6 +17,7 @@
 #include "Core/CallowayFluss.h"
 #include "CallowayMode.generated.h"
 
+namespace calloway::orte { struct FHaus; }
 class ACallowayCar;
 class ACallowayCity;
 class ACallowayFighter;
@@ -40,8 +42,8 @@ struct FCallowayPose { calloway::film::FPunkt Ort; float Grad = 0.f, Kipp = 0.f,
 struct FCallowayWay { int32 Who = -1; FCallowayPose From, To; float Begin = 0.f, Long = 1.f; bool bSnap = false, bRuns = false; };
 struct FCallowaySay { calloway::FLine Line; float At = 0.f, Long = 0.f; };
 /** Zimmer: wohin die naechste Blende fuehrt und was die Taste E gerade taete. */
-enum class ECallowayHouse : uint8 { Raus, Hoch, Runter, Besuch, Schlaf };
-enum class ECallowayRoomAct : uint8 { Nichts, Reden, Anruf, Aufstehen, Setzen, Bett, Treppe, Runter, Raus, Mara };
+enum class ECallowayHouse : uint8 { Raus, Hoch, Runter, Besuch, Schlaf, Buero };
+enum class ECallowayRoomAct : uint8 { Nichts, Reden, Anruf, Aufstehen, Setzen, Bett, Treppe, Runter, Raus, Mara, Buero, Gruss };
 
 UCLASS()
 class ACallowayPlayer : public APlayerController
@@ -187,6 +189,8 @@ public:
 	float News() const { return FMath::Clamp(NewsLeft / .6f, 0.f, 1.f); }
 	/** Was zu tun ist und wie weit es ist. */
 	FString GoalLine() const;
+	/** Erklaert den Schritt: was genau zu tun ist, mit den belegten Tasten. */
+	FString HowTo() const;
 	FString GoalWay() const;
 	bool Ringing() const;
 	/** Alles, was gerade markiert gehoert. */
@@ -262,6 +266,8 @@ public:
 	FString Toast() const { return ToastText; }
 	float Fade() const;
 	/** Lucian ist gerade bewusstlos am Steuer. */
+	/** Einer steigt noch ein oder aus, der Wagen bleibt gebremst. */
+	bool Waits() const { return bDriving && bWaits; }
 	bool Blacked() const { return bBlacked; }
 	/** 0 bis 1: schwarze Balken wie im Kino, nur in Szenen. Dann verschwindet auch die Anzeige. */
 	float Bars() const { return FilmBars; }
@@ -326,6 +332,13 @@ private:
 	UPROPERTY() TObjectPtr<UPointLightComponent> KeyLight;
 	UPROPERTY() TObjectPtr<UPointLightComponent> RimLight;
 	void FilmLight(bool bOn);
+	UPROPERTY() TObjectPtr<UPointLightComponent> FillLight;
+	/** Setzt Hauptlicht, Kantenlicht und Aufhellung um ein Gesicht. Das Hauptlicht wirft Schatten und weicht aus, wenn etwas dazwischen steht. */
+	void LightFace(const ACallowayFighter& Who, const FVector& On, const FVector& Eye);
+	/** In Szenen rechnet das Bild feiner als im freien Spiel. */
+	void FilmLook(bool bOn);
+	const AActor* LitWho = nullptr; FVector LitEye = FVector::ZeroVector; float LitSide = 1.f; bool bFilmLook = false;
+	void Meter(const FVector* Face);
 	/** Unschaerfe vor und hinter dem Gesicht. Blende 0: alles scharf. */
 	void Focus(const FVector& Eye, const FVector& On, float Blende);
 	/** Regieworte des laufenden Satzes, die noch kommen. */
@@ -344,7 +357,8 @@ private:
 	FTransform BossBack, PartnerBack;
 	UPROPERTY() TArray<TObjectPtr<AStaticMeshActor>> RoomProps;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> RoomLights;
-	bool EnterRoom(const calloway::szene::FRaum& In);
+	/** Location: in wessen Haus, -1 heisst dort, wo die Mission gerade ist. */
+	bool EnterRoom(const calloway::szene::FRaum& In, int32 Location = -1);
 	void LeaveRoom();
 	UPROPERTY() TObjectPtr<ACallowayCity> City;
 	UPROPERTY() TObjectPtr<ACallowayCar> Car;
@@ -456,6 +470,9 @@ private:
 	float ArriveAt() const;
 	void PrepareWatch();
 	void UpdateWatch(float DeltaSeconds);
+	/** Die zwei, die zusammenstehen, unterhalten sich: Mund, Haende, Zuhoeren. In Hoerweite steht der Satz unten im Bild. */
+	void WatchTalk();
+	calloway::plausch::FPlausch Plausch; float NextHand = 0.f; bool bPlausch = false;
 	void Notice(float DeltaSeconds);
 	void Patrol(ACallowayFighter& X, FPosten& J, bool bAlarm, float DeltaSeconds);
 	bool GoTo(ACallowayFighter& X, FPosten& J, const FVector& To, float Pace, float DeltaSeconds) const;
@@ -487,7 +504,7 @@ private:
 	void WalkIn();
 	void SettleIn();
 	void WalkOut();
-	void Invite(const FString& Name, const FVector& At);
+	void Invite(const FString& Name, const FVector& At, bool bAtOnce = true);
 	ACallowayFighter* SpawnNamed(const FString& Name, const FVector& At);
 	void FrameRoom(float DeltaSeconds);
 	void FrameBench(float DeltaSeconds);
@@ -497,7 +514,7 @@ private:
 	void LeaveBench();
 	void ResetCalm();
 	void StartRide();
-	void DropRider();
+	void DropRider(bool bAtOnce = false);
 	/** Sucht unter allen, die dabei sind, wer so heisst, und laesst ihn sprechen. Die anderen hoeren zu. */
 	void Voiced(const calloway::FLine& L, float Seconds);
 	void UpdateRide();
@@ -515,6 +532,7 @@ private:
 	calloway::raum::FPlatz HostAt, RoomSeat;
 	std::vector<calloway::raum::FOrt> RoomPath;
 	std::vector<calloway::raum::FKasten> RoomTall;
+	std::string RoomCode; calloway::szene::FRaum RoomReal{"", "", "", 0};
 	FString HeldKey;
 	ECallowayHouse RoomTo = ECallowayHouse::Raus;
 	ECallowayRoomAct RoomThen = ECallowayRoomAct::Nichts;
@@ -523,6 +541,30 @@ private:
 	float RoomGoAt = 0.f, RoomLeft = -9.f, ShotAt = -9.f, EaseFrom = 0.f, EaseLong = 0.f, EaseFov = 78.f;
 	/** bVisit: zu Hause ohne Auftrag. bUp: oben im Zimmer. bAbove: Es ist schon aufgebaut. */
 	bool bVisit = false, bUp = false, bAbove = false, bSeated = false, bHurry = false;
+	/** bOffice: im Buero hinter der Bar. bOfficeUp: Es ist schon aufgebaut. bOwnRoom: aus dem begehbaren Reiher durch eine der beiden Tueren gekommen, dorthin geht es auch zurueck. */
+	bool bOffice = false, bOfficeUp = false, bOwnRoom = false;
+	int32 HomeLast = -1;
+	/** Er sitzt hier oben, weil die Geschichte es so will. Dann geht sie auch von hier aus weiter. */
+	bool bRestHere = false;
+	/** Nicht im Zimmer der Geschichte, sondern in einem seiner eigenen. */
+	bool Away() const { return bUp || bOffice; }
+	/** Spielt der laufende Schritt genau hier? Ist er nur kurz in seinen eigenen Zimmern, wartet die Geschichte unten. */
+	bool RoomStory() const;
+	bool OpenHome(bool bBed);
+	/** Seite: kommt ueber die Hintertreppe. */
+	void EnterFloor(bool bBed, bool bBySide);
+	/** Punkt im begehbaren Reiher vor der Tuer zum Schlafzimmer oder Buero, Blick von ihr weg. */
+	bool HomeDoor(bool bBed, FTransform& Out) const;
+	// --- Zusammensitzen (CallowayRunde.cpp)
+	float SitSince = -1.f, NextNod = 0.f; bool bSeatTalk = false;
+	TArray<ACallowayFighter*> Company() const;
+	std::vector<std::string> CompanyNames() const;
+	bool LinesLeft() const;
+	bool LinesWait() const;
+	FString SitHint(bool bSitting) const;
+	bool SitAct();
+	void UpdateCompany();
+	bool FrameTalker();
 	FVector EaseEye = FVector::ZeroVector, EaseOn = FVector::ZeroVector;
 	FVector RoomBase() const;
 	calloway::raum::FOrt RoomSpot(const AActor& Who) const;
@@ -535,6 +577,8 @@ private:
 	AStaticMeshActor* RoomProp(UStaticMesh* What, const FVector& At, float Yaw);
 	void RaiseRoom(const std::string& Name, bool bTable, const FVector& At);
 	void RaiseWalls(const std::string& Name, int32 Art, const FVector& At);
+	/** Dasselbe Zimmer im echten Haus dieses Ortes, wenn dort Platz fuer die Szene ist. */
+	const calloway::szene::FRaum& RealRoom(const calloway::szene::FRaum& In, int32 Location);
 	void SeatGuest(ACallowayFighter& Who, const calloway::raum::FPlatz& At, bool bSits);
 	void ReleaseGuest(ACallowayFighter& Who);
 	ACallowayFighter* AddGuest(const FString& Name, const calloway::raum::FPlatz& At);
@@ -549,7 +593,7 @@ private:
 	void StageRoom(bool bOn);
 	bool MaraFree() const;
 	bool CanVisit() const;
-	void VisitHouse(bool bSay);
+	void VisitHouse(bool bSay, ECallowayHouse Where = ECallowayHouse::Besuch);
 	void GoHouse(ECallowayHouse Where);
 	void HouseCut();
 	bool RoomTalks() const;
@@ -570,6 +614,7 @@ private:
 	/** Laesst die Filmkamera aus dem letzten Bild an ihren Platz fahren, statt zu springen. */
 	void EaseShot(FVector& Eye, FVector& On, float& Fov);
 	bool MeetTeller();
+	bool EatsHere() const;
 	// --- Filmszenen, Besuch und Saetze nebenbei (CallowayFilm.cpp)
 	const calloway::film::FFilm* Reel = nullptr;
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> ReelCast;
@@ -589,6 +634,10 @@ private:
 	float ReelYaw(const calloway::film::FPunkt& P, float Grad) const;
 	int32 ReelIndex(const std::string& Short) const;
 	void ReelPlace(int32 I, float DeltaSeconds);
+	/** Stellt ein begehbares Haus samt Tueren, Moebeln und Lampen noch einmal auf, fuer Szenen in Ruhe. At: Mitte der Haustuer. Alles haengt am zurueckgegebenen Ding, die Lampen stehen auch in Lamps. nullptr: Modelle fehlen. */
+	AActor* RaiseHome(const calloway::orte::FHaus& House, const FTransform& At, TArray<TObjectPtr<UPointLightComponent>>& Lamps);
+	struct FReelSpot { FString Name; FVector At; float Yaw = 0.f; };
+	void StayThere(const TArray<FReelSpot>& Spots);
 	bool ReelWaits();
 	void StartReel();
 	void ReelHide(bool bHide);
@@ -710,12 +759,30 @@ private:
 	void UpdateTest();
 	void EndTest();
 	/** Einsteigen, ohne zu fragen. */
-	void GetIn();
+	void GetIn(bool bAtOnce = true);
 	/** Raus aus dem Wagen, auch mitten im Einsteigen. */
 	void OutOfCar();
 	void StepBeside();
 	void SeatNext(ACallowayFighter& Who);
 	void UpdateBoarding();
+	// Mitfahrer und Leibwaechter steigen selbst ein und aus, siehe CallowayMitfahrer.cpp
+	void UpdateRiders();
+	/** Der Wagen bleibt so lange stehen, bis alle sitzen, hoechstens diese Zeit. */
+	void WaitForTeam(float Seconds);
+	/** Kampf, Fahndung, Rennen: Da wartet niemand. */
+	bool Rushed() const;
+	/** Steigt aus: vorn mit Tuer und Bewegung, von der Rueckbank einer nach dem anderen. */
+	void LetOut(ACallowayFighter& Who);
+	/** Steht sofort neben der hinteren Tuer. */
+	void PutBeside(ACallowayFighter& Who);
+	/** Wer den Beifahrersitz samt Tuer gerade benutzt, und in welchem Wagen. */
+	TWeakObjectPtr<ACallowayFighter> FrontSeat;
+	TWeakObjectPtr<ACallowayCar> FrontCar;
+	/** Wird nicht mehr gebraucht und steigt beim naechsten Halt aus. */
+	UPROPERTY() TObjectPtr<ACallowayFighter> Goes;
+	float WaitUntil = -9.f, Door2Was = 0.f, NextOut = 0.f, PartnerUntil = 0.f;
+	bool bWaits = false, bWaitOut = false;
+	FString WaitName;
 	bool bBoards = false;
 	float DoorWas = 0.f;
 	/** Leibwaechter schiessen auch aus dem fahrenden Wagen. */

@@ -65,5 +65,13 @@ int main()
 		}
 		std::printf("Rechte Spur %s: %d Schritte, %d mal neu gerechnet\n", Q > 0.f ? "im Uhrzeigersinn" : "dagegen", Schritte, Spruenge); PRUEFE(Spruenge <= 14); // hoechstens einmal je Ausfahrt
 	}
+	// Pfeile: an einer Ecke drehen sie sich in kleinen Schritten mit, auf der Geraden liegen sie gerade, und beim Fahren bleiben sie liegen
+	{
+		const std::vector<FPoint> Ecke = {{0.f, 0.f}, {60.f, 0.f}, {60.f, 80.f}}; const std::vector<weiser::FPfeil> A = weiser::Pfeile(Ecke, 28); PRUEFE(A.size() > 10); int Schief = 0;
+		for (size_t I = 1; I < A.size(); ++I) { const float C = A[I].V.X * A[I - 1].V.X + A[I].V.Y * A[I - 1].V.Y; PRUEFE(C > .85f); PRUEFE(Weit(A[I].P, A[I - 1].P) > 1.5f && Weit(A[I].P, A[I - 1].P) < 9.5f); if (A[I].V.X > .15f && A[I].V.Y > .15f) ++Schief; PRUEFE(std::fabs(std::hypot(A[I].V.X, A[I].V.Y) - 1.f) < .001f); }
+		PRUEFE(Schief >= 3); PRUEFE(std::fabs(A.front().P.Y) < .01f && std::fabs(A.back().P.X - 60.f) < .01f);
+		for (const weiser::FPfeil& X : weiser::Pfeile({{4.f, 0.f}, {60.f, 0.f}, {60.f, 80.f}}, 28)) { if (X.P.X < 20.f) continue; float Nah = 99.f; for (const weiser::FPfeil& Y : A) Nah = std::min(Nah, Weit(X.P, Y.P)); PRUEFE(Nah < .05f || A.size() == 28); }
+		PRUEFE(weiser::Pfeile({}, 28).empty() && weiser::Pfeile({{0.f, 0.f}, {3.f, 0.f}}, 28).empty());
+	}
 	std::printf("OK (weiser): %d Pruefungen. %d Wege, %d davon ueber die Autobahn, im Schnitt %.0f m, davon %.0f m oben. %d Stellen draussen. %.2f ms je Weg\n", GChecks, Wege, Oben, Lang / Wege, Autobahn / Wege, Stellen, Zeit); return 0;
 }

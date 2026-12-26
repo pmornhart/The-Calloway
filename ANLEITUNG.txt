@@ -72,7 +72,8 @@ Die Schwierigkeit bleibt immer gleich leicht. Stirbst du, geht es am selben Punk
 
 Missionen
 ---------
-Ziel               Bei jedem neuen Schritt steht groß oben links, was zu tun ist und wie weit es ist. Die goldene Raute zeigt das Ziel mit Metern, am Bildrand ein Pfeil
+Ziel               Bei jedem neuen Schritt steht groß oben links, was zu tun ist und wie weit es ist. Darunter erklärt eine Zeile, was genau zu tun ist und welche Taste du brauchst. Im Telefon unter "Aufträge" steht es noch einmal.
+                   Die goldene Raute zeigt das Ziel mit Metern, am Bildrand ein Pfeil
 Hineingehen        In Häuser der Geschichte gehst du richtig hinein: Lauf bis an die Haustür. Drinnen läufst du frei herum
 Reden              Geh zu der Person und drück E. Am Tisch setzt sich Lucian von selbst dazu. Mit E stehst du wieder auf
 Hinaus             Zur Straße geht es durch dieselbe Tür. Spielt die Geschichte draußen weiter, wartet sie. Nur wenn es eilt, geht es von selbst hinaus
@@ -115,8 +116,9 @@ Tag und Nacht      Die Uhr läuft mit: ein heller Tag dauert 16 Minuten, Abend, 
 Wetter             Klar, Wolken, Regen, Gewitter und Nebel wechseln von selbst. Pfützen trocknen erst nach Stunden
 Schlafen           Im Versteck, in der Wohnung oder in deinem alten Zimmer schlafen, dann ist es acht Uhr morgens
 Blauer Reiher      Ab der Mission Heimkehr steht dir die Bar offen, solange du nicht kämpfst und die Polizei dich nicht jagt.
-                   Unten steht meist Mara am Tresen, die Treppe führt in dein altes Zimmer. E am Bett: schlafen und speichern
-Navi               Im Wagen unten links: dreht sich mit, zeigt den Weg blau, dazu Entfernung, Uhrzeit und Wetter
+                   Unten steht meist Mara am Tresen. Hinten führen zwei Türen in dein Büro und in dein Schlafzimmer. E am Bett: schlafen und speichern
+Aufträge           Gehen erst, wenn die laufende Geschichte zu Ende ist. Was noch offen ist, steht in der App
+Navi               Pfeile auf der Straße zeigen den Weg und biegen mit dir ab. Im Wagen unten links die Karte: dreht sich mit, dazu Entfernung, Uhrzeit und Wetter
 Karte              Zu Fuß im Telefon (Tab) unter "Karte": gemalter Stadtplan mit Läden, Wohnungen und Ziel
 Plan bewegen       Mausrad zoomt, gedrückte Maustaste zieht. Die Knöpfe +, - und "Ich" gehen auch
 Ziel setzen        Auf den Plan klicken, das Navi führt dich hin. Rechtsklick löscht das Ziel
@@ -136,7 +138,7 @@ Kennzeichen        Jeder Wagen hat eine eigene Nummer: PH für Port Halden, Init
 Zuschlagen         V drücken. Getroffene zucken zusammen und halten sich danach eine Weile den Arm. Gegner gehen nach vier Schlägen zu Boden, Passanten stehen wieder auf und rennen weg
 Telefon            Klingelt es, schaut Lucian aufs Telefon. Im Gespräch hält er es ans Ohr
 Selbstgespräche    Lucian sagt auch zwischen den Missionen manchmal etwas: nach einem Unfall, im Regen, an alten Orten. Am Steuer flucht er
-Story-Szenen       Laufen von selbst im Spiel, viele in eigenen Zimmern am Tisch, mit Kinobalken und ohne Anzeige. Danach geht es sofort weiter
+Story-Szenen       Laufen von selbst im Spiel, in den echten Häusern der Stadt, mit Kinobalken und ohne Anzeige. Danach geht es sofort weiter
 
 Fremde Wagen fahren genau wie deiner. Streifenwagen kannst du nicht nehmen. Beides fällt der Polizei auf.
 

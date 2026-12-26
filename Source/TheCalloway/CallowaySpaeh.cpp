@@ -5,6 +5,7 @@
 #include "CallowayFighter.h"
 #include "CallowayInstance.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Core/CallowayAnleitung.h"
 #include "Core/CallowayDeckung.h"
 #include "Core/CallowayFluss.h"
 #include "Engine/StaticMeshActor.h"
@@ -142,7 +143,7 @@ void ACallowayMode::PrepareWatch()
 	const calloway::FGame& G = Game(); const int32 W = WatchStep(), L = G.MissionLocation(); if (W < 0 || L < 0) return;
 	const FString Key = FString::Printf(TEXT("%d/%d/%d/%d"), G.Active, G.MissionIndex, G.SideJobs, W); if (WatchKey == Key && Suspects.Num() > 0) return;
 	const auto& Steps = G.Mission().Steps; const calloway::FStep& S = Steps[static_cast<size_t>(W)]; const FVector P = GoalPoint(L);
-	WatchKey = Key; WatchGang = S.Gang; Distrust = Spaeh::FVerdacht(); WatchShown = 0.f; NearPost = -1; Stimulus = 0.;
+	Plausch.Beginne(FMath::RandRange(0, 1000), GetWorld()->GetTimeSeconds() + 1.f); WatchKey = Key; WatchGang = S.Gang; Distrust = Spaeh::FVerdacht(); WatchShown = 0.f; NearPost = -1; Stimulus = 0.;
 	// Wer spricht hier? Und wer davon wird spaeter noch gebraucht? Der gehoert nicht zur Bande.
 	TArray<FString> Names; for (const calloway::FLine& X : G.VisibleLines(S.Lines)) if (const FString Name = UStr(X.Who); !Names.Contains(Name)) Names.Add(Name);
 	FString Lead; bool bHere = true, bGang = false, bLater = false; int32 Most = 4;
@@ -214,9 +215,12 @@ void ACallowayMode::Patrol(ACallowayFighter& X, FPosten& J, bool bAlarm, float D
 	if (J.Art == 3)
 	{
 		// Steht herum: mal das Telefon, mal die Haende gefaltet, mal die Manschette
-		J.Next = Now + FMath::FRandRange(5.f, 9.f); const int32 Dice = FMath::RandRange(0, 3); Calm(); if (Dice == 0) X.Phone = ECallowayPhone::Look; else X.Act(Dice == 1 ? "gefaltet" : Dice == 2 ? "manschette" : "arme_runter");
+		J.Next = Now + FMath::FRandRange(5.f, 9.f); const int32 Dice = FMath::RandRange(0, 5); Calm(); X.Hush();
+		if (Dice > 3) { X.Phone = ECallowayPhone::Ear; X.Talk("", "Ja, hier ist alles ruhig. Nein. Ja. Ich melde mich, wenn sich was tut.", 4.6f); return; } // er ruft jemanden an
+		if (Dice == 0) X.Phone = ECallowayPhone::Look; else X.Act(Dice == 1 ? "gefaltet" : Dice == 2 ? "manschette" : "arme_runter");
 		J.Look = ACallowayCity::Off(J.Spot, FVector(FMath::FRandRange(-1400.f, 1400.f), -1500.f, 0)); return;
 	}
+	if (bPlausch) return; // Chatter fuehrt sie
 	// Reden miteinander: Haende, Achseln, ein Nicken nach vorn, nie zweimal schnell hintereinander
 	static const char* const Talks[] = {"hand", "beide", "achseln", "arme_runter", "zeig", "kinn", "arme_runter"}; static const char* const Moods[] = {"ruhig", "ernst", "schmunzeln", "ruhig"};
 	J.Next = Now + FMath::FRandRange(2.4f, 4.8f); X.Act(Talks[FMath::RandRange(0, 6)]); X.Act(Moods[FMath::RandRange(0, 3)]); X.Act(FMath::FRand() < .3f ? "schraeg" : "gerade");
@@ -260,6 +264,42 @@ void ACallowayMode::Notice(float DeltaSeconds)
 		if (Suspects.IsValidIndex(NearPost) && Suspects[NearPost]) Callout(*Suspects[NearPost], TEXT("Da war nichts."));
 	}
 }
+void ACallowayMode::WatchTalk()
+{
+	const float Now = GetWorld()->GetTimeSeconds(); bPlausch = false; ACallowayFighter* Two[2] = {nullptr, nullptr}; FPosten* At[2] = {nullptr, nullptr};
+	for (int32 I = 0; I < Suspects.Num() && I < Posts.Num(); ++I) if (Posts[I].Art < 2 && Suspects[I]) { Two[Posts[I].Art] = Suspects[I]; At[Posts[I].Art] = &Posts[I]; }
+	if (!Two[1] && Subject) { Two[1] = Subject; At[1] = &SubjectPost; }
+	if (!Two[0]) return;
+	const auto Quiet = [this, Now, &Two]() { Plausch.Stoere(Now); for (ACallowayFighter* X : Two) if (X) X->Hush(); };
+	if (Distrust.bEntdeckt || Distrust.Stufe() >= Spaeh::Gehoert || Boss->bDown) { Quiet(); return; }
+	if (!Two[1])
+	{	// Allein: Er telefoniert, und das sieht man
+		bPlausch = true; ACallowayFighter& X = *Two[0]; X.Phone = ECallowayPhone::Ear; if (Now < NextHand) return;
+		NextHand = Now + FMath::FRandRange(3.6f, 6.5f); if (FMath::FRand() < .7f) X.Talk("", "Ja. Nein. Das hab ich ihm auch gesagt, aber er will es ja nicht wissen.", 3.2f); X.Act(FMath::FRand() < .5f ? "ernst" : "schmunzeln"); return;
+	}
+	for (int32 K = 0; K < 2; ++K) { const ACallowayFighter& X = *Two[K]; if (At[K]->bVia || FVector::Dist2D(X.GetActorLocation(), At[K]->Spot) > 95.0) { Plausch.Stoere(Now); return; } }
+	if (FVector::Dist2D(Two[0]->GetActorLocation(), Two[1]->GetActorLocation()) > 700.0) return;
+	bPlausch = true; for (int32 K = 0; K < 2; ++K) { At[K]->Look = Two[1 - K]->GetActorLocation(); Two[K]->Phone = ECallowayPhone::Away; } // sie schauen sich an, egal wo sie gerade stehen
+	const auto Moves = [this, Now](ACallowayFighter& Says, ACallowayFighter& Hears, const char* Hand)
+	{
+		static const char* const Moods[] = {"ruhig", "ernst", "schmunzeln", "laecheln"}, * const Ears[] = {"arme_runter", "gefaltet", "kinn", "achseln"};
+		Says.Act(Hand); Says.Act(Moods[FMath::RandRange(0, 3)]); Says.Act("gerade"); Hears.Act(Ears[FMath::RandRange(0, 3)]); Hears.Act(FMath::FRand() < .5f ? "schraeg" : "gerade"); if (FMath::FRand() < .4f) Hears.Act("schmunzeln");
+		NextHand = Now + FMath::FRandRange(1.5f, 2.4f);
+	};
+	static const char* const Hands[] = {"hand", "beide", "zeig", "achseln", "arme_runter"};
+	// Saetze der Geschichte gehen vor. Dazu bewegt sich, wer gerade spricht
+	const bool bStory = Game().Step().Kind == calloway::EStep::Watch && RideAt < static_cast<int32>(RideLines.size());
+	if (Now < ChatUntil || bStory)
+	{
+		ACallowayFighter* Says = Now < ChatUntil ? WatchedFor(ChatWho) : nullptr; if (Says && (Says == Two[0] || Says == Two[1]) && Now > NextHand) Moves(*Says, Says == Two[0] ? *Two[1] : *Two[0], Hands[FMath::RandRange(0, 4)]);
+		if (bStory || !Says) { if (Plausch.Naechster < Now + 1.f) Plausch.Naechster = Now + 1.f; return; }
+	}
+	if (const calloway::plausch::FSatz* S = Plausch.Weiter(Now))
+	{
+		ACallowayFighter &Says = *Two[S->Wer], &Hears = *Two[1 - S->Wer]; const float Long = calloway::plausch::Dauer(S->Text); Says.Talk("", S->Text, Long); Hears.Hush(); Hears.Listen(Long + .8f); Moves(Says, Hears, S->Geste);
+		if (Watching() && InEarshot() && Now >= ChatUntil) { ChatWho = Says.DisplayName; ChatText = UStr(S->Text); ChatUntil = Now + Long; }
+	}
+}
 void ACallowayMode::UpdateWatch(float DeltaSeconds)
 {
 	const float Now = GetWorld()->GetTimeSeconds(); const calloway::FGame& G = Game(); const calloway::FStep& S = G.Step(); const bool bWatch = S.Kind == calloway::EStep::Watch;
@@ -278,6 +318,7 @@ void ACallowayMode::UpdateWatch(float DeltaSeconds)
 	}
 	if (Suspects.Num() == 0) { Distrust = Spaeh::FVerdacht(); return; }
 	if (bWatch && !Boss->bDown) Notice(DeltaSeconds); else Distrust = Spaeh::FVerdacht();
+	WatchTalk();
 	for (int32 I = 0; I < Suspects.Num() && I < Posts.Num(); ++I) if (ACallowayFighter* X = Suspects[I])
 	{
 		const bool bAlarm = Distrust.bEntdeckt; if (!bAlarm && I == NearPost && Distrust.Stufe() >= Spaeh::Gehoert && !Posts[I].bVia) { X->bWalks = true; X->Greet(SeenAt, .6f, false); continue; } // einer horcht auf
@@ -325,6 +366,14 @@ FString ACallowayMode::SuspicionText() const
 FString ACallowayMode::GoalLine() const
 {
 	const calloway::FStep& S = Game().Step(); return S.Kind == calloway::EStep::Watch && !S.Goal.empty() ? UStr(S.Goal) : UStr(Game().Objective());
+}
+FString ACallowayMode::HowTo() const
+{
+	const calloway::FGame& G = Game(); const calloway::FStep& S = G.Step(); if (!PlanText().IsEmpty() || Beside()) return FString();
+	const FCallowayOptions& O = UCallowayInstance::Options(); using EK = ECallowayKey; FString Out = UStr(calloway::anleitung::Text(S, G.MissionLocation(), G.EnemyCount(S.Amount), G.Inside() || bStay, bDriving));
+	static const TPair<const TCHAR*, ECallowayKey> Keys[] = {{TEXT("{tun}"), EK::Interact}, {TEXT("{wagen}"), EK::Car}, {TEXT("{zielen}"), EK::Aim}, {TEXT("{schuss}"), EK::Fire}, {TEXT("{deckung}"), EK::Cover}, {TEXT("{ducken}"), EK::Duck}};
+	for (const TPair<const TCHAR*, ECallowayKey>& K : Keys) Out.ReplaceInline(K.Key, *(TEXT("[") + O.KeyName(K.Value) + TEXT("]")));
+	return Out;
 }
 FString ACallowayMode::GoalWay() const
 {

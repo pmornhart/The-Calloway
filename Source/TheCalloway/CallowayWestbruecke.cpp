@@ -18,10 +18,10 @@ namespace
 	namespace Br = calloway::bruecke;
 	FVector Meters(const calloway::FPoint& P, float High) { return FVector(P.X * 100.0, P.Y * 100.0, High * 100.0); }
 	/** Wagen im Rundkurs: dieselben Formen wie am Strassenrand. */
-	struct FDriver { const TCHAR* Body; const TCHAR* Door; const char* Name; double HalfX; FLinearColor Color; };
-	const FDriver Drivers[] = {{TEXT("SM_Limousine"), TEXT("SM_Limousine_Tuer"), "SM_Limousine", 255, FLinearColor(.012f, .014f, .018f)}, {TEXT("SM_Coupe"), TEXT("SM_Coupe_Tuer"), "SM_Coupe", 241, FLinearColor(.13f, .012f, .012f)},
-		{TEXT("SM_Lieferwagen"), TEXT("SM_Lieferwagen_Tuer"), "SM_Lieferwagen", 204, FLinearColor(.46f, .44f, .38f)}, {TEXT("SM_Staatskarosse"), TEXT("SM_Staatskarosse_Tuer"), "SM_Staatskarosse", 216, FLinearColor(.012f, .040f, .085f)}};
-	constexpr int32 DriverForms = 4, ConvoySize = 12, PartWheels = DriverForms * 2, PartHull = PartWheels + 1, PartFront = PartWheels + 2, PartBack = PartWheels + 3;
+	struct FDriver { const TCHAR* Body; const TCHAR* Door; const TCHAR* Door2; const char* Name; double HalfX; FLinearColor Color; };
+	const FDriver Drivers[] = {{TEXT("SM_Limousine"), TEXT("SM_Limousine_Tuer"), TEXT("SM_Limousine_Tuer2"), "SM_Limousine", 255, FLinearColor(.012f, .014f, .018f)}, {TEXT("SM_Coupe"), TEXT("SM_Coupe_Tuer"), TEXT("SM_Coupe_Tuer2"), "SM_Coupe", 241, FLinearColor(.13f, .012f, .012f)},
+		{TEXT("SM_Lieferwagen"), TEXT("SM_Lieferwagen_Tuer"), TEXT("SM_Lieferwagen_Tuer2"), "SM_Lieferwagen", 204, FLinearColor(.46f, .44f, .38f)}, {TEXT("SM_Staatskarosse"), TEXT("SM_Staatskarosse_Tuer"), TEXT("SM_Staatskarosse_Tuer2"), "SM_Staatskarosse", 216, FLinearColor(.012f, .040f, .085f)}};
+	constexpr int32 DriverForms = 4, ConvoySize = 12, PartWheels = DriverForms * 3, PartHull = PartWheels + 1, PartFront = PartWheels + 2, PartBack = PartWheels + 3;
 }
 
 /** Tief unten liegt der Hafengrund, damit nichts endlos faellt. Den Boden der Stadt und das Land baut CallowayBoden.cpp. */
@@ -101,7 +101,7 @@ void ACallowayCity::BuildConvoy()
 		UInstancedStaticMeshComponent* C = Batch(TEXT("Cube"), TEXT("M_Metall"), false, true); C->SetStaticMesh(Form); C->SetMaterial(0, nullptr); C->SetCullDistances(90000, 100000); for (int32 I = 0; I < Many; ++I) C->AddInstance(Gone);
 		return C;
 	};
-	for (int32 F = 0; F < DriverForms; ++F) for (const TCHAR* Model : {Drivers[F].Body, Drivers[F].Door})
+	for (int32 F = 0; F < DriverForms; ++F) for (const TCHAR* Model : {Drivers[F].Body, Drivers[F].Door, Drivers[F].Door2})
 	{
 		UInstancedStaticMeshComponent* C = Stack(Model, Count[F]); ConvoyParts.Add(C); if (!C) continue;
 		if (const int32 Slot = C->GetMaterialIndex(TEXT("Lack")); Slot >= 0) if (UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Lack")), this)) { M->SetVectorParameterValue(TEXT("Color"), Drivers[F].Color); C->SetMaterial(Slot, M); }
@@ -131,7 +131,7 @@ void ACallowayCity::UpdateConvoy(float DT, const FVector& Eye)
 		if (C.Pace < .3f && Room < 3.f) { C.Wait += DT; if (C.Wait > 5.f && FVector::Dist2D(Eye, Meters(Now.Ort, 0.f)) < 5000.0) { C.Wait = -9.f; UCallowayInstance::SoundAt(this, TEXT("Hupe"), Meters(Now.Ort, Now.Hoch + 1.f), .6f, 7000.f, .9f + .05f * (I % 5)); } } else C.Wait = 0.f;
 		const Br::FFahrt P = Br::Fahrt(C.Way); const FRotator Turn(FMath::RadiansToDegrees(FMath::Atan2(P.Steil, 1.f)), P.Dreh, 0); const FVector At = Meters(P.Ort, P.Hoch); const FDriver& D = Drivers[C.Car]; const bool bLast = I + 1 == Convoy.Num();
 		const auto Put = [&](int32 Part, int32 Index, const FVector& Offset, const FVector& Size, float Yaw = 0.f, float Spin = 0.f) { if (UInstancedStaticMeshComponent* M = ConvoyParts[Part]) M->UpdateInstanceTransform(Index, FTransform(Turn.Quaternion() * FRotator(Spin, Yaw, 0).Quaternion(), At + Turn.RotateVector(Offset), Size), true, bLast || Part < PartWheels, true); };
-		const calloway::glas::FWagenmass* Size = calloway::glas::Finde(D.Name); Put(C.Car * 2, C.Slot, FVector(0, 0, 0), FVector(1.)); if (Size) Put(C.Car * 2 + 1, C.Slot, FVector(Size->AngelX, Size->AngelY, Size->AngelZ), FVector(1.));
+		const calloway::glas::FWagenmass* Size = calloway::glas::Finde(D.Name); Put(C.Car * 3, C.Slot, FVector(0, 0, 0), FVector(1.)); if (Size) for (int32 K = 0; K < 2; ++K) Put(C.Car * 3 + 1 + K, C.Slot, FVector(Size->AngelX, K ? -Size->AngelY : Size->AngelY, Size->AngelZ), FVector(1.));
 		const float Spin = FMath::Fmod(C.Way / .375f * 57.29578f, 360.f); int32 Wheel = I * 4; for (const double X : {Size ? Size->Vorn : 155., Size ? Size->Hinten : -148.}) for (const float Y : {-74.f, 74.f}) Put(PartWheels, Wheel++, FVector(X, Y, 37.5), FVector(1.), Y < 0.f ? 0.f : 180.f, Y < 0.f ? -Spin : Spin);
 		Put(PartHull, I, FVector(0, 0, 80), FVector(D.HalfX * 2., 184, 130) / 100.f); for (int32 K = 0; K < 2; ++K) { const float Y = K ? 66.f : -66.f; Put(PartFront, I * 2 + K, FVector(D.HalfX + 1., Y, 68), FVector(.03f, .22f, .13f)); Put(PartBack, I * 2 + K, FVector(-D.HalfX - 1., Y, 74), FVector(.03f, .20f, .10f)); }
 	}

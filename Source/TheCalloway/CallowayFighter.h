@@ -73,6 +73,8 @@ public:
 	void Stage(bool bOn, bool bSilent = true);
 	/** Ein Wort der Regie, siehe Story/szenen.txt. Wer keinen Hut traegt, laesst Hut und Waffe aus. */
 	void Act(const std::string& Word);
+	/** Sitzt an einem Tisch, der anders steht oder hoeher ist als der in den Zimmern der Geschichte. */
+	void AtTable(const calloway::szene::FTafel& Table) { Play.Tafel = Table; }
 	/** Bewegt den Mund zur Aufnahme. Gibt es noch keine, liest der Mund den Text mit. */
 	void Talk(const std::string& VoiceId, const std::string& Text, float Seconds);
 	void Hush() { TalkUntil = 0.f; }
@@ -112,8 +114,8 @@ public:
 	void SetSwim(bool bOn, float Climb = -1.f) { bSwim = bOn; SwimClimb = Climb; }
 
 	// --- Wagen, die Figur bleibt sichtbar
-	/** Geht zur Tuer, oeffnet sie, steigt ein und zieht sie zu. On: Bauteil des Wagens, an dem die Figur dann haengt. Seconds zaehlt ab der Tuer. */
-	void EnterCar(USceneComponent* On, const FCarPlace& Place, float Seconds = 2.2f);
+	/** Geht zur Tuer, oeffnet sie, steigt ein und zieht sie zu. On: Bauteil des Wagens, an dem die Figur dann haengt. Seconds zaehlt ab der Tuer. bRear: hintere Tuer, dort verschwindet er, sobald er davorsteht. Wer nicht hinkommt, bleibt draussen (nur Lucian nicht). */
+	void EnterCar(USceneComponent* On, const FCarPlace& Place, float Seconds = 2.2f, bool bRear = false);
 	/** Steigt aus demselben Platz wieder aus und steht danach neben der Tuer. */
 	void LeaveCar(float Seconds = 2.2f);
 	/** Sitzt sofort, ohne Einsteigen. */
@@ -218,6 +220,7 @@ private:
 	UPROPERTY() TObjectPtr<UPointLightComponent> ScreenGlow;
 	calloway::figur::FUmzug Rig;
 	calloway::szene::FSpiel Play;
+	float PushHold = 1.f;
 	calloway::griff::FHandleben HandLife;
 	calloway::szene::FMimik Mimic;
 	const char* TalkLips = nullptr; std::string TalkText; float TalkFrom = 0.f, TalkUntil = 0.f, ListenFrom = 0.f, ListenUntil = 0.f, TalkHold = 0.f, TurnHold = 0.f; double Seed = 0.;
@@ -231,7 +234,7 @@ public:
 private:
 	TArray<FVector> BoneScale;
 	TArray<FTransform> GetUpFrom;
-	int32 FigureIndex = -1, SourceBones = 0, BoneHead = -1, SkipPose = 0;
+	int32 FigureIndex = -1, SourceBones = 0, BoneHead = -1, SkipPose = 0, FarLevel = 0;
 	FVector HeadAt = FVector::ZeroVector; // Augenhoehe im Raum der Figur, sanft nachgefuehrt fuer die Filmkamera
 	bool bFigure = false, bPunchRight = true, bPunchOpen = false, bLies = false, bGunReady = false;
 	float PhoneHold = 0.f, PhoneEar = 0.f, GunHold = 0.f, GuardHold = 0.f, StandHold = 0.f, WaveHold = 0.f, PunchAt = -9.f, PunchReach = 999.f, FlinchAt = -9.f, HurtHold = 0.f, HurtUntil = -9.f, FlinchForce = 0.f, FlinchSide = 1.f, HoldUntil = 0.f, WaveUntil = 0.f, UpAt = 0.f, UpSince = -9.f;
@@ -245,7 +248,7 @@ private:
 	float BlendTime = 1.1f;
 	// Wagen
 	ECallowayRide RideNow = ECallowayRide::None; FCarPlace RidePlace; calloway::griff::FSitz RideSeat;
-	TWeakObjectPtr<USceneComponent> RideOn;
+	TWeakObjectPtr<USceneComponent> RideOn; bool bSlipsIn = false;
 	float RideAt = 0.f, RideTime = 2.2f, WalkEnd = 0.f, SteerWish = 0.f, SteerNow = 0.f, CarAim = 0.f, CarAimUntil = -9.f;
 	float SlumpNow = 0.f, SlumpSide = 1.f, SlumpMost = 1.f; bool bSlumps = false;
 	int32 CarSide = 0; bool bRoundCar = false; FVector CarPoint = FVector::ZeroVector, CarWay = FVector::ZeroVector;

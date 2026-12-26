@@ -12,7 +12,7 @@ from autos_bauen import ausgeben
 
 FARBE = ("warm", "gold", "weiss", "kalt", "rot", "blau", "gruen", "pink", "lila", "tuerkis", "orange")
 TUT = {"steht": 0, "redet": 1, "raucht": 2, "putzt": 3, "tippt": 4, "spielt": 5, "tanzt": 6, "schreibt": 7, "schaut": 8, "arbeitet": 9, "singt": 10, "bedient": 11, "trinkt": 12, "boxt": 13, "jongliert": 14}
-ART = {"sitzen": 0, "trinken": 1, "ansehen": 2, "hoeren": 3}
+ART = {"sitzen": 0, "trinken": 1, "ansehen": 2, "hoeren": 3, "buero": 4, "schlafzimmer": 5}
 
 
 def f_(w, n=1): s = f"{float(w) + 0.:.{n}f}".rstrip("0").rstrip("."); s = "0" if s in ("-0", "") else s; return s + ("f" if "." in s else ".f")

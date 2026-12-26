@@ -25,9 +25,15 @@ def reiher():
         for i, (x, y_) in enumerate(((-1.5, 9.36), (1.7, 9.36))): moebel("Wandbild", x + .9, y_, 0, 2.5) if i else None
         kx(2.0, 10.6, 0, .9, 1.0, .9, "Edelstahl", .02); stoss(1.55, 2.45, 10.1, 11.1); moebel("Kisten_Stapel", 3.0, 10.9, gross=.7)
         with lage(4.98, 6.6, 1.6, -90): ring_(umriss(-.55, .55, 0, 1.2), .06, -.05, 0, "Gold"); platte([(-.5, .05), (.5, .05), (.5, 1.15), (-.5, 1.15)], -.03, -.02, "Tuch_Petrol"); neon([(-.1, .2), (-.05, .6), (.2, .7), (-.15, .85), (-.1, 1.0), (-.3, .98)], "Lack_Creme", .012, -.04, True)
+        for y_, name in ((8.35, "BÜRO"), (5.18, "PRIVAT")):  # die beiden Tueren zu Lucians Zimmern
+            with lage(4.93, y_, 0, -90):
+                k(-.46, .46, -.055, .06, 0, 2.10, "Nussholz", .008); [k(-.46 + .10 + i * .40, -.46 + .42 + i * .40, -.075, -.05, z0, z1, "Nussholz", .012) for i in (0, 1) for z0, z1 in ((.18, .92), (1.06, 1.94))]
+                for v in (-1, 1): k(v * .53 - .065, v * .53 + .065, -.105, .06, 0, 2.16, "Eiche", .012)
+                k(-.64, .64, -.125, .06, 2.16, 2.30, "Eiche", .016); k(-.27, .27, -.090, -.07, 1.62, 1.78, "Gold", .005); schrift(name, 0, -.100, 1.70, .10, "Lack_Schwarz", "Cinzel", .012, fett=.004)
+                kugel(.36, -.115, 1.02, .030, "Gold", n=12, m=8); k(.325, .395, -.082, -.05, .93, 1.13, "Gold", .004)
     lampen("Lampe_Stoff", ((-3.6, 1.75), (-3.6, 4.1), (.5, 3.2)), 3.4); lampen("Lampe_Emaille", ((-2.4, 6.9), (.4, 6.9)), 3.4, "gold", .8); licht(3.2, 10.4, 2.3, "weiss", .4, 4)
     tisch(1.4, 2.6, wer="gg"); sitz(-4.4, 1.75, 0, .47, "gast"); sitz(-4.4, 4.1, 0); sitz(-2.7, 6.05, 90, .78, "gast"); sitz(-.9, 6.05, 90, .78); mensch(3.75, 3.6, 0, "gast", "spielt"); klang("Bar")
-    tun(0, 6.0, 90, "trinken", "Ein Glas trinken", "Der erste schmeckt nach Regen, der zweite nach Zuhause."); tun(3.6, 4.7, -60, "hoeren", "Dem Klavier zuhören", "Eine Taste fehlt. Er spielt um sie herum.")
+    tun(0, 6.0, 90, "trinken", "Ein Glas trinken", "Der erste schmeckt nach Regen, der zweite nach Zuhause."); tun(3.6, 4.7, -60, "hoeren", "Dem Klavier zuhören", "Eine Taste fehlt. Er spielt um sie herum."); tun(4.45, 8.35, 0, "buero", "In dein Büro"); tun(4.45, 5.18, 0, "schlafzimmer", "In dein Schlafzimmer")
 
 
 @ort("schneiderei", 10, 12, 2, reihe=True, kamera=((-5.2, -10.8, 1.8), (.2, 0, 4.4), 22), innen=((-3.9, 1.1, 1.75), (1.8, 7, 1.4), 18, (1.0, 3.6, 150)))

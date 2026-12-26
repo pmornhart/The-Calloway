@@ -193,7 +193,9 @@ public:
 	bool StartJob(int Job);
 	/** Endloser Auftrag, sobald nichts anderes mehr offen ist. */
 	bool StartEndless();
-	/** Strassengeschichten: Darf man gerade jemanden dafuer ansprechen? Nur im freien Spiel oder auf dem Weg, nie gesucht. */
+	/** Eine Geschichte wird immer zu Ende gebracht: Hat ein Auftrag oder eine Mission der Hauptgeschichte begonnen, kommt bis zu ihrem Ende nichts anderes dazwischen. */
+	bool Begun() const { return Active != -1 || (StepIndex > 0 && Mission().Id != "frei"); }
+	/** Strassengeschichten: Darf man gerade jemanden dafuer ansprechen? Nur im freien Spiel zwischen zwei Missionen, nie gesucht. */
 	bool CanStreet() const;
 	/** Noch nicht erlebt. */
 	bool StreetOpen(int Street) const;

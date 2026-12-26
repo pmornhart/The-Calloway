@@ -5,7 +5,7 @@
 #include "CallowayFighter.h"
 #include "CallowayInstance.h"
 #include "Core/CallowayBecken.h"
-#include "Core/CallowayBruecke.h"
+#include "Core/CallowayRing.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -26,7 +26,7 @@ namespace
 /** Liegt hier Wasser unter den Fuessen? Auf der Bruecke nicht, darunter schon. */
 bool ACallowayMode::InSea(const FVector& P)
 {
-	float High = 0.f; return Wa::ImWasser(Here(P)) && !(calloway::bruecke::Boden(Here(P), High) && P.Z > High * 100.f - 150.f);
+	return calloway::ring::ImMeer(Here(P), static_cast<float>(P.Z / 100.0));
 }
 /** Wo Lucian an Land waere: er selbst oder, solange er schwimmt, die naechste Leiter. Dort warten seine Leute. */
 FVector ACallowayMode::Shore() const { return bSwims ? Ashore(LadderNear(Boss->GetActorLocation())) : Boss->GetActorLocation(); }
@@ -86,7 +86,7 @@ void ACallowayMode::BailOut()
 	const FVector C = Car->GetActorLocation(), F = Car->GetActorForwardVector(), R = Car->GetActorRightVector(); FVector To = C - R * 200.f;
 	for (const FVector& Way : {R * -200.f, R * 200.f, F * -380.f, F * 380.f}) if (InSea(FVector(C.X, C.Y, Floats) + Way)) { To = C + Way; break; }
 	bDriving = false; bBoards = false; SeatDriver(); Car->Drive(0, 0, true); Boss->Ride(nullptr); Boss->SetActorLocation(FVector(To.X, To.Y, Floats)); Boss->SetActorRotation(FRotator(0, Car->GetActorRotation().Yaw, 0)); Blip(TEXT("Wagentuer"));
-	const Wa::FLeiter& L = LadderNear(To); PlaceTeam(Ashore(L), L.Blick); if (Rider && Rider->IsRiding()) { Rider->Ride(nullptr); Rider->TeleportTo(Ashore(L) + FVector(80, 80, 0), FRotator(0, L.Blick, 0)); }
+	const Wa::FLeiter& L = LadderNear(To); PlaceTeam(Ashore(L), L.Blick); for (ACallowayFighter* X : {Rider.Get(), Goes.Get()}) if (X && X->IsRiding()) { X->Ride(nullptr); X->TeleportTo(Ashore(L) + FVector(80, X == Rider ? 80 : -80, 0), FRotator(0, L.Blick, 0)); }
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTargetWithBlend(View(), .5f);
 	EnterWater();
 }

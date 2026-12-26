@@ -116,9 +116,12 @@ bool UCallowayInstance::SaveGame() const
 
 template <class T> static T* CallowayLoad(const FString& Folder, const FString& Name)
 {
-	const FString Package = Folder + Name;
-	if (!FPackageName::DoesPackageExist(Package)) return nullptr;
-	return LoadObject<T>(nullptr, *(Package + TEXT(".") + Name));
+	// Einmal geladen bleibt es da. Sonst fragt jeder Aufruf die Festplatte, und nach jedem Aufraeumen von Unreal stockt das Bild beim Nachladen.
+	static TMap<FString, UObject*> Known; const FString Package = Folder + Name; const bool bKeep = Folder != TEXT("/Game/Stimmen/");
+	if (bKeep) if (UObject* const* Old = Known.Find(Package)) return Cast<T>(*Old);
+	T* New = FPackageName::DoesPackageExist(Package) ? LoadObject<T>(nullptr, *(Package + TEXT(".") + Name)) : nullptr;
+	if (bKeep) { if (New) New->AddToRoot(); Known.Add(Package, New); }
+	return New;
 }
 
 UMaterialInterface* UCallowayInstance::Material(const TCHAR* Name)

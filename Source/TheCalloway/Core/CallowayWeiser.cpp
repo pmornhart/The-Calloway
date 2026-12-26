@@ -149,4 +149,25 @@ FWeg Weg(FPoint Von, float Hoch, FPoint Nach, float NachHoch, bool bWagen)
 	for (size_t I = 1; I < W.P.size(); ++I) W.Meter += Weite(W.P[I - 1], W.P[I]);
 	return W;
 }
+std::vector<FPfeil> Pfeile(const std::vector<FPoint>& Weg, size_t Viele)
+{
+	constexpr float kPfeil = 3.f, kRund = 8.f, kAnfang = 6.f; std::vector<FPfeil> Aus; std::vector<float> S(Weg.size(), 0.f);
+	for (size_t I = 1; I < Weg.size(); ++I) S[I] = S[I - 1] + std::hypot(Weg[I].X - Weg[I - 1].X, Weg[I].Y - Weg[I - 1].Y);
+	const float Ganz = S.empty() ? 0.f : S.back(); if (Ganz < kAnfang * 2.f) return Aus;
+	const auto Bei = [&](float X) { X = std::clamp(X, 0.f, Ganz); size_t I = 1; while (I + 1 < S.size() && S[I] < X) ++I; const float L = S[I] - S[I - 1], T = L > .001f ? (X - S[I - 1]) / L : 0.f; return FPoint{Weg[I - 1].X + (Weg[I].X - Weg[I - 1].X) * T, Weg[I - 1].Y + (Weg[I].Y - Weg[I - 1].Y) * T}; };
+	// Mittelt den Weg ueber ein Stueck davor und dahinter: gerade Strecken bleiben genau, aus Ecken werden Boegen
+	const auto Rund = [&](float X)
+	{
+		const float W = std::max(1.f, std::min({kRund, X, Ganz - X})); FPoint M{0.f, 0.f}; constexpr int N = 16; for (int I = 0; I < N; ++I) { const FPoint Q = Bei(X + W * ((static_cast<float>(I) + .5f) / static_cast<float>(N) * 2.f - 1.f)); M.X += Q.X / static_cast<float>(N); M.Y += Q.Y / static_cast<float>(N); }
+		const FPoint A = Bei(X - W), B = Bei(X + W); const float L = std::hypot(B.X - A.X, B.Y - A.Y); return FPfeil{M, L > .01f ? FPoint{(B.X - A.X) / L, (B.Y - A.Y) / L} : FPoint{0.f, 0.f}};
+	};
+	// Nummern zaehlen vom Ziel: jede dritte liegt immer, die anderen nur in der Kurve
+	for (int K = static_cast<int>((Ganz - kAnfang) / kPfeil); K >= 2 && Aus.size() < Viele; --K)
+	{
+		const float X = Ganz - static_cast<float>(K) * kPfeil; const FPfeil F = Rund(X); if (F.V.X == 0.f && F.V.Y == 0.f) continue;
+		if (K % 3 != 0) { const FPfeil V = Rund(X - 2.f), N = Rund(X + 2.f); if (V.V.X * N.V.X + V.V.Y * N.V.Y > .995f) continue; }
+		Aus.push_back(F);
+	}
+	return Aus;
+}
 }

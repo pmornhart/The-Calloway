@@ -1,4 +1,4 @@
-// Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, neustart, balance, zeit, ruhe, strasse, apps, sprueche; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
+// Prueft den Spielkern ohne Unreal (story, welt, stadt, waffe0 bis waffe5, speichern, neustart, balance, zeit, ruhe, strasse, apps, sprueche, runde; ohne Angabe alles): g++ -std=c++20 -ISource/TheCalloway/Core Tests/core_test.cpp Source/TheCalloway/Core/*.cpp
 #include "CallowayCore.h"
 #include "CallowayKarte.h"
 #include "CallowayFilm.h"
@@ -6,6 +6,7 @@
 #include "CallowayLage.h"
 #include "CallowayNetz.h"
 #include "CallowaySpruch.h"
+#include "CallowayRunde.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -283,7 +284,7 @@ static void TestCity()
 	// Mitten in einer Mission ruft niemand an
 	while (G.StepIndex == 0 || G.Active != -1) PlayStep(G, 0);
 	{ FGame Mid = G; for (int T = 0; T < 2000; ++T) PRUEFE(!Mid.OnRoam(1.f, true, 3)); }
-	while (!(G.Step().Kind == EStep::Free || (G.StepIndex == 0 && (G.Step().Kind == EStep::Goto || G.Step().Kind == EStep::Talk)))) PlayStep(G, 0);
+	while (!(G.StoryLocked() && G.Active == -1)) { PRUEFE(!G.Offered() && !G.CanStreet()); PlayStep(G, 0); } // Anrufe von Fremden nur, wenn gerade keine Geschichte laeuft
 	for (int K = 0; K < 400; ++K)
 	{
 		const std::string Id = G.Mission().Id; const int St = G.StepIndex; int T = 0; const int Near = static_cast<int>(GRng() % kLocations); G.Heat = 0;
@@ -409,7 +410,7 @@ static void TestRestart()
 		if (G.StoryLocked()) { PRUEFE(!G.CanRestart()); const std::string S = G.Save(); PRUEFE(!G.RestartMission()); PRUEFE(G.Save() == S); PRUEFE(G.StartJob(NextWar(G))); }
 		const std::string Id = G.Mission().Id; Mix(); if (G.Mission().Id == Id) PlayMission(G, static_cast<int>(R() % 6));
 	}
-	// Ein Auftrag dazwischen darf den Merkzettel der Geschichte nicht anfassen
+	// Mitten in einer Geschichte beginnt kein Auftrag. Ihr Merkzettel bleibt dabei heil. Vor dem ersten Schritt geht einer, und danach steht die Geschichte, wo sie war
 	FGame H; H.Money = 1000; std::string At = H.Mission().Id; int Lo = H.Loyalty, Re = H.Respect, Fa = H.Falk; bool bChecked = false;
 	while (!bChecked)
 	{
@@ -417,7 +418,9 @@ static void TestRestart()
 		if (H.Mission().Id != At) { At = H.Mission().Id; Lo = H.Loyalty; Re = H.Respect; Fa = H.Falk; }
 		const bool bAsked = !H.Step().Choices.empty(); PlayStep(H, 0); if (!bAsked || H.Mission().Id != At || H.OpenJobs().empty()) continue;
 		const int J = H.OpenJobs().front(), L = H.Loyalty, X = H.Respect; PRUEFE(L != Lo || X != Re || H.Falk != Fa || H.Money != 0);
-		PRUEFE(H.StartJob(J)); PlayStep(H, 0); if (H.Active == J) { PRUEFE(H.RestartMission()); PRUEFE(H.Loyalty == L && H.Respect == X); PRUEFE(H.LeaveJob()); PRUEFE(H.RestartMission()); PRUEFE(H.Loyalty == Lo && H.Respect == Re && H.Falk == Fa); bChecked = true; }
+		{ const std::string Vor = H.Save(); PRUEFE(H.Begun() && !H.StartJob(J) && !H.StartEndless()); PRUEFE(H.Save() == Vor && H.Loyalty == L && H.Respect == X); }
+		PRUEFE(H.RestartMission()); PRUEFE(H.Loyalty == Lo && H.Respect == Re && H.Falk == Fa); PRUEFE(!H.Begun() && H.Mission().Id == At);
+		PRUEFE(H.StartJob(J)); PlayStep(H, 0); if (H.Active == J) { PRUEFE(H.RestartMission()); PRUEFE(H.Loyalty == Lo && H.Respect == Re); PRUEFE(H.LeaveJob()); PRUEFE(H.Mission().Id == At && !H.Begun()); bChecked = true; }
 	}
 	PRUEFE(!G.CanRestart()); std::printf("Neustart: %d Missionen mittendrin von vorn begonnen, nichts doppelt\n", Times); PRUEFE(Times > 60);
 }
@@ -480,13 +483,13 @@ static void TestStreets()
 		const FStreet& S = Streets()[I]; PRUEFE(Who.insert(S.Who).second && !S.Look.empty() && S.District >= -1 && S.District < kDistricts && S.Mission.Steps.size() >= 2 && S.Mission.Steps.size() <= 4 && S.Mission.Steps[0].Kind == EStep::Talk && S.Mission.Steps[0].Who == S.Who); PRUEFE(S.Mission.Money <= 250);
 		bool bWork = false; for (const FStep& X : S.Mission.Steps) { bWork |= X.Kind == EStep::Collect || X.Kind == EStep::Race || X.Kind == EStep::Fight; for (const FLine& L : X.Lines) PRUEFE(L.Voice.rfind("VO_", 0) == 0); for (const FChoice& C : X.Choices) { PRUEFE(C.Voice.rfind("VO_", 0) == 0 && C.Money <= 0); for (const FLine& L : C.Reply) PRUEFE(L.Voice.rfind("VO_", 0) == 0); } } PRUEFE(bWork || S.Mission.Money == 0);
 	}
-	FGame G; PRUEFE(!G.CanStreet() && !G.StartStreet(0)); while (G.Mission().Id != "heimkehr") PlayStep(G, 0); while (G.Step().Kind != EStep::Goto) PlayStep(G, 0); PRUEFE(G.CanStreet() && !G.StreetOpen(-1) && !G.StreetOpen(99)); const float Done = G.Completion(); const int St = G.StepIndex;
+	FGame G; PRUEFE(!G.CanStreet() && !G.StartStreet(0)); while (G.Mission().Id != "heimkehr") PlayStep(G, 0); while (G.Step().Kind != EStep::Goto) PlayStep(G, 0); PRUEFE(!G.CanStreet() && !G.StartStreet(0)); while (!G.StoryLocked()) { if (G.StepIndex > 0) for (const int J : G.OpenJobs()) PRUEFE(!G.StartJob(J)); PlayStep(G, 0); } PRUEFE(G.CanStreet() && !G.StreetOpen(-1) && !G.StreetOpen(99)); const float Done = G.Completion(); const int St = G.StepIndex;
 	for (int I = 0; I < static_cast<int>(Streets().size()); ++I) for (int Pass = 0; Pass < 2; ++Pass)
 	{
 		PRUEFE(G.StreetOpen(I) && G.StartStreet(I) && G.Active == -4 && !G.CanStreet() && G.Step().Who == Streets()[static_cast<size_t>(I)].Who); PRUEFE(G.CanRestart()); PlayStep(G, Pass);
 		if (Pass == 0) { FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Active == -1 && L.StepIndex == St && L.StreetOpen(I)); PRUEFE(G.Active == -4 && G.LeaveJob() && G.StreetOpen(I) && G.StepIndex == St); continue; }
 		while (G.Active == -4) PlayStep(G, Pass);
-		PRUEFE(!G.StreetOpen(I) && !G.StartStreet(I) && G.Mission().Id == "heimkehr" && G.StepIndex == St);
+		PRUEFE(!G.StreetOpen(I) && !G.StartStreet(I) && G.Mission().Id == "frei" && G.StepIndex == St);
 	}
 	PRUEFE(G.Met.size() == Streets().size() && G.Completion() == Done); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(L.Met == G.Met && L.Save() == G.Save());
 	PRUEFE(CrimeHeat(ECrime::Angefahren) > CrimeHeat(ECrime::Schlag) && CrimeHeat(ECrime::Angefahren) < CrimeHeat(ECrime::Diebstahl));
@@ -654,6 +657,23 @@ static void TestTime()
 	std::printf("  Respekt %d, Rang %d, Geld %lld, volle Kassen %d, Waffe Stufe %d, voll nach %.1f h\n", G.Respect, G.Rank(), static_cast<long long>(G.Money), [&] { int N = 0; for (int L = 0; L < kLocations; ++L) N += G.TillCap(L); return N; }(), G.Weapon, MaxedAt);
 	PRUEFE(C.Hours() + PagesTime >= 40.0);
 }
+/** Zusammensitzen: Wer sich zu jemandem setzt, bekommt ein Gespraech. Geht alle Schritte "sit" der ganzen Geschichte durch. */
+static void TestTable()
+{
+	namespace Ru = runde; FGame G; for (const FMission& J : Jobs()) G.Done.insert(J.Id); int Sitze = 0, Gleich = 0, Saetze = 0;
+	for (size_t I = 0; I < Missions().size(); ++I) for (size_t J = 0; J < Missions()[I].Steps.size(); ++J)
+	{
+		G.MissionIndex = static_cast<int>(I); G.StepIndex = static_cast<int>(J); const FStep& S = Missions()[I].Steps[J]; if (S.Kind != EStep::Sit) { PRUEFE(Ru::Naechster(G).empty()); continue; }
+		++Sitze; const std::string N = Ru::Naechster(G); Gleich += !N.empty(); Saetze += !S.Lines.empty(); if (S.Gang == 1) continue; // oben im Zimmer ist er allein
+		// Unten am Tisch oder auf der Bank: Es gibt eigene Saetze, oder es geht gleich mit einem Gespraech weiter
+		PRUEFE(!S.Lines.empty() || !N.empty());
+		if (!N.empty()) { PRUEFE(Ru::Lage(G, {N}, false) == Ru::ELage::Gleich); PRUEFE(Ru::Einladung(G, {"Anselm", N}) == "Zu " + N + " setzen"); PRUEFE(Ru::ImSitzen(G, Ru::ELage::Gleich).Tut == "Mit " + N + " sprechen"); }
+		else PRUEFE(Ru::Lage(G, {"Anselm"}, false) == Ru::ELage::Still);
+		PRUEFE(Ru::Lage(G, {"Anselm"}, true) == Ru::ELage::Spricht && Ru::Lage(G, {}, false) == Ru::ELage::Allein);
+	}
+	PRUEFE(Sitze > 10 && Gleich >= 3 && Saetze >= 6);
+	std::printf("Zusammensitzen: %d Mal in der Geschichte, %d Mal gleich ins Gespraech, %d Mal mit eigenen Saetzen\n", Sitze, Gleich, Saetze);
+}
 int main(int N, char** A)
 {
 	const std::string T = N > 1 ? A[1] : "alles";
@@ -671,5 +691,6 @@ int main(int N, char** A)
 	if (T == "alles" || T == "strasse") TestStreets();
 	if (T == "alles" || T == "apps") TestApps();
 	if (T == "alles" || T == "sprueche") TestQuips();
+	if (T == "alles" || T == "runde") TestTable();
 	std::printf("OK (%s): %d Pruefungen\n", T.c_str(), GChecks);
 }

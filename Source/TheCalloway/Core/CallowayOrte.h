@@ -22,9 +22,11 @@ struct FLampe { float X, Y, Z; int Farbe; float Kraft, Weit; bool bAussen; };
 enum class ETut { Steht, Redet, Raucht, Putzt, Tippt, Spielt, Tanzt, Schreibt, Schaut, Arbeitet, Singt, Bedient, Trinkt, Boxt, Jongliert };
 struct FMensch { float X, Y, Z, Blick; int Tut; bool bPersonal; };
 struct FSitz { float X, Y, H, Blick; bool bGast; };
-enum class EArt { Sitzen, Trinken, Ansehen, Hoeren };
+enum class EArt { Sitzen, Trinken, Ansehen, Hoeren, Buero, Schlafzimmer }; // die letzten zwei sind Tueren in Lucians eigene Zimmer
 /** Kleine Sache zum Tun: Text ist der Hinweis, Sagt der Untertitel danach. Bringt nie einen Vorteil. */
 struct FTun { float X, Y, H, Blick; int Art; bool bSitzt; const char* Text; const char* Sagt; };
+/** Tuer in Lucians Buero oder Schlafzimmer. Geht erst, wenn der Reiher ihm gehoert. */
+inline bool EigeneTuer(const FTun& T) { return T.Art >= static_cast<int>(EArt::Buero); }
 struct FWare { float X, Y, Z, Blick, Neig; };
 struct FStelle { float X, Y, Blick; };
 struct FHaus

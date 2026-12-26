@@ -173,7 +173,8 @@ void ACallowayMode::PreparePhoto()
 		if (Ui == ECallowayUi::Talk)
 		{
 			static const calloway::szene::FRaum Rooms[] = {{"", "", "Bar", 0}, {"", "", "Salon", 0}, {"", "", "Halle", 0}, {"", "", "Turm", 0}};
-			LeaveRoom(); EnterRoom(Rooms[PhotoStep - 19]); Boss->Stage(true); Partner->Stage(true); Boss->Act("hut_ab"); FadeAlpha = 0.f;
+			static const char* const Homes[] = {"reiher", "schneiderei", "druckerei", ""}; int32 At = -1; for (int32 I = 0; I < calloway::kLocations; ++I) if (calloway::Locations()[static_cast<size_t>(I)].Id == Homes[PhotoStep - 19]) At = I;
+			LeaveRoom(); EnterRoom(Rooms[PhotoStep - 19], At); Boss->Stage(true); Partner->Stage(true); Boss->Act("hut_ab"); FadeAlpha = 0.f;
 		}
 		break;
 	case 23: if (Ui == ECallowayUi::Talk) EndTalk(); if (Ui != ECallowayUi::Play) SetUi(ECallowayUi::Play); Force(24.5, calloway::EWetter::Klar); FadeAlpha = 0.f; break;

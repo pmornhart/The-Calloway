@@ -1,4 +1,6 @@
 ﻿#include "CallowayUi.h"
+#include <array>
+#include <map>
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "CallowayCar.h"
 #include "CallowayCity.h"
@@ -47,8 +49,9 @@ namespace CallowayUi
 	/** Brushes muessen laenger leben als die Widgets, deshalb ein dauerhafter Vorrat. */
 	const FSlateBrush* Round(const FLinearColor& C, float Radius)
 	{
-		static TMap<FString, TSharedPtr<FSlateRoundedBoxBrush>> Pool;
-		TSharedPtr<FSlateRoundedBoxBrush>& B = Pool.FindOrAdd(C.ToString() + FString::SanitizeFloat(Radius));
+		// Wird in jedem Bild hundertfach gefragt, deshalb Zahlen statt Text als Schluessel
+		static std::map<std::array<float, 5>, TSharedPtr<FSlateRoundedBoxBrush>> Pool;
+		TSharedPtr<FSlateRoundedBoxBrush>& B = Pool[{C.R, C.G, C.B, C.A, Radius}];
 		if (!B.IsValid()) B = MakeShared<FSlateRoundedBoxBrush>(C, Radius);
 		return B.Get();
 	}
@@ -445,6 +448,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Fresh)[Big([](ACallowayMode& M) { return M.GoalWay(); }, 17, Gold)]]
 			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Usual)[Live([](ACallowayMode& M) { return UStr(M.Game().Mission().Title); }, 13, Gold, true, true)]]
 			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Usual)[Live(Goal, 17, Bone, true, true)]]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[Live([](ACallowayMode& M) { return M.HowTo(); }, 13, FLinearColor(.62f, .60f, .56f), false, true)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)[Live([](ACallowayMode& M) { return M.Hint(); }, 12, Bone, false, true)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 9, 0, 2)
 			[
@@ -760,7 +764,7 @@ int32 SCallowayMarks::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 		// Ausserhalb: Pfeil auf einem Oval, in die Richtung, in die man sich drehen muss
 		const FVector To = Look.UnrotateVector(M.At - Eye); float DX = static_cast<float>(To.Y), DY = static_cast<float>(-To.Z) * .6f; if (To.X < 0.) DY = FMath::Abs(DX) * .35f + 1.f;
 		const float Len = FMath::Max(.001f, FMath::Sqrt(DX * DX + DY * DY)); DX /= Len; DY /= Len; const float EX = MX + DX * MX * .62f, EY = MY + DY * MY * .62f, S = bEnemy ? 10.f : 12.f;
-		const std::initializer_list<FVector2f> Arrow = {{EX - DX * S - DY * S, EY - DY * S + DX * S}, {EX, EY}, {EX - DX * S + DY * S, EY - DY * S - DX * S}}; C.A *= .85f; Shape(Arrow, Shade, 7.f); Shape(Arrow, C, 3.5f); if (bGoal && Far >= 20.f) Words(Metres(Far), EX - DX * 30.f, EY - DY * 26.f, C);
+		const std::initializer_list<FVector2f> Arrow = {{EX - DX * S - DY * S, EY - DY * S + DX * S}, {EX, EY}, {EX - DX * S + DY * S, EY - DY * S - DX * S}}; C.A *= .85f; Shape(Arrow, Shade, 7.f); Shape(Arrow, C, 3.5f); if (bGoal && Far >= 20.f) Words(Metres(Far), EX - DX * 48.f, EY - DY * 28.f, C);
 	}
 	return Layer + 1;
 }
@@ -823,17 +827,18 @@ void SCallowayUi::JobsScreen(SScrollBox& List)
 	if (Page >= 0)
 	{
 		Head(CallowayKinds[Page]);
+		if (G.Begun()) Add(Label(TEXT("  Erst „") + UStr(G.Mission().Title) + TEXT("“ zu Ende bringen. Danach geht das hier."), 12, Gold));
 		for (const int J : OpenNow)
 		{
 			const calloway::FMission& M = calloway::Jobs()[static_cast<size_t>(J)]; if (M.Kind != Page) continue;
 			const FString Where = M.District >= 0 ? UStr(calloway::Districts()[static_cast<size_t>(M.District)].Name) + TEXT(". ") : FString();
-			Add(Row(UStr(M.Title), FString::Printf(TEXT("%s%s\n%s, %d Respekt"), *Where, *UStr(M.Brief), *Mark(M.Money), M.Respect), J == G.Active ? TEXT("Läuft gerade") : TEXT("Annehmen"), J != G.Active && !Mode->InCombat(), Go([this, J]() { Mode->Game().StartJob(J); }), false));
+			Add(Row(UStr(M.Title), FString::Printf(TEXT("%s%s\n%s, %d Respekt"), *Where, *UStr(M.Brief), *Mark(M.Money), M.Respect), J == G.Active ? TEXT("Läuft gerade") : G.Begun() ? TEXT("Später") : TEXT("Annehmen"), !G.Begun() && !Mode->InCombat(), Go([this, J]() { Mode->Game().StartJob(J); }), false));
 		}
 		return;
 	}
 	Head(TEXT("Aufträge"));
 	const calloway::FMission& Now = G.Mission(); const bool bFree = G.Step().Kind == calloway::EStep::Free;
-	Add(Row(UStr(Now.Title), UStr(Now.Brief) + TEXT("\n") + UStr(G.Objective()), TEXT(""), false, []() {}));
+	Add(Row(UStr(Now.Title), UStr(Now.Brief) + TEXT("\n\nJetzt: ") + UStr(G.Objective()) + TEXT("\n") + Mode->HowTo(), TEXT(""), false, []() {}));
 	if (G.Resting()) Add(Row(TEXT("Geschichte weiterspielen"), TEXT("Du hast gerade frei. Das Telefon klingelt von selbst wieder. Wer nicht warten will, macht hier weiter."), TEXT("Weiter"), !Mode->InCombat(), Go([this]() { Mode->Game().EndRest(); }), false));
 	if (G.Active != -1) Add(Row(TEXT("Auftrag abbrechen"), G.StoryDone() || G.StoryLocked() ? TEXT("Kostet nichts. Zurück zum freien Spiel.") : TEXT("Kostet nichts. Die Hauptgeschichte wartet genau dort, wo du warst."), TEXT("Abbrechen"), !Mode->InCombat(), Go([this]() { Mode->Game().LeaveJob(); }), false));
 	if (G.StoryLocked()) Add(Label(FString::Printf(TEXT("  Die Geschichte geht weiter, wenn dir %d Bezirke gehören. Du hast %d."), G.DistrictsNeeded(), G.DistrictsOwned()), 12, Gold));
@@ -845,7 +850,7 @@ void SCallowayUi::JobsScreen(SScrollBox& List)
 		int32 Finished = 0; for (const calloway::FMission& M : calloway::Jobs()) if (M.Kind == K) { ++Total; Finished += G.Done.count(M.Id) ? 1 : 0; }
 		Add(Row(CallowayKinds[K], FString::Printf(TEXT("%d offen, %d von %d erledigt"), N, Finished, Total), N > 0 ? TEXT("Ansehen") : TEXT(""), true, [this, K]() { Open(EApp::Jobs, K); }, false));
 	}
-	if (G.DistrictsOwned() > 0) Add(Row(TEXT("Immer was los"), TEXT("Kleine Aufträge ohne Ende, jedes Mal ein anderer."), TEXT("Annehmen"), G.Active != -2 && !Mode->InCombat(), Go([this]() { Mode->Game().StartEndless(); }), false));
+	if (G.DistrictsOwned() > 0) Add(Row(TEXT("Immer was los"), TEXT("Kleine Aufträge ohne Ende, jedes Mal ein anderer."), G.Begun() ? TEXT("Später") : TEXT("Annehmen"), !G.Begun() && !Mode->InCombat(), Go([this]() { Mode->Game().StartEndless(); }), false));
 }
 void SCallowayUi::EmpireScreen(SScrollBox& List)
 {

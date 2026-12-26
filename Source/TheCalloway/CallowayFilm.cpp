@@ -3,6 +3,7 @@
 #include "CallowayCar.h"
 #include "CallowayCity.h"
 #include "CallowayFighter.h"
+#include "CallowayHaeuser.h"
 #include "CallowayInstance.h"
 #include "CallowayUi.h"
 #include "Camera/CameraActor.h"
@@ -66,13 +67,14 @@ bool ACallowayMode::ReelWaits()
 void ACallowayMode::StartReel()
 {
 	namespace Fi = calloway::film; calloway::FGame& G = Game(); if (bPhotos) return;
-	const Fi::FFilm* F = Fi::Film(G.Step().Who); const bool bRoom0 = F && F->Ort < 0, bEmpty = F && F->Raum == "Leer"; UStaticMesh* Walls = bRoom0 && !bEmpty ? UCallowayInstance::Model(*(FString(TEXT("SM_Raum_")) + UStr(F->Raum))) : nullptr;
-	if (!F || (bRoom0 && !bEmpty && !Walls) || !Boss->HasFigure()) { G.OnFilm(); ReelCard(); LastKey.Reset(); return; } // ohne Modelle geht die Geschichte einfach weiter
+	const Fi::FFilm* F = Fi::Film(G.Step().Who); const bool bRoom0 = F && F->Ort < 0, bEmpty = F && F->Raum == "Leer"; const calloway::orte::FHaus* Home = F && bRoom0 ? calloway::orte::Finde(Fi::Haus(*F)) : nullptr; UStaticMesh* Walls = bRoom0 && !bEmpty && !Home ? UCallowayInstance::Model(*(FString(TEXT("SM_Raum_")) + UStr(F->Raum))) : nullptr;
+	if (!F || (bRoom0 && !bEmpty && !Walls && !(Home && Home->bBegehbar && ACallowayHaeuser::Has(Home))) || !Boss->HasFigure()) { G.OnFilm(); ReelCard(); LastKey.Reset(); return; } // ohne Modelle geht die Geschichte einfach weiter
 	Reel = F; ReelPic = -1; ReelHours = Hours; ReelSky = FixedSky; ReelFrom = GetWorld()->GetTimeSeconds(); bCall = bLoose = bChoosing = false; Lines.clear(); bFadeOut = false; FadeAlpha = 1.f;
 	if (bDriving) Car->Drive(0, 0, true); else Boss->GetCharacterMovement()->StopMovementImmediately();
+	Boss->Act("wacht"); // im Film schlaeft sein Darsteller, danach ist er selbst wieder wach
 	if (RingPlayer) { RingPlayer->Stop(); RingPlayer = nullptr; } if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; }
 	SetUi(ECallowayUi::Talk);
-	if (bRoom0) { ReelAt = FVector(Boss->GetActorLocation().X, Boss->GetActorLocation().Y, ReelHigh); City->Indoors(F->Raum != "Kai" && F->Raum != "Deck"); } // am Kai und an Deck bleibt der Himmel
+	if (bRoom0) { ReelAt = FVector(Boss->GetActorLocation().X, Boss->GetActorLocation().Y, ReelHigh); City->Indoors(F->Raum != "Kai" && F->Raum != "Deck" && F->Raum != "haus:penthouse"); } // am Kai und an Deck bleibt der Himmel, ganz oben sieht man ihn durch die Scheiben
 	else
 	{
 		const calloway::FLocation& L = calloway::Locations()[static_cast<size_t>(F->Ort)]; ReelAt = ACallowayCity::ToPlan(ACallowayCity::CellCenter(L.CellX, L.CellY)); ReelAt.Z = 0; City->Indoors(false);
@@ -89,7 +91,7 @@ void ACallowayMode::StartReel()
 	{
 		const FString Name = UStr(R.Name); const bool bLucian = Name == TEXT("Lucian"); ACallowayFighter* X = SpawnLike(R.Look.empty() ? Name : UStr(R.Look), ReelAt); X->DisplayName = Name; X->SetActorEnableCollision(false);
 		UCharacterMovementComponent* Move = X->GetCharacterMovement(); Move->SetMovementMode(MOVE_Flying); Move->bOrientRotationToMovement = false; // im Film gibt es keinen Boden unter den Fuessen, die Hoehe kommt aus der Szene
-		if (bLucian) { WearOutfit(*X); X->Shave(R.Jung); } if (Name == TEXT("Der Archivar")) X->WearHat(4, FLinearColor(.42f, .36f, .27f)); else X->Headwear(R.Hut); X->Stage(true); X->bBrolly = R.Haltung == 3; X->Mourn(R.Trauer); if (R.Haltung == 1) X->TakeSeat(true); else if (R.Haltung == 2) X->Perch();
+		if (bLucian) { WearOutfit(*X); X->Shave(R.Jung); } if (Name == TEXT("Der Archivar")) X->WearHat(4, FLinearColor(.42f, .36f, .27f)); else X->Headwear(R.Hut); X->Stage(true); X->bBrolly = R.Haltung == 3; X->Mourn(R.Trauer); if (R.Haltung == 1) X->TakeSeat(true); else if (R.Haltung == 2) X->Perch(); if (R.Rund) X->AtTable(calloway::szene::kRundtisch);
 		ReelCast.Add(X); FCallowayPose P; P.Ort = R.Ort; P.Grad = P.Turn = R.Grad; P.Back = R.Haltung == 2 ? -22.f : 0.f; ReelPoses.Add(P); // wer hockt, sitzt genau auf dem angegebenen Punkt
 	}
 	for (const Fi::FDing& D : F->Dinge)
@@ -106,6 +108,7 @@ void ACallowayMode::StartReel()
 		C->LightColor = FColor(static_cast<uint8>(L.Farbe >> 16 & 255), static_cast<uint8>(L.Farbe >> 8 & 255), static_cast<uint8>(L.Farbe & 255)); C->AttenuationRadius = L.Radius * 100.f; C->SourceRadius = 5.f; C->CastShadows = Shades++ < 3 || !L.Kurz.empty(); C->VolumetricScatteringIntensity = 0.f; C->RegisterComponent();
 		ReelLamps.Add(C); FCallowayPose P; P.Ort = L.Ort; ReelPoses.Add(P);
 	}
+	if (Home) ReelWalls = RaiseHome(*Home, FTransform(FRotator::ZeroRotator, ReelAt), ReelLamps); // seine Lampen haengen hinter denen des Films, deshalb erst jetzt
 	for (int32 I = 0; I < ReelPoses.Num(); ++I) ReelPlace(I, 0.f);
 	NextPicture();
 }
@@ -115,17 +118,43 @@ void ACallowayMode::ReelHide(bool bHide)
 	TArray<ACallowayFighter*> All; All.Add(Boss); All.Add(Partner); All.Add(Rider); for (ACallowayFighter* X : Guards) All.Add(X); if (Beam && bHide) Beam->SetActorHiddenInGame(true);
 	for (ACallowayFighter* X : All) if (X && !X->IsRiding()) X->SetActorHiddenInGame(bHide);
 }
+/** Lucian und seine Leute stehen nach dem Film dort, wo sie zuletzt zu sehen waren. Der Wagen bleibt, wo er geparkt ist. */
+void ACallowayMode::StayThere(const TArray<FReelSpot>& Spots)
+{
+	const FReelSpot* Me = nullptr; for (const FReelSpot& X : Spots) if (!Me && X.Name == TEXT("Lucian")) Me = &X;
+	if (!Me || Boss->bDown) return;
+	OutOfCar(); const auto Stands = [this](ACallowayFighter& Who, const FVector& At, float Yaw)
+	{	// steht dort schon etwas, dann einen halben Schritt daneben
+		Who.GetCharacterMovement()->StopMovementImmediately(); if (Who.TeleportTo(ACallowayCity::Stand(GetWorld(), At), FRotator(0, Yaw, 0))) return true;
+		for (int32 I = 0; I < 16; ++I) if (Who.TeleportTo(ACallowayCity::Stand(GetWorld(), At + FRotator(0, 45.f * I, 0).Vector() * (60.f + 50.f * (I / 8))), FRotator(0, Yaw, 0))) return true;
+		return false;
+	};
+	if (!Stands(*Boss, Me->At, Me->Yaw)) return;
+	PlaceTeam(Boss->GetActorLocation(), Me->Yaw); LastGood.Reset(); const FVector Side = FRotator(0, Me->Yaw + 90.f, 0).Vector();
+	if (Rider)
+	{
+		const FReelSpot* His = nullptr; for (const FReelSpot& X : Spots) if (X.Name == Rider->DisplayName) His = &X;
+		if (Rider->IsRiding()) Rider->Ride(nullptr); Rider->SetActorHiddenInGame(false); if (His) Stands(*Rider, His->At, His->Yaw); else Stands(*Rider, Me->At + Side * 130.f, Me->Yaw);
+	}
+	if (Car && FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) > 9000.) CallCar();
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetControlRotation(FRotator(-7, Me->Yaw, 0));
+}
 void ACallowayMode::EndReel(bool bDone)
 {
+	namespace Fi = calloway::film;
 	if (!Reel) return;
-	const bool bOutside = Reel->Ort >= 0; Reel = nullptr; Lines.clear(); if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; }
+	const Fi::FFilm& Was = *Reel; const bool bOutside = Was.Ort >= 0;
+	// Wo jeder zuletzt stand. Nach einer Szene draussen geht es genau dort weiter.
+	TArray<FReelSpot> Spots; if (bOutside && bDone) for (int32 I = 0; I < static_cast<int32>(Was.Rollen.size()); ++I) { Fi::FPunkt P; float Grad = 0.f; if (Fi::Zuletzt(Was, I, P, Grad)) Spots.Add({UStr(Was.Rollen[static_cast<size_t>(I)].Name), ReelPoint(P), ReelYaw(P, Grad)}); }
+	Reel = nullptr; Lines.clear(); if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; }
 	for (ACallowayFighter* X : ReelCast) if (X) X->Destroy();
 	for (AActor* A : ReelThings) if (A) A->Destroy();
 	for (UPointLightComponent* L : ReelLamps) if (L) L->DestroyComponent();
 	for (UAudioComponent* A : ReelSounds) if (IsValid(A)) A->FadeOut(.8f, 0.f);
 	if (ReelWalls) ReelWalls->Destroy(); ReelWalls = nullptr; ReelCast.Reset(); ReelThings.Reset(); ReelLamps.Reset(); ReelSounds.Reset(); ReelPoses.Reset(); ReelWays.Reset(); ReelTalk.clear();
-	if (bOutside) ReelHide(false); City->Indoors(bInRoom); Hours = ReelHours; FixedSky = ReelSky; UpdateWorld(0.f, true); FilmLight(false); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(26.f); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
+	if (bOutside) ReelHide(false); City->Indoors(bInRoom); Hours = ReelHours; FixedSky = ReelSky; UpdateWorld(0.f, true); FilmLight(false); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(11.f); Meter(nullptr); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
 	FadeAlpha = 1.f; bFadeOut = false; SetUi(ECallowayUi::Play); if (!bDone) return;
+	StayThere(Spots);
 	Game().OnFilm(); ReelCard(); LastKey.Reset(); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTarget(View());
 }
 /** Titel der Mission nach dem Vorspann, sofern nicht gleich der naechste Film kommt. */
@@ -164,7 +193,11 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 		ReelDone |= 1ull << I;
 		if (T.Wer.empty()) { const bool bBed = T.Was.rfind("Amb_", 0) == 0 || T.Was.rfind("Radio_", 0) == 0; TObjectPtr<UAudioComponent> S; Loop(S, *UStr(T.Was), bBed ? .55f : .85f); if (S) { ReelSounds.Add(S); if (T.Was == "Klingeln") ReelBell = S; } continue; }
 		const int32 Who = ReelIndex(T.Wer); ACallowayFighter* X = ReelCast.IsValidIndex(Who) ? ReelCast[Who].Get() : nullptr; if (!X) continue;
-		if (T.Was == "handy" || T.Was == "ohr") X->Phone = T.Was == "ohr" ? ECallowayPhone::Ear : ECallowayPhone::Look; else X->Act(T.Was);
+		if (T.Was == "handy" || T.Was == "ohr") X->Phone = T.Was == "ohr" ? ECallowayPhone::Ear : ECallowayPhone::Look; else
+		{	// Ein Hut wechselt den Besitzer: beim einen verschwindet er im selben Augenblick, in dem er beim anderen genau dort liegt
+			if (T.Was == "hut_nimmt") X->Headwear(true);
+			X->Act(T.Was); if (T.Was == "hut_weg") X->Headwear(false);
+		}
 	}
 	// Wege. Wer geht, schaut dorthin, wohin er geht, und dreht sich erst am Ende.
 	for (FCallowayWay& W : ReelWays)
@@ -196,9 +229,11 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 	FilmLight(Face != nullptr);
 	if (Face)
 	{
-		const FVector H = Face->HeadPoint() - FVector(0, 0, 14), To = (Eye - H).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To); const bool bDay = Heaven.Tag > .3f && Reel->Ort >= 0;
-		KeyLight->SetWorldLocation(H + To * 165.f + Across * 125.f + FVector(0, 0, 44)); RimLight->SetWorldLocation(H - To * 135.f - Across * 95.f + FVector(0, 0, 70)); KeyLight->SetIntensity(bDay ? 9.f : 3.2f); RimLight->SetIntensity(bDay ? 20.f : 8.f); RimLight->SetLightColor(Reel->Ort >= 0 || Reel->Raum == "Kai" || Reel->Raum == "Deck" ? FLinearColor(.40f, .58f, 1.f) : FLinearColor(1.f, .62f, .34f));
+		const FVector H = Face->HeadPoint() - FVector(0, 0, 14); const bool bDay = Heaven.Tag > .3f && Reel->Ort >= 0;
+		LightFace(*Face, H, Eye); KeyLight->SetIntensity(bDay ? 9.f : 3.2f); FillLight->SetIntensity(bDay ? 1.6f : .55f); RimLight->SetIntensity(bDay ? 11.f : 4.5f); RimLight->SetLightColor(Reel->Ort >= 0 || Reel->Raum == "Kai" || Reel->Raum == "Deck" ? FLinearColor(.40f, .58f, 1.f) : FLinearColor(1.f, .74f, .50f));
 	}
+	const ACallowayFighter* Main = Face; double Far = 700.; if (!Main) for (const ACallowayFighter* X : ReelCast) if (X) { const double D = FVector::Dist(X->HeadPoint(), On); if (D < Far) { Far = D; Main = X; } }
+	const FVector Skin = Main ? Main->HeadPoint() : On; Meter(Main ? &Skin : nullptr);
 	FadeAlpha = bLoads ? 1.f : 1.f - Fi::Helligkeit(B, ReelSec, ReelLong); if (ReelSec >= ReelLong) NextPicture();
 }
 /** Titelschrift auf schwarzem Bild: kommt weich und geht weich, darum erst nach einem Moment. */
@@ -254,7 +289,7 @@ void ACallowayMode::UpdateVisit()
 	if (!Guest)
 	{
 		// Von hinten auf dem naechsten Gehweg, ausser Sicht
-		DropRider(); const APlayerController* PC = GetWorld()->GetFirstPlayerController(); const FVector B = Boss->GetActorLocation(), Back = PC ? -PC->GetControlRotation().Vector().GetSafeNormal2D() : -Boss->GetActorForwardVector();
+		DropRider(true); const APlayerController* PC = GetWorld()->GetFirstPlayerController(); const FVector B = Boss->GetActorLocation(), Back = PC ? -PC->GetControlRotation().Vector().GetSafeNormal2D() : -Boss->GetActorForwardVector();
 		const FTransform T = ACallowayCity::Parking(B + Back * 2000.f); const FVector Dir = T.GetRotation().RotateVector(FVector(1, 0, 0)); FVector At = T.GetLocation() + FVector(-Dir.Y, Dir.X, 0) * 345.f; const double D = FVector::Dist2D(At, B); if (D < 900. || D > 5200.) At = B + Back * 1500.f;
 		Rider = SpawnNamed(UStr(G.Step().Who), At); Rider->bWalks = true; Rider->WalkPace = 330.f; return;
 	}

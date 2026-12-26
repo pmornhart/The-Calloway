@@ -137,12 +137,17 @@ int main(int Zahl, char** Arg)
 			const double s = P.bLinks ? 1 : -1; Ding("tuer", {P.Angel.X, P.Griff.Y + 40, P.Kante - 45}, {0, 1, 0}, {0, 0, 1}); (void)s; if (P.bLenkt) Ding("lenkrad", P.Lenkrad, P.Neig, {0, .4, .9}); std::cout << "sitz " << P.Huefte.X << ' ' << P.Huefte.Y << ' ' << P.Huefte.Z - 10 << '\n';
 		}
 		if (H == "verletzt") Verletzt(U, 1., A);
+		if (H == "schub")
+		{	// zeige <knochen> schub <1 steht, 0 geht> <takt des schritts>
+			if (A < 1) { const auto P = Puppe(F, .2); std::vector<V> O1; std::vector<Q> D1; Warte(P, .2, 1. - A, B, O1, D1); U.Baue(P, F); U.Rechne([&](int I) { return O1[static_cast<size_t>(I)]; }, [&](int I) { return D1[static_cast<size_t>(I)]; }); } else Ruhestand(U, 1.);
+			Anschieben(U, 1., 1., A, B); std::cout << "hut 0 0 0 0 0 0 1\nstuhl -900\nbarhaupt 1\n";
+		}
 		if (H == "szene")
 		{	// zeige <knochen> szene <sekunden> <regie,regie,...> [kennung einer aufnahme] [ab welcher sekunde sie laeuft]
-			namespace Sz = calloway::szene; Sz::FSpiel Spiel; std::string Wort; const char* Laut = Zahl > 6 ? Sz::Lippen(Arg[6]) : nullptr; const double Ab1 = Zahl > 7 ? std::atof(Arg[7]) : 0; std::vector<std::pair<double, std::string>> Plan;
+			namespace Sz = calloway::szene; Sz::FSpiel Spiel; if (const char* Tafel = std::getenv("TAFEL")) std::sscanf(Tafel, "%lf,%lf,%lf", &Spiel.Tafel.Mitte, &Spiel.Tafel.Radius, &Spiel.Tafel.Hoch); std::string Wort; const char* Laut = Zahl > 6 ? Sz::Lippen(Arg[6]) : nullptr; const double Ab1 = Zahl > 7 ? std::atof(Arg[7]) : 0; std::vector<std::pair<double, std::string>> Plan;
 			for (const char* C = Arg[5];; ++C) { if (*C && *C != ',') { Wort += *C; continue; } const size_t At = Wort.find('@'); Plan.push_back({At == std::string::npos ? 0. : std::atof(Wort.c_str() + At + 1), Wort.substr(0, At)}); Wort.clear(); if (!*C) break; }
 			for (int I = 0; I < static_cast<int>(A * 50); ++I) { for (auto& X : Plan) if (!X.second.empty() && I >= X.first * 50) { if (!Spiel.Tue(X.second)) { std::cerr << "unbekannt: " << X.second << '\n'; return 1; } X.second.clear(); } Spiel.Weiter(.02, Laut && I * .02 >= Ab1 ? Sz::MundAus(Laut, I * .02 - Ab1).Offen : 0); }
-			const Sz::FAuftritt E = Sz::Spiele(U, Spiel, {}, A, .3); Sz::FMimik M; M.Baue(U); Sz::FGesicht G; if (Laut && A >= Ab1) G.Mund = Sz::MundAus(Laut, A - Ab1); G.Laune = Spiel.Laune; G.Lidschlag = Sz::Blinzeln(A, .3); const V Bl = Sz::Augenspiel(A, .3); G.BlickX = Bl.X; G.BlickY = Bl.Y; M.Lege(U, G);
+			const Sz::FAuftritt E = Sz::Spiele(U, Spiel, {}, A, .3); Sz::FMimik M; M.Baue(U); Sz::FGesicht G; if (Laut && A >= Ab1) G.Mund = Sz::MundAus(Laut, A - Ab1); G.Laune = Spiel.Laune; G.Lidschlag = std::max(Spiel.Lider(), Sz::Blinzeln(A, .3)); const V Bl = Sz::Augenspiel(A, .3); G.BlickX = Bl.X; G.BlickY = Bl.Y; M.Lege(U, G);
 			std::cout << "hut " << E.Hut.Ort.X << ' ' << E.Hut.Ort.Y << ' ' << E.Hut.Ort.Z << ' ' << E.Hut.Lage.X << ' ' << E.Hut.Lage.Y << ' ' << E.Hut.Lage.Z << ' ' << E.Hut.Lage.W << '\n';
 			std::cout << "stuhl " << E.Stuhl << "\nbarhaupt " << Spiel.Barhaupt() << '\n';
 			if (E.bWaffeDa) for (const V& P : {E.Pistole.Ort, E.Pistole.Vorn, E.Pistole.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n';
@@ -275,6 +280,46 @@ int main(int Zahl, char** Arg)
 				Alt = E; HandAlt = U.Ort(Hand); LinksAlt = U.Ort(HandL);
 			}
 			PRUEFE(bLag && bGezeigt && A.Ruhig()); Sz::FSpiel B; B.Platz(); B.Weiter(Takt, 0); PRUEFE(B.Sitz >= 1 && !B.Ruhig());
+		}
+		for (const Sz::FTafel& Tafel : {Sz::FTafel{44, 37.5, 76}})
+		{	// Den Hut verschenken: Elias nimmt ihn ab und schiebt ihn hinueber, Lucian nimmt ihn, schaut ihn an und setzt ihn auf. Bei der Uebergabe liegt er fuer beide am selben Fleck.
+			Sz::FSpiel A, B; A.Tafel = B.Tafel = Tafel; A.Platz(); B.Platz(); PRUEFE(A.Tue("hut_gibt")); Sz::FAuftritt Alt; V H1{}, H2{};
+			const auto Schritt = [&](Sz::FSpiel& X, int I, bool bErst) -> int
+			{
+				X.Weiter(Takt, .3); Stehe(U, *F); const Sz::FAuftritt E = Sz::Spiele(U, X, Sz::FHutsitz(), I * Takt, .3); PRUEFE(Laengen(U)); if (!bErst) PRUEFE(Lang(E.Hut.Ort - Alt.Hut.Ort) < 3.4 && Lang(U.Ort(Hand) - H1) < 3.8 && Lang(U.Ort(HandL) - H2) < 3.8);
+				if (X.GriffL > 0) { const FHand H = Pruefhand(U, E); PRUEFE(H.Tief > -.32); if (X.GriffL >= 1 && X.Ab > 0) PRUEFE(H.Fern < (X.Wend > 0 && X.Wend < 1 ? 5. : 1.8)); } // beim Drehen gleitet die Krempe locker durch die Finger
+				if (X.Ab >= 1 && std::hypot(E.Hut.Ort.X, E.Hut.Ort.Y - Tafel.Mitte) < Tafel.Radius) PRUEFE(E.Hut.Ort.Z > Tafel.Hoch + 1.5);
+				if (!X.bNimmt && X.Ab <= 0) PRUEFE(Lang(E.Hut.Ort - U.Ort(Kopf)) < 16);
+				Alt = E; H1 = U.Ort(Hand); H2 = U.Ort(HandL); return 0;
+			};
+			for (int I = 0; I < 60 * 9; ++I) if (Schritt(A, I, I == 0)) return 1;
+			PRUEFE(A.Fern >= 1 && A.GriffL <= 0 && A.Barhaupt()); const Sz::FHutlage Da = Alt.Hut; const V Drueben{-Da.Ort.X, 2 * Tafel.Mitte - Da.Ort.Y, Da.Ort.Z}; const Q Lage1 = Um({0, 0, 1}, 3.14159265358979) * Da.Lage;
+			PRUEFE(B.Tue("hut_nimmt")); if (Schritt(B, 0, true)) return 1; PRUEFE(Lang(Alt.Hut.Ort - Drueben) < .1 && std::abs(Lage1.X * Alt.Hut.Lage.X + Lage1.Y * Alt.Hut.Lage.Y + Lage1.Z * Alt.Hut.Lage.Z + Lage1.W * Alt.Hut.Lage.W) > .999);
+			for (int I = 1; I < 60 * 9; ++I) if (Schritt(B, I, false)) return 1;
+			PRUEFE(B.Heb >= 1 && B.Wend >= 1 && B.GriffR >= 1 && Alt.Hut.Ort.Z > Tafel.Hoch + 14 && Lang(Alt.Hut.Ort - U.Ort(Kopf)) < 55); PRUEFE(B.Tue("hut_auf"));
+			for (int I = 60 * 9; I < 60 * 15; ++I) if (Schritt(B, I, false)) return 1;
+			PRUEFE(!B.Barhaupt() && !B.bNimmt && B.GriffL <= 0 && B.GriffR <= 0);
+		}
+		{	// Einen Wagen schieben: Beide Haende liegen fest auf der Heckkante, die Fuesse arbeiten darunter. Danach laesst er los und steht gerade.
+			Sz::FSpiel A; V H1{}, H2{}, Fest{}, FestL{}; for (int I = 0; I < 60 * 9; ++I)
+			{
+				if (I == 20) PRUEFE(A.Tue("schieben"));
+				if (I == 60 * 6) PRUEFE(A.Tue("loslassen"));
+				A.Stand = I < 60 * 2 ? 1 : I < 60 * 2 + 20 ? 1 - (I - 120) / 20. : I < 60 * 5 ? 0 : I < 60 * 5 + 20 ? (I - 300) / 20. : 1;
+				A.Weiter(Takt, 0); const double Geht = 1 - A.Stand; Warte(Puppe(*F, .2), .2, Geht, I * Takt * 1.2, O, D); FUmzug W; PRUEFE(W.Baue(Puppe(*F, .2), *F)); W.Rechne(OV, DV); Sz::Spiele(W, A, Sz::FHutsitz(), I * Takt, .3); PRUEFE(Laengen(W));
+				if (I > 1) PRUEFE(Lang(W.Ort(Hand) - H1) < 5 && Lang(W.Ort(HandL) - H2) < 5);
+				H1 = W.Ort(Hand); H2 = W.Ort(HandL);
+				if (A.Schub >= 1) { if (Lang(Fest) == 0) { Fest = H1; FestL = H2; } PRUEFE(Lang(H1 - Fest) < 2.5 && Lang(H2 - FestL) < 2.5 && std::abs(H1.Y - kSchubWeit) < 3 && std::abs(H1.Z - kSchubHoch) < 3); const V Rumpf1 = W.Ort(Kopf) - W.Ort(Bauch); PRUEFE(Rumpf1.Y > .3 * Rumpf1.Z); }
+			}
+			PRUEFE(Lang(Fest) > 1 && A.Ruhig());
+		}
+		{	// Einnicken und aufwachen: Die Lider fallen zu, der Kopf sinkt, nichts springt
+			Sz::FSpiel A; A.Platz(); V K1{}; double Wach = 0; for (int I = 0; I < 60 * 20; ++I)
+			{
+				if (I == 60) { Wach = K1.Z; PRUEFE(A.Tue("muede")); } if (I == 60 * 5) PRUEFE(A.Lider() > .1 && A.Lider() < .95 && A.Tue("schlaeft")); if (I == 60 * 12) { PRUEFE(A.Lider() > .95 && K1.Z < Wach - 1); A.Tue("wacht"); }
+				A.Weiter(Takt, 0); Stehe(U, *F); Sz::Spiele(U, A, Sz::FHutsitz(), I * Takt, .3); PRUEFE(Laengen(U)); if (I) PRUEFE(Lang(U.Ort(Kopf) - K1) < 1.2); K1 = U.Ort(Kopf);
+			}
+			PRUEFE(A.Lider() <= 0);
 		}
 		// Jede Geste fuer sich und im Uebergang zur naechsten
 		Sz::FSpiel B; V Vorher, VorherL; for (int G = 1; G <= Sz::GesteAnzahl; ++G) { PRUEFE(B.Tue(Sz::GestenNamen[G % Sz::GesteAnzahl])); for (int I = 0; I < 60; ++I) { B.Weiter(Takt, .5); Stehe(U, *F); Sz::Spiele(U, B, Sz::FHutsitz(), G + I * Takt, .7); PRUEFE(Laengen(U)); if (G > 1 || I) PRUEFE(Lang(U.Ort(Hand) - Vorher) < 6 && Lang(U.Ort(HandL) - VorherL) < 6); Vorher = U.Ort(Hand); VorherL = U.Ort(HandL); } }
@@ -442,6 +487,7 @@ int main(int Zahl, char** Arg)
 				A.Weiter(1 / 60., 0); Stehe(U, *F); const Sz::FAuftritt E1 = Sz::Spiele(U, A, {}, I / 60., .3); const int T = I / 240;
 				// Der Schopf erscheint genau dann, wenn der Hut sich hebt: vorher steckt er im Filz, spaeter fehlt der halbe Kopf
 				const V Lage1 = Dreh(Zurueck(U.Seit(Kopf)), E1.Hut.Ort - U.Ort(Kopf)); if (I == 0) { Lage0 = Lage1; bKahl = false; }
+				if (const double Tief = Sz::Hutimkopf(E1.Hut, U.Ort(Kopf), U.Seit(Kopf)); Tief > .15) { std::cerr << "Hut, " << (bTisch ? "Tisch" : "stehend") << ": steckt bei " << I / 60. << " s " << Tief << " cm tief im Kopf\n"; return 1; }
 				if (A.Barhaupt() != bKahl) { bKahl = !bKahl; const double Hub = Lang(Lage1 - Lage0); if (std::getenv("HUTWERTE")) std::cerr << "Schopf " << bKahl << " bei " << I / 60. << " s, Hut " << Hub << " cm gehoben\n"; if (Hub < .8 || Hub > 5.) { std::cerr << "Hut, " << (bTisch ? "Tisch" : "stehend") << ": Schopf wechselt bei " << Hub << " cm\n"; return 1; } }
 				const V S1 = U.Ort(OberarmL), E = U.Ort(UnterarmL), H = U.Ort(HandL), Un = Eins(H - E), Fi = Eins(U.Ort(MittelL1) - H), Da = Quer(U.Ort(ZeigeL1) - U.Ort(KleinL1), Fi), N = Kreuz(Da, Fi), Beuge = Quer(S1 - E, Un), Da1 = Quer(Da, Un);
 				const double Beug = 57.2958 * std::atan2(-Punkt(Un, N), Punkt(Un, Fi)), Roll = 57.2958 * std::atan2(Punkt(Kreuz(Beuge, Da1), Un), Punkt(Beuge, Da1)); Min[T] = std::min(Min[T], Beug); Max[T] = std::max(Max[T], Beug); Rolle1 = std::min(Rolle1, Roll); Rolle2 = std::max(Rolle2, Roll);

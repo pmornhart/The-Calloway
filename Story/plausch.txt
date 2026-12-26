@@ -1,0 +1,64 @@
+# Was Leute reden, die Lucian heimlich beobachtet. Zwei stehen zusammen, A und B. Nichts davon gehört zur Geschichte.
+# @ beginnt ein neues Gespräch. Hinter dem Satz steht die Geste: hand, beide, achseln, zeig, kinn, arme_runter, gefaltet
+# Noch nicht gesprochen, steht als Untertitel da. Nach Änderungen: python3 Tools/plausch_bauen.py
+@
+A: Seit sechs Uhr stehe ich hier. Sechs! | beide
+B: Frag mich mal. Ich hab seit gestern nichts gegessen. | hand
+A: Du hast vor zehn Minuten zwei Brötchen gegessen. | zeig
+B: Das waren Brötchen. Das ist kein Essen. | achseln
+@
+A: Meine Schwester heiratet am Samstag. | hand
+B: Schon wieder? | arme_runter
+A: Diesmal ist es ein Zahnarzt. | beide
+B: Na dann. Wenigstens einer, der bohrt und nicht schießt. | kinn
+@
+A: Hörst du das auch? | zeig
+B: Das ist mein Magen. | gefaltet
+A: Das klang wie ein Lastwagen. | beide
+B: Sag ich doch. | achseln
+@
+A: Der Boss sagt, wir sollen unauffällig sein. | hand
+B: Darum stehen wir hier. Zu zweit. Vor der einzigen Lampe. | beide
+A: Ich hab es nicht geplant. | achseln
+B: Das merkt man. | arme_runter
+@
+A: Hast du meine Nachricht gelesen? | hand
+B: Du hast mir ein Bild von deinem Hund geschickt. | beide
+A: Er trägt einen Pullover! | zeig
+B: Ich hab es gesehen. Ich hab es meiner Mutter gezeigt. | achseln
+@
+A: Fünfzig, dass es heute noch gewittert. | hand
+B: Du schuldest mir noch hundert vom letzten Gewitter. | zeig
+A: Das war Hagel. | beide
+B: Hagel ist Gewitter mit Kieselsteinen. | hand
+@
+A: Wenn ich hier raus bin, mache ich einen Imbiss auf. | beide
+B: Du kannst nicht kochen. | arme_runter
+A: Würstchen kocht das Wasser. | hand
+B: Weißt du was? Ich steige ein. | achseln
+@
+A: Sind die Schuhe neu? | zeig
+B: Gebraucht. Der Vorbesitzer braucht sie nicht mehr. | hand
+A: Will ich wissen, warum? | kinn
+B: Er ist nach Spanien gezogen. Barfuß. | achseln
+@
+A: Letzte Nacht hab ich keine drei Stunden geschlafen. | gefaltet
+B: Das Baby? | hand
+A: Der Nachbar. Er lernt Trompete. | beide
+B: Soll ich mal mit ihm reden? | zeig
+A: Nein. Er wird langsam besser. | achseln
+@
+A: Wann ist eigentlich Zahltag? | hand
+B: Freitag. | arme_runter
+A: Das hast du letzten Freitag auch gesagt. | zeig
+B: Und? War letzten Freitag etwa kein Freitag? | beide
+@
+A: Ich hab mir das Rauchen abgewöhnt. | hand
+B: Und? Fehlt es dir? | kinn
+A: Nur, wenn ich hier stehe. | achseln
+B: Du stehst immer hier. | beide
+@
+A: Kennst du den Neuen? | zeig
+B: Den Dünnen? Der hat gestern den falschen Wagen betankt. | hand
+A: Diesel? | beide
+B: Einen Streifenwagen. | achseln
