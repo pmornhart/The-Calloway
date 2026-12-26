@@ -124,6 +124,7 @@ float ACallowayCity::Twist(const FVector& Plan)
 float ACallowayCity::Stretch(const FVector& World) { return calloway::Lage(calloway::Plan(ToCore(World))).Mass; }
 FRotator ACallowayCity::Facing(const FVector& World, float Yaw) { return FRotator(0, Yaw + Twist(ToPlan(World)), 0); }
 FVector ACallowayCity::Off(const FVector& World, const FVector& Offset) { return World + Facing(World, 0.f).RotateVector(Offset); }
+FVector ACallowayCity::Clearing(const FVector& World) { const calloway::FPoint P = calloway::netz::Freistelle(ToCore(World)); return FVector(P.X * 100.0, P.Y * 100.0, World.Z); }
 FTransform ACallowayCity::Bent(const FTransform& Plan, bool bScale)
 {
 	const FVector At = Plan.GetLocation(); const calloway::FLage L = calloway::Lage(ToCore(At)); FVector Scale = Plan.GetScale3D(); if (bScale) { Scale.X *= L.Mass; Scale.Y *= L.Mass; }

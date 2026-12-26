@@ -42,6 +42,8 @@ public:
 	static float Twist(const FVector& Plan);
 	/** Vom echten Ort aus ein Stueck weiter, gemessen in den Richtungen der Strassen dort: X laengs, Y quer. */
 	static FVector Off(const FVector& World, const FVector& Offset);
+	/** Die naechste Stelle, an der wirklich Platz ist: nicht im Haus, nicht im Kanal. Hoehe und alles andere bleibt. */
+	static FVector Clearing(const FVector& World);
 	/** Oertlicher Massstab: ueber 1 sind die Strassen dort laenger als auf dem Plan. */
 	static float Stretch(const FVector& World);
 	/** Blickrichtung, gemessen an den Strassen dort. */

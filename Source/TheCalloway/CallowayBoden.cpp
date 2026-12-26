@@ -13,6 +13,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
+#include <map>
 
 namespace
 {
@@ -79,6 +80,18 @@ void ACallowayCity::BuildShore()
 		}
 	}
 	Build(Roads, TEXT("M_Strasse"), false);
+	// Rand der Platte: Wo das Gelaende daneben tiefer liegt, sieht man eine Mauer und keinen Spalt
+	TArray<FPanels> Skirts; Skirts.SetNum(1); std::map<std::pair<int, int>, int> Uses; const Ne::FBoden& Base = Ne::Platte(); const auto Key = [](int A, int B) { return std::make_pair(std::min(A, B), std::max(A, B)); };
+	for (size_t I = 0; I + 2 < Base.Ecken.size(); I += 3) for (size_t K = 0; K < 3; ++K) ++Uses[Key(Base.Ecken[I + K], Base.Ecken[I + (K + 1) % 3])];
+	for (size_t I = 0; I + 2 < Base.Ecken.size(); I += 3) for (size_t K = 0; K < 3; ++K)
+	{
+		const int IA = Base.Ecken[I + K], IB = Base.Ecken[I + (K + 1) % 3]; if (Uses[Key(IA, IB)] != 1) continue;
+		const calloway::FPoint PA = Base.P[static_cast<size_t>(IA)], PB = Base.P[static_cast<size_t>(IB)], PC = Base.P[static_cast<size_t>(Base.Ecken[I + (K + 2) % 3])]; const FVector A = Spot(PA, 0), B = Spot(PB, 0), Dir = (B - A).GetSafeNormal2D(); FVector Out(Dir.Y, -Dir.X, 0); if (FVector::Dist2D(A, B) < 2.) continue;
+		if (FVector::DotProduct(Out, Spot(PC, 0) - A) > 0.) Out = -Out;
+		const calloway::FPoint Next{(PA.X + PB.X) * .5f + static_cast<float>(Out.X) * .5f, (PA.Y + PB.Y) * .5f + static_cast<float>(Out.Y) * .5f}; if (Ne::AufPlatte(Next) || calloway::wasser::ImWasser(Next)) continue;
+		Quad(Skirts[0], B, A, A - Up * 300., B - Up * 300., Out);
+	}
+	Build(Skirts, TEXT("M_Stein"), true);
 	// Mauern am Hafen und an den Kanaelen, bis auf den Grund
 	TArray<FPanels> Quays; Quays.SetNum(1); const auto Wall = [&](const std::vector<calloway::FPoint>& Ring, bool bSea)
 	{
