@@ -4,6 +4,7 @@
 #include "CallowayLand.h"
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 namespace calloway::ring
 {
@@ -191,6 +192,9 @@ FBau Bauen()
 			if (X.S < 14.f || B.P.back().S - S0 - X.S < 14.f) continue;
 			for (const float Q : {-1.f, 1.f}) { const float Unten = std::min(land::Natur(Aus3(X, Q * (W.Halb + 8.f))), land::Natur(Aus3(X, Q * (W.Halb + 14.f)))); if (Unten < X.Z - 2.4f) (Q < 0.f ? X.WandL : X.WandR) = 3; }
 		}
+		// Muendet sie ueber einen Gehweg, steigt sie sanft auf Bordsteinhoehe
+		std::vector<float> Hier; for (const FSchnitt& X : B.P) if (X.Z < .3f) for (const float Q : {-1.f, -.5f, 0.f, .5f, 1.f}) if (netz::AufBelag(Aus3(X, Q * (W.Halb + .3f)))) { Hier.push_back(X.S); break; }
+		for (FSchnitt& X : B.P) for (const float S : Hier) X.Z = std::max(X.Z, netz::kBordstein + .025f - std::max(std::fabs(X.S - S) - 1.f, 0.f) * .05f);
 		Land.push_back(B);
 	}
 	// --- Hoehe der Autobahnen: am Boden, wo Platz ist, sonst auf Stuetzen. Ueber jeder Strasse bleibt genug Luft.
@@ -319,5 +323,179 @@ bool Naechste(FPoint P, float Hoch, float Weit0, FAuf& Aus)
 		const FPoint M{U.M.X + DX * T, U.M.Y + DY * T}; const float D = std::hypot(P.X - M.X, P.Y - M.Y) + std::fabs(Z - Hoch) * 2.f; if (D < Best) { Best = D; Aus = {C, U.S + (V.S - U.S) * T, (P.X - M.X) * U.R.X + (P.Y - M.Y) * U.R.Y, Z}; }
 	});
 	return Aus.Bahn >= 0;
+}
+
+// --- Bauwerk: Netze, Pfeiler, Laternen, Wegweiser ---
+namespace
+{
+/** Liegt unter dieser Stelle etwas, wo kein Pfeiler stehen darf? */
+bool Verbaut(FPoint P, float Dick, float Hoch)
+{
+	const netz::FNah N = netz::Nah(P, 40.f); if (N.Strasse >= 0 && N.Weit < netz::Strassen()[static_cast<size_t>(N.Strasse)].Halb + Dick + .5f) return true;
+	bool bZu = false; const std::vector<FBahn>& B = Bau().B; Umher(P, 4.f, [&](int C, int I)
+	{
+		if (bZu) return;
+		const FSchnitt &U = B[static_cast<size_t>(C)].P[static_cast<size_t>(I)], &V = B[static_cast<size_t>(C)].P[static_cast<size_t>(I + 1)]; if (std::min(U.Z, V.Z) > Hoch - 2.f) return;
+		if (float T, Q; Zwischen(U, V, P, T, Q)) bZu = Q > -std::max(U.L, V.L) - Dick - .7f && Q < std::max(U.Re, V.Re) + Dick + .7f;
+	});
+	return bZu;
+}
+float Grund(FPoint P) { if (netz::AufPlatte(P)) return 0.f; float H = -9.f; if (!land::Boden(P, H)) return -9.f; return std::max(H, -9.f); }
+struct FEcke { FPoint P; float Z; };
+/** Fuellt die Stuecke von etwa 480 Metern. */
+struct FKiste
+{
+	std::map<std::pair<int, int>, FNetz> Alle;
+	void Setze(FEcke A, FEcke B, FEcke C, FEcke D, const float (&U)[4], const float (&V)[4], float NX, float NY, float NZ, float Art, float Halb)
+	{
+		FFlaeche F{}; const FEcke E[4] = {A, B, C, D}; for (int I = 0; I < 4; ++I) { F.P[I][0] = E[I].P.X * 100.f; F.P[I][1] = E[I].P.Y * 100.f; F.P[I][2] = E[I].Z * 100.f; F.Uv[I][0] = U[I]; F.Uv[I][1] = V[I]; }
+		const float L = std::max(std::sqrt(NX * NX + NY * NY + NZ * NZ), 1.e-6f); F.N[0] = NX / L; F.N[1] = NY / L; F.N[2] = NZ / L; F.A[0] = Art; F.A[1] = Halb; F.Farbe[0] = F.Farbe[1] = F.Farbe[2] = 1.f;
+		const std::pair<int, int> K{static_cast<int>(std::floor(A.P.X / 480.f)), static_cast<int>(std::floor(A.P.Y / 480.f))}; FNetz& N = Alle[K]; N.Mitte = {(static_cast<float>(K.first) + .5f) * 480.f, (static_cast<float>(K.second) + .5f) * 480.f}; N.Flaechen.push_back(F);
+	}
+	std::vector<FNetz> Fertig() const { std::vector<FNetz> V; for (const auto& E : Alle) V.push_back(E.second); return V; }
+};
+/** Halbe Breite der Mittelleitwand. Wo die Querspange unten ankommt und schmal wird, hoert sie auf. */
+bool Mittelwand(const FBahn& B, const FSchnitt& X) { return B.Art == EBahn::Ring && (B.bRund || std::min(X.S, B.Lang() - X.S) > 66.f); }
+}
+
+std::vector<FNetz> Netz(ENetz Welches)
+{
+	FKiste K; for (const FBahn& B : Bau().B) for (size_t I = 0; I + 1 < B.P.size(); ++I)
+	{
+		const FSchnitt &X = B.P[I], &Y = B.P[I + 1]; const float DS = std::max(Y.S - X.S, .01f), G = -(Y.Z - X.Z) / DS; const FPoint V{X.R.Y, -X.R.X}; const float Art = B.Art == EBahn::Ring ? 0.f : B.Art == EBahn::Rampe ? 1.f : 2.f;
+		// Flaeche laengs der Bahn von Q0, H0 nach Q1, H1. Q und H duerfen vorn und hinten verschieden sein.
+		const auto Band = [&](float QA0, float H0, float QA1, float H1, float QB0, float QB1, float NQ, float NZ, float A)
+		{
+			const float U[4] = {QA0, QB0, QB1, QA1}, W[4] = {X.S, Y.S, Y.S, X.S}; K.Setze({Aus3(X, QA0), X.Z + H0}, {Aus3(Y, QB0), Y.Z + H0}, {Aus3(Y, QB1), Y.Z + H1}, {Aus3(X, QA1), X.Z + H1}, U, W, X.R.X * NQ + V.X * G * NZ, X.R.Y * NQ + V.Y * G * NZ, NZ, A, B.Halb);
+		};
+		if (Welches == ENetz::Fahrbahn) { Band(-X.L, 0.f, X.Re, 0.f, -Y.L, Y.Re, 0.f, 1.f, Art); continue; }
+		if (Welches == ENetz::Beton && Mittelwand(B, X) && Mittelwand(B, Y))
+		{
+			for (const float Q : {-1.f, 1.f}) { Band(Q * kMitte, 0.f, Q * kMitte * .5f, .86f, Q * kMitte, Q * kMitte * .5f, Q, .2f, 4.f); }
+			Band(-kMitte * .5f, .86f, kMitte * .5f, .86f, -kMitte * .5f, kMitte * .5f, 0.f, 1.f, 4.f);
+		}
+		if (B.Art == EBahn::Zubringer) continue; // liegt flach auf der Strasse
+		// Wie weit reicht der Rand nach unten: am Boden nur ein Sockel, niedrige Rampen stehen auf Mauern, sonst schwebt der Kasten auf Pfeilern
+		const float Luft = X.Z - Grund(X.M); const bool bVoll = !X.bErde && Luft < 2.6f; const float Tief = X.bErde ? 1.1f : bVoll ? std::max(Luft, 0.f) + .4f : .75f;
+		for (const float Q : {-1.f, 1.f})
+		{
+			const unsigned char Wand = Q < 0.f ? X.WandL : X.WandR; const float R0 = Q < 0.f ? X.L : X.Re, R1 = Q < 0.f ? Y.L : Y.Re, Stark = Wand == 1 || Wand == 2 ? kWand : Wand == 3 ? .55f : .12f, Oben = Wand == 1 ? .95f : Wand == 2 ? 1.15f : 0.f;
+			if (Welches == ENetz::Beton)
+			{
+				if (Oben > 0.f) Band(Q * R0, 0.f, Q * (R0 + .06f), Oben, Q * R1, Q * (R1 + .06f), -Q, 0.f, 4.f);
+				if (B.Art != EBahn::Land || !X.bErde || Wand) Band(Q * (R0 + (Oben > 0.f ? .06f : 0.f)), Oben, Q * (R0 + Stark), Oben, Q * (R1 + (Oben > 0.f ? .06f : 0.f)), Q * (R1 + Stark), 0.f, 1.f, 4.f);
+				const float Aussen = B.Art == EBahn::Land && X.bErde && !Wand ? 0.f : Stark; Band(Q * (R0 + Aussen), Oben, Q * (R0 + Aussen), -Tief, Q * (R1 + Aussen), Q * (R1 + Aussen), Q, 0.f, 4.f);
+				if (!X.bErde && !bVoll) { Band(Q * (R0 + Stark), -Tief, Q * R0 * .62f, -kDicke, Q * (R1 + Stark), Q * R1 * .62f, Q * .4f, -1.f, 3.f); if (Q > 0.f) Band(-X.L * .62f, -kDicke, X.Re * .62f, -kDicke, -Y.L * .62f, Y.Re * .62f, 0.f, -1.f, 3.f); }
+			}
+			else if (Welches == ENetz::Glas && Wand == 2) for (const float N : {-1.f, 1.f}) Band(Q * (R0 + .2f + N * .03f), Oben, Q * (R0 + .2f + N * .03f), 3.2f, Q * (R1 + .2f + N * .03f), Q * (R1 + .2f + N * .03f), N * Q, 0.f, 0.f);
+			else if (Welches == ENetz::Planke && Wand >= 2)
+			{
+				const bool bGlas = Wand == 2; const float H0 = bGlas ? 3.2f : .42f, H1 = bGlas ? 3.32f : .74f, Q0 = bGlas ? .12f : .2f, Q1 = bGlas ? .28f : .29f;
+				Band(Q * (R0 + Q0), H0, Q * (R0 + Q0), H1, Q * (R1 + Q0), Q * (R1 + Q0), -Q, 0.f, 0.f); Band(Q * (R0 + Q1), H0, Q * (R0 + Q1), H1, Q * (R1 + Q1), Q * (R1 + Q1), Q, 0.f, 0.f); Band(Q * (R0 + Q0), H1, Q * (R0 + Q1), H1, Q * (R1 + Q0), Q * (R1 + Q1), 0.f, 1.f, 0.f);
+				if (I % 2 == 0 || bGlas) // Pfosten
+				{
+					const float Von = bGlas ? 1.1f : -.5f, Bis = bGlas ? 3.2f : .7f; const FPoint A = Aus3(X, Q * (R0 + Q0)), C = Aus3(X, Q * (R0 + Q1 + .06f)), D{V.X * .1f, V.Y * .1f}; const FPoint A1{A.X + D.X, A.Y + D.Y}, C1{C.X + D.X, C.Y + D.Y}; const float U[4] = {0.f, .1f, .1f, 0.f}, W[4] = {0.f, 0.f, 1.f, 1.f};
+					const auto Seite = [&](FPoint M, FPoint N, float NX, float NY) { K.Setze({M, X.Z + Von}, {N, X.Z + Von}, {N, X.Z + Bis}, {M, X.Z + Bis}, U, W, NX, NY, 0.f, 0.f, 0.f); }; Seite(A, A1, -X.R.X * Q, -X.R.Y * Q); Seite(C, C1, X.R.X * Q, X.R.Y * Q); Seite(A, C, -V.X, -V.Y); Seite(A1, C1, V.X, V.Y);
+				}
+			}
+		}
+	}
+	return K.Fertig();
+}
+const std::vector<FPfeiler>& Pfeiler()
+{
+	static const std::vector<FPfeiler> Alle = []
+	{
+		std::vector<FPfeiler> P; const std::vector<FBahn>& B = Bau().B; for (const FBahn& A : B)
+		{
+			if (A.Art == EBahn::Zubringer) continue;
+			const bool bBreit = A.Art == EBahn::Ring; const float Dick = bBreit ? .85f : .7f, Feld0 = bBreit ? 30.f : 22.f; float Zuletzt = -1.e9f;
+			for (float S = 6.f; S < A.Lang() - 4.f; S += 2.f)
+			{
+				if (S - Zuletzt < Feld0) continue;
+				const FSchnitt X = Schnitt(A, S); if (X.bErde) continue;
+				float Neben = -1.f; for (const float Lage : {5.2f, 3.4f, 7.6f}) // enger oder breiter, wo unten eine Strasse schraeg kreuzt
+				{
+					bool bFrei = true; for (const float Q : {-1.f, 1.f}) { if (!bBreit && Q > 0.f) break; const FPoint M = Aus3(X, bBreit ? Q * Lage : (X.Re - X.L) * .5f); if (X.Z - Grund(M) < 2.6f || Verbaut(M, Dick, X.Z)) bFrei = false; } if (bFrei) { Neben = Lage; break; }
+					if (!bBreit || S - Zuletzt < Feld0 + 6.f) break;
+				}
+				if (Neben < 0.f) continue;
+				for (const float Q : {-1.f, 1.f}) { if (!bBreit && Q > 0.f) break; P.push_back({Aus3(X, bBreit ? Q * Neben : (X.Re - X.L) * .5f), Dick, X.Z - kDicke + .05f}); } Zuletzt = S;
+			}
+		}
+		return P;
+	}();
+	return Alle;
+}
+std::vector<FTeil> Bauteile()
+{
+	std::vector<FTeil> T; for (const FPfeiler& P : Pfeiler())
+	{
+		const float U = Grund(P.Ort) - .6f; FAuf A; float D = 0.f; if (Finde(P.Ort, P.Oben + kDicke + .3f, A)) D = Dreh(Schnitt(Bau().B[static_cast<size_t>(A.Bahn)], A.S));
+		const auto Setze = [&](float L, float B, float Z0, float Z1) { T.push_back({ETeil::Beton, P.Ort.X * 100.f, P.Ort.Y * 100.f, Z0 * 100.f, L * 100.f, B * 100.f, (Z1 - Z0) * 100.f, 0, D}); };
+		Setze(P.Dick * 1.5f, P.Dick * 2.f, U, P.Oben - .9f); Setze(P.Dick * 1.7f, P.Dick * 2.9f, P.Oben - .9f, P.Oben - .45f); Setze(P.Dick * 1.9f, P.Dick * 3.8f, P.Oben - .45f, P.Oben);
+	}
+	// Schilderbruecken: ein Mast aussen, einer in der Mitte, oben ein Doppelbalken
+	for (const FTafel& S : Tafeln())
+	{
+		FAuf A; if (!Finde(S.Ort, S.Hoch, A)) continue;
+		const FSchnitt X = Schnitt(Bau().B[static_cast<size_t>(A.Bahn)], A.S); const float D = Dreh(X);
+		T.push_back({ETeil::Stahl, S.Ort.X * 100.f, S.Ort.Y * 100.f, (S.Hoch - .95f) * 100.f, 14.f, S.Breit * 100.f, 190.f, 1, D}); if (S.Art != 1) continue;
+		const float K = A.Q < 0.f ? -1.f : 1.f, H = S.Hoch - X.Z; const FPoint V{X.R.Y, -X.R.X}; const float Vor = std::cos((S.Blick - D) / kGrad) > 0.f ? -1.f : 1.f; // Balken hinter den Tafeln
+		const auto Mast = [&](float Q, float L, float B, float Z0, float Hoch) { const FPoint P = Aus3(X, Q); T.push_back({ETeil::Stahl, (P.X + V.X * Vor * .3f) * 100.f, (P.Y + V.Y * Vor * .3f) * 100.f, (X.Z + Z0) * 100.f, L * 100.f, B * 100.f, Hoch * 100.f, 1, D}); };
+		Mast(K * (kHalb + .2f), .34f, .34f, -.4f, H + 1.2f); Mast(0.f, .3f, .3f, .3f, H + .5f); for (const float Z : {-.55f, .5f}) Mast(K * (kHalb + .2f) * .5f, .2f, kHalb + .5f, H + Z, .2f);
+	}
+	return T;
+}
+std::vector<FTeil> Sperren()
+{
+	std::vector<FTeil> T; for (const FBahn& B : Bau().B) for (int Seite = -1; Seite <= 1; ++Seite)
+	{
+		const auto Hoehe = [&](const FSchnitt& X) { if (Seite == 0) return Mittelwand(B, X) ? .9f : 0.f; const unsigned char W = Seite < 0 ? X.WandL : X.WandR; return W == 1 ? 1.05f : W == 2 ? 3.3f : W == 3 ? .95f : 0.f; };
+		const auto Ort = [&](const FSchnitt& X) { return Aus3(X, Seite < 0 ? -X.L - .24f : Seite > 0 ? X.Re + .24f : 0.f); };
+		for (size_t I = 0; I + 1 < B.P.size();)
+		{
+			const float H = Hoehe(B.P[I]); if (H <= 0.f) { ++I; continue; }
+			size_t J = I + 1; while (J + 1 < B.P.size() && Hoehe(B.P[J]) == H && B.P[J + 1].S - B.P[I].S < 14.f && std::fabs(std::remainder(Dreh(B.P[J + 1]) - Dreh(B.P[I]), 360.f)) < 3.5f) ++J;
+			const FPoint A = Ort(B.P[I]), C = Ort(B.P[J]); const float Z0 = B.P[I].Z, Z1 = B.P[J].Z, L = Weit(A, C); if (L > .05f) T.push_back({ETeil::Beton, (A.X + C.X) * 50.f, (A.Y + C.Y) * 50.f, ((Z0 + Z1) * .5f - .4f) * 100.f, L * 100.f + 8.f, Seite ? 46.f : 60.f, (H + .4f) * 100.f, 0, std::atan2(C.Y - A.Y, C.X - A.X) * kGrad, std::atan2(Z1 - Z0, L) * kGrad});
+			I = J;
+		}
+	}
+	return T;
+}
+const std::vector<FLaterne>& Laternen()
+{
+	static const std::vector<FLaterne> Alle = []
+	{
+		std::vector<FLaterne> L; const std::vector<FBahn>& B = Bau().B; for (size_t C = 0; C < B.size(); ++C)
+		{
+			const FBahn& A = B[C]; if (A.Art == EBahn::Zubringer) continue;
+			const float Weite = A.Art == EBahn::Ring ? 27.f : A.Art == EBahn::Rampe ? 38.f : A.Haus ? 34.f : 62.f; int Nr = 0; for (float S = 13.f; S < A.Lang() - 8.f; S += Weite, ++Nr)
+			{
+				const FSchnitt X = Schnitt(A, S); float Q = Nr % 2 ? 1.f : -1.f; if (A.Art == EBahn::Rampe) Q = X.WandR ? 1.f : -1.f;
+				const unsigned char Wand = Q < 0.f ? X.WandL : X.WandR; if (Wand == 0 && A.Art != EBahn::Land) continue;
+				const bool bWand = Wand == 1 || Wand == 2; const float R = Q < 0.f ? X.L : X.Re; const FPoint P = Aus3(X, Q * (R + (bWand ? .22f : .9f))); float Fuss = X.Z + (Wand == 1 ? .95f : Wand == 2 ? 1.15f : 0.f); if (!bWand) { Fuss = Grund(P); if (Fuss < X.Z - 1.6f || Fuss < -2.f) continue; }
+				if (!bWand && netz::Nah(P, 20.f).Weit < 11.f) continue; // dort stehen schon die Laternen der Stadt
+				if (FAuf F; Finde(P, Fuss + 7.5f, F) && F.Hoch > Fuss - 1.4f) continue; // eine andere Bahn liegt im Weg
+				L.push_back({P, Fuss, Dreh(X) + (Q > 0.f ? -90.f : 90.f), static_cast<int>(C)});
+			}
+		}
+		return L;
+	}();
+	return Alle;
+}
+const std::vector<FTafel>& Tafeln()
+{
+	static const std::vector<FTafel> Alle = []
+	{
+		std::vector<FTafel> T; const std::vector<FStelle>& St = Stellen(); for (const FStelle& S : St) for (const float R : {1.f, -1.f}) // in Fahrtrichtung der Bahn und dagegen
+		{
+			const FBahn& B = Bau().B[static_cast<size_t>(S.Bahn)]; const float Lang = B.Lang(); float Bei = S.S - R * (kRampeLang + 46.f); if (B.bRund) Bei = std::fmod(Bei + Lang, Lang); else if (Bei < 90.f || Bei > Lang - 90.f) continue;
+			const FStelle* Dann = nullptr; float Best = 1.e9f; for (const FStelle& N : St) if (&N != &S && N.Bahn == S.Bahn) { float D = (N.S - S.S) * R; if (B.bRund && D < 0.f) D += Lang; if (D > 0.f && D < Best) { Best = D; Dann = &N; } }
+			const FSchnitt X = Schnitt(B, Bei); const float Blick = Dreh(X) + (R > 0.f ? 180.f : 0.f), Hoch = X.Z + 6.6f; T.push_back({Aus3(X, R * 7.1f), Hoch, Blick, S.Name, 1, 4.9f}); if (Dann) T.push_back({Aus3(X, R * 2.5f), Hoch, Blick, Dann->Name, 0, 3.9f});
+		}
+		return T;
+	}();
+	return Alle;
 }
 }

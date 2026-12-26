@@ -64,16 +64,18 @@ void ACallowayCity::BuildShore()
 		const Ne::FStrasse& G = Streets[G0]; const auto Corner = [&](int32 Knot) { const std::vector<int>& Arms = Ne::Knoten()[static_cast<size_t>(Knot)].Arme; for (size_t A = 0; A < Arms.size(); ++A) if (Arms[A] == static_cast<int>(G0)) return calloway::fluss::Ecke(Knot, static_cast<int>(A)); return 0.f; };
 		const float S0 = FMath::Max(0.f, Corner(G.A)), S1 = G.Lang() - FMath::Max(0.f, Corner(G.B)); if (S1 < S0 + .5f) continue;
 		std::vector<float> Cuts{S0}; for (const float S : G.S) if (S > S0 + .2f && S < S1 - .2f) Cuts.push_back(S); Cuts.push_back(S1);
-		const bool bStone = Cobbled(static_cast<int32>(G0)); const float Kind = G.Klasse == Ne::EKlasse::Treppe ? 2.f : bStone ? 1.f : G.Rang >= 5 ? 4.f : G.Rang >= 3 ? 3.f : 0.f; FVector OldL, OldR; FPanels& To = Roads[SheetAt(Ne::Bei(G, (S0 + S1) * .5f).P)];
-		for (size_t I = 0; I < Cuts.size(); ++I)
+		const bool bStone = Cobbled(static_cast<int32>(G0)); const float Kind = G.Klasse == Ne::EKlasse::Treppe ? 2.f : bStone ? 1.f : G.Rang >= 5 ? 4.f : G.Rang >= 3 ? 3.f : 0.f; FPanels& To = Roads[SheetAt(Ne::Bei(G, (S0 + S1) * .5f).P)];
+		// Von weit weg malt das Material den Schein der Laternen: die wievielte hier steht und auf welcher Seite (wie in BeginPlay)
+		const bool bLit = Kind < 1.5f || Kind > 2.5f; const float Side = !bLit || G.Lang() < 14.f ? -1.f : G.Klasse == Ne::EKlasse::Boulevard ? 2.f : G0 % 2 == 0 ? 0.f : 1.f, Rows = static_cast<float>(FMath::Max(1, FMath::RoundToInt((G.Lang() - 12.f) / (G.Rang < 2 ? 34.f : 27.f))));
+		FVector Old[2] = {FVector::ZeroVector, FVector::ZeroVector}; FColor OldWay = FColor::White; for (size_t I = 0; I < Cuts.size(); ++I)
 		{
 			const float S = Cuts[I]; const Ne::FStelle M = Ne::Bei(G, S), V0 = Ne::Bei(G, FMath::Max(0.f, S - .5f)), V1 = Ne::Bei(G, FMath::Min(G.Lang(), S + .5f)); const FVector V = FVector(V0.V.X + V1.V.X, V0.V.Y + V1.V.Y, 0).GetSafeNormal2D(), Right = FVector(-V.Y, V.X, 0) * (G.Halb * 100.);
-			const FVector L = Spot(M.P, 1.5) - Right, R = Spot(M.P, 1.5) + Right; if (I > 0)
+			const FVector L = Spot(M.P, 1.5) - Right, R = Spot(M.P, 1.5) + Right; const FColor Way(static_cast<uint8>(FMath::RoundToInt((V.X * .5 + .5) * 255.)), static_cast<uint8>(FMath::RoundToInt((V.Y * .5 + .5) * 255.)), 0); if (I > 0)
 			{
-				Quad(To, OldL, OldR, R, L, Up); const int32 K = To.Points.Num() - 4; const float Way[4] = {Cuts[I - 1], Cuts[I - 1], S, S}, Across[4] = {-G.Halb, G.Halb, G.Halb, -G.Halb};
-				for (int32 J = 0; J < 4; ++J) { To.Uv[K + J] = FVector2D(Way[J], Across[J]); To.Info[K + J] = FVector2D(G.Halb, Kind); To.Size[K + J] = FVector2D(Way[J] - S0, S1 - Way[J]); }
+				Quad(To, Old[0], Old[1], R, L, Up); const int32 K = To.Points.Num() - 4; const float Long[4] = {Cuts[I - 1], Cuts[I - 1], S, S}, Across[4] = {-G.Halb, G.Halb, G.Halb, -G.Halb};
+				for (int32 J = 0; J < 4; ++J) { To.Uv[K + J] = FVector2D(Long[J], Across[J]); To.Info[K + J] = FVector2D(G.Halb, Kind); To.Size[K + J] = FVector2D((Long[J] - 6.f) * Rows / FMath::Max(G.Lang() - 12.f, 1.f), Side); To.Tint[K + J] = J < 2 ? OldWay : Way; }
 			}
-			OldL = L; OldR = R;
+			Old[0] = L; Old[1] = R; OldWay = Way;
 		}
 	}
 	Build(Roads, TEXT("M_Strasse"), false);
@@ -149,8 +151,10 @@ void ACallowayCity::BuildRing(UInstancedStaticMeshComponent* Solid)
 	for (int32 I = 0; I < Row.Num(); ++I) { FLoose L; L.Kit = -2; L.Part = M; L.Index = I; L.Wall = Solid; L.WallIndex = Posts[I]; L.Where = Row[I]; L.WallAt = FTransform(FRotator::ZeroRotator, Row[I].GetLocation() + FVector(0, 0, 150), FVector(.3f, .3f, 3.f)); L.Spot = FirstSpot + I; L.Candela = Spots[L.Spot].Candela; Looses.Add(L); }
 	// Wegweiser: weisse Schrift auf den blauen Tafeln
 	UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/RobotoDistanceField.RobotoDistanceField"));
+	UInstancedStaticMeshComponent* Board = Batch(TEXT("Cube"), TEXT("M_Tafelblau"), false, true), * Edge = Batch(TEXT("Cube"), TEXT("M_Markierung"), false, false); Edge->SetCullDistances(30000, 36000);
 	for (const Ri::FTafel& S : Ri::Tafeln())
 	{
+		const FQuat Way = FRotator(0, S.Blick, 0).Quaternion(); const FVector Mid = Spot(S.Ort, S.Hoch * 100.), To = Way.RotateVector(FVector(1, 0, 0)); Board->AddInstance(FTransform(Way, Mid + To * 9., FVector(.06f, S.Breit - .08f, 1.82f))); Edge->AddInstance(FTransform(Way, Mid + To * 8., FVector(.06f, S.Breit, 1.9f)));
 		const FRotator Face(0, S.Blick, 0); const FString Text = UStr(S.Text); UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); T->SetMobility(EComponentMobility::Movable); T->SetupAttachment(RootComponent); T->SetRelativeLocationAndRotation(Spot(S.Ort, S.Hoch * 100.) + Face.Vector() * 16., Face); if (Font) T->SetFont(Font);
 		T->SetTextMaterial(UCallowayInstance::Material(TEXT("M_NeonSchrift"))); T->SetHorizontalAlignment(EHTA_Center); T->SetVerticalAlignment(EVRTA_TextCenter); T->SetWorldSize(FMath::Min(S.Art == 0 ? 80.f : 62.f, S.Breit * 100.f / (FMath::Max(Text.Len(), 4) * .62f))); T->SetTextRenderColor(FColor(235, 240, 255)); T->SetText(FText::FromString(Text)); T->SetCullDistance(32000.f); T->RegisterComponent();
 	}

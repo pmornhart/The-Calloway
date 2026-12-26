@@ -73,6 +73,24 @@ const FGitter& Gitter()
 			const size_t I = static_cast<size_t>(X + Y * A.NX); const FPoint P{A.X0 + static_cast<float>(X) * kZelle, A.Y0 + static_cast<float>(Y) * kZelle}; A.Ufer[I] = Aus(0, P); const float H = Natur(P);
 			A.H[I] = Nah[I] > 90.f ? H : Summe[I] / Gewicht[I] - .45f + (H - Summe[I] / Gewicht[I] + .45f) * Weich((Nah[I] - 6.5f) / 20.f);
 		}
+		// Am Rand der Stadt bleibt das Gelaende unter dem Pflaster
+		for (int Y = 0; Y < A.NY; ++Y) for (int X = 0; X < A.NX; ++X)
+		{
+			float& H = A.H[static_cast<size_t>(X + Y * A.NX)]; if (H < -.12f) continue;
+			const FPoint P{A.X0 + static_cast<float>(X) * kZelle, A.Y0 + static_cast<float>(Y) * kZelle}; bool bStadt = false; for (float U = -8.f; U < 8.5f && !bStadt; U += 2.f) for (float V = -8.f; V < 8.5f; V += 2.f) if (netz::AufPlatte({P.X + U, P.Y + V})) { bStadt = true; break; } if (bStadt) H = -.12f;
+		}
+		// Zwischen den Ecken wird das Gelaende gerade gezogen: Wo es dabei ueber eine Fahrbahn steigt, kommen die Ecken tiefer
+		for (int Runde = 0; Runde < 3; ++Runde) for (const ring::FBahn& B : ring::Bahnen()) for (size_t J = 0; J + 1 < B.P.size(); ++J) for (const float Teil : {0.f, .5f})
+		{
+			const ring::FSchnitt &X = B.P[J], &V1 = B.P[J + 1]; if (!X.bErde && X.Z > .9f) continue;
+			for (float Q = -1.f; Q < 1.05f; Q += .25f)
+			{
+				const float R = Q < 0.f ? X.L + .5f : X.Re + .5f; const FPoint P{X.M.X + (V1.M.X - X.M.X) * Teil + X.R.X * Q * R, X.M.Y + (V1.M.Y - X.M.Y) * Teil + X.R.Y * Q * R}; const float GX = (P.X - A.X0) / kZelle, GY = (P.Y - A.Y0) / kZelle; const int IX = static_cast<int>(std::floor(GX)), IY = static_cast<int>(std::floor(GY)); if (IX < 0 || IY < 0 || IX + 1 >= A.NX || IY + 1 >= A.NY) continue;
+				const float U = GX - static_cast<float>(IX), V = GY - static_cast<float>(IY); float &H0 = A.H[static_cast<size_t>(IX + IY * A.NX)], &H1 = A.H[static_cast<size_t>(IX + 1 + (IY + 1) * A.NX)], &H2 = U > V ? A.H[static_cast<size_t>(IX + 1 + IY * A.NX)] : A.H[static_cast<size_t>(IX + (IY + 1) * A.NX)];
+				const float W2 = std::fabs(U - V), W1 = std::min(U, V), W0 = 1.f - W1 - W2, Zu = H0 * W0 + H1 * W1 + H2 * W2 - (X.Z + (V1.Z - X.Z) * Teil) + .15f; if (Zu <= 0.f) continue;
+				const float Teiler = W0 * W0 + W1 * W1 + W2 * W2; H0 -= Zu * W0 / Teiler; H1 -= Zu * W1 / Teiler; H2 -= Zu * W2 / Teiler;
+			}
+		}
 		return A;
 	}();
 	return G;
@@ -85,7 +103,8 @@ bool Zeigt(int X, int Y)
 		std::vector<char> Platte(A.size()); for (int J = 0; J < G.NY; ++J) for (int I = 0; I < G.NX; ++I) Platte[static_cast<size_t>(I + J * G.NX)] = netz::AufPlatte(Ecke(I, J));
 		for (int J = 0; J + 1 < G.NY; ++J) for (int I = 0; I + 1 < G.NX; ++I)
 		{
-			const size_t N = static_cast<size_t>(I + J * G.NX), B = static_cast<size_t>(G.NX); const FPoint E = Ecke(I, J), M{E.X + kZelle * .5f, E.Y + kZelle * .5f}; const bool bUnten = Platte[N] && Platte[N + 1] && Platte[N + B] && Platte[N + B + 1] && netz::AufPlatte(M);
+			const size_t N = static_cast<size_t>(I + J * G.NX), B = static_cast<size_t>(G.NX); const FPoint E = Ecke(I, J), M{E.X + kZelle * .5f, E.Y + kZelle * .5f}; bool bUnten = Platte[N] && Platte[N + 1] && Platte[N + B] && Platte[N + B + 1] && netz::AufPlatte(M);
+			for (float U = 0.f; U < 8.1f && bUnten; U += 1.f) for (float V2 = 0.f; V2 < 8.1f; V2 += 1.f) if (!netz::AufPlatte({E.X + U, E.Y + V2})) { bUnten = false; break; }
 			A[N] = G.Da(I, J) && !bUnten && !netz::ImKanal(M);
 		}
 		const auto Kante = [&](const std::vector<FPoint>& K, bool bSee) { for (size_t I = 0; I < K.size(); ++I) { if (bSee && !netz::Kai(static_cast<int>(I))) continue; const FPoint P = K[I], Q = K[(I + 1) % K.size()]; const int N = std::max(1, static_cast<int>(std::hypot(Q.X - P.X, Q.Y - P.Y) * 4.f)); for (int J = 0; J <= N; ++J) { const float T = static_cast<float>(J) / static_cast<float>(N); const int CX = static_cast<int>(std::floor((P.X + (Q.X - P.X) * T - G.X0) / kZelle)), CY = static_cast<int>(std::floor((P.Y + (Q.Y - P.Y) * T - G.Y0) / kZelle)); if (CX >= 0 && CY >= 0 && CX < G.NX && CY < G.NY) A[static_cast<size_t>(CX + CY * G.NX)] = 0; } } };

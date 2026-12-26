@@ -68,7 +68,6 @@ namespace
 	FVector PlanCell(int32 X, int32 Y) { return FromCore(calloway::Feldmitte(X, Y)); }
 	calloway::FPoint ToCore(const FVector& P) { return {static_cast<float>(P.X / 100.0), static_cast<float>(P.Y / 100.0)}; }
 	/** Breite einer Ladenfront. Lange Haeuser haben zwei davon. */
-	float FrontWidth(float W) { return FMath::Min(W * .7f, 1900.f); }
 }
 
 ACallowayCity::ACallowayCity()
