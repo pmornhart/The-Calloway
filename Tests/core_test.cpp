@@ -217,7 +217,7 @@ static void TestCity()
 {
 	// Daten: alles steht im richtigen Bezirk auf freiem Platz, jede Ware ist zu haben, jede Tuer liegt an der Strasse
 	std::set<std::pair<int, int>> Used; for (const auto& L : Locations()) Used.insert({L.CellX, L.CellY}); for (int I = 0; I < kPages; ++I) Used.insert({Page(I).CellX, Page(I).CellY});
-	std::set<int> Sold, Doors; int Sum = 0, Fame = 0; PRUEFE(Shops().size() == 20 && Hideouts().size() == kDistricts && Weapons().size() == 6 && Cars().size() == 8);
+	std::set<int> Sold, Doors; int Sum = 0, Fame = 0; PRUEFE(Shops().size() == 32 && Hideouts().size() == kDistricts && Weapons().size() == 6 && Cars().size() == 8);
 	for (size_t I = 0; I < Shops().size(); ++I)
 	{
 		const FShop& S = Shops()[I]; PRUEFE(S.Hello.size() == 2 && S.Thanks.size() == 1 && !S.Goods.empty() && S.CellX > 0 && S.CellX < kCellsX - 1 && S.CellY > 0 && S.CellY < kCellsY - 1);
@@ -228,7 +228,7 @@ static void TestCity()
 	PRUEFE(Sold.size() == Goods().size());
 	for (const FGood& G : Goods()) { PRUEFE(G.Price > 0); if (G.Kind != EGood::Munition) { Sum += G.Price; Fame += G.Kind == EGood::Wagen ? 2 * G.Style : G.Style; } if (G.Kind == EGood::Waffe || G.Kind == EGood::Munition) PRUEFE(FindWeapon(G.Ref) > 0); if (G.Kind == EGood::Wagen) PRUEFE(FindCar(G.Ref) > 0); }
 	for (const FHideout& H : Hideouts()) { PRUEFE(Doors.insert(Locations()[static_cast<size_t>(H.Location)].District).second); Sum += H.Price; }
-	PRUEFE(Sum < 400000 && Fame <= 250);
+	PRUEFE(Sum < 400000 && Fame <= 270);
 	for (const FCarType& C : Cars()) PRUEFE(C.TopKmh >= 72 && C.TopKmh <= 79 && C.Accel <= 100);   // kein Wagen verkuerzt die gemessene Spielzeit
 
 	// Nie wehrlos, Kaufen ist kampfneutral

@@ -46,8 +46,8 @@ struct FSms { std::string Who, Text; bool Read = false; };
 struct FFighterStats { float Health, Damage, Interval; };
 
 // --- Offene Stadt: Tabellen aus Story/stadt.txt ---
-enum class EGood { Waffe, Munition, Anzug, Hut, Schuhe, Essen, Wagen, Dienst, Lack };
-enum class EShop { Schuhe, Herren, Hut, Barbier, Waffen, Auto, Essen, Kiosk, Apotheke, Blumen };
+enum class EGood { Waffe, Munition, Anzug, Hut, Schuhe, Essen, Wagen, Dienst, Lack, Schmuck };
+enum class EShop { Schuhe, Herren, Hut, Barbier, Waffen, Auto, Essen, Kiosk, Apotheke, Blumen, Schmuck };
 enum class ECrime { Schuss, SchussNaheStreife, StreifeGerammt, Transporter, Schlag, Diebstahl, Angefahren, Angeschossen };
 constexpr int kCarry = 3, kMaxWanted = 3;
 constexpr float kHeatPerLevel = 100.f, kArrestSeconds = 3.f, kOfferSeconds = 20.f;

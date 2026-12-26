@@ -20,7 +20,7 @@ FPoint HideoutDoor(int I) { const FLocation& L = Locations()[static_cast<size_t>
 
 // --- Besitz und Laeden ---
 /** Wird nicht nur einmal gekauft: Munition und Lack, dazu Essen und Dienste ohne Dauerwirkung. */
-static bool IsOnce(const FGood& G) { return G.Kind == EGood::Waffe || G.Kind == EGood::Wagen || G.Kind == EGood::Anzug || G.Kind == EGood::Hut || G.Kind == EGood::Schuhe; }
+static bool IsOnce(const FGood& G) { return G.Kind == EGood::Waffe || G.Kind == EGood::Wagen || G.Kind == EGood::Anzug || G.Kind == EGood::Hut || G.Kind == EGood::Schuhe || G.Kind == EGood::Schmuck; }
 static bool IsFlower(const FGood& G) { return G.Id == "veilchen" || G.Id == "rosen" || G.Id == "orchidee"; }
 static int WearSlot(EGood K) { return K == EGood::Anzug ? 0 : K == EGood::Hut ? 1 : K == EGood::Schuhe ? 2 : -1; }
 static bool Fighting(EStep K) { return K == EStep::Fight || K == EStep::Defend || K == EStep::Chase; }
@@ -66,6 +66,7 @@ bool FGame::Buy(int S, int I)
 	case EGood::Anzug: case EGood::Hut: case EGood::Schuhe: Worn[WearSlot(G.Kind)] = G.Id; ShakeOff(); break;
 	case EGood::Wagen: Car = G.Id; ShakeOff(); break;
 	case EGood::Lack: Paint[Car] = G.Color; ShakeOff(); break;
+	case EGood::Schmuck: break; // zaehlt nur als Ansehen, oben schon gutgeschrieben
 	case EGood::Essen: Tried.insert(G.Id); break;
 	case EGood::Dienst:
 		if (IsFlower(G)) Falk = std::min(100, Falk + 3);

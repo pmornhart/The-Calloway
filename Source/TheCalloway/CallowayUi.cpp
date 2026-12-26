@@ -875,7 +875,7 @@ void SCallowayUi::EmpireScreen(SScrollBox& List)
 }
 
 // ---------------------------------------------------------------- Offene Stadt
-static const TCHAR* CallowayShopKinds[] = {TEXT("Schuhladen"), TEXT("Herrenschneider"), TEXT("Hutsalon"), TEXT("Barbier"), TEXT("Waffen"), TEXT("Wagen"), TEXT("Essen"), TEXT("Kiosk"), TEXT("Apotheke"), TEXT("Blumen")};
+static const TCHAR* CallowayShopKinds[] = {TEXT("Schuhladen"), TEXT("Herrenschneider"), TEXT("Hutsalon"), TEXT("Barbier"), TEXT("Waffen"), TEXT("Wagen"), TEXT("Essen"), TEXT("Kiosk"), TEXT("Apotheke"), TEXT("Blumen"), TEXT("Uhren und Schmuck")};
 static int32 CallowaySlot(calloway::EGood K) { return K == calloway::EGood::Anzug ? 0 : K == calloway::EGood::Hut ? 1 : K == calloway::EGood::Schuhe ? 2 : -1; }
 static FString CallowayDistrict(int32 X, int32 Y) { return UStr(calloway::Districts()[static_cast<size_t>(calloway::DistrictAt(X, Y))].Name); }
 
@@ -1065,7 +1065,7 @@ void SCallowayUi::ShopScreen(SScrollBox& List)
 	Add(SNew(SBox).Padding(FMargin(6, 0, 0, 14))[Label(UStr(S.Keeper) + (G.OwnsDistrict(calloway::DistrictAt(S.CellX, S.CellY)) ? TEXT(". Dein Bezirk: 20 % Rabatt.") : TEXT("")), 13, Gold)]);
 	for (const int I : S.Goods)
 	{
-		const calloway::FGood& X = calloway::Goods()[static_cast<size_t>(I)]; const int32 Slot = CallowaySlot(X.Kind); const bool bOnce = Slot >= 0 || X.Kind == calloway::EGood::Waffe || X.Kind == calloway::EGood::Wagen, bOwn = bOnce && G.Owns(X.Id);
+		const calloway::FGood& X = calloway::Goods()[static_cast<size_t>(I)]; const int32 Slot = CallowaySlot(X.Kind); const bool bOnce = Slot >= 0 || X.Kind == calloway::EGood::Waffe || X.Kind == calloway::EGood::Wagen || X.Kind == calloway::EGood::Schmuck, bOwn = bOnce && G.Owns(X.Id);
 		FString Info;
 		switch (X.Kind)
 		{
@@ -1075,6 +1075,7 @@ void SCallowayUi::ShopScreen(SScrollBox& List)
 		case calloway::EGood::Essen: Info = TEXT("Füllt dein Leben wieder auf."); break;
 		case calloway::EGood::Lack: Info = TEXT("Neuer Lack für den Wagen, den du gerade fährst."); break;
 		case calloway::EGood::Dienst: Info = X.Id == "zeitung" ? TEXT("In den Kleinanzeigen steht, wo eine Buchseite liegt.") : X.Id == "rasur" ? TEXT("Danach erkennt dich so schnell keiner.") : TEXT(""); break;
+		case calloway::EGood::Schmuck: Info = FString::Printf(TEXT("Macht Eindruck: Respekt +%d"), X.Style); break;
 		default: Info = FString::Printf(TEXT("Auftreten %d"), X.Style); break;
 		}
 		const std::string Id = X.Id;
