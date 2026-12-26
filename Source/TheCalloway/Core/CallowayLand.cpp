@@ -1,5 +1,6 @@
 ﻿#include "CallowayLand.h"
 #include "CallowayBruecke.h"
+#include "CallowayNetz.h"
 #include "CallowayRing.h"
 #include <algorithm>
 #include <cmath>
@@ -75,6 +76,22 @@ const FGitter& Gitter()
 		return A;
 	}();
 	return G;
+}
+bool Zeigt(int X, int Y)
+{
+	static const std::vector<char> V = []
+	{
+		const FGitter& G = Gitter(); std::vector<char> A(static_cast<size_t>(G.NX * G.NY), 0); const auto Ecke = [&G](int I, int J) { return FPoint{G.X0 + static_cast<float>(I) * kZelle, G.Y0 + static_cast<float>(J) * kZelle}; };
+		std::vector<char> Platte(A.size()); for (int J = 0; J < G.NY; ++J) for (int I = 0; I < G.NX; ++I) Platte[static_cast<size_t>(I + J * G.NX)] = netz::AufPlatte(Ecke(I, J));
+		for (int J = 0; J + 1 < G.NY; ++J) for (int I = 0; I + 1 < G.NX; ++I)
+		{
+			const size_t N = static_cast<size_t>(I + J * G.NX), B = static_cast<size_t>(G.NX); const FPoint E = Ecke(I, J), M{E.X + kZelle * .5f, E.Y + kZelle * .5f}; const bool bUnten = Platte[N] && Platte[N + 1] && Platte[N + B] && Platte[N + B + 1] && netz::AufPlatte(M);
+			A[N] = G.Da(I, J) && !bUnten && !netz::ImKanal(M);
+		}
+		const auto Kante = [&](const std::vector<FPoint>& K, bool bSee) { for (size_t I = 0; I < K.size(); ++I) { if (bSee && !netz::Kai(static_cast<int>(I))) continue; const FPoint P = K[I], Q = K[(I + 1) % K.size()]; const int N = std::max(1, static_cast<int>(std::hypot(Q.X - P.X, Q.Y - P.Y) * 4.f)); for (int J = 0; J <= N; ++J) { const float T = static_cast<float>(J) / static_cast<float>(N); const int CX = static_cast<int>(std::floor((P.X + (Q.X - P.X) * T - G.X0) / kZelle)), CY = static_cast<int>(std::floor((P.Y + (Q.Y - P.Y) * T - G.Y0) / kZelle)); if (CX >= 0 && CY >= 0 && CX < G.NX && CY < G.NY) A[static_cast<size_t>(CX + CY * G.NX)] = 0; } } };
+		Kante(Kueste(), true); for (const std::vector<FPoint>& R : netz::Kanaele()) Kante(R, false); return A;
+	}();
+	const FGitter& G = Gitter(); return X >= 0 && Y >= 0 && X < G.NX && Y < G.NY && V[static_cast<size_t>(X + Y * G.NX)] != 0;
 }
 bool Boden(FPoint W, float& Hoch)
 {

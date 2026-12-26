@@ -16,6 +16,9 @@ constexpr float kVorn = -30.f;
 inline bool Fern(FPoint Plan) { return Plan.X > kFern * .5f; }
 /** Echte Meter auf den Plan: auf dem Grundstueck einer Adresse (und bis sechs Meter davor) deren Stueck, sonst unveraendert. */
 FPoint Plan(FPoint Welt);
+/** Auch jedes gewoehnliche Haus (netz::Haeuser) hat sein eigenes gerades Stueck Plan: Mitte der Grundflaeche, Vorderseite bei -Y. */
+constexpr float kHausfern = 12000.f, kHausplatz = 80.f; constexpr int kHausreihe = 50;
+FPoint Hausmitte(int Nummer);
 /** Hat dieses Feld eine Adresse? */
 bool Steht(int CellX, int CellY);
 /** Echte Meter bis zur Stadt, darin 0. */

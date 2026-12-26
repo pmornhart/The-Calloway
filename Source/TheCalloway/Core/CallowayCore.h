@@ -21,7 +21,7 @@ constexpr int kJobKinds = 11;
 enum class EGuard { Leibwaechter, Scharfschuetze, Schlaeger, Sanitaeter };
 constexpr int kLocations = 60, kDistricts = 12;
 constexpr int kCellsX = 32, kCellsY = 24;   // Stadtraster, je Bezirk 8 x 8 Blocks
-constexpr float kCellMeters = 80.f, kFern = 20000.f;   // Feld auf dem Plan; Adressen liegen dort weit ausserhalb der Karte, siehe CallowayLage.h
+constexpr float kCellMeters = 80.f, kFern = 8000.f;   // Feld auf dem Plan; Adressen liegen dort weit ausserhalb der Karte, siehe CallowayLage.h
 constexpr int kViertelX = 4, kViertelY = 3, kViertel = 8; // Bezirke nebeneinander, Felder je Bezirk
 constexpr int kPagesPerDistrict = 10, kPages = kDistricts * kPagesPerDistrict;
 constexpr int kMaxLevel = 50, kMaxBusiness = 10, kMaxGuards = 10;

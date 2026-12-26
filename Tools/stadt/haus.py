@@ -201,7 +201,7 @@ for t in rand_.geoms:
     if t.area > 40: BLOECKE.append([t.simplify(.6), viertel(t.representative_point().coords[0]), 'rand'])
 KS = [v[2] for v in SL if v[3] == 'K']; KAI = [int(min(k.distance(Point(p)) for k in KS) < 74 or 1000 < p[0] < 1960 and -130 < p[1] < 680) for p in F['kueste']]
 # Buchseiten: zehn je Bezirk, immer erreichbar: Parks, Plaetze, Gaerten, Sackgassen und schmale Gehwege
-SEITEN = []
+SEITEN = []; BLOCKBAUM = STRtree([b for b, _, _ in BLOECKE]) # rundum nur Bloecke des eigenen Bezirks
 for n, vname in enumerate(VIERTEL):
     kand = []
     for b, v, a in BLOECKE:
@@ -214,7 +214,7 @@ for n, vname in enumerate(VIERTEL):
         if v[5] == 'Kreisel' or v[3] in 'ABS' or viertel(v[2].interpolate(.5, normalized=True).coords[0]) != vname: continue
         for d in np.arange(9, v[2].length - 8, 23):
             p, q = np.array(v[2].interpolate(d - 2).coords[0]), np.array(v[2].interpolate(d + 2).coords[0]); u = (q - p) / np.linalg.norm(q - p); c = (p + q) / 2 + np.array([-u[1], u[0]]) * r_.choice((-1, 1)) * (KL[v[3]][0] + KL[v[3]][1] * .55); kand.append((c[0], c[1], 60 if v[3] in 'NW' else 10))
-    def gut(k): return LANDZU.contains(Point(k[:2])) and not len(HAUSBAUM.query(Point(k[:2]).buffer(1.1), 'intersects')) and all(math.hypot(k[0] - t[0], k[1] - t[1]) > 1.6 for t in BAEUME if abs(t[0] - k[0]) < 2)
+    def gut(k): return all(BLOECKE[j][1] == vname for j in BLOCKBAUM.query(Point(k[:2]).buffer(24))) and LANDZU.contains(Point(k[:2])) and not len(HAUSBAUM.query(Point(k[:2]).buffer(1.1), 'intersects')) and all(math.hypot(k[0] - t[0], k[1] - t[1]) > 1.6 for t in BAEUME if abs(t[0] - k[0]) < 2)
     kand = [k for k in kand if gut(k)]; wahl = []
     while len(wahl) < 10: k = max(kand, key=lambda k: min([math.hypot(k[0] - w[0], k[1] - w[1]) for w in wahl] or [100 + 100 * r_.random()]) - k[2]); wahl.append(k)
     SEITEN.append([w[:2] for w in wahl])

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <iterator>
 #include <queue>
 
 namespace calloway::netz
@@ -104,6 +105,43 @@ const std::vector<FParkweg>& Parkwege() { static const std::vector<FParkweg> All
 const std::vector<std::vector<FPoint>>& Kanaele() { static const std::vector<std::vector<FPoint>> Alle = [] { std::vector<std::vector<FPoint>> V; size_t P = 0; for (size_t I = 0; I < Zahl(kKanalkopf); ++I) { std::vector<FPoint> K; for (int J = 0; J < kKanalkopf[I]; ++J, P += 2) K.push_back(Punkt(kKanalpunkte + P)); V.push_back(std::move(K)); } return V; }(); return Alle; }
 const std::vector<FPoint>& Gleise() { static const std::vector<FPoint> V = [] { std::vector<FPoint> K; for (size_t I = 0; I + 1 < Zahl(kGleispunkte); I += 2) K.push_back(Punkt(kGleispunkte + I)); return K; }(); return V; }
 const std::vector<FPoint>& Kueste() { static const std::vector<FPoint> V = [] { std::vector<FPoint> K; for (size_t I = 0; I + 1 < Zahl(kKuestenpunkte); I += 2) K.push_back(Punkt(kKuestenpunkte + I)); return K; }(); return V; }
+const FBoden& Platte() { static const FBoden B = [] { FBoden V; for (size_t I = 0; I + 1 < Zahl(kPlattenpunkte); I += 2) V.P.push_back(Punkt(kPlattenpunkte + I)); V.Ecken.assign(std::begin(kPlattenecken), std::end(kPlattenecken)); return V; }(); return B; }
+const std::vector<FBoden>& Belag()
+{
+	static const std::vector<FBoden> Alle = []
+	{
+		std::vector<FBoden> V; size_t P = 0, E = 0; for (size_t I = 0; I + 1 < Zahl(kBodenkopf); I += 2) { FBoden B; for (int J = 0; J < kBodenkopf[I]; ++J, P += 2) B.P.push_back(Punkt(kBodenpunkte + P)); B.Ecken.assign(kBodenecken + E, kBodenecken + E + kBodenkopf[I + 1]); E += static_cast<size_t>(kBodenkopf[I + 1]); V.push_back(std::move(B)); }
+		return V;
+	}();
+	return Alle;
+}
+namespace
+{
+	/** Findet das Dreieck unter einem Punkt ueber ein Raster von 16 Metern. */
+	struct FDreiecke
+	{
+		static constexpr float kMasche = 16.f; static constexpr int kNX = 320, kNY = 300; std::vector<FPoint> D; std::vector<std::vector<int>> F = std::vector<std::vector<int>>(static_cast<size_t>(kNX * kNY));
+		void Dazu(const FBoden& B)
+		{
+			const auto Am = [](float A, float Null, int N) { return std::clamp(static_cast<int>((A - Null) / kMasche), 0, N - 1); };
+			for (size_t I = 0; I + 2 < B.Ecken.size(); I += 3)
+			{
+				const FPoint P = B.P[static_cast<size_t>(B.Ecken[I])], Q = B.P[static_cast<size_t>(B.Ecken[I + 1])], R = B.P[static_cast<size_t>(B.Ecken[I + 2])]; const int Nr = static_cast<int>(D.size()); D.insert(D.end(), {P, Q, R});
+				for (int Y = Am(std::min({P.Y, Q.Y, R.Y}), kY0, kNY); Y <= Am(std::max({P.Y, Q.Y, R.Y}), kY0, kNY); ++Y) for (int X = Am(std::min({P.X, Q.X, R.X}), kX0, kNX); X <= Am(std::max({P.X, Q.X, R.X}), kX0, kNX); ++X) F[static_cast<size_t>(X + Y * kNX)].push_back(Nr);
+			}
+		}
+		bool Trifft(FPoint W) const
+		{
+			const int X = static_cast<int>(std::floor((W.X - kX0) / kMasche)), Y = static_cast<int>(std::floor((W.Y - kY0) / kMasche)); if (X < 0 || Y < 0 || X >= kNX || Y >= kNY) return false;
+			const auto Seite = [W](FPoint A, FPoint C) { return (C.X - A.X) * (W.Y - A.Y) - (C.Y - A.Y) * (W.X - A.X); };
+			for (const int I : F[static_cast<size_t>(X + Y * kNX)]) { const FPoint* P = &D[static_cast<size_t>(I)]; const float U = Seite(P[0], P[1]), V = Seite(P[1], P[2]), T = Seite(P[2], P[0]); if ((U >= 0.f && V >= 0.f && T >= 0.f) || (U <= 0.f && V <= 0.f && T <= 0.f)) return true; }
+			return false;
+		}
+	};
+}
+bool AufPlatte(FPoint W) { static const FDreiecke D = [] { FDreiecke V; V.Dazu(Platte()); return V; }(); return D.Trifft(W); }
+bool AufBelag(FPoint W) { static const FDreiecke D = [] { FDreiecke V; for (const FBoden& B : Belag()) V.Dazu(B); return V; }(); return D.Trifft(W); }
+float Parkreihe(const FStrasse& G) { return G.Klasse == EKlasse::Neben ? G.Halb + .1f : G.Rang >= 3 ? G.Halb - .95f : 0.f; }
 bool Kai(int I) { return I >= 0 && static_cast<size_t>(I) < Zahl(kKaien) && kKaien[I] != 0; }
 bool ImKanal(FPoint P) { if (P.X < -1460.f || P.X > -440.f || P.Y < -420.f || P.Y > 560.f) return false; bool bIn = false; for (const std::vector<FPoint>& K : Kanaele()) if (Umschlossen(K, P)) bIn = !bIn; return bIn; }
 float Stadtweit(FPoint W)
