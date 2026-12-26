@@ -1,0 +1,157 @@
+// Boden der Stadt: Platte, Bloecke mit Bordstein, Strassen, Kaimauern und Gleise, dazu das Gelaende rings herum und alle Autobahnen. Gerechnet wird in Core/CallowayNetz.h, CallowayLand.h und CallowayRing.h.
+#include "CallowayCity.h"
+#include "CallowayInstance.h"
+#include "Core/CallowayBecken.h"
+#include "Core/CallowayBruecke.h"
+#include "Core/CallowayFluss.h"
+#include "Core/CallowayLand.h"
+#include "Core/CallowayNetz.h"
+#include "Core/CallowayRing.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/Font.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "ProceduralMeshComponent.h"
+
+namespace
+{
+	FVector Spot(const calloway::FPoint& P, double Z) { return FVector(P.X * 100.0, P.Y * 100.0, Z); }
+	/** Stuecke von 320 Metern, damit nur gezeichnet wird, was man sieht. */
+	constexpr int32 SheetsX = 17, SheetsY = 16;
+	int32 SheetAt(const calloway::FPoint& P) { return FMath::Clamp(FMath::FloorToInt32(P.X / 320.f + SheetsX * .5f), 0, SheetsX - 1) + FMath::Clamp(FMath::FloorToInt32(P.Y / 320.f + SheetsY * .5f), 0, SheetsY - 1) * SheetsX; }
+}
+
+void ACallowayCity::Slope(UPrimitiveComponent* Part) { if (Part) Part->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Ignore); }
+void ACallowayCity::BuildShore()
+{
+	namespace Ne = calloway::netz; BuildGround(); const FVector Up(0, 0, 1);
+	// Alle Stuecke eines Stoffs teilen sich dasselbe Material, dann aendern Wetter und Uhrzeit es nur einmal
+	const auto Build = [this](TArray<FPanels>& Sheets, const TCHAR* Material, bool bSolid) { UMaterialInstanceDynamic* Shared = nullptr; for (FPanels& Sheet : Sheets) if (Sheet.Points.Num() > 0) { Finish(Sheet, Material, bSolid); if (Shared) PanelMeshes.Last()->SetMaterial(0, Shared); else Shared = Mood(PanelMeshes.Last()); } };
+	// Fertige Dreiecke mit Blick nach oben
+	const auto Lay = [&Up](FPanels& To, const std::vector<calloway::FPoint>& P, const std::vector<int>& Corners, double Z)
+	{
+		const int32 First = To.Points.Num(); for (const calloway::FPoint& Q : P) { To.Points.Add(Spot(Q, Z)); To.Normals.Add(Up); To.Uv.Add(FVector2D(Q.X, Q.Y)); To.Info.Add(FVector2D(0, 0)); To.Size.Add(FVector2D(1, 1)); To.Tint.Add(FColor::White); }
+		for (size_t I = 0; I + 2 < Corners.size(); I += 3)
+		{
+			const calloway::FPoint A = P[static_cast<size_t>(Corners[I])], B = P[static_cast<size_t>(Corners[I + 1])], C = P[static_cast<size_t>(Corners[I + 2])]; const bool bTurn = (B.X - A.X) * (C.Y - A.Y) - (B.Y - A.Y) * (C.X - A.X) > 0.f;
+			To.Corners.Append({First + Corners[I], First + Corners[bTurn ? I + 2 : I + 1], First + Corners[bTurn ? I + 1 : I + 2]});
+		}
+	};
+	TArray<FPanels> Plate; Plate.SetNum(1); Lay(Plate[0], Ne::Platte().P, Ne::Platte().Ecken, 0.0); Build(Plate, TEXT("M_NasserAsphalt"), true);
+	// Bloecke: Gehweg und Rasen eine Bordsteinhoehe ueber der Strasse, ringsum der Bordstein
+	TArray<FPanels> Walks, Lawns, Kerbs; Walks.SetNum(SheetsX * SheetsY); Lawns.SetNum(SheetsX * SheetsY); Kerbs.SetNum(SheetsX * SheetsY);
+	const double High = Ne::kBordstein * 100.0; const std::vector<Ne::FBoden>& Belag = Ne::Belag(); const std::vector<Ne::FBlock>& Blocks = Ne::Bloecke();
+	for (size_t I = 0; I < Blocks.size() && I * 2 + 1 < Belag.size(); ++I)
+	{
+		const int32 Sheet = SheetAt(Blocks[I].Ringe[0][0]); Lay(Walks[Sheet], Belag[I * 2].P, Belag[I * 2].Ecken, High); Lay(Lawns[Sheet], Belag[I * 2 + 1].P, Belag[I * 2 + 1].Ecken, High);
+		for (const std::vector<calloway::FPoint>& Ring : Blocks[I].Ringe)
+		{
+			float Area2 = 0.f; for (size_t K = 0; K < Ring.size(); ++K) { const calloway::FPoint A = Ring[K], B = Ring[(K + 1) % Ring.size()]; Area2 += A.X * B.Y - B.X * A.Y; }
+			const double Side = (Area2 > 0.f ? 1. : -1.) * (&Ring == &Blocks[I].Ringe[0] ? 1. : -1.); // weg vom Block
+			for (size_t K = 0; K < Ring.size(); ++K)
+			{
+				const FVector A = Spot(Ring[K], 0), B = Spot(Ring[(K + 1) % Ring.size()], 0), Dir = (B - A).GetSafeNormal2D(); if (FVector::Dist2D(A, B) < 1.) continue; const FVector Out = FVector(Dir.Y, -Dir.X, 0) * Side, Top = Up * (High + .6);
+				Quad(Kerbs[Sheet], A - Up * 6., B - Up * 6., B + Top, A + Top, Out); Quad(Kerbs[Sheet], A + Top, B + Top, B - Out * 15. + Top, A - Out * 15. + Top, Up);
+			}
+		}
+	}
+	Build(Walks, TEXT("M_Gehweg"), true); Build(Lawns, TEXT("M_Rasen"), true); Build(Kerbs, TEXT("M_Stein"), true);
+	// Strassen: Streifen mit eigenen Koordinaten laengs und quer. Auf den Kreuzungen bleibt der Asphalt der Platte frei.
+	TArray<FPanels> Roads; Roads.SetNum(SheetsX * SheetsY); const std::vector<Ne::FStrasse>& Streets = Ne::Strassen();
+	for (size_t G0 = 0; G0 < Streets.size(); ++G0)
+	{
+		const Ne::FStrasse& G = Streets[G0]; const auto Corner = [&](int32 Knot) { const std::vector<int>& Arms = Ne::Knoten()[static_cast<size_t>(Knot)].Arme; for (size_t A = 0; A < Arms.size(); ++A) if (Arms[A] == static_cast<int>(G0)) return calloway::fluss::Ecke(Knot, static_cast<int>(A)); return 0.f; };
+		const float S0 = FMath::Max(0.f, Corner(G.A)), S1 = G.Lang() - FMath::Max(0.f, Corner(G.B)); if (S1 < S0 + .5f) continue;
+		std::vector<float> Cuts{S0}; for (const float S : G.S) if (S > S0 + .2f && S < S1 - .2f) Cuts.push_back(S); Cuts.push_back(S1);
+		const bool bStone = Cobbled(static_cast<int32>(G0)); const float Kind = G.Klasse == Ne::EKlasse::Treppe ? 2.f : bStone ? 1.f : G.Rang >= 5 ? 4.f : G.Rang >= 3 ? 3.f : 0.f; FVector OldL, OldR; FPanels& To = Roads[SheetAt(Ne::Bei(G, (S0 + S1) * .5f).P)];
+		for (size_t I = 0; I < Cuts.size(); ++I)
+		{
+			const float S = Cuts[I]; const Ne::FStelle M = Ne::Bei(G, S), V0 = Ne::Bei(G, FMath::Max(0.f, S - .5f)), V1 = Ne::Bei(G, FMath::Min(G.Lang(), S + .5f)); const FVector V = FVector(V0.V.X + V1.V.X, V0.V.Y + V1.V.Y, 0).GetSafeNormal2D(), Right = FVector(-V.Y, V.X, 0) * (G.Halb * 100.);
+			const FVector L = Spot(M.P, 1.5) - Right, R = Spot(M.P, 1.5) + Right; if (I > 0)
+			{
+				Quad(To, OldL, OldR, R, L, Up); const int32 K = To.Points.Num() - 4; const float Way[4] = {Cuts[I - 1], Cuts[I - 1], S, S}, Across[4] = {-G.Halb, G.Halb, G.Halb, -G.Halb};
+				for (int32 J = 0; J < 4; ++J) { To.Uv[K + J] = FVector2D(Way[J], Across[J]); To.Info[K + J] = FVector2D(G.Halb, Kind); To.Size[K + J] = FVector2D(Way[J] - S0, S1 - Way[J]); }
+			}
+			OldL = L; OldR = R;
+		}
+	}
+	Build(Roads, TEXT("M_Strasse"), false);
+	// Mauern am Hafen und an den Kanaelen, bis auf den Grund
+	TArray<FPanels> Quays; Quays.SetNum(1); const auto Wall = [&](const std::vector<calloway::FPoint>& Ring, bool bSea)
+	{
+		for (size_t I = 0; I < Ring.size(); ++I)
+		{
+			if (bSea && !Ne::Kai(static_cast<int>(I))) continue;
+			const calloway::FPoint P = Ring[I], Q = Ring[(I + 1) % Ring.size()]; const FVector A = Spot(P, 0), B = Spot(Q, 0), Dir = (B - A).GetSafeNormal2D(), Out(Dir.Y, -Dir.X, 0); if (FVector::Dist2D(A, B) < 2.) continue;
+			const auto Wet = [&](double K) { return calloway::wasser::ImWasser({(P.X + Q.X) * .5f + static_cast<float>(Out.X * K), (P.Y + Q.Y) * .5f + static_cast<float>(Out.Y * K)}); }; const bool bOut = Wet(.5), bIn = Wet(-.5); if (bOut == bIn) continue;
+			Quad(Quays[0], B, A, A - Up * 900., B - Up * 900., bOut ? Out : -Out);
+		}
+	};
+	Wall(calloway::Kueste(), true); for (const std::vector<calloway::FPoint>& Ring : Ne::Kanaele()) Wall(Ring, false);
+	Build(Quays, TEXT("M_Stein"), true);
+	// Gleisfeld am Bahnhof: Schienen auf Schwellen, so weit das Feld reicht
+	if (const std::vector<calloway::FPoint>& Field = Ne::Gleise(); Field.size() > 2)
+	{
+		UInstancedStaticMeshComponent* Rail = Batch(TEXT("Cube"), TEXT("M_Metall"), false, false); UInstancedStaticMeshComponent* Tie = Batch(TEXT("Cube"), TEXT("M_Holz"), false, false); Rail->SetCullDistances(40000, 50000); Tie->SetCullDistances(9000, 12000);
+		calloway::FPoint Long{1.f, 0.f}, Mid{0.f, 0.f}; float Best = 0.f; for (size_t I = 0; I < Field.size(); ++I) { const calloway::FPoint A = Field[I], B = Field[(I + 1) % Field.size()]; const float D = FMath::Sqrt(FMath::Square(B.X - A.X) + FMath::Square(B.Y - A.Y)); Mid.X += A.X / static_cast<float>(Field.size()); Mid.Y += A.Y / static_cast<float>(Field.size()); if (D > Best) { Best = D; Long = {(B.X - A.X) / D, (B.Y - A.Y) / D}; } }
+		const FRotator Turn(0, FMath::RadiansToDegrees(FMath::Atan2(Long.Y, Long.X)), 0); for (int32 Track = -9; Track <= 9; ++Track) for (int32 K = -90; K <= 90; ++K)
+		{
+			const auto At = [&](float S, float Q) { return calloway::FPoint{Mid.X + Long.X * S - Long.Y * Q, Mid.Y + Long.Y * S + Long.X * Q}; }; const float S = K * 4.f, Q = Track * 4.6f; bool bIn = true; for (const float E : {-2.f, 2.f}) for (const float F : {-1.6f, 1.6f}) bIn &= Ne::Umschlossen(Field, At(S + E, Q + F)) && !Ne::AufBelag(At(S + E, Q + F)); if (!bIn) continue;
+			for (const float F : {-.72f, .72f}) Rail->AddInstance(FTransform(Turn, Spot(At(S, Q + F), 11), FVector(4., .07, .14))); for (int32 T = 0; T < 5; ++T) Tie->AddInstance(FTransform(Turn, Spot(At(S - 1.6f + .8f * T, Q), 2), FVector(.24, 2.5, .06)));
+		}
+	}
+	BuildRim();
+}
+void ACallowayCity::BuildLand()
+{
+	namespace La = calloway::land; const La::FGitter& G = La::Gitter(); constexpr int32 Wide = 32; UMaterialInstanceDynamic* Shared = nullptr;
+	for (int32 CY = 0; CY * Wide < G.NY; ++CY) for (int32 CX = 0; CX * Wide < G.NX; ++CX)
+	{
+		FPanels Sheet; TArray<int32> Known; Known.Init(-1, (Wide + 1) * (Wide + 1));
+		const auto Corner = [&](int32 X, int32 Y)
+		{
+			int32& Nr = Known[X + Y * (Wide + 1)]; if (Nr >= 0) return Nr; const int32 I = CX * Wide + X, J = CY * Wide + Y; const double Z = G.Bei(I, J) * 100.; Nr = Sheet.Points.Num();
+			Sheet.Points.Add(FVector((G.X0 + I * La::kZelle) * 100.0, (G.Y0 + J * La::kZelle) * 100.0, Z)); Sheet.Normals.Add(FVector((G.Bei(I - 1, J) - G.Bei(I + 1, J)) / (2.f * La::kZelle), (G.Bei(I, J - 1) - G.Bei(I, J + 1)) / (2.f * La::kZelle), 1.f).GetSafeNormal());
+			Sheet.Uv.Add(FVector2D(I, J)); Sheet.Info.Add(FVector2D(0, 0)); Sheet.Size.Add(FVector2D(1, 1)); Sheet.Tint.Add(FColor::White); return Nr;
+		};
+		for (int32 Y = 0; Y < Wide; ++Y) for (int32 X = 0; X < Wide; ++X) if (La::Zeigt(CX * Wide + X, CY * Wide + Y)) { const int32 A = Corner(X, Y), B = Corner(X + 1, Y), C = Corner(X + 1, Y + 1), D = Corner(X, Y + 1); Sheet.Corners.Append({A, C, B, A, D, C}); }
+		if (Sheet.Corners.Num() == 0) continue;
+		Finish(Sheet, TEXT("M_Gelaende"), true); Slope(PanelMeshes.Last()); if (Shared) PanelMeshes.Last()->SetMaterial(0, Shared); else Shared = Mood(PanelMeshes.Last());
+	}
+	for (const calloway::FTeil& T : La::Bauten()) Pieces.Add(T);
+	TArray<FTransform> Seats; for (const La::FAussichtsbank& B : La::Baenke()) { float High = 0.f; La::Boden(B.Ort, High); Seats.Add(FTransform(FRotator(0, B.Blick, 0), Spot(B.Ort, High * 100.))); }
+	Swarm(TEXT("SM_Bank"), Seats, 12000.f, true);
+	// Ein warmes Licht vor jeder Haustuer
+	for (const La::FHaus& H : La::Haeuser()) { const float A = FMath::DegreesToRadians(H.Dreh), Way = H.D * .5f + 1.6f; Spots.Add({Spot({H.Ort.X + FMath::Sin(A) * Way, H.Ort.Y - FMath::Cos(A) * Way}, H.Hoch * 100. + 270.), FLinearColor(1.f, .64f, .34f), 160.f, 1500.f}); }
+	const calloway::FPoint Fire = La::kFeuer; float High = 0.f; La::Boden(Fire, High); Spots.Add({Spot(Fire, High * 100. + 2400.), FLinearColor(1.f, .9f, .7f), 3000.f, 9000.f});
+}
+void ACallowayCity::BuildRing(UInstancedStaticMeshComponent* Solid)
+{
+	namespace Ri = calloway::ring; struct FNet { Ri::ENetz Kind; const TCHAR* Material; bool bSolid; };
+	for (const FNet& N : {FNet{Ri::ENetz::Fahrbahn, TEXT("M_Ringbahn"), true}, FNet{Ri::ENetz::Beton, TEXT("M_Beton"), true}, FNet{Ri::ENetz::Glas, TEXT("M_DunklesGlas"), false}, FNet{Ri::ENetz::Planke, TEXT("M_Metall"), false}})
+	{
+		UMaterialInstanceDynamic* Shared = nullptr; for (const Ri::FNetz& Part : Ri::Netz(N.Kind))
+		{
+			FPanels Net; for (const calloway::FFlaeche& F : Part.Flaechen) Area(Net, F); if (Net.Points.Num() == 0) continue;
+			Finish(Net, N.Material, N.bSolid, N.Kind != Ri::ENetz::Glas); if (N.bSolid) Slope(PanelMeshes.Last()); if (Shared) PanelMeshes.Last()->SetMaterial(0, Shared); else Shared = Mood(PanelMeshes.Last());
+		}
+	}
+	for (const calloway::FTeil& T : Ri::Bauteile()) Pieces.Add(T);
+	UInstancedStaticMeshComponent* Guard = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Guard->SetVisibility(false);
+	for (const calloway::FTeil& T : Ri::Sperren()) Guard->AddInstance(FTransform(FRotator(T.Neigung, T.Dreh, 0), FVector(T.X, T.Y, T.Z + T.H * .5f), FVector(T.W, T.D, T.H) / 100.f));
+	TArray<FTransform> Row; TArray<int32> Posts; const int32 FirstSpot = Spots.Num();
+	for (const Ri::FLaterne& L : Ri::Laternen())
+	{
+		const FTransform At(FRotator(0, L.Blick, 0), Spot(L.Ort, L.Hoch * 100.)); Row.Add(At); Posts.Add(Solid->AddInstance(FTransform(FRotator::ZeroRotator, At.GetLocation() + FVector(0, 0, 150), FVector(.3f, .3f, 3.f)))); Spots.Add({At.TransformPosition(FVector(135, 0, 530)), FLinearColor(1.f, .72f, .44f), 320.f, 2600.f});
+	}
+	UInstancedStaticMeshComponent* M = Swarm(TEXT("SM_Leuchte"), Row, 90000.f, false); if (M) Mood(M, M->GetMaterialIndex(TEXT("Laternenlicht")));
+	for (int32 I = 0; I < Row.Num(); ++I) { FLoose L; L.Kit = -2; L.Part = M; L.Index = I; L.Wall = Solid; L.WallIndex = Posts[I]; L.Where = Row[I]; L.WallAt = FTransform(FRotator::ZeroRotator, Row[I].GetLocation() + FVector(0, 0, 150), FVector(.3f, .3f, 3.f)); L.Spot = FirstSpot + I; L.Candela = Spots[L.Spot].Candela; Looses.Add(L); }
+	// Wegweiser: weisse Schrift auf den blauen Tafeln
+	UFont* Font = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/RobotoDistanceField.RobotoDistanceField"));
+	for (const Ri::FTafel& S : Ri::Tafeln())
+	{
+		const FRotator Face(0, S.Blick, 0); const FString Text = UStr(S.Text); UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); T->SetMobility(EComponentMobility::Movable); T->SetupAttachment(RootComponent); T->SetRelativeLocationAndRotation(Spot(S.Ort, S.Hoch * 100.) + Face.Vector() * 16., Face); if (Font) T->SetFont(Font);
+		T->SetTextMaterial(UCallowayInstance::Material(TEXT("M_NeonSchrift"))); T->SetHorizontalAlignment(EHTA_Center); T->SetVerticalAlignment(EVRTA_TextCenter); T->SetWorldSize(FMath::Min(S.Art == 0 ? 80.f : 62.f, S.Breit * 100.f / (FMath::Max(Text.Len(), 4) * .62f))); T->SetTextRenderColor(FColor(235, 240, 255)); T->SetText(FText::FromString(Text)); T->SetCullDistance(32000.f); T->RegisterComponent();
+	}
+}

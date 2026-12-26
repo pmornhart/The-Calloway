@@ -126,6 +126,7 @@ private:
 	TArray<calloway::FTeil> Pieces;
 	/** Die ersten Teile (Stadt und Hafen) stehen auf dem Plan, der Rest (anderes Ufer) schon am echten Ort. */
 	void BuildPieces(int32 OnPlan);
+	struct FHome { float V[4]; };
 	// --- Boden der Stadt, Strassen, Gelaende und Autobahn (CallowayBoden.cpp)
 	/** Platte, Bloecke mit Bordstein, Strassen und Kaimauern. */
 	void BuildShore();
