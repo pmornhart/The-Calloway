@@ -27,10 +27,10 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 
 ## Was drin ist
 
-- **Offene Stadt:** Port Halden mit 12 Bezirken, 60 Orten, Verkehr, Fußgängern, Regen, Nacht und Neon. Zu Fuß oder im Wagen, mit Navi.
+- **Offene Stadt:** Port Halden ist eine ganze Insel, rund 4 mal 4 Kilometer: 12 Viertel mit eigenem Grundriss, verbunden durch Autobahn, Landstraßen und Brücken, dazwischen Berge, Wald und Küste. 60 Orte, Verkehr, Fußgängern, Regen, Nacht und Neon. Zu Fuß oder im Wagen, mit Navi.
 - **Himmel und Wetter:** Sonne, Mond und Sterne, ziehende Wolken, Regen, Gewitter mit Blitz und Donner, Nebel. Die Uhr läuft mit, abends gehen Fenster und Laternen an.
 - **Skyline:** Jeder Bezirk baut anders, von Villen mit Ziegeldach bis zu Türmen mit Stufen, Kuppeln und Kupferspitzen, dahinter das andere Ufer.
-- **Gebogene Stadt:** Straßen, Häuser und Küste schwingen, statt auf einem Raster zu liegen. Dazu 56 Parks mit Springbrunnen, Denkmälern und Bäumen, Uferpromenade und Piers.
+- **Kein Raster:** Enge Gassen in der Altstadt, Sterne aus Alleen, Grachten, Serpentinen in die Villen. Straßen, Häuser und Küste schwingen. Dazu Parks, Plätze, Kreisel, Kanäle, Hafenbecken und Piers.
 - **Karte:** Gemalter Stadtplan im Telefon zum Ziehen und Zoomen, ein Klick setzt das Ziel. Im Wagen ein Navi unten links, das sich mitdreht.
 - **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut mit gekämmten Frisuren, sieben moderne Wagen im Stil von 2015 mit eigenen Marken (Halden, Lüttje, Kormoran, Möwe, Stilett): Limousine, Coupé, Kompaktwagen, Sportwagen, Supersportwagen, Streife und Taxi, mit LED-Licht, Innenraum, Fahrer und drehenden Rädern. Passanten gehen in Paaren und Gruppen, joggen, grüßen, reden und telefonieren.
 - **Fahren mit Folgen:** Blech verbeult an der Stelle des Aufpralls, Laternen, Hydranten und Tonnen fallen um, Scherben und Kisten fliegen. Auf Gehwegen und durch Parks geht es auch. Wer festsitzt, kommt mit einer Taste frei.
@@ -41,7 +41,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Autohaus:** Die Wagen stehen vor der Tür. Herumgehen, Farbe aussuchen, kostenlos Probe fahren, kaufen.
 - **Polizei zu Fuß:** Zeugen rufen an, Beamte steigen aus, laufen hinterher und nehmen richtig fest, mit Händen auf dem Rücken. Wer sich wehrt, auf den schießen sie zurück. Bei der höchsten Stufe steht eine Straßensperre.
 - **Ducken und Deckung:** Mit Strg ducken, mit Q hinter Wagen, Mauern und Ecken. Wer beobachtet, bleibt so unentdeckt.
-- **Läden und Zimmer zum Hineingehen:** 15 Läden mit Tresen und Ware, die Zimmer der Geschichte und die Bar „Blauer Reiher“ mit Treppe, eigenem Zimmer und Bett.
+- **Läden und Zimmer zum Hineingehen:** 27 Läden mit Tresen, Verkäufer und Ware, die Zimmer der Geschichte und die Bar „Blauer Reiher“ mit Treppe, eigenem Zimmer und Bett.
 - **Lebendige Hände:** Das Handgelenk schwingt mit, die Handfläche wölbt sich, die Finger laufen einzeln nach. Wer etwas hält, hält es still.
 - **Filmszenen im Spiel:** 15 Szenen mit 66 Einstellungen, gespielt von den Spielfiguren. Bei der Beerdigung tragen die Gäste Schwarz und falten die Hände.
 - **Ruhige Momente:** Lucian geht durch Türen, setzt sich, fährt mit Leuten herum, die dabei erzählen. Zwischen den Missionen ist freie Zeit, wer nicht warten will, macht am Telefon sofort weiter.
@@ -51,7 +51,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Brücke, Wasser und Wahrzeichen:** Die Hängebrücke im Westen ist befahrbar, im Hafen kann Lucian schwimmen und an Leitern herausklettern, Wagen gehen unter. Stahlwerk, Kraftwerk, Werft, Bahnhof, Oper und Casino haben eigene Bauten. In Unreal noch nicht gebaut.
 - **Hauptgeschichte:** 31 Missionen in 9 Kapiteln mit spielbarer Vorgeschichte, drei Enden, über 1850 Zeilen Dialog.
 - **Story-Szenen im Spiel:** Die Figuren sprechen mit Mundbewegung und Mimik. Viele Gespräche spielen in eigenen Zimmern: Bar, Salon, Theater, Halle und Penthouse. Lucian setzt sich, legt die Waffe auf den Tisch und den Hut darüber. Alle bewegen sich wie echte Menschen: Kein Arm geht durch den Körper, kein Gelenk knickt falsch. Mit Filmkamera, Tiefenunschärfe und Kinobalken, alles live im Spiel.
-- **Freies Spiel:** 20 Läden (Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen), 6 gleich starke Waffen, 8 Wagen, 12 Verstecke, Polizei mit drei Fahndungsstufen und überraschende Anrufe unterwegs. Während der Geschichte und danach.
+- **Freies Spiel:** 32 Läden mit Verkäufern (Schuhe, Anzüge, Hüte, Uhren, Schmuck, Waffen, Wagen, Essen), Essen und Trinken füllt das Leben auf, 6 gleich starke Waffen, 8 Wagen, 12 Verstecke, Polizei mit drei Fahndungsstufen und überraschende Anrufe unterwegs. Während der Geschichte und danach.
 - **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen. Geld kommt nur durch Arbeit: Die Kassen füllen sich, wenn du unterwegs bist und Aufträge erledigst, und du holst die Einnahmen selbst ab.
 - **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
 - **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.
@@ -61,7 +61,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 - **Volle Straßen:** Bis zu 84 Passanten und 48 Wagen um dich herum, je nach Rechner. Fahrer blinken, halten Abstand, lassen Vorfahrt, hupen und schimpfen aus dem Fenster. Leute gehen bei Grün hinüber und schimpfen, wenn man sie anrempelt oder ihnen nachläuft.
 - **Klang:** Echte Aufnahmen für Regen, Verkehr, Hafen, Bahnhof, Schritte, Motoren und Donner. Jeder Bezirk klingt anders.
 - **Immer gleich leicht:** Kein Schwierigkeitsanstieg. Stirbst du, geht es am selben Punkt weiter.
-- **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 43,2 Stunden (Geschichte mit Pflicht-Bezirken: 7,9).
+- **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 52 Stunden (Geschichte mit Pflicht-Bezirken: 9,1).
 
 ![Das Telefon mit Chats, Hafenblick, Radio und Immobilien (nachgebaute Vorschau, keine Spielaufnahme)](Doku/Bilder/handy.jpg)
 
@@ -69,7 +69,7 @@ Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder 
 
 ![Gebogene Stadt, Parks, Himmel und Karten (Vorschau aus den Materialien des Spiels, keine Spielaufnahme)](Doku/Bilder/himmel_haeuser_karte_vorschau.jpg)
 
-![Stadtplan von Port Halden](Doku/Bilder/stadtplan.png)
+![Stadtplan von Port Halden](Doku/Bilder/stadtplan.jpg)
 
 ![Die sieben Wagen (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/autos_vorschau.jpg)
 

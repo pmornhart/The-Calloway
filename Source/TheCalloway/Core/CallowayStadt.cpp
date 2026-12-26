@@ -1,6 +1,8 @@
-// THE CALLOWAY - Offene Stadt: Waffen, Laeden, Wagen, Kleidung, Verstecke, Polizei und Zufallsereignisse.
+﻿// THE CALLOWAY - Offene Stadt: Waffen, Laeden, Wagen, Kleidung, Verstecke, Polizei und Zufallsereignisse.
 // Grundsatz: Nichts hier aendert BossStats, EnemyStats, GuardStats oder EnemyCount. Es bleibt ueberall gleich einfach.
 #include "CallowayCore.h"
+#include "CallowayLaden.h"
+#include "CallowayLage.h"
 #include <algorithm>
 #include <cmath>
 #include <istream>
@@ -14,9 +16,13 @@ int FindShop(const std::string& Id) { return IndexOf(Shops(), Id); }
 int FindWeapon(const std::string& Id) { return IndexOf(Weapons(), Id); }
 int FindCar(const std::string& Id) { return IndexOf(Cars(), Id); }
 int FindHideout(const std::string& Id) { return IndexOf(Hideouts(), Id); }
-static FPoint BlockPoint(int X, int Y, float DX, float DY) { return {(static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters + DX, (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters + DY}; }
-FPoint ShopDoor(int I) { const FShop& S = Shops()[static_cast<size_t>(I)]; return S.Location >= 0 ? BlockPoint(S.CellX, S.CellY, 22.5f, -21.5f) : BlockPoint(S.CellX, S.CellY, -14.5f, -29.f); }
-FPoint HideoutDoor(int I) { const FLocation& L = Locations()[static_cast<size_t>(Hideouts()[static_cast<size_t>(I)].Location)]; return BlockPoint(L.CellX, L.CellY, -22.5f, -21.5f); }
+/** Einen Schritt vor der Vorderwand. Laeden stehen rechts neben dem Haupteingang, Verstecke links. In schmalen Haeusern ist der Laden das ganze Erdgeschoss: Der Raum reicht links weiter als rechts, deshalb sitzt die Tuer etwas neben der Mitte. */
+FPoint ShopDoor(int I)
+{
+	const FShop& S = Shops()[static_cast<size_t>(I)]; const FPoint T = Vordertuer(S.CellX, S.CellY); if (Friedhof(S.CellX, S.CellY)) { const FPoint C = Feldmitte(S.CellX, S.CellY); return {C.X + 22.5f, C.Y - 20.4f}; } // eigenes Haeuschen
+	const float W = Feldhaus(S.CellX, S.CellY, 0.f).W * .01f; const bool bRaum = laden::Begehbar(S.Kind); return {T.X + (S.Location >= 0 && W > 19.f ? std::min(W * .5f - (bRaum ? 3.8f : 1.9f), 9.f) : bRaum ? .8f : 0.f), T.Y - .9f};
+}
+FPoint HideoutDoor(int I) { const FLocation& L = Locations()[static_cast<size_t>(Hideouts()[static_cast<size_t>(I)].Location)]; const FPoint T = Vordertuer(L.CellX, L.CellY); return {T.X - std::min(Feldhaus(L.CellX, L.CellY, 0.f).W * .005f - 1.4f, 9.f), T.Y - .9f}; }
 
 // --- Besitz und Laeden ---
 /** Wird nicht nur einmal gekauft: Munition und Lack, dazu Essen und Dienste ohne Dauerwirkung. */

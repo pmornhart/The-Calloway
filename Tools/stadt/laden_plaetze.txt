@@ -1,0 +1,80 @@
+# Platzbedarf je Ort (Zweig arbeit-laeden). Wird spaeter aus dem Generator neu geschrieben, die Werte hier sind Hoechstmasse.
+# Kennung | Breite m | Tiefe m | Vorplatz m | Tuerversatz m | frei/Reihe | begehbar | Art
+# Rahmen je Ort: Ursprung = Mitte der Haustuer an der Vorderwand auf Gehweghoehe, X laengs der Hauswand, Y ins Haus hinein, Strasse bei -Y (wie ShopFrame).
+# Breite/Tiefe: Grundflaeche des ganzen Hauses samt Dachueberstand. Vorplatz: so viel vor der Vorderwand muss frei bleiben (Saeulen, Terrasse, Vordach, Zapfsaeulen), zusaetzlich zum Gehweg von etwa 3 m.
+# Tuerversatz: Tuermitte gegen Mitte der Front, + = Richtung +X. frei: rundum mindestens 2 m Luft. Reihe: darf Wand an Wand stehen.
+# Grosse Orte brauchen eine Seite mit Zufahrt nur dort, wo "Hof" steht.
+# Laeden, die zu einem Ort gehoeren, stecken im selben Haus und brauchen KEIN eigenes Grundstueck: tresen=reiher, kiosk, apotheke, schneiderei, fischbude=fischmarkt, roesterei=kaffee, konditorei, restaurant=grandhotel, weinprobe=weinkeller, pfandhaus, schrottplatz, werkstatt, tankstelle.
+reiher | 11 | 12 | 2 | 0 | Reihe | ja | Bar
+apotheke | 12 | 12 | 2 | 0 | Reihe | ja | Apotheke
+uhrmacher | 9 | 11 | 2 | 0 | Reihe | ja | Uhrmacher
+kiosk | 6 | 6 | 4 | 0 | frei | nein | Pavillon auf dem Platz
+kapelle | 13 | 24 | 4 | 0 | frei | ja | Kapelle
+theater | 26 | 34 | 5 | 0 | frei | ja | Variete
+kino | 18 | 30 | 4 | 0 | Reihe | ja | Kino
+schneiderei | 10 | 12 | 2 | 0 | Reihe | ja | Herrenausstatter
+tonstudio | 11 | 14 | 2 | 0 | Reihe | ja | Tonstudio
+zirkus | 36 | 40 | 8 | 0 | frei | ja | Zelt
+hafen | 24 | 24 | 6 | 0 | frei | ja | Reederei
+werft | 36 | 40 | 8 | 0 | frei | ja | Werfthalle, am besten am Wasser
+leuchtturm | 16 | 16 | 6 | 0 | frei | ja | Turm, am besten am Wasser
+kuehlhaus | 24 | 28 | 6 | 0 | frei | ja | Kuehlhaus
+zollamt | 20 | 18 | 4 | 0 | frei | ja | Amt
+bahnhof | 40 | 36 | 10 | 0 | frei | ja | Bahnhof
+hotel | 18 | 18 | 3 | 0 | Reihe | ja | Hotel
+taxi | 22 | 16 | 10 | 0 | Hof | ja | Taxizentrale
+postamt | 24 | 20 | 4 | 0 | frei | ja | Post
+depot | 32 | 40 | 8 | 0 | frei | ja | Lokschuppen
+galerie | 14 | 14 | 2 | 0 | Reihe | ja | Galerie
+auktion | 18 | 22 | 4 | 0 | Reihe | ja | Auktionshaus
+atelier | 12 | 14 | 6 | 0 | Reihe | ja | Atelier mit Hof davor
+druckerei | 15 | 20 | 3 | 0 | Reihe | ja | Druckerei
+museum | 36 | 34 | 10 | 0 | frei | ja | Museum
+casino | 30 | 30 | 8 | 0 | frei | ja | Casino
+club | 14 | 20 | 3 | 0 | Reihe | ja | Nachtclub
+pfandhaus | 11 | 12 | 2 | 0 | Reihe | ja | Pfandhaus
+rennbahn | 40 | 30 | 10 | 0 | frei | ja | Tribuene, dahinter die Bahn
+boxhalle | 18 | 22 | 3 | 0 | Reihe | ja | Boxhalle
+fischmarkt | 26 | 30 | 6 | 0 | frei | ja | offene Markthalle
+bootsverleih | 14 | 16 | 8 | 0 | frei | ja | Bootshaus, am besten am Wasser
+badehaus | 22 | 26 | 4 | 0 | frei | ja | Badehaus
+schleuse | 14 | 14 | 8 | 0 | frei | ja | Schleusenhaus, am besten am Kanal
+spielhalle | 15 | 18 | 3 | 0 | Reihe | ja | Spielhalle
+gewuerz | 14 | 18 | 3 | 0 | Reihe | ja | Speicher
+teekontor | 11 | 14 | 2 | 0 | Reihe | ja | Teehaus
+kaffee | 14 | 16 | 4 | 0 | Reihe | ja | Roesterei
+lagerhaus | 22 | 30 | 6 | 0 | frei | ja | Lagerhaus
+brueckenhaus | 16 | 12 | 4 | 0 | frei | ja | Torhaus
+oper | 38 | 40 | 10 | 0 | frei | ja | Oper
+juwelier | 10 | 11 | 2 | 0 | Reihe | ja | Juwelier
+grandhotel | 32 | 26 | 8 | 0 | frei | ja | Hotel
+konditorei | 12 | 13 | 4 | 0 | Reihe | ja | Konditorei
+botschaft | 26 | 22 | 8 | 0 | frei | nein | Residenz
+stahlwerk | 40 | 40 | 10 | 0 | frei | ja | Stahlwerk
+schrottplatz | 38 | 38 | 2 | 0 | Hof | ja | Hof mit Buero
+werkstatt | 20 | 18 | 8 | 0 | Hof | ja | Werkstatt
+tankstelle | 28 | 12 | 14 | 0 | Hof | ja | Tankstelle, Dach und Saeulen stehen auf dem Vorplatz
+kraftwerk | 40 | 40 | 8 | 0 | frei | nein | Kraftwerk
+villa | 28 | 22 | 12 | 0 | frei | nein | Anwesen
+sternwarte | 22 | 22 | 8 | 0 | frei | ja | Sternwarte
+gestuet | 32 | 20 | 10 | 0 | frei | ja | Stall
+weinkeller | 16 | 18 | 5 | 0 | frei | ja | Kellerei, gern am Hang
+friedhof | 60 | 60 | 0 | 0 | frei | ja | bleibt der Friedhof wie bisher; Kapelle 15 x 23 darin
+blumen | 10 | 10 | 2 | 0 | frei | ja | Laden am Rand des Friedhofs
+penthouse | 40 | 40 | 10 | 0 | frei | ja | Hochhaus mit Lobby
+bank | 32 | 30 | 8 | 0 | frei | ja | Bank
+boerse | 34 | 36 | 8 | 0 | frei | ja | Boerse
+verlag | 24 | 24 | 4 | 0 | frei | ja | Verlagshaus
+garage | 28 | 36 | 6 | 0 | Hof | ja | Parkhaus
+schuhhaus | 10 | 12 | 2 | 0 | Reihe | ja | Laden
+hutsalon | 9 | 11 | 2 | 0 | Reihe | ja | Laden
+barbier | 9 | 11 | 2 | 0 | Reihe | ja | Laden
+wurstkessel | 10 | 9 | 5 | 0 | frei | ja | Imbiss
+buechsenmacher | 11 | 12 | 2 | 0 | Reihe | ja | Laden
+autohaus | 28 | 22 | 10 | 0 | Hof | ja | Glaspavillon, Wagen davor
+kellerlicht | 12 | 18 | 3 | 0 | Reihe | ja | Jazzkeller
+schwarze_moewe | 14 | 18 | 3 | 0 | Reihe | ja | Hafenbar
+rote_tuer | 11 | 16 | 2 | 0 | Reihe | ja | Club
+kessel_acht | 22 | 26 | 6 | 0 | frei | ja | Club im Werk
+goldfisch | 16 | 22 | 3 | 0 | Reihe | ja | Club
+calloways | 20 | 26 | 4 | 0 | Reihe | ja | Club

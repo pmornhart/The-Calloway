@@ -459,7 +459,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { return Mark(M.Game().Money); }, 24, Bone, true)]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { return UStr(M.Game().RankTitle()); }, 14, Gold, false)]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { const int32 C = M.BossCell(); return C < 0 ? FString() : UStr(calloway::Districts()[static_cast<size_t>(calloway::DistrictAt(C % ACallowayCity::CellsX, C / ACallowayCity::CellsX))].Name); }, 13, Bone, false)]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { const int32 C = M.BossDistrict(); return C < 0 ? FString(TEXT("Umland")) : UStr(calloway::Districts()[static_cast<size_t>(C)].Name); }, 13, Bone, false)]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 5, 0, 0)[SNew(SBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Driving() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[Live([](ACallowayMode& M) { return M.Driving() ? FString::Printf(TEXT("%d km/h"), Tacho(M.GetCar()->Speed * .036f)) : FString(); }, 20, Bone, true)]]
 	]]
 	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(48, 44)

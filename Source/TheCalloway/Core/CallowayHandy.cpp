@@ -1,18 +1,15 @@
-// THE CALLOWAY - Telefon: Chats, Hafenblick und Radio. Dazu Wohnungen und Clubs mit Gewinnbeteiligung.
+﻿// THE CALLOWAY - Telefon: Chats, Hafenblick und Radio. Dazu Wohnungen und Clubs mit Gewinnbeteiligung.
 // Grundsatz wie in der Stadt: nichts hier macht staerker, und Miete macht nie Schulden.
 #include "CallowayCore.h"
 #include <algorithm>
+#include "CallowayLage.h"
 #include <istream>
 #include <ostream>
 
 namespace calloway
 {
 int FindEstate(const std::string& Id) { for (size_t I = 0; I < Estates().size(); ++I) if (Estates()[I].Id == Id) return static_cast<int>(I); return -1; }
-FPoint EstateDoor(int I)
-{
-	const FEstate& E = Estates()[static_cast<size_t>(I)];
-	return {(static_cast<float>(E.CellX) + .5f - kCellsX * .5f) * kCellMeters - 14.5f, (static_cast<float>(E.CellY) + .5f - kCellsY * .5f) * kCellMeters - 29.f};
-}
+FPoint EstateDoor(int I) { const FEstate& E = Estates()[static_cast<size_t>(I)]; const FPoint T = Vordertuer(E.CellX, E.CellY); return {T.X, T.Y - 1.f}; }
 template <class T> static bool Valid(const std::vector<T>& In, int I) { return I >= 0 && I < static_cast<int>(In.size()); }
 
 // --- Apps ---

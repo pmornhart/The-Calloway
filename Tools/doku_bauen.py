@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Baut Doku/The-Calloway-Handbuch.docx (mit Bildern und Grafiken) aus ANLEITUNG.txt und den Bildern in Doku/Bilder."""
-import os, re, shutil, subprocess, sys, tempfile
+import glob, math, os, re, shutil, subprocess, sys, tempfile
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt, RGBColor
@@ -22,9 +22,9 @@ def spielzeit():
         sys.exit("g++ fehlt: Die Spielzeit-Grafik kommt aus der Simulation des Spielkerns.")
     with tempfile.TemporaryDirectory() as t:
         kern = os.path.join(W, "Source", "TheCalloway", "Core"); prog = os.path.join(t, "test")
-        subprocess.run(["g++", "-std=c++20", "-O1", "-I" + kern, os.path.join(kern, "CallowayCore.cpp"), os.path.join(kern, "CallowayStadt.cpp"), os.path.join(kern, "CallowayHandy.cpp"), os.path.join(kern, "CallowayFilm.cpp"), os.path.join(W, "Tests", "core_test.cpp"), "-o", prog], check=True)
+        subprocess.run(["g++", "-std=c++20", "-O1", "-I" + kern, *sorted(glob.glob(os.path.join(kern, "*.cpp"))), os.path.join(W, "Tests", "core_test.cpp"), "-o", prog], check=True)
         text = subprocess.run([prog, "zeit"], check=True, capture_output=True, text=True, cwd=W).stdout
-        grafik_stadtplan(os.path.join(B, "stadtplan.png"), subprocess.run([prog, "karte"], check=True, capture_output=True, text=True, cwd=W).stdout)
+        grafik_stadtplan(os.path.join(B, "stadtplan.jpg"), subprocess.run([prog, "karte"], check=True, capture_output=True, text=True, cwd=W).stdout)
     teile, gesamt = [], 0.0
     for name, wert in re.findall(r"^  (\S[^:,]*?) +([\d.]+) h$", text, re.M):
         if name == "GESAMT":
@@ -61,31 +61,31 @@ def grafik_spielzeit(pfad, zeit, gesamt):
 
 
 def grafik_stadtplan(pfad, daten):
-    """Zeichnet Port Halden aus den echten Spieldaten: Bezirke, eigene Laeden (nummeriert) und Verstecke."""
-    z = [k.split(" ", 1) for k in daten.splitlines()]; feld = [[int(n) for n in w.split()] for a, w in z if a == "feld"]; namen = [w for a, w in z if a == "bezirk"]
-    punkte = lambda art: [(int(p[0]), int(p[1]), p[2] if len(p) > 2 else "") for p in (w.split(" ", 2) for a, w in z if a == art)]
-    g, rand, kopf = 34, 40, 90; nx, ny = len(feld[0]), len(feld); links = rand + nx * g + 40; laeden, verstecke, clubs, wohnungen = punkte("laden"), punkte("versteck"), punkte("club"), punkte("wohnung")
-    b, h = links + 470, kopf + max(ny * g, 32 * (len(laeden) + 5)) + 40
-    bild = Image.new("RGB", (b, h), (16, 18, 26)); d = ImageDraw.Draw(bild)
-    d.text((rand, 26), "Port Halden: %d Läden, %d Verstecke, %d Clubs, %d Wohnungen" % tuple(map(len, (laeden, verstecke, clubs, wohnungen))), font=schrift(30, True), fill=(230, 200, 120))
-    mitte = {}
-    for y in range(ny):
-        for x in range(nx):
-            n = feld[y][x]; hell = 38 + 13 * ((n % 4 + n // 4) % 2); mitte.setdefault(n, []).append((x, y))
-            d.rectangle((rand + x * g + 2, kopf + y * g + 2, rand + (x + 1) * g - 3, kopf + (y + 1) * g - 3), fill=(hell - 6, hell, hell + 18))
-    for x, y, _ in punkte("ort"): d.rectangle((rand + x * g + 9, kopf + y * g + 9, rand + (x + 1) * g - 10, kopf + (y + 1) * g - 10), fill=(110, 116, 136))
-    for x, y, _ in verstecke: d.rectangle((rand + x * g + 4, kopf + y * g + 4, rand + (x + 1) * g - 5, kopf + (y + 1) * g - 5), outline=(222, 72, 92), width=4)
-    for liste, farbe in ((clubs, (190, 80, 230)), (wohnungen, (70, 190, 170))):
-        for x, y, _ in liste: d.rounded_rectangle((rand + x * g + 6, kopf + y * g + 6, rand + (x + 1) * g - 7, kopf + (y + 1) * g - 7), 6, fill=farbe)
-    for n, f in mitte.items():
-        x, y = min(p[0] for p in f), min(p[1] for p in f); d.text((rand + x * g + 6, kopf + y * g + 6), namen[n], font=schrift(19, True), fill=(235, 236, 242), stroke_width=3, stroke_fill=(16, 18, 26))
-    for i, (x, y, name) in enumerate(laeden, 1):
-        mx, my = rand + x * g + g // 2, kopf + y * g + g // 2; d.ellipse((mx - 15, my - 15, mx + 15, my + 15), fill=(201, 162, 75)); d.text((mx, my), str(i), font=schrift(17, True), fill=(16, 18, 26), anchor="mm")
-        ly = kopf + 32 * (i - 1) + 14; d.ellipse((links, ly - 13, links + 26, ly + 13), fill=(201, 162, 75)); d.text((links + 13, ly), str(i), font=schrift(15, True), fill=(16, 18, 26), anchor="mm"); d.text((links + 38, ly), name, font=schrift(20), fill=(225, 225, 230), anchor="lm")
-    ly = kopf + 32 * len(laeden) + 26; d.rectangle((links, ly - 12, links + 24, ly + 12), outline=(222, 72, 92), width=4); d.text((links + 38, ly), "Versteck", font=schrift(20), fill=(225, 225, 230), anchor="lm")
-    d.rectangle((links + 5, ly + 25, links + 19, ly + 39), fill=(110, 116, 136)); d.text((links + 38, ly + 32), "Ort oder Geschäft", font=schrift(20), fill=(225, 225, 230), anchor="lm")
-    for i, (name, farbe) in enumerate((("Club", (190, 80, 230)), ("Wohnung", (70, 190, 170)))): d.rounded_rectangle((links + 2, ly + 54 + 32 * i, links + 22, ly + 74 + 32 * i), 6, fill=farbe); d.text((links + 38, ly + 64 + 32 * i), name, font=schrift(20), fill=(225, 225, 230), anchor="lm")
-    bild.save(pfad)
+    """Gemalte Karte aus dem Spiel (Tools/karte_bauen.py) mit nummerierten Laeden, Verstecken, Clubs und Wohnungen. Orte in Metern der echten Stadt."""
+    z = [k.split(" ", 1) for k in daten.splitlines()]; rahmen = [float(w) for w in next(w for a, w in z if a == "bild").split()]  # Mitte X, Mitte Y, Kantenlaenge
+    seite, kopf, links = 1500, 80, 1540; karte = Image.open(os.path.join(W, "Rohdaten", "Bilder", "Karte_Plan.jpg")).convert("RGB").resize((seite, seite), Image.LANCZOS)
+    punkte = {a: [] for a in ("laden", "versteck", "club", "wohnung")}
+    for a, w in z:
+        if a in punkte:
+            x, y, name = w.split(" ", 2); punkte[a].append(((float(x) - rahmen[0]) / rahmen[2] * seite + seite / 2, (float(y) - rahmen[1]) / rahmen[2] * seite + seite / 2 + kopf, name))
+    laeden = punkte["laden"]; bild = Image.new("RGB", (links + 420, seite + kopf), (16, 18, 26)); bild.paste(karte, (0, kopf)); d = ImageDraw.Draw(bild)
+    d.text((30, 22), "Port Halden: %d Läden, %d Verstecke, %d Clubs, %d Wohnungen" % tuple(len(punkte[a]) for a in ("laden", "versteck", "club", "wohnung")), font=schrift(32, True), fill=(230, 200, 120))
+    farben = (("Versteck", "versteck", (222, 72, 92)), ("Club", "club", (190, 80, 230)), ("Wohnung", "wohnung", (70, 190, 170)))
+    for _, a, farbe in farben:
+        for x, y, _n in punkte[a]: d.rectangle((x - 9, y - 9, x + 9, y + 9), fill=farbe, outline=(16, 18, 26), width=2)
+    # Liegen Laeden dicht beieinander, ruecken die Nummern auseinander und zeigen mit einem Strich auf ihre Stelle
+    stellen = [[x, y] for x, y, _n in laeden]
+    for _ in range(200):
+        for i, p in enumerate(stellen):
+            for q in stellen[i + 1:]:
+                dx, dy = q[0] - p[0], q[1] - p[1]; weit = math.hypot(dx, dy)
+                if weit < 31: k = (31 - weit) / 2; ux, uy = (dx / weit, dy / weit) if weit > .01 else (1, 0); p[0] -= ux * k; p[1] -= uy * k; q[0] += ux * k; q[1] += uy * k
+    for (x, y, _n), (mx, my) in zip(laeden, stellen): d.line((x, y, mx, my), fill=(201, 162, 75), width=3)
+    for i, ((_x, _y, name), (mx, my)) in enumerate(zip(laeden, stellen), 1):
+        d.ellipse((mx - 14, my - 14, mx + 14, my + 14), fill=(201, 162, 75), outline=(16, 18, 26), width=2); d.text((mx, my), str(i), font=schrift(16, True), fill=(16, 18, 26), anchor="mm")
+        ly = kopf + 40 * (i - 1) + 24; d.ellipse((links, ly - 14, links + 28, ly + 14), fill=(201, 162, 75)); d.text((links + 14, ly), str(i), font=schrift(16, True), fill=(16, 18, 26), anchor="mm"); d.text((links + 42, ly), name, font=schrift(20), fill=(225, 225, 230), anchor="lm")
+    for i, (name, _a, farbe) in enumerate(farben): ly = kopf + 40 * len(laeden) + 44 + 34 * i; d.rectangle((links + 5, ly - 9, links + 23, ly + 9), fill=farbe); d.text((links + 42, ly), name, font=schrift(20), fill=(225, 225, 230), anchor="lm")
+    bild.save(pfad, quality=86)
 
 
 def grafik_ablauf(pfad):
@@ -156,7 +156,7 @@ def main():
                 bild("himmel_haeuser_karte_vorschau.jpg", 16, "Gebogene Stadt mit Parks und Ufer, Handykarte und Navi. Vorschau aus den Materialien des Spiels, keine Aufnahme aus dem Spiel")
                 bild("bruecke_vorschau.jpg", 15, "Die Westbrücke bei Tag und Nacht. Vorschau, keine Aufnahme aus dem Spiel")
                 bild("wahrzeichen_vorschau.jpg", 16, "Stahlwerk, Kraftwerk, Werft und Bahnhof. In Blender gerendert, keine Aufnahme aus dem Spiel")
-                bild("stadtplan.png", 17, "Port Halden mit allen Läden und Verstecken, gezeichnet aus den Spieldaten")
+                bild("stadtplan.jpg", 17, "Port Halden mit allen Läden, Verstecken, Clubs und Wohnungen, gemalt aus den Spieldaten")
             if zeile.startswith("Handy, Wohnungen"):
                 bild("handy.jpg", 17, "Chats, Hafenblick, Radio und Immobilien. Nachgebaute Vorschau mit den echten Texten, keine Spielaufnahme")
                 bild("icons.jpg", 13, "Die App-Icons des Telefons. In Blender gerendert, keine Aufnahme aus dem Spiel")

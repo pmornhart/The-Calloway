@@ -88,11 +88,15 @@ Offene Stadt
 Das Spiel beginnt an einem Nachmittag im Regen, nicht mitten in der Nacht.
 Nach der kurzen Vorgeschichte kannst du machen, was du willst. Die Geschichte wartet auf dich, auch danach geht es weiter.
 
-Läden              20 Stück: Schuhe, Anzüge, Hüte, Waffen, Wagen, Essen, Barbier, Blumen und mehr. In 15 davon läufst du einfach hinein, am Tresen E drücken
+Die Insel          Zwölf Viertel, jedes mit eigenem Gesicht. Dazwischen liegen Berge, Wald und Küste
+Autobahn           Der Ring verbindet alle Viertel. Über die Auffahrten geht es drauf und wieder herunter, Landstraßen führen ins Umland
+Läden              32 Stück: Schuhe, Anzüge, Hüte, Uhren, Schmuck, Waffen, Wagen, Essen, Barbier, Blumen und mehr
+Einkaufen          In 27 Läden läufst du einfach hinein. Hinter dem Tresen steht jemand: E drücken, aussuchen, bezahlen
+Essen und Trinken  Füllt dein Leben wieder auf. Gibt es im Imbiss, in der Bar, in der Konditorei und an vielen anderen Tresen
 Waffen             6 Stück, alle gleich stark. Sie unterscheiden sich in Klang, Tempo und Magazin
 Autohaus           Die Wagen stehen vor der Tür. Hingehen, E drücken, Farbe wählen, Probe fahren, kaufen
 Garage             8 Wagen von 2015 mit eigenen Marken (Halden, Lüttje, Kormoran, Möwe, Stilett), neuer Lack in der Werkstatt. Wählen im Telefon unter "Garage"
-Kleidung           8 Anzüge, 6 Hüte, 8 Paar Schuhe. Du siehst sie an Lucian
+Kleidung           8 Anzüge, 6 Hüte, 8 Paar Schuhe. Du siehst sie an Lucian. Dazu Uhren und Schmuck
 Verstecke          12 Stück, eins je Bezirk: schlafen, umziehen, Waffen und Wagen wählen
 Anrufe             Unterwegs klingelt es: Überfall, Hinterhalt, Geldtransporter oder ein Rennen
 
@@ -199,7 +203,7 @@ Stimmen (ElevenLabs)
 --------------------
     Stimmen.bat        doppelklicken
 
-2099 von 2452 Sätzen sind aufgenommen und liegen dabei (Rohdaten\Stimmen), der Rest folgt.
+2099 von 2488 Sätzen sind aufgenommen und liegen dabei (Rohdaten\Stimmen), der Rest folgt.
 Einrichten.bat holt sie ins Spiel. Stimmen.bat brauchst du nur, wenn später neue Sätze dazukommen.
 Das Skript fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
 12 Zeilen an, es nimmt nur auf, was noch fehlt. Danach Einrichten.bat starten.

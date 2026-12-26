@@ -10,15 +10,12 @@ constexpr float kGreifen = 2.6f;                     // so nah an einer Leiter k
 constexpr float kZuWeit = 260.f, kZuLang = 170.f;    // danach holt einen das Hafenboot ans Ufer
 /** Wasser unter dieser Stelle? Die Bruecke steht darueber, der Wendeplatz drueben ist Land. */
 bool ImWasser(FPoint Welt);
-/** Leiter an der Kaimauer: Wasser davor, Land oben dahinter, Blick zum Land in Grad. */
+/** Leiter an der Kaimauer, auch in den Kanaelen: Wasser davor, Land oben dahinter, Blick zum Land in Grad. Hoch unter -1: hier geht man einfach ueber den Strand hinaus. */
 struct FLeiter { FPoint Wasser, Land; float Blick, Hoch; };
 const std::vector<FLeiter>& Leitern();
 /** Nummer der naechsten Leiter. */
 int Naechste(FPoint Welt, float* Weit = nullptr);
-/** Fester Boden: Rechtecke, die ganz auf dem Land liegen. Den Rand bis zum Wasser schliesst das Pflaster am Ufer. */
-struct FStreif { float X0, Y0, X1, Y1; };
-const std::vector<FStreif>& Landstreifen();
-/** Bruestung an der Kaimauer in Stuecken von etwa sechs Metern. An den Leitern und an der Brueckenrampe ist sie offen. */
+/** Bruestung an Kaimauer und Kanaelen in Stuecken von etwa sechs Metern. An den Leitern und an der Brueckenrampe ist sie offen. */
 struct FStueck { FPoint Von, Bis; };
 std::vector<FStueck> Bruestung();
 /** Wagen im Wasser: erst schwimmt er schwankend, dann laeuft er voll und geht mit der Nase voran unter. Tiefe in Metern unter dem Spiegel, Nase und Schlag in Grad. */

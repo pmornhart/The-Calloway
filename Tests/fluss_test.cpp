@@ -1,0 +1,69 @@
+// Faehrt und laeuft das ganze Strassennetz ab: Kommt jeder ueberall weiter, bleibt er auf seiner Spur und auf dem Gehsteig, stehen die Haltelinien richtig?
+#include "../Source/TheCalloway/Core/CallowayFluss.h"
+#include "../Source/TheCalloway/Core/CallowayRing.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <random>
+#include <set>
+using namespace calloway; using namespace calloway::fluss;
+static int GFehler = 0;
+#define PRUEFE(B, ...) do { if (!(B)) { ++GFehler; if (GFehler < 30) { std::printf("FEHLER %d: ", __LINE__); std::printf(__VA_ARGS__); std::printf("\n"); } } } while (0)
+static float Weite(FPoint A, FPoint B) { return std::hypot(A.X - B.X, A.Y - B.Y); }
+static bool ImHaus(FPoint P, float Rand)
+{
+	static std::vector<std::vector<int>> R = [] { std::vector<std::vector<int>> V(320 * 320); for (size_t I = 0; I < netz::Haeuser().size(); ++I) { const netz::FHaus& H = netz::Haeuser()[I]; const float W = std::hypot(H.W, H.D) * .5f + 2.f; for (int Y = static_cast<int>((H.Ort.Y - W + 2560) / 16); Y <= static_cast<int>((H.Ort.Y + W + 2560) / 16); ++Y) for (int X = static_cast<int>((H.Ort.X - W + 2560) / 16); X <= static_cast<int>((H.Ort.X + W + 2560) / 16); ++X) if (X >= 0 && Y >= 0 && X < 320 && Y < 320) V[static_cast<size_t>(X + Y * 320)].push_back(static_cast<int>(I)); } return V; }();
+	const int X = static_cast<int>((P.X + 2560) / 16), Y = static_cast<int>((P.Y + 2560) / 16); if (X < 0 || Y < 0 || X >= 320 || Y >= 320) return false;
+	for (const int I : R[static_cast<size_t>(X + Y * 320)]) { const netz::FHaus& H = netz::Haeuser()[static_cast<size_t>(I)]; const float A = H.Dreh * 3.14159265f / 180.f, C = std::cos(A), S = std::sin(A), DX = P.X - H.Ort.X, DY = P.Y - H.Ort.Y; if (std::abs(DX * C + DY * S) < H.W * .5f - Rand && std::abs(-DX * S + DY * C) < H.D * .5f - Rand) return true; }
+	return false;
+}
+static FPoint Alles0(FFahrt F) { const netz::FStrasse& G = Auf(F); return F.bVor ? G.P.back() : G.P.front(); }
+int main()
+{
+	const auto& G = netz::Strassen(); std::mt19937 R(7); int Autos = 0, Sack = 0, Ampeln = 0, Tot = 0; double Km = 0;
+	for (size_t K = 0; K < netz::Knoten().size(); ++K) if (Ampel(static_cast<int>(K)))
+	{
+		++Ampeln; int Zwei[2] = {}; for (size_t I = 0; I < netz::Knoten()[K].Arme.size(); ++I) { ++Zwei[Gruppe(static_cast<int>(K), static_cast<int>(I))]; const FHalt H = Halt(static_cast<int>(K), static_cast<int>(I)); const FPoint O = netz::Knoten()[K].P; PRUEFE(Weite(H.P, O) > 5.f && Weite(H.P, O) < 26.f, "Haltelinie %zu/%zu %.1f m", K, I, Weite(H.P, O)); PRUEFE((O.X - H.P.X) * H.V.X + (O.Y - H.P.Y) * H.V.Y > 0.f, "Haltelinie schaut weg"); } PRUEFE(Zwei[0] && Zwei[1], "Ampel %zu ohne zwei Phasen", K);
+	}
+	// Alles, was Wagen befahren: die Strassen der Stadt in beide Richtungen, dahinter die Autobahn, so weit man kommt
+	std::vector<FFahrt> Alle; { std::set<std::pair<int, bool>> Da; for (size_t I = 0; I < G.size(); ++I) if (Faehrt(G[I])) for (const bool bV : {true, false}) { Alle.push_back({static_cast<int>(I), bV}); Da.insert({static_cast<int>(I), bV}); } for (size_t I = 0; I < Alle.size(); ++I) for (const FFahrt& N : Weiter(Alle[I])) if (Da.insert({N.Strasse, N.bVor}).second) Alle.push_back(N); }
+	int Schnelle = 0, Bahnen = 0; for (const FFahrt& F : Alle) { Bahnen += Bahn(F); if (Schnell(F)) { ++Schnelle; PRUEFE(!Sackgasse(F) && F.bVor, "Geisterfahrer"); } } std::printf("  Autobahn: %d Stuecke, davon %d schnelle\n", Bahnen, Schnelle); PRUEFE(Schnelle >= 40, "Autobahn nicht erreichbar: %d", Schnelle);
+	// Von jeder Strasse in beide Richtungen: der naechste Bogen haengt an der Spur, nichts springt, nichts knickt scharf
+	int Daneben = 0, Spitz = 0, Neben = 0; float Schlimm = 0;
+	for (const FFahrt& F : Alle)
+	{
+		const size_t I = static_cast<size_t>(F.Strasse); ++Autos; Km += Auf(F).Lang() / 2000.; const std::vector<FPoint> W = Spurweg(F); PRUEFE(!W.empty(), "leere Spur %zu", I); if (Sackgasse(F)) ++Sack;
+		for (const FPoint& P : W) { if (Bahn(F)) { if (Schnell(F) ? !ring::ImWeg(P, -2.f) : !ring::ImWeg(P, .5f)) { ++Daneben; if (Daneben < 6) std::printf("  neben der Bahn %zu bei %.0f %.0f\n", I, P.X, P.Y); } continue; } const netz::FNah N = netz::Nah(P, 30.f); PRUEFE(N.Strasse >= 0 && N.Weit < G[static_cast<size_t>(N.Strasse)].Halb + 1.6f, "Spur neben der Strasse %zu", I); if (ImHaus(P, .3f)) { ++Tot; if (Tot < 6) std::printf("  Haus auf der Spur %zu bei %.0f %.0f\n", I, P.X, P.Y); } }
+		for (const FFahrt& N : Weiter(F))
+		{
+			std::vector<FPoint> B = Bogen(F, N); PRUEFE(Weite(W.back(), B.front()) < 9.f, "Sprung vor dem Bogen %zu: %.1f", I, Weite(W.back(), B.front())); const std::vector<FPoint> W2 = Spurweg(N); PRUEFE(Weite(B.back(), W2.front()) < 9.f, "Sprung nach dem Bogen %zu: %.1f", I, Weite(B.back(), W2.front()));
+			FPoint A = W.back(); float Vor = 99.f; for (const FPoint& P : B) { const float D = std::atan2(P.Y - A.Y, P.X - A.X); if (Vor < 50.f) { float K = std::abs(D - Vor); if (K > 3.14159f) K = 6.28318f - K; if (K > Schlimm) Schlimm = K; if (K > .9f) ++Spitz; } Vor = D; A = P; if (ImHaus(P, .2f)) ++Neben; }
+		}
+	}
+	// Kommt man von ueberall nach ueberall?
+	{
+		size_t Meist = 0; for (const FFahrt& F : Alle) Meist = std::max(Meist, static_cast<size_t>(F.Strasse) + 1); std::vector<std::vector<int>> Ab(Meist * 2), Zu(Meist * 2); const int Erste = Alle[0].Strasse * 2 + Alle[0].bVor; for (const FFahrt& F : Alle) { const int V = F.Strasse * 2 + F.bVor; for (const FFahrt& N : Weiter(F)) { const int T = N.Strasse * 2 + N.bVor; Ab[static_cast<size_t>(V)].push_back(T); Zu[static_cast<size_t>(T)].push_back(V); } }
+		for (const auto* L : {&Ab, &Zu}) { std::set<int> Da{Erste}; std::vector<int> Q{Erste}; while (!Q.empty()) { const int S = Q.back(); Q.pop_back(); for (const int T : (*L)[static_cast<size_t>(S)]) if (Da.insert(T).second) Q.push_back(T); } std::printf("  erreichbar %zu von %zu Spuren\n", Da.size(), Alle.size()); PRUEFE(Da.size() == Alle.size(), "Netz zerfaellt"); }
+	}
+	// Vorfahrt: nie warten beide aufeinander, und an jeder Kreuzung ohne Ampel ist geregelt, wer zuerst faehrt
+	int Paare = 0, Beide = 0; for (const FFahrt& A : Alle) for (const FFahrt& B : Alle) if (A.Strasse < B.Strasse && Ziel(A) == Ziel(B)) for (const int WA : {0, 1, 3}) for (const int WB : {0, 1, 3}) { ++Paare; Beide += Wartet(A, WA, B, WB) && Wartet(B, WB, A, WA); }
+	std::printf("  Vorfahrt: %d Begegnungen, gegenseitig %d\n", Paare, Beide); PRUEFE(Beide == 0, "beide warten: %d", Beide);
+	// Auf der Jagd kommt eine Streife von ueberall in die Naehe
+	{
+		int An = 0, Weg0 = 0; for (int I = 0; I < 60; ++I) { FFahrt F = Alle[R() % Alle.size()]; const FPoint Zu = netz::Knoten()[R() % netz::Knoten().size()].P; int S = 0; while (S < 260 && Weite(Alles0(F), Zu) > 60.f) { F = Jagd(F, Zu); ++S; } An += S < 260; Weg0 += S; } std::printf("  Jagd: %d von 60 angekommen, im Schnitt %d Strassen\n", An, Weg0 / 60); PRUEFE(An >= 57, "Streifen finden nicht hin: %d", An);
+	}
+	// Zu Fuss: 4000 Leute, je zwoelf Strassen weit
+	int Wand = 0, Punkte = 0, Kanal = 0; float Laengste = 0; for (int L = 0; L < 4000; ++L)
+	{
+		FGang A; A.Strasse = static_cast<int>(R() % G.size()); A.bVor = R() & 1; A.bRechts = R() & 1; A.Breite = static_cast<float>(R() % 100) * .01f; std::vector<FPoint> W = Gehweg(A); PRUEFE(!W.empty(), "leerer Gehweg"); FPoint P = W.back();
+		for (int S = 0; S < 12; ++S)
+		{
+			if (R() % 3 == 0) { FPoint D; A = Hinueber(A, D); PRUEFE(Weite(P, D) < 32.f, "Ueberweg %.1f m lang", Weite(P, D)); P = D; }
+			std::vector<FPoint> E; const FGang N = Umecke(A, E); std::vector<FPoint> V = Gehweg(N); E.insert(E.end(), V.begin(), V.end());
+			for (const FPoint& Q : E) { const float D = Weite(P, Q); Laengste = std::max(Laengste, D); const int M = std::max(1, static_cast<int>(D)); for (int I = 1; I <= M; ++I) { const FPoint X{P.X + (Q.X - P.X) * static_cast<float>(I) / static_cast<float>(M), P.Y + (Q.Y - P.Y) * static_cast<float>(I) / static_cast<float>(M)}; ++Punkte; if (ImHaus(X, .35f)) { ++Wand; if (Wand < 6) std::printf("  durch die Wand bei %.0f %.0f (Strasse %d)\n", X.X, X.Y, N.Strasse); } } P = Q; } A = N;
+		}
+	}
+	std::printf("  %d Fahrspuren, %.0f km, %d Sackgassen, %d Ampeln, Knick hoechstens %.2f (spitz %d), Bogen in Haeusern %d\n", Autos, Km * 2, Sack, Ampeln, Schlimm, Spitz, Neben); std::printf("  zu Fuss %d Punkte, in Waenden %d (%.2f %%), laengstes Stueck %.1f m\n", Punkte, Wand, 100. * Wand / Punkte, Laengste); (void)Kanal;
+	PRUEFE(Ampeln >= 25, "zu wenig Ampeln: %d", Ampeln); PRUEFE(Daneben == 0, "neben der Autobahn: %d", Daneben); PRUEFE(Tot == 0, "Haeuser auf der Fahrspur: %d", Tot); PRUEFE(Neben == 0, "Haeuser im Bogen: %d", Neben); PRUEFE(Wand * 500 < Punkte, "Leute laufen durch Waende"); PRUEFE(Spitz < 40, "zu viele spitze Knicke: %d", Spitz);
+	std::printf(GFehler ? "Fluss: %d Fehler\n" : "OK Fluss: Verkehr und Gehwege\n", GFehler); return GFehler != 0;
+}

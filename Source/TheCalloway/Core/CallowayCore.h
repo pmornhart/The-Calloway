@@ -1,4 +1,4 @@
-// THE CALLOWAY - Spielkern: Story, Wirtschaft, Bodyguards, Balance, Speichern.
+﻿// THE CALLOWAY - Spielkern: Story, Wirtschaft, Bodyguards, Balance, Speichern.
 // Bewusst ohne Unreal, damit Tests/ ihn auf jedem Rechner pruefen kann. Texte sind UTF-8.
 #pragma once
 #include <cstdint>
@@ -21,7 +21,8 @@ constexpr int kJobKinds = 11;
 enum class EGuard { Leibwaechter, Scharfschuetze, Schlaeger, Sanitaeter };
 constexpr int kLocations = 60, kDistricts = 12;
 constexpr int kCellsX = 32, kCellsY = 24;   // Stadtraster, je Bezirk 8 x 8 Blocks
-constexpr float kCellMeters = 80.f;
+constexpr float kCellMeters = 80.f, kFern = 8000.f;   // Feld auf dem Plan; Adressen liegen dort weit ausserhalb der Karte, siehe CallowayLage.h
+constexpr int kViertelX = 4, kViertelY = 3, kViertel = 8; // Bezirke nebeneinander, Felder je Bezirk
 constexpr int kPagesPerDistrict = 10, kPages = kDistricts * kPagesPerDistrict;
 constexpr int kMaxLevel = 50, kMaxBusiness = 10, kMaxGuards = 10;
 constexpr float kChaseSeconds = 6.f;         // so lange muss man am Fluchtwagen dranbleiben
@@ -39,8 +40,8 @@ struct FMission { std::string Id, Title, Brief; int Chapter = 0, Money = 0, Resp
 	int Rest = kRestSeconds, Start = -1, Clock = -1; };
 struct FLocation { std::string Id, Name; int CellX = 0, CellY = 0; std::string Business; int Price = 0, Income = 0, District = 0; };
 struct FDistrict { std::string Id, Name, Gang, Chief, Find; };
-/** Versteckte Buchseite: Block und Versatz vom Blockmittelpunkt in Metern. */
-struct FPage { int CellX, CellY; float X, Y; };
+/** Versteckte Buchseite: Bezirk und Stelle in der Stadt in Metern. */
+struct FPage { int District; float X, Y; };
 struct FGuard { std::string Name; EGuard Class = EGuard::Leibwaechter; int Level = 1; bool Active = true; };
 struct FSms { std::string Who, Text; bool Read = false; };
 struct FFighterStats { float Health, Damage, Interval; };
@@ -131,10 +132,12 @@ int FindCar(const std::string& Id);
 int FindHideout(const std::string& Id);
 FPage Page(int Index);
 int DistrictAt(int CellX, int CellY);
-/** Strecke ueber das Strassenraster in Metern. */
+/** Kuerzeste Fahrt auf den Strassen in Metern. */
 float RouteMeters(int FromLocation, int ToLocation);
 struct FPoint { float X, Y; };
-/** Mitte der Karte ist 0/0. Strassen liegen auf den Rasterlinien, Orte an der Suedstrasse ihres Blocks. */
+/** Mitte eines Feldes auf dem Plan. Felder sind nur Nummern, wo ihre Adresse liegt, sagt Lage in CallowayLage.h. */
+FPoint Feldmitte(int CellX, int CellY);
+/** Marke auf dem Gehweg vor dem Haus. */
 FPoint Doorstep(int Location);
 FPoint ShopDoor(int Shop);
 FPoint HideoutDoor(int Hideout);

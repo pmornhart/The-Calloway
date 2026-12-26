@@ -6,6 +6,7 @@
 #include "CallowayInstance.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Core/CallowayDeckung.h"
+#include "Core/CallowayFluss.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -39,18 +40,21 @@ bool ACallowayMode::InSight(const FVector& At) const
 }
 FVector ACallowayMode::HiddenEntry(const FVector& Around, FVector& Via, bool& bVia) const
 {
-	const FVector B = View()->GetActorLocation(); FVector Out = ACallowayCity::Off(Around, FVector(2850, 4600, 0)); Via = ACallowayCity::Off(Around, FVector(2850, 1000, 0)); bVia = true; double Best = 1e6;
-	FCollisionQueryParams Q; Q.AddIgnoredActor(Boss); FHitResult Hit;
-	for (int32 I = 0; I < 20; ++I)
+	// Auf einem Gehweg in der Naehe, den Lucian nicht sieht, und von dort zu Fuss um die Ecke. Ohne freien Weg vom Ende der Strasse her.
+	const FVector B = View()->GetActorLocation(); FVector Out = Around; Via = Around; bVia = false; double Best = 1e6; FCollisionQueryParams Q; Q.AddIgnoredActor(Boss); if (Car) Q.AddIgnoredActor(Car); int32 Ways = 0;
+	const auto Free = [&](const FVector& X, const FVector& Y) { FHitResult Hit; return !GetWorld()->LineTraceSingleByObjectType(Hit, X + FVector(0, 0, 110), Y + FVector(0, 0, 110), FCollisionObjectQueryParams(ECC_WorldStatic), Q); };
+	for (int32 I = 0; I < 28 && Ways < 7; ++I)
 	{
-		// Gehweg um die Ecke des eigenen Blocks, Gehweg um die Ecke gegenueber, sonst hinter Lucians Ruecken auf der Strasse
-		const float Side = I % 2 ? 1.f : -1.f, X = Side * FMath::FRandRange(2770.f, 2930.f); const int32 Kind = I / 2 % 3; const bool bCorner = Kind < 2, bDeep = I >= 12;
-		const FVector O = Kind == 0 ? FVector(X, FMath::FRandRange(1500.f, bDeep ? 3600.f : 2100.f), 0) : Kind == 1 ? FVector(X, -FMath::FRandRange(2800.f, bDeep ? 4900.f : 3400.f), 0) : FVector(Side * FMath::FRandRange(1500.f, 2900.f), FMath::FRandRange(-1500.f, 150.f), 0);
-		const FVector At = ACallowayCity::Off(Around, O), Ecke = bCorner ? ACallowayCity::Off(Around, FVector(X, Kind == 0 ? 1000. : -2000., 0)) : At;
-		const double Far = FVector::Dist2D(At, B), Score = FMath::Abs(Far - 2000.) + (bCorner ? 0. : 700.); if (Far < 1200. || Score >= Best || InSight(At)) continue;
-		if (bCorner && GetWorld()->LineTraceSingleByObjectType(Hit, Ecke + FVector(0, 0, 110), At + FVector(0, 0, 110), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) continue; // steckt in einer Wand
-		Best = Score; Out = At; Via = Ecke; bVia = bCorner;
+		const float A = FMath::FRandRange(0.f, 6.283f), R = FMath::FRandRange(15.f, I < 14 ? 34.f : 60.f); float Ab = 0.f;
+		const calloway::fluss::FGang G = calloway::fluss::NaheZuFuss({static_cast<float>(Around.X) / 100.f + FMath::Cos(A) * R, static_cast<float>(Around.Y) / 100.f + FMath::Sin(A) * R}, I % 2 == 0, Ab, 30.f); if (G.Strasse < 0) continue;
+		const std::vector<calloway::FPoint> Walk = calloway::fluss::Gehweg(G, Ab); if (Walk.empty()) continue;
+		const FVector At(Walk[0].X * 100., Walk[0].Y * 100., Around.Z); const double Far = FVector::Dist2D(At, B); if (Far < 1200. || InSight(At)) continue;
+		const bool bStraight = Free(At, Around); double Score = FMath::Abs(Far - 2200.) + (bStraight ? 900. : 0.); if (Score >= Best) continue;
+		if (bStraight) { Best = Score; Out = At; bVia = false; continue; }
+		++Ways; const calloway::netz::FWeg W = calloway::netz::Weg(Walk[0], {static_cast<float>(Around.X) / 100.f, static_cast<float>(Around.Y) / 100.f}); if (W.Meter > 95.f) continue;
+		for (const calloway::FPoint& P : W.P) { const FVector Ecke(P.X * 100., P.Y * 100., Around.Z); if (!Free(Ecke, Around)) continue; if (Free(At, Ecke)) { Best = Score; Out = At; Via = Ecke; bVia = true; } break; }
 	}
+	if (Best > 9e5) Out = ACallowayCity::Off(Around, FVector(FMath::RandBool() ? 2300 : -2300, -150, 0));
 	return Out;
 }
 void ACallowayMode::Callout(const ACallowayFighter& Who, const TCHAR* Text)
@@ -83,7 +87,7 @@ void ACallowayMode::WalkOff(ACallowayFighter& X, bool bFlees)
 {
 	X.Stage(false); X.Phone = ECallowayPhone::Away; X.DuckWish = 0.f; X.Kind = ECallowayRole::Civilian; X.Target = nullptr; X.bGreeted = true; X.Rush = 1.f; X.WalkPace = FMath::FRandRange(150.f, 185.f); X.EndWait();
 	if (bFlees) X.FearUntil = GetWorld()->GetTimeSeconds() + 12.f;
-	SendOff(X); WalkerGoals[WalkerGoals.Num() - 1].Z = FMath::RandRange(0, 1); // zur Strasse hin, nicht durchs Haus
+	SendOff(X);
 }
 bool ACallowayMode::NeedsSubject() const
 {

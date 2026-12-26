@@ -1,52 +1,48 @@
-﻿// Lage der Stadt: Der Spielkern rechnet weiter auf einem geraden Plan (Felder, Strassen, Wege, Fahrzeiten). Gebaut und gezeichnet wird
-// die Stadt gebogen. Die Biegung ist winkeltreu, deshalb kreuzen sich alle Strassen im rechten Winkel und Haeuser passen auf ihre Bloecke.
-// Dazu Kueste, Piers, Parks und die Form der Haeuserbloecke. Ohne Unreal, geprueft in Tests/stadtbild_test.cpp.
+﻿// Lage der Stadt. Port Halden ist ein echtes Netz aus krummen Straßen (CallowayNetz.h). Felder sind nur noch Nummern: Jedes Feld mit Ort, Laden, Wohnung oder Club
+// hat eine Adresse und damit ein eigenes, gerades Stück Plan weit außerhalb der Karte (ab kFern), das starr an seine Straße gelegt wird. Alle anderen Planpunkte sind
+// schon echte Meter in der Stadt. Dazu Küste, See und Piers. Ohne Unreal, geprüft in Tests/stadtbild_test.cpp und Tests/netz_test.cpp.
 #pragma once
 #include "CallowayCore.h"
 
 namespace calloway
 {
-// Biegung(z) = z + Summe C[k] * z^(k+2) / (k+2), z = x + iy in Kilometern. calloway_shader.py liest diese Zahlen aus dieser Datei.
-constexpr int kBogen = 5;
-constexpr float kBogenRe[kBogen] = {-0.0812f, -0.0136f, -0.0157f, -0.0058f, -0.0066f};
-constexpr float kBogenIm[kBogen] = {-0.1753f, 0.0609f, 0.0284f, 0.0018f, -0.0079f};
-
-/** Stelle in der gebogenen Stadt: Ort in Metern, Drehung in Grad, oertlicher Massstab. */
+/** Stelle in der Stadt: Ort in Metern, Drehung in Grad, Massstab (immer 1). */
 struct FLage { FPoint Ort; float Dreh = 0.f, Mass = 1.f; };
-/** Stufenlos gebogen, fuer Strassen und Kueste. */
-FLage Biegung(FPoint Plan);
-/** Wie Biegung, aber alles auf einem Block bleibt starr und gerade, damit Waende, Fenster und Schilder genau zusammenpassen. */
+/** Punkt auf dem Plan einer Adresse oder in der Stadt nach echten Metern. Im Plan einer Adresse liegt die Strasse bei -Y, die Vorderkante des Grundstuecks bei kVorn. */
 FLage Lage(FPoint Plan);
-/** Zurueck auf den geraden Plan. */
+inline FLage Biegung(FPoint Plan) { return Lage(Plan); }
+constexpr float kVorn = -30.f;
+/** Liegt der Planpunkt im Stueck einer Adresse? */
+inline bool Fern(FPoint Plan) { return Plan.X > kFern * .5f; }
+/** Echte Meter auf den Plan: auf dem Grundstueck einer Adresse (und bis sechs Meter davor) deren Stueck, sonst unveraendert. */
 FPoint Plan(FPoint Welt);
-/** Weg aus Route, Punkt fuer Punkt gebogen und fein genug, dass er in der Strasse bleibt. */
+/** Auch jedes gewoehnliche Haus (netz::Haeuser) hat sein eigenes gerades Stueck Plan: Mitte der Grundflaeche, Vorderseite bei -Y. */
+constexpr float kHausfern = 12000.f, kHausplatz = 80.f; constexpr int kHausreihe = 50;
+FPoint Hausmitte(int Nummer);
+/** Hat dieses Feld eine Adresse? */
+bool Steht(int CellX, int CellY);
+/** Echte Meter bis zur Stadt, darin 0. */
+float Stadtweit(FPoint Welt);
+/** Weg aus Route in echten Metern. Route liefert ihn schon fein genug. */
 std::vector<FPoint> GebogenerWeg(const std::vector<FPoint>& Weg);
 
-/** Uferstreifen zwischen Stadtrand und Wasser, Punkt fuer Punkt im Uhrzeigersinn: Innen am Rand der aeussersten Strasse, Aussen am Wasser.
-    Wo Platz ist, liegt dazwischen eine Wiese von Wiese0 bis Wiese1 (bWiese). Alles gebogen, in Metern. */
-struct FUfer { FPoint Innen, Aussen, Wiese0, Wiese1; bool bWiese = false; };
+/** Ufer der Insel, Punkt fuer Punkt im Uhrzeigersinn: Aussen am Wasser, Innen sechs Meter dahinter. bKai: Mauer an der Stadt, sonst Strand oder Fels. */
+struct FUfer { FPoint Innen, Aussen; bool bKai = false; };
 const std::vector<FUfer>& Ufer();
 /** Uferlinie: die Aussenpunkte, geschlossen. Das Wasser faengt dahinter an. */
 const std::vector<FPoint>& Kueste();
+/** Der Haldensee in den Bergen. */
+const std::vector<FPoint>& See();
 bool AnLand(FPoint Welt);
-/** Pier: Fuss und Kopf auf dem geraden Plan, Breite in Metern. */
+/** Meter bis zum Wasser, auf See negativ. */
+float Uferweit(FPoint Welt);
+/** Pier: Fuss und Kopf, Breite in Metern. */
 struct FPier { FPoint Fuss, Kopf; float Breite; };
 const std::vector<FPier>& Piers();
 
-/** Form eines gewoehnlichen Haeuserblocks. Vier Haeuser wie frueher, zusammengelegte Zeilen oder ein Park. */
-enum class EBlock : unsigned char { Vier, Quer, Laengs, Sued, Nord, West, Ost, Park };
-/** Bloecke mit Ort, Laden, Wohnung oder Club bleiben immer Vier. */
-EBlock Block(int CellX, int CellY);
-/** Haus Nummer I (0 bis 3) auf seinem Block: Mitte und Zuschlag zur Groesse in Zentimetern. bDa: steht es fuer sich oder steckt es im Nachbarn. */
-struct FGrund { float X = 0, Y = 0, MehrW = 0, MehrD = 0; bool bDa = true; };
-FGrund Grund(EBlock B, int I);
-/** Baeume im Park, in Metern ab Blockmitte. */
+/** Baum, in Metern. */
 struct FBaum { float X, Y, Gross; };
-/** Baeume am Ufer, gebogene Lage in Metern. */
-const std::vector<FBaum>& Uferbaeume();
-/** Nachbar eines Parks auf Seite S (0 Osten, 1 Sueden, 2 Westen, 3 Norden) auch Park? Dann saeumen Rasen und Baeume die Strasse dazwischen. */
-bool Gruenseite(int CellX, int CellY, int S);
-constexpr float kSaum = 3.6f;
+/** Baeume auf dem Friedhof, ab Mitte des Feldes. */
 std::vector<FBaum> Baeume(int CellX, int CellY);
 /** Der Nordfriedhof ist eine Wiese statt eines Hauses: vorn zur Strasse offen, hinten die Kapelle, rechts der Blumenladen. */
 bool Friedhof(int CellX, int CellY);
@@ -61,10 +57,10 @@ FSitzbank Bank(int Ort);
 FPoint Treffpunkt(int Ort, EStep Schritt);
 /** Vor der Haustuer in der Mitte der Front, gut einen Schritt vor der Wand. Doorstep liegt viel weiter vorn am Gehweg. */
 FPoint Haustuer(int Ort);
-/** Grundflaeche des besonderen Hauses in Zentimetern ab Blockmitte. Hoch ist die uebliche Wandhoehe an dieser Stelle. */
+/** Grundflaeche des Hauses einer Adresse in Zentimetern ab Mitte des Feldes, aus der Tabelle in Tools/stadt_bauen.py. Hoch ist die uebliche Wandhoehe an dieser Stelle. */
 struct FOrtshaus { float Y, W, D, H; };
+FOrtshaus Feldhaus(int CellX, int CellY, float Hoch);
+/** Haustuer eines Feldes: Mitte der Vorderwand. */
+FPoint Vordertuer(int CellX, int CellY);
 FOrtshaus Ortshaus(const char* Ort, float Hoch);
-/** Liegt in der Mitte dieses Parks ein Teich? */
-bool Teich(int CellX, int CellY);
-constexpr float kTeichRadius = 7.5f;
 }

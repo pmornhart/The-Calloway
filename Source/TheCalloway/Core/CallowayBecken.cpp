@@ -1,5 +1,7 @@
 #include "CallowayBecken.h"
 #include "CallowayBruecke.h"
+#include "CallowayLand.h"
+#include "CallowayNetz.h"
 #include <algorithm>
 #include <cmath>
 
@@ -8,7 +10,7 @@ namespace calloway::wasser
 bool ImWasser(FPoint W)
 {
 	float S, Q; bruecke::Auf(W, S, Q); if (S > bruecke::kKopf && S < bruecke::kEnde && std::fabs(Q) < bruecke::kKopfHalb) return false;
-	return !AnLand(W);
+	return !AnLand(W) || netz::ImKanal(W);
 }
 const std::vector<FLeiter>& Leitern()
 {
@@ -21,12 +23,20 @@ const std::vector<FLeiter>& Leitern()
 			if (!ImWasser(N.Wasser) || ImWasser(N.Land)) return false;
 			L.push_back(N); return true;
 		};
-		for (size_t I = 0; I < K.size(); ++I)
+		const auto Rundum = [&](const std::vector<FPoint>& R, bool bSee)
 		{
-			const FPoint A = K[I], B = K[(I + 1) % K.size()]; const float D = std::hypot(B.X - A.X, B.Y - A.Y); Weg += D; if (Weg < 38.f || D < 2.f) continue;
-			const FPoint M{(A.X + B.X) * .5f, (A.Y + B.Y) * .5f}; if (bruecke::ImWeg(M, 6.f)) continue;
-			for (const float Seite : {1.f, -1.f}) if (Setze(M, {-(B.Y - A.Y) / D * Seite, (B.X - A.X) / D * Seite}, 0.f)) { Weg = 0.f; break; }
-		}
+			Weg = 30.f; for (size_t I = 0; I < R.size(); ++I)
+			{
+				const FPoint A = R[I], B = R[(I + 1) % R.size()]; const float D = std::hypot(B.X - A.X, B.Y - A.Y); Weg += D; const bool bStrand = bSee && !netz::Kai(static_cast<int>(I)); if (Weg < (bStrand ? 14.f : 38.f) || D < 2.f) continue;
+				const FPoint M{(A.X + B.X) * .5f, (A.Y + B.Y) * .5f}; if (bruecke::ImWeg(M, 6.f)) continue;
+				for (const float Seite : {1.f, -1.f})
+				{
+					const FPoint Hin{-(B.Y - A.Y) / D * Seite, (B.X - A.X) / D * Seite}; float Hoch = 0.f; if (bStrand && !land::Boden({M.X + Hin.X * 1.5f, M.Y + Hin.Y * 1.5f}, Hoch)) continue;
+					if (Setze(M, Hin, Hoch)) { Weg = 0.f; break; }
+				}
+			}
+		};
+		Rundum(K, true); for (const std::vector<FPoint>& R : netz::Kanaele()) Rundum(R, false);
 		// Drueben am Wendeplatz an beiden Seiten und hinten
 		const bruecke::FAchse& X = bruecke::Achse(); for (const float S : {bruecke::kKopf + 14.f, bruecke::kKopf + 58.f}) for (const float Q : {-1.f, 1.f}) Setze(bruecke::Punkt(S, Q * bruecke::kKopfHalb), {-X.Rechts.X * Q, -X.Rechts.Y * Q}, bruecke::kKopfHoch);
 		return L;
@@ -39,38 +49,15 @@ int Naechste(FPoint W, float* Weit)
 	if (Weit) *Weit = Nah;
 	return Best;
 }
-const std::vector<FStreif>& Landstreifen()
-{
-	static const std::vector<FStreif> Alle = []
-	{
-		constexpr float kReihe = 8.f, kStufe = 4.f; std::vector<FStreif> V; const std::vector<FPoint>& K = Kueste(); float X0 = 1.e9f, X1 = -1.e9f, Y0 = 1.e9f, Y1 = -1.e9f;
-		for (const FPoint& P : K) { X0 = std::min(X0, P.X); X1 = std::max(X1, P.X); Y0 = std::min(Y0, P.Y); Y1 = std::max(Y1, P.Y); }
-		// Je Reihe die Strecken, auf denen kein Stueck Ufer in die Reihe hineinragt
-		for (float Y = Y0; Y < Y1; Y += kReihe)
-		{
-			std::vector<std::pair<float, float>> Zu; for (size_t I = 0; I < K.size(); ++I)
-			{
-				const FPoint A = K[I], B = K[(I + 1) % K.size()]; const float Unten = Y - .5f, Oben = Y + kReihe + .5f; if (std::max(A.Y, B.Y) < Unten || std::min(A.Y, B.Y) > Oben) continue;
-				const auto Bei = [&](float H) { return std::fabs(B.Y - A.Y) < 1.e-4f ? A.X : A.X + (B.X - A.X) * std::clamp((H - A.Y) / (B.Y - A.Y), 0.f, 1.f); }; float P = Bei(Unten), Q = Bei(Oben); if (std::fabs(B.Y - A.Y) < 1.e-4f) { P = A.X; Q = B.X; }
-				Zu.push_back({std::min(P, Q) - .5f, std::max(P, Q) + .5f});
-			}
-			std::sort(Zu.begin(), Zu.end()); float Ab = X0; const auto Setze = [&](float A, float B) { if (B - A > kStufe && AnLand({(A + B) * .5f, Y + kReihe * .5f})) V.push_back({A, Y, B, Y + kReihe}); };
-			for (const auto& Z : Zu) { if (Z.first > Ab) Setze(Ab, Z.first); Ab = std::max(Ab, Z.second); }
-			Setze(Ab, X1);
-		}
-		return V;
-	}();
-	return Alle;
-}
 std::vector<FStueck> Bruestung()
 {
-	std::vector<FStueck> V; const std::vector<FPoint>& K = Kueste(); constexpr float kLuecke = .9f;
-	for (size_t I = 0; I < K.size(); ++I)
+	std::vector<FStueck> V; constexpr float kLuecke = .9f; const auto Rundum = [&](const std::vector<FPoint>& K, bool bSee) { for (size_t I = 0; I < K.size(); ++I)
 	{
+		if (bSee && !netz::Kai(static_cast<int>(I))) continue;
 		const FPoint A = K[I], B = K[(I + 1) % K.size()]; const float D = std::hypot(B.X - A.X, B.Y - A.Y); if (D < .1f) continue;
 		std::vector<std::pair<float, float>> Offen; for (const FLeiter& L : Leitern())
 		{
-			if (L.Hoch > .1f) continue;
+			if (L.Hoch > .1f || L.Hoch < -1.f) continue;
 			const FPoint R{L.Wasser.X * (2.f / 3.f) + L.Land.X / 3.f, L.Wasser.Y * (2.f / 3.f) + L.Land.Y / 3.f}; const float T = ((R.X - A.X) * (B.X - A.X) + (R.Y - A.Y) * (B.Y - A.Y)) / D, Ab = std::fabs((R.X - A.X) * (B.Y - A.Y) - (R.Y - A.Y) * (B.X - A.X)) / D;
 			if (Ab < .3f && T > 0.f && T < D) Offen.push_back({T - kLuecke, T + kLuecke});
 		}
@@ -80,8 +67,8 @@ std::vector<FStueck> Bruestung()
 		};
 		for (const auto& O : Offen) { Setze(Ab, O.first); Ab = O.second; }
 		Setze(Ab, D);
-	}
-	return V;
+	} };
+	Rundum(Kueste(), true); for (const std::vector<FPoint>& R : netz::Kanaele()) Rundum(R, false); return V;
 }
 FSinken Sinken(float T)
 {

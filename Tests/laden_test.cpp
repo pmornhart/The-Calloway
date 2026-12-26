@@ -31,7 +31,7 @@ int main()
 		++Zahl; const std::vector<FKasten> K = Hindernisse(S.Kind); const FKarte Karte(K);
 		for (size_t A = 0; A < K.size(); ++A)
 		{
-			Pruefe(K[A].X0 >= kLinks && K[A].X1 <= kRechts && K[A].Y0 >= kVorn && K[A].Y1 <= kHinten && K[A].Z1 < kHoch, S.Name + ": Moebel ragt aus dem Raum, Nummer " + std::to_string(A));
+			Pruefe(K[A].X0 >= kLinks && K[A].X1 <= kRechts && K[A].Y0 >= laden::kVorn && K[A].Y1 <= kHinten && K[A].Z1 < kHoch, S.Name + ": Moebel ragt aus dem Raum, Nummer " + std::to_string(A));
 			for (size_t B = A + 1; B < K.size(); ++B) Pruefe(!Ueberschneidet(K[A], K[B]), S.Name + ": Moebel " + std::to_string(A) + " und " + std::to_string(B) + " stehen ineinander");
 		}
 		Pruefe(Karte.Hin(kThekenplatz) && AnTheke(kThekenplatz), S.Name + ": die Theke ist nicht zu erreichen"); Pruefe(!Karte.Hin(kInhaber), S.Name + ": man kann hinter die Theke laufen"); Pruefe(Frei(K, kInhaber), S.Name + ": der Inhaber steckt fest");
@@ -54,14 +54,15 @@ int main()
 			for (const FOrt& O : {G.A, G.B}) { std::vector<FKasten> Mehr = K; Mehr.push_back({O.X - 34.f, O.X + 34.f, O.Y - 34.f, O.Y + 34.f, 0.f, 180.f}); Pruefe(FKarte(Mehr).Hin(kThekenplatz), S.Name + ": der Kunde versperrt den Weg zur Theke"); }
 		}
 		// Aussparung: Das Haus drumherum bleibt vollstaendig, der Raum ist leer, und die Glasfront passt an die Wand
-		const FPoint D = ShopDoor(static_cast<int>(I)); const float Mass = Lage(D).Mass, Mitte = D.X * 100.f; const bool bHof = Friedhof(S.CellX, S.CellY); const float CX = (static_cast<float>(S.CellX) + .5f - static_cast<float>(kCellsX) * .5f) * kCellMeters * 100.f;
-		for (const float Breit : {2340.f, 2600.f})
+		const FPoint D = ShopDoor(static_cast<int>(I)); const float Mass = Lage(D).Mass, Mitte = D.X * 100.f; const bool bHof = Friedhof(S.CellX, S.CellY); const float CX = Feldmitte(S.CellX, S.CellY).X * 100.f;
+		for (const float Hoch : {1000.f, 2100.f})
 		{
-			const FTeil Haus = bHof ? FTeil{ETeil::Wand, CX + kHofladen.X, 0.f, 16.f, kHofladen.W, kHofladen.D, 460.f} : S.Location >= 0 ? FTeil{ETeil::Wand, CX, 0.f, 16.f, 5300.f, 4500.f, 1700.f} : FTeil{ETeil::Wand, CX - 1450.f, 0.f, 16.f, Breit, Breit, 700.f}; const float Vorn = Haus.Y - Haus.D * .5f, Boden = bHof ? 24.f : 16.f;
-			const std::vector<FTeil> T = Aussparung(Haus, Mitte, Mass, Boden); double Voll = 0.; std::vector<FKasten> Teile;
+			const FOrtshaus Feld = Feldhaus(S.CellX, S.CellY, Hoch); const float CY = Feldmitte(S.CellX, S.CellY).Y * 100.f;
+			const FTeil Haus = bHof ? FTeil{ETeil::Wand, CX + kHofladen.X, 0.f, 16.f, kHofladen.W, kHofladen.D, 460.f} : FTeil{ETeil::Wand, CX, CY + Feld.Y, 16.f, Feld.W, Feld.D, Feld.H}; const float Vorn = Haus.Y - Haus.D * .5f, Boden = bHof ? 24.f : 16.f;
+			const std::vector<FTeil> T = Aussparung(Haus, Mitte, Mass, Boden); if (T.empty()) std::printf("  %s: Haus %.1f x %.1f m, Tuer bei %.1f, kein Platz fuer den Raum\n", S.Id.c_str(), static_cast<double>(Haus.W * .01f), static_cast<double>(Haus.D * .01f), static_cast<double>((Mitte - Haus.X) * .01f)); double Voll = 0.; std::vector<FKasten> Teile;
 			for (const FTeil& Q : T) { Voll += static_cast<double>(Q.W) * Q.D * Q.H; Teile.push_back({Q.X - Q.W * .5f, Q.X + Q.W * .5f, Q.Y - Q.D * .5f, Q.Y + Q.D * .5f, Q.Z, Q.Z + Q.H}); Pruefe(Q.Art == Haus.Art, S.Name + ": falsche Wandart"); }
 			for (size_t A = 0; A < Teile.size(); ++A) for (size_t B = A + 1; B < Teile.size(); ++B) Pruefe(!Ueberschneidet(Teile[A], Teile[B]), S.Name + ": Hausteile ueberschneiden sich");
-			const double Loch = static_cast<double>(kRechts - kLinks + 2.f * kRand) / Mass * ((kHinten + kRand - kVorn + 1.f) / Mass) * (Boden + kHoch + kRand - 16.f) + 2. * kGlasHalb / Mass * (kVorn - 1.f) / Mass * (Boden + kHoch + kRand - 16.f), Ganz = static_cast<double>(Haus.W) * Haus.D * Haus.H;
+			const double Loch = static_cast<double>(kRechts - kLinks + 2.f * kRand) / Mass * ((kHinten + kRand - laden::kVorn + 1.f) / Mass) * (Boden + kHoch + kRand - 16.f) + 2. * kGlasHalb / Mass * (laden::kVorn - 1.f) / Mass * (Boden + kHoch + kRand - 16.f), Ganz = static_cast<double>(Haus.W) * Haus.D * Haus.H;
 			Pruefe(std::abs(Voll + Loch - Ganz) < Ganz * 1e-4, S.Name + ": die Aussparung passt nicht ins Haus"); Pruefe(Haus.Z + Haus.H > Boden + kHoch + 60.f, S.Name + ": das Haus ist zu niedrig");
 			for (const FOrt& O : {FOrt{0.f, 5.f}, FOrt{0.f, 400.f}, FOrt{kLinks + 1.f, 30.f}, FOrt{kRechts - 1.f, 790.f}}) { const float X = Mitte + O.X / Mass, Y = Vorn + O.Y / Mass; for (const FKasten& C : Teile) Pruefe(!(X > C.X0 && X < C.X1 && Y > C.Y0 && Y < C.Y1 && 100.f > C.Z0 && 100.f < C.Z1), S.Name + ": im Raum steckt noch Mauerwerk"); }
 		}
@@ -70,7 +71,7 @@ int main()
 	const std::vector<FKasten> F = Front();
 	for (int A = 0; A < 24; ++A) for (int B = 0; B < 12; ++B) for (const bool bRein : {true, false})
 	{
-		const FOrt Aussen{-900.f + 78.f * static_cast<float>(A), A % 3 == 0 ? -72.f : A % 3 == 1 ? -300.f : -900.f}, Innen{-440.f + 65.f * static_cast<float>(B), B % 3 == 0 ? 55.f + kVorn : B % 3 == 1 ? 130.f : 540.f}; FOrt P = bRein ? Aussen : Innen; const FOrt Ziel = bRein ? Innen : Aussen; int N = 0; bool bWand = false;
+		const FOrt Aussen{-900.f + 78.f * static_cast<float>(A), A % 3 == 0 ? -72.f : A % 3 == 1 ? -300.f : -900.f}, Innen{-440.f + 65.f * static_cast<float>(B), B % 3 == 0 ? 55.f + laden::kVorn : B % 3 == 1 ? 130.f : 540.f}; FOrt P = bRein ? Aussen : Innen; const FOrt Ziel = bRein ? Innen : Aussen; int N = 0; bool bWand = false;
 		for (; N < 900 && std::hypot(P.X - Ziel.X, P.Y - Ziel.Y) > 12.f; ++N)
 		{
 			const FOrt W = Weg(P, Ziel); const float DX = W.X - P.X, DY = W.Y - P.Y, L = std::max(1.f, std::hypot(DX, DY)); P = {P.X + DX / L * std::min(8.f, L), P.Y + DY / L * std::min(8.f, L)};

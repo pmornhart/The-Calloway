@@ -2,8 +2,6 @@
 
 Der Zufall rechnet mit ganzen Zahlen. Die uebliche Fassung frac(sin(x) * 43758) springt an Rasterlinien, weil der Shader-Compiler die
 Rechnung umstellt und anders rundet. Genau das war die harte Kante quer durch den nassen Asphalt."""
-import os
-import re
 
 ZUFALL = """
 struct Z { float h(int2 p){ uint n=uint(p.x)*1597334677u ^ uint(p.y)*3812015801u; n=(n^(n>>15u))*2246822519u; n^=n>>13u; return float(n&16777215u)/16777216.0; }
@@ -12,41 +10,29 @@ float f(float2 p){ return n(p)*.5+n(p*2.03+7.1)*.25+n(p*4.01+3.7)*.125+n(p*8.1+1
 """
 
 # --- Boden: trockene und nasse Stellen, Ringe der Regentropfen (nur nah an der Kamera)
-# Belag aus der Lage in der Stadt: Kopfsteinpflaster in jeder zweiten Strasse, sonst geflickter Asphalt mit Pflasterrinne am Rand,
-# Gehwegplatten mit Randsteinen. FELD ist der Abstand der Strassen in Metern, HALB die halbe Strassenbreite (CallowayCore.h, CallowayCity.h).
+# Belag: WEG 0 ist die grosse Platte unter der Stadt und jede Kreuzung (geflickter Asphalt), 1 der Gehweg (Platten), 2 eine Strasse. Strassen haben eigene
+# Koordinaten: p.x laengs, p.y quer in Metern, dazu i = halbe Breite und Art (0 Asphalt, 1 Kopfsteinpflaster, 2 Treppe, 3 mit Mittelstrich, 4 Boulevard).
 # Feucht 0 bis 1: wie nass die Stadt ist. Regen 0 bis 1: Tropfenringe. Lampen 0 bis 1: Strassenlicht. Alles kommt aus Core/CallowayWetter.cpp.
-# belag() gibt Hoehe, Zufallswert des Steins und Art zurueck: 0 Asphalt, 1 Pflaster, 2 Platte, 3 Randstein, 4 Flicken.
-FELD, HALB = 80.0, 10.0
+# belag() gibt Hoehe, Zufallswert des Steins und Art zurueck: 0 Asphalt, 1 Pflaster, 2 Platte, 3 Stufe, 4 Flicken.
 
-# --- Lage: Die Stadt ist gebogen (Core/CallowayLage.h). Damit Pflaster, Fenster und Ziegel den Strassen folgen, rechnen die Muster auf dem
-# geraden Plan. Ergebnis: Ort auf dem Plan in Zentimetern und Drehung (Kosinus, Sinus). BLOCK 1: alles auf einem Haeuserblock bleibt starr.
-def _bogen():
-    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Source", "TheCalloway", "Core", "CallowayLage.h"), encoding="utf-8-sig").read()
-    re_, im = ([float(z.rstrip("f")) for z in re.search(r"kBogen%s\[kBogen\] = \{([^}]*)\}" % n, text)[1].split(", ")] for n in ("Re", "Im"))
-    wert = lambda f: "float2 " + f + "(float2 z){ float2 s=float2(0.0,0.0); " + "".join("s=mal(s+float2(%.8f,%.8f),z); " % (a / (k + 2 if f == "bieg" else 1), b / (k + 2 if f == "bieg" else 1)) for k, (a, b) in reversed(list(enumerate(zip(re_, im))))) + ("return mal(s+float2(1.0,0.0),z); }" if f == "bieg" else "return s+float2(1.0,0.0); }")
-    return "struct Z { float2 mal(float2 a, float2 b){ return float2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x); } float2 durch(float2 a, float2 b){ return float2(a.x*b.x+a.y*b.y,a.y*b.x-a.x*b.y)/dot(b,b); }\n" + wert("bieg") + "\n" + wert("steil") + " } z;\n"
-
-
-LAGE = _bogen() + """float2 w=Pos.xy/100000.0, q=w; for(int i=0;i<5;i++) q=clamp(q-z.durch(z.bieg(q)-w,z.steil(q)),float2(-1.7,-1.4),float2(1.7,1.4)); float2 s=z.steil(q);
-if(BLOCK>.5){ float2 m=(floor(q/.08)+.5)*.08, sm=z.steil(m), d=z.durch(w-z.bieg(m),sm); if(max(abs(d.x),abs(d.y))<.0306){ q=m+d; s=sm; } } s=normalize(s); return float4(q*100000.0,s.x,s.y);"""
+# --- Lage: Jedes Haus steht anders gedreht (Core/CallowayLage.h). Damit Fenster, Ziegel und Quader gerade sitzen, bringt jedes Stueck vier Zahlen mit
+# (BuildPieces in CallowayCity.cpp): Kosinus und Sinus der Drehung und die Verschiebung in Zentimetern. Lg ist der Ort auf dem Bauplan und die Drehung.
+LAGE = "return float4(Lg.x*Pos.x+Lg.y*Pos.y+Lg.z,Lg.x*Pos.y-Lg.y*Pos.x+Lg.w,Lg.x,Lg.y);"
 LAGE_ORT = "return float3(Lg.xy,Pos.z);"
 LAGE_CAM = "float2 d=Cam.xy-Pos.xy; return float3(Lg.xy+float2(d.x*Lg.z+d.y*Lg.w,d.y*Lg.z-d.x*Lg.w),Cam.z);"
 LAGE_NRM = "return float3(Nrm.x*Lg.z+Nrm.y*Lg.w,Nrm.y*Lg.z-Nrm.x*Lg.w,Nrm.z);"
-LAGE_HER = "return float3(Nrm.x*Lg.z-Nrm.y*Lg.w,Nrm.y*Lg.z+Nrm.x*Lg.w,Nrm.z);"  # zurueck in die Stadt
 BELAG = ZUFALL.replace("} z;", """float2 stein(float2 p, float2 g, float rund, float schief){ float reihe=floor(p.y/g.y); float x=p.x/g.x+reihe*.5+h(int2(int(reihe),7))*schief; float s=floor(x); float zu=h(int2(int(s),int(reihe)));
 float2 r=float2(min(x-s,1.0-x+s)*g.x, min(p.y/g.y-reihe,1.0-p.y/g.y+reihe)*g.y)-(zu*.004+.004); float d=min(r.x,r.y)-saturate(1.0-length(r)/(rund+.001))*rund*.35; return float2(smoothstep(0.0,rund,d)*(1.0-zu*.18*step(.02,rund)),zu); }
 float2 kopf(float2 p, float2 g){ float reihe=floor(p.y/g.y), zr=h(int2(int(reihe),7)); float x=p.x/g.x+reihe*.5+zr*.35+n(p*2.3)*.12; float s=floor(x); float zu=h(int2(int(s),int(reihe))); float2 u=float2(x-s,p.y/g.y-reihe)*2.0-1.0; u=u*(1.0+zu*.10)+(n(p*19.0)-.5)*.14; u*=u; u*=u;
 return float2(saturate(1.0-u.x)*saturate(1.0-u.y)*(1.0-zu*.16),zu); }
-float3 belag(float2 p){ float2 k=floor(p/FELD+.5), d=p-k*FELD, a=abs(d); 
-if(WEG>.5){ bool quer=abs(a.x-HALB)<abs(a.y-HALB); float rand=min(a.x,a.y)-HALB; if(a.x<HALB+.34||a.y<HALB+.34){ float2 q=a.x<HALB+.34?p.yx:p; return float3(stein(float2(q.x,.5),float2(1.25,1.0),.012,0.0),3.0); } return float3(stein(quer?p.yx:p,float2(1.2,.8),.007,0.0),2.0); }
-bool sx=a.x<HALB, sy=a.y<HALB; bool px=h(int2(int(k.x),91))<.5, py=h(int2(int(k.y),92))<.5; bool pf=(sx&&sy)?(px&&py):(sx?px:py); float kante=HALB-(sx?a.x:a.y);
-if((sx||sy)&&(pf||(kante<.95&&!(sx&&sy)))) return float3(kopf(((sx&&!sy)!=(pf==false))?p:p.yx,float2(.19,.135)),1.0);
+float3 belag(float2 p, float2 i){ if(WEG>.5&&WEG<1.5) return float3(stein(p,float2(1.2,.8),.007,0.0),2.0);
+if(WEG>1.5){ float kante=i.x-abs(p.y); if(i.y>1.5&&i.y<2.5) return float3(stein(p.yx,float2(1.7,.42),.02,0.0),3.0); if(i.y>.5&&i.y<1.5) return float3(kopf(kante<.55?p:p.yx,float2(.19,.135)),1.0); if(kante<.5) return float3(kopf(p,float2(.19,.135)),1.0); }
 float2 f=floor(p/float2(6.7,5.3)), l=p-f*float2(6.7,5.3); float zf=h(int2(int(f.x)+311,int(f.y))); float2 ga=float2(1.2+zf*4.0,.9+h(int2(int(f.x),int(f.y)+57))*2.8); if(zf<.24&&l.x>.6&&l.y>.5&&l.x<.6+ga.x&&l.y<.5+ga.y){ float r=min(min(l.x-.6,.6+ga.x-l.x),min(l.y-.5,.5+ga.y-l.y)); return float3(.62+smoothstep(.0,.05,r)*.12,zf*4.0,4.0); }
-float riss=abs(n(p*.55+n(p*2.1)*.9+n(p*7.0)*.16)-.5); return float3(.55+n(p*90.0)*.16-smoothstep(.007,.0,riss)*.5*step(.45,n(p*.21+31.0)),.5,0.0); } } z;""").replace("FELD", str(FELD)).replace("HALB", str(HALB))
-BELAG += "float2 p=Pos.xy/100.0; float nah=saturate(1.0-(length(Cam-Pos)-400.0)/3200.0); float3 b=z.belag(p); if(b.z>.5&&b.z<1.5) nah=saturate(1.0-(length(Cam-Pos)-500.0)/1700.0); float tr=(1.0-Feucht)*.62; float w=smoothstep(.36-tr,.58-tr,z.f(p*GROESSE)); float pegel=lerp(b.z>.5&&b.z<1.5?.72:1.2,-.05,w); float nass=smoothstep(-.10,.10,pegel-b.x); "
-BODEN_FARBE = BELAG + """float s=z.n(p*37.0)*.35+z.f(p*.8)*.9; float3 fa=float3(FARBE); float fuge=lerp(.62,smoothstep(.0,.42,b.x),nah); float ton=lerp(.5,b.y,nah);
+float riss=abs(n(p*.55+n(p*2.1)*.9+n(p*7.0)*.16)-.5); return float3(.55+n(p*90.0)*.16-smoothstep(.007,.0,riss)*.5*step(.45,n(p*.21+31.0)),.5,0.0); } } z;""")
+BELAG += "float2 o=Pos.xy/100.0, p=MUSTERORT, i=ANGABEN; float nah=saturate(1.0-(length(Cam-Pos)-400.0)/3200.0); float3 b=z.belag(p,i); if(b.z>.5&&b.z<1.5) nah=saturate(1.0-(length(Cam-Pos)-500.0)/1700.0); float tr=(1.0-Feucht)*.62; float w=smoothstep(.36-tr,.58-tr,z.f(o*GROESSE)); float pegel=lerp(b.z>.5&&b.z<1.5?.72:1.2,-.05,w); float nass=smoothstep(-.10,.10,pegel-b.x); "
+BODEN_FARBE = BELAG + """float s=z.n(o*37.0)*.35+z.f(o*.8)*.9; float3 fa=float3(FARBE); float fuge=lerp(.62,smoothstep(.0,.42,b.x),nah); float ton=lerp(.5,b.y,nah);
 if(b.z>.5&&b.z<1.5) fa=lerp(float3(.030,.030,.034),float3(.066,.060,.054),ton)*lerp(.28,1.0,fuge)*(.8+z.n(p*140.0)*.4); else if(b.z>1.5&&b.z<2.5) fa*=lerp(.72,1.25,ton)*lerp(.35,1.0,fuge); else if(b.z>2.5&&b.z<3.5) fa=float3(.105,.102,.098)*lerp(.85,1.1,ton)*lerp(.35,1.0,fuge); else if(b.z>3.5) fa*=.62; else fa*=lerp(.35,1.0,smoothstep(.1,.5,b.x))*(.82+z.n(p*150.0)*.4);
-return fa*(.55+s)*lerp(1.0,.55,nass);"""
+STRICHE return fa*(.55+s)*lerp(1.0,.55,nass);"""
 BODEN_RAU = BELAG + "float t=TROCKEN; if(b.z>.5&&b.z<1.5) t=.30+b.y*.12; if(b.z>3.5) t=.34; return lerp(t+(z.n(p*61.0)-.5)*.10,NASS,lerp(1.0-w,nass,nah));"
 TROPFEN = ZUFALL + """
 float2 p=Pos.xy/100.0; float nah=saturate(1.0-(length(Cam-Pos)-300.0)/1300.0); float2 neig=float2(0.0,0.0); float funke=0.0;
@@ -55,22 +41,42 @@ float2 d=f-(float2(z.h(c+int2(lauf,31)),z.h(c+int2(57,lauf)))-.5)*.5; float r=ma
 """
 BODEN_NORMALE = TROPFEN + "return normalize(float3(neig*.30*nah*Regen,1.0));"
 # Tropfenringe nur im Wasser, sonst die Woelbung der Steine. Normale in Weltrichtung, Seitenflaechen bleiben glatt.
-BODEN_RELIEF = BELAG + """if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(0.0,0.0); if(nah>0.0){ float e=.007; g=float2(z.belag(p+float2(e,0.0)).x-b.x,z.belag(p+float2(0.0,e)).x-b.x)/e*(b.z>.5&&b.z<1.5?.022:(b.z<.5?.0045:.010)); g=clamp(g,-.9,.9)*nah*nah*(1.0-nass); }
-return normalize(float3(Ring.xy*nass-g,1.0));"""
+BODEN_RELIEF = BELAG + """if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(0.0,0.0); if(nah>0.0){ float e=.007; g=float2(z.belag(p+float2(e,0.0),i).x-b.x,z.belag(p+float2(0.0,e),i).x-b.x)/e*(b.z>.5&&b.z<1.5?.022:(b.z<.5?.0045:.010)); g=clamp(g,-.9,.9)*nah*nah*(1.0-nass); }
+HERUM return normalize(float3(Ring.xy*nass-g,1.0));"""
 BODEN_FUNKE = TROPFEN + "return float3(.55,.65,.8)*funke*nah*.10*Regen;"
-# Laternen in der Ferne: Echtes Licht haben nur die 72 naechsten (UpdateLights in CallowayCity.cpp). Weiter weg malt der Boden den Schein
-# selbst, sonst sind die Strassen von oben schwarz. ORT der Laternen in Metern ab der Kreuzung: 23 entlang, 9.25 quer (wie in Build).
+# Laternen in der Ferne: Echtes Licht haben nur die 72 naechsten (UpdateLights in CallowayCity.cpp). Weiter weg malt der Boden den Schein selbst, sonst sind
+# die Strassen von oben schwarz. Auf der Strasse zaehlt UvB.x die Laternen mit (sie stehen bei n + .5), UvB.y sagt, auf welcher Seite sie stehen: 0 oder 1 fuer die
+# geraden Nummern rechts oder links, 2 auf beiden Seiten, -1 keine.
 LATERNEN = ZUFALL + """
-float weit=smoothstep(6500.0,11500.0,length(Cam-Pos))*step(abs(Pos.x),129200.0)*step(abs(Pos.y),97200.0); if(weit<=0.0||abs(Nrm.z)<.5) return float3(0.0,0.0,0.0); float2 p=Pos.xy/100.0, d=p-floor(p/FELD+.5)*FELD;
-float2 a=float2(abs(d.x)-23.0,d.y-9.25), b=float2(d.x-9.25,abs(d.y)-23.0); float ga=34.0/(dot(a,a)+34.0), gb=34.0/(dot(b,b)+34.0); float hell=ga*sqrt(ga)+gb*sqrt(gb);
-float tr=(1.0-Feucht)*.62; float w=smoothstep(.36-tr,.58-tr,z.f(p*GROESSE)); float3 V=normalize(Pos-Cam); float2 q=p+V.xy/max(-V.z,.06)*5.3, r=normalize(V.xy+.0001); q-=floor(q/FELD+.5)*FELD; a=float2(abs(q.x)-23.0,q.y-9.25); b=float2(q.x-9.25,abs(q.y)-23.0);
-float2 la=float2(dot(a,r),dot(a,float2(-r.y,r.x))), lb=float2(dot(b,r),dot(b,float2(-r.y,r.x))); la*=la; lb*=lb; float glanz=(exp(-la.x*.012-la.y*.5)+exp(-lb.x*.012-lb.y*.5))*lerp(.9,.12,w);
-return float3(1.0,.60,.28)*weit*Lampen*(hell*(.55+z.f(p*.8)*.7)*STARK+glanz*STARK*1.5+.004);""".replace("FELD", str(FELD))
+float weit=smoothstep(6500.0,11500.0,length(Cam-Pos)); if(weit<=0.0||abs(Nrm.z)<.5) return float3(0.0,0.0,0.0); float2 p=Pos.xy/100.0; float hell=.14;
+if(WEG>1.5){ hell=UvB.y<-.5?.10:.02; for(int k=-1;k<2;k++) for(int j=0;j<2;j++){ float nr=floor(UvB.x)+float(k), l=(UvB.x-nr-.5)*28.0, dran=abs(nr-2.0*floor(nr*.5)-UvB.y); if(UvB.y<-.5||(UvB.y<1.5&&abs(dran-float(j))>.5)) continue; float q=Uv.y-(j==0?1.0:-1.0)*max(UvA.x-.75,0.0), g=34.0/(l*l+q*q+34.0); hell+=g*sqrt(g); } }
+float tr=(1.0-Feucht)*.62; float w=smoothstep(.36-tr,.58-tr,z.f(p*GROESSE)); return float3(1.0,.60,.28)*weit*Lampen*(hell*(.55+z.f(p*.8)*.7)*STARK*lerp(1.7,1.0,w)+.004);"""
+
+
+def _strasse(code, striche="", herum=""):
+    """Strasse: dieselben Bausteine mit eigenen Koordinaten, dazu die Striche. Ton ist die Fahrtrichtung (Kosinus und Sinus, je 0 bis 1)."""
+    return code.replace("MUSTERORT", "Uv").replace("ANGABEN", "UvA").replace("WEG", "2.0").replace("STRICHE", striche).replace("HERUM", herum)
+
+
+STRASSE_FARBE = _strasse(BODEN_FARBE, "if(i.y>2.5){ float fein=max(fwidth(p.y),.004), aq=abs(p.y); float t=p.x/6.0-floor(p.x/6.0); float strich=i.y>3.5?saturate((.065-abs(aq-.14))/fein+.5):saturate((.065-aq)/fein+.5)*step(t,.5); strich=max(strich,saturate((.045-abs(aq-i.x+1.95))/fein+.5)*.8); fa=lerp(fa,float3(.24,.23,.20),strich*step(z.f(o*1.7),.70)*.85); }")
+STRASSE_RAU = _strasse(BODEN_RAU)
+STRASSE_RELIEF = _strasse(BODEN_RELIEF, "", "float2 v=normalize(Ton.xy*2.0-1.0+float2(.00001,0.0)); g=v*g.x+float2(-v.y,v.x)*g.y;")
+STRASSE_LATERNEN = _strasse(LATERNEN)
+BODEN_FARBE, BODEN_RAU, BODEN_RELIEF = (_c.replace("MUSTERORT", "o").replace("ANGABEN", "float2(0.0,0.0)").replace("STRICHE ", "").replace("HERUM ", "") for _c in (BODEN_FARBE, BODEN_RAU, BODEN_RELIEF))
+# --- Autobahn, Rampen und Landstrassen (Core/CallowayRing.h, Netz). Uv: quer und laengs in Metern, UvA: Art (0 Autobahn, 1 Rampe, 2 Landstrasse) und halbe Breite.
+RINGBAHN = ZUFALL + "float2 p=Uv, o=Pos.xy/100.0; float art=floor(UvA.x+.5), aq=abs(p.x), nahe=saturate(1.0-length(Cam-Pos)/7000.0); float korn=z.n(o*23.0), fleck=z.f(p*float2(.55,.13)+o*.02); float mitte=art<.5?4.3:UvA.y*.5, spur=art>.5&&art<1.5?abs(aq-.8):min(abs(aq-mitte+1.75),abs(aq-mitte-1.75)); spur=smoothstep(1.0,.2,spur); float2 fw=max(fwidth(p),float2(.003,.003)); float t=p.y/12.0-floor(p.y/12.0), strich=0.0; if(art<.5){ strich=saturate((.075-abs(aq-4.3))/fw.x+.5)*step(t,.4); strich=max(strich,saturate((.09-abs(aq-7.95))/fw.x+.5)); strich=max(strich,saturate((.09-abs(aq-.72))/fw.x+.5)); } else if(art<1.5) strich=saturate((.08-abs(aq-2.55))/fw.x+.5); else { strich=saturate((.065-aq)/fw.x+.5)*step(t,.5); strich=max(strich,saturate((.055-abs(aq-UvA.y+.3))/fw.x+.5)); } strich*=step(z.f(o*1.7),.72); float fuge=art<1.5?smoothstep(.10,.05,abs(p.y/40.0-floor(p.y/40.0+.5))*40.0):0.0; float nassf=lerp(1.0,smoothstep(.62,.40,z.f(o*.16+5.0)),Feucht); "
+RINGBAHN_FARBE = RINGBAHN + "float3 c=float3(.028,.029,.032)*(.70+fleck*.6+korn*.25*nahe)*(1.0-spur*.17); c=lerp(c,float3(.36,.35,.32),strich*.85); c=lerp(c,float3(.05,.05,.055),fuge); return c*lerp(1.0,lerp(.55,.85,nassf),Feucht);"
+RINGBAHN_RAU = RINGBAHN + "return lerp(.74,lerp(.09,.44,nassf)+strich*.08,Feucht)*(1.0-fuge*.4);"
+RINGBAHN_LICHT = RINGBAHN + "if(art>1.5) return float3(0.0,0.0,0.0); float weit=smoothstep(5200.0,9500.0,length(Cam-Pos)), takt=art<.5?27.0:38.0; float n=(p.y-13.0)/takt, k=floor(n+.5), seite=art<.5?(k-2.0*floor(k*.5)>.5?8.3:-8.3):0.0; float2 e=float2(p.x-seite,(n-k)*takt); float g=34.0/(dot(e,e)+34.0); return float3(1.0,.66,.36)*Lampen*weit*(g*sqrt(g)*.42+.012)*(.7+fleck*.5);"
 # --- Rasen und Laub: Halme aus der Naehe, Flecken aus der Ferne. Nass etwas dunkler und mit Glanz.
 RASEN = ZUFALL + "float2 p=Pos.xy/100.0; float nah=saturate(1.0-(length(Cam-Pos)-300.0)/2600.0); float halm=z.n(float2(p.x*46.0+z.n(p*3.0)*5.0,p.y*17.0))*.6+z.n(p.yx*float2(52.0,19.0))*.4; float fleck=z.f(p*.23), klee=smoothstep(.60,.72,z.f(p*1.3+9.0)); "
 RASEN_FARBE = RASEN + "float3 c=lerp(float3(.018,.046,.014),float3(.046,.074,.020),fleck); c=lerp(c,float3(.060,.056,.026),smoothstep(.60,.80,z.f(p*.09+40.0))*.55); c=lerp(c,float3(.014,.056,.020),klee*.5); return c*lerp(.95,.45+halm*1.15,nah)*lerp(1.0,.72,Feucht);"
 RASEN_RAU = RASEN + "return lerp(.94,.72+halm*.2,Feucht*.8);"
 RASEN_NORMALE = RASEN + "if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(z.n(p*float2(46.0,17.0)+3.0),z.n(p.yx*float2(46.0,17.0)+11.0))-.5; return normalize(float3(g*1.1*nah,1.0));"
+# --- Gelaende rings um die Stadt: Wiese, am Wasser Sand und Kies, an steilen Haengen Fels
+GELAENDE = RASEN + "float sand=smoothstep(-90.0,-190.0,Pos.z+(z.f(p*.11)-.5)*110.0), fels=smoothstep(.86,.74,Nrm.z+(z.f(p*.35)-.5)*.14); "
+GELAENDE_FARBE = GELAENDE + "float3 c=lerp(float3(.018,.046,.014),float3(.046,.074,.020),fleck); c=lerp(c,float3(.070,.062,.028),smoothstep(.50,.74,z.f(p*.031+40.0))*.65); c=lerp(c,float3(.014,.056,.020),klee*.5)*lerp(.95,.45+halm*1.15,nah); float3 kies=lerp(float3(.150,.128,.092),float3(.215,.190,.145),z.f(p*.7))*lerp(1.0,.72+z.n(p*31.0)*.5,nah); kies*=lerp(.42,1.0,smoothstep(-330.0,-230.0,Pos.z)); float2 q=float2((p.x+p.y)*.32,Pos.z*.011); float3 stein=float3(.110,.106,.100)*(.45+z.f(q*3.0+z.f(p*.6)*1.4)*1.05); c=lerp(c,stein,fels); c=lerp(c,kies,sand*(1.0-fels*.6)); return c*lerp(1.0,.72,Feucht);"
+GELAENDE_RAU = GELAENDE + "return lerp(.94,lerp(.72+halm*.2,.5,max(sand,fels)),Feucht*.8);"
 LAUB = ZUFALL + "float3 p=Pos/100.0; float baum=z.h(int2(floor(p.xy/6.5))), t=z.f(p.xy*.9+p.z*.7); float3 c=Texture2DSample(Bild,BildSampler,Uv).rgb; return c*lerp(float3(.52,.78,.55),float3(1.05,.92,.48),baum*.7+t*.3)*(.22+t*.45)*lerp(.55,1.15,smoothstep(2.0,5.4,p.z));"
 # 256 Kennzeichen auf einem Bild, acht nebeneinander. Nr waehlt das Feld (Tools/kennzeichen_malen.py)
 KENNZEICHEN = "float n=floor(clamp(Nr,0.0,255.0)+.5); return Texture2DSample(Bild,BildSampler,(float2(fmod(n,8.0),floor(n/8.0))+clamp(Uv,.006,.994))/float2(8.0,32.0)).rgb*.66;"

@@ -29,15 +29,16 @@ class ACallowayCity : public AActor
 public:
 	static constexpr int32 CellsX = calloway::kCellsX, CellsY = calloway::kCellsY;
 	static constexpr float CellSize = calloway::kCellMeters * 100.f;
-	static constexpr float Street = 2000.f;
+	/** Gekachelte Welt: So gross sind die Stuecke, in denen Kleinkram und parkende Wagen rund um die Kamera entstehen. */
+	static constexpr float TileSize = 8000.f; static constexpr int32 TilesX = 66, TilesY = 62;
 
 	ACallowayCity();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
-	// Der Spielkern rechnet auf einem geraden Plan, die Stadt steht gebogen (Core/CallowayLage.h). Alle Punkte hier unten sind schon die echten Orte.
+	// Jede Adresse und jedes Haus hat ein eigenes gerades Stueck Plan weit draussen (Core/CallowayLage.h), alles andere sind echte Orte. ToWorld laesst echte Orte unveraendert.
 	static FVector ToWorld(const FVector& Plan);
 	static FVector ToPlan(const FVector& World);
-	/** Drehung der Stadt an dieser Stelle des Plans, in Grad. */
+	/** Drehung an dieser Stelle in Grad: die des Grundstuecks, sonst die der naechsten Strasse. */
 	static float Twist(const FVector& Plan);
 	/** Vom echten Ort aus ein Stueck weiter, gemessen in den Richtungen der Strassen dort: X laengs, Y quer. */
 	static FVector Off(const FVector& World, const FVector& Offset);
@@ -47,8 +48,6 @@ public:
 	static FRotator Facing(const FVector& World, float Yaw);
 	/** Vom Plan in die Stadt. bScale: waechst mit der Stadt mit (Mauern), sonst bleibt die Groesse (Laternen, Wagen). */
 	static FTransform Bent(const FTransform& Plan, bool bScale);
-	/** Steht an dieser Kreuzung (Linien des Plans) eine Ampel? Nur wo beide Strassen Asphalt haben. */
-	static bool HasSignal(int32 NodeX, int32 NodeY);
 	/** Treffpunkt eines Ortes: auf der Strasse vor dem Gebaeude. */
 	static FVector LocationPoint(int32 Location);
 	/** Direkt vor der Haustuer eines Ortes. */
@@ -127,10 +126,18 @@ private:
 	TArray<calloway::FTeil> Pieces;
 	/** Die ersten Teile (Stadt und Hafen) stehen auf dem Plan, der Rest (anderes Ufer) schon am echten Ort. */
 	void BuildPieces(int32 OnPlan);
-	/** Boden, Ufer, Wiesen, Kaimauer und die unsichtbare Grenze am Wasser. */
-	void BuildShore(TArray<FTransform>& Masts, UInstancedStaticMeshComponent* Solid);
-	// --- Westbruecke, anderes Ufer und Kaimauer (CallowayWestbruecke.cpp)
-	void BuildGround();
+	struct FHome { float V[4]; };
+	// --- Boden der Stadt, Strassen, Gelaende und Autobahn (CallowayBoden.cpp)
+	/** Platte, Bloecke mit Bordstein, Strassen und Kaimauern. */
+	void BuildShore();
+	/** Gelaende rings um die Stadt mit Haeusern, Mauern und Baenken. */
+	void BuildLand();
+	/** Hafenring, Querspange, Rampen, Zubringer und Landstrassen. */
+	void BuildRing(UInstancedStaticMeshComponent* Solid);
+	/** Gelaende, Fahrbahnen: solid, aber Wagen folgen dort GroundAt und duerfen nicht mit der Stossstange haengen. */
+	void Slope(UPrimitiveComponent* Part);
+	// --- Westbruecke, anderes Ufer und Bruestung (CallowayWestbruecke.cpp)
+	void BuildGround(); // Hafengrund
 	void BuildBridge(UInstancedStaticMeshComponent* Solid);
 	void BuildFarShore();
 	/** Bruestung am Wasser, bricht unter einem schnellen Wagen, dazu die Leitern. */
@@ -172,9 +179,20 @@ private:
 	// --- Feine Teile: Fensterrahmen, Eingaenge, Feuertreppen, Markisen, Baenke, Hydranten, Parkwagen. Sie stehen nur rund um die Kamera.
 	/** Reihenfolge wie Kits in CallowayCity.cpp. */
 	enum EKit : uint8 { KFenster, KEingang, KFeuertreppe, KLisene, KMarkise, KBank, KHydrant, KTonne, KBriefkasten, KZeitung, KVitrine, KKisten, KHaltestelle, KLitfass, KFahrrad, KAutomat, KAmpel, KGully, KLimousine, KCoupe, KLieferwagen, KStaatskarosse, KRad, KTuerLimousine, KTuerCoupe, KTuerLieferwagen, KTuerStaatskarosse, KRadCoupe, KRadLieferwagen, KRadStaatskarosse, KitCount };
-	struct FHouse { FVector At; float W, D, H; int32 Art; float Side; bool bShop, bVilla, bPlace; float Roof; bool bFlat; float Step; };
+	struct FHouse { FVector At; float W, D, H; int32 Art; float Side; bool bShop, bVilla, bPlace; float Roof; bool bFlat; float Step, Open = 0.f; FVector Where = FVector::ZeroVector; float Turn = 0.f; bool bYard = false; }; // At auf dem Plan, Where und Turn in der Stadt, Open: halbe Ladenfront, bYard: steht im Hof
 	TArray<FHouse> Houses;
-	TArray<int32> FirstHouse; // je Feld, dazu das Ende
+	/** Platz am Strassenrand: Strasse, Meter ab ihrem Anfang. Stop: 1 rechts, 2 links ist hier eine Haltestelle, 3 und 4: gleich daneben, da parkt niemand. */
+	struct FKerb { int32 Street = -1; float S = 0.f; int32 Slot = 0, Stop = 0; };
+	/** Was auf einer Kachel liegt, einmal beim Start eingeteilt. */
+	struct FTile { TArray<int32> Houses, Places; TArray<FKerb> Kerbs; TArray<FTransform> Seats; TArray<FVector> Masts; };
+	TArray<FTile> Tiles;
+	TArray<FVector> Doors; // vor Tueren und an Treffpunkten steht nichts im Weg
+	static int32 TileAt(const FVector& World);
+	void FillTiles();
+	/** Kopfsteinpflaster oder Asphalt? */
+	static bool Cobbled(int32 Street);
+	/** Hoehe des Pflasters ohne Umweg ueber die Kollision: Gehweg oder Strasse. */
+	static float Paved(const FVector& World);
 	struct FParked { FVector At; float Yaw; int32 Car; int32 Key; };
 	struct FPatch { int32 Cell = -1; TArray<FParked> Cars; };
 	TArray<FPatch> Patches;
@@ -187,7 +205,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UObject>> Warmed;
 	void Warm();
 	void UpdatePatches(const FVector& Eye);
-	void BuildPatch(int32 X, int32 Y);
+	void BuildPatch(int32 Tile);
 	void DropPatch(int32 Index);
 	int32 FindParked(const FVector& At) const;
 	// --- Was nachgibt: Laternen (Cell -1) und alles auf dem Gehweg. Wand ist das unsichtbare Hindernis dazu.

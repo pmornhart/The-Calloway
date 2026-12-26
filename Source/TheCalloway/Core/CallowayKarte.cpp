@@ -1,6 +1,7 @@
-#include "CallowayKarte.h"
+﻿#include "CallowayKarte.h"
 #include "CallowayBruecke.h"
 #include "CallowayLage.h"
+#include "CallowayNetz.h"
 #include <algorithm>
 #include <cmath>
 
@@ -14,14 +15,6 @@ namespace
 	uint32_t Hell(uint32_t F, float Q)
 	{
 		uint32_t R = 0; for (const int S : {24, 16, 8}) { const float V = std::clamp(static_cast<float>((F >> S) & 255u) * Q, 0.f, 255.f); R |= static_cast<uint32_t>(V) << S; } return R | (F & 255u);
-	}
-	/** Grundton der Blocks je Bezirk, damit man sie auseinanderhaelt */
-	uint32_t Ton(const std::string& Id)
-	{
-		struct FTonwahl { const char* Id; uint32_t F; };
-		static const FTonwahl T[] = {{"altstadt", 0x3A2E2AFFu}, {"theater", 0x3A2833FFu}, {"hafen", 0x24343DFFu}, {"bahnhof", 0x32323AFFu}, {"galerie", 0x353142FFu}, {"casino", 0x3E2A2BFFu}, {"kanal", 0x26383AFFu}, {"speicher", 0x3B2F27FFu}, {"oper", 0x36303AFFu}, {"kessel", 0x33312DFFu}, {"villen", 0x2A3A2CFFu}, {"turm", 0x293243FFu}};
-		for (const FTonwahl& W : T) if (Id == W.Id) return W.F;
-		return 0x2E2E34FFu;
 	}
 	struct FMaler
 	{
@@ -56,7 +49,7 @@ float WegMeter(const std::vector<FPoint>& Weg)
 
 void Einpassen(FKartenblick& B)
 {
-	B.Mass = std::clamp(B.Mass, B.Hoehe / 2560.f, 1.6f); const float X = kBildMeter * .5f - B.Breite * .5f / B.Mass, Y = kBildMeter * .5f - B.Hoehe * .5f / B.Mass;
+	B.Mass = std::clamp(B.Mass, B.Hoehe / kUebersicht, 1.6f); const float X = kBildMeter * .5f - B.Breite * .5f / B.Mass, Y = kBildMeter * .5f - B.Hoehe * .5f / B.Mass;
 	B.Mitte = {std::clamp(B.Mitte.X, kBildX - std::max(X, 0.f), kBildX + std::max(X, 0.f)), std::clamp(B.Mitte.Y, kBildY - std::max(Y, 0.f), kBildY + std::max(Y, 0.f))};
 }
 FPoint Aufgedeckt(const FKartenblick& B, float X, float Y)
@@ -71,10 +64,8 @@ std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 	const FPoint Bild = M.Bild({kBildX, kBildY}); if (B.bBild) Aus.push_back({EArt::Bild, Bild.X, Bild.Y, kBildMeter * B.Mass, kBildMeter * B.Mass, 0.f, B.Dreh, kWeiss, B.Mass > .3f ? "Karte_Stadt" : "Karte_Plan"});
 	else
 	{
-		// Ersatz ohne Bilder: Uferlinie, Bloecke und Strassen aus denselben Daten
-		const auto Stueck = [&](FPoint P, float W, float H, uint32_t F) { const FLage L = Lage(P); const FPoint Q = M.Bild(L.Ort); if (M.Sichtbar(Q, (W + H) * .7f * B.Mass)) Aus.push_back({EArt::Feld, Q.X, Q.Y, W * L.Mass * B.Mass, H * L.Mass * B.Mass, 0.f, B.Dreh + L.Dreh, F, {}}); };
-		for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) Stueck({(static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters, (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters}, kCellMeters + 22.f, kCellMeters + 22.f, kStrasse);
-		for (int Y = 0; Y < kCellsY; ++Y) for (int X = 0; X < kCellsX; ++X) Stueck({(static_cast<float>(X) + .5f - kCellsX * .5f) * kCellMeters, (static_cast<float>(Y) + .5f - kCellsY * .5f) * kCellMeters}, kCellMeters - 20.f, kCellMeters - 20.f, calloway::Block(X, Y) == EBlock::Park ? 0x24452EFFu : Ton(Districts()[static_cast<size_t>(DistrictAt(X, Y))].Id));
+		// Ersatz ohne Bilder: Uferlinie und Strassen aus denselben Daten
+		for (const netz::FStrasse& T : netz::Strassen()) for (size_t I = 1; I < T.P.size(); ++I) { const FPoint P = M.Bild(T.P[I - 1]), Q = M.Bild(T.P[I]); if (M.Sichtbar(P, 60.f) || M.Sichtbar(Q, 60.f)) M.Strich(P.X, P.Y, Q.X, Q.Y, std::max(1.f, T.Halb * 2.4f * B.Mass), kStrasse); }
 		const std::vector<FPoint>& U = Kueste(); for (size_t I = 0; I < U.size(); ++I) { const FPoint P = M.Bild(U[I]), Q = M.Bild(U[(I + 1) % U.size()]); if (M.Sichtbar(P, 60.f)) M.Strich(P.X, P.Y, Q.X, Q.Y, 1.6f, kUfer); }
 	}
 	// Westbruecke: liegt ueber dem Wasser und fehlt deshalb im gemalten Plan. In Stuecken, damit am Bildrand nichts haengt
@@ -99,7 +90,7 @@ std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 	if (B.bNamen) for (int Y = 0; Y < kCellsY / 8; ++Y) for (int X = 0; X < kCellsX / 8; ++X)
 	{
 		// Grossbuchstaben mit Luft dazwischen wie auf einem alten Stadtplan, eigene Bezirke in Gold
-		const int Nr = DistrictAt(X * 8 + 4, Y * 8 + 4); const FPoint Q = M.Bild(Biegung({(static_cast<float>(X) - 1.5f) * 8.f * kCellMeters, (static_cast<float>(Y) - 1.f) * 8.f * kCellMeters - (bZeichen ? 0.f : 60.f)}).Ort); if (!M.Sichtbar(Q, 90.f)) continue;
+		const int Nr = DistrictAt(X * 8 + 4, Y * 8 + 4); static constexpr FPoint kNamen[] = {{-1453.f, -987.f}, {-300.f, -1040.f}, {-73.f, -10.f}, {1464.f, -372.f}, {-1658.f, 861.f}, {-119.f, 661.f}, {650.f, 30.f}, {1438.f, 929.f}, {1813.f, -1437.f}, {-650.f, 1160.f}, {587.f, 914.f}, {-880.f, 130.f}}; const FPoint Teil = kNamen[Nr]; const FPoint Q = M.Bild({Teil.X, Teil.Y - (bZeichen ? 0.f : 60.f)}); if (!M.Sichtbar(Q, 90.f)) continue;
 		const std::string& Name = Districts()[static_cast<size_t>(Nr)].Name; std::vector<std::string> Zeichen;
 		for (size_t I = 0; I < Name.size();) { const size_t N = (static_cast<unsigned char>(Name[I]) & 0xE0u) == 0xC0u ? 2 : 1; std::string C = Name.substr(I, N); if (N == 1 && C[0] >= 'a' && C[0] <= 'z') C[0] = static_cast<char>(C[0] - 32); else if (C == "\303\244") C = "\303\204"; else if (C == "\303\266") C = "\303\226"; else if (C == "\303\274") C = "\303\234"; Zeichen.push_back(C); I += N; }
 		const float Gross = bNah ? 13.f : B.Mass > .2f ? 11.f : 7.f, Platz = B.Mass * 8.f * kCellMeters * .9f; const uint32_t F = Spiel.OwnsDistrict(Nr) ? 0xFFD27AFFu : Nr == B.Bezirk ? kWeiss : 0xE9DCC4E6u;
@@ -112,6 +103,16 @@ std::vector<FKartenform> Karte(const FGame& Spiel, const FKartenblick& B)
 			const float Hoch = Schnitt ? (static_cast<float>(Z) - .5f) * Gross * 1.3f : 0.f;
 			for (const FPoint& V : {FPoint{1.2f, 1.2f}, FPoint{-1.2f, 0.f}, FPoint{0.f, -1.2f}, FPoint{0.f, 1.6f}}) Aus.push_back({EArt::Text, Q.X + V.X, Q.Y + Hoch + V.Y, 0.f, 0.f, Gross, 0.f, 0x05070BD0u, Zeile[Z]});
 			Aus.push_back({EArt::Text, Q.X, Q.Y + Hoch, 0.f, 0.f, Gross, 0.f, F, Zeile[Z]});
+		}
+	}
+	if (B.bNamen)
+	{
+		// Gegenden ohne eigenen Bezirk, kleiner und leiser
+		struct FName { float X, Y; const char* Text; }; const float Gross = bNah ? 11.f : B.Mass > .2f ? 9.f : 5.6f; for (const FName& N : {FName{540.f, 2170.f, "KAP HALDEN"}, FName{300.f, -1010.f, "HALDENBERG"}, FName{745.f, -905.f, "HALDENSEE"}, FName{1500.f, 270.f, "HALDENER BUCHT"}, FName{700.f, 1640.f, "KAPBUCHT"}})
+		{
+			const FPoint Q = M.Bild({N.X, N.Y}); if (!M.Sichtbar(Q, 90.f)) continue;
+			for (const FPoint& V : {FPoint{1.f, 1.f}, FPoint{-1.f, 0.f}, FPoint{0.f, -1.f}}) Aus.push_back({EArt::Text, Q.X + V.X, Q.Y + V.Y, 0.f, 0.f, Gross, 0.f, 0x05070BD0u, N.Text});
+			Aus.push_back({EArt::Text, Q.X, Q.Y, 0.f, 0.f, Gross, 0.f, 0xC9D6D0D0u, N.Text});
 		}
 	}
 	if (B.bZiel)
