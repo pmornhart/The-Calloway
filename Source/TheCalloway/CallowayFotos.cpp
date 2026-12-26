@@ -5,6 +5,8 @@
 #include "CallowayFighter.h"
 #include "CallowayInstance.h"
 #include "CallowayUi.h"
+#include "Core/CallowayBecken.h"
+#include "Core/CallowayBruecke.h"
 #include "Camera/CameraActor.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -25,8 +27,15 @@ static const FCallowayPhoto GPhotos[] = {
 	{TEXT("33_park"), 5.f, false}, {TEXT("34_ufer"), 5.f, false}, {TEXT("35_stadt_bei_nacht"), 5.f, false},
 	{TEXT("36_pause"), 3.f, true}, {TEXT("37_tasten"), 3.f, true}, {TEXT("38_unfall"), 4.6f, false}, {TEXT("39_auf_der_bank"), 5.f, false},
 	{TEXT("40_scheiben"), 3.f, false}, {TEXT("41_autohaus"), 6.f, false}, {TEXT("42_wagen_ansehen"), 5.f, true}, {TEXT("43_ampel"), 9.f, false}, {TEXT("44_ampel_gruen"), 11.f, false},
-	{TEXT("45_nachladen"), 2.6f, false}, {TEXT("46_einsteigen"), 1.9f, false}, {TEXT("47_telefon_am_steuer"), 3.f, false}, {TEXT("48_aus_dem_wagen"), 2.4f, false}};
-static constexpr int32 GPhotoCount = 48;
+	{TEXT("45_nachladen"), 2.6f, false}, {TEXT("46_einsteigen"), 1.9f, false}, {TEXT("47_telefon_am_steuer"), 3.f, false}, {TEXT("48_aus_dem_wagen"), 2.4f, false},
+	{TEXT("49_bruecke_nacht"), 5.f, false}, {TEXT("50_bruecke_tag"), 5.f, false}, {TEXT("51_fahrt_ueber_die_bruecke"), 6.f, true}, {TEXT("52_schwimmen"), 4.f, false}, {TEXT("53_wagen_im_hafen"), 3.4f, false},
+	{TEXT("54_stahlwerk"), 5.f, false}, {TEXT("55_kraftwerk"), 5.f, false}, {TEXT("56_werft"), 5.f, false}, {TEXT("57_bahnhof"), 5.f, false}, {TEXT("58_casino"), 5.f, false}};
+static constexpr int32 GPhotoCount = 58;
+/** Stelle an der Westbruecke: S Meter ab der Stadt, Q Meter nach rechts, Up Meter ueber der Fahrbahn. */
+static FVector PhotoBridge(float S, float Q, float Up) { const calloway::FPoint P = calloway::bruecke::Punkt(S, Q); return FVector(P.X, P.Y, calloway::bruecke::Hoehe(S) + Up) * 100.f; }
+/** Tuer eines Orts nach seinem Namen im Spielkern. */
+static FVector PhotoPlace(const char* Id) { for (int32 I = 0; I < calloway::kLocations; ++I) if (calloway::Locations()[static_cast<size_t>(I)].Id == Id) return ACallowayCity::LocationPoint(I); return FVector::ZeroVector; }
+static const char* const GPhotoPlaces[] = {"stahlwerk", "kraftwerk", "werft", "bahnhof", "casino"};
 /** Kreuzung mit Ampel, die der ersten Ladenstrasse am naechsten liegt, auf dem Plan. */
 static FVector PhotoCrossing()
 {
@@ -150,6 +159,22 @@ void ACallowayMode::PreparePhoto()
 	case 45: CallCar(); Boss->TeleportTo(Car->GetActorLocation() - Car->GetActorRightVector() * 190.f + FVector(0, 0, 40), Car->GetActorRotation()); EnterOrLeaveCar(false); break;
 	case 46: OutOfCar(); if (!bDriving) GetIn(); break;
 	case 47: if (!bDriving) GetIn(); Car->BreakPane(2, -Car->GetActorRightVector()); break;
+	case 48: OutOfCar(); if (bDriving) OutOfCar(); Force(22.5, calloway::EWetter::Klar); break;
+	case 49: Force(13.5, calloway::EWetter::Klar); break;
+	case 50:
+	{
+		// Lucian faehrt selbst ueber die Bruecke zur Skyline hinueber
+		Force(20.9, calloway::EWetter::Klar); const FVector At = PhotoBridge(170.f, calloway::bruecke::kFahrspur, .8f), To = PhotoBridge(260.f, calloway::bruecke::kFahrspur, .8f); Car->Repair(); Car->Halt(); Car->SetActorLocationAndRotation(At, (To - At).Rotation());
+		if (!bDriving) GetIn(); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetControlRotation(FRotator(-6, (To - At).Rotation().Yaw, 0)); break;
+	}
+	case 51:
+	{
+		OutOfCar(); Force(12.5, calloway::EWetter::Klar); const calloway::wasser::FLeiter& L = calloway::wasser::Leitern()[static_cast<size_t>(calloway::wasser::Naechste({-450.f, 1180.f}))]; const FRotator Out(0, L.Blick + 180.f, 0);
+		Boss->SetActorLocation(FVector(L.Wasser.X * 100.f, L.Wasser.Y * 100.f, -340.f) + Out.Vector() * 500.f); Boss->SetActorRotation(Out); break;
+	}
+	case 52: { const FVector B0 = Boss->GetActorLocation(), Way = Boss->GetActorForwardVector(); LeaveWater(); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(ACallowayCity::LocationPoint(0) + FVector(0, 0, 112), FRotator::ZeroRotator); Car->Halt(); Car->SetActorLocationAndRotation(FVector(B0.X, B0.Y, 60) + Way * 900.f, Way.Rotation()); break; }
+	case 53: case 54: case 55: case 56: case 57:
+		Force(PhotoStep == 54 || PhotoStep == 55 ? 13.5 : 22.3, PhotoStep == 54 ? calloway::EWetter::Wolken : calloway::EWetter::Klar); Boss->SetActorHiddenInGame(true); Boss->TeleportTo(ACallowayCity::Off(PhotoPlace(GPhotoPlaces[PhotoStep - 53]), FVector(-1500, 0, 110)), FRotator::ZeroRotator); break;
 	default: break;
 	}
 }
@@ -206,6 +231,12 @@ void ACallowayMode::AimPhoto()
 		else { Boss->AimFromCar(C + Ahead * 900.f - Side * 1500.f, true); Shot(C + Ahead * 260.f - Side * 400.f + FVector(0, 0, 60), C - Side * 60.f + FVector(0, 0, 28), 40.f, Car, true); }
 		break;
 	}
+	case 48: Shot(PhotoBridge(60.f, 20.f, 9.f), PhotoBridge(520.f, 0.f, 12.f), 64.f, nullptr, true); break;
+	case 49: Shot(PhotoBridge(30.f, 170.f, 11.f), PhotoBridge(480.f, -20.f, 14.f), 70.f, nullptr, true); break;
+	case 50: Car->Drive(Car->Speed < 1300.f ? .7f : 0.f, 0.f, false); break;
+	case 51: if (bSwims) { Swim(F, true, GetWorld()->GetDeltaSeconds()); Boss->AddMovementInput(F); } Shot(B + F * 330.f + R * 260.f + FVector(0, 0, 130), B + FVector(0, 0, 10), 56.f, Boss, true); break;
+	case 52: { const FVector C = Car->GetActorLocation(), Ahead = Car->GetActorForwardVector().GetSafeNormal2D(); Shot(FVector(C.X, C.Y, -120) - Ahead * 620.f + Car->GetActorRightVector().GetSafeNormal2D() * 480.f, FVector(C.X, C.Y, -330), 58.f, Car, true); break; }
+	case 53: case 54: case 55: case 56: case 57: { const FVector P = PhotoPlace(GPhotoPlaces[PhotoStep - 53]); Shot(ACallowayCity::Off(P, FVector(2900, -3700, 180)), ACallowayCity::Off(P, FVector(-100, 1500, 1900)), 84.f, nullptr, true); break; }
 	default: break;
 	}
 }

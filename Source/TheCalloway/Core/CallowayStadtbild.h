@@ -7,7 +7,12 @@ namespace calloway
 {
 /** Bauteile. Wand, Stein, Rund, Rotlicht, Lampe und Fern sind Grundformen, der Rest sind Modelle SM_Dach_* aus Tools/requisiten_bauen.py. */
 enum class ETeil { Wand, Stein, Rund, Rotlicht, Lampe, Fern, FernStein, Sattel, Walm, Mansarde, Krone, Spitze, Kuppel,
-	Rohr, Stahl, Beton, Bake, Holz, Anzahl }; // ab Rohr: Bruecke und Werke (Rundstahl, rostroter Stahl, Sichtbeton, rotweisse Bake, Bauzaun)
+	Rohr, Stahl, Beton, Bake, Holz, Dampf, // Bruecke und Werke (Rundstahl, rostroter Stahl, Sichtbeton, rotweisse Bake, Bauzaun, Rauchfahne)
+	Hochofen, Winderhitzer, Schlot, Kuehlturm, Kesselhaus, Foerderband, Schiff, Portalkran, Bahnhalle, Uhrturm, Portikus, Buehnenhaus, Lichtfront, Sternwarte, Schrott, Zelt, Tribuene, Anzahl }; // Wahrzeichen: Modelle SM_Ort_* aus Tools/werke_bauen.py
+/** Name und wahre Groesse eines Wahrzeichens in Metern, wie MASSE in Tools/werke_bauen.py. */
+struct FOrtmodell { const char* Name; float W, D, H; };
+constexpr int kOrtmodelle = static_cast<int>(ETeil::Anzahl) - static_cast<int>(ETeil::Hochofen);
+const FOrtmodell& Ortmodell(ETeil Form);
 /** Mitte unten (cm), Groesse, Drehung um die Hochachse. Neigung nur fuer Seile der Bruecke. Art: Wandart, sonst 0. */
 struct FTeil { ETeil Form; float X, Y, Z, W, D, H; int Art = 0; float Dreh = 0.f, Neigung = 0.f; };
 /** Fassaden: Fensterabstand (cm) und Anteil des Fensters wie im Material M_Fassade<Stoff>, dazu ein Farbton. */

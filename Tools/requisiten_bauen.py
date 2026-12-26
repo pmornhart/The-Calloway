@@ -660,6 +660,10 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Maske_Eule": maske, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm")}}
 
 
+import werke_bauen  # noqa: E402  Wahrzeichen: Hochofen, Kuehlturm, Werft, Bahnhofshalle ...
+TEILE.update(werke_bauen.TEILE)
+
+
 def schnappschuss(o, pfad):
     s = bpy.context.scene; s.unit_settings.scale_length = 1; ecken = [Vector(c) for c in o.bound_box]; m = sum(ecken, Vector()) / 8; g = max(o.dimensions) or 1
     if not s.world:

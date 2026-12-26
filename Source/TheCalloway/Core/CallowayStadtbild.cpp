@@ -77,10 +77,21 @@ FHausform Haus(const std::string& Bezirk, float X, float Y, float W, float D, fl
 	return F;
 }
 
+const FOrtmodell& Ortmodell(ETeil Form)
+{
+	static const FOrtmodell M[kOrtmodelle] = {{"Hochofen", 34, 28, 46}, {"Winderhitzer", 28, 11, 34}, {"Schlot", 6, 6, 56}, {"Kuehlturm", 32, 32, 42}, {"Kesselhaus", 26, 20, 32}, {"Foerderband", 34, 4, 22}, {"Schiff", 46, 16, 21}, {"Portalkran", 30, 40, 36}, {"Bahnhalle", 42, 43, 20},
+		{"Uhrturm", 10, 10, 34}, {"Portikus", 28, 5, 17}, {"Buehnenhaus", 30, 22, 20}, {"Lichtfront", 38, 4, 26}, {"Sternwarte", 22, 22, 18}, {"Schrott", 40, 30, 18}, {"Zelt", 46, 40, 24}, {"Tribuene", 48, 22, 24}};
+	return M[std::clamp(static_cast<int>(Form) - static_cast<int>(ETeil::Hochofen), 0, kOrtmodelle - 1)];
+}
 FHausform Wahrzeichen(const std::string& Ort, float X, float Y, float W, float D, float H, int Art, unsigned Zufall)
 {
 	FHausform F{{}, H, true}; std::vector<FTeil>& T = F.Teile; FWurf R(Zufall ^ 77u); R(); R(); const float Boden = 16.f;
 	const auto Ist = [&Ort](std::initializer_list<const char*> L) { return std::any_of(L.begin(), L.end(), [&Ort](const char* S) { return Ort == S; }); };
+	// Modell in echter Groesse mal Mass. AX, AY: Abstand zur Mitte des Hauses, vorn zur Strasse ist -Y.
+	const auto Stell = [&](ETeil G, float AX, float AY, float Z, float Mass = 1.f) { const FOrtmodell& M = Ortmodell(G); Nimm(T, G, X + AX, Y + AY, Z, M.W * 100.f * Mass, M.D * 100.f * Mass, M.H * 100.f * Mass); };
+	const auto Haus0 = [&](float Hoch, int Wandart0) { F.Flachdach = H = Hoch; F.bFlach = false; Nimm(T, ETeil::Wand, X, Y, Boden, W, D, H, Wandart0); Nimm(T, ETeil::Stein, X, Y, H, W + 90.f, D + 90.f, 70.f); };
+	const auto Rauch = [&](float AX, float AY, float Z, float Dick, float Hoch) { Nimm(T, ETeil::Dampf, X + AX, Y + AY, Z, Dick, Dick, Hoch); };
+	const float Vorn = -D * .5f, Dach = 70.f, Ueber = 760.f; // Ueber: gleich ueber der Leuchtschrift
 	if (Ort == "penthouse")
 	{
 		F.Flachdach = 5200.f; Nimm(T, ETeil::Wand, X, Y, Boden, W, D, 5200.f, 13); Kante(T, X, Y, 5200.f, W, D, 90.f);
@@ -92,11 +103,49 @@ FHausform Wahrzeichen(const std::string& Ort, float X, float Y, float W, float D
 		F.Flachdach = 700.f; F.bFlach = false; Nimm(T, ETeil::Wand, X, Y, Boden, W, D, 700.f, Art); Kante(T, X, Y, 700.f, W, D, 70.f);
 		Nimm(T, ETeil::Rund, X, Y, 740.f, 1100.f, 1100.f, 1500.f); Nimm(T, ETeil::Rund, X, Y, 2240.f, 940.f, 940.f, 1900.f); Nimm(T, ETeil::Rund, X, Y, 4140.f, 1250.f, 1250.f, 60.f); Nimm(T, ETeil::Lampe, X, Y, 4200.f, 420.f, 420.f, 420.f); Nimm(T, ETeil::Kuppel, X, Y, 4640.f, 820.f, 820.f, 560.f); return F;
 	}
+	// --- Werke: niedrige Halle bis zur Strasse, dahinter ragt das auf, woran man sie erkennt
+	if (Ort == "stahlwerk")
+	{
+		Haus0(850.f, 9); const float Z = H + Dach; Stell(ETeil::Hochofen, -760.f, -250.f, Z); Stell(ETeil::Winderhitzer, 1450.f, 1500.f, Z, .82f); Stell(ETeil::Foerderband, -900.f, 1880.f, Z, .92f);
+		for (const float K : {-1.f, 1.f}) { Stell(ETeil::Schlot, 2280.f, K * 420.f - 300.f, Z, K > 0.f ? 1.f : .86f); const float Hoch = Z + 5600.f * (K > 0.f ? 1.f : .86f); Nimm(T, ETeil::Rotlicht, X + 2280.f, Y + K * 420.f - 300.f, Hoch, 80.f, 80.f, 60.f); Rauch(2280.f, K * 420.f - 300.f, Hoch, 620.f, 2600.f); }
+		Rauch(-760.f, -250.f, Z + 4350.f, 900.f, 2200.f); Rauch(1080.f, -900.f, Z + 300.f, 700.f, 1500.f); Nimm(T, ETeil::Rohr, X + 1250.f, Y - 1350.f, Z, 1300.f, 1300.f, 1050.f, 1); Nimm(T, ETeil::Kuppel, X + 1250.f, Y - 1350.f, Z + 1050.f, 1300.f, 1300.f, 420.f); return F;
+	}
+	if (Ort == "kraftwerk")
+	{
+		Haus0(850.f, 1); const float Z = H + Dach; Stell(ETeil::Kuehlturm, 1080.f, 560.f, Z, .95f); Rauch(1080.f, 560.f, Z + 3700.f, 1750.f, 4200.f); Stell(ETeil::Kesselhaus, -1560.f, 150.f, Z, .86f); Nimm(T, ETeil::Sattel, X, Y - 1600.f, Z, W - 200.f, 1100.f, 420.f);
+		for (const float K : {-1.f, 1.f}) { const float AX = -1500.f + K * 700.f; Stell(ETeil::Schlot, AX, 1700.f, Z, .95f); Nimm(T, ETeil::Rotlicht, X + AX, Y + 1700.f, Z + 5320.f, 80.f, 80.f, 60.f); Rauch(AX, 1700.f, Z + 5320.f, 560.f, 2400.f); } return F;
+	}
+	if (Ort == "werft") { Haus0(780.f, 4); Stell(ETeil::Schiff, 200.f, 0.f, H + Dach); Stell(ETeil::Portalkran, -200.f, 0.f, H + Dach); Nimm(T, ETeil::Rotlicht, X - 200.f, Y, H + Dach + 3560.f, 110.f, 110.f, 110.f); return F; }
+	if (Ort == "hafen") { Haus0(1150.f, 9); Stell(ETeil::Portalkran, 1300.f, 0.f, H + Dach, .9f); Stell(ETeil::Uhrturm, -1900.f, Vorn + 620.f, H + Dach, .75f); for (int I = 0; I < 9; ++I) Nimm(T, ETeil::Stahl, X - 900.f + static_cast<float>(I % 3) * 640.f, Y + 1300.f, H + Dach + static_cast<float>(I / 3) * 260.f, 610.f, 1220.f, 255.f, I % 4 == 1 ? 2 : I % 3 == 0 ? 0 : 1); return F; }
+	if (Ort == "schrottplatz") { Haus0(760.f, 4); Stell(ETeil::Schrott, 0.f, 0.f, H + Dach, 1.2f); return F; }
+	if (Ort == "kuehlhaus") { Haus0(std::min(H, 1700.f), 1); for (int I = 0; I < 4; ++I) { Nimm(T, ETeil::Rohr, X - 1650.f + static_cast<float>(I) * 1100.f, Y + 1300.f, H + Dach, 900.f, 900.f, 1500.f, 1); Nimm(T, ETeil::Kuppel, X - 1650.f + static_cast<float>(I) * 1100.f, Y + 1300.f, H + Dach + 1500.f, 900.f, 900.f, 330.f); } Rauch(1650.f, -300.f, H + Dach, 500.f, 900.f); Stell(ETeil::Foerderband, -300.f, -400.f, H + Dach, .8f); return F; }
+	// --- Bahnhof, Depot und Markthalle: Glasdach als Tonne
+	if (Ort == "bahnhof") { Haus0(1050.f, 10); Stell(ETeil::Bahnhalle, -560.f, -80.f, H + Dach, .9f); Stell(ETeil::Uhrturm, 2020.f, Vorn + 640.f, H + Dach, 1.f); return F; }
+	if (Ort == "fischmarkt") { Haus0(820.f, 9); Stell(ETeil::Bahnhalle, 0.f, 0.f, H + Dach, .86f); return F; }
+	if (Ort == "depot") { Haus0(900.f, 9); for (const float K : {-1.f, 1.f}) { const FOrtmodell& M = Ortmodell(ETeil::Bahnhalle); Nimm(T, ETeil::Bahnhalle, X + K * 1300.f, Y, H + Dach, 2450.f, M.D * 98.f, 1250.f); } return F; }
+	// --- Buehnen und Vergnuegen
+	if (Ist({"oper", "theater"})) { const bool bOper = Ort == "oper"; const float Mass = bOper ? 1.5f : 1.15f; Haus0(std::min(H, bOper ? 1750.f : 1500.f), bOper ? 10 : 2); Stell(ETeil::Portikus, 0.f, Vorn - 110.f, Ueber, bOper ? 1.f : .8f); Stell(ETeil::Buehnenhaus, 0.f, 420.f, H + Dach, Mass); return F; }
+	if (Ort == "casino") { Haus0(std::min(H, 2200.f), 12); Stell(ETeil::Lichtfront, 0.f, Vorn - 130.f, Ueber, 1.25f); Nimm(T, ETeil::Wand, X, Y + 500.f, H, W * .6f, D * .5f, 1500.f, 12); Nimm(T, ETeil::Krone, X, Y + 500.f, H + 1500.f, D * .42f, D * .42f, 2300.f); return F; }
+	if (Ist({"club", "kino", "spielhalle"})) { Haus0(std::min(H, 1900.f), Art); Stell(ETeil::Lichtfront, 0.f, Vorn - 110.f, Ueber, Ort == "kino" ? .9f : .72f); Nimm(T, ETeil::Wand, X, Y + 300.f, H, W * .55f, D * .5f, 700.f, Art); Kante(T, X, Y + 300.f, H + 700.f, W * .55f, D * .5f, 70.f); return F; }
+	if (Ort == "zirkus") { Haus0(740.f, 0); Stell(ETeil::Zelt, 0.f, 0.f, H + Dach, 1.08f); return F; }
+	if (Ort == "rennbahn") { Haus0(780.f, 1); Stell(ETeil::Tribuene, 0.f, 500.f, H + Dach, 1.08f); return F; }
+	// --- Geld, Amt und Wissenschaft: Saeulen, Kuppel, Uhr
+	if (Ist({"bank", "boerse", "museum", "botschaft", "auktion"}))
+	{
+		Haus0(Ort == "bank" ? std::max(H, 2600.f) : std::min(H, 2100.f), Ort == "bank" ? 11 : 10); Stell(ETeil::Portikus, 0.f, Vorn - 90.f, Ueber, Ort == "bank" ? 1.25f : Ort == "museum" ? 1.15f : Ort == "boerse" ? 1.05f : .8f); const float Z = H + Dach;
+		if (Ort == "bank") { Nimm(T, ETeil::Stein, X, Y, Z, W * .62f, D * .7f, 460.f); Nimm(T, ETeil::Kuppel, X, Y, Z + 460.f, D * .62f, D * .62f, D * .56f); }
+		else if (Ort == "boerse") { Stell(ETeil::Bahnhalle, 0.f, 250.f, Z, .72f); Stell(ETeil::Uhrturm, -2100.f, Vorn + 600.f, Z, .85f); }
+		else if (Ort == "museum") for (const float K : {-1.f, 0.f, 1.f}) Nimm(T, ETeil::Kuppel, X + K * 1650.f, Y + 200.f, Z, K == 0.f ? 1900.f : 1200.f, K == 0.f ? 1900.f : 1200.f, K == 0.f ? 1700.f : 950.f);
+		else Nimm(T, Ort == "botschaft" ? ETeil::Mansarde : ETeil::Walm, X, Y, Z, W + 60.f, D + 60.f, 760.f);
+		return F;
+	}
+	if (Ist({"zollamt", "postamt", "brueckenhaus"})) { Haus0(std::min(H, 1700.f), Ort == "zollamt" ? 8 : Art); Nimm(T, ETeil::Walm, X, Y, H + Dach, W + 60.f, D + 60.f, 900.f); Stell(ETeil::Uhrturm, Ort == "postamt" ? -1950.f : 0.f, Vorn + 560.f, H - 300.f, Ort == "zollamt" ? 1.12f : .9f); return F; }
+	if (Ort == "sternwarte") { Haus0(std::min(H, 1500.f), 10); Nimm(T, ETeil::Stein, X, Y, H + Dach, 3400.f, 3400.f, 260.f); Stell(ETeil::Sternwarte, 0.f, 0.f, H + Dach + 260.f, 1.4f); for (const float K : {-1.f, 1.f}) Nimm(T, ETeil::Kuppel, X + K * 2100.f, Y + 1500.f, H + Dach, 900.f, 900.f, 760.f); return F; }
 	Nimm(T, ETeil::Wand, X, Y, Boden, W, D, H, Art); Nimm(T, ETeil::Stein, X, Y, H, W + 90.f, D + 90.f, 80.f);
 	if (Ist({"kapelle", "friedhof"})) { F.bFlach = false; const float Q = std::min(860.f, W * .36f), Z = Q * 1.977f, V = Y - D * .5f + Q * .558f; Nimm(T, ETeil::Sattel, X, Y, H + 60.f, W + 90.f, D + 90.f, std::min(1500.f, W * .7f)); Nimm(T, ETeil::Wand, X, V, H, Q, Q, Z, Art); Nimm(T, ETeil::Spitze, X, V, H + Z, Q * 1.047f, Q * 1.047f, Q * 2.442f); }
-	else if (Ist({"sternwarte", "oper", "theater", "bank", "boerse", "zollamt", "auktion", "museum", "botschaft"})) { F.bFlach = false; Nimm(T, ETeil::Stein, X, Y, H + 80.f, W * .5f, D * .6f, 420.f); Nimm(T, ETeil::Kuppel, X, Y, H + 500.f, D * .52f, D * .52f, D * .42f); }
-	else if (Ist({"kraftwerk", "stahlwerk", "werft"})) for (int I = 0; I < 3; ++I) { const float KX = X + (static_cast<float>(I) - 1.f) * W * .28f, Hoch = 3400.f + R(0.f, 1400.f); Nimm(T, ETeil::Rund, KX, Y + D * .2f, H, 420.f, 420.f, Hoch); Nimm(T, ETeil::Rotlicht, KX, Y + D * .2f, H + Hoch, 70.f, 70.f, 50.f); }
-	else if (Ist({"casino", "club", "hotel", "grandhotel", "bahnhof", "kino"})) { F.bFlach = false; Nimm(T, ETeil::Wand, X, Y, H, W * .55f, D * .6f, 1400.f, Art); Kante(T, X, Y, H + 1400.f, W * .55f, D * .6f, 70.f); Nimm(T, ETeil::Krone, X, Y, H + 1460.f, D * .34f, D * .34f, 1200.f); }
+	else if (Ist({"hotel", "grandhotel"})) { F.bFlach = false; Nimm(T, ETeil::Wand, X, Y, H, W * .55f, D * .6f, 1400.f, Art); Kante(T, X, Y, H + 1400.f, W * .55f, D * .6f, 70.f); Nimm(T, ETeil::Krone, X, Y, H + 1460.f, D * .34f, D * .34f, 1200.f); }
+	else if (Ist({"lagerhaus", "gewuerz", "teekontor", "kaffee"})) { F.bFlach = false; for (const float K : {-1.f, 0.f, 1.f}) Nimm(T, ETeil::Sattel, X + K * W / 3.f, Y, H + 80.f, D + 60.f, W / 3.f, 760.f, 0, 90.f); } // drei Speichergiebel zur Strasse
+	else if (Ist({"villa", "gestuet"})) { F.bFlach = false; Nimm(T, ETeil::Mansarde, X, Y, H + 60.f, W + 80.f, D + 80.f, 720.f); Stell(ETeil::Portikus, 0.f, Vorn - 60.f, Ueber, .62f); }
 	else if (R() < .4f) { F.bFlach = false; Nimm(T, ETeil::Mansarde, X, Y, H + 60.f, W + 80.f, D + 80.f, R(480.f, 700.f)); }
 	return F;
 }

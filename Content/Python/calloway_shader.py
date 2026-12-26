@@ -209,6 +209,11 @@ FAHRBAHN_LICHT = FAHRBAHN + "if(abs(Nrm.z)<.5||p.y<20.0) return float3(0.0,0.0,0
 BETON_FARBE = ZUFALL + "float3 p=Pos/100.0; float u=dot(p.xy,float2(.9707,.2402))+dot(p.xy,float2(-.2402,.9707)); float nahe=saturate(1.0-length(Cam-Pos)/9000.0); float brett=z.h(int2(int(floor(p.z/.32))+400,int(floor(u/3.6))+9000)); float lauf=z.f(float2(u*.8,p.z*.10)); float3 c=float3(.215,.205,.188)*(.66+lauf*.62)*lerp(1.0,.88+brett*.24,nahe); float nass=smoothstep(-1.9,-2.9,p.z+z.f(float2(u*.4,1.0))*.8); c=lerp(c,float3(.040,.050,.036),nass*.85); return c*(abs(Nrm.z)>.5?.8:1.0);"
 BAKE_FARBE = "float3 p=Pos/100.0; float w=dot(p.xy,float2(-.2402,.9707))+p.z; bool mast=p.z>60.0; float t=mast?p.z/14.0:w/.9; t=t-floor(t); return t<.5?float3(.52,.030,.022):float3(.62,.61,.57);"
 
+# --- Wahrzeichen (Tools/werke_bauen.py): Blech mit Rostfahnen und Nieten, heller Haustein mit Fugen und Schmutz unter den Gesimsen
+WERK = ZUFALL + "float3 p=Pos/100.0; float2 w=abs(Nrm.z)>.6?p.xy:float2(abs(Nrm.x)>abs(Nrm.y)?p.y:p.x,p.z); float nahe=saturate(1.0-length(Cam-Pos)/9000.0); "
+WERK_FARBE = WERK + "float fahne=z.f(float2(w.x*1.7,w.y*.16)+3.0), fleck=z.f(w*.45+11.0); float rost=smoothstep(.50,.80,fahne*.65+fleck*.45); float2 k=w/float2(2.4,1.5), l=k-floor(k); float fuge=smoothstep(.0,.02,min(l.x,1.0-l.x))*smoothstep(.0,.03,min(l.y,1.0-l.y)); float3 c=Farbe*(.72+.55*fleck)*(.94+.12*z.h(int2(floor(k)))); c=lerp(c,float3(.105,.046,.022),rost*Rost); return c*lerp(1.0,.6+.4*fuge,nahe);"
+HAUSTEIN_FARBE = WERK + "float r=floor(w.y/.62); float2 k=float2(w.x/1.25+.5*(r-2.0*floor(r*.5)),w.y/.62), l=k-floor(k); float fuge=smoothstep(.0,.022,min(l.x,1.0-l.x))*smoothstep(.0,.045,min(l.y,1.0-l.y)); float schmutz=smoothstep(.45,.85,z.f(float2(w.x*1.1,w.y*.13)+5.0)); float3 c=Farbe*(.80+.38*z.f(w*.5))*(.93+.14*z.h(int2(floor(k)))); return c*lerp(1.0,.62,schmutz*.7)*lerp(1.0,.68+.32*fuge,nahe);"
+
 # --- Warnlicht auf Tuermen und Kraenen, jedes blinkt in eigenem Takt
 WARNLICHT = ZUFALL + "float eigen=z.h(int2(floor(Pos.xy/900.0))); float t=T*(.42+eigen*.12)+eigen; t=t-floor(t); return float3(16.0,.55,.30)*(.10+smoothstep(.0,.08,t)*smoothstep(.52,.36,t));"
 

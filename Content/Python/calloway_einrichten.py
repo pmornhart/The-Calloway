@@ -279,6 +279,16 @@ def ferne_und_bruecke():
         m.fertig()
     einfach("M_Leiter", (.62, .36, .02), .45, .2)
 
+    # Wahrzeichen aus Tools/werke_bauen.py: Farbe, Rostanteil, Rauheit, Metall
+    for name, farbe, rost, rau, metall in (("M_Rost", (.150, .058, .030), .75, .78, .15), ("M_Kesselblech", (.085, .108, .120), .55, .5, .3), ("M_Zinkdach", (.20, .22, .23), .25, .42, .5), ("M_Schiffsrot", (.26, .035, .022), .35, .5, .1), ("M_Schiffsblau", (.018, .045, .085), .30, .4, .1), ("M_Hellstein", (.36, .325, .265), None, .82, 0)):
+        m = Mat(name)
+        ein = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS"), Farbe=m.farbe(*farbe, param="Color"))
+        m.an(P.MP_BASE_COLOR, m.hlsl(S.HAUSTEIN_FARBE, F3, **ein) if rost is None else m.hlsl(S.WERK_FARBE, F3, Rost=m.zahl(rost), **ein))
+        m.an(P.MP_ROUGHNESS, m.zahl(rau))
+        m.an(P.MP_METALLIC, m.zahl(metall))
+        m.fertig()
+    einfach("M_Zifferblatt", (.8, .74, .6), .5, 0, (2.3, 1.95, 1.35), True)
+
 
 def materialien():
     boden("M_NasserAsphalt", (.018, .019, .023), .46, .04, .11, 0, .34)

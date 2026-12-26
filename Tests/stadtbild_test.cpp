@@ -70,6 +70,14 @@ static void Hauspruefung()
 		PRUEFE(Oben < 26000.f); Verschieden.insert(K + std::to_string(U.Art) + std::to_string(static_cast<int>(Oben) / 400));
 	}
 	PRUEFE(Verschieden.size() > 400); // so viele deutlich verschiedene Haeuser
+	// Wahrzeichen: Jedes Modell liegt in Rohdaten, hat dieselben Masse wie im Bauskript und steht irgendwo in der Stadt
+	std::ifstream Skript("Tools/werke_bauen.py"); const std::string Text((std::istreambuf_iterator<char>(Skript)), std::istreambuf_iterator<char>()); std::set<ETeil> Benutzt; for (const FHausform& F : Formen) for (const FTeil& T : F.Teile) Benutzt.insert(T.Form);
+	for (int I = 0; I < kOrtmodelle; ++I)
+	{
+		const ETeil Form = static_cast<ETeil>(static_cast<int>(ETeil::Hochofen) + I); const FOrtmodell& M = Ortmodell(Form); PRUEFE(Benutzt.count(Form) == 1 && std::ifstream(std::string("Rohdaten/Modelle/SM_Ort_") + M.Name + ".fbx").good()); char Mass[64]; std::snprintf(Mass, sizeof Mass, ", %.0f, %.0f, %.0f)", static_cast<double>(M.W), static_cast<double>(M.D), static_cast<double>(M.H));
+		const size_t Ab = Text.find(std::string("\"") + M.Name + "\": ("); PRUEFE(Ab != std::string::npos && Text.find(Mass, Ab) < Text.find(')', Ab) + 1 && Text.find(Mass, Ab) != std::string::npos);
+	}
+	for (const char* Id : {"stahlwerk", "kraftwerk", "werft", "bahnhof", "oper", "casino", "bank", "zollamt", "zirkus", "sternwarte"}) { const FOrtshaus O = Ortshaus(Id, 2400.f); const FHausform F = Wahrzeichen(Id, 0.f, O.Y, O.W, O.D, O.H, 0, 5u); PRUEFE(F.Teile[0].Y - F.Teile[0].D * .5f == O.Y - O.D * .5f && F.Teile[0].W == O.W && F.Teile[0].H >= 740.f); } // Tuer, Schaufenster und Schrift bleiben an der Wand
 	for (const FTeil& T : Hafenbauten()) PRUEFE(T.W > 0 && T.D > 0 && T.H > 0 && (T.X > 129000.f || T.Y < -97000.f)); // steht am Wasser, nie in der Stadt
 	const std::vector<FTeil> Weit = Ferne(); PRUEFE(Weit.size() > 300 && Weit.size() < 2500); for (const FTeil& T : Weit) PRUEFE(!AnLand({T.X * .01f, T.Y * .01f}));
 	std::printf("Haeuser %zu, Teile %zu, verschiedene Formen %zu, andere Ufer %zu Teile\n", Formen.size(), Teile, Verschieden.size(), Weit.size());

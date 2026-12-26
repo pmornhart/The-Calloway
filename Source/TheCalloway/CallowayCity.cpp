@@ -351,7 +351,15 @@ void ACallowayCity::BeginPlay()
 			const calloway::FLocation& Place = calloway::Locations()[static_cast<size_t>(Loc)];
 			const calloway::FOrtshaus Size = calloway::Ortshaus(Place.Id.c_str(), 1300.f + Face.Low * 45.f + (Loc * 37 % 9) * 90.f); const float H = Size.H, W = Size.W, D = Size.D, Front = C.Y - D * .5f + Size.Y;
 			const unsigned Nr = static_cast<unsigned>(X * 1000 + Y * 10); const calloway::FHausform Form = calloway::Wahrzeichen(Place.Id, C.X, C.Y + Size.Y, W, D, H, calloway::WandartFuer(Bezirk, Nr), Nr);
-			for (const calloway::FTeil& T : Form.Teile) Pieces.Add(T);
+			for (const calloway::FTeil& T : Form.Teile)
+			{
+				Pieces.Add(T); const FVector Foot(T.X, T.Y, T.Z);
+				// Der Hochofen glueht: Abstich vorn, Gicht oben. Saeulen und Lichtfront werfen Licht auf die Strasse davor.
+				if (T.Form == calloway::ETeil::Hochofen) { Lamp(Foot + FVector(0, -1550, 420), FLinearColor(1.f, .30f, .06f), 2600.f, 4200.f); Lamp(Foot + FVector(200, -1000, 1700), FLinearColor(1.f, .36f, .10f), 1500.f, 3600.f); Lamp(Foot + FVector(1150, 950, 4300), FLinearColor(1.f, .40f, .12f), 1800.f, 4500.f); }
+				if (T.Form == calloway::ETeil::Portikus) for (const float K : {-1.f, 1.f}) Lamp(Foot + FVector(K * T.W * .28f, -T.D * .75f, T.H * .22f), FLinearColor(1.f, .74f, .46f), 700.f, 2400.f);
+				if (T.Form == calloway::ETeil::Lichtfront) for (const float K : {-1.f, 0.f, 1.f}) Lamp(Foot + FVector(K * T.W * .33f, -T.D * .5f - 260.f, T.H * .2f), K == 0.f ? FLinearColor(1.f, .7f, .35f) : K < 0.f ? FLinearColor(1.f, .08f, .16f) : FLinearColor(.12f, .32f, 1.f), 900.f, 2600.f);
+				if (T.Form == calloway::ETeil::Portalkran) Lamp(Foot + FVector(0, 0, T.H * .7f), FLinearColor(1.f, .85f, .62f), 2200.f, 4200.f);
+			}
 			const bool bYard = calloway::Friedhof(X, Y); Houses.Add({C + FVector(0, Size.Y, 0), W, D, Form.Teile[0].H, Form.Teile[0].Art, -1.f, !bYard, false, true, Form.Flachdach, Form.bFlach, 0.f});
 			if (bYard)
 			{
@@ -620,11 +628,14 @@ void ACallowayCity::BuildPieces(int32 OnPlan)
 	UInstancedStaticMeshComponent* Steel[3] = {Batch(TEXT("Cube"), TEXT("M_Brueckenstahl"), true, true), Batch(TEXT("Cube"), TEXT("M_Metall"), true, true), Batch(TEXT("Cube"), TEXT("M_Gelaender"), false, false)}; UInstancedStaticMeshComponent* Pipe[3] = {Batch(TEXT("Cylinder"), TEXT("M_Brueckenstahl"), true, true), Batch(TEXT("Cylinder"), TEXT("M_Metall"), true, true), Batch(TEXT("Cylinder"), TEXT("M_Gelaender"), false, true)};
 	Mood(Steel[0]); Mood(Pipe[0]); UInstancedStaticMeshComponent* Concrete = Batch(TEXT("Cube"), TEXT("M_Beton"), true, true); UInstancedStaticMeshComponent* Bar = Batch(TEXT("Cube"), TEXT("M_Bake"), true, true); UInstancedStaticMeshComponent* Planks = Batch(TEXT("Cube"), TEXT("M_Holz"), true, true);
 	UInstancedStaticMeshComponent* Beacon = Batch(TEXT("Sphere"), TEXT("M_LampeWarm"), false, false); Mood(Beacon); UInstancedStaticMeshComponent* Iron = Batch(TEXT("Cube"), TEXT("M_Metall"), false, false);
+	TArray<FTransform> Sights[calloway::kOrtmodelle], Smoke; constexpr int32 FirstSight = static_cast<int32>(calloway::ETeil::Hochofen);
 	TArray<FTransform> Roofs[6]; constexpr int32 FirstRoof = static_cast<int32>(calloway::ETeil::Sattel);
 	for (int32 I = 0; I < Pieces.Num(); ++I)
 	{
 		const calloway::FTeil& T = Pieces[I]; const auto Place = [I, OnPlan](const FTransform& At) { return I < OnPlan ? Bent(At, true) : At; };
 		if (const int32 Kind = static_cast<int32>(T.Form) - FirstRoof; Kind >= 0 && Kind < 6) { Roofs[Kind].Add(Place(FTransform(FRotator(0, T.Dreh, 0), FVector(T.X, T.Y, T.Z), FVector(T.W, T.D, T.H) / 100.f))); continue; }
+		if (const int32 Kind = static_cast<int32>(T.Form) - FirstSight; Kind >= 0 && Kind < calloway::kOrtmodelle) { Sights[Kind].Add(Place(FTransform(FRotator(0, T.Dreh, 0), FVector(T.X, T.Y, T.Z), FVector(T.W, T.D, T.H) / 100.f))); continue; }
+		if (T.Form == calloway::ETeil::Dampf) { Smoke.Add(Place(FTransform(FRotator::ZeroRotator, FVector(T.X, T.Y, T.Z + T.H * .5f), FVector(T.W, T.D, T.H) / 100.f))); continue; }
 		UInstancedStaticMeshComponent* To = Stone;
 		switch (T.Form)
 		{
@@ -644,6 +655,8 @@ void ACallowayCity::BuildPieces(int32 OnPlan)
 	}
 	const TCHAR* const RoofModels[] = {TEXT("SM_Dach_Sattel"), TEXT("SM_Dach_Walm"), TEXT("SM_Dach_Mansarde"), TEXT("SM_Dach_Krone"), TEXT("SM_Dach_Spitze"), TEXT("SM_Dach_Kuppel")};
 	for (int32 I = 0; I < 6; ++I) if (UInstancedStaticMeshComponent* Roof = Swarm(RoofModels[I], Roofs[I], 420000.f, true)) for (const TCHAR* Slot : {TEXT("Kronenlicht"), TEXT("Fensterlicht")}) Mood(Roof, Roof->GetMaterialIndex(Slot));
+	for (int32 I = 0; I < calloway::kOrtmodelle; ++I) if (UInstancedStaticMeshComponent* Sight = Swarm(*(FString(TEXT("SM_Ort_")) + UStr(calloway::Ortmodell(static_cast<calloway::ETeil>(FirstSight + I)).Name)), Sights[I], 420000.f, true)) for (const TCHAR* Slot : {TEXT("Kronenlicht"), TEXT("Fensterlicht"), TEXT("Zifferblatt")}) if (const int32 At = Sight->GetMaterialIndex(Slot); At >= 0) Mood(Sight, At);
+	if (Smoke.Num() > 0) Batch(TEXT("Cylinder"), TEXT("M_Dampf"), false, false)->AddInstances(Smoke, false);
 	Pieces.Empty();
 }
 void ACallowayCity::Tick(float DeltaSeconds)
