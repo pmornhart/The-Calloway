@@ -118,17 +118,21 @@ func (u *bauuhr) beende(jetzt time.Time) {
 	d := jetzt.Sub(u.seit)
 	u.vorbei += d
 	u.gemessen[abschnitte[u.jetzt].id] = max(1, int(d.Seconds()))
+	u.merke() // auch wenn der Bau später abbricht: Dieser Schritt ist gemessen
 }
 
-// gelungen merkt sich die Zeiten fürs nächste Mal.
+func (u *bauuhr) merke() {
+	if b, err := json.Marshal(u.gemessen); err == nil {
+		_ = os.WriteFile(u.datei, b, 0o644)
+	}
+}
+
+// gelungen schließt den letzten Schritt ab.
 func (u *bauuhr) gelungen(jetzt time.Time) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.beende(jetzt)
 	u.jetzt = -1
-	if b, err := json.Marshal(u.gemessen); err == nil {
-		_ = os.WriteFile(u.datei, b, 0o644)
-	}
 }
 
 // laedt meldet den Stand des Downloads. gesamt ist geschätzt und wächst mit, falls doch mehr kommt.

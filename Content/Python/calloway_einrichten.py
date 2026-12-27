@@ -19,6 +19,27 @@ import calloway_orte as ORTE  # noqa: E402
 importlib.reload(ORTE)
 
 
+def _quellen():
+    """Pruefsumme der Skripte, aus denen die Materialien entstehen"""
+    h = hashlib.md5()
+    for f in ("calloway_einrichten.py", "calloway_shader.py", "calloway_orte.py"):
+        with open(os.path.join(ROOT, "Content", "Python", f), "rb") as d:
+            h.update(d.read())
+    return h.hexdigest()
+
+
+# Neu angelegte Materialien muesste Unreal beim Packen alle neu umrechnen. Sind die Skripte gleich geblieben, bleiben sie deshalb liegen.
+MATERIALMERKER, QUELLEN = os.path.join(ROOT, "Saved", "Materialien-fertig.txt"), _quellen()
+
+
+def materialien_fertig():
+    try:
+        with open(MATERIALMERKER, encoding="utf-8") as d:
+            return d.read().strip() == QUELLEN and EAL.does_asset_exist(f"{ZIEL}/M_Lack") and EAL.does_asset_exist(f"{ZIEL}/M_Fig_Stoff")
+    except OSError:
+        return False
+
+
 def stand(prozent):
     """Fuer die Restzeit im Launcher: Melde-Stand in Calloway.ps1 liest diese Zeile"""
     unreal.log(f"CALLOWAY-STAND {round(prozent)} 100")
@@ -729,8 +750,9 @@ def modelle():
                 EAL.save_loaded_asset(skelett, only_if_is_dirty=False)
             else:
                 unreal.log_error(f"Calloway: {f} kam ohne Skelett an")
-    modellmaterialien()
-    hausmaterialien()
+    if not LIEGT:
+        modellmaterialien()
+        hausmaterialien()
     gemerkt, fehlt = {}, []
     for f, s in summe.items():
         name = os.path.splitext(f)[0]
@@ -739,7 +761,7 @@ def modelle():
         else:
             fehlt.append(f)
     for f in gemerkt:
-        if f.endswith(".fbx"):
+        if f.endswith(".fbx") and (f in faellig or not LIEGT):
             belege(f"{ziel}/{os.path.splitext(f)[0]}", f in faellig)
     os.makedirs(os.path.dirname(merkzettel), exist_ok=True)
     with open(merkzettel, "w", encoding="utf-8") as f:
@@ -873,12 +895,19 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False, von=0, bis=0):
 
 
 importiere("Texturen", ZIEL, nur_neue=True, von=0, bis=10)  # zuerst, die Materialien brauchen die Bilder
-materialien()
+LIEGT = materialien_fertig()
+if LIEGT:
+    unreal.log("Calloway: Materialien sind aktuell")
+else:
+    if os.path.exists(MATERIALMERKER):
+        os.remove(MATERIALMERKER)
+    materialien()
 stand(30)
 modelle()
 stand(70)
-glatt_rasiert()
-ergraut()
+if not LIEGT:
+    glatt_rasiert()
+    ergraut()
 importiere("Bilder", "/Game/Bilder", nur_neue=True, von=70, bis=73)
 for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Plan"):
     bild = unreal.load_asset(f"/Game/Bilder/{karte}")
@@ -887,4 +916,6 @@ for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Pl
         EAL.save_loaded_asset(bild)
 importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Freizeichen", "Motor", "Rollen", "Felge", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"), nur_neue=True, von=73, bis=77)
 importiere("Stimmen", "/Game/Stimmen", nur_neue=True, von=77, bis=99)
+with open(MATERIALMERKER, "w", encoding="utf-8") as merker:
+    merker.write(QUELLEN)
 unreal.log("Calloway: EINRICHTEN FERTIG")
