@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 MITTE, G = 528, 2  # G: doppelte Aufloesung fuer feine Haare
-OBEN = [(0, 911), (20, 912), (30, 920), (48, 926), (75, 918), (98, 902), (110, 878), (118, 852), (135, 850)]   # Abstand zur Mitte, Beginn des Barts
+OBEN = [(0, 911), (20, 912), (30, 920), (48, 926), (75, 914), (94, 896), (106, 872), (115, 850), (135, 846)]   # Abstand zur Mitte, Beginn des Barts
 UNTEN = [(0, 992), (50, 988), (90, 972), (120, 948), (150, 915)]
 
 
@@ -22,7 +22,7 @@ def bartmaske(xs, ys):
     """Wo der Bart waechst (0 bis 1). Tools/grau_malen.py benutzt dieselbe Form."""
     ab = np.abs(ys - MITTE)
     oben, unten = np.interp(ab, *zip(*OBEN)), np.interp(ab, *zip(*UNTEN))
-    bart = weich(-3, 5, xs - oben) * (1 - weich(-14, 6, xs - unten)) * (1 - weich(124, 131, ab))
+    bart = weich(-9, 9, xs - oben) * (1 - weich(-14, 6, xs - unten)) * (1 - weich(124, 131, ab))
     lippe = 1 - weich(.85, 1.15, np.sqrt(((xs - 933) / 16) ** 2 + (ab / 25) ** 2))
     return bart * (1 - lippe)
 
@@ -58,7 +58,7 @@ def main(quelle, ziel, glatt=False):
     p *= 1 - falten[..., None] * np.array([.21, .25, .28], np.float32)
     # Bartschatten, darauf einzelne dunkelbraune Haare, am Kinn ganz wenige graue
     schatten = np.array([.150, .118, .102], np.float32)
-    p = p * (1 - bart[..., None] * .66) + schatten * bart[..., None] * .66
+    p = p * (1 - bart[..., None] * .56) + schatten * bart[..., None] * .56
     bild = Image.fromarray((np.clip(p, 0, 1) * 255).astype(np.uint8))
     d = ImageDraw.Draw(bild, "RGBA")
     haare = 0

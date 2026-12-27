@@ -4,7 +4,7 @@ import glob, os, sys
 import numpy as np
 from PIL import Image
 
-BRAUN, DUNKEL, HASEL, GRUEN, GRAU, BLAU = (80, 54, 34), (56, 38, 26), (88, 73, 48), (76, 83, 64), (84, 90, 94), (74, 89, 102)
+BRAUN, DUNKEL, HASEL, GRUEN, GRAU, BLAU = (66, 43, 27), (46, 31, 22), (70, 56, 36), (58, 63, 46), (60, 65, 68), (54, 66, 77)
 FARBEN = {"Lucian": GRAU, "Mann1": BLAU, "Mann2": BRAUN, "Mann3": HASEL, "Mann4": GRAU, "Frau1": BRAUN, "Frau2": GRUEN, "Frau3": DUNKEL, "Frau4": HASEL, "Frau5": BLAU,
           "Leib1": DUNKEL, "Leib2": BRAUN, "LeibF": DUNKEL, "Gang1": BRAUN, "Gang2": HASEL, "Gang3": BLAU}
 # Mitte beider Augen und Radien im Bild, als Anteil der Kantenlaenge
@@ -21,6 +21,8 @@ def main(pfad, name):
         t = np.clip((r - PUPILLE) / (IRIS - PUPILLE), 0, 1); tiefe = (1.12 - .22 * t) * np.clip((1 - t) / .16, .30, 1)     # aussen der dunkle Ring
         neu = np.array(FARBEN[name], float) * (maser * tiefe)[..., None]; neu *= np.clip((r - PUPILLE * .8) / (PUPILLE * .35), .06, 1)[..., None]
         m = np.clip((IRIS - r) / .008, 0, 1)[..., None]; a[..., :3] = a[..., :3] * (1 - m) + np.clip(neu, 0, 255) * m
+    # Augapfel ist nie reinweiss: etwas dunkler und waermer, zum Rand hin mehr
+    weiss = np.clip((a[..., :3].min(2) - 95) / 60, 0, 1)[..., None]; r = np.minimum(*(np.hypot(x - cx, y - cy) for cx, cy in MITTEN)); rand = np.clip((r - IRIS) / .16, 0, 1)[..., None]; ziel = np.array((186, 176, 168.)) * (1 - .24 * rand); a[..., :3] = a[..., :3] * (1 - weiss) + np.minimum(a[..., :3], ziel) * weiss
     Image.fromarray(a.round().astype(np.uint8), "RGBA").save(pfad)
 
 

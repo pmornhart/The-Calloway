@@ -692,6 +692,8 @@ def modellmaterialien():
             setze(m.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
             setze(m.m, "opacity_mask_clip_value", .5 if fach == "Augen" else .3)
             setze(m.m, "two_sided", fach != "Augen")
+            if fach != "Augen":  # Halbdeckendes wird gerastert und ueber die Zeit geglaettet: weicher Haaransatz statt harter Kante, Brauen und Wimpern ohne Klotz
+                setze(m.m, "dither_opacity_mask", True)
         bild = m.node("TextureSampleParameter2D", parameter_name="Bild")
         muster = unreal.load_asset(f"/Game/Modelle/T_Lucian_{fach}")
         if muster:
@@ -713,7 +715,7 @@ def modellmaterialien():
             m.an(P.MP_OPACITY_MASK, bild, "A")
         if fach == "Haut":  # Licht dringt ein wenig ein, Poren und wechselnder Glanz statt glatter Puppe
             setze(m.m, "shading_model", getattr(unreal.MaterialShadingModel, "MSM_SUBSURFACE_PROFILE", unreal.MaterialShadingModel.MSM_DEFAULT_LIT))
-            m.an(P.MP_OPACITY, m.zahl(1.0))
+            m.an(P.MP_OPACITY, m.zahl(.55))  # bei 1 verwischt das eindringende Licht jede Pore, dann sieht Haut wie Wachs aus
             m.an(P.MP_ROUGHNESS, m.hlsl(S.HAUT_RAU, F1, Bild=bild, Uv=m.uv(0)))
         else:
             m.an(P.MP_ROUGHNESS, m.zahl(rau))
@@ -721,6 +723,8 @@ def modellmaterialien():
             m.an(P.MP_NORMAL, m.hlsl(S.HAUT_NORMALE if fach == "Haut" else S.TUCH_NORMALE, F3, Pos=m.weltposition(), Cam=m.kamera(), Uv=m.uv(0), **({"Relief": relief} if fach == "Stoff" else {})))
         if fach == "Zaehne":  # ein Hauch Eigenlicht, sonst verschwinden sie nachts im Mundschatten
             m.an(P.MP_EMISSIVE_COLOR, m.hlsl("return Bild*.035;", F3, Bild=bild))
+        if fach == "Haar" and hasattr(P, "MP_ANISOTROPY"):  # Haar glaenzt als Band quer zu den Straehnen, nicht als runder Fleck
+            m.an(P.MP_ANISOTROPY, m.zahl(.75))
         if fach == "Haar":  # Rueckseiten der Straehnen nicht umgekehrt beleuchten, sonst stehen schwarze Flecken im Haar
             m.an(P.MP_NORMAL, m.hlsl("return float3(0.0,0.0,Seite);", F3, Seite=m.node("TwoSidedSign")))
         m.an(P.MP_SPECULAR, m.zahl(.5 if fach in ("Augen", "Zaehne", "Zunge") else .22 if fach in ("Haar", "Stoff") else .3))

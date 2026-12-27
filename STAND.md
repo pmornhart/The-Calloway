@@ -3,6 +3,13 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.3.9: Gesichter und Haare (Vorgabe von Philip, 27.12.2026, noch nie in Unreal gebaut):** Alle 16 Figuren und 4 Fahrer neu gebaut. Skelett, Größe und Fächer unverändert.
+  - Haare (`Tools/haare_bauen.py`): mehr und schmalere Strähnen, die spitz zulaufen, tieferer Ansatz, der in einzelne Haare ausläuft, Damenhaar endet an einer sauberen Schnittkante. Passanten haben kaum mehr Dreiecke als vorher, Lucian 96.000 statt 81.000.
+  - Haut (`Tools/gesicht_malen.py`, neu, läuft in `menschen_bauen.py` mit): Durchblutung, Poren, Schatten, Haarwurzeln, Bartschatten je nach Figur (`STOPPEL`). Bilder mit 2048 statt 1024 Punkten. Augäpfel nicht mehr reinweiß, untere Wimpern kürzer, Brauen der Damen schmaler.
+  - Material: `dither_opacity_mask` für Haare, Brauen und Wimpern (weiche statt harter Kante), Glanzband quer zur Strähne (`MP_ANISOTROPY`), Haut lässt weniger Licht eindringen (.55), damit Poren sichtbar bleiben.
+  - Nach einem Neubau von Lucian immer `Tools/grau_malen.py` laufen lassen (alter Lucian).
+  - Ansehen: `BILD=560 PROBEN=20 SEITEN=ab python Tools/menschen_bauen.py <Ordner> <Figur> frisur`.
+  - **Beim ersten Bau ansehen:** Rauschen im Haar bei Bewegung, Helligkeit des Haarglanzes, Bilder pro Sekunde in Menschengruppen.
 - **Spiel 0.3.8: Nanite gegen Ruckler (27.12.2026, noch nie in Unreal gebaut):**
   - Bisher benutzte kein einziges Modell Nanite, daher vermutlich die gelbe Meldung „Non-Nanite Marking Job Queue overflow“ und die 43 bis 65 Bilder in der Innenstadt. `nanite()` in `calloway_einrichten.py` schaltet es für alle Modelle ein, deren Fächer undurchsichtig sind und sich nicht verformen. Wagen, Laub, Glas und Figuren bleiben wie bisher. Die Hausteile nehmen `SM_Wuerfel`, eine Kopie des Würfels von Unreal (`Batch`).
   - Neue Zeile „ohne Nanite“ in `MeasurePhotos`. Notausgang in der Konsole: `r.Nanite 0`.

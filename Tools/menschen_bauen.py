@@ -82,12 +82,28 @@ def baue(name):
         teile[teil] = HS.add_mhclo_asset(datei(art, was, "mhclo"), b, asset_type=typ, subdiv_levels=0, material_type="MAKESKIN")
     for teil, art, was, typ in (("Zaehne", "teeth", "teeth_shape01", "Teeth"), ("Zunge", "tongue", "tongue01", "Tongue")):
         teile[teil] = HS.add_mhclo_asset(datei(art, was, "mhclo"), b, asset_type=typ, subdiv_levels=0, material_type="MAKESKIN")
+    if not koerper["gender"]:  # Damen: schmalere Brauen
+        w = teile["Brauen"]; q = np.array([v.co for v in w.data.vertices])
+        for s in (1, -1):
+            u = q[:, 0] * s > 0; bahn = np.polyval(np.polyfit(q[u, 0], q[u, 2], 2), q[u, 0]); q[u, 2] = bahn + (q[u, 2] - bahn) * .62
+        for v, k in zip(w.data.vertices, q): v.co = k
+        w.data.update()
+    w = teile["Wimpern"]; q = np.array([v.co for v in w.data.vertices]); aa = np.array([v.co for v in teile["Augen"].data.vertices])
+    for s in (1, -1):  # untere Wimpern sind im echten Leben kurz und fein, die der Vorlage standen wie Striche unter dem Auge
+        g = aa[aa[:, 0] * s > 0]; m = (g.min(0) + g.max(0)) / 2; r = np.linalg.norm(q - m, axis=1); u = (q[:, 0] * s > 0) & (q[:, 2] < m[2] - .02 * w.dimensions.z)
+        if u.any(): innen = np.percentile(r[u], 8); nah = np.minimum(r[u], innen + (r[u] - innen) * .42); q[u] = m + (q[u] - m) * (nah / r[u])[:, None]
+    for v, k in zip(w.data.vertices, q): v.co = k
+    w.data.update()
     fest_im_kopf(teile)
     for i, kl in enumerate(kleider):
         teile["Schuhe" if i else "Stoff"] = HS.add_mhclo_asset(datei("clothes", kl, "mhclo"), b, asset_type="Clothes", subdiv_levels=0)
     faerbe(teile["Brauen"], [c * .8 for c in haarfarbe], 1.0)
     if kleider[1] in ("toigo_ankle_boots_female", "toigo_flats"): faerbe(teile["Schuhe"], (.03, .02, .018), 1.0)
-    bpy.context.view_layer.update(); teile["Haar"] = HA.baue(b, rig, haar, haarfarbe, .45 if "fahrer" in sys.argv else 1. if name in ("Lucian", "Leib1", "Leib2", "LeibF") else .7)  # Passanten laufen zu Dutzenden herum: weniger, dafuer breitere Straehnen
+    bpy.context.view_layer.update(); teile["Haar"] = HA.baue(b, rig, haar, haarfarbe, .28 if "fahrer" in sys.argv else 1. if name in ("Lucian", "Leib1", "Leib2", "LeibF") else .45)  # Passanten laufen zu Dutzenden herum: weniger, dafuer breitere Straehnen
+    import gesicht_malen; hautbild = farbbild(b.data.materials[0]); neu = gesicht_malen.male(b, teile["Augen"], rig, HA.FRISUR[0], name, haarfarbe, bildkopie(hautbild), bool(koerper["gender"]), koerper["age"])
+    for m in b.data.materials:
+        for n in m.node_tree.nodes if m else ():
+            if n.type == "TEX_IMAGE" and n.image == hautbild: n.image = neu; n.label = "diffuse"
     if name == "Lucian":  # bunte Krawatte wird dunkles Weinrot, der Anzug bleibt
         i = farbbild(teile["Stoff"].data.materials[0]); p = np.empty(len(i.pixels), np.float32); i.pixels.foreach_get(p); p = p.reshape(-1, 4); c = p[:, :3]
         xy = np.indices((i.size[1], i.size[0])).reshape(2, -1) // 24; feld = xy[0] * 4096 + xy[1]; satt = (c.max(1) - c.min(1) > .18).astype(np.float32); _, nr = np.unique(feld, return_inverse=True); krawatte = (np.bincount(nr, satt) / np.bincount(nr) > .30)[nr]
@@ -341,7 +357,7 @@ def ausgeben(rig, teile, ordner, name):
         if f not in neu:
             neu[f] = bpy.data.materials.new(f)
             if i:
-                k = bildkopie(i); g = min(1024, k.size[0]) if f in ("Haut", "Stoff", "Haar") else min(512, k.size[0]); k.scale(g, max(1, g * i.size[1] // i.size[0])); art = "PNG" if f.startswith(("Haar", "Augen")) else "JPEG"
+                k = bildkopie(i); g = min(2048, k.size[0]) if f == "Haut" else min(1024, k.size[0]) if f in ("Stoff", "Haar") else min(512, k.size[0]); k.scale(g, max(1, g * i.size[1] // i.size[0])); art = "PNG" if f.startswith(("Haar", "Augen")) else "JPEG"
                 k.file_format = art; bpy.context.scene.render.image_settings.file_format = art; k.save(filepath=f"{ordner}/T_{name}_{f}.{'png' if art == 'PNG' else 'jpg'}", quality=88)
                 if f == "Augen": import augen_malen; augen_malen.main(f"{ordner}/T_{name}_Augen.png", name)  # die Vorlage hat dunkelrote Augen
                 if name == "Lucian" and f == "Haut": import bart_malen; bart_malen.main(f"{ordner}/T_Lucian_Haut.jpg", f"{ordner}/T_Lucian_HautGlatt.jpg", True); bart_malen.main(f"{ordner}/T_Lucian_Haut.jpg", f"{ordner}/T_Lucian_Haut.jpg")  # Bart und Falten gehoeren immer dazu
@@ -479,8 +495,8 @@ def bild(rig, pfad, kopf=False, von=(-.35, -1.2, .02)):
     ziel = k + Vector((0, 0, .06)) if kopf else Vector((k.x, k.y, k.z * .56))
     c.location = ziel + (Vector(von) if kopf else Vector((-1.1, -4, .25)))
     c.rotation_euler = (ziel - c.location).to_track_quat("-Z", "Y").to_euler(); c.data.lens = 85 if kopf else 62
-    s.render.engine = "CYCLES"; s.cycles.samples = 12; s.cycles.use_denoising = True; s.cycles.max_bounces = 3; s.cycles.transparent_max_bounces = 40
-    s.render.resolution_x, s.render.resolution_y = 400, 620 if not kopf else 460
+    s.render.engine = "CYCLES"; s.cycles.samples = int(os.environ.get("PROBEN", 12)); s.cycles.use_denoising = "PROBEN" not in os.environ; s.cycles.max_bounces = 3; s.cycles.transparent_max_bounces = 40
+    g = int(os.environ.get("BILD", 400)); s.render.resolution_x, s.render.resolution_y = g, int(g * (1.55 if not kopf else 1.15))
     s.view_settings.view_transform = "AgX"; s.render.filepath = pfad
     bpy.ops.render.render(write_still=True)
 
@@ -505,12 +521,19 @@ if __name__ == "__main__":
         bild(rig, f"{ziel}/{name}_bild.png")
         bild(rig, f"{ziel}/{name}_kopf.png", True)
         if "hut" in sys.argv: bild(rig, f"{ziel}/{name}_seite.png", True, (-1.2, -.25, .06)); bild(rig, f"{ziel}/{name}_vorn.png", True, (.1, -1.24, .10)); bild(rig, f"{ziel}/{name}_hinten.png", True, (.8, .95, .14)); bild(rig, f"{ziel}/{name}_oben.png", True, (-.7, -.7, .75))
-    if name == "Lucian" and "frisur" in sys.argv:  # mit Bart und Falten beurteilen, so wie im Spiel
-        for m in [m for o in bpy.data.objects if o.type == "MESH" for m in o.data.materials if m and farbbild(m)]:
-            i = farbbild(m)
-            if "skin" in i.filepath.lower() or "skin" in m.name.lower() or "caucasian" in i.name.lower(): i.filepath = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Rohdaten", "Modelle", "T_Lucian_Haut.jpg"); i.source = "FILE"; i.reload()
+    if "frisur" in sys.argv:  # so beurteilen wie im Spiel: Augen gemalt, Lucian mit Bart und Falten
+        import augen_malen, bart_malen
+        def male_bild(o, ende, werk):
+            m = next(m for m in o.data.materials if m and farbbild(m)); i = farbbild(m); k = bildkopie(i); pfad = f"{ziel}/{name}_{ende}"; k.file_format = "PNG"; k.save(filepath=pfad); werk(pfad); neu = bpy.data.images.load(pfad)
+            for m in o.data.materials:
+                for n in m.node_tree.nodes if m else ():
+                    if n.type == "TEX_IMAGE" and n.image == i: n.image = neu
+        male_bild(teile["Augen"], "augen.png", lambda p: augen_malen.main(p, name))
+        if name == "Lucian": male_bild(teile["Haut"], "haut.png", lambda p: bart_malen.main(p, p, "glatt" in sys.argv))
+        else: male_bild(teile["Haut"], "haut.png", lambda p: None)
     if "frisur" in sys.argv:  # nah und von vier Seiten, zum Beurteilen der Haare
-        for n, von in (("a", (-.30, -.80, .10)), ("b", (-.86, -.05, .10)), ("c", (.45, .75, .12)), ("d", (.18, -.72, .42))): bild(rig, f"{ziel}/{name}_{n}.png", True, von)
+        for n, von in (("a", (-.30, -.80, .10)), ("b", (-.86, -.05, .10)), ("c", (.45, .75, .12)), ("d", (.18, -.72, .42)), ("e", (.06, -.62, .03))):
+            if n in os.environ.get("SEITEN", "abcd"): bild(rig, f"{ziel}/{name}_{n}.png", True, von)
     if "fahrer" in sys.argv:
         s = bpy.context.scene; als_fahrer(rig, teile, ziel, name); s.unit_settings.scale_length = 1; bpy.data.objects["SM_Fahrer_" + name].hide_render = True; bild(rig, f"{ziel}/{name}_sitzt.png")
         for x in rig.pose.bones: x.matrix_basis = Matrix()

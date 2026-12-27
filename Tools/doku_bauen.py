@@ -164,7 +164,7 @@ def main():
                 bild("icons.jpg", 13, "Die App-Icons des Telefons. In Blender gerendert, keine Aufnahme aus dem Spiel")
                 bild("telefon_haltung_vorschau.jpg", 16, "So hält Lucian das Telefon, vor dem Gesicht und am Ohr. Vorschau aus Blender, keine Aufnahme aus dem Spiel")
                 bild("pflaster_vorschau.jpg", 15, "Kopfsteinpflaster, Gehweg, Rinne und nasser Asphalt. Vorschau der Shader, keine Aufnahme aus dem Spiel")
-                bild("haare_vorschau.jpg", 15, "Neue Frisuren. Links oben das alte echte Spielbild, der Rest ist eine Vorschau aus Blender")
+                bild("haare_vorschau.jpg", 15, "Neue Gesichter und Haare. Links oben das alte echte Spielbild, der Rest ist eine Vorschau aus Blender, keine Spielaufnahme")
                 bild("hut_vorschau.jpg", 16, "Lucian nimmt den Hut vorn an der Krempe ab. In Blender gerendert, keine Spielaufnahme")
                 bild("koerper_vorschau.jpg", 16, "Entspannt stehen, getroffen werden, zuschlagen, zielen. Vorschau aus Blender, keine Aufnahme aus dem Spiel")
                 bild("mund_vorschau.jpg", 14, "Lucian spricht: Mund und Zähne. Vorschau aus Blender, keine Aufnahme aus dem Spiel")

@@ -11,16 +11,17 @@ from mathutils.bvhtree import BVHTree
 
 # Stil: Laenge der Straehnen (m), Dicke oben, vorn, an der Seite, hinten (m), Zahl der Straehnen, Lage des Scheitels (m nach links, None = ohne)
 STILE = {
-    "zurueck": dict(lang=.110, oben=.014, vorn=.021, seite=.005, hinten=.008, zahl=1700, scheitel=None),
-    "scheitel": dict(lang=.105, oben=.016, vorn=.020, seite=.005, hinten=.008, zahl=1700, scheitel=.034),
-    "kurz": dict(lang=.034, oben=.007, vorn=.008, seite=.0035, hinten=.005, zahl=1700, scheitel=None),
+    "zurueck": dict(lang=.120, oben=.013, vorn=.018, seite=.0040, hinten=.0065, zahl=2700, scheitel=None),
+    "scheitel": dict(lang=.115, oben=.014, vorn=.018, seite=.0040, hinten=.0065, zahl=2700, scheitel=.034),
+    "kurz": dict(lang=.036, oben=.0065, vorn=.0075, seite=.0026, hinten=.0040, zahl=3600, scheitel=None),
     "kraus": dict(lang=0, oben=.0060, vorn=.0045, seite=.0030, hinten=.0045, zahl=0, scheitel=None),
-    "wellen": dict(lang=.30, oben=.013, vorn=.014, seite=.014, hinten=.014, zahl=900, scheitel=.030, frau=True),
-    "dutt": dict(lang=.20, oben=.010, vorn=.012, seite=.007, hinten=.008, zahl=1300, scheitel=.022, frau=True),
+    "wellen": dict(lang=.30, oben=.013, vorn=.014, seite=.013, hinten=.013, zahl=1500, scheitel=.030, frau=True),
+    "dutt": dict(lang=.20, oben=.010, vorn=.012, seite=.007, hinten=.008, zahl=1900, scheitel=.022, frau=True),
 }
 # Haaransatz: Winkel von der Stirn (0) ueber das Ohr (90) in den Nacken (180), dazu die Hoehe ueber dem Kopfknochen in Metern
-HERR = [(0, .117), (14, .118), (28, .123), (38, .124), (48, .114), (56, .094), (62, .074), (66, .048), (69, .030), (76, .030), (80, .042), (84, .053), (95, .054), (101, .040), (106, .014), (113, -.012), (126, -.021), (150, -.025), (180, -.026)]
-DAME = [(0, .112), (16, .113), (32, .113), (46, .104), (57, .084), (64, .058), (69, .036), (77, .036), (81, .044), (86, .053), (95, .054), (101, .040), (107, .012), (115, -.012), (130, -.022), (152, -.030), (180, -.034)]
+HERR = [(0, .107), (14, .108), (26, .112), (35, .112), (43, .104), (51, .087), (57, .068), (61, .048), (65, .029), (76, .029), (80, .042), (84, .053), (95, .054), (101, .040), (106, .014), (113, -.012), (126, -.021), (150, -.025), (180, -.026)]
+DAME = [(0, .107), (16, .107), (30, .105), (42, .094), (52, .074), (59, .052), (65, .035), (77, .035), (81, .044), (86, .053), (95, .054), (101, .040), (107, .012), (115, -.012), (130, -.022), (152, -.030), (180, -.034)]
+FRISUR = [None]  # die zuletzt gebaute, gesicht_malen.py malt damit die Haarwurzeln
 NAZ, NEL, EL0 = 144, 76, -62.0
 
 
@@ -69,7 +70,7 @@ class Frisur:
     def ansatz(self, P, zacken=True):
         """Wie weit ein Punkt innerhalb des Haaransatzes liegt, in Metern"""
         q = (P - self.K.c); az = np.degrees(np.abs(np.arctan2(q[..., 0], -q[..., 1]))); z = (np.interp(az, self.linie[:, 0], self.linie[:, 1]) - (.012 * weich((70 - az) / 15) + .013 * np.exp(-((az - 86) / 11) ** 2) if self.name == "kraus" else 0)) * self.K.f
-        if zacken: a = np.arctan2(q[..., 0], -q[..., 1]); z = z + .0012 * np.sin(a * 23 + 1) + .0009 * np.sin(a * 51 + 2)
+        if zacken: a = np.arctan2(q[..., 0], -q[..., 1]); z = z + .0016 * np.sin(a * 7 + .6) + .0011 * np.sin(a * 17 + 1) + .0006 * np.sin(a * 41 + 2)
         return P[..., 2] - self.K.k[2] - z
 
     def dicke(self, d):
@@ -85,7 +86,7 @@ class Frisur:
         R = self.K.tief(d)
         if self.name != "wellen": return R
         az, el = self.K.winkel(d); gleich = self.K.tief(self.K.richtung(az, np.full_like(az, math.radians(4)))); unten = np.clip(-np.degrees(el) / 50, 0, 1.2); frei = gleich * (1.02 + .07 * np.sin(unten * 2.8) - .13 * unten ** 3) / np.maximum(.2, np.cos(np.minimum(el, 0)))
-        return np.where(el < 0, np.maximum(R, frei), R)
+        return np.where(el < 0, np.maximum(np.minimum(R, frei * 1.05), frei), R)  # tief unten traefe der Strahl sonst die Schulter
 
     def zug(self, P, d, weg):
         """Kaemmrichtung an einem Punkt"""
@@ -98,14 +99,14 @@ class Frisur:
         elif self.name == "wellen":
             rechts = np.where(x < self.s["scheitel"], -1., 1.); v = np.stack((rechts * 1.0, .42 - .3 * hinten, null - .25), -1); u = np.stack((sx * .05, np.where(w < 74, .75, .05) + .25 * weich((.03 - z) / .05) * np.where(w < 84, 1., 0.), null - 1.), -1); v = v * (1 - seite)[..., None] + u * seite[..., None]; r = np.stack((x * .8, null, null - 1), -1)
             # Wasserwellen: Die Straehnen schwingen alle gemeinsam hin und her
-            f = np.cos(self.phase(P)) * .62 * weich(weg / .03); quer = np.cross(d, v * (1 - hinten)[..., None] + r * hinten[..., None]); quer /= np.maximum(1e-6, np.linalg.norm(quer, axis=-1))[..., None]; return v * (1 - hinten)[..., None] + r * hinten[..., None] + quer * (f * np.where(x < self.s["scheitel"], -1, 1))[..., None]
+            f = np.cos(self.phase(P)) * .30 * weich(weg / .03); quer = np.cross(d, v * (1 - hinten)[..., None] + r * hinten[..., None]); quer /= np.maximum(1e-6, np.linalg.norm(quer, axis=-1))[..., None]; return v * (1 - hinten)[..., None] + r * hinten[..., None] + quer * (f * np.where(x < self.s["scheitel"], -1, 1))[..., None]
         else:  # dutt: vom Scheitel zur Seite, dann alles zum Knoten im Nacken
             ziel = np.array((0, .092, -.018)) - q; ziel /= np.maximum(1e-6, np.linalg.norm(ziel, axis=-1))[..., None]; rechts = np.where(x < self.s["scheitel"], -1., 1.); nah = np.exp(-(np.abs(x - self.s["scheitel"]) / .035)) * weich((z - .03) / .04)
             v = ziel * (1 - nah)[..., None] + np.stack((rechts * 1.1, null + .5, null), -1) * nah[..., None]; f = np.cos(q[..., 2] * 150 + 1.) * .22 * weich((.03 - y) / .05); v = v + np.stack((null, null, f), -1); return v
         return v * (1 - hinten)[..., None] + r * hinten[..., None]
 
     def phase(self, P):
-        q = (P - self.K.c) / self.K.f; return q[..., 2] * 120 + q[..., 1] * 12
+        q = (P - self.K.c) / self.K.f; return q[..., 2] * 66 + q[..., 1] * 14 + np.sin(q[..., 0] * 22) * .5
 
 
 def farbbild(name, farbe, kraus):
@@ -123,19 +124,22 @@ def farbbild(name, farbe, kraus):
             return (q[a][:, b] * (1 - fx) + q[a][:, b + 1] * fx) * (1 - fy) + (q[a + 1][:, b] * (1 - fx) + q[a + 1][:, b + 1] * fx) * fy
         hell[:, :K] = .35 + 1.0 * (1 - np.clip(np.abs(rausch(13)) * 2.4, 0, 1)) * (.6 + .4 * rausch(5)) + .25 * rausch(3); rand = rng.uniform(0, 1, (N, K)); rand = (rand + np.roll(rand, 1, 0) + np.roll(rand, 1, 1)) / 3; deckt[:, :K] = np.clip((1 - y) * 7 - rand * 5.2 - .1, 0, 1)
     else:
-        hell[:, :K] = .50 + .26 * f[None]; lang = rng.uniform(.0, .92, K); lang = np.where(rng.uniform(0, 1, K) < .25, lang, .35 + .6 * lang); deckt[:, :K] = np.clip((1 - y - (1 - lang[None]) * .92) * 14 + .0, 0, 1) * np.clip((1 - y) * 30, 0, 1)
-        deckt[: N // 12, :K] = 1
+        # Unten der Ansatz: erst einzelne Haare, nach innen immer dichter. Das Spiel blendet Halbdeckendes weich aus.
+        hell[:, :K] = .66 + .24 * f[None]; lang = np.convolve(rng.uniform(0, 1, K + 4), np.ones(3) / 3, "valid")[:K]; tief = (1 - y) * 2.2; deckt[:, :K] = np.clip((weich(1 - tief * 0 - y) * 1.9 - lang[None] * .95), 0, 1) * weich((1 - y) / .10)
+        deckt[: N // 3, :K] = np.maximum(deckt[: N // 3, :K], weich((N / 3 - np.arange(N // 3)[:, None]) / (N / 6)))
     # Jeder Streifen besteht aus einzeln gezeichneten Haaren. Dichte Streifen haben in der Mitte einen dunklen Grund, die Raender bestehen immer nur aus einzelnen Haaren.
     B = (N - K) // 6; zeile = np.arange(N); x = np.arange(B)[None]
     for s in range(6):
-        x0 = K + s * B; viele = (150, 130, 110, 80, 58, 30)[s]; h = np.zeros((N, B), np.float32); a = np.zeros((N, B), np.float32); mitte = np.abs(np.arange(B) / B - .5)
+        # 0 und 1: dunkle, dichte Unterlage. 2 und 3: Straehnen obenauf. 4: duenne Straehne. 5: einzelne Haare. Alle laufen spitz und ungleich lang aus.
+        x0 = K + s * B; viele = (200, 190, 175, 140, 80, 26)[s]; h = np.full((N, B), .62, np.float32); a = np.zeros((N, B), np.float32); mitte = np.abs(np.arange(B) / B - .5); grundton = (.62, .74, .96, 1.04, 1.06, 1.05)[s]
         if s < 4:
-            grund = (0 if s == 3 else 1) * np.clip(((.40 - .035 * s) * (1 - weich((y - .30) / .55)) - mitte[None] + .05 * (rng.uniform(-1, 1, B)[None])) * 22, 0, 1) * np.clip((y - .035 * rng.uniform(0, 1, B)[None]) * 60, 0, 1); a = np.maximum(a, grund.astype(np.float32)); h += .50
+            zitter = np.interp(np.arange(B), np.arange(0, B + 6, 6), rng.uniform(-1, 1, len(np.arange(0, B + 6, 6)))); ende = .62 + .20 * zitter - .10 * s * .5
+            grund = np.clip(((.36 - .05 * s) * (1 - weich((y - .15) / .80)) - mitte[None] + .06 * zitter[None]) * 14, 0, 1) * weich((ende[None] - y) / .30) * weich(y / .05); a = np.maximum(a, grund.astype(np.float32) * (1, .9, .40, .22)[s])
         for _ in range(viele):
-            u0 = np.clip(rng.normal(.5, .25), .03, .97) * B; lauf = u0 + (rng.normal(0, 3.) + (B * .5 - u0) * .62) * y[:, 0] ** 2.2 + rng.normal(0, 1.3) * np.sin(y[:, 0] * rng.uniform(3, 7) + rng.uniform(0, 6)); stark = rng.uniform(.9, 2.0); ton = rng.uniform(.62, 1.42); von, bis = rng.uniform(0, .05), 1 - rng.uniform(0, .42)
-            breite = stark * np.clip((bis - y[:, 0]) / .25, .25, 1); prof = np.clip(1.35 - np.abs(x - lauf[:, None]) / breite[:, None], 0, 1) * ((zeile / N > von) & (zeile / N < bis))[:, None]; prof = prof.astype(np.float32); oben = prof * (.75 + .25 * rng.uniform()); h = h * (1 - oben) + ton * (.82 + .25 * prof) * oben; a = np.maximum(a, prof)
-        deckt[:, x0:x0 + B] = a; hell[:, x0:x0 + B] = np.where(a > .02, h / np.maximum(1e-3, 1.), .7) * (.62 + .38 * np.clip(y / .14, 0, 1))
-    k = 1.38 * np.array(farbe, np.float32) ** (1 / 2.2); p = np.ones((N, N, 4), np.float32); p[..., :3] = np.clip(k * (np.clip(hell, .20, 1.7) ** .60)[..., None], 0, 1); p[..., 3] = deckt; p = p[::-1]  # Zeile 0 ist unten
+            u0 = np.clip(rng.normal(.5, .21), .04, .96) * B; lauf = u0 + (rng.normal(0, 3.) + (B * .5 - u0) * .55) * y[:, 0] ** 1.7 + rng.normal(0, 1.6) * np.sin(y[:, 0] * rng.uniform(2, 5) + rng.uniform(0, 6)); stark = rng.uniform(.65, 1.25); ton = grundton * (.80 + .42 * rng.uniform() ** 1.3); von, bis = rng.uniform(0, .06), 1 - .62 * rng.uniform() ** 1.5
+            breite = stark * np.clip((bis - y[:, 0]) / .35, .30, 1); prof = np.clip(1.30 - np.abs(x - lauf[:, None]) / breite[:, None], 0, 1) * (weich((zeile / N - von) / .05) * weich((bis - zeile / N) / .16))[:, None]; prof = prof.astype(np.float32); h = h * (1 - prof * .85) + ton * prof * .85; a = np.maximum(a, prof)
+        deckt[:, x0:x0 + B] = a; hell[:, x0:x0 + B] = h * (.86 + .14 * weich(y / .20))
+    k = 1.38 * np.array(farbe, np.float32) ** (1 / 2.2); p = np.ones((N, N, 4), np.float32); p[..., :3] = np.clip(k * (np.clip(hell, .20, 1.7) ** .80)[..., None], 0, 1); p[..., 3] = deckt; p = p[::-1]  # Zeile 0 ist unten
     b = bpy.data.images.new(name, N, N, alpha=True); b.pixels.foreach_set(p.ravel()); b.update(); b.pack(); b["gefaerbt"] = 1; return b
 
 
@@ -155,7 +159,7 @@ def baue(haut, rig, stil, farbe, dicht=1.):
         zahl = rng.normal(0, 1, (ne, na)); 
         for _ in range(2): zahl = (zahl + np.roll(zahl, 1, 0) + np.roll(zahl, -1, 0) + np.roll(zahl, 1, 1) + np.roll(zahl, -1, 1)) / 5
         zahl = np.concatenate((zahl, zahl[:, :1]), 1) / zahl.std(); dick = dick + zahl * voll * .0007 * np.cos(L)
-    P = P + d * dick[..., None]; v = np.clip(tief / (.020 if kraus else .014), 0, 1); u = np.abs((np.arange(na + 1) * (.20 if not kraus else .28)) % 2 - 1); E.append(P.reshape(-1, 3)); q = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); q *= np.sign((q * d).sum(-1))[..., None]; q[-3:] = d[-3:]; q /= np.maximum(1e-9, np.linalg.norm(q, axis=-1))[..., None]; NO.append(q.reshape(-1, 3)); idx = np.arange(ne * (na + 1)).reshape(ne, na + 1)
+    P = P + d * dick[..., None]; v = np.clip(tief / (.020 if kraus else .024), 0, 1); u = np.abs((np.arange(na + 1) * (.20 if not kraus else .28)) % 2 - 1); E.append(P.reshape(-1, 3)); q = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); q *= np.sign((q * d).sum(-1))[..., None]; q[-3:] = d[-3:]; q /= np.maximum(1e-9, np.linalg.norm(q, axis=-1))[..., None]; NO.append(q.reshape(-1, 3)); idx = np.arange(ne * (na + 1)).reshape(ne, na + 1)
     for i in range(ne - 1):
         for j in range(na):
             if max(tief[i, j], tief[i + 1, j], tief[i, j + 1], tief[i + 1, j + 1]) < 0: continue
@@ -164,34 +168,37 @@ def baue(haut, rig, stil, farbe, dicht=1.):
     n0 += ne * (na + 1)
     # Straehnen: erst die unteren Lagen, dann die sichtbaren
     if s["zahl"]:
-        Z = int(s["zahl"] * dicht); roh = rng.normal(0, 1, (Z * 14, 3)); roh /= np.linalg.norm(roh, axis=1)[:, None]; roh = roh[np.degrees(np.arcsin(roh[:, 2])) > -50]; P = K.c + roh * K.tief(roh)[:, None]; t = F.ansatz(P); roh, t = roh[t > .0015], t[t > .0015]
+        Z = int(s["zahl"] * dicht); roh = rng.normal(0, 1, (Z * 14, 3)); roh /= np.linalg.norm(roh, axis=1)[:, None]; roh = roh[np.degrees(np.arcsin(roh[:, 2])) > -50]; P = K.c + roh * K.tief(roh)[:, None]; t = F.ansatz(P); gut = t > .0015 - .0060 * rng.uniform(0, 1, len(t)) ** 3; roh, t = roh[gut], t[gut]  # ein paar feine Haare stehen schon vor dem Ansatz
         rand = np.where(t < .010)[0][: Z // 4]; rest = np.setdiff1d(np.arange(len(roh)), rand)[: Z - len(rand)]; wahl = np.concatenate((rand, rest)); d = roh[wahl]; t = t[wahl]; 
         if s["scheitel"] is not None:  # am Scheitel und am Wirbel faellt das Haar auseinander, dort braucht es mehr Wurzeln
             extra = rng.normal(0, 1, (Z * 30, 3)); extra /= np.linalg.norm(extra, axis=1)[:, None]; P = K.c + extra * K.tief(extra)[:, None]; q = (P - K.c) / K.f; gut = (np.abs(q[:, 0] - s["scheitel"]) < .013) & (q[:, 2] > .035) & (q[:, 1] < .085) & (F.ansatz(P) > .004); extra = extra[gut][: Z // 6]; d = np.concatenate((d, extra)); t = np.concatenate((t, np.full(len(extra), .02)))
         Z = len(d); am_rand = t < .010
-        lage = rng.uniform(.30, 1.0, Z) ** .7; lage[am_rand] *= .8; seg = 14 if stil == "wellen" else 9 if stil == "dutt" else 6 if stil != "kurz" else 4
+        lage = .52 + .48 * rng.uniform(0, 1, Z) ** .8; lage[am_rand] *= .8; seg = 14 if stil == "wellen" else 9 if stil == "dutt" else 6 if stil != "kurz" else 4
         az, el = K.winkel(d); w = np.degrees(np.abs((az + math.pi) % math.tau - math.pi)); oben = weich((np.degrees(el) - 5) / 35)
         lang = s["lang"] * rng.uniform(.70, 1.15, Z) * K.f
-        if stil in ("zurueck", "scheitel"): lang *= .46 + .54 * oben  # Seiten und Nacken kurz geschnitten
-        breit = rng.uniform(.0052, .0082, Z) * (1.4 if dicht < 1 else 1) * (1.15 if s.get("frau") else 1.) * (.8 if stil == "kurz" else 1) * np.where(am_rand, .62, 1.); streif = np.where(lage > .82, rng.integers(2, 6, Z), rng.integers(0, 3, Z)); streif[am_rand] = rng.integers(3, 6, int(am_rand.sum()))
-        p = K.c + d * K.tief(d)[:, None]; schnitt = -.044 + rng.normal(0, .0011, Z); reihen = []; stop = np.zeros(Z, bool); weg = np.zeros(Z); schritt = lang / seg; alt = None
+        if stil in ("zurueck", "scheitel"): lang *= .34 + .66 * oben  # Seiten und Nacken kurz geschnitten
+        breit = rng.uniform(.0040, .0066, Z) * (1.45 if dicht < 1 else 1) * (1.15 if s.get("frau") else 1.) * (.72 if stil == "kurz" else 1) * np.where(am_rand, .70, 1.); streif = np.where(lage > .80, rng.choice((2, 2, 3, 3, 3, 4, 4, 5), Z), np.where(lage > .62, rng.integers(1, 4, Z), rng.integers(0, 2, Z))); streif[am_rand] = rng.choice((3, 4, 4, 5), int(am_rand.sum())); streif[t < .0025] = 5
+        p = K.c + d * K.tief(d)[:, None]; schnitt = -.044 + rng.normal(0, .0045, Z); reihen = []; stop = np.zeros(Z, bool); weg = np.zeros(Z); schritt = lang / seg; alt = None
         for q in range(seg + 1):
             r = p - K.c; d = r / np.linalg.norm(r, axis=1)[:, None]; v = F.zug(p, d, weg); v = v - d * (v * d).sum(1)[:, None]; v /= np.maximum(1e-6, np.linalg.norm(v, axis=1))[:, None]
             if alt is not None: v = .35 * alt + .65 * v; v /= np.maximum(1e-6, np.linalg.norm(v, axis=1))[:, None]
-            alt = v; g = q / seg; hub = F.dicke(d) * lage * weich((weg + .003) / .016) * (1 - .30 * weich((g - .75) / .25) * (stil != "wellen")) + .0010 + .0006 * lage
-            if stil == "wellen": hub = hub + .0046 * K.f * np.sin(F.phase(p)) * weich(weg / .04) * (.6 + .4 * lage)
+            alt = v; g = q / seg; hub = F.dicke(d) * lage * weich((weg + .003) / .016) * (1 - .45 * weich((g - .45) / .55) * (stil != "wellen")) + .0010 + .0006 * lage
+            if stil == "wellen": hub = hub + .0030 * K.f * np.sin(F.phase(p)) * weich(weg / .04) * (.6 + .4 * lage)
             if stil == "dutt": hub = hub + .0012 * np.sin((p[:, 2] - K.c[2]) * 150) * weich((.02 - (p[:, 1] - K.c[1])) / .05)
-            ort = K.c + d * (F.huelle(d) + hub)[:, None]; quer = np.cross(v, d); quer /= np.maximum(1e-6, np.linalg.norm(quer, axis=1))[:, None]; b = breit * (.75 + .25 * min(1, g * 5)) * (1 - .45 * g ** 3)
+            ort = K.c + d * (F.huelle(d) + hub)[:, None]
+            if stil == "wellen": ort[:, 2] = np.maximum(ort[:, 2], K.k[2] + schnitt * K.f)
+            quer = np.cross(v, d); quer /= np.maximum(1e-6, np.linalg.norm(quer, axis=1))[:, None]; b = breit * (.70 + .30 * min(1, g * 4)) * (1 - .50 * g ** 2)
             kipp = rng.normal(0, .0004, Z) if q == 0 else kipp; reihen.append((ort - quer * b[:, None] - d * kipp[:, None], ort + quer * b[:, None] + d * kipp[:, None])); weiter = schritt * ~stop
             if stil == "wellen": fall = -v[:, 2] * weiter / K.f; hoehe = (p[:, 2] - K.k[2]) / K.f - schnitt; weiter = np.where((hoehe < .05) & (fall > hoehe), weiter * np.clip(hoehe / np.maximum(fall, 1e-6), 0, 1), weiter)  # alle Enden auf einer Hoehe
             elif stil != "dutt": weiter = np.where(F.ansatz(p + v * weiter[:, None], False) < 0, weiter * .3, weiter)
             p = K.c + d * F.huelle(d)[:, None]; p = p + v * weiter[:, None]; weg = weg + weiter
+            if stil == "wellen": p[:, 2] = np.maximum(p[:, 2], K.k[2] + schnitt * K.f)  # keine Straehne laeuft an der Schnittkante vorbei
             z = (p[:, 2] - K.k[2]) / K.f
             if stil == "wellen": stop |= z < schnitt + .001
             elif stil == "dutt": stop |= np.linalg.norm((p - K.c) / K.f - np.array((0, .092, -.018)), axis=1) < .020
             else: stop |= F.ansatz(p, False) < -.004
         x = np.stack([np.stack(r, 1) for r in reihen], 1); E.append(x.reshape(-1, 3))
-        mi = x.mean(2); lauf = np.gradient(mi, axis=1); lauf[:, 1:] = np.where(np.linalg.norm(lauf[:, 1:], axis=-1, keepdims=True) < 1e-6, lauf[:, :-1], lauf[:, 1:]); qu = x[:, :, 1] - x[:, :, 0]; no = np.cross(qu, lauf); aus = mi - K.c; aus[..., 2] = np.maximum(aus[..., 2], -.02); no *= np.where((no * aus).sum(-1) < 0, -1, 1)[..., None]; no /= np.maximum(1e-9, np.linalg.norm(no, axis=-1))[..., None]; aus /= np.linalg.norm(aus, axis=-1)[..., None]; no = np.where((no * aus).sum(-1)[..., None] < .25, aus, no) + aus * .55; no /= np.linalg.norm(no, axis=-1)[..., None]; qu /= np.maximum(1e-9, np.linalg.norm(qu, axis=-1))[..., None]
+        mi = x.mean(2); lauf = np.gradient(mi, axis=1); lauf[:, 1:] = np.where(np.linalg.norm(lauf[:, 1:], axis=-1, keepdims=True) < 1e-6, lauf[:, :-1], lauf[:, 1:]); qu = x[:, :, 1] - x[:, :, 0]; no = np.cross(qu, lauf); aus = mi - K.c; aus[..., 2] = np.maximum(aus[..., 2], -.02); no *= np.where((no * aus).sum(-1) < 0, -1, 1)[..., None]; no /= np.maximum(1e-9, np.linalg.norm(no, axis=-1))[..., None]; aus /= np.linalg.norm(aus, axis=-1)[..., None]; no = np.where((no * aus).sum(-1)[..., None] < .25, aus, no) * .45 + aus; no /= np.linalg.norm(no, axis=-1)[..., None]; qu /= np.maximum(1e-9, np.linalg.norm(qu, axis=-1))[..., None]
         NO.append(np.stack((no - qu * .16, no + qu * .16), 2).reshape(-1, 3) / math.sqrt(1 + .16 ** 2))
         m = seg + 1; ganz = np.maximum(weg, 1e-4); teil = np.arange(m) / seg
         for i in range(Z):
@@ -212,4 +219,4 @@ def baue(haut, rig, stil, farbe, dicht=1.):
     me.update(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.normals_split_custom_set_from_vertices([tuple(map(float, q)) for q in np.concatenate(NO)])
     me.materials.append(stoff(farbe, kraus, .8 if kraus else .46))
     o = bpy.data.objects.new("Haar", me); bpy.context.scene.collection.objects.link(o); o.vertex_groups.new(name="head").add(list(range(len(me.vertices))), 1, "REPLACE"); o.parent = rig; o.matrix_parent_inverse = rig.matrix_world.inverted(); o.modifiers.new("Armature", "ARMATURE").object = rig
-    print("HAAR", stil, "Flaechen", len(me.polygons)); return o
+    o["frisur"] = stil; FRISUR[0] = F; print("HAAR", stil, "Flaechen", len(me.polygons)); return o

@@ -18,7 +18,7 @@ from bart_malen import G, MITTE, bartmaske, weich  # noqa: E402
 
 QUELLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Rohdaten", "Modelle")
 # Haaransatz im Hautbild: Abstand zur Mitte, bis hierhin (von links) liegt Haar ueber der Haut
-ANSATZ = [(0, 742), (40, 746), (75, 756), (100, 782), (112, 820), (118, 850), (128, 852), (134, 820), (150, 790), (175, 850), (200, 868), (330, 868)]
+ANSATZ = [(0, 758), (40, 760), (75, 772), (96, 800), (108, 830), (118, 858), (128, 862), (134, 832), (150, 800), (175, 850), (200, 868), (330, 868)]
 
 
 def haut(quelle, ziel):
