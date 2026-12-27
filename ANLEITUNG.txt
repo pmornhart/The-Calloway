@@ -259,6 +259,8 @@ Wenn etwas nicht geht
 ---------------------
 "Keine Unreal Engine gefunden"   -> im Epic Launcher 5.8 oder 5.9 installieren.
 "Visual Studio mit C++ fehlt"    -> Visual Studio Installer öffnen, "Spieleentwicklung mit C++" nachinstallieren.
+"Unreal hat etwas gemeldet, das Spiel ist aber fertig" -> du kannst spielen. Saved\Logs\Fehler-fuer-Claude.txt an Claude schicken.
+"Unreal hat mittendrin aufgehört" -> nichts tun, es macht von selbst weiter.
 "Der Build ist fehlgeschlagen"   -> die Datei Saved\Logs\Fehler-fuer-Claude.txt an Claude schicken.
 "Es ruckelt"                      -> die Datei Saved\Logs\Ruckler.txt an Claude schicken. Darin steht, was gerade gebremst hat.
 Figuren sind graue Puppen        -> Einrichten.bat noch einmal starten, es holt die Figuren.

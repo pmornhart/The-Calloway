@@ -4,6 +4,7 @@ import importlib
 import json
 import os
 import sys
+import traceback
 import unreal
 
 MEL = unreal.MaterialEditingLibrary
@@ -20,12 +21,17 @@ importlib.reload(ORTE)
 
 
 def _quellen():
-    """Pruefsumme der Skripte, aus denen die Materialien entstehen"""
+    """Pruefsumme von allem, woraus die Materialien entstehen. Hier zaehlt nur der Teil von class Mat bis def modelle: Am Ablauf kann sich etwas
+    aendern, ohne dass Unreal alle Materialien neu umrechnen muss."""
     h = hashlib.md5()
     for f in ("calloway_einrichten.py", "calloway_shader.py", "calloway_orte.py"):
         with open(os.path.join(ROOT, "Content", "Python", f), "rb") as d:
-            h.update(d.read())
+            text = d.read().replace(b"\r\n", b"\n")
+        h.update(text[text.index(b"\nclass Mat:"):text.index(b"\ndef modelle():")] if f == "calloway_einrichten.py" else text)
     return h.hexdigest()
+
+
+GLEICH = {"7e8b31dd62d76e0ab147802912041a52": "022c61b2ddfc1268f12c724645b9cec5"}  # dieselben Materialien, noch mit der Pruefsumme bis 0.5.0 vermerkt
 
 
 # Merkt sich jeden fertigen Schritt. Bricht der Bau ab, geht es dort weiter. Sind die Skripte gleich geblieben, bleiben auch die
@@ -37,7 +43,7 @@ class Merker:
             with open(self.datei, encoding="utf-8") as d:
                 w = json.load(d)
             self.neu = set(w["neu"])  # frisch geholte Netze, denen noch die Fernstufen fehlen
-            if w["quellen"] == self.quellen and EAL.does_asset_exist(f"{ZIEL}/M_Skyline"):
+            if w["quellen"] in (self.quellen, GLEICH.get(self.quellen)) and EAL.does_asset_exist(f"{ZIEL}/M_Skyline"):
                 self.fertig = set(w["fertig"])
         except (OSError, ValueError, KeyError):
             pass  # erster Lauf
@@ -62,6 +68,49 @@ def sichere(datei, wert):
 
 
 MERKER = Merker()
+
+
+class Waechter:
+    """Stuerzt Unreal an einer Datei ab, steht sie danach noch in Saved/Einrichten-dabei.json. Der naechste Lauf nimmt sie einzeln.
+    Reisst sie Unreal auch allein zweimal mit, bleibt sie weg, bis eine neue Fassung kommt. So kostet eine kaputte Datei nie das ganze Spiel."""
+    def __init__(self):
+        self.datei, self.gesperrt, self.verdacht, self.dabei, self.oft = os.path.join(ROOT, "Saved", "Einrichten-dabei.json"), {}, set(), {}, {}
+        try:
+            with open(self.datei, encoding="utf-8") as d:
+                w = json.load(d)
+            self.gesperrt, self.verdacht, dabei = dict(w["gesperrt"]), set(w["verdacht"]), dict(w["dabei"])
+            self.oft = dict(w["oft"])
+        except (OSError, ValueError, KeyError):
+            return
+        if len(dabei) == 1:  # erst beim zweiten Mal: Vielleicht hat nur jemand das Fenster geschlossen
+            name = next(iter(dabei))
+            self.oft[name] = self.oft.get(name, 0) + 1
+            if self.oft[name] >= 2:
+                self.gesperrt.update(dabei)
+        self.verdacht |= set(dabei)
+        self.nimmt({})
+        if dabei:
+            unreal.log_warning(f"Calloway: Der letzte Lauf brach ab bei {', '.join(sorted(dabei)[:40])}")
+
+    def nimmt(self, dateien):
+        self.verdacht -= set(self.dabei)  # die sind heil durch
+        self.dabei = dateien
+        sichere(self.datei, {"gesperrt": self.gesperrt, "verdacht": sorted(self.verdacht), "dabei": dateien, "oft": self.oft})
+
+    def frei(self, name, summe):
+        return self.gesperrt.get(name) != summe
+
+
+WAECHTER = Waechter()
+
+
+def versuche(was, tu, *werte, **namen):
+    """Ein Fehler in einem Schritt haelt die anderen nicht auf"""
+    try:
+        return tu(*werte, **namen)
+    except Exception:
+        unreal.log_error(f"Calloway: {was} hat nicht geklappt: {traceback.format_exc()}")
+        return None
 
 
 def stand(prozent):
@@ -779,14 +828,8 @@ def modelle():
         # Eine Figur ohne gespeichertes Skelett laesst das Spiel abstuerzen, deshalb zaehlt es mit
         return EAL.does_asset_exist(f"{ziel}/{name}") and (not name.startswith("SK_") or EAL.does_asset_exist(f"{ziel}/{name}_Skeleton"))
 
-    faellig = [f for f, s in summe.items() if alt.get(f) != s or not fertig(f)]
-    for f in faellig:
-        name = os.path.splitext(f)[0]
-        if name.startswith("SK_") and f.endswith(".fbx"):
-            # Neue Knochen passen nicht zum alten Skelett: Netz und Skelett zusammen neu holen
-            for alt_teil in (f"{ziel}/{name}", f"{ziel}/{name}_Skeleton"):
-                if EAL.does_asset_exist(alt_teil):
-                    EAL.delete_asset(alt_teil)
+    faellig = [f for f, s in summe.items() if (alt.get(f) != s or not fertig(f)) and WAECHTER.frei(f, s)]
+    faellig.sort(key=lambda f: f in WAECHTER.verdacht)  # Verdaechtige zuletzt und einzeln
     unreal.log(f"Calloway: {len(faellig)} von {len(summe)} Modelldateien sind neu")
     # Der alte FBX-Weg behaelt Fachnamen und Knochen genau so, wie sie in der Datei stehen
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
@@ -815,10 +858,20 @@ def modelle():
                 setze(daten, "generate_lightmap_u_vs", False)
             t.set_editor_property("options", o)
         aufgaben.append(t)
-    for i in range(0, len(aufgaben), 40):  # in Haeppchen: Nach einem Abbruch fehlt hoechstens eins davon
-        TOOLS.import_asset_tasks(aufgaben[i:i + 40])
+    ruhig, i = sum(f not in WAECHTER.verdacht for f in faellig), 0
+    while i < len(aufgaben):  # in Haeppchen: Nach einem Abbruch fehlt hoechstens eins davon
+        bis = min(i + 40, ruhig) if i < ruhig else i + 1
+        WAECHTER.nimmt({f: summe[f] for f in faellig[i:bis]})
+        for f in faellig[i:bis]:
+            name = os.path.splitext(f)[0]
+            if name.startswith("SK_") and f.endswith(".fbx"):
+                # Neue Knochen passen nicht zum alten Skelett: Netz und Skelett zusammen neu holen
+                for alt_teil in (f"{ziel}/{name}", f"{ziel}/{name}_Skeleton"):
+                    if EAL.does_asset_exist(alt_teil):
+                        EAL.delete_asset(alt_teil)
+        versuche(f"Holen von {faellig[i]}", TOOLS.import_asset_tasks, aufgaben[i:bis])
         # Der Import speichert nur das Netz selbst, das neue Skelett daneben ginge sonst verloren
-        for f in faellig[i:i + 40]:
+        for f in faellig[i:bis]:
             if f.startswith("SK_"):
                 netz = unreal.load_asset(f"{ziel}/{os.path.splitext(f)[0]}")
                 skelett = netz.get_editor_property("skeleton") if netz else None
@@ -829,7 +882,9 @@ def modelle():
             if fertig(f):
                 alt[f] = summe[f]
         sichere(merkzettel, alt)
-        stand(30 + 25 * min(i + 40, len(aufgaben)) / len(aufgaben))
+        WAECHTER.nimmt({})
+        i = bis
+        stand(30 + 25 * i / len(aufgaben))
     MERKER.einmal("modellmaterialien", modellmaterialien)
     MERKER.einmal("hausmaterialien", hausmaterialien)
     gemerkt, fehlt = {}, []
@@ -839,9 +894,15 @@ def modelle():
             gemerkt[f] = s
         else:
             fehlt.append(f)
+            if f.startswith("SK_") and f.endswith(".fbx") and EAL.does_asset_exist(f"{ziel}/{name}"):
+                EAL.delete_asset(f"{ziel}/{name}")  # ohne Skelett stuerzt das Spiel ab, ganz ohne diese Figur nicht
     for f in gemerkt:
         if f.endswith(".fbx") and f not in MERKER.fertig:
-            belege(f"{ziel}/{os.path.splitext(f)[0]}", f in MERKER.neu)
+            if not WAECHTER.frei("belegen " + f, s := summe[f]):
+                continue
+            WAECHTER.nimmt({"belegen " + f: s})
+            versuche(f"Belegen von {f}", belege, f"{ziel}/{os.path.splitext(f)[0]}", f in MERKER.neu)
+            WAECHTER.nimmt({})
             MERKER.neu.discard(f)
             MERKER.fertig.add(f)
             MERKER.schreibe()
@@ -975,12 +1036,14 @@ def nanite():
             continue
         try:
             taugt, werte = name == "SM_Wuerfel" or nanite_taugt(netz), netz.get_editor_property("nanite_settings")
-            if bool(werte.get_editor_property("enabled")) != taugt:
+            if bool(werte.get_editor_property("enabled")) != taugt and WAECHTER.frei("nanite " + name, name):
+                WAECHTER.nimmt({"nanite " + name: name})
                 werte.set_editor_property("enabled", taugt)
                 setze(werte, "fallback_target", unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
                 setze(werte, "fallback_percent_triangles", 1.0)
                 netz.set_editor_property("nanite_settings", werte)
                 EAL.save_loaded_asset(netz)
+                WAECHTER.nimmt({})
             an += taugt
         except Exception as fehler:
             gescheitert.append(f"{name} ({fehler})")
@@ -1007,23 +1070,29 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False, von=0, bis=0):
         for name, f in wahl.items():
             with open(os.path.join(quelle, f), "rb") as z:
                 summe[name] = hashlib.md5(z.read()).hexdigest()
-    dateien = [f for name, f in sorted(wahl.items()) if not (nur_neue and alt.get(name) == summe[name] and EAL.does_asset_exist(f"{ziel}/{name}"))]
+    dateien = [f for name, f in sorted(wahl.items()) if not (nur_neue and alt.get(name) == summe[name] and EAL.does_asset_exist(f"{ziel}/{name}")) and WAECHTER.frei(f"{ordner}/{f}", summe.get(name, ""))]
+    dateien.sort(key=lambda f: f"{ordner}/{f}" in WAECHTER.verdacht)
     aufgaben = []
     for f in dateien:
         t = unreal.AssetImportTask()
         for k, v in dict(filename=os.path.join(quelle, f), destination_path=ziel, automated=True, replace_existing=True, save=True).items():
             t.set_editor_property(k, v)
         aufgaben.append(t)
-    for i in range(0, len(aufgaben), 100):  # in Haeppchen, damit der Launcher sieht, wie weit es ist
-        TOOLS.import_asset_tasks(aufgaben[i:i + 100])
+    ruhig, i = sum(f"{ordner}/{f}" not in WAECHTER.verdacht for f in dateien), 0
+    while i < len(aufgaben):  # in Haeppchen, damit der Launcher sieht, wie weit es ist
+        ende = min(i + 100, ruhig) if i < ruhig else i + 1
+        WAECHTER.nimmt({f"{ordner}/{f}": summe.get(os.path.splitext(f)[0], "") for f in dateien[i:ende]})
+        versuche(f"Holen von {dateien[i]}", TOOLS.import_asset_tasks, aufgaben[i:ende])
+        WAECHTER.nimmt({})
         if nur_neue:  # gleich merken, sonst faengt ein abgebrochener Bau wieder von vorn an
-            for f in dateien[i:i + 100]:
+            for f in dateien[i:ende]:
                 n = os.path.splitext(f)[0]
                 if EAL.does_asset_exist(f"{ziel}/{n}"):
                     alt[n] = summe[n]
             sichere(merkzettel, alt)
+        i = ende
         if bis:
-            stand(von + (bis - von) * min(i + 100, len(aufgaben)) / len(aufgaben))
+            stand(von + (bis - von) * i / len(aufgaben))
     for name in schleifen:
         klang = unreal.load_asset(f"{ziel}/{name}")
         if klang:
@@ -1037,23 +1106,23 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False, von=0, bis=0):
         unreal.log_warning(f"Calloway: {len(fehlt)} Dateien aus Rohdaten/{ordner} sind nicht angekommen, z. B. {fehlt[0]}")
 
 
-importiere("Texturen", ZIEL, nur_neue=True, von=0, bis=10)  # zuerst, die Materialien brauchen die Bilder
-MERKER.einmal("materialien", materialien)
+versuche("Texturen", importiere, "Texturen", ZIEL, nur_neue=True, von=0, bis=10)  # zuerst, die Materialien brauchen die Bilder
+versuche("materialien", MERKER.einmal, "materialien", materialien)
 stand(30)
-modelle()
-MERKER.einmal("nanite", nanite)
+versuche("modelle", modelle)
+versuche("nanite", MERKER.einmal, "nanite", nanite)
 for bild in sorted(os.listdir(os.path.join(ROOT, "Rohdaten", "Modelle"))):  # auch wenn nur das Bild neu kam und nicht die Figur
     if bild.endswith("_Relief.jpg"):
-        reliefbild(bild[2:-len("_Relief.jpg")])
+        versuche(bild, reliefbild, bild[2:-len("_Relief.jpg")])
 stand(70)
-MERKER.einmal("glatt", glatt_rasiert)
-MERKER.einmal("grau", ergraut)
-importiere("Bilder", "/Game/Bilder", nur_neue=True, von=70, bis=73)
+versuche("glatt", MERKER.einmal, "glatt", glatt_rasiert)
+versuche("grau", MERKER.einmal, "grau", ergraut)
+versuche("Bilder", importiere, "Bilder", "/Game/Bilder", nur_neue=True, von=70, bis=73)
 for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Plan"):
     bild = unreal.load_asset(f"/Game/Bilder/{karte}")
     if bild:  # sofort scharf, nicht erst nach und nach geladen
         setze(bild, "never_stream", True)
         EAL.save_loaded_asset(bild)
-importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Freizeichen", "Motor", "Rollen", "Felge", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"), nur_neue=True, von=73, bis=77)
-importiere("Stimmen", "/Game/Stimmen", nur_neue=True, von=77, bis=99)
+versuche("Sounds", importiere, "Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Freizeichen", "Motor", "Rollen", "Felge", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"), nur_neue=True, von=73, bis=77)
+versuche("Stimmen", importiere, "Stimmen", "/Game/Stimmen", nur_neue=True, von=77, bis=99)
 unreal.log("Calloway: EINRICHTEN FERTIG")

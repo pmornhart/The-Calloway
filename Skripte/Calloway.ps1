@@ -119,21 +119,51 @@ function Baue-Editor($engine) {
     Write-Host 'Build fertig.' -ForegroundColor Green
 }
 
-function Starte-Python($engine, $skript, $name) {
+function Starte-Python($engine, $skript, $name, [switch]$Still) {
     $ErrorActionPreference = 'Continue' # sonst bricht PowerShell 5.1 bei jeder Warnung des Programms ab
     $log = Join-Path $LogOrdner "$name.log"
     $cmd = Join-Path $engine.Pfad 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
     Write-Host 'Unreal legt jetzt Materialien, Modelle und Klänge an. Das kann 5 bis 20 Minuten dauern, hier bewegt sich dabei nichts.'
     Write-Host 'Dieses Fenster bitte offen lassen, sonst bricht es ab.' -ForegroundColor Yellow
     & $cmd $UProject -run=pythonscript "-script=$skript" -unattended -nosplash -nopause -stdout *>&1 | ForEach-Object { $z = "$_"; $z; Melde-Stand $z } | Out-File -LiteralPath $log -Encoding UTF8
+    if ($LASTEXITCODE -ne 0 -and $Still) { return $false }
     if ($LASTEXITCODE -ne 0) { Write-Host "$name hat Fehler gemeldet. Protokoll: $log" -ForegroundColor Yellow; return $false }
     return $true
 }
 
 # Materialien, Modelle, Klänge und Stimmen anlegen. Die Merkdatei sagt später, ob sie noch zum Stand der Quellen passen.
 $InhalteMerker = Join-Path $Projekt 'Saved\Inhalte-fertig.txt'
+# Unreal meldet schon wegen einer einzigen roten Zeile einen Fehler, auch wenn alles angekommen ist. Deshalb zählt, was im Protokoll steht.
+# Stürzt es ab, geht der nächste Anlauf dort weiter, eine kaputte Datei bleibt am Ende einfach weg (Waechter in calloway_einrichten.py).
 function Lege-InhalteAn($engine) {
-    if (-not (Starte-Python $engine (Join-Path $Projekt 'Content\Python\calloway_einrichten.py') 'Einrichten-Inhalte')) { return $false }
+    $log = Join-Path $LogOrdner 'Einrichten-Inhalte.log'
+    $kurz = Join-Path $LogOrdner 'Fehler-fuer-Claude.txt'
+    Remove-Item -LiteralPath $kurz -Force -ErrorAction SilentlyContinue
+    $nochmal = $false
+    for ($n = 1; $n -le 10; $n++) {
+        $glatt = Starte-Python $engine (Join-Path $Projekt 'Content\Python\calloway_einrichten.py') 'Einrichten-Inhalte' -Still
+        $da = [bool](Select-String -LiteralPath $log -SimpleMatch 'Calloway: EINRICHTEN FERTIG' -Quiet)
+        if ($glatt -and $da) { break }
+        # Unreal schreibt jede rote Zeile am Ende noch einmal, deshalb ohne Zeitstempel und nur einmal
+        $rot = @(Select-String -LiteralPath $log -Pattern 'Error: ', 'Fatal error', 'Assertion failed', 'Unhandled Exception', 'brach ab bei' | ForEach-Object { $_.Line.Trim() -replace '^(\[[^\]]*\])+', '' -replace '(?i)C:\\Users\\[^\\]+', 'C:\Users\...' } | Select-Object -Unique)
+        if (-not $rot) { $rot = @(Get-Content -LiteralPath $log -Tail 25 -Encoding UTF8 | ForEach-Object { $_ -replace '(?i)C:\\Users\\[^\\]+', 'C:\Users\...' }) }
+        "=== Anlauf $n, fertig: $da ===" | Out-File -LiteralPath $kurz -Append -Encoding UTF8
+        $rot | Select-Object -First 200 | Out-File -LiteralPath $kurz -Append -Encoding UTF8
+        if ($da) {
+            $eigene = @($rot | Where-Object { $_ -match 'Calloway: ' })
+            if ($eigene -and -not $nochmal) { $nochmal = $true; Write-Host 'Ein paar Teile fehlen noch. Ich hole sie nach.' -ForegroundColor Yellow; continue }
+            $rot | Select-Object -First 12 | ForEach-Object { Write-Host $_ }
+            Write-Host 'Unreal hat etwas gemeldet, das Spiel ist aber fertig und lässt sich spielen.' -ForegroundColor Yellow
+            Write-Host "Für Claude liegt alles hier: $kurz"
+            if ($eigene) { return $true } # ohne Merkdatei, dann versucht es das nächste Update noch einmal
+            break
+        }
+        $kam = [bool](Select-String -LiteralPath $log -SimpleMatch 'CALLOWAY-STAND' -Quiet) # so weit kommt es nur, wenn Unreal überhaupt startet
+        if ($n -lt 10 -and ($kam -or $n -lt 3)) { Write-Host "Unreal hat mittendrin aufgehört. Ich mache dort weiter (Anlauf $($n + 1)) ..." -ForegroundColor Yellow; continue }
+        $rot | Select-Object -First 25 | ForEach-Object { Write-Host $_ }
+        Write-Host "Diese kleine Datei an Claude schicken: $kurz" -ForegroundColor Yellow
+        return $false
+    }
     Set-Content -LiteralPath $InhalteMerker -Value (Get-Date -Format 's') -Encoding UTF8
     return $true
 }
