@@ -3,6 +3,7 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.3.7: Alle Sätze gesprochen (27.12.2026):** 232 neue Aufnahmen, damit 2554 von 2554, alle per Spracherkennung abgehört. Undeutlich könnte `VO_1c2bb1d10b` („Heb ihn.“) sein. Dabei: Maras Grabrede in `abschied`, die Missionen `haende` und `deckel`, Leute in Läden. Neue Sätze brauchen wieder eine Freigabe von Philip.
 - **Spiel 0.3.6: Straße vor dem Fenster, Verkehr, eigenes Fenster (Vorgaben von Philip, 27.12.2026, noch nie in Unreal gebaut):**
   - **Stadt durch Scheibe und Tür:** Szenen und Räume in echten Häusern (`haus:`, `wirt:`) liegen 400 m über der Stadt. `ACallowayCity::Backdrop` stellt dort eine Kopie der echten Straße auf (Häuser 300 m, Kleines 90 m weit, bis zu 14 Laternen, keine Kollision). Ohne fahrende Wagen, Leute und Regen. Der Parameter `Hebung` rechnet die Weltlage im Shader zurück. Gemalte Zimmer (`SM_Raum_*`) behalten ihre eigene Aussicht.
   - **Telefon lag im Aschenbecher:** Aschenbecher in `SM_Raum_Zimmer` verschoben, Telefon in `nacht` und `abspann` flach auf dem Tisch.
@@ -28,11 +29,11 @@
   - **Sprung:** `Absprung` und `InDerLuft` in `Core/CallowayGriff.h`, `Leap` holt 0,1 s Schwung.
   - **Arme:** Unreal hat nichts gedehnt, der Arm war nur ganz durchgestreckt. `kStreck` lässt höchstens 96,5 % zu, `Tests/figur.cpp` prüft es bei jeder Haltung. Autotür: Die Hand bleibt beim Zuziehen dran.
   - Hecken mit echten Blättern (`laubhecke` in `Tools/requisiten_bauen.py`), kleinerer Blutfleck, weniger Nebel vor den Scheinwerfern.
-  - Stimmen: 223 neue Aufnahmen vom 27.12.2026, alle per Spracherkennung abgehört. 2322 von 2554 Sätzen sind aufgenommen. Rund 130 freigegebene fehlen noch, weil das Tageslimit erreicht war, der Rest ist nicht freigegeben.
+  - Stimmen: 223 neue Aufnahmen vom 27.12.2026, alle per Spracherkennung abgehört.
   - **Beim ersten Bau ansehen:** Wege der Beobachteten, Kiste in den Händen, ob der Wagen vor dem Hotel richtig steht und losfährt, Tempo der Ladentüren.
 - **Spiel 0.3.2: Philips Punkte vom ersten langen Test (26.12.2026 nachts, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`.
   - **Arm anfangen (Vorgabe von Philip):** Nach `abschied` hat Lucian 12 Mark und den Kleinwagen `lastesel`, Merker `kPoor`. Alte Stände behalten Geld und Wagen. Löhne überall gesenkt, steigen mit der Geschichte (`lohn()` in `Tools/story_bauen.py`). Test `arm` hält Obergrenzen je Mission fest.
-  - **Zwei neue Missionen:** `haende` und `deckel`. Sätze nicht aufgenommen und nicht freigegeben.
+  - **Zwei neue Missionen:** `haende` und `deckel`. Sätze seit 0.3.7 aufgenommen.
   - **Gespräche im Büro, Mara am Tresen (Vorgabe von Philip):** `raum`-Zeilen in `Story/szenen.txt`. Neues Zimmer `Kontor` (`SM_Raum_Kontor`) für fremde Büros, teilt sich Möbel und Plätze mit `Buero`.
   - **Beerdigungen in eigener Kulisse:** `SM_Raum_Friedhof` mit echter Grube, `SM_GrabTief` (Gestell mit Gurten), `SM_SargGurt`. In `filme.txt` stehen `raum Friedhof` und `ort friedhof` zusammen: gedreht wird in der Kulisse, danach geht es am Ort weiter (`OnStage`). Die eigene Beerdigung hat eine neue Grabrede, noch nicht aufgenommen und nicht freigegeben.
   - **Prüfung nach Unreal-Regeln:** Aufnahmen werden vorab im Hintergrund geladen (`Fetch`), `MaxUndilatedFrameTime=0.1` gegen Sprünge nach Rucklern, Lautstärkeregler gehen im Quadrat, Schrift mindestens 13, der Stand der laufenden Mission wird wie der Spielstand sicher getauscht.
@@ -40,7 +41,7 @@
   - **Eine Geschichte nach der anderen (Vorgabe von Philip):** `Begun()` in `CallowayCore.h`. Läuft eine Mission, beginnt kein Auftrag, kein endloser Auftrag und keine kleine Geschichte von der Straße. Die Auftrags-App sagt, was zuerst fertig werden muss.
   - **Szenen spielen in den echten Häusern:** `Core/CallowayHausraum.*` (Raumnamen `haus:<Ort>`, `wirt:<Ort>`) sucht im Haus Platz für Tisch, Stühle, Gäste und Kamera und beantwortet dieselben Fragen wie `CallowayRaum.h`. `ACallowayHaeuser::Raise` stellt eine zweite Ausgabe des Hauses 400 m über der Stadt auf. Findet sich kein Platz oder fehlen Modelle, bleibt das alte Zimmer. Test `hausraum`.
   - **Büro und Schlafzimmer im Blauen Reiher:** Türen „BÜRO“ und „PRIVAT“, ab `heimkehr` jederzeit außer bei Kampf, Verfolgung oder Fahndung (`OpenHome`, `HomeDoor`).
-  - **Wer sich zu jemandem setzt, redet auch:** `Core/CallowayRunde.h`, `CallowayRunde.cpp`. Aufstehen geht erst, wenn alles gesagt ist. Neue Sätze dafür sind nicht aufgenommen und nicht freigegeben.
+  - **Wer sich zu jemandem setzt, redet auch:** `Core/CallowayRunde.h`, `CallowayRunde.cpp`. Aufstehen geht erst, wenn alles gesagt ist. Sätze dafür seit 0.3.7 aufgenommen.
   - Essen am Tresen zählt für den Schritt „setzen“ (`EatsHere`). Hut geht nicht mehr durch den Kopf. Navi als Pfeile auf der Straße statt Leuchtband. Sitzhaltung neu, Belichtung in Szenen weicher.
   - **Filmszenen überarbeitet:** `schieben` und `loslassen` (Isaak am Wagen), nur noch ein Hut (`ablegen`, `nehmen`, `ansehen`, `aufsetzen`), Szenen in echten Häusern über `raum haus:<Ort>`. Nach Szenen draußen bleibt Lucian dort stehen (`StayThere`). `filme_bauen.py` lehnt Sprecher mit stillem Mund in Nahaufnahme ab. Test `film`.
   - **Aufgaben erklärt:** `Core/CallowayAnleitung.*`, `HowTo` in `CallowaySpaeh.cpp`. Eine Zeile unter dem Ziel und im Telefon. Test `anleitung` prüft jeden Schritt der Geschichte.
@@ -93,7 +94,7 @@
   - Navi: `Core/CallowayWeiser.*` sucht den schnellsten Weg über Stadt, Autobahn und Landstraßen und nennt die Ausfahrt. Zu Fuß nie über die Autobahn. Fahrzeiten und Schwierigkeit rechnen weiter mit `netz::Weg`. Test `weiser`.
   - Läden: 32 Stück in `Story/stadt.txt`, Aufbau der Räume in `Core/CallowayLaden.h`, Spiel in `CallowayLaden.cpp`. Hinter dem Tresen steht jemand, E öffnet das Angebot, Essen und Trinken füllt das Leben auf. Neu: Uhren und Schmuck. Häuser mit eigenem Gesicht: `Tools/orte_bauen.py` und `Tools/orte/`.
   - Der Stadtplan im Handbuch (`Doku/Bilder/stadtplan.jpg`) entsteht aus der gemalten Karte (`Tests/core_test.cpp karte`).
-  - 36 neue Sätze der Verkäufer sind noch nicht aufgenommen und nicht freigegeben, sie laufen als Untertitel.
+  - 36 neue Sätze der Verkäufer sind seit 0.3.7 aufgenommen.
   - Simulierte Spielzeit 52 h, die Geschichte mit Pflicht-Bezirken 9,1 h.
   - **Beim ersten Bau ansehen:** Bilder pro Sekunde, Auffahrten, Übergänge zwischen Stadt und Land, Ladentüren, Höhe der Figuren am Hang, Navi außerhalb der Stadt.
 - **Hände und Trauergäste (26.12.2026 abends, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`, sonst fehlen die neuen Knochen.
