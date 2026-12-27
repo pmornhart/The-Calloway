@@ -184,8 +184,10 @@ UInstancedStaticMeshComponent* ACallowayCity::Batch(const TCHAR* Shape, const TC
 	UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
 	C->SetMobility(EComponentMobility::Movable);
 	C->SetupAttachment(RootComponent);
-	C->SetStaticMesh(UCallowayInstance::Shape(Shape));
-	C->SetMaterial(0, UCallowayInstance::Material(Material));
+	UMaterialInterface* Skin = UCallowayInstance::Material(Material); // derselbe Wuerfel mit Nanite (calloway_einrichten.py). Glas kann Nanite nicht, dort bleibt der alte
+	UStaticMesh* Fine = Skin && Skin->GetBlendMode() == BLEND_Opaque && FCString::Strcmp(Shape, TEXT("Cube")) == 0 ? UCallowayInstance::Model(TEXT("SM_Wuerfel")) : nullptr;
+	C->SetStaticMesh(Fine ? Fine : UCallowayInstance::Shape(Shape));
+	C->SetMaterial(0, Skin);
 	C->SetCollisionProfileName(bCollision ? TEXT("BlockAll") : TEXT("NoCollision"));
 	C->SetCastShadow(bShadow);
 	C->RegisterComponent();

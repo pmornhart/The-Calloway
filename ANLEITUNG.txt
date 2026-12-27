@@ -257,5 +257,6 @@ Wenn etwas nicht geht
 "Visual Studio mit C++ fehlt"    -> Visual Studio Installer öffnen, "Spieleentwicklung mit C++" nachinstallieren.
 "Der Build ist fehlgeschlagen"   -> die Datei Saved\Logs\Fehler-fuer-Claude.txt an Claude schicken.
 Figuren sind graue Puppen        -> Einrichten.bat noch einmal starten, es holt die Figuren.
+Häuser sind einfarbig grau       -> ein Bild davon an Claude schicken und dazuschreiben, wo es war.
 
 Verfasst mit Claude 🤖

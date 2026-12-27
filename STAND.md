@@ -3,6 +3,13 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.3.8: Nanite gegen Ruckler (27.12.2026, noch nie in Unreal gebaut):**
+  - Bisher benutzte kein einziges Modell Nanite, daher vermutlich die gelbe Meldung „Non-Nanite Marking Job Queue overflow“ und die 43 bis 65 Bilder in der Innenstadt. `nanite()` in `calloway_einrichten.py` schaltet es für alle Modelle ein, deren Fächer undurchsichtig sind und sich nicht verformen. Wagen, Laub, Glas und Figuren bleiben wie bisher. Die Hausteile nehmen `SM_Wuerfel`, eine Kopie des Würfels von Unreal (`Batch`).
+  - Neue Zeile „ohne Nanite“ in `MeasurePhotos`. Notausgang in der Konsole: `r.Nanite 0`.
+  - `CallowayFenster.cpp` kommt ohne die Kopfdateien von Windows aus. Die Attrappe übersetzt jetzt auch den Windows-Teil.
+  - Schwarzer Streifen unter den Türen: Der Boden der Häuser begann erst an der Innenwand. `raum` in `Tools/orte_teile.py` legt jetzt eine Schwelle hinein, auch in Durchgängen. An allen 69 Häusern nachgemessen, nur `SM_Innen_*` ist neu.
+  - Wiederverwendete Passanten: Ist ihr Platz besetzt, werden sie trotzdem hingestellt statt unter der Stadt zu bleiben.
+  - **Beim ersten Bau ansehen:** Zeile „Calloway: Nanite bei … Modellen“ im Protokoll, graue Flächen an Häusern, Dauer des ersten Baus (alle Materialien entstehen einmal neu).
 - **Spiel 0.3.7: Alle Sätze gesprochen (27.12.2026):** 232 neue Aufnahmen, damit 2554 von 2554, alle per Spracherkennung abgehört. Undeutlich könnte `VO_1c2bb1d10b` („Heb ihn.“) sein. Dabei: Maras Grabrede in `abschied`, die Missionen `haende` und `deckel`, Leute in Läden. Neue Sätze brauchen wieder eine Freigabe von Philip.
 - **Spiel 0.3.6: Straße vor dem Fenster, Verkehr, eigenes Fenster (Vorgaben von Philip, 27.12.2026, noch nie in Unreal gebaut):**
   - **Stadt durch Scheibe und Tür:** Szenen und Räume in echten Häusern (`haus:`, `wirt:`) liegen 400 m über der Stadt. `ACallowayCity::Backdrop` stellt dort eine Kopie der echten Straße auf (Häuser 300 m, Kleines 90 m weit, bis zu 14 Laternen, keine Kollision). Ohne fahrende Wagen, Leute und Regen. Der Parameter `Hebung` rechnet die Weltlage im Shader zurück. Gemalte Zimmer (`SM_Raum_*`) behalten ihre eigene Aussicht.
@@ -35,7 +42,7 @@
   - **Arm anfangen (Vorgabe von Philip):** Nach `abschied` hat Lucian 12 Mark und den Kleinwagen `lastesel`, Merker `kPoor`. Alte Stände behalten Geld und Wagen. Löhne überall gesenkt, steigen mit der Geschichte (`lohn()` in `Tools/story_bauen.py`). Test `arm` hält Obergrenzen je Mission fest.
   - **Zwei neue Missionen:** `haende` und `deckel`. Sätze seit 0.3.7 aufgenommen.
   - **Gespräche im Büro, Mara am Tresen (Vorgabe von Philip):** `raum`-Zeilen in `Story/szenen.txt`. Neues Zimmer `Kontor` (`SM_Raum_Kontor`) für fremde Büros, teilt sich Möbel und Plätze mit `Buero`.
-  - **Beerdigungen in eigener Kulisse:** `SM_Raum_Friedhof` mit echter Grube, `SM_GrabTief` (Gestell mit Gurten), `SM_SargGurt`. In `filme.txt` stehen `raum Friedhof` und `ort friedhof` zusammen: gedreht wird in der Kulisse, danach geht es am Ort weiter (`OnStage`). Die eigene Beerdigung hat eine neue Grabrede, noch nicht aufgenommen und nicht freigegeben.
+  - **Beerdigungen in eigener Kulisse:** `SM_Raum_Friedhof` mit echter Grube, `SM_GrabTief` (Gestell mit Gurten), `SM_SargGurt`. In `filme.txt` stehen `raum Friedhof` und `ort friedhof` zusammen: gedreht wird in der Kulisse, danach geht es am Ort weiter (`OnStage`). Die eigene Beerdigung hat eine neue Grabrede, seit 0.3.7 aufgenommen.
   - **Prüfung nach Unreal-Regeln:** Aufnahmen werden vorab im Hintergrund geladen (`Fetch`), `MaxUndilatedFrameTime=0.1` gegen Sprünge nach Rucklern, Lautstärkeregler gehen im Quadrat, Schrift mindestens 13, der Stand der laufenden Mission wird wie der Spielstand sicher getauscht.
   - **Beim ersten Bau ansehen:** Licht und Himmel in der Friedhofskulisse, Sarg in den Gurten, Kontor, größere Schrift auf Tasten.
   - **Eine Geschichte nach der anderen (Vorgabe von Philip):** `Begun()` in `CallowayCore.h`. Läuft eine Mission, beginnt kein Auftrag, kein endloser Auftrag und keine kleine Geschichte von der Straße. Die Auftrags-App sagt, was zuerst fertig werden muss.
@@ -128,10 +135,10 @@
   - „Update bauen“ erscheint, wenn `ProjectVersion` in `Config/DefaultGame.ini` auf main höher ist als `Paket/version.txt`. **Deshalb bei jedem Update, das gespielt werden soll, `ProjectVersion` erhöhen.**
   - `Paket.ps1` legt fehlende oder alte Inhalte zuerst an (`Inhalte-Aktuell`, Merkdatei `Saved/Inhalte-fertig.txt`), übernimmt den Spielstand und schreibt die Version. `Starten.ps1` nimmt ein Paket nur noch, wenn es neuer ist als der letzte Bau. **Das Packen selbst ist auf Windows noch nie gelaufen**, geprüft ist es nur mit einem Ersatz für Unreal. Protokoll: `Saved/Logs/Paket.log`.
   - Hauptmenü, „Mitwirkende“: Pflichtangaben von Epic, Herkunft von Figuren, Geräuschen, Schriften und Stimmen.
-  - Längere Gespräche: Neun Mitfahrten der Hauptstory haben jetzt 92 Zeilen mehr (`Story/story.txt`, unter den `ride`-Schritten). Sie laufen nebenbei während der Fahrt, wer früher ankommt, hört den Rest noch. Bis zur Aufnahme nur als Untertitel.
+  - Längere Gespräche: Neun Mitfahrten der Hauptstory haben jetzt 92 Zeilen mehr (`Story/story.txt`, unter den `ride`-Schritten). Sie laufen nebenbei während der Fahrt, wer früher ankommt, hört den Rest noch. Aufgenommen.
 - **Apps nacheinander, Selbstgespräche, Grüße, Bänke (26.12.2026 nachts, noch nie in Unreal gebaut):**
   - Apps: Tabelle `Apps()` in `Core/CallowayHandy.cpp` (App, Mission davor, Grund), `HasApp`, `AppIsNew`, `SeeApp`. Folgt nur aus fertigen Missionen, kein neues Speicherformat. Der Punkt „Neu“ steht als `neu_…` in `Social`. Reihenfolge: Anfang Nachrichten, Karte, System; `abschied` Aufträge; `heimkehr` Radio; `schatten` Bodyguards; `kraehennest` Imperium; `suppe` Stadt; `anzug` Schneider; `lieferung` Garage; `zollamt` Schnellreise; `koffer` Hafenblick; `einladung` Immobilien. Test `apps` spielt die Geschichte durch.
-  - Selbstgespräche: 70 Sätze in `Story/sprueche.txt` (2630 Zeichen, mit Regie 3470, höchstens 3500 prüft `story_bauen.py`), Auswahl und Abstände in `Core/CallowaySpruch.h` (45 s, gleicher Anlass 4 min), Auslöser in `CallowaySprueche.cpp`. **Noch nicht aufgenommen**, sie laufen als Untertitel. Test `sprueche`.
+  - Selbstgespräche: 70 Sätze in `Story/sprueche.txt` (2630 Zeichen, mit Regie 3470, höchstens 3500 prüft `story_bauen.py`), Auswahl und Abstände in `Core/CallowaySpruch.h` (45 s, gleicher Anlass 4 min), Auslöser in `CallowaySprueche.cpp`. Aufgenommen. Test `sprueche`.
   - Grüße: `gruss … bekannt` in `Story/strasse.txt` kommt erst ab `KnownInTown` (nach `koffer`), ebenso vier Straßengeschichten (`passant::KenntIhn`).
   - Bänke: in der Hauptstory nur noch zwei draußen (Kiosk in `suppe`, Friedhof in `grab`), das prüft der Test `ruhe`.
 - **Großes Paket vom 26.12.2026 nachts (noch nie in Unreal gebaut, nur gegen die Attrappe geprüft):** Vor dem ersten Start `Einrichten.bat`.
@@ -140,7 +147,6 @@
   - Beobachten: Verdacht und Blickfelder in `Core/CallowaySpaeh.h`, Spiel in `CallowaySpaeh.cpp`. Gegner treten außer Sicht auf und rufen, bevor sie schießen.
   - Ducken, Deckung, Zeugen, Festnahme: `CallowayDeckung.cpp`. Läden innen: `CallowayLaden.cpp`. Beute statt gelbem Klotz: `Tools/beute_bauen.py`.
   - Die Polizei kennt Lucians Namen erst ab Kapitel 3 (`KnownToPolice`).
-  - Ohne Aufnahme (stehen als Untertitel da): Filmszenen, neue Story-, Polizei- und Zeugensätze, 45 Sätze „Passantin B“, 63 Sätze der kleinen Straßengeschichten.
 - **Brücke, Wasser, Skyline, Wahrzeichen (26.12.2026, noch nie in Unreal gebaut):**
   - Westbrücke: Maße in `Core/CallowayBruecke.cpp` (1097 m, höchstens 7 % Steigung), gebaut in `CallowayWestbruecke.cpp`. Am Ende ein Wendeplatz. Eigene Wagenkolonne auf der Brücke, der Stadtverkehr und die Polizei fahren nicht hinauf.
   - Wasser: Ufer und 239 Leitern in `Core/CallowayBecken.cpp`, Schwimmen und sinkende Wagen in `CallowayWasser.cpp`. Nächste Leiter höchstens 36 m weg. Test `ufer`.
@@ -149,7 +155,7 @@
   - Bildstimmung in `SetWorld`: hellere Schatten, kräftigere Farben. Die Werte sind geschätzt und müssen im Spiel angesehen werden. Vorschau der Ferne: `Tests/ferne_ansehen.py`.
   - Vor dem ersten Start `Einrichten.bat` laufen lassen, sonst fehlen Modelle, Materialien und Klänge. Fotolauf-Szenen 49 bis 58 zeigen alles.
   - Tempolimits und Jagd auf Raser kommen nicht (Entscheidung von Philip, 26.12.2026).
-- **Kleines Update 26.12.2026 abends, noch nicht in Unreal gebaut:** Beim Telefonieren bewegt sich der Mund auch im Gehen, auf der Bank und im Wagen (`FreeCall`, `RedeImWagen`, `Stage(bOn, bSilent)`). Auf der Bank hält er Hut und Telefon fest in der Hand. Beim Hutabnehmen arbeiten Handgelenk und Unterarm mit (geprüft in `Tests/figur.cpp`). Die Straßengeschichten haben Kennungen für Stimmen, 108 Aufnahmen fehlen noch.
+- **Kleines Update 26.12.2026 abends, noch nicht in Unreal gebaut:** Beim Telefonieren bewegt sich der Mund auch im Gehen, auf der Bank und im Wagen (`FreeCall`, `RedeImWagen`, `Stage(bOn, bSilent)`). Auf der Bank hält er Hut und Telefon fest in der Hand. Beim Hutabnehmen arbeiten Handgelenk und Unterarm mit (geprüft in `Tests/figur.cpp`). Die Straßengeschichten haben Kennungen für Stimmen.
 - **Spielkern fertig und getestet** (`Source/TheCalloway/Core`, ohne Unreal): 33 Story-Missionen in 9 Kapiteln (Kapitel 1 ist die spielbare Vorgeschichte), 3 Enden, 542 weitere Missionen (Bezirkskriege, Aufträge, Treue, 60 Geschäfte, Kopfgelder, Kurier, 12 Coups, Rennen, Kampfabende), 12 Bezirke, 60 Orte, 120 Buchseiten, Speichern, Routenplanung.
 - **Autos lebendiger (26.12.2026), noch nicht in Unreal gebaut:**
   - Neue Töne `Reifen_Knall` und `Felge` (`Tools/sounds_bauen.py`): **vor dem ersten Start `Einrichten.bat` neu laufen lassen**, sonst fehlen sie nur, nichts stürzt ab.
@@ -247,7 +253,7 @@
 - **Großes Update (26.12.2026 abends), geprüft gegen die Attrappe, in Unreal noch nicht gebaut:**
   - Verkehr: Regeln in `Core/CallowayVerkehr.h` (Bogen, Abstand, Vorfahrt, Ausscheren, Blinker), Test `Tests/verkehr_test.cpp`. `ACallowayMode::UpdateTraffic` misst Lücke, Vorfahrt und Hindernisse, `ACallowayCar::Roam` fährt. Bis 44 Wagen, dazu 4 Streifen bei Fahndung.
   - Menschen: bis 84 Passanten (`UpdateWalkers`), sie gehen an Ampeln bei Grün über den Zebrastreifen. `Crowd` senkt die Zahl von Leuten und Wagen unter 56 Bildern pro Sekunde von selbst (bis 45 %).
-  - Passanten sprechen: Zeilen `ruf` in `Story/strasse.txt`, Regeln für Anrempeln und Nachlaufen in `Core/CallowayPassant.h`, `Shout`, `Hello` und `Say3D` in `CallowayStreet.cpp`. Vier Stimmen. **Von „Passantin B“ fehlen 45 Aufnahmen**, bis dahin spricht „Passantin A“.
+  - Passanten sprechen: Zeilen `ruf` in `Story/strasse.txt`, Regeln für Anrempeln und Nachlaufen in `Core/CallowayPassant.h`, `Shout`, `Hello` und `Say3D` in `CallowayStreet.cpp`. Vier Stimmen.
   - Kennzeichen: `Tools/kennzeichen_malen.py`, `PlateFor`. Hupe auf H (`PressHorn`), Motor mit Gängen (`FMotor`), Anlasser, Blinker an allen Wagen (`BlinkerL`, `BlinkerR`).
   - Lucian jünger, in Kapitel 1 ohne Bart (`T_Lucian_HautGlatt`, `Shave`). Alle stehen gerade (`Aufrecht`).
   - Grab: feste Bank (`BenchAt`), Hut auf dem Schoß, der Anruf kommt nach 14 Sekunden im Sitzen.

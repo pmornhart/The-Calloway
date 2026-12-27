@@ -620,6 +620,12 @@ def raum(x0, x1, y0, y1, h, boden, wand, decke="Decke", taefel=None, w=None, off
     with teil("innen"):
         Z.G.raeume.append((*_kiste(x0, x1, y0, y1), h)); decke or Z.G.himmel.add(len(Z.G.raeume) - 1); eck = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         if boden: flaechen([(a, b, 0) for a, b in eck], [(0, 1, 2, 3)], boden, 0, (0, 0, 1))
+        if boden and w:  # Schwelle: Unter der Tuer reichte der Boden nur bis zur Innenwand, davor sah man einen schwarzen Streifen
+            for q in w.loch:
+                if q["durch"] and q["z0"] < .02 and q["x1"] > x0 and q["x0"] < x1: k(max(q["x0"], x0), min(q["x1"], x1), .0, y0 + .012, -.06, .006, boden)
+        if boden and "v" not in waende and 0 < y0 < .7: k(x0, x1, .0, y0 + .012, -.06, .006, boden)  # offenes Tor ohne Innenwand
+        if boden:  # ebenso in Durchgaengen zwischen zwei Zimmern: die Mauer dazwischen hat sonst keinen Boden. Knapp tiefer, damit nichts flimmert
+            for q in offen: d = .5; k(*{"l": (x0 - d, x0, q[1], q[2]), "r": (x1, x1 + d, q[1], q[2]), "h": (q[1], q[2], y1, y1 + d), "v": (q[1], q[2], y0 - d, y0)}[q[0]], -.06, -.004, boden)
         if decke: flaechen([(a, b, h) for a, b in eck], [(0, 1, 2, 3)], decke, 0, (0, 0, -1))
         for sd, a0, a1, ebene, t, n in (("l", y0, y1, "yz", x0, 1), ("r", y0, y1, "yz", x1, -1), ("h", x0, x1, "xz", y1, -1), ("v", x0, x1, "xz", y0, 1)):
             if sd not in waende: continue

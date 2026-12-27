@@ -153,7 +153,7 @@ class Mat:
         return self.node("TextureCoordinate", coordinate_index=nr)
 
     def fertig(self):
-        for schalter in ("used_with_instanced_static_meshes", "used_with_skeletal_mesh"):
+        for schalter in ("used_with_instanced_static_meshes", "used_with_skeletal_mesh", "used_with_nanite"):
             setze(self.m, schalter, True)
         MEL.recompile_material(self.m)
         EAL.save_loaded_asset(self.m)
@@ -758,6 +758,8 @@ def modelle():
     # Der alte FBX-Weg behaelt Fachnamen und Knochen genau so, wie sie in der Datei stehen
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
     MERKER.neu |= set(faellig)
+    if faellig:  # neu geholte Modelle haben die Einstellung noch nicht
+        MERKER.fertig.discard("nanite")
     MERKER.fertig -= set(faellig)
     MERKER.schreibe()
     aufgaben = []
@@ -914,6 +916,46 @@ def stufen(netz):
         unreal.log_warning(f"Calloway: keine Fernstufen fuer {netz.get_name()} ({fehler})")
 
 
+def nanite_taugt(netz):
+    """Nur wo jedes Fach undurchsichtig ist und stehen bleibt. Glas, Laub und verbeulbares Blech zeichnet Unreal weiter wie bisher."""
+    for f in netz.get_editor_property("static_materials"):
+        m = f.get_editor_property("material_interface")
+        grund = m.get_base_material() if m else None
+        if not grund or grund.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_OPAQUE or not grund.get_editor_property("used_with_nanite"):
+            return False
+        if MEL.get_material_property_input_node(grund, unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET):
+            return False
+    return True
+
+
+def nanite():
+    """Haeuserteile, Fensterrahmen, Daecher und Strassenmoebel stehen tausendfach in der Stadt. Mit Nanite kosten sie samt Schatten viel weniger,
+    ohne meldet Unreal "Non-Nanite Marking Job Queue overflow" und das Bild ruckelt. Der Ersatz fuer r.Nanite 0 behaelt alle Dreiecke."""
+    wuerfel = "/Game/Modelle/SM_Wuerfel"  # die Haeuser sind aus dem Wuerfel von Unreal gebaut, der selbst laesst sich nicht aendern
+    if not EAL.does_asset_exist(wuerfel):
+        EAL.duplicate_asset("/Engine/BasicShapes/Cube", wuerfel)
+    namen = sorted(f[:-4] for f in os.listdir(os.path.join(ROOT, "Rohdaten", "Modelle")) if f.startswith("SM_") and f.endswith(".fbx") and not f.startswith(("SM_Innen_", "SM_M_", "SM_Raum_")))
+    an, gescheitert = 0, []
+    for name in ["SM_Wuerfel"] + namen:
+        netz = unreal.load_asset(f"/Game/Modelle/{name}") if EAL.does_asset_exist(f"/Game/Modelle/{name}") else None
+        if not netz:
+            continue
+        try:
+            taugt, werte = name == "SM_Wuerfel" or nanite_taugt(netz), netz.get_editor_property("nanite_settings")
+            if bool(werte.get_editor_property("enabled")) != taugt:
+                werte.set_editor_property("enabled", taugt)
+                setze(werte, "fallback_target", unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
+                setze(werte, "fallback_percent_triangles", 1.0)
+                netz.set_editor_property("nanite_settings", werte)
+                EAL.save_loaded_asset(netz)
+            an += taugt
+        except Exception as fehler:
+            gescheitert.append(f"{name} ({fehler})")
+    unreal.log(f"Calloway: Nanite bei {an} von {len(namen) + 1} Modellen")
+    if gescheitert:
+        unreal.log_warning(f"Calloway: ohne Nanite geblieben: {'; '.join(gescheitert[:5])}")
+
+
 def importiere(ordner, ziel, schleifen=(), nur_neue=False, von=0, bis=0):
     """Importiert .wav, .ogg, .jpg und .png. Gibt es .wav und .ogg, gewinnt .wav. nur_neue holt nur Neues und Geaendertes (Merkzettel Saved/<ordner>-geholt.json)."""
     quelle = os.path.join(ROOT, "Rohdaten", ordner)
@@ -966,6 +1008,7 @@ importiere("Texturen", ZIEL, nur_neue=True, von=0, bis=10)  # zuerst, die Materi
 MERKER.einmal("materialien", materialien)
 stand(30)
 modelle()
+MERKER.einmal("nanite", nanite)
 for bild in sorted(os.listdir(os.path.join(ROOT, "Rohdaten", "Modelle"))):  # auch wenn nur das Bild neu kam und nicht die Figur
     if bild.endswith("_Relief.jpg"):
         reliefbild(bild[2:-len("_Relief.jpg")])

@@ -320,7 +320,7 @@ bool ACallowayMode::MeasurePhotos(float DeltaSeconds)
 {
 	// Eine Szene in der Innenstadt, und je zwei Sekunden faellt etwas anderes weg. So steht im Bericht, was wirklich bremst.
 	struct FTry { const TCHAR* Name; const TCHAR* Off; const TCHAR* On; };
-	static const FTry Tries[] = {{TEXT("alles an"), TEXT("r.DynamicRes.OperationMode 0"), TEXT("")}, {TEXT("ohne Schatten"), TEXT("ShowFlag.DynamicShadows 0"), TEXT("ShowFlag.DynamicShadows 1")},
+	static const FTry Tries[] = {{TEXT("alles an"), TEXT("r.DynamicRes.OperationMode 0"), TEXT("")}, {TEXT("ohne Nanite"), TEXT("r.Nanite 0"), TEXT("r.Nanite 1")}, {TEXT("ohne Schatten"), TEXT("ShowFlag.DynamicShadows 0"), TEXT("ShowFlag.DynamicShadows 1")},
 		{TEXT("ohne Lumen-Licht"), TEXT("ShowFlag.LumenGlobalIllumination 0"), TEXT("ShowFlag.LumenGlobalIllumination 1")}, {TEXT("ohne Lumen-Spiegelung"), TEXT("ShowFlag.LumenReflections 0"), TEXT("ShowFlag.LumenReflections 1")}, {TEXT("ohne Nebel"), TEXT("ShowFlag.Fog 0"), TEXT("ShowFlag.Fog 1")},
 		{TEXT("ohne Lampen"), TEXT("ShowFlag.PointLights 0"), TEXT("ShowFlag.PointLights 1")}, {TEXT("ohne Stadtteile"), TEXT("ShowFlag.InstancedStaticMeshes 0"), TEXT("ShowFlag.InstancedStaticMeshes 1")}, {TEXT("ohne einzelne Modelle"), TEXT("ShowFlag.StaticMeshes 0"), TEXT("ShowFlag.StaticMeshes 1")},
 		{TEXT("ohne Figuren"), TEXT("ShowFlag.SkeletalMeshes 0"), TEXT("ShowFlag.SkeletalMeshes 1")}, {TEXT("nichts gezeichnet"), TEXT("ShowFlag.Rendering 0"), TEXT("ShowFlag.Rendering 1")}, {TEXT("alles an, noch einmal"), TEXT(""), TEXT("")}, {TEXT("halbe Aufloesung"), TEXT("r.ScreenPercentage 50"), TEXT("r.ScreenPercentage 100")}};

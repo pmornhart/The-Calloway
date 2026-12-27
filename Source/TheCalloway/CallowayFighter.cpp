@@ -884,7 +884,7 @@ void ACallowayFighter::Again(const FVector& Ground)
 {
 	bPanic = bGreeted = bGroup = bWasPanic = bTalksWalking = false; Crosses = 0; Rush = 1.f; FearUntil = NextWord = HoldUntil = WaveUntil = 0.f; Patience = calloway::passant::FGeduld(); FollowTarget = Ground;
 	SetActorTickEnabled(true); GetCharacterMovement()->SetComponentTickEnabled(true); GetMesh()->SetComponentTickEnabled(true); SetActorEnableCollision(true); SetActorHiddenInGame(false);
-	TeleportTo(Ground + FVector(0, 0, 110), GetActorRotation());
+	if (const FVector Up = Ground + FVector(0, 0, 110); !TeleportTo(Up, GetActorRotation())) SetActorLocation(Up, false, nullptr, ETeleportType::TeleportPhysics); // steht dort schon etwas, sonst fiele er unter der Stadt ins Leere
 }
 bool ACallowayFighter::IsWaiting() const { return GetWorld()->GetTimeSeconds() < HoldUntil; }
 void ACallowayFighter::EndWaveIn(float Seconds) { WaveUntil = FMath::Min(WaveUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + Seconds); }
