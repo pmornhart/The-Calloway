@@ -3,8 +3,9 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.5.2: Absturz beim Start behoben (27.12.2026):** Seit 0.5.0 hießen zwei Bauteile der Figur gleich („Last“). Unreal bricht dann schon beim Laden ab, also vor dem Einrichten und auch vor dem Spiel. Jetzt hat jedes Bauteil seinen eigenen Namen, und `Tests/bauteile_pruefen.py` hält jede Version mit einem doppelten Namen auf.
 - **Spiel 0.5.1: Einrichten hält Fehler aus (27.12.2026):**
-  - Philips Update von 0.4.2 auf 0.5.0 brach nach dem Bau bei "Materialien, Modelle und Stimmen anlegen" ab. **Genauer Grund noch unbekannt**, sein Protokoll fehlt. Der C++-Bau von 0.5.0 lief durch. Alle 60 geänderten Modelle, Bilder und Klänge sind geprüft und heil.
+  - Philips Update von 0.4.2 auf 0.5.0 brach nach dem Bau bei "Materialien, Modelle und Stimmen anlegen" ab. Grund war der doppelte Bauteilname, siehe 0.5.2. Der C++-Bau von 0.5.0 lief durch. Alle 60 geänderten Modelle, Bilder und Klänge sind geprüft und heil.
   - Unreal beendet sich schon wegen einer einzigen roten Zeile mit Fehler. `Lege-InhalteAn` (`Skripte/Calloway.ps1`) schaut jetzt ins Protokoll: Ist alles fertig, wird weitergemacht. Bei einem Absturz geht es von selbst dort weiter (höchstens 10 Anläufe). `Waechter` und `versuche` in `calloway_einrichten.py`: Eine Datei, an der Unreal zweimal allein abstürzt, bleibt weg, bis eine neue Fassung kommt.
   - Die roten Zeilen stehen direkt im Launcher und ohne Benutzernamen in `Saved\Logs\Fehler-fuer-Claude.txt`.
   - Die Prüfsumme der Materialien zählt nur noch den Teil von `class Mat` bis `def modelle`. Änderungen am Ablauf kosten keinen langen Neubau mehr. Geprüft in `Tests/einrichten_test.py`.

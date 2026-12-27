@@ -98,10 +98,10 @@ ACallowayFighter::ACallowayFighter()
 	Flash->LightColor = FColor(255, 190, 110); Flash->Intensity = 9000.f; Flash->AttenuationRadius = 900.f; Flash->CastShadows = false;
 	Body = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Figur"));
 	Body->SetupAttachment(GetMesh()); Body->SetCollisionProfileName(TEXT("NoCollision")); Body->SetVisibility(false); Body->SetCanEverAffectNavigation(false);
-	for (TObjectPtr<UStaticMeshComponent>* C : {&Headgear, &Handset, &Chair, &Brolly, &Load, &LoadHalf})
-	{
-		*C = CreateDefaultSubobject<UStaticMeshComponent>(C == &Headgear ? TEXT("Kopfbedeckung") : C == &Handset ? TEXT("Telefon") : C == &Chair ? TEXT("Stuhl") : C == &Brolly ? TEXT("Schirm") : TEXT("Last")); (*C)->SetupAttachment(Body); (*C)->SetCollisionProfileName(TEXT("NoCollision")); (*C)->SetVisibility(false);
-	}
+	// Jeder Name nur einmal: Ein doppelter bringt Unreal schon beim Start zum Absturz.
+	struct FHeld { TObjectPtr<UStaticMeshComponent>* To; const TCHAR* Name; };
+	const FHeld Held[] = {{&Headgear, TEXT("Kopfbedeckung")}, {&Handset, TEXT("Telefon")}, {&Chair, TEXT("Stuhl")}, {&Brolly, TEXT("Schirm")}, {&Load, TEXT("Last")}, {&LoadHalf, TEXT("LastHaelfte")}};
+	for (const FHeld& H : Held) { UStaticMeshComponent* C = Part(H.Name); C->SetupAttachment(Body); *H.To = C; }
 	MagNew = Part(TEXT("MagazinNeu")); MagOld = Part(TEXT("MagazinAlt")); MagNew->SetupAttachment(Body); MagOld->SetupAttachment(Body);
 	// Schwacher Schein des Bildschirms auf Gesicht und Hand
 	ScreenGlow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Bildschirmlicht"));
