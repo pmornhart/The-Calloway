@@ -120,6 +120,33 @@ def wasser():
     schlag = 1.5 * tief(W.normal(size=n), 260) * np.exp(-x * 9) * 5; gischt = hoch(tief(W.normal(size=n), 6200), 700) * (np.exp(-x * 5.5) * np.minimum(1, x * 60) + .55 * np.exp(-((x - .42) / .16) ** 2))
     sichern("Platsch", (schlag + .9 * gischt + .5 * blasen(90, .15, 2.0, 280, 900)) * huelle(n, .002, .5), .8)
     x = t(.95); n = len(x); zug = hoch(tief(W.normal(size=n), 2600), 260) * (np.exp(-((x - .16) / .10) ** 2) + .5 * np.exp(-((x - .52) / .2) ** 2)); sichern("Schwimmzug", (zug + .35 * blasen(26, .1, .8, 320, 1100)) * huelle(n, .02, .2), .5)
+def buehne():
+    """Musik zum kleinen Stueck auf der Buehne, genau so lang wie das Stueck (Core/CallowayStueck.h): Laute und Trommel, wenn sie auftreten, Tupfer beim Reden, am Ende Beifall. Eigener Zufall."""
+    G = np.random.default_rng(1603); L = 56.; m = np.zeros(int((L + 3) * SR))
+    def rein(y, s, v): a = int(s * SR); m[a:a + len(y)] += v * y[:len(m) - a]
+    def laute(f, d=1.8):  # gezupfte Saite nach Karplus und Strong
+        p = int(SR / f); n = int(d * SR); y = np.empty(n); y[:p] = tief(G.uniform(-1, 1, p), 4200); y[:p] -= y[:p].mean()
+        for a in range(p, n, p - 1): e = min(n, a + p - 1); q = y[a - p:e - p + 1] if a - p >= 0 else y[:e - a + 1]; y[a:e] = .4975 * (q[:e - a] + np.concatenate([q[1:], q[-1:]])[:e - a])
+        return y * huelle(n, .001, .2)
+    def trommel(): x = t(.35); return np.sin(2 * np.pi * (92 * x + 1.4 * (1 - np.exp(-x * 40)))) * np.exp(-x * 13) + .25 * tief(G.normal(size=len(x)), 1500) * np.exp(-x * 45)
+    tanz = [(69, 1), (72, .5), (74, .5), (76, 1), (74, .5), (72, .5), (71, 1), (67, 1), (69, 1), (72, .5), (71, .5), (69, 1), (68, 1), (69, 2)]; grund = [45, 45, 43, 43, 41, 40, 45, 45]; b = .46
+    def lied(s, bis, v, hoch_=0):
+        z = 0.
+        while s + z < bis:
+            for n, d in tanz:
+                if s + z >= bis: break
+                rein(laute(midi(n + hoch_)), s + z, v); rein(laute(midi(n + hoch_ - 12), 1.2), s + z + .012, v * .35); z += d * b
+        for i in range(int((bis - s) / (1.5 * b))):
+            rein(laute(midi(grund[i % 8]), 2.2), s + i * 1.5 * b, v * .8); rein(trommel(), s + i * 1.5 * b, v * .55)
+    lied(.6, 6.6, .5); lied(10.6, 15., .42, 12); lied(24.2, 30.4, .45); lied(44.8, 52.5, .5)
+    for s, n in ((12.4, 45), (15.6, 57), (19.6, 64), (27.5, 60), (33.2, 69), (36.0, 65), (39.4, 57)): rein(laute(midi(n), 2.6), s, .28); rein(laute(midi(n + 7), 2.6), s + .13, .2)
+    x = t(11.); n = len(x); beifall = np.zeros(n)  # viele Haende, jede klatscht in ihrem eigenen Takt
+    for _ in range(70):
+        s, takt, laut, f = G.uniform(0, 1.6), G.uniform(.19, .29), G.uniform(.25, 1), G.uniform(900, 2300); ende = G.uniform(6.5, 10.4)
+        while s < ende: a = int(s * SR); d = np.arange(1400) / SR; q = (G.normal(size=1400) * np.sin(2 * np.pi * f * d + 1)) * np.exp(-d * 190) * laut * min(1, (ende - s) / 2.5); beifall[a:a + 1400] += q[:n - a]; s += takt * G.uniform(.9, 1.1)
+    rein(hoch(tief(beifall, 5200), 350), 41.2, .16); y = hall(m[:int(L * SR)], 1.3, .30)[:int(L * SR)]; y *= huelle(len(y), .01, 1.5)
+    sichern("Buehne", y, .6, True)
+    if shutil.which("ffmpeg"): w = OUT / "Buehne.wav"; subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(w), "-c:a", "libvorbis", "-q:a", "4", "-bitexact", str(w.with_suffix(".ogg"))], check=True); w.unlink()  # nosec B603 B607
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     x = t(.5); knall = R.normal(size=len(x)) * np.exp(-x * 38) + 1.3 * np.sin(2 * np.pi * 70 * x * np.exp(-x * 5)) * np.exp(-x * 20) + .8 * hoch(R.normal(size=len(x)), 3000) * np.exp(-x * 120)
@@ -167,6 +194,6 @@ def main():
     x = t(2)  # zwei Fanfaren, 405 und 511 Hz: ganze Schwingungen, darum ohne Naht. Die Membran schnarrt, der Trichter hebt 1 bis 3 kHz.
     horn = sum(np.tanh(3.2 * np.sin(2 * np.pi * f * x + .06 * np.sin(2 * np.pi * 6 * x)) + .9 * np.sin(4 * np.pi * f * x + .7)) for f in (405, 511)); X = np.fft.rfft(horn); fr = np.fft.rfftfreq(len(horn), 1 / SR)
     sichern("Hupe_Ton", np.fft.irfft(X * (.35 + 1.0 * np.exp(-((fr - 1250) / 520) ** 2) + .75 * np.exp(-((fr - 2700) / 800) ** 2)) / (1 + (fr / 6500) ** 6) * (fr > 180), len(horn)), .7)
-    reifen(); tuer(); wasser(); radio()
+    reifen(); tuer(); wasser(); buehne(); radio()
     print("Sounds:", ", ".join(sorted(p.stem for p in OUT.iterdir())))
 if __name__ == "__main__": main()

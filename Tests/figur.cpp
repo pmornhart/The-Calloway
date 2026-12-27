@@ -152,7 +152,7 @@ int main(int Zahl, char** Arg)
 		}
 		if (H == "szene")
 		{	// zeige <knochen> szene <sekunden> <regie,regie,...> [kennung einer aufnahme] [ab welcher sekunde sie laeuft]
-			namespace Sz = calloway::szene; Sz::FSpiel Spiel; if (const char* Tafel = std::getenv("TAFEL")) std::sscanf(Tafel, "%lf,%lf,%lf", &Spiel.Tafel.Mitte, &Spiel.Tafel.Radius, &Spiel.Tafel.Hoch); std::string Wort; const char* Laut = Zahl > 6 ? Sz::Lippen(Arg[6]) : nullptr; const double Ab1 = Zahl > 7 ? std::atof(Arg[7]) : 0; std::vector<std::pair<double, std::string>> Plan;
+			namespace Sz = calloway::szene; Sz::FSpiel Spiel; if (const char* Tafel = std::getenv("TAFEL")) std::sscanf(Tafel, "%lf,%lf,%lf", &Spiel.Tafel.Mitte, &Spiel.Tafel.Radius, &Spiel.Tafel.Hoch); if (const char* N = std::getenv("NEBEN")) { Spiel.Neben = std::atof(N); Spiel.Tafel.Radius = -100; } std::string Wort; const char* Laut = Zahl > 6 ? Sz::Lippen(Arg[6]) : nullptr; const double Ab1 = Zahl > 7 ? std::atof(Arg[7]) : 0; std::vector<std::pair<double, std::string>> Plan;
 			for (const char* C = Arg[5];; ++C) { if (*C && *C != ',') { Wort += *C; continue; } const size_t At = Wort.find('@'); Plan.push_back({At == std::string::npos ? 0. : std::atof(Wort.c_str() + At + 1), Wort.substr(0, At)}); Wort.clear(); if (!*C) break; }
 			for (int I = 0; I < static_cast<int>(A * 50); ++I) { for (auto& X : Plan) if (!X.second.empty() && I >= X.first * 50) { if (!Spiel.Tue(X.second)) { std::cerr << "unbekannt: " << X.second << '\n'; return 1; } X.second.clear(); } Spiel.Weiter(.02, Laut && I * .02 >= Ab1 ? Sz::MundAus(Laut, I * .02 - Ab1).Offen : 0); }
 			const Sz::FAuftritt E = Sz::Spiele(U, Spiel, {}, A, .3); Sz::FMimik M; M.Baue(U); Sz::FGesicht G; if (Laut && A >= Ab1) G.Mund = Sz::MundAus(Laut, A - Ab1); G.Laune = Spiel.Laune; G.Lidschlag = std::max(Spiel.Lider(), Sz::Blinzeln(A, .3)); const V Bl = Sz::Augenspiel(A, .3); G.BlickX = Bl.X; G.BlickY = Bl.Y; M.Lege(U, G);
@@ -584,6 +584,30 @@ int main(int Zahl, char** Arg)
 		}
 		{ Stehe(U, *F); Schlage(U, 1, .4, true, 1, 0, 78.); PRUEFE(U.Ort(Mittel1).Y < 80 && U.Ort(Mittel1).Y > 60); }
 		{ Sz::FSpiel A; for (int I = 0; I < 60 * 18; ++I) { if (I == 5) A.Tue("setzen"); if (I == 120) A.Tue("hut_schoss"); if (I == 700) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); Aufrecht(U, 1.); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr, A.GriffL > .5 && A.Ab < .3 ? 1.6 : 0)) return 1; } } // auf der Bank am Grab
+		{	// Verbeugen auf der Buehne
+			Sz::FSpiel A; V Kopf1; double Tief = 0; const double Steht = (Stehe(U, *F), U.Ort(Kopf).Z); for (int I = 0; I < 60 * 7; ++I)
+			{
+				for (const auto& [Wann, Was] : {std::pair{20, "gefaltet"}, std::pair{90, "verbeugt"}, std::pair{270, "aufrecht"}}) if (I == Wann) PRUEFE(A.Tue(Was));
+				A.Weiter(Takt, 0); Stehe(U, *F); Aufrecht(U, 1.); Sz::Spiele(U, A, {}, I * Takt, .3); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) { std::cerr << "Verbeugung, Bild " << I << '\n'; return 1; }
+				PRUEFE(I == 0 || Lang(U.Ort(Kopf) - Kopf1) < 3);
+				Kopf1 = U.Ort(Kopf); Tief = std::max(Tief, Steht - Kopf1.Z);
+			}
+			PRUEFE(Tief > 9 && Tief < 40);
+		}
+		for (const double Seite : {1., -1.})
+		{	// Nebeneinander in der Sitzreihe: zieht, droht, schaut hinueber, steckt weg. Nichts springt, die Waffe zeigt auf den Nachbarn und geht durch keinen Arm und kein Bein.
+			Sz::FSpiel A; A.Neben = Seite; A.Tafel.Radius = -100; Waffe Vor1; bool bWar = false, bAuf = false; V Hand1; for (int I = 0; I < 60 * 16; ++I)
+			{
+				for (const auto& [Bild, Wort] : {std::pair{5, "setzen"}, std::pair{60, "schaut_zu"}, std::pair{150, "waffe_droht"}, std::pair{420, "schaut_vor"}, std::pair{540, "schaut_kurz"}, std::pair{660, "waffe_weg"}}) if (I == Bild) PRUEFE(A.Tue(Wort));
+				if (I == 840) A.Ende();
+				A.Weiter(Takt, .4 + .4 * std::sin(I * .15)); Stehe(U, *F); Aufrecht(U, 1.); const auto E = Sz::Spiele(U, A, {}, I * Takt, .3); PRUEFE(Laengen(U)); if (Mensch(U, E.bWaffeDa ? &E.Pistole : nullptr)) { std::cerr << "Sitzreihe, Bild " << I << '\n'; return 1; }
+				if (I) PRUEFE(Lang(U.Ort(Hand) - Hand1) < 3.4);
+				if (E.bWaffeDa && bWar) PRUEFE(Lang(E.Pistole.Ort - Vor1.Ort) < 3.8);
+				Hand1 = U.Ort(Hand); Vor1 = E.Pistole; bWar = E.bWaffeDa;
+				if (A.Droh >= 1) { bAuf = true; const V M = E.Pistole.Ort + E.Pistole.Vorn * 15.; if (E.Pistole.Vorn.X < .82 || M.Z < U.Ort(SchenkelL).Z + 8 || M.X > 22) { std::cerr << "Waffe in der Reihe: " << E.Pistole.Vorn.X << ' ' << M.X << ' ' << M.Z - U.Ort(SchenkelL).Z << '\n'; return 1; } }
+			}
+			PRUEFE(bAuf == (Seite > 0) && !bWar);
+		}
 		{ Stehe(U, *F); U.Drehe(Bauch, Um({-1, 0, 0}, .3)); U.Drehe(Hals, Um({-1, 0, 0}, .25)); Aufrecht(U, 1.); if (Mensch(U, nullptr)) return 1; }
 		{ Sz::FSpiel A; for (int I = 0; I < 60 * 10; ++I) { if (I == 30) A.Tue("hut_ab"); if (I == 400) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, nullptr)) return 1; } }
 		{ Sz::FSpiel A; for (int I = 0; I < 60 * 30; ++I) { if (I == 5) A.Tue("setzen"); if (I == 120) A.Tue("hut_waffe"); if (I == 780) A.Tue("hut_zeigt"); if (I == 1080) A.Ende(); A.Weiter(Takt, .4); Stehe(U, *F); const auto E = Sz::Spiele(U, A, {}, I * Takt, .3); if (Mensch(U, E.bWaffeDa && A.Griff >= 1 ? &E.Pistole : nullptr, A.GriffL > .5 && A.Ab < .3 ? 1.6 : 0)) return 1; } } // Hutluft: Die Hand liegt oben auf dem Hut, der gerechnete Kopf ist dort hoeher als der echte
@@ -615,7 +639,7 @@ int main(int Zahl, char** Arg)
 		double Max = 0; for (double Zeit = 0; Zeit < 3; Zeit += .02) Max = std::max(Max, Sz::MundAusText("Das ist mein Hafen.", Zeit, 3).Offen); PRUEFE(Max > .3 && Sz::MundAusText("Aha.", 9, 3).Offen < .01);
 		for (const char* Satz : {"Wer sind Sie?", "Raus hier!", "Ja.", "Port Halden gehört niemandem, und genau deshalb werde ich es mir jetzt nehmen."}) for (const std::string& W : Sz::VonSelbst(Satz)) { Sz::FSpiel T; PRUEFE(T.Tue(W)); }
 	}
-	PRUEFE(Sz::Raum("kraehennest", "Rocco Krahl") && Sz::Raum("kraehennest", "Rocco Krahl")->Art == 1 && !Sz::Raum("schatten", "Isaak Brandt"));
+	PRUEFE(Sz::Raum("kraehennest", "Rocco Krahl") && Sz::Raum("kraehennest", "Rocco Krahl")->Art == 3 && !Sz::Raum("schatten", "Isaak Brandt"));
 	FUmzug Leer; PRUEFE(!Leer.Baue({}, Lucian));
 	std::cout << "OK (figur): Laufen, Telefon, Waffen, Schlag, Winken, Szenen am Tisch mit Hut und Waffe, Mund und Regie an zwei Skeletten geprueft\n"; return 0;
 }

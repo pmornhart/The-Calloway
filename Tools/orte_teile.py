@@ -372,15 +372,20 @@ def tuer(w, x=0., b=1.3, h=2.35, form="eckig", art="dreh", stil="glas", s="Nussh
     X, Y, _ = ort_(x, 0); Z.G.aussen.append(("eingang", X, Y, b, blick_(90))); return p
 
 
-def innentuer(x0, x1, y0, y1, h, s="Nussholz", stil="kassette"):
-    """Zarge und schwingendes Blatt in einem Durchgang zwischen zwei Zimmern. Das Blatt ist dasselbe Netz wie an der Haustuer, der Durchgang muss dazu passen."""
+def innentuer(x0, x1, y0, y1, h, s="Nussholz", stil="kassette", fluegel=1, blatt_hoch=0., griff="Gold"):
+    """Zarge und schwingende Blaetter in einem Durchgang zwischen zwei Zimmern. Das Blatt ist dasselbe Netz wie an der Haustuer, der Durchgang muss dazu passen.
+    blatt_hoch: Ist der Durchgang hoeher als das Blatt, kommt darueber ein Kaempfer mit Oberlicht."""
     f, u = .07, .03
     with teil("innen"):
         for a in (x0, x1 - f): k(a, a + f, y0 - u, y1 + u, 0, h, s, .006)
         k(x0 + f, x1 - f, y0 - u, y1 + u, h - f, h, s, .006); [k(x0 - .07, x1 + .07, q - .012, q + .012, h, h + .09, s, .008) for q in (y0 - .012, y1 + .012)]
         for a in (x0 - .07, x1): [k(a, a + .07, q - .012, q + .012, 0, h, s, .008) for q in (y0 - .012, y1 + .012)]
-        k(x0 + f, x1 - f, y0 - .02, y1 + .02, -.004, .008, s)
-    X, Y, _ = ort_(x0 + f + .004, (y0 + y1) / 2); Z.G.tueren.append(dict(x=X, y=Y, breit=x1 - x0 - 2 * f, art="dreh", spiegel=0, dreh=blick_(0)))
+        k(x0 + f, x1 - f, y0 - .02, y1 + .02, -.004, .008, s); ym = (y0 + y1) / 2
+        if blatt_hoch:
+            z = blatt_hoch + .012; k(x0 + f, x1 - f, ym - .05, ym + .05, z, z + .07, s, .008); k(x0 + f, x1 - f, ym - .056, ym + .056, z + .028, z + .042, griff); scheibe([(x0 + f, z + .07), (x1 - f, z + .07), (x1 - f, h - f), (x0 + f, h - f)], ym)
+            for i in range(1, 4): q = x0 + f + (x1 - x0 - 2 * f) * i / 4; k(q - .012, q + .012, ym - .02, ym + .02, z + .07, h - f, s)
+    b = (x1 - x0 - 2 * f) / fluegel
+    for i in range(fluegel): X, Y, _ = ort_(x1 - f - .004 if i else x0 + f + .004, ym); Z.G.tueren.append(dict(x=X, y=Y, breit=b, art="dreh", spiegel=i, dreh=blick_(180 if i else 0)))
 
 
 def blatt(b, h, stil, s, griff="Messing"):

@@ -224,12 +224,12 @@ bool ACallowayFighter::WearFigure(int32 Index)
 }
 void ACallowayFighter::WearHat(int32 Shape, const FLinearColor& Color)
 {
-	static const TCHAR* const Names[] = {TEXT("SM_Hut_Fedora"), TEXT("SM_Hut_Melone"), TEXT("SM_Hut_Zylinder"), TEXT("SM_Hut_Stroh"), TEXT("SM_Maske_Eule")};
-	UStaticMesh* M = UCallowayInstance::Model(Names[FMath::Clamp(Shape, 0, 4)]); if (!M || !bFigure) return;
+	static const TCHAR* const Names[] = {TEXT("SM_Hut_Fedora"), TEXT("SM_Hut_Melone"), TEXT("SM_Hut_Zylinder"), TEXT("SM_Hut_Stroh"), TEXT("SM_Maske_Eule"), TEXT("SM_Hut_Krone"), TEXT("SM_Hut_Narr")};
+	UStaticMesh* M = UCallowayInstance::Model(Names[FMath::Clamp(Shape, 0, 6)]); if (!M || !bFigure) return;
 	Headgear->SetStaticMesh(M); Headgear->SetVisibility(true); HatShape = Shape;
 	if (Shape != 3) if (const int32 Slot = Headgear->GetMaterialIndex(TEXT("Filz")); Slot >= 0) if (UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Filz")), this)) { D->SetVectorParameterValue(TEXT("Color"), Color); Headgear->SetMaterial(Slot, D); }
 	// Was unter dem Hut liegt, verschwindet, damit nichts durchsticht
-	ShowHair(Shape == 4); // eine Maske deckt nur das Gesicht
+	ShowHair(Shape == 4 || Shape == 5); // eine Maske deckt nur das Gesicht, eine Krone sitzt auf dem Haar
 }
 void ACallowayFighter::Headwear(bool bOn)
 {
@@ -301,13 +301,14 @@ void ACallowayFighter::Act(const std::string& Word)
 	if (Word == "liest") { ReadBook(); return; }
 	if (Word == "leer") { LetGo(); return; }
 	if (Word.rfind("traegt_", 0) == 0) { Carry(calloway::vorgang::Heisst(Word)); return; }
-	const bool bProp = Word.rfind("hut", 0) == 0 || Word.rfind("waffe", 0) == 0; if (bProp && (!bFigure || !Headgear->IsVisible() || HatShape == 4)) return;
-	if ((Word == "hut_waffe" || Word == "hut_zeigt") && Play.bSitz && GunForm > 0) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
+	const bool bProp = Word.rfind("hut", 0) == 0 || Word.rfind("waffe", 0) == 0; if (bProp && (!bFigure || (Word != "waffe_droht" && !Play.bDroht && (!Headgear->IsVisible() || HatShape == 4)))) return; // zum Drohen braucht er keinen Hut
+	if ((Word == "waffe_droht" || "hut_waffe" || Word == "hut_zeigt") && Play.bSitz && GunForm > 0) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
 	Play.Tue(Word);
 }
 void ACallowayFighter::Talk(const std::string& VoiceId, const std::string& Text, float Seconds) { TalkLips = calloway::szene::Lippen(VoiceId); TalkText = Text; TalkFrom = GetWorld()->GetTimeSeconds(); TalkUntil = TalkFrom + Seconds; }
 void ACallowayFighter::Listen(float Seconds) { ListenFrom = GetWorld()->GetTimeSeconds(); ListenUntil = ListenFrom + Seconds; }
 FVector ACallowayFighter::HatPoint() const { return Headgear->IsVisible() ? Headgear->GetComponentLocation() : GetActorLocation() + FVector(0, 0, 80); }
+FVector ACallowayFighter::GunPoint() const { return Gun->IsVisible() ? Gun->GetComponentLocation() : GetActorLocation() + GetActorForwardVector() * 30.f; }
 void ACallowayFighter::Dye(const FLinearColor& Color, float Strength)
 {
 	const int32 Slot = bFigure ? Body->GetMaterialIndex(TEXT("Stoff")) : -1; if (Slot < 0) return;
@@ -331,10 +332,10 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const float Air = Ease(AirHold, bAirborne && (Climb > 150.f || Now - AirSince > .12f) ? 1.f : 0.f, .14f);
 	const bool bTalking = Now < TalkUntil; const calloway::szene::FMund Mouth = !bTalking ? calloway::szene::FMund() : TalkLips ? calloway::szene::MundAus(TalkLips, Now - TalkFrom) : calloway::szene::MundAusText(TalkText, Now - TalkFrom, FMath::Max(.3f, TalkUntil - TalkFrom - .35f));
 	if (Raise > .001f || bDown || bLies) { Play = calloway::szene::FSpiel(); } else { Play.bRechteVoll = Phone != ECallowayPhone::Away || PhoneHold > .001f; Play.Stand = PushHold; Play.Weiter(DeltaSeconds, Mouth.Offen); }
-	if (GunBefore >= 0 && Play.Zug <= 0. && !Play.bWaffe && !bRiding) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
+	if (GunBefore >= 0 && Play.Zug <= 0. && !Play.bWaffe && Play.Droh <= 0. && !Play.bDroht && !bRiding) { const int32 Back = GunBefore; GunBefore = -1; SetGun(Back); }
 	const bool bActing = Raise <= .001f && !bDown && !bLies && !bRiding && (bStage || !Play.Ruhig());
-	const bool bSettled = !bRiding || RideNow == ECallowayRide::Sits; Handset->SetVisibility(bSettled && PhoneHold > .12f); ScreenGlow->SetVisibility(bSettled && PhoneHold > .5f && PhoneEar < .6f); if (!bActing || Play.Zug <= 0.) Gun->SetVisibility((!bRiding && GunHold > .25f) || CarAim > .22f);
-	StowHat(); if (Headgear->IsVisible()) ShowHair(HatShape == 4 || Play.Barhaupt());
+	const bool bSettled = !bRiding || RideNow == ECallowayRide::Sits; Handset->SetVisibility(bSettled && PhoneHold > .12f); ScreenGlow->SetVisibility(bSettled && PhoneHold > .5f && PhoneEar < .6f); if (!bActing || (Play.Zug <= 0. && Play.Droh <= 0.)) Gun->SetVisibility((!bRiding && GunHold > .25f) || CarAim > .22f);
+	StowHat(); if (Headgear->IsVisible()) ShowHair(HatShape == 4 || HatShape == 5 || Play.Barhaupt());
 	// In der Ferne reicht jede dritte Pose
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const double Off = Cam ? FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) : 0.; const int32 Level = Off > 6000.0 ? 2 : Off > 2800.0 ? 1 : 0;
 	if (Level != FarLevel)
@@ -380,7 +381,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	if (bActing)
 	{
 		calloway::szene::FHutsitz Sits; Sits.Ort = {0, Figures[FigureIndex].Front, Figures[FigureIndex].Up}; Scene = calloway::szene::Spiele(Rig, Play, Sits, Now, Seed);
-		if (Play.Zug > 0.) { Gun->SetVisibility(Scene.bWaffeDa); if (Scene.bWaffeDa) Gun->SetRelativeTransform(Placed(Scene.Pistole.Ort, Scene.Pistole.Vorn, Scene.Pistole.Oben)); }
+		if (Play.Zug > 0. || Play.Droh > 0.) { Gun->SetVisibility(Scene.bWaffeDa); if (Scene.bWaffeDa) Gun->SetRelativeTransform(Placed(Scene.Pistole.Ort, Scene.Pistole.Vorn, Scene.Pistole.Oben)); }
 		if (Chair->IsVisible()) Chair->SetRelativeTransform(Placed({0, Scene.Stuhl, 0}, {0, 1, 0}, {0, 0, 1}));
 	}
 	const bool bStill = bMourns && !bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f && Hold <= .001f; const float Folded = Ease(FoldHold, bStill && Play.Geste == calloway::szene::Keine && Play.Hut <= 0. ? 1.f : 0.f, .8f); // wer redet, nimmt die Haende auseinander

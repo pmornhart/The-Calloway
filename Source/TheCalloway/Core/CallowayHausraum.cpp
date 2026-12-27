@@ -53,6 +53,17 @@ FPlan Plan(const orte::FHaus& H, int Art, bool bWirt)
 		}
 		if (bDa) { Achse(Er, Ich); const FOrt M = P.Mitte; const float G = raum::Richtung(M, Er); Er = raum::Voran(M, G, 60.f); Ich = raum::Voran(M, G + 180.f, 60.f); }
 	}
+	if (Art == 3)
+	{	// Zwei freie Plaetze nebeneinander in einer Reihe, der Gang auf Lucians Seite. Der andere sitzt links von ihm, wohin die Waffe in der rechten Hand zeigt.
+		float Best = 1e9f; for (int A = 0; A < H.Sitze.N; ++A) for (int B = 0; B < H.Sitze.N; ++B) if (A != B)
+		{
+			const orte::FSitz &X = H.Sitze[A], &Y = H.Sitze[B]; const FOrt PX{X.X, X.Y}, PY{Y.X, Y.Y}; const float D = raum::Weite(PX, PY); if (X.bGast || Y.bGast || D < 52.f || D > 76.f || std::abs(raum::Drehung(X.Blick, Y.Blick)) > 2.f || std::abs(raum::Drehung(Y.Blick - 90.f, raum::Richtung(PY, PX))) > 3.f) continue;
+			FOrt V; if (!S.Neben(PY, Y.Blick, V)) continue;
+			const float Wert = raum::Weite(PY, V); if (Wert >= Best) continue; Best = Wert; bDa = true; SitzEr = A; SitzIch = B; Er = PX; Ich = PY; IchVor = V; ErVor = PX;
+		}
+		if (!bDa) return P;
+		Achse(Er, Ich);
+	}
 	if (!bDa && Art >= 2 && bWirt && H.bTheke)
 	{	// Hinter der eigenen Theke, Lucian steht davor
 		Er = {H.Wirt.X, H.Wirt.Y}; Ich = {H.Kunde.X, H.Kunde.Y}; if (S.Geht(Ich) && std::abs(std::remainder(raum::Richtung(Ich, Er), 90.f)) < 20.f) { bDa = P.bTheke = true; Achse(Er, Ich); }
@@ -70,9 +81,10 @@ FPlan Plan(const orte::FHaus& H, int Art, bool bWirt)
 		if (!bDa) return P;
 		Achse(Er, Ich); if (Art < 2 && (!S.AmTisch(Er, Ich, ErVor) || !S.AmTisch(Ich, Er, IchVor))) return P;
 	}
-	P.Haus = &H; P.bTisch = Art < 2; const auto Hin = [&P](FOrt Ort, float Blick, EHalt Halt, FOrt Vor) { return FPlatz{P.Rein(Ort), P.Winkel(Blick), Halt, P.Rein(Vor)}; };
+	P.Haus = &H; P.bTisch = Art < 2; P.bReihe = Art == 3; const auto Hin = [&P](FOrt Ort, float Blick, EHalt Halt, FOrt Vor) { return FPlatz{P.Rein(Ort), P.Winkel(Blick), Halt, P.Rein(Vor)}; };
 	const float BlickEr = raum::Richtung(Er, Ich), BlickIch = raum::Richtung(Ich, Er); const EHalt Halt = P.bTisch ? EHalt::Stuhl : EHalt::Steht;
 	P.Andere = Hin(Er, BlickEr, Halt, Halt == EHalt::Steht ? Er : ErVor); P.Lucian = Hin(Ich, BlickIch, Halt, Halt == EHalt::Steht ? Ich : IchVor);
+	if (P.bReihe) { const float Vorn = H.Sitze[SitzIch].Blick; P.Andere = Hin(raum::Voran(Er, Vorn, 18.f), Vorn, EHalt::Sitz, ErVor); P.Lucian = Hin(raum::Voran(Ich, Vorn, 18.f), Vorn, EHalt::Sitz, IchVor); }
 	// Raum, in dem gespielt wird
 	P.X0 = P.Y0 = 1e9f; P.X1 = P.Y1 = -1e9f; P.Hoch = 1e9f; for (const orte::FFlur& F : H.Flur) if (F.bDach) { const FKasten K = P.Rein(FKasten{F.X0, F.X1, F.Y0, F.Y1, 0.f, F.H}); P.X0 = std::min(P.X0, K.X0); P.X1 = std::max(P.X1, K.X1); P.Y0 = std::min(P.Y0, K.Y0); P.Y1 = std::max(P.Y1, K.Y1); if (F.H > 0.f) { const FOrt M = P.Mitte; if (M.X > F.X0 && M.X < F.X1 && M.Y > F.Y0 && M.Y < F.Y1) P.Hoch = std::min(P.Hoch, F.H); } }
 	if (P.Hoch > 1e8f) P.Hoch = 300.f;
@@ -82,7 +94,7 @@ FPlan Plan(const orte::FHaus& H, int Art, bool bWirt)
 	// Im Sitzen liegt die Huefte hinter dem Mittelpunkt der Figur, deshalb steht der ein Stueck vor der Sitzmitte
 	const auto Drauf = [](FOrt O, const orte::FSitz& Q) { return raum::Voran(O, Q.Blick, Q.H > 70.f ? 14.f : 18.f); };
 	// Wo Lucian durchatmet: am Tisch, sonst auf dem naechsten Sitz des Hauses, zuletzt auf einem eigenen Stuhl
-	if (Art < 2) P.Sitz = P.Lucian;
+	if (Art < 2 || P.bReihe) P.Sitz = P.Lucian;
 	else
 	{
 		float Best = 1e9f; for (int I = 0; I < H.Sitze.N; ++I) { const orte::FSitz& Q = H.Sitze[I]; const FOrt O{Q.X, Q.Y}; FOrt V; const float D = raum::Weite(O, P.Mitte) + (Q.H > 56.f ? 900.f : 0.f); if (D < Best && S.Neben(O, Q.Blick, V)) { Best = D; SitzIch = I; P.Sitz = Hin(Drauf(O, Q), Q.Blick, Q.H > 70.f ? EHalt::Hocker : EHalt::Sitz, V); } }
@@ -104,12 +116,12 @@ FPlan Plan(const orte::FHaus& H, int Art, bool bWirt)
 const FPlan* Zu(const std::string& Name, int Art)
 {
 	if (!ImHaus(Name)) return nullptr;
-	static std::map<std::string, FPlan> Alle; const std::string Key = Name + (Art < 2 ? "/0" : "/2"); const auto I = Alle.find(Key); if (I != Alle.end()) return I->second ? &I->second : nullptr;
+	static std::map<std::string, FPlan> Alle; const std::string Key = Name + (Art < 2 ? "/0" : Art == 3 ? "/3" : "/2"); const auto I = Alle.find(Key); if (I != Alle.end()) return I->second ? &I->second : nullptr;
 	const orte::FHaus* H = orte::Finde(Name.substr(5)); FPlan& P = Alle[Key]; if (H) P = Plan(*H, Art, Name[0] == 'w'); return P ? &P : nullptr;
 }
 /** Tuer, Grenzen und Kamera haengen am Haus, nicht an der Art. Es gilt der Plan, der gerade offen ist. */
 static int Offen = 2;
-static const FPlan* Jetzt(const std::string& Name) { const FPlan* P = Zu(Name, Offen); return P ? P : Zu(Name, Offen < 2 ? 2 : 0); }
+static const FPlan* Jetzt(const std::string& Name) { const FPlan* P = Zu(Name, Offen); return P ? P : Zu(Name, Offen == 2 ? 0 : 2); }
 FPlatz Gastgeber(const std::string& Name, int Art) { if (const FPlan* P = Zu(Name, Art)) return P->Andere; return raum::Gastgeber(Name, Art); }
 FPlatz Lucian(const std::string& Name, int Art) { if (const FPlan* P = Zu(Name, Art)) return P->Lucian; return raum::Lucian(Name, Art); }
 FPlatz Sitzplatz(const std::string& Name, int Art) { if (const FPlan* P = Zu(Name, Art)) return P->Sitz; return raum::Sitzplatz(Name, Art); }

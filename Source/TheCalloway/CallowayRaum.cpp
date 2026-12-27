@@ -54,15 +54,17 @@ AStaticMeshActor* ACallowayMode::RoomProp(UStaticMesh* What, const FVector& At, 
 }
 const calloway::szene::FRaum& ACallowayMode::RealRoom(const calloway::szene::FRaum& In, int32 Location)
 {
-	const std::string Name = In.Name; if (Location < 0 || Location >= calloway::kLocations || Name == "Buero" || Name == "Kontor" || Name == "Zimmer" || Rm::ImHaus(Name) || !City || !City->Homes) return In;
-	const std::string& Id = calloway::Locations()[static_cast<size_t>(Location)].Id; if (!ACallowayHaeuser::Has(calloway::orte::Finde(Id))) return In;
-	const std::string Code = Rm::Fuer(Id, Partner ? TCHAR_TO_UTF8(*Partner->DisplayName) : Game().RoomPerson(), In.Art); if (Code.empty()) return In;
+	const std::string Name = In.Name; const auto Plain = [this, &In]() -> const calloway::szene::FRaum& { if (In.Art != 3) return In; RoomCode = In.Name; RoomReal = {In.Mission, In.Wer, RoomCode.c_str(), 1}; return RoomReal; }; // ohne das Haus stehen sie im gebauten Zimmer am Tisch
+	if (Rm::ImHaus(Name)) return In;
+	if (Location < 0 || Location >= calloway::kLocations || Name == "Buero" || Name == "Kontor" || Name == "Zimmer" || !City || !City->Homes) return Plain();
+	const std::string& Id = calloway::Locations()[static_cast<size_t>(Location)].Id; if (!ACallowayHaeuser::Has(calloway::orte::Finde(Id))) return Plain();
+	const std::string Code = Rm::Fuer(Id, Partner ? TCHAR_TO_UTF8(*Partner->DisplayName) : Game().RoomPerson(), In.Art); if (Code.empty()) return Plain();
 	RoomCode = Code; RoomReal = {In.Mission, In.Wer, RoomCode.c_str(), In.Art}; return RoomReal;
 }
 /** Das Zimmer selbst mit Tisch und Licht. At: Mitte des Bodens. */
-void ACallowayMode::RaiseRoom(const std::string& Name, bool bTable, const FVector& At)
+void ACallowayMode::RaiseRoom(const std::string& Name, int32 Art, const FVector& At)
 {
-	const Rm::FPlan* Real = Rm::Zu(Name, bTable ? 0 : 2);
+	const bool bTable = Art < 2; const Rm::FPlan* Real = Rm::Zu(Name, Art);
 	if (!Real) RoomProp(UCallowayInstance::Model(*(FString(TEXT("SM_Raum_")) + UStr(Name))), At, 0.f);
 	else if (AStaticMeshActor* Host = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), At, FRotator::ZeroRotator)) { Host->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); RoomProps.Add(Host); City->Homes->Raise(*Real, At, *Host);
 		const calloway::laden::FOrt Door = Real->Rein(calloway::laden::FOrt{0.f, 0.f}); City->Indoors(true, City->Backdrop(*Real->Haus, FTransform(FRotator(0, 90.f * Real->Dreh, 0), At + FVector(Door.X, Door.Y, 0)), *Host)); } // vor den Scheiben liegt die eigene Strasse
@@ -133,7 +135,7 @@ bool ACallowayMode::OpenRoom(const calloway::szene::FRaum& Asked)
 	Room = &In; bInRoom = true; bUp = bAbove = bOffice = bOfficeUp = bOwnRoom = bSeated = false; RoomGo = 0; RoomWith = nullptr; HeldKey.Reset(); RoomGuests.Reset(); BossBack = Boss->GetActorTransform(); PartnerBack = Partner ? Partner->GetActorTransform() : BossBack;
 	// Hoch ueber dem Haus und ein Stueck hinter der Tuer, damit nichts von der Strasse in Reichweite scheint
 	RoomAt = ACallowayCity::Off(ACallowayCity::LocationPoint(FMath::Max(0, LastDoor)), FVector(0, 1500, 0)); RoomAt.Z = 40000.f; City->Indoors(true);
-	const std::string Name = In.Name; const int32 Art = In.Art; RaiseRoom(Name, Art < 2, RoomAt); RaiseWalls(Name, Art, RoomAt); RoomTall = Rm::Hohes(Name); RoomLow = Rm::Hindernisse(Name, Art);
+	const std::string Name = In.Name; const int32 Art = In.Art; RaiseRoom(Name, Art, RoomAt); RaiseWalls(Name, Art, RoomAt); RoomTall = Rm::Hohes(Name); RoomLow = Rm::Hindernisse(Name, Art);
 	const std::vector<Rm::FPlatz> Spots = Rm::Gaeste(Name, Art); size_t Taken = 0;
 	if (bVisit)
 	{
@@ -147,7 +149,7 @@ bool ACallowayMode::OpenRoom(const calloway::szene::FRaum& Asked)
 	else for (const std::string& X : Rm::Anwesende(Game())) if (Taken < Spots.size() && !(Partner && Partner->DisplayName == UStr(X))) AddGuest(UStr(X), Spots[Taken++]);
 	// Im echten Haus ist auch sonst jemand da
 	for (const Rm::FPlatz& P : Rm::Hausleute(Name, Art, 6)) { bool bFree = true; for (const FRoomGuest& X : RoomGuests) bFree = bFree && Rm::Weite(X.At.Ort, P.Ort) > 90.f; if (ACallowayFighter* X = bFree ? SpawnFighter(BossBack.GetLocation()) : nullptr) { const int32 Nr = RoomGuests.Num() * 5 + LastDoor; X->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor::MakeFromHSV8(static_cast<uint8>(Nr * 47 % 256), 70, static_cast<uint8>(30 + Nr * 13 % 60)), false, Nr % 2 == 0, FString::Printf(TEXT("Passant %d"), 1 + Nr % 8)); SeatGuest(*X, P, true); FRoomGuest Y; Y.Who = X; Y.At = P; RoomGuests.Add(Y); } }
-	if (Partner && !bVisit) { HostAt = Rm::Gastgeber(Name, Art); SeatGuest(*Partner, HostAt, Art == 0); if (Art == 1 && Game().Step().Kind == calloway::EStep::Sit) Partner->Act("setzen"); }
+	if (Partner && !bVisit) { HostAt = Rm::Gastgeber(Name, Art); SeatGuest(*Partner, HostAt, Art == 0 || Art == 3); if (Art == 3) Partner->NextTo(-1.); if (Art == 1 && Game().Step().Kind == calloway::EStep::Sit) Partner->Act("setzen"); }
 	// Stuehle, auf denen gerade keiner sitzt. Der eine ist fuer Lucian.
 	UStaticMesh* Seat = UCallowayInstance::Model(TEXT("SM_Stuhl")); if (Name == "Bar") RoomProp(UCallowayInstance::Model(TEXT("SM_Tisch")), RoomPoint(Rm::kEcktisch, 0.f), 0.f);
 	const auto Put = [this, Seat](const Rm::FPlatz& P) { return P.Halt == Rm::EHalt::Stuhl ? RoomProp(Seat, RoomPoint(Rm::Stuhl(P), 0.f), P.Blick) : nullptr; };
@@ -167,7 +169,7 @@ bool ACallowayMode::OpenHome(bool bBed)
 void ACallowayMode::EnterFloor(bool bBed, bool bBySide)
 {
 	bUp = bBed; bOffice = !bBed && !(Room && !bOwnRoom && std::string(Room->Name) == "Buero"); const std::string Name = RoomName(); // spielt die Geschichte schon im Buero, ist es dasselbe
-	if (bool& bThere = bBed ? bAbove : bOfficeUp; Away() && !bThere) { bThere = true; RaiseRoom(Name, false, RoomBase()); RaiseWalls(Name, 2, RoomBase()); }
+	if (bool& bThere = bBed ? bAbove : bOfficeUp; Away() && !bThere) { bThere = true; RaiseRoom(Name, 2, RoomBase()); RaiseWalls(Name, 2, RoomBase()); }
 	RoomTall = Rm::Hohes(Name); RoomLow = Rm::Hindernisse(Name, 2); if (bBySide) { const Rm::FPlatz P = Rm::Hinter(Name); StandAt(P.Ort, P.Blick); } else StandAt(Rm::kDavor, 180.f);
 }
 /** Lucian steht frei im Zimmer, der Blick geht nach Yaw. */
@@ -363,7 +365,7 @@ FString ACallowayMode::RoomHint() const
 	using EA = ECallowayRoomAct; using EK = calloway::EStep; const FString Key = TEXT("[") + UCallowayInstance::Options().KeyName(ECallowayKey::Interact) + TEXT("] "); const calloway::FStep& S = Game().Step();
 	switch (RoomPick())
 	{
-	case EA::Reden: return Key + (RoomArt() < 2 && !bSeated && Rm::Weite(HostAt.Ort, Rm::kGegenueber.Ort) < 5.f ? TEXT("Zu ") + Partner->DisplayName + TEXT(" setzen") : TEXT("Mit ") + Partner->DisplayName + TEXT(" sprechen"));
+	case EA::Reden: return Key + (!bSeated && (RoomArt() == 3 || (RoomArt() < 2 && Rm::Weite(HostAt.Ort, Rm::kGegenueber.Ort) < 5.f)) ? TEXT("Zu ") + Partner->DisplayName + TEXT(" setzen") : TEXT("Mit ") + Partner->DisplayName + TEXT(" sprechen"));
 	case EA::Anruf: return Key + TEXT("Anruf annehmen");
 	case EA::Aufstehen: return S.Kind == EK::Sit && RoomStory() ? SitHint(true) : (RoomName() == "Buero" ? TEXT("[") + UCallowayInstance::Options().KeyName(ECallowayKey::Phone) + TEXT("] Aufträge und Imperium im Telefon.  ") : FString()) + Key + TEXT("Aufstehen");
 	case EA::Setzen: return S.Kind == EK::Sit && RoomStory() ? SitHint(false) : Key + (RoomName() == "Buero" ? TEXT("An den Schreibtisch setzen") : TEXT("Hinsetzen"));
@@ -413,6 +415,7 @@ void ACallowayMode::RoomArrive()
 	if (bTable) { if (RoomChair) RoomChair->SetActorHiddenInGame(true); Boss->TakeSeat(false); }
 	if (SetztSich(RoomThen) || (bTalk && bScene && RoomArt() == 0)) { Boss->Act("setzen"); if (bScene && Partner && HostAt.Halt == Rm::EHalt::Stuhl) Partner->Act("setzen"); }
 	if (bScene) Boss->Act("hut_ab");
+	if (RoomArt() == 3 && RoomSeat.Halt == Rm::EHalt::Sitz) { Boss->NextTo(1.); Boss->Act("setzen"); }
 	if (!bTalk) return;
 	RoomWith = Partner.Get(); if (Ui == ECallowayUi::Play && Partner && Game().Step().Kind == calloway::EStep::Talk) BeginTalk(false); else RoomNext();
 }

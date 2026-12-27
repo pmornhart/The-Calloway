@@ -279,12 +279,9 @@ Lucian: Ein Theater. Der Junge hat Geschmack. Schade um die Akustik.
 goto theater | Fahr zum alten Theater und rede mit Krahl
 Mara Voss: Du willst da einfach hineingehen?
 Lucian: Ich will mit ihm reden. Er schickt Leute zu dir, also soll er es mir ins Gesicht sagen.
-fight 5 kraehen | Sie lassen dich nicht vorbei und schießen. Kämpf dich mit Isaak durch
+enter theater | Geh hinein. Rocco sitzt im Saal und schaut zu
 Lucian: Ich möchte zu Rocco Krahl. Sagen Sie ihm, ein alter Freund seiner Familie ist da.
-Krähe: Der vom Reiher! Das ist der, der unsere Leute verprügelt hat!
-collect 3 | Das Schutzgeld der ganzen Altstadt: Nimm die Kassen mit, die Leute wollen ihr Geld zurück
-enter theater | Geh hinein, Rocco sitzt auf der Bühne
-talk Rocco Krahl | Stell Rocco zur Rede
+talk Rocco Krahl | Setz dich neben Rocco und stell ihn zur Rede
 Rocco Krahl: Bitte! Ich wusste nicht, dass der Reiher dir gehört! Du bist doch tot!
 Lucian: Das höre ich öfter. Setz dich, Rocco. Dein Großvater hat mir das Kartenspielen beigebracht. Er hat betrogen. Sehr elegant.
 Lucian: Eine Frage noch. Warum ausgerechnet der Reiher? Da ist nichts zu holen.
@@ -298,6 +295,9 @@ Rocco Krahl: Was hast du jetzt mit mir vor?
 ? Du verlässt die Stadt. Heute. | respect=20 money=30
 > Rocco Krahl: Ich bin schon weg. Du siehst mich nie wieder.
 > Lucian: Das sagen sie alle. Bei dir hoffe ich es für dich.
+fight 5 kraehen | Seine Leute vor der Tür hören nicht auf ihn. Kämpf dich mit Isaak hinaus
+Krähe: Der vom Reiher! Das ist der, der unsere Leute verprügelt hat!
+collect 3 | Das Schutzgeld der ganzen Altstadt: Nimm die Kassen mit, die Leute wollen ihr Geld zurück
 goto reiher | Fahr nach Hause
 Erzähler: Ein Umschlag ohne Absender. So einen hatte ich auch.
 own theater

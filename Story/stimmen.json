@@ -1158,12 +1158,6 @@
   "mission": "kraehennest"
  },
  {
-  "id": "VO_cc860bdc66",
-  "sprecher": "Krähe",
-  "text": "Der vom Reiher! Das ist der, der unsere Leute verprügelt hat!",
-  "mission": "kraehennest"
- },
- {
   "id": "VO_d071b89fdb",
   "sprecher": "Rocco Krahl",
   "text": "Bitte! Ich wusste nicht, dass der Reiher dir gehört! Du bist doch tot!",
@@ -1239,6 +1233,12 @@
   "id": "VO_2187ae6842",
   "sprecher": "Lucian",
   "text": "Das sagen sie alle. Bei dir hoffe ich es für dich.",
+  "mission": "kraehennest"
+ },
+ {
+  "id": "VO_cc860bdc66",
+  "sprecher": "Krähe",
+  "text": "Der vom Reiher! Das ist der, der unsere Leute verprügelt hat!",
   "mission": "kraehennest"
  },
  {

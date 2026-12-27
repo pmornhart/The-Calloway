@@ -108,7 +108,11 @@ public:
 	void Perch() { Play.Platz(); }
 	/** Hut auf oder ab, ohne Bewegung. Eine Maske bleibt. */
 	void Headwear(bool bOn);
-	/** 0 Fedora, 1 Melone, 2 Zylinder, 3 Stroh, 4 Eulenmaske. */
+	/** Sitzt mit jemandem in derselben Reihe. Side 1: Der andere sitzt links von ihm, -1 rechts, 0 niemand. */
+	void NextTo(double Side) { Play.Neben = Side; Play.Tafel.Radius = Side != 0. ? -100. : calloway::szene::FTafel().Radius; }
+	/** Mitte der Waffe in seiner Hand, fuer die Kamera. */
+	FVector GunPoint() const;
+	/** 0 Fedora, 1 Melone, 2 Zylinder, 3 Stroh, 4 Eulenmaske, 5 Krone, 6 Narrenkappe. */
 	void WearHat(int32 Shape, const FLinearColor& Color);
 	/** Traegt einen aufgespannten Regenschirm. */
 	bool bBrolly = false, bMourns = false; float FoldHold = 1.f;

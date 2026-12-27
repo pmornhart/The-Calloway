@@ -356,13 +356,14 @@ bool ACallowayMode::EnterRoom(const calloway::szene::FRaum& Asked, int32 Locatio
 	const FString Name = FString(TEXT("SM_Raum_")) + UStr(In.Name); UStaticMesh* Walls = UCallowayInstance::Model(*Name); if ((!Walls && !calloway::hausraum::ImHaus(In.Name)) || !Boss->HasFigure() || (Partner && !Partner->HasFigure())) return false;
 	Room = &In; bInRoom = true; BossBack = Boss->GetActorTransform(); PartnerBack = Partner ? Partner->GetActorTransform() : BossBack;
 	RoomAt = FVector(BossBack.GetLocation().X, BossBack.GetLocation().Y, 40000.f); City->Indoors(true);
-	const bool bTable = In.Art < 2; RaiseRoom(In.Name, bTable, RoomAt); if (calloway::hausraum::ImHaus(In.Name)) { RoomTall = calloway::hausraum::Hohes(In.Name); RoomLow = calloway::hausraum::Hindernisse(In.Name, In.Art); }
+	const bool bTable = In.Art < 2, bRow = In.Art == 3; RaiseRoom(In.Name, In.Art, RoomAt); if (calloway::hausraum::ImHaus(In.Name)) { RoomTall = calloway::hausraum::Hohes(In.Name); RoomLow = calloway::hausraum::Hindernisse(In.Name, In.Art); }
 	const float Half = bTable ? static_cast<float>(Sz::tisch::Mitte) : 84.f; ACallowayFighter* Both[2] = {Boss, Partner};
 	for (int32 I = 0; I < 2; ++I)
 	{
 		ACallowayFighter* F = Both[I]; if (!F) continue; const float Side1 = I == 0 ? 1.f : -1.f; F->GetCharacterMovement()->StopMovementImmediately(); F->GetCharacterMovement()->DisableMovement();
 		const float Way0 = calloway::hausraum::ImHaus(In.Name) ? FMath::Abs(calloway::hausraum::Lucian(In.Name, In.Art).Ort.X) : Half;
 		F->SetActorLocationAndRotation(RoomAt + FVector(Way0 * Side1, 0, 92), FRotator(0, I == 0 ? 180.f : 0.f, 0)); if (bTable) F->TakeSeat(In.Art == 0);
+		if (bRow) { const calloway::hausraum::FPlatz P = I == 0 ? calloway::hausraum::Lucian(In.Name, 3) : calloway::hausraum::Gastgeber(In.Name, 3); F->SetActorLocationAndRotation(RoomAt + FVector(P.Ort.X, P.Ort.Y, 92), FRotator(0, P.Blick, 0)); F->NextTo(Side1); F->SitNow(); }
 	}
 	FadeAlpha = 1.f; bFadeOut = false; return true;
 }
@@ -501,8 +502,9 @@ void ACallowayMode::Frame()
 	// Schuss und Gegenschuss wie im Film: Die Kamera zeigt immer, wer gerade spricht. Nahe Bilder fahren kaum heran, der ganze Kopf mit Kinn bleibt im Bild.
 	namespace Sz = calloway::szene; const bool bLucian = bChoosing || SpeakerHere() != Partner; // auch wenn jemand spricht, der gerade nicht im Bild steht
 	const FVector A = Boss->GetActorLocation(), B = Partner->GetActorLocation(); const FVector Way = (B - A).GetSafeNormal2D();
+	if (bInRoom && Room && Room->Art == 3 && Boss->Seated() > .5f) { FrameRow(bChoosing ? static_cast<int32>(Sz::Nah) : Cut, bLucian, FMath::Clamp(LineTime / FMath::Max(1.f, LineLength), 0.f, 1.f)); return; }
 	if (!bStay) { Boss->SetActorRotation(Way.Rotation()); Partner->SetActorRotation((-Way).Rotation()); }
-	else { const float Soft = GetWorld()->GetDeltaSeconds() * 2.f; if (!bSeated || RoomSeat.Halt == calloway::raum::EHalt::Hocker) TurnTo(*Boss, static_cast<float>(Way.Rotation().Yaw), Soft); if (HostAt.Halt != calloway::raum::EHalt::Stuhl) TurnTo(*Partner, static_cast<float>((-Way).Rotation().Yaw), Soft); }
+	else { const float Soft = GetWorld()->GetDeltaSeconds() * 2.f; if (!bSeated || RoomSeat.Halt == calloway::raum::EHalt::Hocker) TurnTo(*Boss, static_cast<float>(Way.Rotation().Yaw), Soft); if (HostAt.Halt == calloway::raum::EHalt::Steht || HostAt.Halt == calloway::raum::EHalt::Hocker) TurnTo(*Partner, static_cast<float>((-Way).Rotation().Yaw), Soft); }
 	const float T = FMath::Clamp(LineTime / FMath::Max(1.f, LineLength), 0.f, 1.f);
 	const bool bBar = bStay && calloway::hausraum::AmTresen(RoomName(), RoomArt()); // am Tresen sitzen links Gaeste, dort schaut die Kamera von rechts
 	const FVector Across = FVector::CrossProduct(FVector::UpVector, Way) * (bBar ? -1.f : 1.f), Low(0, 0, -30.f * FMath::Min(Boss->Seated(), Partner->Seated())), Mid = (A + B) * .5f + FVector(0, 0, 45) + Low;
@@ -535,6 +537,28 @@ void ACallowayMode::Frame()
 	// Die Kamera atmet ein wenig, wie von Hand gefuehrt
 	const float Now = GetWorld()->GetTimeSeconds(); Eye += FVector(FMath::Sin(Now * .71f) + .4f * FMath::Sin(Now * 1.9f), FMath::Sin(Now * .53f + 2.f), .7f * FMath::Sin(Now * .97f + 1.f) + .3f * FMath::Sin(Now * 2.3f)) * (Fov < 30.f ? .45f : .9f);
 	Shot(Eye, On, Fov, Who); Focus(Film->GetActorLocation(), (Take == Sz::Totale || Take == Sz::Paar1) ? Mid : On, Blende);
+}
+void ACallowayMode::FrameRow(int32 Take, bool bLucian, float T)
+{
+	namespace Sz = calloway::szene; const FVector A = Boss->HeadPoint(), B = Partner->HeadPoint(), Mid = (A + B) * .5f, Front = Boss->GetActorForwardVector(), Over = (B - A).GetSafeNormal2D(), Up = FVector::UpVector; // Over: von Lucian zum anderen
+	const float Ease = T * T * (3.f - 2.f * T); const ACallowayFighter* Who = bLucian ? Boss : Partner; const FVector Head = bLucian ? A : B, Cross = bLucian ? Over : -Over; FVector Eye, On; float Fov = 40.f, Blende = 2.6f;
+	// Zwischen den Reihen ist nur gut ein Meter Platz, und die Lehnen davor reichen bis zur Brust: Alle nahen Bilder kommen aus dieser Luecke und von knapp ueber den Lehnen
+	const FVector NearEye = Head + Front * (90.f - 4.f * Ease) + Cross * 56.f + Up * 5.f;
+	switch (Take)
+	{
+	case Sz::Totale: On = Mid + Front * 900.f + Up * 22.f; Eye = Mid - Front * (238.f - 34.f * Ease) - Over * (26.f - 18.f * Ease) + Up * (54.f - 6.f * Ease); Fov = 52.f; Blende = 8.f; break; // ueber beide Koepfe auf die Buehne
+	case Sz::Paar1: On = Mid - Up * 17.f; Eye = Mid + Front * (192.f - 14.f * Ease) + Up * 40.f; Fov = 44.f; Blende = 4.f; break;
+	case Sz::Haende:
+	{	// Erst die Waffe, dann hinauf zum Gesicht
+		const float Raw = FMath::Clamp((T - .5f) / .32f, 0.f, 1.f), Rise = Raw * Raw * (3.f - 2.f * Raw); Who = Boss; const FVector G = Boss->GunPoint();
+		On = FMath::Lerp(G, A - Up * 7.f, Rise); Eye = FMath::Lerp(G + Front * 66.f + Over * 26.f + Up * 38.f, A + Front * 88.f + Over * 52.f + Up * 5.f, Rise); break;
+	}
+	case Sz::Gross: On = Head - Up * 3.f; Eye = NearEye; Fov = 32.f; Blende = 2.f; break;
+	case Sz::Schulter1: On = Head - Up * 8.f + Cross * 9.f; Eye = Head + Front * (104.f - 5.f * Ease) + Cross * 72.f + Up * 9.f; Fov = 44.f; Blende = 3.f; break;
+	default: On = Head - Up * 8.f; Eye = NearEye; break;
+	}
+	const float Now = GetWorld()->GetTimeSeconds(); Eye += FVector(FMath::Sin(Now * .71f), FMath::Sin(Now * .53f + 2.f), .7f * FMath::Sin(Now * .97f + 1.f)) * .5f;
+	Shot(Eye, On, Fov, Who); Focus(Film->GetActorLocation(), Take == Sz::Totale ? Mid + Front * 500.f : On, Blende);
 }
 /** Telefonat: Die Kamera kreist langsam um Lucian. Weit, halbnah, nah, je nach Zeile. */
 void ACallowayMode::FrameCall()

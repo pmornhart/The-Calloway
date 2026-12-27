@@ -16,6 +16,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Sound/SoundBase.h"
+#include "CallowayBuehne.h"
+#include "Core/CallowayStueck.h"
 
 namespace Oh = calloway::orte;
 
@@ -129,6 +131,7 @@ void ACallowayHaeuser::Open(FRoom& R, int32 I)
 void ACallowayHaeuser::Close(FRoom& R)
 {
 	for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid()) G->Destroy();
+	if (R.Show.IsValid()) R.Show->Destroy();
 	if (R.Host.IsValid()) R.Host->Destroy();
 	if (R.Home >= 0) for (int32 I = 0; I < Homes[R.Home].House->Tueren.N; ++I) Leaf(Homes[R.Home], I, 0.);
 	R = FRoom();
@@ -182,6 +185,7 @@ void ACallowayHaeuser::Raise(const calloway::hausraum::FPlan& Plan, const FVecto
 		const Oh::FLampe& L0 = *Near[I]; UPointLightComponent* L = NewObject<UPointLightComponent>(&Host); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Host.GetRootComponent()); L->IntensityUnits = ELightUnits::Candelas; L->Intensity = 30.f * L0.Kraft; L->LightColor = LampTone(L0.Farbe).ToFColor(true);
 		L->AttenuationRadius = L0.Weit; L->SourceRadius = 14.f; L->CastShadows = false; L->VolumetricScatteringIntensity = 0.f; L->RegisterComponent(); L->SetWorldLocation(T.TransformPosition(FVector(L0.X, L0.Y, L0.Z)));
 	}
+	if (calloway::buehne::Spielt(H.Id)) ACallowayBuehne::Open(Host, T, GetWorld()->GetTimeSeconds());
 }
 
 // ---------------------------------------------------------------- Leute
@@ -212,11 +216,13 @@ void ACallowayHaeuser::Invite(FRoom& R)
 			X->Act(T == Oh::ETut::Redet || T == Oh::ETut::Singt ? "beide" : T == Oh::ETut::Schaut || T == Oh::ETut::Raucht || T == Oh::ETut::Trinkt ? "kinn" : T == Oh::ETut::Arbeitet || T == Oh::ETut::Schreibt || T == Oh::ETut::Tippt || T == Oh::ETut::Spielt || T == Oh::ETut::Putzt || T == Oh::ETut::Boxt ? "vor" : T == Oh::ETut::Tanzt ? "schraeg" : "gefaltet"); return;
 		}
 	}
-	R.bGuests = true;
+	R.bGuests = true; if (calloway::buehne::Spielt(H.Id) && !R.Show.IsValid()) if (AStaticMeshActor* Host = R.Host.Get()) R.Show = ACallowayBuehne::Open(*Host, Home.At, GetWorld()->GetTimeSeconds()); // das Stueck laeuft schon, wenn man hereinkommt
 }
 void ACallowayHaeuser::Guests(FRoom& R, bool bFear)
 {
 	const FHome& Home = Homes[R.Home]; const Oh::FHaus& H = *Home.House; const float Now = GetWorld()->GetTimeSeconds(); const bool bTalk = Now > R.NextTalk; if (bTalk) R.NextTalk = Now + 3.4f;
+	if (bFear) R.Scared = Now + 20.f;
+	if (R.Show.IsValid()) R.Show->bFear = Now < R.Scared;
 	for (int32 I = R.Guests.Num() - 1; I >= 0; --I)
 	{
 		ACallowayFighter* X = R.Guests[I].Get(); if (!X) { R.Guests.RemoveAt(I); R.GuestSpot.RemoveAt(I); continue; }
@@ -283,7 +289,7 @@ void ACallowayHaeuser::Step(float DeltaSeconds, const FVector& Eye, const TArray
 		Furnish(R); const double D = Far(R.Home, Eye); const Oh::FHaus& H = *Homes[R.Home].House; const float Fade = FMath::Clamp(static_cast<float>(1.5 - D / 3600.), 0.f, 1.f); int32 L = 0;
 		for (const Oh::FLampe& L0 : H.Lampen) if (!L0.bAussen && R.Lights.IsValidIndex(L)) { const float Want = 30.f * L0.Kraft * Fade; if (UPointLightComponent* C = R.Lights[L].Get(); C && FMath::Abs(C->Intensity - Want) > .3f) C->SetIntensity(Want); ++L; }
 		if (bGuests && !bFear && !R.bGuests && D < GuestsIn && R.Stage > R.Kinds.Num()) Invite(R);
-		if (!bGuests && R.Next > 0) { for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid()) G->Destroy(); R.Guests.Reset(); R.GuestSpot.Reset(); R.bGuests = false; R.Next = 0; }
+		if (!bGuests && R.Next > 0) { for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid()) G->Destroy(); R.Guests.Reset(); R.GuestSpot.Reset(); R.bGuests = false; R.Next = 0; if (R.Show.IsValid()) R.Show->Destroy(); }
 		Guests(R, bFear); TArray<ACallowayFighter*> All = People; for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid() && G->bPanic) All.Add(G.Get());
 		Swing(R, DeltaSeconds, All, bShut);
 	}

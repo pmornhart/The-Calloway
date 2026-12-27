@@ -439,7 +439,7 @@ std::string FGame::Save() const
 {
 	const auto Id = [](const std::vector<FMission>& In, int I) { return I >= 0 && I < static_cast<int>(In.size()) ? In[static_cast<size_t>(I)].Id : std::string("ENDE"); };
 	std::ostringstream O;
-	O << "CALLOWAY 6\n" << Money << ' ' << Respect << ' ' << Loyalty << ' ' << Falk << ' ' << Weapon << ' ' << Vest << ' ' << SideJobs << '\n';
+	O << "CALLOWAY 7\n" << Money << ' ' << Respect << ' ' << Loyalty << ' ' << Falk << ' ' << Weapon << ' ' << Vest << ' ' << SideJobs << '\n';
 	O << Id(GMissions, MissionIndex) << ' ' << StoryStep << ' ' << (Active == -1 || Active <= -3 ? "story" : Active == -2 ? "endlos" : Id(GJobs, Active)) << ' ' << (Active <= -3 ? StoryStep : StepIndex) << '\n';   // ein laufendes Ereignis und eine Strassengeschichte werden nicht gespeichert
 	O << Flags.size(); for (const auto& F : Flags) O << ' ' << F; O << '\n';
 	O << Done.size(); for (const auto& D : Done) O << ' ' << D; O << '\n';
@@ -491,11 +491,17 @@ static int NewFilmStep(const std::string& Mission, int Old)
 	};
 	return Lookup(Map, Mission, Old);
 }
+/** Format 7: Im Theater wird erst geredet und dann gekaempft. Wer mitten in der alten Reihenfolge gespeichert hat, geht erst hinein. */
+static int NewTalkStep(const std::string& Mission, int Old)
+{
+	static const std::map<std::string, std::vector<int>> Map = {{"kraehennest", {0, 1, 2, 2, 2, 3, 6, 7, 8, 9}}};
+	return Lookup(Map, Mission, Old);
+}
 bool FGame::Load(const std::string& Data)
 {
 	const auto Find = [](const auto& In, const std::string& Id) { for (size_t K = 0; K < In.size(); ++K) if (In[K].Id == Id) return static_cast<int>(K); return -1; };
 	std::istringstream I(Data); std::string Magic, Rest, Story, Job; int Ver = 0; FGame G; size_t N = 0;
-	if (!(I >> Magic >> Ver) || Magic != "CALLOWAY" || Ver < 2 || Ver > 6) return false;
+	if (!(I >> Magic >> Ver) || Magic != "CALLOWAY" || Ver < 2 || Ver > 7) return false;
 	if (!(I >> G.Money >> G.Respect >> G.Loyalty >> G.Falk >> G.Weapon >> G.Vest >> G.SideJobs >> Story >> G.StoryStep >> Job >> G.StepIndex)) return false;
 	if (G.Money < 0 || G.Weapon < 1 || G.Weapon > kMaxLevel || G.Vest < 1 || G.Vest > kMaxLevel || G.SideJobs < 0 || G.SideJobs > 1000000) return false;
 	G.MissionIndex = Story == "ENDE" ? static_cast<int>(GMissions.size()) : Find(GMissions, Story);
@@ -527,6 +533,7 @@ bool FGame::Load(const std::string& Data)
 	G.CheckHome();
 	if (Ver < 5 && !G.StoryDone()) { G.StoryStep = NewStep(Story, G.StoryStep); if (G.Active == -1) G.StepIndex = NewStep(Story, G.StepIndex); }
 	if (Ver < 6 && !G.StoryDone()) { G.StoryStep = NewFilmStep(Story, G.StoryStep); if (G.Active == -1) G.StepIndex = NewFilmStep(Story, G.StepIndex); }
+	if (Ver < 7 && !G.StoryDone()) { G.StoryStep = NewTalkStep(Story, G.StoryStep); if (G.Active == -1) G.StepIndex = NewTalkStep(Story, G.StepIndex); }
 	if (Ver == 2 && G.Active == -2) { G.Active = -1; G.StepIndex = G.StoryStep; }   // die endlosen Auftraege sind jetzt andere
 	if (G.Active >= 0 && !G.JobOpen(G.Active)) return false;
 	if (G.StoryStep < 0 || (!G.StoryDone() && G.StoryStep >= static_cast<int>(GMissions[static_cast<size_t>(G.MissionIndex)].Steps.size()))) return false;

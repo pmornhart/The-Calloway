@@ -1,6 +1,8 @@
 // Prueft Szenen der Geschichte in den echten Haeusern: freie Plaetze, Wege zur Tuer, Kamera, Tueren zu Buero und Schlafzimmer.
 #include <array>
+#include "CallowayStueck.h"
 #include "CallowayHausraum.h"
+#include "CallowaySzene.h"
 #include <cstdio>
 #include <set>
 using namespace calloway; namespace R = calloway::hausraum;
@@ -30,6 +32,26 @@ int main()
 		// Die blaue Tuer im Reiher: dahinter geht es wirklich in die Kueche
 		if (Ort == "reiher") for (const orte::FTuer& T : orte::Finde(Ort)->Tueren) if (T.Y > 60.f) { const float A = T.Dreh * 3.14159265f / 180.f; const auto Hin = R::Zu(N, Art)->Rein(orte::FOrt{T.X - std::cos(A) * T.Breit * .5f, T.Y - std::sin(A) * T.Breit * .5f + 70.f}); Pruefe(!R::Weg(N, K, E.Ort, Hin).empty(), W + "kein Weg in die Kueche"); }
 		if (Ort == "reiher") for (const bool bBuero : {false, true}) { const R::FPlatz P = R::VorTreppe(N, bBuero); Pruefe(bBuero ? R::AnBuero(N, P.Ort) : R::AnTreppe(N, P.Ort), W + "Tuer nach hinten"); Pruefe(!R::Weg(N, K, E.Ort, P.Ort).empty(), W + "kein Weg nach hinten"); }
+	}
+	{	// Lucian und Rocco nebeneinander im Theater, und vor ihnen laeuft das Stueck
+		const std::string N = R::Fuer("theater", "Rocco Krahl", 3), W = N + " Sitzreihe: "; const R::FPlan* P = N.empty() ? nullptr : R::Zu(N, 3); Pruefe(P && P->bReihe && !P->bTisch, W + "gibt es nicht");
+		if (P)
+		{
+			const auto K = R::Hindernisse(N, 3); const R::FPlatz E = R::Eingang(N), G = R::Gastgeber(N, 3), L = R::Lucian(N, 3); const float D = R::Weite(G.Ort, L.Ort), Vorn = L.Blick; Pruefe(D > 52.f && D < 76.f, W + "Abstand " + std::to_string(D)); Pruefe(std::abs(calloway::raum::Drehung(G.Blick, L.Blick)) < 1.f, W + "sie schauen nicht in dieselbe Richtung");
+			Pruefe(std::abs(calloway::raum::Drehung(Vorn - 90.f, calloway::raum::Richtung(L.Ort, G.Ort))) < 4.f, W + "Rocco sitzt nicht links von Lucian"); Pruefe(!R::Weg(N, K, E.Ort, L.Vor).empty(), W + "Lucian kommt nicht zu seinem Platz"); Pruefe(R::Weite(L.Vor, L.Ort) < R::Weite(L.Vor, G.Ort), W + "er muesste ueber Rocco steigen");
+			auto Voll = K; Voll.push_back(calloway::raum::Mensch(G.Ort)); Pruefe(!R::Weg(N, Voll, E.Ort, L.Vor).empty(), W + "Rocco versperrt den Weg"); Pruefe(R::Gaeste(N, 3).size() >= 4, W + "zu wenig Plaetze"); for (const R::FPlatz& X : R::Hausleute(N, 3, 6)) Pruefe(R::Weite(X.Ort, G.Ort) > 60.f && R::Weite(X.Ort, L.Ort) > 60.f, W + "Zuschauer sitzt in der Szene");
+			const auto Buehne = P->Rein(orte::FOrt{0.f, 2750.f}); Pruefe(std::abs(calloway::raum::Drehung(Vorn, calloway::raum::Richtung(L.Ort, Buehne))) < 25.f, W + "die Buehne ist nicht vor ihnen"); ++Szenen;
+		}
+		namespace B = buehne; for (int I = 0; I < B::kRollen; ++I)
+		{
+			B::FStand Alt = B::Stand(I, 0.f); const B::FStand Erst = Alt; float Tempo = 0.f; int Sichtbar = 0; for (int T = 1; T <= static_cast<int>(B::kDauer) * 60; ++T)
+			{
+				const B::FStand X = B::Stand(I, static_cast<float>(T) / 60.f); const float V = std::hypot(X.X - Alt.X, X.Y - Alt.Y) * 60.f; Tempo = std::max(Tempo, V); Pruefe(std::abs(V) < 170.f && std::abs(B::Dreh(Alt.Blick, X.Blick)) < 7.f, "Buehne: Rolle " + std::to_string(I) + " springt bei " + std::to_string(T / 60));
+				Pruefe(std::abs(X.X) <= B::kX && X.Y >= B::kY0 && X.Y <= B::kY1, "Buehne: Rolle " + std::to_string(I) + " faellt herunter"); for (int J = 0; J < I; ++J) { const B::FStand Y = B::Stand(J, static_cast<float>(T) / 60.f); Pruefe(std::hypot(X.X - Y.X, X.Y - Y.Y) > 55.f, "Buehne: Rollen " + std::to_string(I) + " und " + std::to_string(J) + " laufen ineinander bei " + std::to_string(T / 60)); } Sichtbar += std::abs(X.X) < B::kVorhang; Alt = X;
+			}
+			Pruefe(std::hypot(Alt.X - Erst.X, Alt.Y - Erst.Y) < 1.f, "Buehne: Rolle " + std::to_string(I) + " steht am Ende woanders als am Anfang"); Pruefe(Tempo > 50.f && Sichtbar > 900, "Buehne: Rolle " + std::to_string(I) + " tut zu wenig");
+		}
+		for (const B::FTat& X : B::Taten) { szene::FSpiel A; Pruefe(A.Tue(X.Was) && X.T < B::kDauer, std::string("Buehne: das Wort ") + X.Was + " gibt es nicht"); }
 	}
 	std::printf("hausraum: %d Szenenplaetze, %d Fehler\n", Szenen, Fehler); return Fehler ? 1 : 0;
 }

@@ -12,6 +12,7 @@
 class ACallowayFighter;
 class AStaticMeshActor;
 class UAudioComponent;
+class ACallowayBuehne;
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
 class UStaticMesh;
@@ -53,7 +54,7 @@ private:
 	struct FRoom
 	{
 		int32 Home = -1, Stage = 0, Next = 0; bool bGuests = false; TArray<bool> Locked; TWeakObjectPtr<AStaticMeshActor> Host; TArray<int32> Kinds; TArray<calloway::tuer::FBlatt> Swing; TArray<TWeakObjectPtr<UStaticMeshComponent>> Bolts;
-		TArray<TWeakObjectPtr<UPointLightComponent>> Lights; TArray<TWeakObjectPtr<ACallowayFighter>> Guests; TArray<int32> GuestSpot; float NextTalk = 0.f; std::shared_ptr<calloway::orte::FWege> Ways;
+		TArray<TWeakObjectPtr<UPointLightComponent>> Lights; TArray<TWeakObjectPtr<ACallowayFighter>> Guests; TArray<int32> GuestSpot; float NextTalk = 0.f, Scared = -1.f; TWeakObjectPtr<ACallowayBuehne> Show; std::shared_ptr<calloway::orte::FWege> Ways;
 	};
 	const calloway::orte::FHaus* CopyOf = nullptr; FTransform CopyAt; TArray<TWeakObjectPtr<UStaticMeshComponent>> CopyLeaves; TArray<calloway::tuer::FBlatt> CopySwing;
 	static constexpr int32 RoomCount = 2;

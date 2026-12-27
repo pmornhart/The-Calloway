@@ -625,7 +625,9 @@ private:
 	bool IsGuest(const ACallowayFighter* Who) const;
 	std::vector<calloway::raum::FKasten> RoomBlocks() const;
 	AStaticMeshActor* RoomProp(UStaticMesh* What, const FVector& At, float Yaw);
-	void RaiseRoom(const std::string& Name, bool bTable, const FVector& At);
+	void RaiseRoom(const std::string& Name, int32 Art, const FVector& At);
+	/** Kamera fuer zwei, die nebeneinander in einer Sitzreihe sitzen und zur Buehne schauen. */
+	void FrameRow(int32 Take, bool bLucian, float T);
 	void RaiseWalls(const std::string& Name, int32 Art, const FVector& At);
 	/** Dasselbe Zimmer im echten Haus dieses Ortes, wenn dort Platz fuer die Szene ist. */
 	const calloway::szene::FRaum& RealRoom(const calloway::szene::FRaum& In, int32 Location);

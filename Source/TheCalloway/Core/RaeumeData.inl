@@ -7,7 +7,7 @@
 {"deckel", "Isaak Brandt", "Buero", 2},
 {"deckel", "Mara Voss", "Bar", 2},
 {"schatten", "Mara Voss", "Bar", 2},
-{"kraehennest", "Rocco Krahl", "Theater", 1},
+{"kraehennest", "Rocco Krahl", "Theater", 3},
 {"suppe", "Mara Voss", "Bar", 2},
 {"anzug", "Mara Voss", "Bar", 2},
 {"anzug", "Meister Falter", "Kontor", 0},

@@ -157,7 +157,7 @@ void ACallowayMode::PreparePhoto()
 		}
 		break;
 	case 16:
-		// Roccos Szene aus dem Theater: hinsetzen, Hut ab, Waffe auf den Tisch, Hut darueber, dann das Gesicht beim Sprechen
+		// Roccos Szene aus dem Theater: nebeneinander in der Reihe, die Waffe tief vor dem Bauch, dann beide, dann ueber die Koepfe auf die Buehne
 		for (ACallowayCar* C : Parked) if (C) C->SetActorHiddenInGame(true);
 		Game().Heat = 0.f; // die Schlaegerei von eben soll nicht in den naechsten Bildern stehen
 		for (const calloway::FMission& M : calloway::Missions()) for (const calloway::FStep& S : M.Steps) if (S.Kind == calloway::EStep::Talk && S.Who == "Rocco Krahl" && Lines.empty()) Lines = S.Lines;
@@ -165,9 +165,11 @@ void ACallowayMode::PreparePhoto()
 		if (Partner && !bPartnerIsGuard) Partner->Destroy();
 		bPartnerIsGuard = false; Partner = SpawnFighter(ACallowayCity::Off(ACallowayCity::ShopPoint(0), FVector(-420, -150, 0))); Partner->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.05f, .045f, .04f), false, false, TEXT("Rocco Krahl"));
 		Boss->SetActorHiddenInGame(false); Boss->TeleportTo(ACallowayCity::Off(ACallowayCity::ShopPoint(0), FVector(-600, -150, 110)), ACallowayCity::Facing(ACallowayCity::ShopPoint(0), 0.f));
-		bLoose = bCall = bChoosing = false; Chosen = -1; LineIndex = 1; Room = calloway::szene::Raum("kraehennest", "Rocco Krahl"); SetUi(ECallowayUi::Talk); StageScene(true); BeginLine(); break;
-	case 17: if (Ui == ECallowayUi::Talk) { LineIndex = 2; BeginLine(); Boss->Act("hut_waffe"); } break;
-	case 18: if (Ui == ECallowayUi::Talk) { LineIndex = 1; BeginLine(); } break;
+		bLoose = bCall = bChoosing = false; Chosen = -1; LineIndex = 1; Room = calloway::szene::Raum("kraehennest", "Rocco Krahl"); SetUi(ECallowayUi::Talk); StageScene(true);
+		if (const calloway::szene::FRaum* R = calloway::szene::Raum("kraehennest", "Rocco Krahl")) { int32 At = -1; for (int32 I = 0; I < calloway::kLocations; ++I) if (calloway::Locations()[static_cast<size_t>(I)].Id == "theater") At = I; LeaveRoom(); EnterRoom(*R, At); Boss->Stage(true); Partner->Stage(true); FadeAlpha = 0.f; }
+		BeginLine(); break;
+	case 17: if (Ui == ECallowayUi::Talk) { LineIndex = 3; BeginLine(); } break;
+	case 18: if (Ui == ECallowayUi::Talk) { LineIndex = 0; BeginLine(); } break;
 	case 19:
 	case 20:
 	case 21:

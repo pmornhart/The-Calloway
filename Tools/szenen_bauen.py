@@ -7,7 +7,7 @@ import sys
 WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIEL = os.path.join(WURZEL, "Source/TheCalloway/Core/SzenenData.inl")
 RAEUME = os.path.join(WURZEL, "Source/TheCalloway/Core/RaeumeData.inl")
-ART = ["sitzt", "steht", "leer"]
+ART = ["sitzt", "steht", "leer", "reihe"]
 KAMERA = ["", "totale", "paar", "schulter", "nah", "gross", "tief", "haende"]
 
 

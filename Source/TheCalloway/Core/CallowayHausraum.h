@@ -12,6 +12,7 @@ struct FPlan
 	const orte::FHaus* Haus = nullptr; FOrt Mitte; int Dreh = 0; // Dreh: Vierteldrehungen des Hauses im Zimmer
 	bool bTisch = false;    // mit Tisch: Die Szene stellt ihren eigenen hin, auch dort, wo das Haus schon einen hat (Weg)
 	bool bTheke = false;    // der andere steht hinter seiner Theke
+	bool bReihe = false;    // nebeneinander in einer Sitzreihe, vor ihnen die Buehne
 	float X0 = 0, X1 = 0, Y0 = 0, Y1 = 0, Hoch = 0; FOrt Tuer, Davor; float TuerBlick = 0; // Blick beim Hereinkommen
 	FPlatz Andere, Lucian, Sitz; std::vector<FPlatz> Gaeste; std::vector<FKasten> Moebel;
 	FOrt Rein(FOrt P) const;   // Haus -> Zimmer
@@ -22,7 +23,7 @@ struct FPlan
 	bool Weicht(FOrt ImHaus, float Z) const { return bTisch && Z < 170.f && raum::Weite(ImHaus, Mitte) < 128.f; }
 	explicit operator bool() const { return Haus != nullptr; }
 };
-/** Art wie in szene::FRaum: 0 er sitzt schon, 1 er steht am Tisch, 2 kein Tisch. bWirt: die Person gehoert hinter die Theke. */
+/** Art wie in szene::FRaum: 0 er sitzt schon, 1 er steht am Tisch, 2 kein Tisch, 3 nebeneinander in einer Sitzreihe. bWirt: die Person gehoert hinter die Theke. */
 FPlan Plan(const orte::FHaus& H, int Art, bool bWirt = false);
 
 // ---------------------------------------------------------------- Dieselben Fragen wie in CallowayRaum.h

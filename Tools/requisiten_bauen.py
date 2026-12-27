@@ -142,6 +142,37 @@ def hut(form):
 
 
 
+def krone():
+    """Koenigskrone vom Theater: Goldreif mit acht Zacken und rotem Futter. Bezug wie ein Hut: Nullpunkt am Reif, vorn ist +X"""
+    n, a, b = 96, .1045, .0865; ringe = []
+    for j, q in enumerate((0, .25, .5, .75, 1)):
+        for i in range(n):
+            w = 2 * math.pi * i / n; zacke = 1 - abs(((8 * i / n) % 1) - .5) * 2; h = .034 + .040 * zacke ** 1.25 * (1.18 if i < 7 or i > n - 7 else 1); auf = 1 + .10 * q * q; ringe.append((a * auf * math.cos(w), b * auf * math.sin(w), -.004 + (h + .004) * q))
+    netz("Reif", ringe, [(i + j * n, (i + 1) % n + j * n, (i + 1) % n + (j + 1) * n, i + (j + 1) * n) for j in range(4) for i in range(n)], ["Messing"], mods=[("SOLIDIFY", dict(thickness=.0028, offset=0))])
+    for z, r in ((-.003, .0034), (.026, .0024)): p = [(a * 1.012 * math.cos(2 * math.pi * i / 48), b * 1.012 * math.sin(2 * math.pi * i / 48), z) for i in range(49)]; rohr("Reifen", p, r, "Messing", weich=False)
+    for i in range(8):
+        w = 2 * math.pi * (i + .5) / 8; q = 1.10; o = (a * q * math.cos(w), b * q * math.sin(w), .076); drehteil("Kugel", [(0, -.0065), (.0046, -.0046), (.0065, 0), (.0046, .0046), (0, .0065)], o, Vector((0, 0, 1)), "Messing", 10)
+        o = (a * 1.022 * math.cos(w), b * 1.022 * math.sin(w), .012); drehteil("Stein", [(0, -.006), (.0045, -.0042), (.006, 0), (.0045, .0042), (0, .006)], o, Vector((0, 0, 1)), "Rot" if i % 2 else "Gruen", 10)
+    m = 24; e = [(a * .985 * math.cos(v) * math.cos(2 * math.pi * i / m), b * .985 * math.cos(v) * math.sin(2 * math.pi * i / m), .058 * math.sin(v)) for v in (0, .35, .7, 1.05, 1.4) for i in range(m)]
+    netz("Futter", e, [(i + j * m, (i + 1) % m + j * m, (i + 1) % m + (j + 1) * m, i + (j + 1) * m) for j in range(4) for i in range(m)] + [tuple(4 * m + i for i in range(m))], ["Rot"])
+
+
+def narrenkappe():
+    """Narrenkappe mit drei Zipfeln und Schellen, rot und gelb. Bezug wie ein Hut"""
+    m, a, b = 32, .1045, .0865; e = [(a * math.cos(v) ** .7 * math.cos(2 * math.pi * i / m), b * math.cos(v) ** .7 * math.sin(2 * math.pi * i / m), -.012 + .112 * math.sin(v)) for v in (0, .22, .44, .66, .88, 1.1, 1.35) for i in range(m)]
+    o = netz("Kappe", e, [(i + j * m, (i + 1) % m + j * m, (i + 1) % m + (j + 1) * m, i + (j + 1) * m) for j in range(6) for i in range(m)] + [tuple(6 * m + i for i in range(m))], ["Rot", "Stroh"], mods=[])
+    for p in o.data.polygons: p.material_index = 1 if p.center.y < 0 else 0
+    rohr("Bund", [(a * 1.012 * math.cos(2 * math.pi * i / 48), b * 1.012 * math.sin(2 * math.pi * i / 48), -.010) for i in range(49)], .0055, "Stroh", weich=False)
+    for w, s in ((.5 * math.pi, "Rot"), (-.5 * math.pi, "Stroh"), (math.pi, "Rot")):
+        # Jeder Zipfel steigt aus der Kappe, kippt nach aussen und haengt mit der Schelle herunter
+        weg = [(.030, .066, .052), (.062, .098, .046), (.100, .116, .038), (.138, .108, .029), (.164, .078, .020), (.174, .044, .011), (.175, .026, .005)]; k = 14; e = []
+        for j, (r, z, d) in enumerate(weg):
+            r0, z0, _ = weg[max(0, j - 1)]; r1, z1, _ = weg[min(len(weg) - 1, j + 1)]; l = math.hypot(r1 - r0, z1 - z0); tr, tz = (r1 - r0) / l, (z1 - z0) / l
+            for i in range(k): v = 2 * math.pi * i / k; q, u = d * math.cos(v), d * math.sin(v); x = r - tz * u; e.append((x * math.cos(w) - q * math.sin(w), x * math.sin(w) + q * math.cos(w), z + tr * u))
+        netz("Zipfel", e, [(i + j * k, i + (j + 1) * k, (i + 1) % k + (j + 1) * k, (i + 1) % k + j * k) for j in range(len(weg) - 1) for i in range(k)] + [tuple((len(weg) - 1) * k + i for i in reversed(range(k)))], [s])
+        drehteil("Schelle", [(0, -.011), (.0078, -.0078), (.011, 0), (.0078, .0078), (0, .011)], (.175 * math.cos(w), .175 * math.sin(w), .014), Vector((0, 0, 1)), "Messing", 12)
+
+
 def maske():
     """Ballmaske als Eule. Sitzt im selben Bezug wie ein Hut: Nullpunkt an der Krempe, das Gesicht liegt darunter."""
     ay, az, loch = .031, -.042, .0165; rand = [(0, .030), (.018, .035), (.040, .050), (.074, .084), (.077, .045), (.085, .004), (.083, -.034), (.068, -.060), (.044, -.069), (.022, -.074), (.010, -.090), (0, -.100)]
@@ -2000,7 +2031,7 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Fenster": fenster, "Lisene": lisene, "Brunnen": brunnen, "Denkmal": denkmal, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
          "Sarg": sarg, "SargOffen": sargoffen, "Schirm": schirm, "GrabOffen": graboffen, "GrabTief": lambda: graboffen(True), "SargGurt": sarggurt, "Raum_Friedhof": friedhofsfeld, "Kranz": kranz, "Zug": zug, "Fahrt": fahrt, "Nachthimmel": nachthimmel, "Raum_Bahnsteig": bahnsteig, "Bahnhofsnacht": bahnhofsnacht, "Raum_Deck": deck, "Raum_Kai": kai,
          "Container_Rot": lambda: seecontainer("Rost_Container", "HALDEN"), "Container_Blau": lambda: seecontainer("Blauschild", "NORDLINE"), "Container_Gruen": lambda: seecontainer("Gruen", "KORMORAN"), "Poller": hafenpoller, "Kutter": kutter, "Spielplatz": spielplatz, "Bolzplatz": bolzplatz, "Kleingarten": kleingarten, "Teich": teich, "Parkplatz": parkplatz, "Marktstand": marktstand, "Pavillon": pavillon, "Beet": beet, "Pool": pool,
-         "Maske_Eule": maske, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero", "Kontor")}}
+         "Maske_Eule": maske, "Hut_Krone": krone, "Hut_Narr": narrenkappe, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero", "Kontor")}}
 
 
 def bilder_merken():

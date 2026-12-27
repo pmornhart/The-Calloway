@@ -21,7 +21,7 @@ raum | haende | Mara Voss | Bar | leer
 raum | deckel | Isaak Brandt | Buero | leer
 raum | deckel | Mara Voss | Bar | leer
 raum | schatten | Mara Voss | Bar | leer
-raum | kraehennest | Rocco Krahl | Theater | steht
+raum | kraehennest | Rocco Krahl | Theater | reihe
 raum | suppe | Mara Voss | Bar | leer
 raum | anzug | Mara Voss | Bar | leer
 raum | anzug | Meister Falter | Kontor | sitzt
@@ -98,15 +98,19 @@ schatten | Dann gehe ich vor. | P:arme_runter P:ruhig | nah
 schatten | Komm zurück. Ich zahle das Doppelte. | L:manschette L:schmunzeln | schulter
 schatten | Behalt dein Geld. | P:zeig P:ernst P:schmunzeln@1.6 | nah
 
-kraehennest | Bitte! Ich wusste nicht, dass | P:haende_hoch P:angst P:zurueck L:ruhig | totale
-kraehennest | Das höre ich öfter. | L:schmunzeln L:setzen@0.8 P:arme_runter@1.4 P:setzen@2 L:hut_waffe@2.4 | paar
-kraehennest | Was hast du jetzt mit mir vor? | P:angst P:gefaltet L:hut_waffe L:ernst | haende
-kraehennest | Du arbeitest ab heute für mich. | L:schraeg L:schmunzeln | gross
-kraehennest | Für dich? Ich... ja. | P:arme_runter@0.8 P:staunen L:waffe_weg@0.6 | nah
-kraehennest | Boss reicht nicht. | L:gerade L:hut_auf L:schmunzeln | haende
-kraehennest | Du verlässt die Stadt. Heute. | L:vor L:zorn | gross
-kraehennest | Ich bin schon weg. | P:arme_runter@0.8 P:zurueck L:waffe_weg@0.6 L:mitte | nah
-kraehennest | Das sagen sie alle. | L:hut_auf L:ernst | tief
+kraehennest | Bitte! Ich wusste nicht, dass | L:setzen L:ruhig L:schaut_vor P:setzen P:haende_hoch@0.7 P:angst P:schaut_zu | totale
+kraehennest | Das höre ich öfter. | L:schmunzeln L:waffe_droht@0.4 L:schaut_zu@2.2 P:arme_runter@1.2 P:staunen@2.6 P:angst@4 | haende
+kraehennest | Eine Frage noch. | L:schaut_zu L:ernst P:schaut_zu P:haende_hoch | nah
+kraehennest | Jemand bezahlt mich dafür. | P:angst P:haende_hoch P:schaut_zu | paar
+kraehennest | Wer? | L:zorn L:schaut_zu | gross
+kraehennest | Steht nicht drauf. | P:angst P:schaut_zu P:haende_hoch | nah
+kraehennest | Was hast du jetzt mit mir vor? | P:angst P:haende_hoch P:schaut_zu L:schaut_vor@0.6 L:ernst | totale
+kraehennest | Du arbeitest ab heute für mich. | L:schaut_zu L:schmunzeln | gross
+kraehennest | Für dich? Ich... ja. | P:arme_runter@0.8 P:staunen P:schaut_zu L:waffe_weg@0.8 | paar
+kraehennest | Boss reicht nicht. | L:schmunzeln L:schaut_vor@0.8 | nah
+kraehennest | Du verlässt die Stadt. Heute. | L:schaut_zu L:zorn | gross
+kraehennest | Ich bin schon weg. | P:arme_runter@0.8 P:schaut_zu P:angst L:waffe_weg@0.8 | paar
+kraehennest | Das sagen sie alle. | L:ernst L:schaut_vor@0.8 | nah
 
 suppe | Zwei Männer stehen jede Nacht | P:zeig P:ernst P:vor | paar
 suppe | Haben Sie heute schon gegessen, Anselm? | L:schraeg | nah
