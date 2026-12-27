@@ -1,111 +1,150 @@
 <div align="center">
 
-# 🎩 THE CALLOWAY
+<img src="Doku/Bilder/Git/banner.jpg" alt="The Calloway: Zwölf Jahre warst du tot. Jetzt holst du dir Port Halden zurück.">
 
-**Ein Gangsterboss-Story-Game in Unreal Engine 5. Du kommst zurück nach Port Halden und holst dir die Stadt.**
+<br>
 
-![Engine](https://img.shields.io/badge/Unreal%20Engine-5.8%20%7C%205.9-0E1128?logo=unrealengine)
-![Plattform](https://img.shields.io/badge/Plattform-Windows-0078D6)
-![Version](https://img.shields.io/badge/Version-0.1.0-C9A24B)
-![Spielzeit](https://img.shields.io/badge/Spielzeit-40%2B%20Stunden-8B1E2D)
-![Lizenz](https://img.shields.io/badge/Rechte-alle%20vorbehalten-555555)
+[![Spielversion](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpmornhart%2FThe-Calloway%2Fmain%2FConfig%2FDefaultGame.ini&search=ProjectVersion%3D(%5B0-9.%5D%2B)&replace=%241&label=Spiel&style=for-the-badge&labelColor=14141c&color=C9A24B)](STAND.md)
+![Unreal Engine 5.8](https://img.shields.io/badge/Unreal%20Engine-5.8-C9A24B?style=for-the-badge&labelColor=14141c&logo=unrealengine&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-BE1E30?style=for-the-badge&labelColor=14141c)
+![Spielzeit](https://img.shields.io/badge/Spielzeit-40%2B%20Stunden-BE1E30?style=for-the-badge&labelColor=14141c)
 
-![Port Halden bei Nacht](Doku/Bilder/strasse.jpg)
+**Ein Gangsterboss-Story-Game mit offener Stadt.**<br>
+Ruhig, höflich, immer einen Schritt voraus: So baust du dir dein Imperium zurück.
+
+<a href="https://github.com/pmornhart/The-Calloway/releases/latest/download/The-Calloway-Setup.exe"><img src="Doku/Bilder/Git/knopf.png" width="380" alt="Setup für Windows herunterladen"></a>
+
+[Bilder](#bilder) · [Das Spiel](#das-spiel) · [Installation](#installation) · [Steuerung](#steuerung) · [Stand](#stand) · [Für Entwickler](#für-entwickler)
 
 </div>
 
-## Worum es geht
+> [!NOTE]
+> Das Spiel ist noch in Arbeit. Es gibt noch keine fertige Version zum Herunterladen: Der Launcher baut das Spiel auf deinem PC, dafür brauchst du Unreal Engine 5.8.
 
-Lucian Calloway war zwölf Jahre weg. Jetzt steht er wieder am Bahnhof von Port Halden, im Regen, mit Hut.
-Die Stadt gehört anderen. Noch. Ruhig, höflich, immer einen Schritt voraus: So baust du dir dein Imperium zurück.
+## Die Geschichte
 
-![Lucian Calloway am Bahnhof von Port Halden](Doku/Bilder/lucian.jpg)
+Port Halden, 2015. Lucian Calloway war zwölf Jahre weg, und die ganze Stadt hält ihn für tot. Jetzt steht er wieder am Bahnhof, mit Hut, einem Kleinwagen und zwölf Mark in der Tasche. Die Stadt gehört anderen. Noch.
 
-Das Porträt ist ein Konzeptbild aus einem KI-Bildgenerator, die anderen Bilder sind in 3D gerendert. Es sind keine Aufnahmen aus dem Spiel. Wie das Spiel wirklich aussieht, zeigen die Bilder in [Doku/Bilder/Spiel](Doku/Bilder/Spiel), zum Beispiel dieses:
+<div align="center"><br><img src="Doku/Bilder/Git/linie.png" width="70%" alt=""></div>
 
-![Skyline von Port Halden bei Nacht (echte Spielaufnahme vom 26.12.2026)](Doku/Bilder/Spiel/29_skyline.jpg)
+## Bilder
 
-## Was drin ist
+Alles echte Aufnahmen aus dem Spiel vom 26.12.2026. Ein Klick zeigt das Bild groß, [alle Bilder liegen hier](Doku/Bilder/Spiel).
 
-- **Offene Stadt:** Port Halden ist eine ganze Insel, rund 4 mal 4 Kilometer: 12 Viertel mit eigenem Grundriss, verbunden durch Autobahn, Landstraßen und Brücken, dazwischen Berge, Wald und Küste. 60 Orte, Verkehr, Fußgängern, Regen, Nacht und Neon. Zu Fuß oder im Wagen, mit Navi.
-- **Himmel und Wetter:** Sonne, Mond und Sterne, ziehende Wolken, Regen, Gewitter mit Blitz und Donner, Nebel. Die Uhr läuft mit, abends gehen Fenster und Laternen an.
-- **Skyline:** Jeder Bezirk baut anders, von Villen mit Ziegeldach bis zu Türmen mit Stufen, Kuppeln und Kupferspitzen, dahinter das andere Ufer.
-- **Kein Raster:** Enge Gassen in der Altstadt, Sterne aus Alleen, Grachten, Serpentinen in die Villen. Straßen, Häuser und Küste schwingen. Dazu Parks, Plätze, Kreisel, Kanäle, Hafenbecken und Piers.
-- **Karte:** Gemalter Stadtplan im Telefon zum Ziehen und Zoomen, ein Klick setzt das Ziel. Im Wagen ein Navi unten links, das sich mitdreht, dazu Pfeile auf der Straße. Unter jedem Ziel steht, was genau zu tun ist.
-- **Menschen und Wagen:** 16 eigene Figuren in Anzug, Kleid und Hut mit gekämmten Frisuren, sieben moderne Wagen im Stil von 2015 mit eigenen Marken (Halden, Lüttje, Kormoran, Möwe, Stilett): Limousine, Coupé, Kompaktwagen, Sportwagen, Supersportwagen, Streife und Taxi, mit LED-Licht, Innenraum, Fahrer und drehenden Rädern. Passanten gehen in Paaren und Gruppen, joggen, grüßen, reden und telefonieren.
-- **Fahren mit Folgen:** Blech verbeult an der Stelle des Aufpralls, Laternen, Hydranten und Tonnen fallen um, Scherben und Kisten fliegen. Auf Gehwegen und durch Parks geht es auch. Wer festsitzt, kommt mit einer Taste frei.
-- **Fahrgefühl:** Der Wagen taucht beim Bremsen ein, legt sich in die Kurve und rutscht mit Handbremse oder bei Nässe. Gegenlenken fängt ihn. Jedes Modell fährt sich etwas anders.
-- **Reifen und Fahrer:** Reifen lassen sich zerschießen, dann hängt der Wagen und schlägt Funken. Fahrer können getroffen oder nach einem Unfall bewusstlos werden, der Wagen rollt aus. Auch Lucian wird nach einem sehr harten Unfall kurz schwarz vor Augen.
-- **Scheiben und Schüsse:** Autoscheiben bekommen Löcher und Risse und fallen heraus. Kugeln gehen durch den Wagen durch, und aus dem fahrenden Wagen schießen du und deine Leibwächter auch.
-- **Einsteigen wie echt:** Hand an den Griff, Tür auf, setzen, Tür zu, in jedem Wagen passend. In flachen Wagen nimmt Lucian den Hut ab. Am Steuer telefoniert er und fährt dabei weiter. Mitfahrer und Leibwächter gehen selbst zu ihrer Tür, die Beifahrertür öffnet sich genauso, und der Wagen wartet kurz auf sie (nicht im Kampf und nicht auf der Flucht).
-- **Autohaus:** Die Wagen stehen vor der Tür. Herumgehen, Farbe aussuchen, kostenlos Probe fahren, kaufen.
-- **Polizei zu Fuß:** Zeugen rufen an, Beamte steigen aus, laufen hinterher und nehmen richtig fest, mit Händen auf dem Rücken. Wer sich wehrt, auf den schießen sie zurück. Bei der höchsten Stufe steht eine Straßensperre.
-- **Beobachten lohnt sich:** Bei jeder Beobachtung passiert etwas. Leute schleppen Kisten, schreiben mit, stecken sich Umschläge zu, packen jemanden oder machen Feierabend, und eine Zeile sagt, was Lucian daran erkennt. Was sie liegen lassen, holt er sich danach.
-- **Türen, Arme, Sprung:** Ladentüren gehen auf, weil jemand sie mit der Hand aufdrückt, und fallen von selbst wieder zu. Beim Springen geht Lucian in die Knie und holt mit den Armen Schwung. Arme werden nie länger, als sie sind.
-- **Ducken und Deckung:** Mit Strg ducken, mit Q hinter Wagen, Mauern und Ecken. Wer beobachtet, bleibt so unentdeckt.
-- **Läden und Zimmer zum Hineingehen:** 69 von 73 Orten, Läden und Clubs sind offen, jeder mit eigenem Haus, eigenem Grundriss, Leuten darin und einer Kleinigkeit zum Tun. In 31 Läden stehen Theke, Verkäufer und Ware. Dazu die Zimmer der Geschichte und die Bar „Blauer Reiher“ mit Treppe, eigenem Zimmer und Bett.
-- **Lebendige Hände:** Das Handgelenk schwingt mit, die Handfläche wölbt sich, die Finger laufen einzeln nach. Wer etwas hält, hält es still.
-- **Filmszenen im Spiel:** 15 Szenen mit 69 Einstellungen, gespielt von den Spielfiguren. Bei der Beerdigung tragen die Gäste Schwarz und falten die Hände.
-- **Ruhige Momente:** Lucian geht durch Türen, setzt sich, fährt mit Leuten herum, die dabei erzählen. Zwischen den Missionen ist freie Zeit, wer nicht warten will, macht am Telefon sofort weiter.
-- **Geschichten von der Straße:** Leute mit goldenem Zeichen haben etwas zu erzählen. Ansprechen, und es geht los.
-- **Nasse Straßen:** Kopfsteinpflaster, geflickter Asphalt mit Rinne, Gehwegplatten und Pfützen, in denen sich die Lichter spiegeln.
-- **Faust und fremde Wagen:** Zuschlagen mit V, Getroffene zucken zusammen und schonen danach eine Weile den Arm, mit F in haltende oder geparkte Wagen steigen. Die Polizei merkt sich das.
-- **Brücke, Wasser und Wahrzeichen:** Die Hängebrücke im Westen ist befahrbar, im Hafen kann Lucian schwimmen und an Leitern herausklettern, Wagen gehen unter. Stahlwerk, Kraftwerk, Werft, Bahnhof, Oper und Casino haben eigene Bauten. In Unreal noch nicht gebaut.
-- **Hauptgeschichte:** 33 Missionen in 9 Kapiteln mit spielbarer Vorgeschichte, drei Enden, über 1850 Zeilen Dialog.
-- **Story-Szenen im Spiel:** Die Figuren sprechen mit Mundbewegung und Mimik. Sie spielen in den echten Häusern der Stadt, zwischen den Leuten, die dort sowieso sitzen. Lucian setzt sich, legt die Waffe auf den Tisch und den Hut darüber. Alle bewegen sich wie echte Menschen: Kein Arm geht durch den Körper, kein Gelenk knickt falsch. Mit Filmkamera, Tiefenunschärfe und Kinobalken, alles live im Spiel.
-- **Freies Spiel:** 32 Läden mit Verkäufern (Schuhe, Anzüge, Hüte, Uhren, Schmuck, Waffen, Wagen, Essen), Essen und Trinken füllt das Leben auf, 6 gleich starke Waffen, 8 Wagen, 12 Verstecke, Polizei mit drei Fahndungsstufen und überraschende Anrufe unterwegs. Während der Geschichte und danach.
-- **Ganz unten anfangen:** Lucian kommt mit zwölf Mark und einem Kleinwagen zurück, schleppt Kisten, bezahlt Schulden und kümmert sich um seine Leute. Geld kommt erst langsam.
-- **Imperium:** 60 Geschäfte zum Übernehmen und Ausbauen. Geld kommt nur durch Arbeit: Die Kassen füllen sich, wenn du unterwegs bist und Aufträge erledigst, und du holst die Einnahmen selbst ab.
-- **Leibwächter:** 10 Leute mit eigener Geschichte und Treue-Missionen.
-- **Nebenbei:** Aufträge, Kopfgelder, Kurierfahrten, 12 Coups in je drei Teilen, Straßenrennen, Kampfabende, 120 Seiten des Schuldbuchs zum Sammeln.
-- **Telefon:** Chats mit Antworten zum Aussuchen, das Netzwerk „Hafenblick“ (Beiträge mit Bildern ansehen, Herzen, kommentieren, selbst posten), Radio mit fünf Sendern, Aufträge, Imperium, Karte, Schnellreise, Hilfe. Die Apps kommen mit der Geschichte nach und nach dazu.
-- **Selbstgespräche:** Lucian redet auch zwischen den Missionen, mit 70 trockenen Sätzen zu Unfall, Regen, Nacht, Flucht und alten Orten. Am Steuer flucht er. Passanten kennen seinen Namen erst, wenn er sich herumgesprochen hat.
-- **Wohnungen und Clubs:** 8 Wohnungen zum Mieten oder Kaufen, 6 Clubs zum Pachten oder in Vierteln kaufen. Der Abend vergeht mit deinen Aufträgen und Wegen, danach gibt es deinen Anteil am Gewinn. Fürs Herumstehen gibt es nichts. Miete macht nie Schulden.
-- **Volle Straßen:** Bis zu 84 Passanten und 48 Wagen um dich herum, je nach Rechner. Fahrer blinken, halten Abstand, lassen Vorfahrt, hupen und schimpfen aus dem Fenster. Leute gehen bei Grün hinüber und schimpfen, wenn man sie anrempelt oder ihnen nachläuft.
-- **Klang:** Echte Aufnahmen für Regen, Verkehr, Hafen, Bahnhof, Schritte, Motoren und Donner. Jeder Bezirk klingt anders.
-- **Immer gleich leicht:** Kein Schwierigkeitsanstieg. Stirbst du, geht es am selben Punkt weiter.
-- **Über 40 Stunden:** Simulierter Durchlauf aller Inhalte: 52 Stunden (Geschichte mit Pflicht-Bezirken: 9,1).
+<table>
+<tr>
+<td width="33%"><a href="Doku/Bilder/Spiel/04_lucian.jpg"><img src="Doku/Bilder/Git/04_lucian.jpg" alt="Lucian Calloway"></a><br><sub>Lucian Calloway</sub></td>
+<td width="33%"><a href="Doku/Bilder/Spiel/30_navi.jpg"><img src="Doku/Bilder/Git/30_navi.jpg" alt="Unterwegs mit Navi"></a><br><sub>Unterwegs mit Navi</sub></td>
+<td width="33%"><a href="Doku/Bilder/Spiel/26_abendrot.jpg"><img src="Doku/Bilder/Git/26_abendrot.jpg" alt="Abend am Stadttheater"></a><br><sub>Abend am Stadttheater</sub></td>
+</tr>
+<tr>
+<td width="33%"><a href="Doku/Bilder/Spiel/65_spielbar.jpg"><img src="Doku/Bilder/Git/65_spielbar.jpg" alt="Spielhalle Komet"></a><br><sub>Spielhalle Komet</sub></td>
+<td width="33%"><a href="Doku/Bilder/Spiel/09_laden.jpg"><img src="Doku/Bilder/Git/09_laden.jpg" alt="Zum Blauen Reiher"></a><br><sub>Zum Blauen Reiher</sub></td>
+<td width="33%"><a href="Doku/Bilder/Spiel/66_apotheke.jpg"><img src="Doku/Bilder/Git/66_apotheke.jpg" alt="Löwenapotheke"></a><br><sub>Löwenapotheke</sub></td>
+</tr>
+<tr>
+<td width="33%"><a href="Doku/Bilder/Spiel/27_gewitter.jpg"><img src="Doku/Bilder/Git/27_gewitter.jpg" alt="Gewitter"></a><br><sub>Gewitter</sub></td>
+<td width="33%"><a href="Doku/Bilder/Spiel/72_innen_kino.jpg"><img src="Doku/Bilder/Git/72_innen_kino.jpg" alt="Im Kino Astoria"></a><br><sub>Im Kino Astoria</sub></td>
+<td width="33%"><a href="Doku/Bilder/Spiel/21_zimmer_salon.jpg"><img src="Doku/Bilder/Git/21_zimmer_salon.jpg" alt="Gespräch im Salon"></a><br><sub>Gespräch im Salon</sub></td>
+</tr>
+<tr>
+<td width="33%"><a href="Doku/Bilder/Spiel/34_ufer.jpg"><img src="Doku/Bilder/Git/34_ufer.jpg" alt="Am Ufer"></a><br><sub>Am Ufer</sub></td>
+<td width="33%"><a href="Doku/Bilder/Spiel/61_abfahrt.jpg"><img src="Doku/Bilder/Git/61_abfahrt.jpg" alt="Autobahn am Abend"></a><br><sub>Autobahn am Abend</sub></td>
+<td width="33%"><a href="Doku/Bilder/Spiel/76_innen_bahnhof.jpg"><img src="Doku/Bilder/Git/76_innen_bahnhof.jpg" alt="Bahnhofshalle"></a><br><sub>Bahnhofshalle</sub></td>
+</tr>
+</table>
 
-![Das Telefon mit Chats, Hafenblick, Radio und Immobilien (nachgebaute Vorschau, keine Spielaufnahme)](Doku/Bilder/handy.jpg)
+<div align="center"><br><img src="Doku/Bilder/Git/linie.png" width="70%" alt=""></div>
 
-![Die App-Icons des Telefons (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/icons.jpg)
+## Das Spiel
 
-![Gebogene Stadt, Parks, Himmel und Karten (Vorschau aus den Materialien des Spiels, keine Spielaufnahme)](Doku/Bilder/himmel_haeuser_karte_vorschau.jpg)
+<table>
+<tr>
+<td align="center" width="25%"><h3>33</h3>Missionen in 9 Kapiteln, 3 Enden</td>
+<td align="center" width="25%"><h3>12</h3>Viertel auf einer ganzen Insel</td>
+<td align="center" width="25%"><h3>69</h3>Häuser zum Hineingehen</td>
+<td align="center" width="25%"><h3>2554</h3>Sätze Dialog, 2322 davon gesprochen</td>
+</tr>
+</table>
+
+| | Was dich erwartet |
+|:--|:--|
+| 🎬 **Geschichte** | Spielbare Vorgeschichte, 15 Filmszenen mit den Spielfiguren, Mundbewegung und Mimik. Zwischen den Missionen ist Zeit für dich. |
+| 🌃 **Port Halden** | Altstadtgassen, Hafen, Villen und Hochhäuser, verbunden durch Autobahn, Landstraßen und Brücken. Mit Tag und Nacht, Regen, Gewitter und Nebel. |
+| 🚗 **Fahren** | Sieben eigene Wagenmodelle. Blech verbeult, Scheiben brechen, Reifen platzen. Jeder Wagen fährt sich anders. |
+| 🕶️ **Unterwelt** | 60 Geschäfte zum Übernehmen, 12 Coups, Rennen, Kampfabende, Kopfgelder. Du fängst ganz unten an. |
+| 🛡️ **Leibwächter** | Zehn Leute mit eigener Geschichte und eigenen Missionen. |
+| 📱 **Telefon** | Nachrichten, das Netzwerk „Hafenblick“, Radio, Karte, Aufträge. Neue Apps kommen mit der Geschichte dazu. |
+| 🚓 **Polizei** | Zeugen rufen an, Beamte laufen hinterher und nehmen fest. Drei Fahndungsstufen. |
+| 🛍️ **Stadtleben** | 32 Läden, Wohnungen, Clubs, volle Straßen und Leute, die etwas zu erzählen haben. |
+| 🎯 **Immer gleich leicht** | Es wird nie schwerer. Stirbst du, geht es am selben Punkt weiter. |
+
+<details>
+<summary><b>Alles im Einzelnen</b></summary>
+
+<br>
+
+**Stadt und Wetter**
+- Eine Insel, rund 4 mal 4 Kilometer, 8.886 Häuser. Jedes Viertel hat einen eigenen Grundriss, dazwischen Berge, Wald und Küste.
+- Die Uhr läuft mit, abends gehen Fenster und Laternen an. Auf nassen Straßen spiegeln sich die Lichter.
+- Hängebrücke, Stahlwerk, Werft, Bahnhof, Oper und Casino mit eigenen Bauten. Im Hafen kann Lucian schwimmen, Wagen gehen unter.
+- Bis zu 84 Passanten und 48 Wagen um dich herum, je nach Rechner. Fahrer blinken, halten Abstand und schimpfen aus dem Fenster.
+- Gemalter Stadtplan im Telefon, Navi im Wagen, Pfeile auf der Straße. Unter jedem Ziel steht, was genau zu tun ist.
+
+**Wagen**
+- Limousine, Coupé, Kompaktwagen, Sportwagen, Supersportwagen, Streife und Taxi, alle von erfundenen Marken.
+- Einsteigen wie echt: Hand an den Griff, Tür auf, setzen, Tür zu. Mitfahrer gehen selbst zu ihrer Tür.
+- Am Steuer telefonieren, aus dem Wagen schießen, fremde Wagen nehmen.
+- Autohaus: herumgehen, Farbe aussuchen, Probe fahren, kaufen.
+
+**Kampf und Schleichen**
+- 6 gleich starke Waffen und die Fäuste. Ducken, in Deckung gehen, unentdeckt beobachten.
+- Beim Beobachten passiert etwas: Leute schleppen Kisten, stecken sich Umschläge zu oder hauen ab, und Lucian zieht seine Schlüsse.
+
+**Leben in Port Halden**
+- Schuhe, Anzüge, Hüte, Uhren, Schmuck, Waffen, Wagen und Essen kaufen. Essen und Trinken füllt das Leben auf.
+- 8 Wohnungen, 6 Clubs, 12 Verstecke, 120 Seiten eines Schuldbuchs zum Sammeln.
+- Geld gibt es nur für Arbeit, die Einnahmen holst du selbst ab.
+- Lucian redet auch zwischendurch mit sich selbst, am Steuer flucht er.
+- Regen, Verkehr, Hafen, Schritte und Motoren sind echte Aufnahmen. Jedes Viertel klingt anders.
+
+</details>
+
+<details>
+<summary><b>Karte, Wagen und Telefon ansehen</b></summary>
+
+<br>
 
 ![Stadtplan von Port Halden](Doku/Bilder/stadtplan.jpg)
 
-![Die sieben Wagen (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/autos_vorschau.jpg)
+Die nächsten Bilder sind in Blender gerendert oder nachgebaut, keine Spielaufnahmen.
 
-![Einsteigen, am Steuer telefonieren, aus dem Wagen schießen (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/einsteigen_vorschau.jpg)
+![Die sieben Wagen](Doku/Bilder/autos_vorschau.jpg)
 
-![Eigene Modelle: Straßenmöbel, Hüte und Waffen (in Blender gerendert, keine Spielaufnahme)](Doku/Bilder/modelle.jpg)
+![Das Telefon mit Chats, Hafenblick, Radio und Immobilien](Doku/Bilder/handy.jpg)
+
+![Die App-Icons des Telefons](Doku/Bilder/icons.jpg)
+
+</details>
+
+<div align="center"><br><img src="Doku/Bilder/Git/linie.png" width="70%" alt=""></div>
 
 ## Installation
 
-Du brauchst Windows, den **Epic Games Launcher** mit **Unreal Engine 5.8 oder 5.9**, **Visual Studio 2022** mit „Spieleentwicklung mit C++“ (oder die Build Tools 2022 mit C++ und dem .NET Framework 4.8 SDK). Details stehen in [ANLEITUNG.txt](ANLEITUNG.txt).
+1. **[Setup herunterladen](https://github.com/pmornhart/The-Calloway/releases/latest/download/The-Calloway-Setup.exe)** und doppelt anklicken. Es holt den Launcher und startet ihn.
+2. Im Launcher auf **„Spiel bauen“** klicken. Das dauert beim ersten Mal länger.
+3. Auf **„Spielen“** klicken.
 
-| Doppelklick | macht |
-|---|---|
-| `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Modelle, Materialien und Sounds an |
-| `Starten.bat` | startet das Spiel |
-| `Fotos.bat` | baut neu, fotografiert 78 Szenen nach `Saved\Fotos` und packt sie in eine ZIP |
-| `Launcher.bat` | holt und öffnet den Launcher |
-| `Menschen.bat` | (freiwillig) legt die 12 Hauptfiguren als MetaHumans an, mit fertigen Gesichtern von Epic (Unreal 5.8+, Epic-Anmeldung) |
-| `Stimmen.bat` | lässt alle Zeilen von ElevenLabs sprechen |
-| `Paket.bat` | baut ein fertiges Spiel zum Weitergeben |
-| `Update.bat` | holt die neueste Version, Spielstände bleiben erhalten |
-
-## Launcher
+Updates zeigt der Launcher von selbst an, der Spielstand bleibt erhalten.
 
 ![Der Launcher](Doku/Bilder/launcher.jpg)
 
-**So kommst du zum Spiel:** `The-Calloway-Setup.exe` von der [Seite mit den Versionen](https://github.com/pmornhart/the-calloway/releases/latest) laden und doppelt anklicken. Das Setup holt den Launcher und startet ihn, im Launcher klickst du auf den großen Knopf. Ist Unreal auf dem PC, heißt er „Spiel bauen“ und danach „Spielen“, sonst „Installieren“. Den Quellcode holt der Launcher selbst in einen eigenen Ordner. Beide zeigen Prozent, Menge, Tempo und Restzeit.
+> [!IMPORTANT]
+> Zum Bauen brauchst du **Unreal Engine 5.8** aus dem Epic Games Launcher und **Visual Studio 2022** mit „Spieleentwicklung mit C++“ (oder die Build Tools 2022 mit C++ und dem .NET Framework 4.8 SDK). Setup und Launcher sind nicht signiert, Windows fragt deshalb beim ersten Start nach. Details stehen in [ANLEITUNG.txt](ANLEITUNG.txt).
 
-![Das Setup](Doku/Bilder/setup.jpg)
+<div align="center"><br><img src="Doku/Bilder/Git/linie.png" width="70%" alt=""></div>
 
-Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänderten Teile eines Updates, sichert vorher den Spielstand und startet das Spiel. Mit Unreal auf dem PC holt er mit einem Klick den neuesten Stand, baut das fertige Spiel und startet es. Einzelne Schritte gibt es in der Werkstatt. Setup und Launcher sind nicht signiert, Windows fragt deshalb beim ersten Start nach. Ohne Unreal installieren lässt es sich, sobald die erste gebaute Version veröffentlicht ist.
-
-## Bedienung
+## Steuerung
 
 | Taste | Aktion | Taste | Aktion |
 |---|---|---|---|
@@ -120,25 +159,75 @@ Der Launcher ist ein eigenes Startprogramm: lädt das Spiel, holt nur die geänd
 | V | zuschlagen | Esc | Pause mit Einstellungen |
 | H | Hupe | | |
 
+<details>
+<summary><b>Pause und Einstellungen</b></summary>
+
+<br>
+
 **Esc** hält das Spiel an: weiter, speichern, Mission neu starten, Einstellungen, zum Hauptmenü, beenden. Einstellungen gibt es auch im Hauptmenü und im Telefon unter „System“: Lautstärke (gesamt, Stimmen, Musik, Stadt), Tonausgabe (Lautsprecher oder Kopfhörer), Bild, Maus und jede Taste einzeln. Ein Mikrofon braucht das Spiel nicht, deshalb gibt es dafür keine Einstellung. Ein neues Spiel fragt erst nach und legt den alten Stand zur Seite, von dort lässt er sich zurückholen.
 
-## Update
+</details>
 
-`Update.bat` doppelklicken. Der Spielstand wird vorher nach `Sicherung` kopiert.
+<div align="center"><br><img src="Doku/Bilder/Git/linie.png" width="70%" alt=""></div>
+
+## Stand
+
+| | Stand 27.12.2026 |
+|:--|:--|
+| ✅ **Läuft in Unreal** | Der Stand vom 26.12.2026 abends: gebaut und 78 Szenen fotografiert, ohne Absturz |
+| 🔧 **Fertig geschrieben, in Unreal noch nicht gebaut** | Alles ab Version 0.3.1, zum Beispiel neue Türen, Sprung, Beobachten und Büro |
+| 🎙️ **Fehlt noch** | 232 Sätze sind noch nicht gesprochen und laufen als Untertitel |
+| 🧪 **Geprüft** | Der Spielkern mit rund 6 Millionen automatischen Prüfungen. Die Spielzeit (52 Stunden für alles) ist simuliert, nicht gemessen |
+
+Genauer steht es in [STAND.md](STAND.md), mit Bildern im [Handbuch](Doku/The-Calloway-Handbuch.docx).
+
+<div align="center"><br><img src="Doku/Bilder/Git/linie.png" width="70%" alt=""></div>
 
 ## Für Entwickler
 
-```
-Story/            Geschichte, Welt, Aufträge als Textdateien
-Tools/            story_bauen.py, sounds_bauen.py, stimmen_bauen.py, doku_bauen.py, autos_bauen.py, menschen_bauen.py, requisiten_bauen.py, laeden_bauen.py, beute_bauen.py, werke_bauen.py (Wahrzeichen), filme_bauen.py (Filmszenen), grau_malen.py, icons_bauen.py (Blender), szenen_bauen.py, lippen_bauen.py
-Source/.../Core   Spielkern ohne Unreal (Story, Wirtschaft, Kampfwerte, Speichern)
-Source/...        Unreal-Teil (Stadt, Figuren, Wagen, Telefon, Anzeige)
-Launcher/         Startprogramm (Go, Wails); cmd/setup ist das Setup, cmd/browser zeigt die Oberfläche ohne Windows
-Tests/            pruefen.sh (Spielkern), ue_pruefen.sh (Unreal-Code gegen Attrappe)
-```
+<details>
+<summary><b>Aufbau des Projekts</b></summary>
 
-Stand der Prüfung: Der Spielkern ist getestet (6 Millionen Prüfungen, alle grün). Der Unreal-Teil ist gegen eine Attrappe auf Schreibweise und Typen geprüft, der Stand vom 25.12.2026 mittags ist in Unreal 5.8.4 gebaut und gelaufen. Die Modelle, Fäuste und fremden Wagen liefen dort am Abend des 25.12.2026 im Fotolauf. Am 26.12.2026 früh liefen auch Story-Szenen, Zimmer, Himmel und Karten. Alles danach (neue Geschichte, moderne Wagen, Unfälle, Scheiben, Autohaus, Einsteigen) ist in Unreal gebaut, das große Update vom 26.12.2026 abends (volle Straßen, Verkehrsregeln, sprechende Passanten, Hupe, Kennzeichen) auch. Alles danach (Deckung, Festnahme, Reifen, Läden und Zimmer, Filmszenen, Brücke, Schwimmen, Wahrzeichen) noch nicht. Die Sätze der neuen Szenen und 45 Sätze einer zweiten Passantin sind noch nicht gesprochen, sie stehen als Untertitel da. Die Spielzeit ist simuliert, nicht gemessen.
+<br>
 
----
+| Ordner | Inhalt |
+|---|---|
+| `Story/` | Geschichte, Welt und Aufträge als Textdateien |
+| `Source/TheCalloway/Core` | Spielkern ohne Unreal: Story, Wirtschaft, Kampfwerte, Speichern |
+| `Source/TheCalloway` | Unreal-Teil: Stadt, Figuren, Wagen, Telefon, Anzeige |
+| `Tools/` | baut Story, Stadt, Karten, Figuren, Wagen, Häuser und Klänge |
+| `Launcher/` | Launcher und Setup (Go, Wails) |
+| `Tests/` | `pruefen.sh` für den Spielkern, `ue_pruefen.sh` für den Unreal-Teil gegen eine Attrappe |
+| `Doku/` | Handbuch und Bilder |
 
-<div align="center">Verfasst mit Claude 🤖</div>
+</details>
+
+<details>
+<summary><b>Ohne Launcher bauen</b></summary>
+
+<br>
+
+| Doppelklick | macht |
+|---|---|
+| `Einrichten.bat` | sucht Unreal, baut das Spiel, legt Modelle, Materialien und Sounds an |
+| `Starten.bat` | startet das Spiel |
+| `Update.bat` | holt die neueste Version, sichert vorher den Spielstand |
+| `Paket.bat` | baut ein fertiges Spiel zum Weitergeben |
+| `Fotos.bat` | baut neu und fotografiert 78 Szenen nach `Saved\Fotos` |
+| `Launcher.bat` | holt und öffnet den Launcher |
+| `Stimmen.bat` | lässt fehlende Zeilen von ElevenLabs sprechen (eigener Schlüssel nötig) |
+| `Menschen.bat` | freiwillig: legt die Hauptfiguren als MetaHumans an |
+
+</details>
+
+**Rechte:** Alle Rechte vorbehalten. Herkunft der freien Modelle und Geräusche: [Modelle](Rohdaten/Modelle/QUELLEN.txt), [Geräusche](Rohdaten/Sounds/QUELLEN.txt).
+
+<br>
+
+<div align="center">
+
+<img src="Doku/Bilder/Git/linie.png" width="70%" alt="">
+
+Verfasst mit Claude 🤖
+
+</div>
