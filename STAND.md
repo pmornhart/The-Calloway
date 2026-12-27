@@ -3,6 +3,7 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.4.4: Hosen und Schuhe (27.12.2026, noch nie in Unreal gebaut):** Kniefalten sahen aus wie Ringe (`falten_bauen.py`), alle 16 Reliefbilder neu. Sechs Herren trugen Turnschuhe zum Anzug (`shoes02`), jetzt schwarze Lederschuhe (`shoes04`, CC0). Die Sohle liegt damit 1,5 cm höher über der Knochenwurzel. **Beim ersten Bau ansehen:** ob die Schuhe genau auf dem Boden stehen.
 - **Spiel 0.4.3: Theater mit Stück, Wagen von innen (27.12.2026, noch nie in Unreal gebaut):**
   - `kraehennest`: erst mit Rocco reden, dann kämpfen. Lucian setzt sich im Saal neben ihn und hält ihm die Pistole tief vor den Bauch (`waffe_droht` in `CallowaySzene.h`), Rocco hebt die Hände. Raumart „reihe“ = 3 in `szenen_bauen.py`, Kameras in `FrameRow` (`CallowayMode.cpp`), Plätze über `CallowayHausraum`.
   - Auf der Bühne läuft ein Stück von 56 s in Schleife (König, Narr, Königin): Ablauf in `Core/CallowayStueck.h`, Figuren und Licht in `CallowayBuehne.cpp`, Musik `Buehne.ogg` aus `sounds_bauen.py`. Wer im Saal zuschlägt oder schießt, erschreckt die Schauspieler.

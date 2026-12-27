@@ -60,7 +60,9 @@ def feld(p, K, mann=True):
     h += rumpf * hell * .0030 * rausch(p * np.array((9., 9., 4.)), 5)
     for s in "lr":
         a, b, c = K["thigh_" + s], K["calf_" + s], K["foot_" + s]; bein = (1 - arm) * (np.sign(x) == np.sign(a[0])) * weich(z, becken[2] + .03, becken[2] - .05); vor = weich(-(y - (b[1] + a[1]) / 2), -.03, .05); t = z - b[2]
-        h += bein * .0040 * grat((t + .045 * np.abs(x - b[0]) / .07 * t / (np.abs(t) + .035) + .012 * w1) / .031) * np.exp(-(t / .085) ** 2) * (.95 - .6 * vor)  # Kniekehle
+        # Kniekehle: wenige, ungleiche Falten, die schraeg nach vorn auslaufen. Ueber der Kniescheibe liegt der Stoff fast glatt, sonst sieht es nach Ringen aus.
+        w3 = rausch(p * np.array((13., 13., 17.)), 7); q = t + .055 * np.abs(x - b[0]) / .07 * np.sign(t) * weich(np.abs(t), 0., .05) + .026 * w1 + .018 * (x - b[0]) / .07
+        h += bein * .0034 * grat(q / .052) * np.exp(-((t + .01) / .075) ** 2) * (1 - .88 * vor) * np.clip(.5 + .9 * w3, 0, 1)
         h += bein * .0030 * grat((t * .55 + (x - b[0]) * np.sign(a[0]) + .03 * w1) / .062) * weich(np.abs(t), .06, .16) * (.5 + .5 * w1)       # schraege Zuege am Bein
         h += bein * .0055 * grat((z - c[2] + .035 * vor + .012 * w1) / .036) * np.exp(-((z - c[2] - .035) / .055) ** 2) * (.65 + .35 * vor)       # Stoff staucht auf dem Schuh
     return h
