@@ -1,0 +1,20 @@
+name: Probe Taskleiste
+on: { push: { branches: [probe-taskleiste] } }
+permissions: { contents: read }
+jobs:
+  p:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - shell: pwsh
+        run: |
+          '1 ICON "ue.ico"' | Set-Content r.rc; windres r.rc r.o; g++ -std=c++20 -municode -DUNICODE p.cpp r.o -o p.exe -lshell32 -lole32 -static 2>&1; if (-not (Test-Path p.exe)) { g++ -std=c++20 p.cpp r.o -o p.exe -lshell32 -lole32 -static 2>&1 }
+          Get-Process explorer -ErrorAction SilentlyContinue | Out-String
+          foreach ($v in 0..4) { Copy-Item p.exe "p$v.exe"; Start-Process "./p$v.exe" -ArgumentList $v -RedirectStandardOutput "o$v.txt" -WindowStyle Normal }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Foto($n) { $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height; [System.Drawing.Graphics]::FromImage($b).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size); $b.Save("$PWD\$n.png") }
+          Start-Sleep 3; Foto vor; Start-Sleep 9; Foto nach; Get-Content o*.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: "bild-${{ matrix.os }}", path: "*.png" }
