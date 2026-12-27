@@ -3,6 +3,12 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.4.3: Theater mit Stück, Wagen von innen (27.12.2026, noch nie in Unreal gebaut):**
+  - `kraehennest`: erst mit Rocco reden, dann kämpfen. Lucian setzt sich im Saal neben ihn und hält ihm die Pistole tief vor den Bauch (`waffe_droht` in `CallowaySzene.h`), Rocco hebt die Hände. Raumart „reihe“ = 3 in `szenen_bauen.py`, Kameras in `FrameRow` (`CallowayMode.cpp`), Plätze über `CallowayHausraum`.
+  - Auf der Bühne läuft ein Stück von 56 s in Schleife (König, Narr, Königin): Ablauf in `Core/CallowayStueck.h`, Figuren und Licht in `CallowayBuehne.cpp`, Musik `Buehne.ogg` aus `sounds_bauen.py`. Wer im Saal zuschlägt oder schießt, erschreckt die Schauspieler.
+  - Flügeltüren zwischen Foyer und Saal (`innentuer` in `Tools/orte_teile.py`).
+  - Wagen innen (`polster`, `cockpit` in `Tools/autos_bauen.py`): Sitze mit Wangen und Nähten, Düsen, Uhren, Karte, Klima, Handschuhfach, Schaltung, Becherhalter, Pedale, Matten, Spiegel, Sonnenblenden, Gurte, Türverkleidung mit Lautsprecher. 10.000 bis 18.000 Dreiecke mehr je Wagen, die Sitzflächen liegen so hoch wie vorher. Die Karte auf dem Bildschirm ist fest, nicht das echte Navi.
+  - **Beim ersten Bau ansehen:** Sitzreihe und Hände im Theater, Lautstärke von `Buehne`, Bilder je Sekunde in der Innenstadt, Blick ins Auto.
 - **Spiel 0.4.2: Zeichen in der Taskleiste, Koffer am Bahnsteig (Philips Bilder vom 27.12.2026, noch nie in Unreal gebaut):**
   - Taskleiste: Windows legte das Spiel mit dem Unreal-Editor zusammen. `UCallowayInstance::OwnTask` gibt dem Programm beim Laden des Moduls einen eigenen Namen, `NameWindow` dem Fenster noch einmal. Das Zeichen kommt jetzt schon vor dem Laden der Stadt (`PreLoadMap`). `Application.ico` enthält Bitmaps statt PNG.
   - Film `anruf`: Der Koffer steht neben Lucian auf dem Boden, war aber unten aus dem Bild geschnitten. Bild 3 zeigt ihn jetzt ganz.
@@ -21,7 +27,7 @@
   - Neue Autogeräusche (Quellen in `Rohdaten/Sounds/QUELLEN.txt`). Nur gemessen, nie gehört.
   - Der Freizeit-Tipp verschwindet, sobald man ihn erledigt hat (`PlanDone`).
   - **Beim ersten Bau ansehen:** Isaak im Auto von außen, Anruf auf der Fahrt zum Theater, Aussteigen vor dem Reiher, Zoom, Haut, Motorgeräusch.
-- **Als Nächstes (Philips Wünsche, offen):** Theater mit Rocco umbauen (erst Gespräch im Saal ohne Tisch, auf der Bühne läuft ein Stück, Lucian bedroht ihn mit der Waffe, dann der Kampf), Flügeltüren zwischen Foyer und Saal, Autos innen einrichten, längere Gespräche am Tisch, Vorgeschichte ausbauen. Für neue Sätze erst fragen.
+- **Als Nächstes (Philips Wünsche, offen):** längere Gespräche am Tisch, Vorgeschichte ausbauen. Für neue Sätze erst fragen.
 - **Ebenfalls in 0.4.2:** Verkehr. `verkehr::Streift` und `verkehr::Dahinter` liegen jetzt im Spielkern. Wagen sehen über die nächste Ecke hinaus (`Beyond`), ziehen nicht in jemanden neben ihnen hinein und brechen das Zurücksetzen ab, wenn hinter ihnen einer steht. Neu: `Tests/stau_test.cpp` lässt je 44 Wagen an vier Orten fünf Minuten durch das echte Straßennetz fahren. Der Test bildet `Roam` und `UpdateTraffic` nach: Wer dort etwas ändert, ändert es auch im Test.
 - **Spiel 0.4.1: Baufehler aus 0.4.0 behoben (27.12.2026, Philips Build brach mit C2027 ab):** `CallowayInside.cpp` benutzte `AStaticMeshActor` ohne die Kopfdatei. Die Attrappe kennt alle Klassen auf einmal und merkt das nicht. Neu: `Tests/kopfdateien_pruefen.py` (läuft in `Tests/ue_pruefen.sh`) prüft je Datei, ob die Kopfdateien aller benutzten Unreal-Klassen eingebunden sind, `ergaenzen` trägt fehlende ein. Weitere zwölf Dateien vorsorglich ergänzt.
   - Kopfdateien dürfen nicht in nur vorwärts genannte Klassen greifen (`BrollyAt` liegt jetzt in der .cpp), auch das prüft das neue Skript.
@@ -348,7 +354,7 @@
 ## Wichtige Infos
 - Story ändern: Textdateien in `Story/`, dann `python3 Tools/story_bauen.py` (`--check` prüft nur).
 - Sprach-IDs sind `VO_<sha1 der Zeile, 10 Zeichen>`, Dateien `Rohdaten/Stimmen/VO_*.ogg` (oder `.wav`), im Spiel `/Game/Stimmen`.
-- Speicherformat „CALLOWAY 6“ (lädt auch 2 bis 5), Datei `Saved/SaveGames/Calloway.sav`. Daneben: `Calloway_vorher` (Sicherung beim Laden, springt bei Schaden ein), `Calloway_defekt` (der beschädigte), `Calloway_alt` (Stand vor „Neues Spiel“, im Menü tauschbar), `Einstellungen.txt`.
+- Speicherformat „CALLOWAY 7“ (lädt auch 2 bis 6, in `kraehennest` werden alte Schritte umgerechnet), Datei `Saved/SaveGames/Calloway.sav`. Daneben: `Calloway_vorher` (Sicherung beim Laden, springt bei Schaden ein), `Calloway_defekt` (der beschädigte), `Calloway_alt` (Stand vor „Neues Spiel“, im Menü tauschbar), `Einstellungen.txt`.
 - Unreal 5.9 braucht Visual Studio 2022 17.14+ und Windows SDK 10.0.22621+.
 - Claude kann auf dem PC Dateien lesen und schreiben, aber keine `.bat` starten (Doppelklick macht Philip). Danach `Saved/Logs` und `Saved/Fotos` lesen.
 - In der Cloud lässt sich Unreal nicht bauen. Dort nur Spielkern, Tests, Skripte, Doku.

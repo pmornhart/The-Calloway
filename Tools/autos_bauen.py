@@ -16,6 +16,7 @@ STOFFE = {  # Name: Grundfarbe, Metall, Rauheit (nur fuer die Vorschau, im Spiel
     "Lack": ((.012, .014, .02), .3, .16), "Lack2": ((.55, .54, .5), .1, .2), "Chrom": ((.75, .75, .77), 1, .12), "Gummi": ((.012, .012, .012), 0, .75),
     **{"Scheibe" + q: ((.006, .008, .011), 0, .03) for q in ("", "Vorn", "Hinten", "Rechts", "RechtsHinten", "LinksHinten", "Tuer")}, "Leder": ((.09, .03, .015), 0, .5), "Dunkel": ((.01, .01, .011), 0, .55), "Glanz": ((.004, .004, .005), 0, .06), "Felge": ((.36, .36, .38), 1, .26),
     "Led": ((1, 1, 1), 0, .1), "Lampe": ((1, .9, .75), 0, .1), "Ruecklicht": ((.45, .004, .008), 0, .15), "Blaulicht": ((.02, .08, .6), 0, .15), "Taxischild": ((.9, .6, .12), 0, .4),
+    "Stahl": ((.09, .09, .1), 1, .3), "Holz": ((.14, .06, .025), 0, .35), "Laternenlicht": ((1, .85, .62), 0, .3), "NeonRot": ((.9, .03, .08), 0, .4), "NeonBlau": ((.05, .25, 1), 0, .4),
     "Innen": ((.05, .045, .04), 0, .9), "Radkasten": ((.01, .01, .011), 0, .55), "Kennzeichen": ((.62, .62, .6), 0, .4),
     "Blinker": ((.75, .24, .01), 0, .2), "BlinkerL": ((.75, .24, .01), 0, .2), "BlinkerR": ((.75, .24, .01), 0, .2),
 }
@@ -607,6 +608,71 @@ def spiegel(f, x, z, s_oben="Lack"):
         rohr("Fuss", [(x + .02, s * (y0 - .03), z - .055), (x + .03, s * (y0 + .03), z - .052), (x + .02, s * (y - .02), z - .035)], .017, "Glanz")
 
 
+def polster(name, M, lang, breit, dick, s, felder, lehne=False):
+    """Sitzkissen oder Lehne mit Wangen, Naehten und Pfeifen. Die Mitte bleibt genau so hoch wie ein glatter Kasten dieser Masse, damit niemand darin versinkt. M: Mitte und Drehung"""
+    weich = lambda q: (lambda c: c * c * (3 - 2 * c))(min(1, max(0, q))); bank = breit > .9; naht = breit / 2 - .115; quer = sorted({-naht, naht} | ({0., -.012, .012} if bank else set()))
+    la = sorted({round(v, 4) for v in [*np.linspace(-lang / 2, lang / 2, 9), *(-lang / 2 + .02, lang / 2 - .02, -lang / 2 + .045, lang / 2 - .045), *(q + d for q in felder for d in (-.011, 0, .011))]})
+    lb = sorted({round(v, 4) for v in [*np.linspace(-naht, naht, 15 if bank else 7), *(v + d for v in (-naht, naht) for d in (-.010, .010)), *quer, *(z * (breit / 2 - d) for z in (-1, 1) for d in (0, .012, .030, .052, .078))]}); e, f = [], []
+    for a in la:
+        schmal = 1 - .12 * weich((a / lang + .5 - .55) / .45) if lehne else 1
+        for b in lb:
+            rand = breit / 2 - abs(b); c = dick / 2 - .050 * (1 - weich(rand / .040)) - .045 * abs(2 * a / lang) ** 12 + (.018 if bank else .034) * weich((.112 - rand) / .045)
+            if abs(b) < naht - .004: c -= .0065 * sum(math.exp(-((a - q) / .007) ** 2) for q in felder)
+            c -= .009 * sum(math.exp(-((b - q) / .006) ** 2) for q in quer); e.append((a, b * schmal, c))
+    m, k = len(lb), len(la); f = [(j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i) for j in range(k - 1) for i in range(m - 1)]
+    ring = [i for i in range(m)] + [j * m + m - 1 for j in range(1, k)] + [(k - 1) * m + i for i in range(m - 2, -1, -1)] + [j * m for j in range(k - 2, 0, -1)]; n = len(ring); z = len(e)
+    for tief, zu in ((-dick / 2 + .018, 1.), (-dick / 2, .955)): e += [(e[i][0] * zu, e[i][1] * zu, tief) for i in ring]
+    f += [(ring[i], ring[(i + 1) % n], z + (i + 1) % n, z + i) for i in range(n)] + [(z + i, z + (i + 1) % n, z + n + (i + 1) % n, z + n + i) for i in range(n)] + [tuple(z + n + i for i in range(n))]
+    return netz(name, [M @ (Vector((c, b, a)) if lehne else Vector((a, b, c))) for a, b, c in e], f, [s])
+
+
+def cockpit(f, k, xb, c):
+    """Was zu einem richtigen Innenraum gehoert: Duesen, Uhren, Karte, Klima, Handschuhfach, Schaltung, Becherhalter, Pedale, Spiegel, Blenden, Gurte, Matten. xb: Kante vom Armaturenbrett, c: Mitte vom Lenkrad"""
+    x, z = k["sitz"][:2]; h = k["gurt"]; edel = k.get("leder", "Leder") == "Leder"; zier = "Holz" if edel else "Felge"; offen = k.get("dachw") is not None; w = min(f.y(xb, h - .10), f.y(xb, h - .06)) - .085; bau = lambda n, *a, **b: kasten("Innen" + n, *a, **b)
+    bau("Zier", (xb - .003, 0, h - .105), (.014, 2 * w, .020), zier, .005)
+    for y in (-.215, .215, -(w - .085), w - .085):
+        bau("Duese", (xb - .004, y, h - .062), (.016, .128, .056), "Stahl", .012); bau("Duese", (xb - .008, y, h - .062), (.012, .114, .043), "Radkasten", .008)
+        for q in (-.013, 0, .013): bau("Lamelle", (xb - .013, y, h - .062 + q), (.012, .108, .0025), "Stahl", 0, (0, .35, 0))
+        bau("Lamelle", (xb - .018, y, h - .062), (.006, .010, .018), "Stahl", .002)
+    bau("Klima", (xb - .003, 0, h - .148), (.014, .25, .046), "Glanz", .008)
+    for y in (-.092, .092):
+        drehteil("InnenKnopf", [(0, .020), (.0135, .019), (.0160, .015), (.0165, 0)], (xb - .008, y, h - .148), (-1, 0, 0), "Stahl", 20); drehteil("InnenKnopf", [(.0185, .0015), (.0205, .0015)], (xb - .010, y, h - .148), (-1, 0, 0), "Laternenlicht", 20)
+    for i in range(4): bau("Taste", (xb - .011, (i - 1.5) * .034, h - .148), (.006, .026, .016), "Radkasten", .003); bau("Taste", (xb - .0145, (i - 1.5) * .034, h - .152), (.001, .010, .0016), "Laternenlicht", 0)
+    bau("Fach", (xb - .001, -.40, h - .152), (.014, min(.36, 2 * (w - .41)), .078), "Radkasten", .012); bau("Fachgriff", (xb - .010, -.40, h - .128), (.010, .075, .009), "Stahl", .003)
+    # Karte auf dem Bildschirm: Strassen, Weg, Standort
+    B = Matrix.Translation((xb + .04, 0, h - .015)) @ Matrix.Rotation(-.2, 4, "Y") @ Matrix.Translation((-.0112, 0, 0)); auf = lambda y, q: tuple(B @ Vector((0, y, q)))
+    for p in (((-.11, .02), (.11, .035)), ((-.11, -.03), (.02, -.02), (.11, -.035)), ((-.06, -.05), (-.05, .05)), ((.05, -.05), (.035, .05)), ((.085, -.05), (.09, .05))): rohr("InnenKarte", [auf(*q) for q in p], .0009, "Felge", weich=False, fein=0)
+    rohr("InnenKarte", [auf(*q) for q in ((-.055, -.048), (-.0525, .0245), (.040, .0305), (.036, .048))], .0021, "NeonBlau", weich=False, fein=0); drehteil("InnenKarte", [(0, .003), (.0055, .002)], auf(-.0535, -.004), (-1, 0, .2), "Laternenlicht", 12)
+    # Zwei Rundinstrumente vor dem Fahrer
+    I = Matrix.Translation((c.x + .22, .34, h + .005)) @ Matrix.Rotation(-.1, 4, "Y") @ Matrix.Translation((-.0805, 0, 0)); achse = (I.to_3x3() @ Vector((-1, 0, 0)))
+    for y, zeiger in ((.078, 2.5), (-.078, 1.9)):
+        m = I @ Vector((0, y, .001)); drehteil("InnenUhr", [(.0275, .002), (.0290, .007), (.0320, .006), (.0325, 0)], m, achse, "Stahl", 28); drehteil("InnenUhr", [(0, .0015), (.028, .0015)], m, achse, "Glanz", 28)
+        for i in range(11): a = -.7 + i * .454; d = I.to_3x3() @ Vector((0, math.cos(a), math.sin(a))); rohr("InnenStrich", [tuple(m + achse * .003 + d * .0205), tuple(m + achse * .003 + d * .0250)], .0007, "Laternenlicht", weich=False, fein=0)
+        d = I.to_3x3() @ Vector((0, math.cos(zeiger), math.sin(zeiger))); rohr("InnenZeiger", [tuple(m + achse * .0045 - d * .004), tuple(m + achse * .0045 + d * .021)], .0010, "NeonRot", weich=False, fein=0)
+    bau("Anzeige", I @ Vector((-.001, 0, 0)), (.003, .066, .046), "Glanz", .001, (0, -.1, 0)); bau("Anzeige", I @ Vector((-.003, 0, .008)), (.001, .030, .003), "NeonBlau", 0, (0, -.1, 0)); bau("Anzeige", I @ Vector((-.003, 0, -.004)), (.001, .040, .002), "Laternenlicht", 0, (0, -.1, 0))
+    # Mittelkonsole
+    oben = z - .04; bau("Konsole", (x + .33, 0, oben + .002), (.46, .150, .008), "Glanz" if edel else "Radkasten", .003); bau("Konsole", (x + .33, .078, oben + .002), (.46, .008, .012), zier, .002); bau("Konsole", (x + .33, -.078, oben + .002), (.46, .008, .012), zier, .002)
+    s = Vector((x + .43, 0, oben + .004)); drehteil("InnenSchaltung", [(.040, 0), (.036, .010), (.020, .034), (.010, .046)], s, (0, 0, 1), "Leder", 16); rohr("InnenSchaltung", [tuple(s + Vector((0, 0, .04))), tuple(s + Vector((-.006, 0, .078)))], .006, "Stahl", weich=False)
+    drehteil("InnenSchaltung", [(0, .034), (.016, .031), (.0215, .018), (.020, .004), (.012, -.006), (0, -.007)], s + Vector((-.007, 0, .076)), (-.1, 0, 1), "Glanz", 18)
+    for dx in (.20, .29): drehteil("InnenBecher", [(.030, .003), (.033, .006), (.037, .005), (.038, 0)], (x + dx, 0, oben + .005), (0, 0, 1), "Stahl", 22); drehteil("InnenBecher", [(0, .0018), (.031, .0018)], (x + dx, 0, oben + .005), (0, 0, 1), "Gummi", 22)
+    if not offen: bau("Lehne", (x - .03, 0, z - .005), (.30, .165, .075), k.get("leder", "Leder"), .022)
+    # Pedale und Matten
+    px = min(c.x + .40, k["scheibe"] - .16); bo = f.boden(0) + .066
+    for y, br, hh in ((.40, .085, .055), (.27, .050, .115)): bau("Pedal", (px, y, bo + .10), (.012, br, hh), "Stahl", .004, (0, .45, 0)); bau("Pedal", (px - .008, y, bo + .104), (.006, br * .8, hh * .8), "Gummi", .002, (0, .45, 0)); rohr("InnenPedal", [(px + .006, y, bo + .11), (px + .07, y, bo + .20)], .007, "Radkasten", weich=False)
+    for s in (1, -1):
+        bau("Matte", (x + .62, s * .37, bo + .004), (.52, .40, .010), "Gummi", .004)
+        if k.get("bank"): bau("Matte", (k["bank"] + .50, s * .37, bo + .004), (.26, .42, .010), "Gummi", .004)
+    # Innenspiegel haengt am Glas, die Blenden liegen unter dem Himmel
+    sx = x + (.50 if not offen else .44); sz = float(f.z(sx, 0)) - (.095 if not offen else .062); bau("Spiegel", (sx, 0, sz), (.024, .225, .058), "Glanz", .011, (0, .08, -.10)); bau("Spiegel", (sx - .0125, .001, sz - .001), (.002, .205, .044), "Chrom", .0008, (0, .08, -.10)); rohr("InnenSpiegel", [(sx + .008, 0, sz + .01), (sx + .035, 0, float(f.z(sx + .035, 0)) - .012)], .007, "Radkasten", weich=False)
+    if not offen:
+        for s in (1, -1): bx = x + .32; dz = math.atan2(float(f.z(bx + .07, .35)) - float(f.z(bx - .07, .35)), .14); bau("Blende", (bx, s * .35, float(f.z(bx, .35)) - .060), (.15, .34, .014), "Innen", .006, (0, -dz, 0))
+        gx = k["griffe"][0][0] - .16
+        for s in (1, -1):  # Gurt an der Saeule: oben der Umlenker, unten die Rolle
+            hoehen = np.linspace(float(f.boden(gx)) + .16, h + .27, 12); e = [(gx + d, s * (float(f.y(gx, q)) - .062), q) for q in hoehen for d in (-.022, .022)]; netz("InnenGurt", e, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(11)], ["Radkasten"])
+            y = s * (float(f.y(gx, h + .27)) - .058); bau("Umlenker", (gx, y, h + .27), (.060, .014, .028), "Stahl", .005); y = s * (float(f.y(gx, h - .14)) - .070); bau("Schloss", (gx, y, h - .14), (.034, .008, .050), "Stahl", .003)
+            bau("Schnalle", (x + .02, s * .115, z + .02), (.024, .016, .085), "Radkasten", .004); bau("Schnalle", (x + .02, s * .115, z + .063), (.018, .011, .005), "NeonRot", 0)
+
+
 def sitze(f, k):
     """Sitze, Armaturenbrett und Lenkrad passend zum Fahrer (Huefte, Neigung und Groesse wie in der Tabelle SITZ)"""
     x, z, neig, gr = k["sitz"]; n = math.radians(neig); leder = k.get("leder", "Leder")
@@ -614,8 +680,9 @@ def sitze(f, k):
     reihen = [(x, z, (.35, -.35), .50)] + ([(k["bank"], z + .02, (0,), 1.22)] if k.get("bank") else [])
     for sx, sz, ys, breit in reihen:
         for y in ys:
-            w = min(n * .6 + .10, .16); u = max(sz - .235, float(f.boden(sx)) + .02 + .28 * math.sin(w)); o = sz - .065; kasten("Sitz", (sx + .13, y, (o + u) / 2), (.56, breit, o - u), leder, min(.06, (o - u) * .45), (0, -w, 0)); kasten("Lehne", (sx - .17 - .06, y, sz + .17), (.15, breit * .94, .66), leder, .06, (0, -.20 - n, 0))
-            for yy in ((y,) if breit < 1 else (-.36, .36)): kasten("Kopfstuetze", (sx - .30 - .28 * math.sin(n), yy, sz + .60 * math.cos(n) ** 1.5), (.10, .25, .17), leder, .05, (0, -.12 - n, 0))
+            w = min(n * .6 + .10, .16); u = max(sz - .235, float(f.boden(sx)) + .02 + .28 * math.sin(w)); o = sz - .065; felder = (-.16, -.08, 0, .08, .16)
+            polster("Sitz", Matrix.Translation((sx + .13, y, (o + u) / 2)) @ Matrix.Rotation(-w, 4, "Y"), .56, breit, o - u, leder, felder); polster("Lehne", Matrix.Translation((sx - .17 - .06, y, sz + .17)) @ Matrix.Rotation(-.20 - n, 4, "Y"), .66, breit * .94, .15, leder, (-.20, -.11, -.02, .07, .16), True)
+            for yy in ((y,) if breit < 1 else (-.36, .36)): kasten("Kopfstuetze", (sx - .30 - .28 * math.sin(n), yy, sz + .60 * math.cos(n) ** 1.5), (.10, .25, .17), leder, .045, (0, -.12 - n, 0), 5); [rohr("InnenStange", [(sx - .30 - .28 * math.sin(n) + .004, yy + d, sz + .60 * math.cos(n) ** 1.5 - .06), (sx - .285 - .20 * math.sin(n), yy + d, sz + .42)], .0055, "Stahl", weich=False) for d in (-.055, .055)]
     b, h = k["scheibe"], k["gurt"]
     e, x0 = [], np.linspace(max(b - .66, dreh((.45, .40))[0] + .07), b - .05, 9)  # Armaturenbrett: bleibt ueberall unter Blech und Scheibe
     for j, q in enumerate(x0):
@@ -624,10 +691,16 @@ def sitze(f, k):
     m = 11; netz("Brett", e, [(j * m + i, j * m + (i + 1) % m, (j + 1) * m + (i + 1) % m, (j + 1) * m + i) for j in range(8) for i in range(m)] + [tuple(range(m)), tuple(range(8 * m, 9 * m))], ["Dunkel"]).modifiers.new("k", "EDGE_SPLIT").split_angle = math.radians(50)
     kasten("Bildschirm", (x0[0] + .04, 0, h - .015), (.02, .26, .12), "Glanz", .01, (0, -.2, 0)); kasten("Tunnel", (x + .25, 0, z - .12), (1.0, .20, .16), "Dunkel", .04)
     q = dreh((.45, .40)); c = Vector((q[0], .34, q[1])); a = Vector((-.86 * math.cos(n) - .5 * math.sin(n), 0, -.86 * math.sin(n) + .5 * math.cos(n))).normalized(); q = Vector((0, 0, 1)).rotation_difference(a); r = .185; k["lenk"] = tuple(c)
-    rohr("Lenkrad", [tuple(c + q @ Vector((r * math.cos(i * math.pi / 12), r * math.sin(i * math.pi / 12), 0))) for i in range(25)], .014, "Dunkel", weich=False)
-    drehteil("Nabe", [(0, .012), (.045, .010), (.062, -.01), (.05, -.05)], c - a * .02, a, "Dunkel", 18)
-    for w in (0, math.pi, -math.pi / 2): rohr("Lenkspeiche", [tuple(c - a * .02), tuple(c + q @ Vector((r * math.cos(w), r * math.sin(w), 0)))], .012, "Felge")
+    rohr("Lenkrad", [tuple(c + q @ Vector((r * math.cos(i * math.pi / 24), r * math.sin(i * math.pi / 24), 0))) for i in range(49)], .014, "Dunkel", weich=False)
+    drehteil("Nabe", [(0, .016), (.030, .015), (.056, .009), (.068, -.004), (.066, -.02), (.05, -.05)], c - a * .02, a, "Dunkel", 30); drehteil("InnenKnopf", [(.0125, 0), (.0135, .0025), (.0155, .0025), (.0165, 0)], c - a * .0045, a, "Stahl", 24)
+    def speiche(w):  # flach und breit, seitlich mit Tasten
+        M = Matrix.Translation(c) @ q.to_matrix().to_4x4() @ Matrix.Rotation(w, 4, "Z"); e = [(.050, -.024, -.018), (.050, .024, -.018), (.105, .017, -.010), (.105, -.017, -.010), (r, .014, 0), (r, -.014, 0)]
+        netz("InnenSpeiche", [M @ Vector((x_, y_, z_ + d)) for d in (.005, -.005) for x_, y_, z_ in e], [(0, 1, 2, 3), (3, 2, 4, 5), (7, 6, 9, 8), (8, 9, 11, 10), (1, 0, 6, 7), (2, 1, 7, 8), (4, 2, 8, 10), (0, 3, 9, 6), (3, 5, 11, 9)], ["Stahl"], glatt=False, mods=[("BEVEL", dict(width=.002, segments=2))])
+        if abs(math.cos(w)) < .5:
+            for d in (-.009, .009): o = kasten("InnenTaste", (0, 0, 0), (.022, .013, .006), "Radkasten", .002); o.matrix_world = M @ Matrix.Translation((.088, d, -.005))
+    for w in (math.pi / 2, -math.pi / 2, math.pi): speiche(w)
     rohr("Lenksaeule", [tuple(c - a * .03), tuple(c - a * .40)], .035, "Dunkel"); kasten("Instrumente", (c.x + .22, .34, h + .005), (.16, .34, .07), "Dunkel", .03, (0, -.1, 0))
+    cockpit(f, k, float(x0[0]), c)
     kasten("Boden", ((b - .3 + k.get("bank", x - .1) - .4) / 2, 0, f.boden(0) + .045), (b - .3 - k.get("bank", x - .1) + .5, 1.45, .04), "Dunkel", 0)
 
 
@@ -733,7 +806,9 @@ def baue(name):
     ang = max(tl[:14], key=lambda q: q[0])[0]; k["angel"] = (ang, f.y(ang, .62) - .03, .62)  # Scharnier: vorderste Stelle der Tuer
     x, z = k["griffe"][0]; y = f.y(x + .35, z - .14) - TUER
     for s in (1, -1):
-        for o in (kasten("Armlehne", (x + .42, s * (y - .03), z - .13), (.62, .08, .05), "Dunkel", .02), kasten("Tuergriff", (x + .62, s * (y - .02), z - .03), (.12, .02, .025), "Chrom", .008), kasten("Tuertasche", (x + .42, s * (y - .015), z - .36), (.60, .05, .12), "Dunkel", .02)): o["tuer"] = 1 if s > 0 else 2
+        for o in (kasten("Armlehne", (x + .42, s * (y - .03), z - .13), (.62, .08, .05), "Dunkel", .02), kasten("Tuergriff", (x + .62, s * (y - .02), z - .03), (.12, .02, .025), "Chrom", .008), kasten("Tuertasche", (x + .42, s * (y - .015), z - .36), (.60, .05, .12), "Dunkel", .02),
+                  kasten("InnenTuer", (x + .33, s * (y - .004), z - .232), (.40, .026, .125), k.get("leder", "Leder"), .012), kasten("InnenTuer", (x + .40, s * (y - .010), z - .072), (.62, .022, .016), "Holz" if k.get("leder", "Leder") == "Leder" else "Felge", .004), kasten("InnenTuer", (x + .62, s * (y - .035), z - .101), (.075, .034, .008), "Stahl", .003),
+                  drehteil("InnenBox", [(.044, .012), (.050, .016), (.056, .012), (.058, 0)], (x + .63, s * (y - .002), z - .235), (0, -s, 0), "Stahl", 26), drehteil("InnenBox", [(0, .015), (.030, .013), (.045, .009)], (x + .63, s * (y - .002), z - .235), (0, -s, 0), "Radkasten", 26)): o["tuer"] = 1 if s > 0 else 2
     def schott(x, hoch):  # Trennwand quer durch den Wagen, folgt genau dem Blech
         z = np.linspace(float(f.boden(x)) + .015, hoch, 14); y = np.array([f.y(x, q) - .032 for q in z]); y = np.where(np.minimum(np.hypot(x - v, z - R), np.hypot(x - h, z - R)) < ra + .012, np.minimum(y, TIEF - .006), y)
         q = np.array([[(x, s * a, c) for s in (-1, 1)] for a, c in zip(y, z)]); t = np.array([d for i in range(13) for d in ((q[i, 0], q[i, 1], q[i + 1, 1]), (q[i, 0], q[i + 1, 1], q[i + 1, 0]))]); n = np.zeros_like(t); n[:, :, 0] = 1
@@ -883,8 +958,8 @@ def zusammen(name, behalten=(), tuer=0, k=None, blech=True):
         if not m: continue
         l = np.empty(m * 3, np.int32); me.loop_triangles.foreach_get("loops", l); vi = np.empty(m * 3, np.int32); me.loop_triangles.foreach_get("vertices", vi); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); cn = np.array([tuple(q.vector) for q in me.corner_normals]); mi = np.empty(m, np.int32); me.loop_triangles.foreach_get("material_index", mi)
         P, N = co.reshape(-1, 3)[vi].reshape(-1, 3, 3), cn[l].reshape(-1, 3, 3)
-        if o.name.split('.')[0] in ('Nabe', 'Auspuff', 'Spiegel', 'Zeichen', 'Zeichengrund', 'Schlund', 'Glas'): P, N, mi = np.concatenate([P, (P - N * .0008)[:, ::-1]]), np.concatenate([N, -N[:, ::-1]]), np.concatenate([mi, mi])  # offene Teile von beiden Seiten zeigen
-        if o.name.split('.')[0] in ('Brett', 'Instrumente', 'Tunnel', 'Boden', 'Hutablage', 'Schott', 'Lenkrad', 'Lenksaeule', 'Nabe', 'Armlehne', 'Tuertasche', 'Lehne', 'Sitz', 'Kopfstuetze'): fest = True  # Innenraum: wird nicht verbeult
+        if o.name.split('.')[0] in ('Nabe', 'Auspuff', 'Spiegel', 'Zeichen', 'Zeichengrund', 'Schlund', 'Glas', 'InnenGurt', 'InnenKnopf', 'InnenUhr', 'InnenBecher', 'InnenBox', 'InnenSchaltung', 'InnenKarte'): P, N, mi = np.concatenate([P, (P - N * .0008)[:, ::-1]]), np.concatenate([N, -N[:, ::-1]]), np.concatenate([mi, mi])  # offene Teile von beiden Seiten zeigen
+        if o.name.split('.')[0] in ('Brett', 'Instrumente', 'Tunnel', 'Boden', 'Hutablage', 'Schott', 'Lenkrad', 'Lenksaeule', 'Nabe', 'Armlehne', 'Tuertasche', 'Lehne', 'Sitz', 'Kopfstuetze', 'Bildschirm') or o.name.startswith('Innen'): fest = True  # Innenraum: wird nicht verbeult
         else: fest = False
         if ZAEHL: print('  -', o.name, m)
         teile.append((P, N, [me.materials[min(i, len(me.materials) - 1)].name for i in mi] if not fest else ['Radkasten' if me.materials[min(i, len(me.materials) - 1)].name == 'Dunkel' else me.materials[min(i, len(me.materials) - 1)].name for i in mi]))
