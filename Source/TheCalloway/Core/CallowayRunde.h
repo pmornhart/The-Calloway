@@ -27,6 +27,28 @@ inline std::string Wartet(const FGame& G)
 {
 	const std::string N = Naechster(G); const std::string& Ziel = G.Step().Goal; for (size_t A = 0; A < N.size();) { const size_t E = std::min(N.find(' ', A), N.size()); if (E - A >= 4 && Ziel.find(N.substr(A, E - A)) != std::string::npos) return N; A = E + 1; } return "";
 }
+/** Unterwegs: Wer am Ziel gleich angesprochen wird, steht dort schon, bevor man ihn sehen kann. Mara nicht, sie ist im Reiher hinter ihrem Tresen. */
+inline std::string Voraus(const FGame& G)
+{
+	const EStep K = G.Step().Kind; if (K != EStep::Ride && K != EStep::Goto && K != EStep::Race) return "";
+	const std::vector<FStep>& S = G.Mission().Steps;
+	for (size_t I = static_cast<size_t>(G.StepIndex) + 1; I < S.size(); ++I)
+		if (G.Holds(S[I].Cond)) return S[I].Kind == EStep::Talk && (S[I].Who != "Mara Voss" || G.InPast()) ? S[I].Who : "";
+	return "";
+}
+/** Wer mitgefahren ist, bleibt dabei, solange er hier mitredet oder gleich wieder mitfaehrt. */
+inline bool Begleitet(const FGame& G, const std::string& Wer)
+{
+	const std::vector<FStep>& S = G.Mission().Steps;
+	for (size_t I = static_cast<size_t>(G.StepIndex); I < S.size(); ++I)
+	{
+		if (!G.Holds(S[I].Cond)) continue;
+		if (S[I].Kind == EStep::Ride) return S[I].Who == Wer;
+		if (S[I].Kind != EStep::Talk && S[I].Kind != EStep::Call) return false;
+		for (const FLine& L : S[I].Lines) if (L.Who == Wer) return true;
+	}
+	return false;
+}
 /** Da: alle, die gerade bei ihm sind, ohne Lucian. bSaetze: Es laeuft noch ein Satz oder es kommt noch einer. */
 inline ELage Lage(const FGame& G, const FLeute& Da, bool bSaetze) { return bSaetze ? ELage::Spricht : Dabei(Da, Naechster(G)) ? ELage::Gleich : Da.empty() ? ELage::Allein : ELage::Still; }
 /** Hinweis vor dem Hinsetzen, ohne die Taste. */

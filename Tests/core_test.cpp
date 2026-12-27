@@ -675,6 +675,23 @@ static void TestTime()
 /** Zusammensitzen: Wer sich zu jemandem setzt, bekommt ein Gespraech. Geht alle Schritte "sit" der ganzen Geschichte durch. */
 static void TestTable()
 {
+	// Wer mitfaehrt und unterwegs mitredet, geht am Halt nicht weg. Wer am Ziel redet, steht schon da.
+	{
+		namespace Rb = runde; FGame H; int Halt = 0, Da = 0;
+		for (size_t M = 0; M < Missions().size(); ++M)
+		{
+			H.MissionIndex = static_cast<int>(M); const auto& Sch = H.Mission().Steps; std::string Faehrt;
+			for (size_t I = 0; I < Sch.size(); ++I)
+			{
+				H.StepIndex = static_cast<int>(I); const FStep& X = Sch[I];
+				if (X.Kind == EStep::Ride) Faehrt = X.Who;
+				else if (X.Kind != EStep::Talk && X.Kind != EStep::Call) Faehrt.clear();
+				if (X.Kind == EStep::Talk && !Faehrt.empty()) for (const FLine& L : X.Lines) if (L.Who == Faehrt) { ++Halt; PRUEFE(Rb::Begleitet(H, Faehrt)); break; }
+				if (!Rb::Voraus(H).empty()) { ++Da; PRUEFE(X.Kind == EStep::Ride || X.Kind == EStep::Goto || X.Kind == EStep::Race); PRUEFE(Rb::Voraus(H) != "Mara Voss" || H.InPast()); }
+			}
+		}
+		PRUEFE(Halt >= 2); PRUEFE(Da >= 8);
+	}
 	namespace Ru = runde; FGame G; for (const FMission& J : Jobs()) G.Done.insert(J.Id); int Sitze = 0, Gleich = 0, Saetze = 0;
 	for (size_t I = 0; I < Missions().size(); ++I) for (size_t J = 0; J < Missions()[I].Steps.size(); ++J)
 	{

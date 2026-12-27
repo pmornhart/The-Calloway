@@ -66,6 +66,20 @@ lehrling | Dann verliere ich lieber | L:gerade L:laecheln | schulter
 lehrling | Da verlierst du nie. | P:arme_runter P:traurig P:schmunzeln@1.5 | gross
 lehrling | Wen hast du denn verloren? | L:vor L:ernst | nah
 lehrling | Iss deinen Kuchen. | P:mitte P:arme_runter P:laecheln | gross
+lehrling | Elias! Und der Kleine im guten Mantel. | P:beide P:laecheln L:hutgruss | totale
+lehrling | Und ein Loch darin. | P:zeig P:schmunzeln | paar
+lehrling | Nur vor Elias. | L:schmunzeln L:schraeg | nah
+lehrling | Vor dem Calloway-Wagen, Landratte. | P:hand P:laecheln | nah
+lehrling | Sie flucht. Also gut. | P:achseln P:schmunzeln | gross
+lehrling | Ausverkauft bis Ostern. | P:beide P:laecheln | paar
+lehrling | Warum beschwert er sich nicht? | L:schraeg L:staunen | nah
+lehrling | Weil es dein Haus ist, Schatz. | P:schraeg P:schmunzeln | nah
+lehrling | Leer, wie immer. | P:hand P:ruhig | schulter
+lehrling | Dann verkauf sie. Zwölfmal. | L:laecheln L:ruhig@1.2 | nah
+lehrling | Genau deshalb liebt dich | P:arme_runter P:laecheln P:ernst@2.5 | gross
+lehrling | Weißt du, dass sie dich | P:schmunzeln P:schraeg | nah
+lehrling | Mir gehört die Bar. | L:beide L:staunen | nah
+lehrling | Deshalb ist der Deckel ja | P:schmunzeln P:gefaltet | nah
 
 abschied | Ein schwerer Sarg war das. | P:hand P:ernst | paar
 abschied | Er hatte immer die Taschen voll. | L:traurig | gross
@@ -121,12 +135,21 @@ suppe | Wir sind doch keine Unmenschen. | L:laecheln | nah
 suppe | Für Geld schreibe ich sogar | P:schmunzeln P:hand | nah
 suppe | In den Notizbüchern steht immer | P:hand P:ernst L:kinn | paar
 suppe | Nein. Aber ich mag es jetzt | L:arme_runter L:ernst | gross
+suppe | Er hat ihn ausgeschnitten, | P:schmunzeln P:hand | nah
+suppe | Neben dem Wetter. | L:schmunzeln | nah
+suppe | Geh hin. Und nimm Hunger | P:laecheln P:arme_runter | nah
 
 anzug | Herr Calloway. Ich habe Ihren | P:gefaltet P:ruhig L:hutgruss | totale
 anzug | Ich war verhindert. | L:arme_runter L:manschette@0.6 L:schmunzeln | nah
 anzug | Er ist fertig. Aber man hat | P:traurig P:beide | nah
 anzug | Niemand stiehlt einem Toten | L:arme_runter L:zorn | gross
 anzug | Seit zwölf Jahren warte ich | P:laecheln P:gefaltet | nah
+anzug | Zwölf Jahre. Schultern wie früher. | P:hand P:schraeg | paar
+anzug | Können Sie die wegnähen? | L:schmunzeln | nah
+anzug | Verstecken. Dafür gibt es Futter. | P:arme_runter P:schmunzeln | nah
+anzug | Und was bin ich Ihnen schuldig? | L:ruhig L:hand | nah
+anzug | Sie haben damals meinem Jungen | P:laecheln P:gefaltet | gross
+anzug | Das ist die teuerste Rechnung, | L:arme_runter L:traurig | gross
 
 falk | Viktor Saal schmuggelt über | P:ernst P:gefaltet | paar
 falk | Sie wollen ein Bündnis. | L:schmunzeln L:schraeg | nah
@@ -194,6 +217,10 @@ auktion | Diskretion ist unser Geschäft. | P:gefaltet P:ernst P:angst@2 | nah
 auktion | Dann erhöhe ich hiermit | L:schmunzeln | tief
 auktion | Bitte nicht im Saal | P:haende_hoch P:angst | nah
 auktion | Meine Damen und Herren, wir | P:beide P:angst | totale
+auktion | Es war nur ein Schirm. | L:achseln L:ruhig | nah
+auktion | Für dich. | P:ernst | gross
+auktion | Du wirst auf deine alten Tage | L:schmunzeln L:schraeg | nah
+auktion | Vier Wörter. | P:schmunzeln | gross
 
 boxen | Wenn ich gewinne, brennt | P:traurig P:zorn@2 | paar
 boxen | In Marseille hat mir ein Boxer | L:ruhig L:schraeg | nah
@@ -201,6 +228,10 @@ boxen | Gewinn. Um den Rest | L:gerade L:vor L:ernst | gross
 boxen | Dann hau ich ihn | P:laecheln P:zeig L:mitte | nah
 boxen | Wie viel? | P:staunen | gross
 boxen | Genug, dass ich sehr freundlich | L:laecheln | nah
+boxen | Emil. Er backt. | P:ruhig | gross
+boxen | Ein Boxer, der backt. | L:staunen L:schraeg | nah
+boxen | Mein Geburtstag. Drei Böden. | P:hand P:laecheln@1 | nah
+boxen | Der Kuchen war von ihm? | L:staunen L:ernst@1.6 | nah
 
 richter | Vor zwanzig Jahren habe ich | P:traurig P:gefaltet | paar
 richter | Ich habe nie etwas dafür | L:ruhig | nah
@@ -216,6 +247,10 @@ reederin | Dass sie bei mir bleiben | P:arme_runter P:zeig P:schmunzeln@1 | nah
 reederin | Ich entschuldige mich für | L:traurig | gross
 reederin | Den Anker behältst du trotzdem. | P:arme_runter P:laecheln | nah
 reederin | Das ist der erste vernünftige | P:arme_runter P:laecheln | nah
+reederin | Sie war einmal froh, wenn | P:traurig P:gefaltet | nah
+reederin | Vierhundert Hüte, Mara. | L:traurig L:ruhig@1.5 | gross
+reederin | Jetzt sind es neunzig Leute | P:arme_runter P:ernst | nah
+reederin | Dann fangen wir bei dem einen | L:gerade L:ernst | gross
 
 buergermeister | Ich bin ein Mann des Volkes | P:beide P:laecheln | totale
 buergermeister | Natürlich. Das Volk hat nur | L:schmunzeln L:manschette | nah
@@ -342,6 +377,10 @@ koffer | Ich stehe schon ganz vorn. | P:arme_runter P:vor P:zorn | gross
 richter | Das Mädchen fährt mit mir. | P:zeig P:ernst | paar
 richter | Dann haben wir heute | L:ruhig L:hutgruss | nah
 richter | Einmal. Und kein zweites Mal. | P:arme_runter P:zorn | gross
+richter | Und wenn du zu spät kommst? | P:angst P:schraeg | nah
+richter | Dann entschuldige ich mich. | L:ruhig | nah
+richter | Beim ersten fängt man an. | P:zeig P:ernst | schulter
+richter | Ein Mann, der plötzlich allein | L:kinn L:schmunzeln@3.5 | nah
 
 ball | Sie tanzen gut. | P:ruhig P:gefaltet L:ernst | paar
 ball | Kennen wir uns? | L:schraeg L:kinn | nah
@@ -409,3 +448,7 @@ kaethe_1 | Er stand neben meinem Bett. | L:ruhig | gross
 kaethe_1 | Das erklärt, warum du nie | P:laecheln P:zeig | nah
 kaethe_1 | Das kostet dich eine | L:schmunzeln L:hand | nah
 kaethe_1 | Du wirst seekrank. | P:schmunzeln P:schraeg L:arme_runter | gross
+haende | Mein Mann hat das früher | P:traurig P:hand | paar
+haende | Und die Krähen? | L:ernst L:schraeg | nah
+haende | Die tragen nichts. | P:zorn P:gefaltet | gross
+haende | Heute nicht. Heute bin ich | L:gerade L:laecheln | nah

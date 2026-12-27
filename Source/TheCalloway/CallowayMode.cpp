@@ -929,7 +929,7 @@ void ACallowayMode::SyncStep()
 	if (S.Kind == calloway::EStep::Ride) StartRide(); else if (Rider && !(S.Kind == calloway::EStep::Enter && UStr(G.RoomPerson()) == Rider->DisplayName))
 	{
 		// Wer ab dieser Mission zur Mannschaft gehoert oder gleich mit ihm redet, geht nicht weg
-		bool bKeep = UStr(G.Mission().GuardName) == Rider->DisplayName || ((S.Kind == calloway::EStep::Call || S.Kind == calloway::EStep::Talk) && UStr(S.Who) == Rider->DisplayName);
+		bool bKeep = UStr(G.Mission().GuardName) == Rider->DisplayName || ((S.Kind == calloway::EStep::Call || S.Kind == calloway::EStep::Talk) && UStr(S.Who) == Rider->DisplayName) || calloway::runde::Begleitet(G, TCHAR_TO_UTF8(*Rider->DisplayName));
 		for (const calloway::FGuard& X : G.Guards) bKeep = bKeep || (X.Active && UStr(X.Name) == Rider->DisplayName);
 		if (!bKeep) DropRider();
 	}
@@ -1574,7 +1574,7 @@ void ACallowayMode::UpdateSpots()
 	if (Keeper) { Keeper->Destroy(); Keeper = nullptr; }
 	KeeperShop = Close; if (Close < 0) return;
 	const FString Name = UStr(calloway::Shops()[static_cast<size_t>(Close)].Keeper); const FCallowayLook Look = CallowayLookOf(Name);
-	for (const ACallowayFighter* X : {Partner.Get(), Rider.Get(), Goes.Get(), MaraWalk.Get()}) if (X && X->DisplayName == Name) return; // es gibt jeden nur einmal
+	for (const ACallowayFighter* X : {Partner.Get(), Rider.Get(), Goes.Get(), MaraWalk.Get(), Waiting.Get()}) if (X && X->DisplayName == Name) return; // es gibt jeden nur einmal
 	Keeper = SpawnFighter(KeeperPoint(Close));
 	Keeper->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor::MakeFromHSV8(static_cast<uint8>(Close * 61 % 256), 90, 70), false, Look.bWoman || Name.Contains(TEXT("in ")), Name); Keeper->SetActorRotation(ACallowayCity::Facing(ACallowayCity::ShopPoint(Close), bWalkIn ? -90.f : -120.f)); Keeper->VoicePitch = 1.f;
 }

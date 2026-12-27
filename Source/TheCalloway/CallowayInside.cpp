@@ -1,5 +1,6 @@
 ﻿// Ruhige Schritte der Geschichte: durch eine Tuer gehen, sich hinsetzen, jemanden mitnehmen. Dazu Zeitspruenge, Kassen und kleine Geschichten von der Strasse.
 #include "CallowayMode.h"
+#include "Core/CallowayRunde.h"
 #include "Core/CallowayFluss.h"
 #include "CallowayCar.h"
 #include "CallowayCity.h"
@@ -159,12 +160,16 @@ bool ACallowayMode::HoldsLine(const calloway::FLine& L) const
 {
 	const calloway::szene::FRegie* R = calloway::szene::Regie(L.Voice); return R && Game().Step().Kind == calloway::EStep::Ride && std::string(R->Worte).find("erst_dort") != std::string::npos && TargetMeters() > (bDriving ? 95.f + .02f * FMath::Abs(Car->Speed) : 45.f);
 }
-/** Kommt so ein Satz noch, steht der Mann schon da, mit Schirm, bevor man ihn sehen kann. */
+/** Wer am Ziel gleich redet, steht schon da, bevor man ihn sehen kann. Der Mann aus dem Regen hat bis zu seinem Satz einen Schirm. */
 void ACallowayMode::MeetAhead()
 {
-	const calloway::FGame& G = Game(); if (Waiting || bPhotos || G.Step().Kind != calloway::EStep::Ride || TargetMeters() > 330.f) return; const std::vector<calloway::FStep>& All = G.Mission().Steps; const size_t Next = static_cast<size_t>(G.StepIndex) + 1; if (Next >= All.size() || All[Next].Kind != calloway::EStep::Talk) return;
-	bool bComes = false; for (const calloway::FLine& L : G.Step().Lines) if (const calloway::szene::FRegie* R = calloway::szene::Regie(L.Voice)) bComes = bComes || std::string(R->Worte).find("erst_dort") != std::string::npos; if (!bComes) return;
-	const FVector P = ACallowayCity::StepPoint(G.MissionLocation(), calloway::EStep::Talk); Waiting = SpawnNamed(UStr(All[Next].Who), ACallowayCity::Off(P, FVector(0, 160, 0))); if (Waiting) { Waiting->SetActorRotation(ACallowayCity::Facing(P, -90.f)); Waiting->bBrolly = true; }
+	const calloway::FGame& G = Game(); if (Waiting || Partner || bPhotos || bStay || G.Inside() || G.MissionLocation() < 0) return;
+	const std::string Next = calloway::runde::Voraus(G); if (Next.empty() || TargetMeters() > 330.f) return;
+	const FString Name = UStr(Next); for (const ACallowayFighter* X : Guards) if (X && X->DisplayName == Name) return;
+	for (const ACallowayFighter* X : {Rider.Get(), Goes.Get(), Keeper.Get(), Subject.Get(), Mourner(Name)}) if (X && X->DisplayName == Name) return;
+	const FVector P = ACallowayCity::StepPoint(G.MissionLocation(), calloway::EStep::Talk), At = ACallowayCity::Off(P, FVector(0, 160, 0)); if (TargetMeters() < 120.f && InSight(At)) return; // nie vor seinen Augen
+	bool bWind = false; if (G.Step().Kind == calloway::EStep::Ride) for (const calloway::FLine& L : G.Step().Lines) if (const calloway::szene::FRegie* R = calloway::szene::Regie(L.Voice)) bWind = bWind || std::string(R->Worte).find("erst_dort") != std::string::npos;
+	Waiting = SpawnNamed(Name, At); if (Waiting) { Waiting->SetActorRotation(ACallowayCity::Facing(P, -90.f)); Waiting->bBrolly = bWind; }
 }
 /** Eine Boe reisst ihm den Schirm aus der Hand. Er fliegt taumelnd die Strasse hinunter. */
 void ACallowayMode::LoseBrolly(ACallowayFighter& Who)

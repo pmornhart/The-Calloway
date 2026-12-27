@@ -27,6 +27,13 @@ talk Mara Voss | Sag Mara hallo
 Mara Voss: Er übt das seit drei Wochen.
 Lucian: Er wird besser.
 Isaak Brandt: Nein.
+Mara Voss: Tisch vier fragt, ob du die Hochzeit bezahlst.
+Lucian: Wessen Hochzeit?
+Mara Voss: Das wissen sie noch nicht. Sie wollten erst wissen, ob du zahlst.
+Lucian: Sag ja. Und sag ihnen, der Bräutigam soll pünktlich sein.
+Isaak Brandt: Draußen stehen sechs Wagen. Alle deine.
+Lucian: Dann nehme ich den, der am wenigsten auffällt.
+Isaak Brandt: Gibt es nicht.
 call Elias Thorn
 Elias Thorn: Lucian, mein Junge. Hol mich ab. Und zieh den guten Mantel an.
 Lucian: Elias, es ist Sonntag. Sonntags macht man keine Geschäfte.
@@ -54,13 +61,33 @@ talk Anselm | Halt an und bring dem Mann ohne Schirm deinen Schirm
 Lucian: Hier, guter Mann.
 Anselm: Und was willst du dafür?
 Lucian: Dass du trocken bleibst.
-ride Elias Thorn | konditorei | Fahr mit Elias weiter zur Konditorei Amsel
+ride Elias Thorn | werft | Fahr mit Elias zur Werft. Heute läuft ein Schiff vom Stapel
 Erzähler: Ich hätte es aufschreiben müssen. Einen Schirm, für den Zeitungsmann. Ich habe es gelassen.
+talk Käthe Onken | Begrüß Käthe
+Käthe Onken: Elias! Und der Kleine im guten Mantel. Heute läuft die dritte vom Stapel.
+Elias Thorn: Drei Schiffe, Käthe. Im ersten Winter hattest du ein Ruderboot.
+Käthe Onken: Und ein Loch darin. Vierhundert Leute stehen hier jeden Morgen am Tor. Die ziehen alle den Hut, wenn ihr vorbeifahrt.
+Lucian: Nur vor Elias.
+Käthe Onken: Vor dem Calloway-Wagen, Landratte. Wer drinsitzt, ist denen egal.
+Elias Thorn: Wie geht es deiner Mutter?
+Käthe Onken: Sie flucht. Also gut.
+ride Elias Thorn | casino | Fahr mit Elias zum Meridian
+Erzähler: Vierhundert Hüte. Ich habe sie an dem Tag nicht gezählt. Man zählt so etwas erst, wenn es fehlt.
 Elias Thorn: Stell dir vor, an der Ampel stehen ein Bankdirektor und ein Fischer. Wen grüßt du zuerst?
 Lucian: Den Fischer. Der Direktor merkt es sich auch so.
 Elias Thorn: Falsch. Beide. Und bei beiden fragst du nach der Mutter.
 Lucian: Und wenn die Mutter tot ist?
 Elias Thorn: Dann sagst du, dass es dir leidtut. Das vergisst erst recht keiner.
+talk Vivienne Morel | Sieh nach, ob bei Vivienne alles läuft
+Vivienne Morel: Ausverkauft bis Ostern. Der Bürgermeister sitzt an der Säule, er sieht nichts und beschwert sich nicht.
+Lucian: Warum beschwert er sich nicht?
+Vivienne Morel: Weil es dein Haus ist, Schatz. Bei dir sieht jeder gern schlecht.
+Elias Thorn: Und die Loge?
+Vivienne Morel: Leer, wie immer. Für die Familie Calloway. Ich hätte sie heute elfmal verkaufen können.
+Lucian: Dann verkauf sie. Zwölfmal.
+Vivienne Morel: Genau deshalb liebt dich diese Stadt. Und genau deshalb wirst du nie reich sterben.
+ride Elias Thorn | konditorei | Fahr mit Elias weiter zur Konditorei Amsel
+Erzähler: Ein Haus am Hafen, eins am Boulevard, eine Loge, die keiner benutzt. Damals hielt ich das für einen ganz normalen Sonntag.
 Lucian: Hast du je etwas ohne Hintergedanken getan?
 Elias Thorn: Einmal. Da habe ich einem Dieb ein Paar Schuhe gekauft.
 Lucian: Und?
@@ -86,6 +113,14 @@ talk Mara Voss | Sprich mit Mara
 Mara Voss: Den gibt er dir? Einfach so?
 Lucian: Er meint, er wird alt.
 Isaak Brandt: Steht dir.
+Mara Voss: Weißt du, dass sie dich da draußen schon den Prinzen nennen?
+Lucian: Und was sagst du?
+Mara Voss: Dass der Prinz seit März seinen Deckel nicht bezahlt hat.
+Lucian: Mir gehört die Bar.
+Mara Voss: Deshalb ist der Deckel ja so lang.
+Isaak Brandt: Vierhundertzwölf.
+Lucian: Du zählst mit?
+Isaak Brandt: Einer muss.
 sit 20 oben | Geh die Treppe hoch in dein Zimmer und setz dich in deinen Sessel
 film nacht
 sms Mara Voss: Lucian, geh ans Telefon. Es ist wegen Elias. Er ist heute Nacht gestorben.
@@ -198,6 +233,10 @@ talk Apothekerin Löwe | Sprich mit der Apothekerin
 Apothekerin Löwe: Sie sind zu alt für den Posten und zu gut angezogen.
 Lucian: Beides vergeht. Wo stehen die Kisten?
 Apothekerin Löwe: Hinten im Regen. Dreißig Mark, wenn nichts zerbricht.
+Apothekerin Löwe: Mein Mann hat das früher gemacht. Dann kam sein Rücken. Dann kam meiner.
+Lucian: Und die Krähen?
+Apothekerin Löwe: Die tragen nichts. Die nehmen nur mit.
+Lucian: Heute nicht. Heute bin ich dran mit Nehmen. Eine Kiste nach der anderen.
 collect 4 | Trag die Medizinkisten ins Trockene
 talk Apothekerin Löwe | Hol dir deinen Lohn ab
 Apothekerin Löwe: Nichts zerbrochen. Mein Junge hat das nie geschafft. Wie heißen Sie eigentlich?
@@ -352,6 +391,9 @@ talk Mara Voss | Frag Mara, wer in dieser Stadt alles sieht
 Lucian: Jemand bezahlt dafür, dass wir klein bleiben. Und jemand hat mir eine Fahrkarte geschickt. Wer sieht in dieser Stadt alles?
 Mara Voss: Am Brunnen steht ein Kiosk. Der alte Anselm sieht dort seit vierzig Jahren alles.
 Lucian: Anselm. Er hat mir meine erste Zeitung geschenkt. Mein Nachruf stand auf Seite drei. Ich war beleidigt.
+Mara Voss: Er hat ihn ausgeschnitten, weißt du das? Den Nachruf. Er hängt im Kiosk, neben dem Wetter.
+Lucian: Neben dem Wetter. Wenigstens gute Gesellschaft.
+Mara Voss: Geh hin. Und nimm Hunger mit, er redet nur beim Essen.
 goto kiosk | Geh zum Kiosk am Brunnen
 talk Anselm | Sprich mit Anselm
 Anselm: Den hat mir mal einer geschenkt. Der wollte nicht einmal etwas dafür. Ist lange tot.
@@ -381,6 +423,13 @@ Lucian: Nein. Aber ich mag es jetzt schon nicht.
 sit 25 | Iss eine Suppe mit Anselm
 Lucian: Schmeckt sie?
 Anselm: Frag mich nach dem zweiten Teller.
+Lucian: Wie viele Teller braucht die Wahrheit?
+Anselm: Kommt auf die Wahrheit an. Diese hier ist mindestens Eintopf.
+Lucian: Dann fangen wir mit der Vorspeise an. Wer schreibt mit so einer Feder?
+Anselm: Keiner mehr. Das ist es ja. Die Dinger kosten mehr als mein Kiosk.
+Lucian: Also jemand mit Geld und schlechten Manieren.
+Anselm: Mit Geduld, mein Junge. Schlechte Manieren sind laut. Der hier ist leise.
+Anselm: Iss auf. Kalte Suppe hat noch keinem geholfen.
 call Unbekannte Nummer
 Unbekannte Nummer: Guten Abend, Herr Calloway. Für einen Toten haben Sie einen gesunden Appetit.
 Lucian: Wer spricht da?
@@ -417,6 +466,12 @@ sit 30 | Nimm Platz, bis der Anzug sitzt
 Meister Falter: Stillhalten, Herr Calloway. Die Naht sieht alles.
 Lucian: Ich sitze doch.
 Meister Falter: Sie sitzen wie jemand, der gleich aufsteht.
+Meister Falter: Zwölf Jahre. Schultern wie früher. Der Rest hat Sorgen gehabt.
+Lucian: Können Sie die wegnähen?
+Meister Falter: Verstecken. Dafür gibt es Futter.
+Lucian: Und was bin ich Ihnen schuldig?
+Meister Falter: Sie haben damals meinem Jungen die Lehre bezahlt. Halten Sie einfach still.
+Lucian: Das ist die teuerste Rechnung, die ich je bekommen habe.
 own schneiderei
 sms Meister Falter: Der dunkelblaue steht Ihnen. Bitte bluten Sie nicht hinein.
 sms Mara Voss: Eine Frau von der Polizei hat nach dir gefragt. Freundlich. Das macht mir Sorgen.
@@ -596,6 +651,8 @@ Isaak Brandt: Eine Falle.
 Lucian: Natürlich. Aber sie hat einen sehr guten Barkeeper.
 enter casino | Geh hinein
 sit 25 | Setz dich in Viviennes Büro. Sie lässt immer warten
+Lucian: Dieselben Vorhänge. Derselbe Sessel. Nur das Bild von mir ist weg.
+Lucian: Da ist noch der Nagel. Sie hat den Nagel dagelassen. Das ist entweder Hoffnung oder Faulheit.
 talk Vivienne Morel | Sprich mit Vivienne
 Vivienne Morel: Du trägst seinen Hut.
 Lucian: Er passt noch.
@@ -686,6 +743,12 @@ Isaak Brandt: Was steht drauf?
 Lucian: Sechs Namen. Alles Leute, denen ich geholfen habe.
 Isaak Brandt: Steht Anselm drauf? Der Schirm?
 Lucian: Nein. Den habe ich nie aufgeschrieben.
+Isaak Brandt: Warum nicht?
+Lucian: Es war nur ein Schirm.
+Isaak Brandt: Für dich.
+Lucian: Du wirst auf deine alten Tage gesprächig.
+Isaak Brandt: Vier Wörter.
+Lucian: Zwei davon überflüssig. Komm, wir haben zu tun.
 sms Mara Voss: Die Seite ist echt. Der Preis war unverschämt. Du wärst geschmeichelt.
 
 @mission boxen | In der blauen Ecke | 450 | 80 | Ein ehrlicher Boxer soll verlieren. Der Archivar hat auf ihn gewettet.
@@ -694,6 +757,11 @@ kommt Isaak Brandt | Isaak ist unruhig. Hör ihm zu
 Isaak Brandt: Ein Freund boxt heute. Er soll umfallen. Er will nicht.
 Lucian: Du hast einen Freund?
 Isaak Brandt: Zwei. Du zählst.
+Lucian: Wie heißt er?
+Isaak Brandt: Emil. Er backt.
+Lucian: Ein Boxer, der backt.
+Isaak Brandt: Mein Geburtstag. Drei Böden.
+Lucian: Der Kuchen war von ihm? Dann holen wir ihn da raus. Und zwar an einem Stück.
 goto boxhalle | Fahr zur Boxhalle Kranich
 enter boxhalle | Geh in Emils Büro neben dem Ring
 talk Emil Kranich | Sprich mit Emil
@@ -720,6 +788,10 @@ enter reiher | Fahr zu Mara, sie hat etwas entdeckt
 talk Mara Voss | Sieh dir an, was Mara entdeckt hat
 Mara Voss: Er sammelt nicht irgendwen. Schau. Ein Richter, eine Reederin, der Bürgermeister. Wer die drei in der Hand hat, dem gehören die Gerichte, das Wasser und das Rathaus.
 Lucian: Dann gehört ihm die Stadt, und keiner hat es gemerkt. Wir holen sie einzeln zurück.
+Mara Voss: Und wenn du zu spät kommst?
+Lucian: Dann entschuldige ich mich. Das habe ich gelernt, als ich tot war.
+Mara Voss: Beim ersten fängt man an. Der Richter trinkt seinen Kaffee schwarz und allein. Seit sechs Wochen.
+Lucian: Ein Mann, der plötzlich allein trinkt, wird erpresst. Oder er ist Dichter.
 goto konditorei | Triff den Richter in der Konditorei Amsel
 enter konditorei | Geh hinein, der Richter wartet im Hinterzimmer. Früher hast du hier mit Elias gesessen
 talk Richter Benning | Sprich mit dem Richter
@@ -747,6 +819,10 @@ enter reiher | Fahr nach Hause in den Reiher. Mara hat Neuigkeiten
 talk Mara Voss | Mara nimmt die Nadel des Richters von der Wand
 Mara Voss: Käthe Onken hat dir ein Schiff geschuldet. Sie hat dir stattdessen einen Anker geschickt.
 Lucian: Ich habe ihn noch. Sehr stabil. Sehr persönlich.
+Mara Voss: Sie war einmal froh, wenn dein Wagen kam.
+Lucian: Vierhundert Hüte, Mara. Weißt du noch?
+Mara Voss: Jetzt sind es neunzig Leute und ein Hut. Den trägt sie selbst.
+Lucian: Dann fangen wir bei dem einen an.
 goto werft | Fahr zur Onken-Werft
 talk Käthe Onken | Sprich mit Käthe Onken
 Käthe Onken: Der Archivar will drei meiner Schiffe. Für eine Seite Papier. Papier! Damit wickle ich Fisch ein.
@@ -906,8 +982,14 @@ goto teekontor | Fahr zum Teekontor
 fight 7 maskierte | Sie plündern deine Leute aus. Vertreib sie
 race kaffee | Rette die Kaffeerösterei, bevor sie brennt
 defend 60 maskierte | Halte die Rösterei
-enter kaffee | Geh hinein, Mara ist schon da
+enter kaffee | Geh hinein, Mara und Isaak sind schon da | Isaak Brandt
 sit 25 | Setz dich. Der erste Kaffee nach so einer Nacht
+Lucian: Der Kaffee schmeckt nach Reue.
+Mara Voss: Das ist Zichorie. Wir haben gestern alles andere ausgeschenkt.
+Isaak Brandt: Ich habe getanzt.
+Mara Voss: Mit der Garderobenfrau. Eine Stunde. Ihr habt euch nicht bewegt.
+Isaak Brandt: Langsamer Tanz.
+Lucian: Ich habe ihn noch nie so glücklich gesehen. Man erkennt es daran, dass er blinzelt.
 talk Mara Voss | Sprich mit Mara
 Mara Voss: Sie wussten, dass wir auf dem Ball sind. Sie wussten sogar, wann wir losfahren.
 Lucian: Dann hört jemand mit. Oder jemand redet.
@@ -1098,6 +1180,12 @@ Lucian: Das ist die längste Rede, die ich je von dir gehört habe.
 sit 45 | Bleib noch sitzen. Alle sind da
 Mara Voss: Heute hält keiner eine Rede. Versprochen?
 Isaak Brandt: Ich bestimmt nicht.
+Jonas Voss: Darf ich spielen?
+Mara Voss: Er übt das seit zwölf Jahren.
+Lucian: Er ist besser geworden.
+Isaak Brandt: Ja.
+Lucian: Isaak. War das gerade ein Lob?
+Isaak Brandt: Ein Versehen.
 goto garage | Unter dem Turm liegen drei Sprengladungen. Fahr zur Tiefgarage
 fight 10 maskierte | Wenn die Ladungen hochgehen, fällt der ganze Block. Räum die Tiefgarage
 collect 3 | Entschärfe die drei Sprengladungen

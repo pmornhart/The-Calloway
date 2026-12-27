@@ -3,6 +3,10 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.4.5: Längere Gespräche, größere Vorgeschichte (27.12.2026, noch nie in Unreal gebaut):** 83 neue Sätze, alle aufgenommen und per Spracherkennung abgehört, damit 2638 von 2638. Alle Nummern stehen in `stimmen_fest.json`.
+  - `lehrling`: Der Reiher ist voll, dazu zwei neue Halte mit Elias: Onken-Werft (Käthe) und Meridian (Vivienne). Längere Gespräche in `haende`, `suppe`, `anzug`, `auktion`, `einladung`, `boxen`, `richter`, `reederin`, `katerfruehstueck`, `letzte_nacht`. Regie für 43 der neuen Sätze in `szenen.txt`.
+  - Wer am Ziel gleich redet, steht schon da (`Voraus` in `Core/CallowayRunde.h`, `MeetAhead`). Wer mitgefahren ist und am Halt mitredet oder gleich weiterfährt, bleibt bei Lucian (`Begleitet`). Vorher ging er weg und wurde am Wagen neu erzeugt.
+  - **Beim ersten Bau ansehen:** Käthe an der Werft und Vivienne vor dem Meridian (stehen sie frei, nicht im Zaun oder auf der Straße?), Elias daneben, Rückweg zum Wagen.
 - **Spiel 0.4.4: Hosen und Schuhe (27.12.2026, noch nie in Unreal gebaut):** Kniefalten sahen aus wie Ringe (`falten_bauen.py`), alle 16 Reliefbilder neu. Sechs Herren trugen Turnschuhe zum Anzug (`shoes02`), jetzt schwarze Lederschuhe (`shoes04`, CC0). Die Sohle liegt damit 1,5 cm höher über der Knochenwurzel. **Beim ersten Bau ansehen:** ob die Schuhe genau auf dem Boden stehen.
 - **Spiel 0.4.3: Theater mit Stück, Wagen von innen (27.12.2026, noch nie in Unreal gebaut):**
   - `kraehennest`: erst mit Rocco reden, dann kämpfen. Lucian setzt sich im Saal neben ihn und hält ihm die Pistole tief vor den Bauch (`waffe_droht` in `CallowaySzene.h`), Rocco hebt die Hände. Raumart „reihe“ = 3 in `szenen_bauen.py`, Kameras in `FrameRow` (`CallowayMode.cpp`), Plätze über `CallowayHausraum`.
