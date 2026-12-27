@@ -231,6 +231,9 @@ private:
 	TArray<FPatch> Patches;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> PatchParts;
 	TArray<int32> PartCell;
+	/** Teile von Kacheln, die weit weg liegen und gleich weg duerfen. */
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Leaving;
+	float SunHigh = 999.f, SunSide = 0.f, MoodWas[12] = {}; int32 MoodCount = -1;
 	TArray<int32> Taken; // mitgenommene Parkwagen
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> ParkedPaint;
 	float NextPatch = 0.f;

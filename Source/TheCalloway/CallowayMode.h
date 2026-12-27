@@ -436,6 +436,14 @@ private:
 	TArray<FVector> Trail;
 	// --- Offene Stadt ---
 	UPROPERTY() TObjectPtr<ACallowayFighter> Keeper;
+	/** Die uebrigen Ladenbesitzer rundum, ShopmenAt sagt, wem welcher Laden gehoert. Sie stehen laengst dort, wenn man um die Ecke kommt. */
+	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Shopmen;
+	TArray<int32> ShopmenAt;
+	ACallowayFighter* NewKeeper(int32 Shop);
+	bool KeeperFree(int32 Shop) const;
+	void RestKeeper();
+	void BringKeeper(int32 Shop);
+	void DropShopman(const FString& Name);
 	/** FadeRide unter 0: -1 aufstehen, -2 nach der Festnahme, -3 geschlafen, -4 durch eine Tuer, -5 Zeitsprung. */
 	static constexpr int32 FadeRevive = -1, FadeArrest = -2, FadeSleep = -3, FadeDoor = -4, FadeCut = -5, FadeTest = -6, FadeReel = -7, FadeBoat = -8, FadeHouse = -9;
 	int32 SpotShop = -1, SpotHideout = -1, PlaceShop = -1, PlaceHideout = -1, KeeperShop = -1, Shouts = 0, SpotEstate = -1, PlaceEstate = -1;

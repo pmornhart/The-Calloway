@@ -83,8 +83,38 @@ lehrling | Deshalb ist der Deckel ja | P:schmunzeln P:gefaltet | nah
 
 abschied | Ein schwerer Sarg war das. | P:hand P:ernst | paar
 abschied | Er hatte immer die Taschen voll. | L:traurig | gross
+abschied | Verschwinde, Lucian. | P:ernst P:vor | paar
+abschied | Vivienne. Wir sind Partner. | L:hand L:staunen | nah
+abschied | Seit heute glaubt das keiner | P:arme_runter P:traurig | gross
+abschied | Heute früh lag unter jeder Tür | P:hand P:ernst | schulter
+abschied | Das wussten nur drei Leute. | L:ernst L:schraeg | nah
+abschied | Du, ich und Elias. | P:zeig P:ruhig | paar
+abschied | Und was glaubst du? | L:arme_runter L:vor | gross
+abschied | Dass ich dich gern habe. | P:laecheln P:traurig@1.6 | gross
+abschied | Halt. Keinen Schritt weiter | P:hand P:zorn L:staunen | totale
+abschied | Am Sonntag war ich hier noch | L:hand L:schmunzeln | nah
+abschied | Am Sonntag wusste die Versicherung | P:zeig P:ernst | schulter
+abschied | Von mir weiß sie es nicht. | L:arme_runter L:ernst | nah
+abschied | Von wem denn dann? | P:beide P:zorn | nah
+abschied | Vierhundert Leute, Lucian. | P:arme_runter P:traurig | gross
+abschied | Käthe. | L:vor L:traurig | gross
+abschied | Geh. Bevor ich heule | P:zorn P:traurig@1 | gross
+abschied | Gehen Sie nicht hinein | P:hand P:angst | totale
+abschied | Was haben Sie unterschrieben? | L:schraeg L:ernst | nah
+abschied | Alles. Die Konten, die Häuser | P:arme_runter P:traurig L:staunen | schulter
+abschied | Wie geht es Ihrer Tochter? | L:ruhig L:gefaltet | gross
+abschied | Sie ist gesund. Dank Ihnen. | P:traurig P:kinn | gross
+abschied | Wer hat Ihnen das diktiert? | L:arme_runter L:ernst L:vor | nah
+abschied | Ein Brief ohne Namen. | P:hand P:angst | paar
+abschied | Die anderen sind schon | P:vor P:ernst | nah
+abschied | Zuerst haben sie die Wagen | P:gefaltet P:traurig | totale
+abschied | Hast du auch einen Brief | L:schraeg L:ernst | nah
+abschied | Ja. Er brennt gut. | P:schmunzeln | gross
 abschied | Der Tresor steht offen. | P:zeig P:angst L:ernst | totale
 abschied | Verbrannt. Frag mich das | L:ernst L:kinn | gross
+abschied | Dann kämpf doch, verdammt | P:beide P:zorn | nah
+abschied | Gegen wen? Keiner hat etwas | L:hand L:ruhig | schulter
+abschied | Wenn ich bleibe, holen sie | L:arme_runter L:traurig | gross
 abschied | Und du? | P:arme_runter P:traurig P:vor | nah
 abschied | Ich auch. Ab heute Nacht | L:arme_runter L:ruhig | nah
 abschied | Und halt mir eine Rede. | L:schmunzeln L:schraeg | schulter

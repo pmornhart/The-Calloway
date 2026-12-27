@@ -167,6 +167,7 @@ void ACallowayMode::MeetAhead()
 	const std::string Next = calloway::runde::Voraus(G); if (Next.empty() || TargetMeters() > 330.f) return;
 	const FString Name = UStr(Next); for (const ACallowayFighter* X : Guards) if (X && X->DisplayName == Name) return;
 	for (const ACallowayFighter* X : {Rider.Get(), Goes.Get(), Keeper.Get(), Subject.Get(), Mourner(Name)}) if (X && X->DisplayName == Name) return;
+	for (const ACallowayFighter* X : Shopmen) if (X && X->DisplayName == Name) return;
 	const FVector P = ACallowayCity::StepPoint(G.MissionLocation(), calloway::EStep::Talk), At = ACallowayCity::Off(P, FVector(0, 160, 0)); if (TargetMeters() < 120.f && InSight(At)) return; // nie vor seinen Augen
 	bool bWind = false; if (G.Step().Kind == calloway::EStep::Ride) for (const calloway::FLine& L : G.Step().Lines) if (const calloway::szene::FRegie* R = calloway::szene::Regie(L.Voice)) bWind = bWind || std::string(R->Worte).find("erst_dort") != std::string::npos;
 	Waiting = SpawnNamed(Name, At); if (Waiting) { Waiting->SetActorRotation(ACallowayCity::Facing(P, -90.f)); Waiting->bBrolly = bWind; }

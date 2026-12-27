@@ -3,6 +3,14 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.4.6: Ruckler in der Innenstadt, der große Verlust (27.12.2026, noch nie in Unreal gebaut):**
+  - **Gemessen ist nichts davon,** das geht nur auf dem PC. Dafür schreibt das Spiel jetzt `Saved/Logs/Ruckler.txt` (`CallowayTakt`): jedes Bild über 36 ms mit Ort, Zahl der Wagen und Leute und dem Teil, der am längsten brauchte. Steht dort „nicht im Spiel gerechnet“, bremst die Grafik oder Unreal selbst. **Nach dem nächsten Test zuerst diese Datei lesen.**
+  - Das Licht von Sonne und Mond drehte sich zweimal je Sekunde ein winziges Stück, und jedes Mal rechnete Unreal alle Schatten neu. Jetzt erst ab einem halben Grad. Materialien nur noch anfassen, wenn sich ein Wert sichtbar ändert (`SetWorld`).
+  - Ladenbesitzer: Beim Vorbeigehen wurde für jeden nächsten Laden einer gelöscht und einer neu gebaut. Jetzt stehen bis zu sechs gleichzeitig in ihren Läden und bleiben (`Shopmen`, `RestKeeper`, `BringKeeper`).
+  - Kacheln: Weit entfernte verschwinden nach und nach (`Leaving`), was man anfassen kann, kommt in Zwölferpaketen dazu (`StepPatch`). Gäste in Häusern kommen einzeln und schon ab 46 m, gehen einzeln.
+  - Mehr Wagen und Fußgänger auf Vorrat (28 und 60), mehr Geräusche vorab geladen. Speicher aufräumen, wenn das Bild schwarz ist, von allein nur alle zehn Minuten.
+  - Story `abschied`: Niemand Fremdes nimmt Lucian mehr alles weg. Jeder bekam einen Brief ohne Namen. Neu: längeres Gespräch mit Vivienne, Käthe am Tor der Werft, Richter Benning vor der Halden-Bank, Mara im Hinterzimmer. **42 neue Sätze ohne Aufnahme** (2638 von 2680). Kein neues Speicherformat: Wer mitten in `abschied` gespeichert hat, landet höchstens einen Schritt weiter vorn.
+  - **Beim ersten Bau ansehen:** Käthe am Tor und Benning vor der Bank (stehen sie frei?), Isaak daneben, Schatten bei Tag (springen sie sichtbar?).
 - **Spiel 0.4.5: Längere Gespräche, größere Vorgeschichte (27.12.2026, noch nie in Unreal gebaut):** 83 neue Sätze, alle aufgenommen und per Spracherkennung abgehört, damit 2638 von 2638. Alle Nummern stehen in `stimmen_fest.json`.
   - `lehrling`: Der Reiher ist voll, dazu zwei neue Halte mit Elias: Onken-Werft (Käthe) und Meridian (Vivienne). Längere Gespräche in `haende`, `suppe`, `anzug`, `auktion`, `einladung`, `boxen`, `richter`, `reederin`, `katerfruehstueck`, `letzte_nacht`. Regie für 43 der neuen Sätze in `szenen.txt`.
   - Wer am Ziel gleich redet, steht schon da (`Voraus` in `Core/CallowayRunde.h`, `MeetAhead`). Wer mitgefahren ist und am Halt mitredet oder gleich weiterfährt, bleibt bei Lucian (`Begleitet`). Vorher ging er weg und wurde am Wagen neu erzeugt.

@@ -1,4 +1,5 @@
 ﻿#include "CallowayCar.h"
+#include "CallowayTakt.h"
 #include "CallowayCity.h"
 #include "Core/CallowayRing.h"
 #include "CallowayFighter.h"
@@ -23,6 +24,8 @@
 
 ACallowayCar* ACallowayCar::Make(UWorld* World)
 {
+	const FCallowayTakt::FMessung Takt(FCallowayTakt::Figuren);
+	FCallowayTakt::Neu(TEXT("Wagen"));
 	FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	return World ? World->SpawnActor<ACallowayCar>(ACallowayCar::StaticClass(), FVector(0, 0, -5000), FRotator::ZeroRotator, P) : nullptr;
 }

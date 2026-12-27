@@ -1,4 +1,5 @@
 ﻿#include "CallowayFighter.h"
+#include "CallowayTakt.h"
 #include "Core/CallowayUebergabe.h"
 #include <map>
 #include <utility>
@@ -852,6 +853,7 @@ void ACallowayFighter::SwingLeaf(calloway::tuer::FBlatt& Leaf, const FTransform&
 }
 void ACallowayFighter::Tick(float DeltaSeconds)
 {
+	const FCallowayTakt::FMessung Takt(FCallowayTakt::Menschen);
 	Super::Tick(DeltaSeconds);
 	const float Now = GetWorld()->GetTimeSeconds();
 	if (!bDressed && GetGameTimeSinceCreation() > .15f) Dress();

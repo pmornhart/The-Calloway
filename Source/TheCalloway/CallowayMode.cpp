@@ -1,4 +1,5 @@
 ﻿#include "CallowayMode.h"
+#include "CallowayTakt.h"
 #include "Core/CallowayUebergabe.h"
 #include "CollisionShape.h"
 #include "CollisionQueryParams.h"
@@ -75,6 +76,8 @@ void ACallowayMode::Loop(TObjectPtr<UAudioComponent>& Slot, const TCHAR* Name, f
 
 ACallowayFighter* ACallowayMode::SpawnFighter(const FVector& At)
 {
+	const FCallowayTakt::FMessung Takt(FCallowayTakt::Figuren);
+	FCallowayTakt::Neu(TEXT("Figur"));
 	FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 	// Zimmer liegen 400 m ueber der Stadt. Alles darunter steht auf dem echten Boden, auch am Berg und oben auf der Autobahn, wenn At dort oben liegt.
 	const FVector Foot(At.X, At.Y, At.Z > 20000.0 ? At.Z : ACallowayCity::GroundAt(GetWorld(), At));
@@ -917,7 +920,8 @@ void ACallowayMode::SyncStep()
 			if (bStay) TakeHost(UStr(S.Who)); // wer schon im Zimmer ist, bleibt einfach da
 			else if (FVector Bar; MaraTalks() && MaraBar(Bar))
 			{	// Mara steht hinter ihrem Tresen, man geht zu ihr hinein
-				const FString Mara = UStr(S.Who); if (Keeper && Keeper->DisplayName == Mara) { Partner = Keeper; Keeper = nullptr; Partner->bWalks = false; } else if (MaraWalk) { Partner = MaraWalk; MaraWalk = nullptr; Partner->bWalks = false; Partner->SetActorLocation(FVector(Bar.X, Bar.Y, Partner->GetActorLocation().Z)); } else Partner = SpawnNamed(Mara, Bar);
+				const FString Mara = UStr(S.Who); if (!Keeper || Keeper->DisplayName != Mara) for (int32 I = 0; I < Shopmen.Num(); ++I) if (Shopmen[I] && Shopmen[I]->DisplayName == Mara) { const int32 There = ShopmenAt[I]; RestKeeper(); BringKeeper(There); break; }
+				if (Keeper && Keeper->DisplayName == Mara) { Partner = Keeper; Keeper = nullptr; Partner->bWalks = false; } else if (MaraWalk) { Partner = MaraWalk; MaraWalk = nullptr; Partner->bWalks = false; Partner->SetActorLocation(FVector(Bar.X, Bar.Y, Partner->GetActorLocation().Z)); } else Partner = SpawnNamed(Mara, Bar);
 				bPartnerIsGuard = false; Partner->SetActorRotation((P - Bar).GetSafeNormal2D().Rotation());
 			}
 			else if (ACallowayFighter* There = Mourner(UStr(S.Who))) { Partner = There; bPartnerIsGuard = false; if (Beam) { const FVector Foot = There->GetActorLocation() + There->GetActorForwardVector() * 90.f; Beam->SetActorLocation(FVector(Foot.X, Foot.Y, Beam->GetActorLocation().Z)); } }
@@ -950,6 +954,7 @@ ACallowayFighter* ACallowayMode::SpawnNamed(const FString& Name, const FVector& 
 	// Wer eben noch als Fussgaenger unterwegs war oder gerade aussteigt, soll nicht doppelt herumlaufen
 	if (Goes && Goes->DisplayName == Name) { Goes->Destroy(); Goes = nullptr; }
 	if (MaraWalk && MaraWalk->DisplayName == Name) { MaraWalk->Destroy(); MaraWalk = nullptr; }
+	DropShopman(Name);
 	for (int32 I = Walkers.Num() - 1; I >= 0; --I) if (Walkers[I] && Walkers[I]->DisplayName == Name) { Walkers[I]->Destroy(); DropWalker(I); }
 	return SpawnLike(Name, At.Z > 20000.0 ? FVector(At.X, At.Y, 0) : At);
 }
@@ -1079,12 +1084,12 @@ bool ACallowayMode::StepActive() const
 struct FCallowayFoot { FVector At, Way; };
 void ACallowayMode::LetGo(ACallowayCar* C)
 {
-	if (!C) return; const bool bKeep = SpareCars.Num() < 14 && C->AsNew() && !Insassen.ContainsByPredicate([C](const FInsasse& X) { return X.In.Get() == C; });
+	if (!C) return; const bool bKeep = SpareCars.Num() < 28 && C->AsNew() && !Insassen.ContainsByPredicate([C](const FInsasse& X) { return X.In.Get() == C; });
 	if (bKeep) { C->Rest(); SpareCars.Add(C); } else C->Destroy();
 }
 void ACallowayMode::LetGo(ACallowayFighter* W)
 {
-	if (!W) return; if (SpareWalkers.Num() < 26 && W != Partner && W != Witness.Get() && W->AsNew()) { W->Rest(); SpareWalkers.Add(W); } else W->Destroy();
+	if (!W) return; if (SpareWalkers.Num() < 60 && W != Partner && W != Witness.Get() && W->AsNew()) { W->Rest(); SpareWalkers.Add(W); } else W->Destroy();
 }
 void ACallowayMode::EachCar(TFunctionRef<void(const ACallowayCar&)> Do) const
 {
@@ -1094,6 +1099,7 @@ void ACallowayMode::EachCar(TFunctionRef<void(const ACallowayCar&)> Do) const
 }
 void ACallowayMode::UpdateTraffic()
 {
+	const FCallowayTakt::FMessung Takt(FCallowayTakt::Verkehr);
 	UpdateInsassen(GetWorld()->GetDeltaSeconds());
 	const FVector B = Boss->GetActorLocation(); const float Now = GetWorld()->GetTimeSeconds();
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const auto Seen = [Cam](const FVector& At) { return Cam && FVector::DotProduct((At - Cam->GetCameraLocation()).GetSafeNormal(), Cam->GetCameraRotation().Vector()) > .45; };
@@ -1232,6 +1238,7 @@ void ACallowayMode::AddWalker(ACallowayFighter* W)
 void ACallowayMode::DropWalker(int32 Index) { Walkers.RemoveAt(Index); WalkerWays.erase(WalkerWays.begin() + Index); }
 void ACallowayMode::UpdateWalkers()
 {
+	const FCallowayTakt::FMessung Takt(FCallowayTakt::Fussgaenger);
 	const FVector B = Boss->GetActorLocation(); const float Now = GetWorld()->GetTimeSeconds();
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const auto Seen = [Cam](const FVector& At) { return Cam && FVector::DotProduct((At - Cam->GetCameraLocation()).GetSafeNormal(), Cam->GetCameraRotation().Vector()) > .4; };
 	const FVector Run = Boss->GetVelocity(); const double RunPace = Run.Size2D(); const float DT = GetWorld()->GetDeltaSeconds(); const bool bOnFoot = !bDriving && !Boss->bDown && !Boss->IsRiding() && !Sits() && Ui == ECallowayUi::Play;
@@ -1325,7 +1332,7 @@ void ACallowayMode::UpdateWalkers()
 		if (Meet >= 0) { Around = Spots0[static_cast<size_t>(Meet)].P; Around.X += FMath::FRandRange(-22.f, 22.f); Around.Y += FMath::FRandRange(-22.f, 22.f); }
 	}
 	const int32 Room0 = FMath::RoundToInt32(84.f * Crowd) - Walkers.Num(); int32 Stand0 = 0; bool bGather = Meet >= 0 && Room0 >= 2 && FMath::FRand() < .5f;
-	if (bGather) { const FVector Mid = Point(F::Treffs()[static_cast<size_t>(Meet)].P); for (const FGehen& G : WalkerWays) if (G.bSteht) { ++Stand0; bGather &= FVector::Dist2D(G.Mitte, Mid) > 100.; } bGather &= Stand0 < FMath::RoundToInt32(36.f * Crowd); }
+	if (bGather) { const FVector Mid = Point(F::Treffs()[static_cast<size_t>(Meet)].P); for (const FGehen& G : WalkerWays) if (G.bSteht) { ++Stand0; bGather &= FVector::Dist2D(G.Mitte, Mid) > 100.; } bGather &= Stand0 < FMath::RoundToInt32(36.f * Crowd) && (FadeAlpha > .9f || SpareWalkers.Num() >= 9); /* vier neue Leute in einem Bild gaeben einen Ruck */ }
 	float Along = 0.f; F::FGang Gang = F::NaheZuFuss(Around, FMath::RandBool(), Along, 90.f); if (Gang.Strasse < 0) return;
 	Gang.Breite = FMath::FRandRange(.1f, .9f); const std::vector<calloway::FPoint> Line0 = F::Gehweg(Gang, Along); const FVector At = bGather ? Point(F::Treffs()[static_cast<size_t>(Meet)].P) : Point(Line0[0]);
 	if (FVector::Dist2D(At, B) < 2400.f || FVector::Dist2D(At, B) > 15000.f || (FVector::Dist2D(At, B) < 7200.f && Seen(At))) return;
@@ -1385,6 +1392,7 @@ void ACallowayMode::UpdatePages()
 }
 void ACallowayMode::UpdateNavi()
 {
+	const FCallowayTakt::FMessung Takt(FCallowayTakt::Navi);
 	Road.clear(); ExitName.Reset(); ExitAt = 0.f; TArray<FVector> Points; const calloway::EStep K = Game().Step().Kind; const int32 L = Game().MissionLocation();
 	if (bWaypoint && FVector::Dist2D(Boss->GetActorLocation(), Waypoint) < 1500.f) bWaypoint = false;
 	if (bWaypoint || (L >= 0 && K != calloway::EStep::Chase && K != calloway::EStep::Call && TargetMeters() > 45.f))
@@ -1421,7 +1429,7 @@ void ACallowayMode::UpdateFade(float DeltaSeconds)
 	else if ((BlackTime += DeltaSeconds) < (City && City->IsBuilt() ? .45f : 4.f)) return;
 	FadeAlpha = FMath::Clamp(FadeAlpha + (bFadeOut ? 1.8f : -1.1f) * DeltaSeconds, 0.f, 1.f);
 	if (!bFadeOut || FadeAlpha < 1.f) return;
-	bFadeOut = false;
+	bFadeOut = false; FCallowayTakt::Schwarz();
 	if (FadeRide == FadeDoor) { FadeRide = FadeRevive; WalkIn(); }
 	else if (FadeRide == FadeBoat) { FadeRide = FadeRevive; BoatHome(); }
 	else if (FadeRide == FadeHouse) { FadeRide = FadeRevive; HouseCut(); }
@@ -1561,7 +1569,7 @@ int32 ACallowayMode::NearestLocation() const
 }
 void ACallowayMode::UpdateSpots()
 {
-	const FVector B = Boss->GetActorLocation(); SpotShop = SpotHideout = SpotEstate = -1; if (bStay) return; if (Game().InPast() && !bPhotos) { SyncShow(-1); if (Keeper) { Keeper->Destroy(); Keeper = nullptr; KeeperShop = -1; } return; } // in der Vorgeschichte kennt ihn hier noch keiner
+	const FVector B = Boss->GetActorLocation(); SpotShop = SpotHideout = SpotEstate = -1; if (bStay) return; if (Game().InPast() && !bPhotos) { SyncShow(-1); RestKeeper(); for (ACallowayFighter* X : Shopmen) if (X) X->Destroy(); Shopmen.Reset(); ShopmenAt.Reset(); KeeperShop = -1; return; } // in der Vorgeschichte kennt ihn hier noch keiner
 	int32 Close = -1; double Far = 6000.0;
 	for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I) { const double D = FVector::Dist2D(ACallowayCity::ShopPoint(I), B); if (D < Far) { Far = D; Close = I; } }
 	if (bShopIn && ShopNow >= 0) Close = ShopNow; // tief in einem grossen Haus liegt sonst die Tuer des Nachbarn naeher
@@ -1569,14 +1577,37 @@ void ACallowayMode::UpdateSpots()
 	if (!bDriving && SpotShop < 0) for (int32 I = 0; I < static_cast<int32>(calloway::Hideouts().size()); ++I) if (FVector::Dist2D(ACallowayCity::HideoutPoint(I), B) < 330.0) SpotHideout = I;
 	if (!bDriving && SpotShop < 0 && SpotHideout < 0) for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) if (FVector::Dist2D(ACallowayCity::EstatePoint(I), B) < 330.0) SpotEstate = I;
 	SyncShow(Close);
-	if (Close == KeeperShop) return;
-	// Der Haendler steht vor seiner Tuer, sobald man in die Naehe kommt.
-	if (Keeper) { Keeper->Destroy(); Keeper = nullptr; }
-	KeeperShop = Close; if (Close < 0) return;
+	// Weit weg oder ausser Sicht: der geht. Sonst bleibt jeder in seinem Laden, auch wenn ein anderer gerade naeher ist
+	for (int32 I = Shopmen.Num() - 1; I >= 0; --I)
+	{
+		ACallowayFighter* X = Shopmen[I]; const double D = FVector::Dist2D(ACallowayCity::ShopPoint(ShopmenAt[I]), B);
+		if (!X || D > 14000. || (D > (X->bDown ? 3500. : 10000.) && !InSight(X->GetActorLocation()))) { if (X) X->Destroy(); Shopmen.RemoveAt(I); ShopmenAt.RemoveAt(I); }
+	}
+	if (Close != KeeperShop) { RestKeeper(); BringKeeper(Close); if (!Keeper && Close >= 0) Keeper = NewKeeper(Close); return; }
+	// Je Aufruf hoechstens einer, der naechste zuerst und nie vor den Augen
+	int32 Next = -1; double Near = 9000.; if (Shopmen.Num() < 5) for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I)
+	{
+		const FVector P = ACallowayCity::ShopPoint(I); const double D = FVector::Dist2D(P, B); if (D < Near && I != Close && !ShopmenAt.Contains(I) && (D > 6000. || !InSight(P)) && KeeperFree(I)) { Near = D; Next = I; }
+	}
+	if (Next >= 0) if (ACallowayFighter* X = NewKeeper(Next)) { Shopmen.Add(X); ShopmenAt.Add(Next); }
+}
+void ACallowayMode::RestKeeper() { if (Keeper && KeeperShop >= 0) { Shopmen.Add(Keeper); ShopmenAt.Add(KeeperShop); } else if (Keeper) Keeper->Destroy(); Keeper = nullptr; }
+void ACallowayMode::BringKeeper(int32 Shop) { KeeperShop = Shop; if (const int32 I = ShopmenAt.IndexOfByKey(Shop); I != INDEX_NONE) { Keeper = Shopmen[I]; Shopmen.RemoveAt(I); ShopmenAt.RemoveAt(I); } }
+void ACallowayMode::DropShopman(const FString& Name) { for (int32 I = Shopmen.Num() - 1; I >= 0; --I) if (Shopmen[I] && Shopmen[I]->DisplayName == Name) { Shopmen[I]->Destroy(); Shopmen.RemoveAt(I); ShopmenAt.RemoveAt(I); } }
+/** Es gibt jeden nur einmal: Wer gerade anderswo unterwegs ist, steht nicht auch noch im Laden. */
+bool ACallowayMode::KeeperFree(int32 Shop) const
+{
+	const FString Name = UStr(calloway::Shops()[static_cast<size_t>(Shop)].Keeper);
+	for (const ACallowayFighter* X : {Partner.Get(), Rider.Get(), Goes.Get(), MaraWalk.Get(), Waiting.Get(), Keeper.Get()}) if (X && X->DisplayName == Name) return false;
+	for (const ACallowayFighter* X : Shopmen) if (X && X->DisplayName == Name) return false;
+	return true;
+}
+ACallowayFighter* ACallowayMode::NewKeeper(int32 Close)
+{
 	const FString Name = UStr(calloway::Shops()[static_cast<size_t>(Close)].Keeper); const FCallowayLook Look = CallowayLookOf(Name);
-	for (const ACallowayFighter* X : {Partner.Get(), Rider.Get(), Goes.Get(), MaraWalk.Get(), Waiting.Get()}) if (X && X->DisplayName == Name) return; // es gibt jeden nur einmal
-	Keeper = SpawnFighter(KeeperPoint(Close));
-	Keeper->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor::MakeFromHSV8(static_cast<uint8>(Close * 61 % 256), 90, 70), false, Look.bWoman || Name.Contains(TEXT("in ")), Name); Keeper->SetActorRotation(ACallowayCity::Facing(ACallowayCity::ShopPoint(Close), bWalkIn ? -90.f : -120.f)); Keeper->VoicePitch = 1.f;
+	if (!KeeperFree(Close)) return nullptr;
+	ACallowayFighter* Man = SpawnFighter(KeeperPoint(Close)); if (!Man) return nullptr;
+	Man->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor::MakeFromHSV8(static_cast<uint8>(Close * 61 % 256), 90, 70), false, Look.bWoman || Name.Contains(TEXT("in ")), Name); Man->SetActorRotation(ACallowayCity::Facing(ACallowayCity::ShopPoint(Close), City && City->WalkIn(Close) ? -90.f : -120.f)); Man->VoicePitch = 1.f; return Man;
 }
 void ACallowayMode::OpenPlace(int32 Shop, int32 Hideout, int32 Estate)
 {
@@ -1673,6 +1704,7 @@ void ACallowayMode::UpdateFists()
 void ACallowayMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	FCallowayTakt::Bild(DeltaSeconds, Boss && Ui != ECallowayUi::Menu && FadeAlpha < .05f && !bPhotos && !bWarm, Boss ? Boss->GetActorLocation() : FVector::ZeroVector, Traffic.Num(), Walkers.Num()); const FCallowayTakt::FMessung Takt(FCallowayTakt::Rest);
 	if (static bool bNamed = false; !bNamed) bNamed = UCallowayInstance::OwnWindow(GetWorld());
 	if (bPhotos) TakePhotos(DeltaSeconds); if (bWarm) WarmUp(DeltaSeconds);
 	UpdateWorld(DeltaSeconds);
@@ -1700,7 +1732,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 		UpdateFuneral(DeltaSeconds); UpdateBrolly(); UpdateTraffic(); UpdateWalkers(); UpdateStruck(); UpdateWater(DeltaSeconds); UpdateStuck(DeltaSeconds); UpdatePolice(DeltaSeconds); UpdateTest(); FrameShow(DeltaSeconds); UpdateRide(); UpdateVisit(); UpdateBeside(); UpdateCompany(); UpdatePlan(); UpdateQuips(DeltaSeconds); if (!bStay) UpdateStreetStory(); if (bStay && bSeated && RoomGo == 0) FrameSeat(DeltaSeconds); else if (bBench) FrameBench(DeltaSeconds); SyncCar(); SyncOutfit();
 		if (G.OnRoam(DeltaSeconds, bDriving && FMath::Abs(Car->Speed) > 500.f, NearestLocation())) Loop(RingPlayer, TEXT("Klingeln"), .8f);
 		if (RingPlayer && !G.Offered() && (bTalksBeside || G.Step().Kind != calloway::EStep::Call)) { RingPlayer->Stop(); RingPlayer = nullptr; }
-		if (Now > NextSpot) { NextSpot = Now + .2f; UpdateSpots(); }
+		if (Now > NextSpot) { NextSpot = Now + .2f; const FCallowayTakt::FMessung Laden(FCallowayTakt::Laeden); UpdateSpots(); }
 		const bool bNowReloads = G.ReloadLeft() > 0.f; if (bNowReloads && !bReloads) { Blip(TEXT("Nachladen")); Boss->PlayReload(G.ReloadLeft()); } bReloads = bNowReloads;
 		if (Ui == ECallowayUi::Place && (Boss->bDown || InCombat() || (PlaceShop >= 0 && !G.ShopOpen(PlaceShop)))) SetUi(ECallowayUi::Play);
 		if (Now > NextNavi) { NextNavi = Now + .3f; UpdateNavi(); UpdateNaviText(); }

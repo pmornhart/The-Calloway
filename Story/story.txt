@@ -144,19 +144,65 @@ Lucian: Vivienne. Wir sind Partner.
 Vivienne Morel: Seit heute glaubt das keiner mehr. In einer Stunde sind sie bei dir.
 Lucian: Wer erzählt das?
 Vivienne Morel: Das weiß niemand. Und genau deshalb glauben es alle.
+Vivienne Morel: Heute früh lag unter jeder Tür ein Brief. In meinem steht etwas, das ich dir einmal nachts in meiner Küche erzählt habe.
+Lucian: Das wussten nur drei Leute.
+Vivienne Morel: Du, ich und Elias. Und Elias haben wir gerade begraben.
+Lucian: Und was glaubst du?
+Vivienne Morel: Dass ich dich gern habe. Und dass ich heute Abend trotzdem das Schloss wechsle.
+ride Isaak Brandt | werft | Fahr mit Isaak zur Werft. Käthe kennt dich, seit du vierzehn bist
+Isaak Brandt: Wohin?
+Lucian: Zu Käthe. Käthe glaubt so etwas nicht.
+Isaak Brandt: Sie hat auch einen Brief.
+Lucian: Woher weißt du das?
+Isaak Brandt: Weil ich auch einen habe.
+Lucian: Und was steht drin?
+Isaak Brandt: Die Wahrheit. Ich fahre trotzdem mit.
+Erzähler: Am Sonntag haben hier vierhundert Leute den Hut gezogen. Heute haben sie mir auf die Schuhe gesehen.
+talk Käthe Onken | Sprich mit Käthe
+Käthe Onken: Halt. Keinen Schritt weiter, Lucian.
+Lucian: Am Sonntag war ich hier noch der Kleine im guten Mantel.
+Käthe Onken: Am Sonntag wusste die Versicherung auch noch nicht, dass das Eis damals ein bisschen Hilfe hatte.
+Lucian: Von mir weiß sie es nicht.
+Käthe Onken: Von wem denn dann? Der Einzige, der es sonst wusste, liegt seit einer Stunde unter der Erde.
+Käthe Onken: Vierhundert Leute, Lucian. Die haben alle Kinder. Ich mache das Tor zu.
+Lucian: Käthe.
+Käthe Onken: Geh. Bevor ich heule und dir trotzdem glaube.
+ride Isaak Brandt | bank | Fahr mit Isaak zur Halden-Bank und rette, was noch da ist
+Isaak Brandt: Sie hat geheult.
+Lucian: Ich habe es gesehen.
+Erzähler: Drei Häuser, sechs Wagen, eine Loge. Ich habe im Kopf gezählt, was mir noch gehört. An jeder Ampel war es weniger.
+Lucian: Wie viel haben wir im Handschuhfach?
+Isaak Brandt: Zwölf Mark. Und Pfefferminz.
+talk Richter Benning | Der Richter wartet auf der Treppe
+Richter Benning: Gehen Sie nicht hinein, Herr Calloway. Es ist nichts mehr da. Ich habe um neun Uhr unterschrieben.
+Lucian: Was haben Sie unterschrieben?
+Richter Benning: Alles. Die Konten, die Häuser, die Wagen. Ab heute gehört Ihnen, was Sie am Leib tragen.
+Lucian: Wie geht es Ihrer Tochter?
+Richter Benning: Sie ist gesund. Dank Ihnen. Bitte fragen Sie mich das nie wieder.
+Lucian: Wer hat Ihnen das diktiert?
+Richter Benning: Ein Brief ohne Namen. Darin steht, was mit meiner Tochter passiert, wenn ich nicht unterschreibe.
+Richter Benning: Die anderen sind schon auf dem Weg zu Ihrer Bar. Das haben Sie nicht von mir.
 race reiher | Fahr zum Reiher, bevor die anderen da sind
 enter reiher | Geh ins Hinterzimmer, zum Tresor
+Erzähler: Am Sonntag war hier kein Platz frei. Heute hat nicht einmal jemand abgesagt.
 talk Mara Voss | Verabschiede dich von Mara
+Mara Voss: Zuerst haben sie die Wagen geholt. Dann den Wein. Dann ist der Koch gegangen, und der hat wenigstens geweint.
+Lucian: Hast du auch einen Brief bekommen?
+Mara Voss: Ja. Er brennt gut.
 Mara Voss: Der Tresor steht offen. Wo ist das Buch, Lucian?
 Lucian: Verbrannt. Frag mich das nie wieder.
+Erzähler: Das war gelogen. Aber wer nichts weiß, dem tut auch keiner etwas.
+Mara Voss: Dann kämpf doch, verdammt noch mal!
+Lucian: Gegen wen? Keiner hat etwas getan. Sie haben alle nur einen Brief gelesen.
+Lucian: Wenn ich bleibe, holen sie als Nächstes den Reiher. Und dann dich. Einen Toten kann man nicht erpressen.
 Mara Voss: Und du?
 Lucian: Ich auch. Ab heute Nacht bin ich tot. Such mir einen schönen Stein aus.
-Erzähler: Das war gelogen. Aber wer nichts weiß, dem tut auch keiner etwas.
 ? Und halt mir eine Rede. Eine gute. | loyal=5
 > Mara Voss: Ich werde schamlos lügen.
 ? Pass auf den Reiher auf. | respect=5
 > Mara Voss: Geh, bevor ich dich festbinde.
 goto hafen | Nimm die Hintertreppe und fahr zum Hafenbecken. Isaak wartet dort
+Erzähler: Am Sonntag hat mir diese Stadt gehört. Am Mittwoch hat sie nicht einmal mehr gegrüßt. Und ich hatte keinen einzigen Feind gesehen.
 film kaimauer
 film zweites_grab
 ride Isaak Brandt | hafen | Fahr mit Isaak zum Frachter nach Lissabon

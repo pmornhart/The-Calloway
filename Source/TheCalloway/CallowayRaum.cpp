@@ -250,15 +250,16 @@ void ACallowayMode::SendMaraHome(ACallowayFighter& Who)
 {
 	if (MaraWalk && MaraWalk != &Who) MaraWalk->Destroy();
 	MaraWalk = &Who; Who.bWalks = true; Who.WalkPace = 165.f; Who.Rush = 1.f; if (Keeper && Keeper != &Who && Keeper->DisplayName == Who.DisplayName) { Keeper->Destroy(); Keeper = nullptr; }
+	DropShopman(Who.DisplayName);
 }
 void ACallowayMode::UpdateMara()
 {
-	ACallowayFighter* W = MaraWalk; if (!W) return; if (bStay || W->bDown) { if (bStay) W->Destroy(); MaraWalk = nullptr; KeeperShop = -1; return; }
+	ACallowayFighter* W = MaraWalk; if (!W) return; if (bStay || W->bDown) { if (bStay) W->Destroy(); MaraWalk = nullptr; if (!Keeper) KeeperShop = -1; return; }
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const FVector P = W->GetActorLocation(); const double Far = FVector::Dist2D(P, View()->GetActorLocation());
 	const bool bSeen = Cam && FVector::DotProduct((P - Cam->GetCameraLocation()).GetSafeNormal(), Cam->GetCameraRotation().Vector()) > .4; FVector Bar; const bool bNear = MaraBar(Bar) && FVector::Dist2D(P, Bar) < 9000.;
-	if (bNear && FVector::Dist2D(P, Bar) < 45.) { MaraWalk = nullptr; const int32 Shop = calloway::FindShop("tresen"); if (!Keeper || KeeperShop != Shop) { if (Keeper) Keeper->Destroy(); Keeper = W; KeeperShop = Shop; } else W->Destroy(); return; }
+	if (bNear && FVector::Dist2D(P, Bar) < 45.) { MaraWalk = nullptr; const int32 Shop = calloway::FindShop("tresen"); if (!Keeper || KeeperShop != Shop) { RestKeeper(); DropShopman(W->DisplayName); Keeper = W; KeeperShop = Shop; } else W->Destroy(); return; }
 	// Schaut gerade keiner hin, ist sie schon zu Hause
-	if ((!bSeen && Far > 700.) || Far > 6000.) { W->Destroy(); MaraWalk = nullptr; KeeperShop = -1; return; }
+	if ((!bSeen && Far > 700.) || Far > 6000.) { W->Destroy(); MaraWalk = nullptr; if (!Keeper) KeeperShop = -1; return; }
 	W->bWalks = true; W->FollowTarget = bNear ? City->Homes->Way(P, Bar) : P + (P - View()->GetActorLocation()).GetSafeNormal2D() * 400.;
 }
 bool ACallowayMode::MaraFree() const

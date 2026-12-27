@@ -58,7 +58,7 @@ private:
 	};
 	const calloway::orte::FHaus* CopyOf = nullptr; FTransform CopyAt; TArray<TWeakObjectPtr<UStaticMeshComponent>> CopyLeaves; TArray<calloway::tuer::FBlatt> CopySwing;
 	static constexpr int32 RoomCount = 2;
-	TArray<FHome> Homes; FRoom Rooms[RoomCount]; float NextLook = 0.f;
+	TArray<FHome> Homes; FRoom Rooms[RoomCount]; float NextLook = 0.f, NextGuest = 0.f; TArray<TWeakObjectPtr<ACallowayFighter>> Leaving;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Walls;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Lows;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Leaves;

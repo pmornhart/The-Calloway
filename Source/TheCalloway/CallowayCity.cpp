@@ -1,4 +1,5 @@
 ﻿#include "CallowayCity.h"
+#include "CallowayTakt.h"
 #include "CallowayCar.h"
 #include "CallowayHaeuser.h"
 #include "CallowayInstance.h"
@@ -787,17 +788,22 @@ void ACallowayCity::SetWorld(const calloway::FWelt& In, float Blitz, bool bNow)
 	const float Glow0 = .38f * (1.f - In.Tag) + 1.6f * In.Tag;
 	if (bFlash) { Skyglow->SetIntensity(Glow0 + 9.f * Blitz); LastFlash = Blitz; }
 	if (T < NextWorld && !bNow) { if (bFlash) for (UMaterialInstanceDynamic* M : Moods) if (M) M->SetScalarParameterValue(TEXT("Blitz"), Blitz); return; }
-	NextWorld = T + .5f; Lamps = In.Laternen; Skyglow->SetIntensity(Glow0 + 9.f * Blitz);
+	const FCallowayTakt::FMessung Takt(FCallowayTakt::Welt); const bool bFresh = NextWorld <= 0.f; NextWorld = T + .5f; Lamps = In.Laternen; Skyglow->SetIntensity(Glow0 + 9.f * Blitz);
 	// Richtung zur Sonne und zum Mond: genau gegen die Laufrichtung ihres Lichts
 	const auto Toward = [](float High, float Yaw) { const FVector D = -FRotator(-High, Yaw, 0.f).Vector(); return FLinearColor(D.X, D.Y, D.Z); };
-	const FLinearColor Light = Tone(In.LichtTon); Moon->SetWorldRotation(FRotator(-In.Hoch, In.Seit, 0.f)); Moon->SetIntensity(In.LichtStark); Moon->SetLightColor(Light);
+	const FLinearColor Light = Tone(In.LichtTon); if (bNow || FMath::Abs(In.Hoch - SunHigh) + FMath::Abs(FRotator::NormalizeAxis(In.Seit - SunSide)) > .5f) { SunHigh = In.Hoch; SunSide = In.Seit; Moon->SetWorldRotation(FRotator(-In.Hoch, In.Seit, 0.f)); } /* jede Drehung laesst Unreal alle Schatten neu rechnen, deshalb nur alle paar Sekunden ein Stueck */ Moon->SetIntensity(In.LichtStark); Moon->SetLightColor(Light);
 	const FLinearColor Shade = FMath::Lerp(FLinearColor(.10f, .22f, .84f), FLinearColor(.74f, .82f, 1.f), In.Tag); Skyglow->SetLightColor(Shade); Fill->SetLightColor(Shade);
 	Skyglow->SetWorldRotation(FRotator(-FMath::Lerp(55.f, 38.f, In.Tag), In.Tag > .02f ? In.Seit + 138.f : -130.f, 0.f)); Fill->SetWorldRotation(FRotator(-24.f, In.Seit - 112.f, 0.f)); Fill->SetIntensity(1.3f * In.Tag); Fill->SetVisibility((!bIndoors || bIndoorView) && In.Tag > .02f);
 	Sky->SetIntensity(FMath::Lerp(1.2f, 2.f, Day)); Sky->SetLowerHemisphereColor(Tone(In.Horizont) * (.30f * Day));
 	const FLinearColor Glare = In.bSonne ? Light * (In.LichtStark / 7.5f) : FLinearColor(0.f, 0.f, 0.f);
 	struct FSet { const TCHAR* Name; float Value; }; const FSet Values[] = {{TEXT("Feucht"), In.Nass}, {TEXT("Regen"), In.Regen}, {TEXT("Menge"), In.Regen}, {TEXT("Licht"), In.Fenster}, {TEXT("Lampen"), In.Laternen}, {TEXT("Hell"), FMath::Max(In.Laternen, .04f)},
 		{TEXT("Phase"), In.MondPhase}, {TEXT("Wolken"), In.Wolken}, {TEXT("Sterne"), In.Sterne}, {TEXT("Tag"), In.Tag}, {TEXT("Blitz"), Blitz}, {TEXT("Dunst"), In.Nebel}};
-	for (const TArray<TObjectPtr<UMaterialInstanceDynamic>>* Row : {&Moods, &ViewMoods}) for (UMaterialInstanceDynamic* M : *Row) if (M) for (const FSet& S : Values) M->SetScalarParameterValue(S.Name, S.Value);
+	// Nur was sich sichtbar geaendert hat, und nur dann alle Materialien anfassen
+	const int32 Many = Moods.Num() + ViewMoods.Num(); const bool bAll = bNow || bFresh || Many != MoodCount; MoodCount = Many; static_assert(UE_ARRAY_COUNT(Values) == UE_ARRAY_COUNT(MoodWas));
+	for (int32 I = 0; I < static_cast<int32>(UE_ARRAY_COUNT(Values)); ++I) if (bAll || FMath::Abs(Values[I].Value - MoodWas[I]) > .004f)
+	{
+		MoodWas[I] = Values[I].Value; for (const TArray<TObjectPtr<UMaterialInstanceDynamic>>* Row : {&Moods, &ViewMoods}) for (UMaterialInstanceDynamic* M : *Row) if (M) M->SetScalarParameterValue(Values[I].Name, Values[I].Value);
+	}
 	if (UMaterialInstanceDynamic* M = Dome ? Cast<UMaterialInstanceDynamic>(Dome->GetMaterial(0)) : nullptr)
 	{
 		M->SetVectorParameterValue(TEXT("Zenit"), Tone(In.Zenit)); M->SetVectorParameterValue(TEXT("Horizont"), Tone(In.Horizont)); M->SetVectorParameterValue(TEXT("SonneFa"), Glare);
@@ -869,7 +875,9 @@ void ACallowayCity::Tick(float DeltaSeconds)
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	if (!Cam) return;
 	const float T = GetWorld()->GetTimeSeconds();
-	if (T > NextLights) { NextLights = T + .12f; UpdateLights(Cam->GetCameraLocation() + Cam->GetCameraRotation().Vector() * 2500.f); }
+	for (int32 I = 0; I < 2 && Leaving.Num() > 0; ++I) if (UInstancedStaticMeshComponent* Part = Leaving.Pop()) Part->DestroyComponent();
+	if (T > NextLights) { const FCallowayTakt::FMessung Takt(FCallowayTakt::Lampen); NextLights = T + .12f; UpdateLights(Cam->GetCameraLocation() + Cam->GetCameraRotation().Vector() * 2500.f); }
+	const FCallowayTakt::FMessung Takt(FCallowayTakt::Kacheln);
 	if (Work && T < NextPatch) StepPatch(1.2);
 	if (T > NextPatch) { NextPatch = T + .04f; UpdatePatches(Cam->GetCameraLocation()); MendLamps(Cam->GetCameraLocation()); }
 	UpdateDebris(DeltaSeconds); UpdateSignals(); UpdateConvoy(DeltaSeconds, Cam->GetCameraLocation());
@@ -955,19 +963,20 @@ void ACallowayCity::Warm()
 	for (const FKit& K : Kits) Hold(UCallowayInstance::Model(K.Model));
 	for (const TCHAR* Name : {TEXT("SM_Leuchte"), TEXT("SM_Laterne"), TEXT("SM_Baum")}) Hold(UCallowayInstance::Model(Name));
 	for (const TCHAR* Name : {TEXT("M_Kennzeichen_Park"), TEXT("M_Dampf"), TEXT("M_Stein"), TEXT("M_Dunkel")}) Hold(UCallowayInstance::Material(Name));
-	for (const TCHAR* Name : {TEXT("Platsch"), TEXT("Schwimmzug"), TEXT("Blech"), TEXT("Kiste"), TEXT("Scherben")}) Hold(UCallowayInstance::Sound(Name));
+	for (const TCHAR* Name : {TEXT("Platsch"), TEXT("Schwimmzug"), TEXT("Blech"), TEXT("Kiste"), TEXT("Scherben"), TEXT("Anlassen"), TEXT("Crash"), TEXT("Crash_Wucht"), TEXT("Fahrtwind"), TEXT("Felge"), TEXT("Hupe"), TEXT("Hupe_Ton"), TEXT("Klingeln"), TEXT("Ladentuer"), TEXT("Motor_Hoch"), TEXT("Motor_Knall"), TEXT("Motor_Leer"), TEXT("Motor_Mitte"), TEXT("Motor_Schub"), TEXT("Motor_Tief"), TEXT("Nachladen"), TEXT("Plopp"), TEXT("Quietschen"), TEXT("Reifen"), TEXT("Reifen_Knall"), TEXT("Rollen"), TEXT("Schlag"), TEXT("Schritt1"), TEXT("Schritt2"), TEXT("Schritt3"), TEXT("Schritt4"), TEXT("Schritt5"), TEXT("Schritt6"), TEXT("Schuss"), TEXT("Sirene"), TEXT("Tippen"), TEXT("Tuer_auf"), TEXT("Tuer_zu"), TEXT("Vorbei1"), TEXT("Vorbei2"), TEXT("Wagen"), TEXT("Wagentuer"), TEXT("Donner1"), TEXT("Donner2"), TEXT("Amb_Stadt"), TEXT("Amb_Menge"), TEXT("Amb_Traufe"), TEXT("Regen")}) Hold(UCallowayInstance::Sound(Name));
 }
+/** Die Teile verschwinden nach und nach (siehe Tick), alle auf einmal gaebe einen Ruck. */
 void ACallowayCity::DropPatch(int32 Index)
 {
-	for (int32 I = PatchParts.Num() - 1; I >= 0; --I) if (PartCell[I] == Patches[Index].Cell) { if (PatchParts[I]) PatchParts[I]->DestroyComponent(); PatchParts.RemoveAt(I); PartCell.RemoveAt(I); }
+	for (int32 I = PatchParts.Num() - 1; I >= 0; --I) if (PartCell[I] == Patches[Index].Cell) { if (PatchParts[I]) Leaving.Add(PatchParts[I]); PatchParts.RemoveAt(I); PartCell.RemoveAt(I); }
 	Looses.RemoveAll([Cell = Patches[Index].Cell](const FLoose& L) { return L.Cell == Cell; });
 	Patches.RemoveAt(Index);
 }
 /** Baut eine Kachel aus. Der Zufall haengt nur an ihr, deshalb steht beim Wiederkommen alles am selben Platz. */
-struct ACallowayCity::FPatchWork { FPatch Patch; TArray<FTransform> To[KitCount], Block, Steam; int32 Next = 0; bool bAny = false; };
+struct ACallowayCity::FPatchWork { FPatch Patch; TArray<FTransform> To[KitCount], Block, Steam; int32 Next = 0, Solid = 0; UInstancedStaticMeshComponent* Walls = nullptr; /* haelt PatchParts fest */ bool bAny = false; };
 void ACallowayCity::BuildPatch(int32 Tile)
 {
-	Work = MakeShared<FPatchWork>(); FPatch& Patch = Work->Patch; TArray<FTransform>(&To)[KitCount] = Work->To; TArray<FTransform>&Block = Work->Block, &Steam = Work->Steam;
+	FCallowayTakt::Neu(TEXT("Kachel")); Work = MakeShared<FPatchWork>(); FPatch& Patch = Work->Patch; TArray<FTransform>(&To)[KitCount] = Work->To; TArray<FTransform>&Block = Work->Block, &Steam = Work->Steam;
 	namespace Ne = calloway::netz; const int32 Cell = Tile; const FTile& Here = Tiles[Tile]; FRandomStream R(7001 + Cell * 13); Patch.Cell = Cell;
 	const auto Rims = [](int32 Car) { return Car == 0 ? static_cast<int32>(KRad) : KRadCoupe + Car - 1; }; // jeder Wagen hat eigene Felgen
 	// Wall steht an der Hauswand, Yaw zeigt nach aussen. Modelle blicken nach +X.
@@ -1107,7 +1116,15 @@ void ACallowayCity::StepPatch(double Milli)
 	if (FPlatformTime::Seconds() > End) return;
 	if (Now->bAny)
 	{
-		UInstancedStaticMeshComponent* Walls = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Walls->SetVisibility(false); Walls->AddInstances(Now->Block, false); Keep(Walls); for (int32 I = 0; I < Looses.Num(); ++I) if (Looses[I].Cell == Cell) Looses[I].Wall = Walls;
+		// Was man anfassen kann, kommt haeppchenweise dazu: Jedes Stueck wird einzeln in die Physik eingetragen
+		if (!Now->Walls) { Now->Walls = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Now->Walls->SetVisibility(false); Keep(Now->Walls); }
+		UInstancedStaticMeshComponent* Walls = Now->Walls;
+		while (Now->Solid < Now->Block.Num())
+		{
+			TArray<FTransform> Some; for (int32 I = 0; I < 12 && Now->Solid < Now->Block.Num(); ++I) Some.Add(Now->Block[Now->Solid++]);
+			Walls->AddInstances(Some, false); if (FPlatformTime::Seconds() > End) return;
+		}
+	 for (int32 I = 0; I < Looses.Num(); ++I) if (Looses[I].Cell == Cell) Looses[I].Wall = Walls;
 		if (Now->Steam.Num() > 0) { UInstancedStaticMeshComponent* Puffs = Batch(TEXT("Cylinder"), TEXT("M_Dampf"), false, false); Puffs->AddInstances(Now->Steam, false); Keep(Puffs); }
 	}
 	else Patch.Cars.Reset(); // Modelle fehlen noch: nichts da, was man mitnehmen koennte

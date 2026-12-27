@@ -1,5 +1,6 @@
 ﻿// Eigene Haeuser der Orte, Laeden und Clubs: Aussehen, Einrichtung, Leute, Tueren, Klang und die kleinen Dinge, die man dort tun kann.
 #include "CallowayHaeuser.h"
+#include "CallowayTakt.h"
 #include "CallowayCity.h"
 #include "CallowayFighter.h"
 #include "CallowayInstance.h"
@@ -23,7 +24,7 @@ namespace Oh = calloway::orte;
 
 namespace
 {
-	constexpr float NearIn = 5000.f, NearOut = 6500.f, GuestsIn = 2800.f;
+	constexpr float NearIn = 5000.f, NearOut = 6500.f, GuestsIn = 4600.f;
 	FLinearColor LampTone(int32 I)
 	{
 		static const FLinearColor T[] = {{1.f, .72f, .44f}, {1.f, .60f, .26f}, {1.f, .92f, .80f}, {.74f, .86f, 1.f}, {1.f, .10f, .07f}, {.12f, .30f, 1.f}, {.18f, 1.f, .42f}, {1.f, .16f, .55f}, {.52f, .20f, 1.f}, {.10f, .85f, .85f}, {1.f, .38f, .08f}}; return T[FMath::Clamp(I, 0, 10)];
@@ -125,12 +126,13 @@ FVector ACallowayHaeuser::Way(const FVector& From, const FVector& To)
 // ---------------------------------------------------------------- Einrichten, wenn Lucian in die Naehe kommt
 void ACallowayHaeuser::Open(FRoom& R, int32 I)
 {
-	Close(R); AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Homes[I].At.GetLocation(), FRotator::ZeroRotator); if (!A) return;
+	FCallowayTakt::Neu(TEXT("Zimmer")); Close(R); AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Homes[I].At.GetLocation(), FRotator::ZeroRotator); if (!A) return;
 	A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); R.Host = A; R.Home = I; R.Stage = 0; const Oh::FHaus& H = *Homes[I].House; R.Swing.Init({}, H.Tueren.N); R.Locked.Init(false, H.Tueren.N); for (const Oh::FMoebel& M : H.Moebel) if (!M.bAussen) R.Kinds.AddUnique(M.Modell);
 }
 void ACallowayHaeuser::Close(FRoom& R)
 {
-	for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid()) G->Destroy();
+	// Aus dem Blick sofort, aus dem Speicher nacheinander (siehe Step)
+	for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid()) { G->SetActorHiddenInGame(true); G->SetActorEnableCollision(false); G->SetActorTickEnabled(false); Leaving.Add(G); }
 	if (R.Show.IsValid()) R.Show->Destroy();
 	if (R.Host.IsValid()) R.Host->Destroy();
 	if (R.Home >= 0) for (int32 I = 0; I < Homes[R.Home].House->Tueren.N; ++I) Leaf(Homes[R.Home], I, 0.);
@@ -276,7 +278,8 @@ void ACallowayHaeuser::StepCopy(float DeltaSeconds, const TArray<ACallowayFighte
 }
 void ACallowayHaeuser::Step(float DeltaSeconds, const FVector& Eye, const TArray<ACallowayFighter*>& People, bool bShut, bool bGuests, bool bFear)
 {
-	const float Now = GetWorld()->GetTimeSeconds();
+	const FCallowayTakt::FMessung Takt(FCallowayTakt::Haeuser); const float Now = GetWorld()->GetTimeSeconds();
+	if (Leaving.Num() > 0) if (const TWeakObjectPtr<ACallowayFighter> Old = Leaving.Pop(); Old.IsValid()) Old->Destroy();
 	if (Now > NextLook)
 	{
 		NextLook = Now + .3f; int32 Best[RoomCount] = {-1, -1}; double Way0[RoomCount] = {NearIn, NearIn};
@@ -288,7 +291,7 @@ void ACallowayHaeuser::Step(float DeltaSeconds, const FVector& Eye, const TArray
 	{
 		Furnish(R); const double D = Far(R.Home, Eye); const Oh::FHaus& H = *Homes[R.Home].House; const float Fade = FMath::Clamp(static_cast<float>(1.5 - D / 3600.), 0.f, 1.f); int32 L = 0;
 		for (const Oh::FLampe& L0 : H.Lampen) if (!L0.bAussen && R.Lights.IsValidIndex(L)) { const float Want = 30.f * L0.Kraft * Fade; if (UPointLightComponent* C = R.Lights[L].Get(); C && FMath::Abs(C->Intensity - Want) > .3f) C->SetIntensity(Want); ++L; }
-		if (bGuests && !bFear && !R.bGuests && D < GuestsIn && R.Stage > R.Kinds.Num()) Invite(R);
+		if (bGuests && !bFear && !R.bGuests && D < GuestsIn && R.Stage > R.Kinds.Num() && (Now > NextGuest || D < 1200.)) { NextGuest = Now + .12f; Invite(R); }
 		if (!bGuests && R.Next > 0) { for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid()) G->Destroy(); R.Guests.Reset(); R.GuestSpot.Reset(); R.bGuests = false; R.Next = 0; if (R.Show.IsValid()) R.Show->Destroy(); }
 		Guests(R, bFear); TArray<ACallowayFighter*> All = People; for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid() && G->bPanic) All.Add(G.Get());
 		Swing(R, DeltaSeconds, All, bShut);

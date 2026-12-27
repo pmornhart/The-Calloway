@@ -600,6 +600,234 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_4a0448b57a",
+  "sprecher": "Vivienne Morel",
+  "text": "Heute früh lag unter jeder Tür ein Brief. In meinem steht etwas, das ich dir einmal nachts in meiner Küche erzählt habe.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_584c0fa078",
+  "sprecher": "Lucian",
+  "text": "Das wussten nur drei Leute.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_bc28480500",
+  "sprecher": "Vivienne Morel",
+  "text": "Du, ich und Elias. Und Elias haben wir gerade begraben.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_352e2449ce",
+  "sprecher": "Lucian",
+  "text": "Und was glaubst du?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_0f7c7e38a2",
+  "sprecher": "Vivienne Morel",
+  "text": "Dass ich dich gern habe. Und dass ich heute Abend trotzdem das Schloss wechsle.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_bedbe76b7b",
+  "sprecher": "Isaak Brandt",
+  "text": "Wohin?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_b952eadc94",
+  "sprecher": "Lucian",
+  "text": "Zu Käthe. Käthe glaubt so etwas nicht.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_38eb8aac41",
+  "sprecher": "Isaak Brandt",
+  "text": "Sie hat auch einen Brief.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_4266370901",
+  "sprecher": "Lucian",
+  "text": "Woher weißt du das?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_90793f412b",
+  "sprecher": "Isaak Brandt",
+  "text": "Weil ich auch einen habe.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_d29f7ee704",
+  "sprecher": "Lucian",
+  "text": "Und was steht drin?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_32d2b99cf7",
+  "sprecher": "Isaak Brandt",
+  "text": "Die Wahrheit. Ich fahre trotzdem mit.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_3229d60831",
+  "sprecher": "Erzähler",
+  "text": "Am Sonntag haben hier vierhundert Leute den Hut gezogen. Heute haben sie mir auf die Schuhe gesehen.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_e6a8235421",
+  "sprecher": "Käthe Onken",
+  "text": "Halt. Keinen Schritt weiter, Lucian.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_c0bb4aaf97",
+  "sprecher": "Lucian",
+  "text": "Am Sonntag war ich hier noch der Kleine im guten Mantel.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_60959cf845",
+  "sprecher": "Käthe Onken",
+  "text": "Am Sonntag wusste die Versicherung auch noch nicht, dass das Eis damals ein bisschen Hilfe hatte.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_553c77839b",
+  "sprecher": "Lucian",
+  "text": "Von mir weiß sie es nicht.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_410c94a211",
+  "sprecher": "Käthe Onken",
+  "text": "Von wem denn dann? Der Einzige, der es sonst wusste, liegt seit einer Stunde unter der Erde.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_a2f40fd22a",
+  "sprecher": "Käthe Onken",
+  "text": "Vierhundert Leute, Lucian. Die haben alle Kinder. Ich mache das Tor zu.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_94b90ffcd5",
+  "sprecher": "Lucian",
+  "text": "Käthe.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_1cf0e8ebfd",
+  "sprecher": "Käthe Onken",
+  "text": "Geh. Bevor ich heule und dir trotzdem glaube.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_4da3a8f090",
+  "sprecher": "Isaak Brandt",
+  "text": "Sie hat geheult.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_1b6946e39d",
+  "sprecher": "Lucian",
+  "text": "Ich habe es gesehen.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_4c8ba11d49",
+  "sprecher": "Erzähler",
+  "text": "Drei Häuser, sechs Wagen, eine Loge. Ich habe im Kopf gezählt, was mir noch gehört. An jeder Ampel war es weniger.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_1fd15448fe",
+  "sprecher": "Lucian",
+  "text": "Wie viel haben wir im Handschuhfach?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_3cbea2fde7",
+  "sprecher": "Isaak Brandt",
+  "text": "Zwölf Mark. Und Pfefferminz.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_8fe23ea0a3",
+  "sprecher": "Richter Benning",
+  "text": "Gehen Sie nicht hinein, Herr Calloway. Es ist nichts mehr da. Ich habe um neun Uhr unterschrieben.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_baba39c1d0",
+  "sprecher": "Lucian",
+  "text": "Was haben Sie unterschrieben?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_b947d94abe",
+  "sprecher": "Richter Benning",
+  "text": "Alles. Die Konten, die Häuser, die Wagen. Ab heute gehört Ihnen, was Sie am Leib tragen.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_7ac13e8774",
+  "sprecher": "Lucian",
+  "text": "Wie geht es Ihrer Tochter?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_dc8f8ab99c",
+  "sprecher": "Richter Benning",
+  "text": "Sie ist gesund. Dank Ihnen. Bitte fragen Sie mich das nie wieder.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_bfe83fceb8",
+  "sprecher": "Lucian",
+  "text": "Wer hat Ihnen das diktiert?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_4e4c6d1d23",
+  "sprecher": "Richter Benning",
+  "text": "Ein Brief ohne Namen. Darin steht, was mit meiner Tochter passiert, wenn ich nicht unterschreibe.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_ef0b8f2ee6",
+  "sprecher": "Richter Benning",
+  "text": "Die anderen sind schon auf dem Weg zu Ihrer Bar. Das haben Sie nicht von mir.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_08559253ae",
+  "sprecher": "Erzähler",
+  "text": "Am Sonntag war hier kein Platz frei. Heute hat nicht einmal jemand abgesagt.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_13ca0936fa",
+  "sprecher": "Mara Voss",
+  "text": "Zuerst haben sie die Wagen geholt. Dann den Wein. Dann ist der Koch gegangen, und der hat wenigstens geweint.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_b76e88f1b6",
+  "sprecher": "Lucian",
+  "text": "Hast du auch einen Brief bekommen?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_b0cc198be4",
+  "sprecher": "Mara Voss",
+  "text": "Ja. Er brennt gut.",
+  "mission": "abschied"
+ },
+ {
   "id": "VO_6169fd5330",
   "sprecher": "Mara Voss",
   "text": "Der Tresor steht offen. Wo ist das Buch, Lucian?",
@@ -612,6 +840,30 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_ef700ec236",
+  "sprecher": "Erzähler",
+  "text": "Das war gelogen. Aber wer nichts weiß, dem tut auch keiner etwas.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_ddc1c7b076",
+  "sprecher": "Mara Voss",
+  "text": "Dann kämpf doch, verdammt noch mal!",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_b6ba21fcc9",
+  "sprecher": "Lucian",
+  "text": "Gegen wen? Keiner hat etwas getan. Sie haben alle nur einen Brief gelesen.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_958149e11c",
+  "sprecher": "Lucian",
+  "text": "Wenn ich bleibe, holen sie als Nächstes den Reiher. Und dann dich. Einen Toten kann man nicht erpressen.",
+  "mission": "abschied"
+ },
+ {
   "id": "VO_376050c0f2",
   "sprecher": "Mara Voss",
   "text": "Und du?",
@@ -621,12 +873,6 @@
   "id": "VO_a4632b50bf",
   "sprecher": "Lucian",
   "text": "Ich auch. Ab heute Nacht bin ich tot. Such mir einen schönen Stein aus.",
-  "mission": "abschied"
- },
- {
-  "id": "VO_ef700ec236",
-  "sprecher": "Erzähler",
-  "text": "Das war gelogen. Aber wer nichts weiß, dem tut auch keiner etwas.",
   "mission": "abschied"
  },
  {
@@ -651,6 +897,12 @@
   "id": "VO_13f8aa1569",
   "sprecher": "Mara Voss",
   "text": "Geh, bevor ich dich festbinde.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_6f56d24b53",
+  "sprecher": "Erzähler",
+  "text": "Am Sonntag hat mir diese Stadt gehört. Am Mittwoch hat sie nicht einmal mehr gegrüßt. Und ich hatte keinen einzigen Feind gesehen.",
   "mission": "abschied"
  },
  {
