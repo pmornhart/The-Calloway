@@ -308,7 +308,7 @@ void ACallowayMode::BeginLine()
 		VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, UCallowayInstance::Options().VoiceLevel(), Pitch); LineLength = V->GetDuration() / Pitch + .35f;
 	}
 	if (LineIndex + 1 < static_cast<int32>(Lines.size())) UCallowayInstance::Fetch(Lines[static_cast<size_t>(LineIndex) + 1].Voice);
-	StartCues(L); if (ACallowayFighter* Who = SpeakerHere()) Who->Talk(L.Voice, L.Text, LineLength);
+	const float Spoken = LineLength; StartCues(L); if (ACallowayFighter* Who = SpeakerHere()) Who->Talk(L.Voice, L.Text, Spoken);
 	Frame();
 }
 ACallowayFighter* ACallowayMode::SpeakerHere() const
@@ -391,12 +391,19 @@ void ACallowayMode::StartCues(const calloway::FLine& Line)
 	// Ein Griff zum Hut braucht seine Zeit, auch wenn der Satz kurz ist
 	for (const Sz::FWort& W : Cues) if (W.Was.rfind("hut", 0) == 0 || W.Was.rfind("waffe", 0) == 0) LineLength = FMath::Max(LineLength, static_cast<float>(W.Wann) + (W.Was == "hut_waffe" ? 3.4f : 2.f));
 	Cut = R && R->Kamera > 0 ? R->Kamera : LineIndex == 0 && Chosen < 0 ? Sz::Totale : LineIndex % 4 == 1 ? Sz::Schulter1 : LineIndex % 4 == 3 ? Sz::Gross : Sz::Nah;
+	// Nachklingen lassen, dann erst antwortet der andere. Dazu spielen beide weiter, und die Kamera sieht auch einmal den Zuhoerer an.
+	React = {}; const double Still = Sz::Nachhall(Line.Text, Cues, LineIndex + 1 >= static_cast<int32>(Lines.size()) && (bLoose || Chosen >= 0 || Game().Step().Choices.empty())); LineLength += static_cast<float>(Still);
+	if (!bCall && Partner)
+	{
+		const bool bBoth = bLucian || SpeakerHere() == Partner; bool bProp = Gift.Since >= 0.f; for (const Sz::FWort& W : Cues) bProp = bProp || W.Was.rfind("hut", 0) == 0 || W.Was.rfind("waffe", 0) == 0 || W.Was.rfind("gibt_", 0) == 0 || W.Was == "setzen" || W.Was == "aufstehen";
+		if (bBoth) { if (!bProp && Cut != Sz::Totale && Cut != Sz::Paar1 && Cut != Sz::Haende) React = Sz::Gegenschuss(LineLength, Still); Sz::Beleben(Cues, Line.Text, bLucian, LineLength, React); }
+	}
 	PlayCues(false);
 }
 void ACallowayMode::PlayCues(bool bAll)
 {
 	std::vector<calloway::szene::FWort> Later;
-	for (const calloway::szene::FWort& W : Cues) { if (!bAll && W.Wann > LineTime) { Later.push_back(W); continue; } ACallowayFighter* Who = W.bLucian ? Boss.Get() : bCall ? nullptr : Partner.Get(); if (!Who) continue;
+	for (const calloway::szene::FWort& W : Cues) { if (bAll && W.bNeben) continue; if (!bAll && W.Wann > LineTime) { Later.push_back(W); continue; } ACallowayFighter* Who = W.bLucian ? Boss.Get() : bCall ? nullptr : Partner.Get(); if (!Who) continue;
 		if (W.Was.rfind("gibt_", 0) == 0) { ACallowayFighter* To = Who == Boss ? Partner.Get() : Boss.Get(); if (To) Give(*Who, *To, calloway::vorgang::Heisst(W.Was)); } else Who->Act(W.Was);
 	}
 	Cues.swap(Later); StepGift(bAll);
@@ -519,14 +526,14 @@ void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, c
 void ACallowayMode::Frame()
 {
 	if (Lines.empty() && !bChoosing) return;
-	ShotKey = bStay ? 10 + LineIndex + (Chosen >= 0 ? 100 : 0) + (bChoosing ? 1000 : 0) : 0;
+	const bool bReact = !bChoosing && React.Laeuft(LineTime); ShotKey = bStay ? 10 + LineIndex + (Chosen >= 0 ? 100 : 0) + (bChoosing ? 1000 : 0) + (bReact ? 2000 : 0) : 0;
 	if (bCall && Sits()) { if (bStay) FrameSeat(GetWorld()->GetDeltaSeconds()); else FrameBench(GetWorld()->GetDeltaSeconds()); return; }
 	if (bCall) { if (!bCallFree) FrameCall(); return; }
 	if (FrameGuest() || bLoose || !Partner) return;
 	// Schuss und Gegenschuss wie im Film: Die Kamera zeigt immer, wer gerade spricht. Nahe Bilder fahren kaum heran, der ganze Kopf mit Kinn bleibt im Bild.
-	namespace Sz = calloway::szene; const bool bLucian = bChoosing || SpeakerHere() != Partner; // auch wenn jemand spricht, der gerade nicht im Bild steht
+	namespace Sz = calloway::szene; const bool bLucian = bChoosing || (SpeakerHere() != Partner) != bReact; // auch wenn jemand spricht, der gerade nicht im Bild steht. bReact: kurz der Zuhoerer
 	const FVector A = Boss->GetActorLocation(), B = Partner->GetActorLocation(); const FVector Way = (B - A).GetSafeNormal2D();
-	if (bInRoom && Room && Room->Art == 3 && Boss->Seated() > .5f) { FrameRow(bChoosing ? static_cast<int32>(Sz::Nah) : Cut, bLucian, FMath::Clamp(LineTime / FMath::Max(1.f, LineLength), 0.f, 1.f)); return; }
+	if (bInRoom && Room && Room->Art == 3 && Boss->Seated() > .5f) { FrameRow(bChoosing || bReact ? static_cast<int32>(Sz::Nah) : Cut, bLucian, FMath::Clamp(LineTime / FMath::Max(1.f, LineLength), 0.f, 1.f)); return; }
 	if (!bStay) { Boss->SetActorRotation(Way.Rotation()); Partner->SetActorRotation((-Way).Rotation()); }
 	else { const float Soft = GetWorld()->GetDeltaSeconds() * 2.f; if (!bSeated || RoomSeat.Halt == calloway::raum::EHalt::Hocker) TurnTo(*Boss, static_cast<float>(Way.Rotation().Yaw), Soft); if (HostAt.Halt == calloway::raum::EHalt::Steht || HostAt.Halt == calloway::raum::EHalt::Hocker) TurnTo(*Partner, static_cast<float>((-Way).Rotation().Yaw), Soft); }
 	const float T = FMath::Clamp(LineTime / FMath::Max(1.f, LineLength), 0.f, 1.f);
@@ -536,7 +543,7 @@ void ACallowayMode::Frame()
 	const FVector Me = bLucian ? A : B, Dir = bLucian ? Way : -Way, Side = Across, Head = (bLucian ? Boss : Partner)->HeadPoint(); const ACallowayFighter* Who = bLucian ? Boss : Partner; const float Ease = T * T * (3.f - 2.f * T);
 	FVector Eye, On; float Fov = 34.f, Blende = 2.4f;
 	// Im Zimmer steht die Kamera naeher, sonst waere sie hinter der Wand, und ueber dem Tisch statt darunter
-	const bool bTable = bInRoom && Room && Room->Art < 2 && (!bStay || bSeated); const int32 Take = bChoosing ? static_cast<int32>(Sz::Nah) : Cut;
+	const bool bTable = bInRoom && Room && Room->Art < 2 && (!bStay || bSeated); const int32 Take = bChoosing || bReact ? static_cast<int32>(Sz::Nah) : Cut;
 	if (bInRoom && Take == Sz::Totale) { On = Mid + FVector(0, 0, 4); Eye = Mid + Across * (292.f - 50.f * Ease) + Way * (52.f - 60.f * Ease) + FVector(0, 0, 34.f - 22.f * Ease); Fov = 62.f; Blende = 5.6f; }
 	else if (bTable && Take == Sz::Tief) { On = Head - FVector(0, 0, 12); Eye = Me + Dir * (142.f - 12.f * Ease) + Side * 66.f + FVector(0, 0, 2.f + 6.f * Ease); Fov = 38.f; Blende = 2.6f; }
 	else if (bTable && Take == Sz::Haende)
@@ -744,7 +751,7 @@ void ACallowayMode::DropStolen()
 }
 /** Die feste Figur am Steuer ist nur Ersatz, solange die bewegliche fehlt. */
 void ACallowayMode::SeatDriver() { if (Car) Car->Seat(bDriving && !(Boss && Boss->HasFigure() && Car->Cabin()) ? TEXT("Lucian") : TEXT("")); }
-bool ACallowayMode::CanEnterCar() const { return !bDriving && Car && Boss && !Car->bAfloat && !bSwims && !Boss->bDown && !Boss->IsRiding() && !Boss->IsBoarding() && FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) < 480.f; }
+bool ACallowayMode::CanEnterCar() const { return !bDriving && Car && Boss && !CarComes() && !Car->bAfloat && !bSwims && !Boss->bDown && !Boss->IsRiding() && !Boss->IsBoarding() && FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) < 480.f; }
 void ACallowayMode::ClearSlot(const FVector& At)
 {
 	const auto Sweep = [this, &At](TArray<TObjectPtr<ACallowayCar>>& From, double Near) { for (int32 I = From.Num() - 1; I >= 0; --I) if (!From[I] || (From[I] != Car && From[I] != OwnCar && FVector::Dist2D(From[I]->GetActorLocation(), At) < Near)) { if (From[I]) From[I]->Destroy(); From.RemoveAt(I); } };
@@ -758,7 +765,7 @@ void ACallowayMode::CallCar()
 	if (!Car) return;
 	if (bSwims) { Say(TEXT("Erst an Land."), 1.5f); return; }
 	if (bDriving) { Unstick(); return; }
-	DropStolen(); // gerufen wird immer der eigene Wagen
+	EndFetch(); DropStolen(); // gerufen wird immer der eigene Wagen
 	FTransform T = ACallowayCity::Parking(Boss->GetActorLocation()); ClearSlot(T.GetLocation()); T.AddToTranslation(FVector(0, 0, 75));
 	Car->bAfloat = false; Car->Halt(); Car->Repair(); Car->Drive(0, 0, true); Car->SetActorTransform(T);
 	if (Ui != ECallowayUi::Menu) Blip(TEXT("Wagen"));
@@ -832,7 +839,7 @@ void ACallowayMode::EnterOrLeaveCar(bool bAtOnce)
 			if (!Prey && City->TakeParked(Boss->GetActorLocation(), T, Look, Color, Plate)) { Prey = ACallowayCar::Make(GetWorld()); if (Prey) { Prey->Paint(Color, false, Look); Prey->Plate(Plate); Prey->SetActorTransform(T); } }
 			if (Prey) StealCar(*Prey);
 		}
-		if (!CanEnterCar()) { if (FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) > 480.f) CallCar(); return; }
+		if (!CanEnterCar()) { if (FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) > 480.f || CarComes()) SendForCar(); return; }
 		// Erst wenn er sitzt, wechselt die Kamera nach draussen, siehe UpdateBoarding
 		if (!bAtOnce && Boss->HasFigure() && Car->Cabin() && Car->DoorFree()) { Car->Drive(0, 0, true); Car->Halt(); bBoards = true; Boss->EnterCar(Car->Cabin(), Car->Place(true), Pace); return; }
 		GetIn(bAtOnce);
@@ -1715,7 +1722,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 	const float Now = GetWorld()->GetTimeSeconds(); calloway::FGame& G = Game();
 	if (G.InPast()) G.Heat = 0.f; // in der Vorgeschichte sucht ihn noch keiner
 	FilmBars = FMath::FInterpConstantTo(FilmBars, Ui == ECallowayUi::Talk && !bCall && !bLoose && Partner ? 1.f : 0.f, DeltaSeconds, 2.2f); if (Reel || Now < CardUntil) FilmBars = 1.f;
-	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds); UpdatePhone(); UpdateFists(); UpdateBoarding(); UpdateRiders(); UpdateHouse(DeltaSeconds); UpdateMara(); UpdateShop(DeltaSeconds); UpdateCover(); UpdateWitness(); UpdateArrest(DeltaSeconds); UpdateRoom(DeltaSeconds);
+	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds); UpdatePhone(); UpdateFists(); UpdateBoarding(); UpdateFetch(); UpdateRiders(); UpdateHouse(DeltaSeconds); UpdateMara(); UpdateShop(DeltaSeconds); UpdateCover(); UpdateWitness(); UpdateArrest(DeltaSeconds); UpdateRoom(DeltaSeconds);
 	FilmLook(Reel || (Ui == ECallowayUi::Talk && !bCall && !bLoose));
 	if (Reel) TickReel(DeltaSeconds);
 	else if (Ui == ECallowayUi::Talk)
@@ -1799,7 +1806,7 @@ void ACallowayPlayer::PlayerTick(float DeltaTime)
 	if (Mode->Ui != ECallowayUi::Play || Boss->bDown) return;
 	if (Mode->Indoors()) { Roam(*Mode, *Boss, DeltaTime); return; }
 	if (Hit(ECallowayKey::Car) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right)) { Mode->EnterOrLeaveCar(false); return; }
-	if (Hit(ECallowayKey::CallCar) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down)) Mode->CallCar();
+	if (Hit(ECallowayKey::CallCar) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down)) Mode->SendForCar();
 	if (Hit(ECallowayKey::NextGun) || WasInputKeyJustPressed(EKeys::MouseScrollDown) || WasInputKeyJustPressed(EKeys::MouseScrollUp) || (!Mode->Driving() && WasInputKeyJustPressed(EKeys::Gamepad_LeftShoulder))) Mode->NextGun();
 	if (Hit(ECallowayKey::Reload) || WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right)) Mode->Reload();
 	if (Mode->Driving()) Drive(*Mode->GetCar(), DeltaTime); else Walk(*Boss, DeltaTime);

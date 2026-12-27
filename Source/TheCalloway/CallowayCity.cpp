@@ -4,6 +4,7 @@
 #include "CallowayHaeuser.h"
 #include "CallowayInstance.h"
 #include "Core/CallowayBecken.h"
+#include "Core/CallowayBringen.h"
 #include "Core/CallowayBruecke.h"
 #include "Core/CallowayFluss.h"
 #include "Core/CallowayGlas.h"
@@ -163,8 +164,7 @@ FTransform ACallowayCity::Parking(const FVector& Near)
 		return FTransform(FRotator(0, calloway::ring::Dreh(X) + (Way > 0.f ? 0.f : 180.f), 0), FVector(P.X * 100.0, P.Y * 100.0, X.Z * 100.0));
 	}
 	// Rechts parken und nie mitten auf einer Kreuzung
-	const calloway::netz::FStrasse& G = calloway::netz::Strassen()[static_cast<size_t>(N.Strasse)]; const float Rand = FMath::Min(14.f, G.Lang() * .5f), Way = N.Q >= 0.f ? 1.f : -1.f, Row = calloway::netz::Parkreihe(G); const calloway::netz::FStelle B = calloway::netz::Bei(G, FMath::Clamp(N.S, Rand, G.Lang() - Rand));
-	const float Q = Way * (Row > 0.f ? Row : FMath::Max(G.Halb - 1.1f, 0.f)); const FVector Dir(B.V.X * Way, B.V.Y * Way, 0); return FTransform(Dir.Rotation(), FVector((B.P.X - B.V.Y * Q) * 100.0, (B.P.Y + B.V.X * Q) * 100.0, 0.0));
+	const calloway::bringen::FPlatz P = calloway::bringen::Platz(At); return FTransform(FVector(P.Vorn.X, P.Vorn.Y, 0).Rotation(), FVector(P.Ort.X * 100.0, P.Ort.Y * 100.0, 0.0)); // zwischen Baenken und Tonnen, nie auf ihnen
 }
 void ACallowayCity::ShowRoute(const TArray<FVector>& Points)
 {
@@ -914,11 +914,9 @@ void ACallowayCity::FillTiles()
 	// Platz am Strassenrand alle sieben Meter, an den Kreuzungen bleibt alles frei
 	const std::vector<Ne::FStrasse>& Streets = Ne::Strassen(); for (size_t G0 = 0; G0 < Streets.size(); ++G0)
 	{
-		const Ne::FStrasse& G = Streets[G0]; if (G.Rang < 1 || G.Lang() < 26.f) continue;
-		const auto Room = [&](int32 Knot) { const std::vector<int>& Arms = Ne::Knoten()[static_cast<size_t>(Knot)].Arme; for (size_t A = 0; A < Arms.size(); ++A) if (Arms[A] == static_cast<int>(G0)) return calloway::fluss::Ecke(Knot, static_cast<int>(A)) + calloway::fluss::kLinie + 4.f; return 10.f; };
-		const float From = Room(G.A), To = G.Lang() - Room(G.B); const int32 N = FMath::Min(FMath::FloorToInt32((To - From) / 7.f) + 1, 120); if (To <= From) continue;
+		const Ne::FStrasse& G = Streets[G0]; const calloway::bringen::FReihe Row0 = calloway::bringen::Reihe(static_cast<int>(G0)); const int32 N = Row0.Zahl; if (N < 1) continue;
 		const uint32 Dice = (static_cast<uint32>(G0) + 11u) * 2654435761u; const int32 Bus = G.Rang >= 3 && N > 6 && !Cobbled(static_cast<int32>(G0)) && (Dice >> 8u) % 5u < 2u ? N / 2 : -9, Side = (Dice >> 16u) % 2u ? 1 : 2;
-		for (int32 I = 0; I < N; ++I) { FKerb K; K.Street = static_cast<int32>(G0); K.Slot = I; K.S = From + 7.f * I; K.Stop = I == Bus ? Side : FMath::Abs(I - Bus) == 1 ? Side + 2 : 0; if (const int32 T = TileAt(FromCore(Ne::Bei(G, K.S).P)); T >= 0) Tiles[T].Kerbs.Add(K); }
+		for (int32 I = 0; I < N; ++I) { FKerb K; K.Street = static_cast<int32>(G0); K.Slot = I; K.S = Row0.Von + calloway::bringen::kTakt * I; K.Stop = I == Bus ? Side : FMath::Abs(I - Bus) == 1 ? Side + 2 : 0; if (const int32 T = TileAt(FromCore(Ne::Bei(G, K.S).P)); T >= 0) Tiles[T].Kerbs.Add(K); }
 	}
 }
 void ACallowayCity::UpdatePatches(const FVector& Eye)

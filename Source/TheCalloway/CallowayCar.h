@@ -168,6 +168,10 @@ public:
 	float LaneOffset() const { return SideNow; }
 	/** Liegt im Hafenbecken: Der Spielmodus bewegt ihn, siehe CallowayWasser.cpp. */
 	bool bAfloat = false;
+	/** Jemand faehrt den Wagen auf diesem Weg vor (Core/CallowayBringen.h). Comes: Er ist noch unterwegs. */
+	void Fetch(const std::vector<calloway::FPoint>& Points);
+	bool Comes() const { return bFetched; }
+	void StopFetch();
 	void StopRoaming() { bRoams = false; Drive(0, 0, true); }
 
 	float Speed = 0.f, Cruise = 0.f;
@@ -220,7 +224,8 @@ private:
 	float NextBang = 0.f, SkidNow = 0.f;
 	float Top = MaxSpeed, Accel = 1050.f, Steering = 92.f;
 	float Throttle = 0.f, Steer = 0.f, Lean = 0.f;
-	bool bBrake = false, bRoams = false;
+	bool bBrake = false, bRoams = false, bFetched = false;
+	void Glide(float DT);
 	calloway::fluss::FFahrt Road, Next; int32 Turn = 0, Bend = 0; double ToGo = 0.; bool bRamp = false; // Bend: so viele Punkte seines Wegs gehoeren noch zum Bogen
 	TArray<FVector> Way, Beyond; // Beyond: der Weg hinter der naechsten Ecke
 	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f, ClearTime = 0.f, Foot = 0.f;

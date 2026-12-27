@@ -130,7 +130,7 @@ struct FSpiel
 	double ZielSchlaf = 0, Schlaf = 0, Traum = 0;
 	// Wohin der Kopf schaut, im Bogenmass: Seit nach rechts positiv, Hoch nach oben. Die Augen und der Hals gehen voraus, der Koerper folgt ein wenig. Senk: gesenkter Kopf.
 	double ZielSeit = 0, ZielHoch = 0, Seit = 0, SeitV = 0, Hoch = 0, HochV = 0, ZielSenk = 0, Senk = 0;
-	double NickSeit = 9, NeinSeit = 9, UmSeit = 9; // so lange laeuft das Nicken, das Kopfschuetteln, das Umsehen schon
+	double NickSeit = 9, NeinSeit = 9, UmSeit = 9, DenkSeit = 9; // so lange laeuft das Nicken, das Kopfschuetteln, das Umsehen schon
 	// Redet er gerade? Bleibt ueber kurze Pausen hinweg an, damit Koerper und Haende nicht bei jeder Silbe zucken.
 	double Rede = 0, Leer[2]{}; // Leer: links, rechts, wie weit die Hand gerade nichts anderes zu tun hat
 	/** Wie sehr eine Hand im Sitzen von selbst mitredet, 0 liegt auf dem Schenkel. Satz fuer Satz wechselt sie sich mit der anderen ab. */
@@ -162,16 +162,16 @@ struct FSpiel
 			bool bFrei1 = Sitz >= 1 && Schlaf <= 0 && Geste == Keine && !(bSchoss && (bHut || Ab > 0)); if (I == 0) bFrei1 = bFrei1 && GriffL <= 0 && !bHutLos; else bFrei1 = bFrei1 && Droh <= 0 && !bDroht && Zug == ZugSoll && Griff * Zug <= 0 && GriffR <= 0 && !bRechteVoll;
 			Leer[I] = Lauf(Leer[I], bFrei1 ? 1 : 0, Sekunden / .7);
 		}
-		Senk = Lauf(Senk, ZielSenk, Sekunden / 1.2); NickSeit += Sekunden; NeinSeit += Sekunden; UmSeit += Sekunden;
-		const double Um1 = UmSeit < 3.6 ? .70 * (Huegel(UmSeit, 0., .9, 2.) - Huegel(UmSeit, 1.5, 2.5, 3.6)) : 0.;
+		Senk = Lauf(Senk, ZielSenk, Sekunden / 1.2); NickSeit += Sekunden; NeinSeit += Sekunden; UmSeit += Sekunden; DenkSeit += Sekunden;
+		const double Um1 = UmSeit < 3.6 ? .70 * (Huegel(UmSeit, 0., .9, 2.) - Huegel(UmSeit, 1.5, 2.5, 3.6)) : 0., Denk = DenkSeit < 2.2 ? Huegel(DenkSeit, 0., .8, 2.2) : 0.; // sucht nach Worten: kurz zur Seite und nach unten
 		const auto Folge = [Sekunden](double& Ist, double& V1, double Soll) { const double Dt = std::min(Sekunden, .1) / 4; for (int I = 0; I < 4; ++I) { V1 += ((Soll - Ist) * 22. - V1 * 9.4) * Dt; Ist += V1 * Dt; } if (std::abs(Ist) < 1e-4 && std::abs(V1) < 1e-4 && Soll == 0) Ist = V1 = 0; }; // wie ein Kopf mit Gewicht: faehrt an, bremst, schwingt nicht nach
-		Folge(Seit, SeitV, std::clamp(ZielSeit + Um1, -1.25, 1.25)); Folge(Hoch, HochV, std::clamp(ZielHoch, -.45, .40));
+		Folge(Seit, SeitV, std::clamp(ZielSeit + Um1 + .34 * Denk, -1.25, 1.25)); Folge(Hoch, HochV, std::clamp(ZielHoch - .15 * Denk, -.45, .40));
 		const auto Zu = [Sekunden](double& Ist, double Soll) { Ist = Lauf(Ist, Soll, Sekunden * 2.6); }; Zu(Laune.Laecheln, ZielLaune.Laecheln); Zu(Laune.Braue, ZielLaune.Braue); Zu(Laune.Zorn, ZielLaune.Zorn); Zu(Laune.Lid, ZielLaune.Lid);
 	}
 	/** Sitzt sofort, ohne den Weg dorthin. Fuer Szenen, die am Tisch beginnen. */
 	void Platz() { bSitz = true; Sitz = 1; }
-	void Ende() { bHut = bWaffe = bZeigt = bSitz = bSchiebt = bDroht = false; ZielHin = ZielBuck = ZielSeit = ZielHoch = ZielSenk = 0; NickSeit = NeinSeit = UmSeit = 9; Geste = Keine; ZielLaune = {}; ZielNeig = ZielVor = ZielSchlaf = 0; }
-	bool Ruhig() const { if (Hut > 0 || Sitz > 0 || Schub > 0 || Schlaf > 0 || Neig != 0 || Vor != 0 || Droh > 0 || Hin != 0 || Buck > 0 || Seit != 0 || Hoch != 0 || Senk > 0 || NickSeit < 1.5 || NeinSeit < 1.6 || UmSeit < 3.6) return false; for (const double M : Mengen) if (M > 0) return false; return true; }
+	void Ende() { bHut = bWaffe = bZeigt = bSitz = bSchiebt = bDroht = false; ZielHin = ZielBuck = ZielSeit = ZielHoch = ZielSenk = 0; NickSeit = NeinSeit = UmSeit = DenkSeit = 9; Geste = Keine; ZielLaune = {}; ZielNeig = ZielVor = ZielSchlaf = 0; }
+	bool Ruhig() const { if (Hut > 0 || Sitz > 0 || Schub > 0 || Schlaf > 0 || Neig != 0 || Vor != 0 || Droh > 0 || Hin != 0 || Buck > 0 || Seit != 0 || Hoch != 0 || Senk > 0 || NickSeit < 1.5 || NeinSeit < 1.6 || UmSeit < 3.6 || DenkSeit < 2.2) return false; for (const double M : Mengen) if (M > 0) return false; return true; }
 	/** Wie frei die Hand gerade ist: 0 am Hut, an der Waffe, auf dem Schenkel oder in der anderen Hand, 1 leer und beweglich. */
 	double Handfrei(bool bRechts) const
 	{
@@ -193,7 +193,7 @@ struct FSpiel
 		else if (Was == "waffe_weg") bWaffe = bZeigt = bDroht = false; else if (Was == "hut_auf") bHut = bWaffe = bZeigt = false;
 		else if (Was == "ruhig") { ZielLaune = {0, 0, 0, .3}; ZielNeig = 0; ZielVor = 0; } else if (Was == "laecheln") ZielLaune = {.7, .15, 0, .35}; else if (Was == "schmunzeln") ZielLaune = {.80, .05, .05, .30};
 		else if (Was == "gefasst") ZielLaune = {-.12, .30, .05, .62}; else if (Was == "ernst") ZielLaune = {-.25, -.2, .45, .5}; else if (Was == "zorn") ZielLaune = {-.5, -.3, 1, .3}; else if (Was == "angst") ZielLaune = {-.45, 1, 0, -.9}; else if (Was == "traurig") ZielLaune = {-.6, .45, 0, .9}; else if (Was == "staunen") ZielLaune = {0, 1, 0, -.7};
-		else if (Was == "nickt") NickSeit = 0; else if (Was == "schuettelt") NeinSeit = 0; else if (Was == "umsehen") UmSeit = 0; else if (Was == "senkt") ZielSenk = 1; else if (Was == "hebt") ZielSenk = 0;
+		else if (Was == "nickt") NickSeit = 0; else if (Was == "schuettelt") NeinSeit = 0; else if (Was == "umsehen") UmSeit = 0; else if (Was == "denkt") DenkSeit = 0; else if (Was == "senkt") ZielSenk = 1; else if (Was == "hebt") ZielSenk = 0;
 		else if (Was == "schraeg") ZielNeig = .13; else if (Was == "gerade") ZielNeig = 0; else if (Was == "vor") ZielVor = 1; else if (Was == "zurueck") ZielVor = -.8; else if (Was == "mitte") ZielVor = 0;
 		else { for (int I = 0; I < GesteAnzahl; ++I) if (Was == GestenNamen[I]) { Geste = static_cast<EGeste>(I); GesteSeit = 0; return true; } return false; }
 		return true;
@@ -220,7 +220,8 @@ inline const FRaum* Raum(const std::string& Mission, const std::string& Wer)
 	for (const FRaum& R : Alle) if (Mission == R.Mission && Wer == R.Wer) return &R;
 	return nullptr;
 }
-struct FWort { bool bLucian = false; std::string Was; double Wann = 0; };
+/** bNeben: eine kleine Regung nebenbei. Wer den Satz wegdrueckt, holt sie nicht nach. */
+struct FWort { bool bLucian = false; std::string Was; double Wann = 0; bool bNeben = false; };
 inline std::vector<FWort> Worte(const std::string& Text)
 {
 	std::vector<FWort> E; size_t A = 0;
@@ -238,6 +239,53 @@ inline std::vector<std::string> VonSelbst(const std::string& Text)
 	const bool bFrage = Text.find('?') != std::string::npos, bRuf = Text.find('!') != std::string::npos; std::vector<std::string> E;
 	static const char* const Lang1[] = {"hand", "arme_runter", "manschette", "hand", "gefaltet"}; E.push_back(Text.size() > 58 ? Lang1[Z % 5] : bRuf ? "beide" : Text.size() > 14 && Z % 5 != 0 ? (Z % 2 ? "hand" : "arme_runter") : "arme_runter");
 	E.push_back(bRuf ? "zorn" : bFrage ? "staunen" : Z % 4 == 0 ? "schmunzeln" : Z % 4 == 1 ? "ernst" : "ruhig"); E.push_back(Z % 3 == 0 ? "schraeg" : "gerade"); return E;
+}
+/** Faengt der Satz mit diesem Wort an? "Ja." und "Ja, gut" schon, "Jahre" nicht. */
+inline bool Beginnt(const std::string& Text, const char* Wort)
+{
+	const std::string W = Wort; if (Text.compare(0, W.size(), W) != 0) return false;
+	return Text.size() == W.size() || std::string(" .,!?").find(Text[W.size()]) != std::string::npos;
+}
+/** So lange bleibt es nach einem Satz still, bevor der andere antwortet. Schwere Saetze duerfen nachklingen, ein kurzes Wort kaum. */
+inline double Nachhall(const std::string& Text, const std::vector<FWort>& Regie1, bool bLetzter)
+{
+	double S = Text.size() < 18 ? .12 : Text.find('?') != std::string::npos ? .35 : .28; const size_t N = Text.size();
+	if (N >= 3 && Text.compare(N - 3, 3, "\xE2\x80\xA6") == 0) S = std::max(S, .75);
+	for (const FWort& W : Regie1) if (W.Was == "traurig" || W.Was == "angst" || W.Was == "senkt") S = std::max(S, .8); else if (W.Was == "staunen" || W.Was == "zorn") S = std::max(S, .5);
+	return bLetzter ? std::max(S, 1.) : S;
+}
+/** Gegenschnitt: Bei langen oder schweren Saetzen sieht man kurz den, der zuhoert. Von = Bis: kein Schnitt. */
+struct FGegenschuss { double Von = 0, Bis = 0; bool Laeuft(double Zeit) const { return Zeit >= Von && Zeit < Bis; } };
+inline FGegenschuss Gegenschuss(double Laenge, double Still)
+{
+	if (Laenge >= 5.6) { const double Von = .55 * Laenge; return {Von, Von + std::clamp(.27 * Laenge, 1.5, 2.4)}; }
+	if (Still >= .7 && Laenge >= 4.2) return {Laenge - 1.7, Laenge + 1.};
+	return {};
+}
+/** Macht aus einem Satz ein Gespraech: Wer redet, sucht nach Worten und setzt spaeter noch einmal an. Wer zuhoert, nickt, legt den Kopf schief oder schmunzelt mit. Was die Regie sagt, geht immer vor. Gleicher Satz, gleiches Spiel. */
+inline void Beleben(std::vector<FWort>& E, const std::string& Text, bool bLucian, double Laenge, const FGegenschuss& Schnitt)
+{
+	unsigned Z = 11; for (const char C : Text) Z = Z * 33u + static_cast<unsigned char>(C); Z ^= Z >> 13;
+	bool bHoert = false, bDing = false, bSpaeter = false, bKopf = false; std::string Miene;
+	for (const FWort& W : E)
+	{
+		if (W.bLucian != bLucian) { bHoert = bHoert || W.Was != "arme_runter"; continue; }
+		bSpaeter = bSpaeter || W.Wann > .5; bKopf = bKopf || W.Was == "nickt" || W.Was == "schuettelt"; for (const char* D : {"hut", "waffe", "gibt_", "traegt_", "liest", "setzen", "aufstehen", "haende_hoch", "verbeugt"}) bDing = bDing || W.Was.rfind(D, 0) == 0;
+		if (W.Was == "schmunzeln" || W.Was == "laecheln" || W.Was == "zorn" || W.Was == "traurig") Miene = W.Was;
+	}
+	const auto Dazu = [&E](bool bWer, const char* Was, double Wann) { E.push_back({bWer, Was, Wann, true}); };
+	const bool bFrage = Text.find('?') != std::string::npos; bool bJa = false; for (const char* J : {"Ja", "Gut", "Genau", "Stimmt", "Abgemacht", "Einverstanden", "Natürlich", "Danke"}) bJa = bJa || Beginnt(Text, J);
+	if (!bDing && !bKopf) { if (Beginnt(Text, "Nein") || Beginnt(Text, "Nie") || Beginnt(Text, "Niemals")) Dazu(bLucian, "schuettelt", .1); else if (bJa) Dazu(bLucian, "nickt", .1); else if (Laenge > 3. && !bSpaeter && Z % 3 == 0) Dazu(bLucian, "denkt", .25); }
+	if (!bDing && !bSpaeter && Laenge > 4.4)
+	{	// zweiter Ansatz dort, wo im Text ein neuer Satz beginnt
+		size_t P = Text.find(". ", Text.size() * 3 / 10); if (P == std::string::npos || P > Text.size() * 7 / 10) P = Text.size() / 2;
+		static const char* const Noch[] = {"hand", "beide", "hand", "achseln", "hand"}; const double Wann = .92 * Laenge * static_cast<double>(P) / static_cast<double>(std::max<size_t>(1, Text.size())); Dazu(bLucian, Noch[Z / 7 % 5], Wann); if (Z / 7 % 5 == 3) Dazu(bLucian, "arme_runter", Wann + 1.3);
+	}
+	if (bHoert || Laenge < 1.9) return;
+	const double Wann = Schnitt.Bis > Schnitt.Von ? Schnitt.Von + .45 : .62 * Laenge; Dazu(!bLucian, bFrage ? "schraeg" : "gerade", bFrage ? .5 * Laenge : 0.);
+	if (Miene == "traurig") Dazu(!bLucian, "ernst", .4 * Laenge); else if (Miene == "zorn") Dazu(!bLucian, "ernst", .3); else if (!Miene.empty() && Z / 5 % 3 != 0) Dazu(!bLucian, "schmunzeln", Wann);
+	if (bFrage) return;
+	const unsigned Wahl = Z / 3 % 8; if (Wahl < 4) Dazu(!bLucian, "nickt", Wann); else if (Wahl == 4 && Laenge > 3.) Dazu(!bLucian, "denkt", Wann);
 }
 /** Wie der Hut auf dem Kopf sitzt: Abstand vom Kopfknochen in der Grundhaltung. */
 struct FHutsitz { V Ort{0, 1.1, 7.6}; };

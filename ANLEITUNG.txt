@@ -43,7 +43,8 @@ Umschalt           sprinten                 Leertaste        springen, im Wagen 
 Linke Maustaste    schießen                 Rechte Maustaste zielen, beides auch im Wagen
 E                  ansprechen, abheben, betreten, hinsetzen, Einnahmen abholen
 F                  ein- und aussteigen, auch in fremde Wagen (auf dem Weg zur Tür noch einmal F: doch nicht)
-C                  Wagen rufen, freisetzen  Tab              Telefon (die Apps kommen nach und nach dazu)
+C                  Wagen bringen lassen, im Wagen freisetzen
+Tab                Telefon (die Apps kommen nach und nach dazu)
 R                  nachladen                X oder Mausrad   nächste Waffe
 Strg links         ducken                   Q                in Deckung gehen: hinter Wagen, Mauern und Ecken, noch einmal Q: heraus
 V                  zuschlagen               Rechte Taste     am Gamepad oben (RB): zuschlagen

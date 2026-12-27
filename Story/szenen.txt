@@ -5,6 +5,8 @@
 #   Hut: hut_ab hut_auf. Selten: Er nimmt ihn nur ab, wenn es etwas bedeutet. Am Tisch liegt er dann neben Lucian, im Stehen haelt er ihn vor dem Bauch.
 #   Waffe, nur am Tisch: hut_waffe (legt sie hin und den Hut darueber) hut_zeigt (Hut weg, man sieht sie) waffe_weg. Auf der Strasse bedroht er niemanden.
 #   Gesten: arme_runter hand beide zeig kinn manschette haende_hoch hutgruss gefaltet achseln
+#   Kopf: nickt schuettelt denkt (kurz zur Seite) umsehen senkt hebt    herz (Hand auf die Brust)
+#   Das Spiel ergaenzt von selbst: Zuhoerer nicken oder schmunzeln mit, lange Saetze bekommen eine zweite Geste und einen Schnitt auf den Zuhoerer, schwere Saetze klingen nach (Beleben, Gegenschuss, Nachhall in CallowaySzene.h).
 #   Gesicht: ruhig laecheln schmunzeln ernst zorn angst traurig staunen    Koerper: schraeg gerade vor zurueck mitte
 #   Uebergeben: gibt_paket gibt_schirm gibt_umschlag gibt_akten gibt_buch gibt_schluessel (haelt es hin, der andere nimmt es). In der Hand: traegt_koffer und so weiter, liest (Notizbuch), leer
 #   Unterwegs im Wagen: erst_dort (der Satz wartet, bis das Ziel zu sehen ist), wind (jetzt fliegt dem Wartenden der Schirm weg)

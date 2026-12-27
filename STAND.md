@@ -3,6 +3,11 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.4.9: Lebendigere Gespräche, der Wagen wird vorgefahren (27.12.2026, noch nie in Unreal gebaut):**
+  - **Gespräche in den Missionen** (`Core/CallowaySzene.h`: `Nachhall`, `Gegenschuss`, `Beleben`, neues Regiewort `denkt`): kurze Pause nach jedem Satz, länger nach Fragen und schweren Sätzen. Wer spricht, nickt, überlegt oder macht mitten im Satz eine zweite Geste, wer zuhört, reagiert. Bei langen Sätzen schneidet die Kamera kurz auf den Zuhörer. Eigene Regie in `Story/szenen.txt` hat immer Vorrang, bei Hut, Waffe und Übergaben passiert nichts von selbst. Am Telefon bleibt alles wie bisher.
+  - **Wagen rufen** (`CallowayBringen.cpp`, `Core/CallowayBringen.h`, geprüft in `Tests/fluss_test.cpp`): Der Wagen taucht nicht mehr einfach auf. Jemand fährt ihn von außerhalb des Bildes vor, hält am Bordstein, steigt aus und geht. Steht er heil in Sichtweite, sagt das Spiel das erst. Auf Autobahn, Brücke und in engen Ecken, wo kein Weg hinführt, steht er wie bisher sofort da (`CallCar`), ebenso nach schwarzem Bild.
+  - **Behoben: Bank steckt im Wagen.** In Nebenstraßen stand der gerufene Wagen halb auf dem Gehweg. Jetzt steht er am Bordstein und zwischen den Möbeln. Stadt und Wagen rechnen mit denselben Plätzen (`bringen::Reihe`).
+  - Beim nächsten Spielen ansehen: Kommt der Wagen sauber an, bleibt er irgendwo hängen, dauert es zu lange? Sind die Pausen im Gespräch gut oder zu lang?
 - **Spiel 0.4.8: Kein Zucken mehr, Filmszenen fast doppelt so lang (27.12.2026, noch nie in Unreal gebaut):**
   - Zucken der Figuren: Jede Haltung läuft am Ende durch `FRuhe`/`Beruhige` (`Core/CallowayFigur.h`). Kein Gelenk springt mehr von einem Bild zum nächsten, Unterarm und Knie drehen auf dem kurzen Weg.
   - Filmanfang: Der Film bleibt schwarz, bis alle Figuren stehen (1,6 s, draußen bis die Stadt steht). Umsetzen gilt sofort im ersten Bild, vorher war eine Figur kurz am alten Platz zu sehen.

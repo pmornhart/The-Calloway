@@ -153,7 +153,7 @@ Updates baut dein PC von selbst im Hintergrund, solange der Launcher offen ist. 
 | Umschalt | sprinten | Leertaste | springen, im Wagen Handbremse, im Gespräch weiter |
 | Linke Maus | schießen, auch im Wagen | Rechte Maus | zielen, auch im Wagen |
 | E | ansprechen, abheben, betreten, hinsetzen, Einnahmen abholen | F | ein- und aussteigen, auch in fremde Wagen |
-| C | eigenen Wagen rufen, im Wagen: freisetzen | Tab | Telefon |
+| C | eigenen Wagen bringen lassen, im Wagen: freisetzen | Tab | Telefon |
 | R | nachladen | X, Mausrad | nächste Waffe |
 | Strg | ducken | Q | in Deckung gehen |
 | 1 2 3 | Antwort wählen | F5 | speichern |

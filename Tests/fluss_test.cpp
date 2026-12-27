@@ -1,6 +1,7 @@
 // Faehrt und laeuft das ganze Strassennetz ab: Kommt jeder ueberall weiter, bleibt er auf seiner Spur und auf dem Gehsteig, stehen die Haltelinien richtig?
 #include "../Source/TheCalloway/Core/CallowayFluss.h"
 #include "../Source/TheCalloway/Core/CallowayRing.h"
+#include "../Source/TheCalloway/Core/CallowayBringen.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -95,6 +96,29 @@ int main()
 		}
 		std::printf("  Gehsteig: %d Punkte, %d auf der Fahrbahn. Von der Strasse herunter: %d, schlecht %d. Flucht: %d Schritte, Fahrbahn %d, Wand %d, von %d kommen %d nicht weg\n", Steht, Drauf, Rand0, Schlecht, Schritte, Bahn1, Mauer, Laeufer, Fest);
 		PRUEFE(Drauf * 100 < Steht, "Gehsteig liegt auf der Fahrbahn: %d", Drauf); PRUEFE(Schlecht * 50 < Rand0, "schlechter Rand: %d", Schlecht); PRUEFE(Bahn1 * 50 < Schritte, "Flucht auf der Fahrbahn: %d", Bahn1); PRUEFE(Mauer * 100 < Schritte, "Flucht durch Waende: %d", Mauer); PRUEFE(Fest * 10 < Laeufer, "kommen nicht weg: %d", Fest);
+	}
+	// Der gerufene Wagen: steht nie auf einer Bank, und der Weg dorthin springt nicht, knickt nicht und fuehrt durch keine Wand
+	{
+		int Plaetze = 0, Wege = 0, Kurz = 0, Haus = 0, Moebel = 0; double Knick = 0.;
+		for (size_t K = 0; K < G.size(); ++K) for (const float Q0 : {-1.f, 1.f})
+		{
+			if (!Faehrt(G[K])) continue;
+			const netz::FStelle M = netz::Bei(G[K], G[K].Lang() * .5f); const bringen::FPlatz P = bringen::Platz({M.P.X - M.V.Y * Q0, M.P.Y + M.V.X * Q0}); PRUEFE(P.Da(), "kein Platz an Strasse %zu", K);
+			if (!P.Da()) continue;
+			++Plaetze;
+			PRUEFE(P.Fahrt.bVor == (Q0 > 0.f) || P.Fahrt.Strasse != static_cast<int>(K), "falsche Seite"); Moebel += P.Q + .95f > netz::Strassen()[static_cast<size_t>(P.Fahrt.Strasse)].Halb + .28f; // Baenke beginnen 28 Zentimeter hinter dem Bordstein
+			const std::vector<FPoint> W = bringen::Weg(P, 95.f); if (W.size() < 3) { ++Kurz; continue; }
+			++Wege; PRUEFE(Weite(W.back(), P.Ort) < .05f, "endet %.2f m neben dem Platz", Weite(W.back(), P.Ort));
+			double Lang = 0.; for (size_t I = 1; I < W.size(); ++I)
+			{
+				const double D = Weite(W[I - 1], W[I]); Lang += D; Haus += ImHaus(W[I], .8f);
+				if (I + 1 < W.size() && D > .4 && Weite(W[I], W[I + 1]) > .4f) { double A = std::atan2(W[I + 1].Y - W[I].Y, W[I + 1].X - W[I].X) - std::atan2(W[I].Y - W[I - 1].Y, W[I].X - W[I - 1].X); while (A > 3.1416) A -= 6.28319; while (A < -3.1416) A += 6.28319; Knick = std::max(Knick, std::fabs(A)); if (std::fabs(A) > 1.2) std::printf("    Knick %.2f Strasse %zu, Punkt %zu von %zu\n", A, K, I, W.size()); }
+			}
+			Kurz += Lang < 45.;
+		}
+		std::printf("  Wagen rufen: %d Plaetze, %d Wege, %d zu kurz, Knick hoechstens %.2f, in Haeusern %d, auf Moebeln %d\n", Plaetze, Wege, Kurz, Knick, Haus, Moebel);
+		PRUEFE(Moebel == 0, "Wagen auf der Bank: %d", Moebel); PRUEFE(Haus == 0, "Weg durch Haeuser: %d", Haus); PRUEFE(Knick < 1.3, "Weg knickt: %.2f", Knick); PRUEFE(Kurz * 8 < Plaetze, "zu oft kein Weg: %d", Kurz);
+		double Pace = 900., Weg0 = 9500.; int Schritt = 0; for (; Schritt < 3000 && Weg0 > 2.; ++Schritt) { const double Soll = bringen::Tempo(Weg0); Pace = Soll < Pace ? Soll : std::min(Soll, Pace + 300. / 60.); Weg0 -= Pace / 60.; } PRUEFE(Schritt < 60 * 16 && Weg0 > -30., "braucht %d Schritte, Rest %.1f", Schritt, Weg0);
 	}
 	// Ausfahrt: genau dort beginnt die Spur der naechsten Strasse, und sie zeigt in Fahrtrichtung
 	for (const FFahrt& F : Alle) for (const FFahrt& N : Weiter(F)) { FPoint Ort, Dir; Ausfahrt(F, N, Ort, Dir); const std::vector<FPoint> W = Spurweg(N); const float D = Weite(Ort, W[0]); PRUEFE(D < 8.4f, "Ausfahrt daneben: %.2f", D); /* die Spur beginnt mit dem ersten Punkt nach der Ausfahrt */ if (D > .5f) PRUEFE(((W[0].X - Ort.X) * Dir.X + (W[0].Y - Ort.Y) * Dir.Y) / D > .8f, "Ausfahrt zeigt falsch: Strasse %d", N.Strasse); }

@@ -2,6 +2,7 @@
 #include "CallowayTakt.h"
 #include "CallowayCity.h"
 #include "Core/CallowayRing.h"
+#include "Core/CallowayBringen.h"
 #include "CallowayFighter.h"
 #include "CallowayMode.h"
 #include "CallowayInstance.h"
@@ -156,7 +157,7 @@ void ACallowayCar::Seat(const FString& Figure)
 }
 void ACallowayCar::TakeOver()
 {
-	bMine = true; bRoams = bBlocked = false; OutState = Blink = 0; HornFrom = -1.f; Prey = nullptr; Way.Reset(); Halt(); Beams->SetVisibility(true); Arm->Activate(true); Camera->Activate(true);
+	bMine = true; bRoams = bBlocked = bFetched = false; OutState = Blink = 0; HornFrom = -1.f; Prey = nullptr; Way.Reset(); Halt(); Beams->SetVisibility(true); Arm->Activate(true); Camera->Activate(true);
 }
 /** Raeder rollen und lenken, der Aufbau neigt sich in Kurven, nickt beim Bremsen und federt. */
 void ACallowayCar::Animate(float DT, bool bStopping)
@@ -164,10 +165,10 @@ void ACallowayCar::Animate(float DT, bool bStopping)
 	const float Yaw = GetActorRotation().Yaw, Step = FMath::Max(DT, .001f), Turned = FMath::FindDeltaAngleDegrees(LastYaw, Yaw) / Step; LastYaw = Yaw;
 	const float Push = (Speed - LastSpeed) / Step; LastSpeed = Speed;
 	WheelTurn = FMath::Fmod(WheelTurn + Speed * DT / WheelRadius, 2.f * UE_PI);
-	WheelAngle = FMath::FInterpTo(WheelAngle, FMath::Clamp(bRoams ? Turned * .5f : Lean * (30.f - 13.f * FMath::Min(1.f, FMath::Abs(Speed) / MaxSpeed)), -30.f, 30.f), DT, 7.f);
+	WheelAngle = FMath::FInterpTo(WheelAngle, FMath::Clamp(bRoams || bFetched ? Turned * .5f : Lean * (30.f - 13.f * FMath::Min(1.f, FMath::Abs(Speed) / MaxSpeed)), -30.f, 30.f), DT, 7.f);
 	for (int32 I = 0; I < Wheels.Num(); ++I)
 		Wheels[I]->SetRelativeRotation(FQuat(FVector(0, 0, 1), FMath::DegreesToRadians(I < 2 ? WheelAngle : 0.f)) * FQuat(FVector(0, 1, 0), WheelTurn) * FQuat(FVector(0, 0, 1), I % 2 ? UE_PI : 0.f));
-	const float Rails = bRoams && !IsDazed() ? 1.f : 0.f; // wer wirklich federt, neigt sich schon in Settle
+	const float Rails = (bRoams || bFetched) && !IsDazed() ? 1.f : 0.f; // wer wirklich federt, neigt sich schon in Settle
 	Sway = FMath::FInterpTo(Sway, Rails * FMath::Clamp(-Turned * Speed * .00004f, -2.6f, 2.6f), DT, 5.f); Nod = FMath::FInterpTo(Nod, Rails * FMath::Clamp(Push * .0011f, -1.7f, 1.3f), DT, 5.f);
 	const float Rough = FMath::Min(FMath::Abs(Speed) / 1400.f, 1.f), T = GetWorld()->GetTimeSeconds();
 	Shell->SetRelativeLocationAndRotation(FVector(0, 0, AxleGround + Rough * .5f * FMath::Sin(T * 17.f)), FRotator(Nod + Rough * .12f * FMath::Sin(T * 9.f) + FMath::RadiansToDegrees(static_cast<float>(Spring.Nick)), 0, Sway + FMath::RadiansToDegrees(static_cast<float>(Spring.Roll))));
@@ -239,7 +240,7 @@ void ACallowayCar::Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form,
 void ACallowayCar::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds); Listen(); UpdateTyres(DeltaSeconds);
-	if (bAfloat) Halt(); else if (bRoams && !IsOut()) Roam(DeltaSeconds); else Roll(DeltaSeconds);
+	if (bAfloat) Halt(); else if (bFetched && GetWorld()->GetTimeSeconds() > DazedUntil) Glide(DeltaSeconds); else if (bRoams && !IsOut()) Roam(DeltaSeconds); else Roll(DeltaSeconds);
 	const bool bStopping = bBrake || bBlocked || (bRoams && bAtLight) || Throttle * Speed < -1.f;
 	if (Shell) Animate(DeltaSeconds, bStopping);
 	if (bMine) { const float Age = GetWorld()->GetTimeSeconds() - ShakeAt, Rest = Shake * FMath::Exp(-Age * 5.f); if (Rest < .01f) Shake = 0.f; const float T = GetWorld()->GetTimeSeconds(), Hum = .7f * FMath::Clamp((FMath::Abs(Speed) - 1100.f) / 1100.f, 0.f, 1.f) + .9f * static_cast<float>(calloway::fahrt::Rutscher(Body.Rutscht())); // die Strasse ist bei Tempo leise zu spueren
@@ -654,6 +655,42 @@ void ACallowayCar::StartRoaming(const calloway::fluss::FFahrt& Where, float Alon
 	Lay(F::Spurweg(Road, Along)); const FVector From = Way[0]; if (Way.Num() > 1) Way.RemoveAt(0); else Lay(F::Bogen(Road, F::Weiter(Road)[0]));
 	const double High = bRamp ? RoadLevel(From, 1e6) : 0.; Spring = {}; Spring.Hoch = High;
 	SetActorTransform(FTransform(FRotator(0, (Way[0] - From).Rotation().Yaw, 0), FVector(From.X, From.Y, High + 75.))); LaneRight = GetActorRightVector(); PickNext(); MeasureWay();
+}
+void ACallowayCar::Fetch(const std::vector<calloway::FPoint>& Points)
+{
+	if (Points.size() < 2) return;
+	bRoams = false; Halt(); Way.Reset(); Beyond.Reset(); SideNow = Aside = StuckTime = 0.f; Blink = 0; Gap = 1e9f; DazedUntil = 0.f; Lay(Points); const FVector From = Way[0]; Way.RemoveAt(0);
+	SetActorTransform(FTransform(FRotator(0, (Way[0] - From).Rotation().Yaw, 0), FVector(From.X, From.Y, 75.))); LaneRight = GetActorRightVector(); Spring = {}; Speed = 850.f; bFetched = true; MeasureWay();
+}
+void ACallowayCar::StopFetch() { bFetched = bBlocked = false; Way.Reset(); StuckTime = 0.f; Halt(); Drive(0, 0, true); }
+/** Vorgefahren werden: dem Weg nach, vor Kurven und Hindernissen langsamer, am Ende weich bis an den Bordstein. */
+void ACallowayCar::Glide(float DT)
+{
+	DT = FMath::Min(DT, .05f); MeasureWay(); if (Way.Num() == 0 || ToGo <= 3.) { StopFetch(); return; }
+	const float Now = GetWorld()->GetTimeSeconds(); double Want = FMath::Min(calloway::bringen::Tempo(ToGo), calloway::bringen::Tempo(static_cast<double>(Gap) - 130.));
+	{
+		FVector A = GetActorLocation(); double Far = 0., Was = 0., Long = 0.; bool bHave = false;
+		for (const FVector& Q : Way)
+		{
+			const FVector D = Q - A; const double L = D.Size2D(); if (L < 1.) continue;
+			const double Yaw = FMath::Atan2(D.Y, D.X); if (bHave) { const double Fast = calloway::fluss::Kurventempo(static_cast<float>(FMath::FindDeltaAngleRadians(Was, Yaw)), static_cast<float>((L + Long) * .005)); Want = FMath::Min(Want, FMath::Sqrt(Fast * Fast + 2. * 260. * Far)); }
+			bHave = true; Was = Yaw; Long = L; Far += L; A = Q; if (Far > 5000.) break;
+		}
+	}
+	Drive(0, 0, Want < Speed - 8.); Speed = FMath::FInterpConstantTo(Speed, static_cast<float>(Want), DT, Want < Speed ? 900.f : 260.f);
+	FVector P = GetActorLocation(); const FVector Old = P; double Left = Speed * DT; TArray<FVector> Then0 = Way;
+	while (Left > 0. && Then0.Num() > 0) { const FVector To = Then0[0] - P; const double D = To.Size2D(); if (D <= Left) { P.X = Then0[0].X; P.Y = Then0[0].Y; Then0.RemoveAt(0); Left -= D; continue; } P += To.GetSafeNormal2D() * Left; Left = 0.; }
+	const FVector Ahead = Then0.Num() > 0 ? Then0[0] - P : GetActorForwardVector(); const FRotator Turned = FMath::RInterpTo(GetActorRotation(), FRotator(0, Ahead.Size2D() > 25. ? Ahead.Rotation().Yaw : GetActorRotation().Yaw, 0), DT, Speed < 5.f ? 0.f : 2.f + Speed / 130.f);
+	bShut = false;
+	if (const ACallowayMode* Mode = Speed > 0.f ? GetWorld()->GetAuthGameMode<ACallowayMode>() : nullptr)
+	{
+		calloway::verkehr::FKasten Bin = Box(), Then = Bin; const FVector Nose = Turned.Vector(); Then.Ort = {P.X, P.Y}; Then.Vorn = {Nose.X, Nose.Y};
+		Mode->EachCar([&](const ACallowayCar& O) { if (!bShut && &O != this && FVector::DistSquared2D(O.GetActorLocation(), Old) < 700. * 700. && calloway::verkehr::Versperrt(Bin, Then, O.Box())) bShut = true; });
+	}
+	if (bShut) Speed = 0.f; else { Way = Then0; SetActorLocationAndRotation(P, Turned); }
+	LaneRight = GetActorRightVector(); bBlocked = bShut || Gap < 420.f; StuckTime = Speed < 30.f ? StuckTime + DT : 0.f;
+	if (ToGo < 2600.) { Blink = 1; BlinkUntil = Now + .4f; }
+	Settle(DT);
 }
 bool ACallowayCar::IsDazed() const { return IsOut() || GetWorld()->GetTimeSeconds() < DazedUntil; }
 // ---------------------------------------------------------------- Niemand mehr am Steuer

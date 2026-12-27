@@ -125,7 +125,7 @@ static int Ruhig(const std::vector<FKnochen>& P, const std::vector<FKnochen>& F)
 /** Blicke und Nicken: Der Kopf dreht sich in die richtige Richtung, ohne Ruck, und die Hand liegt auf der Brust, nicht darin. */
 static int Blicke(const std::vector<FKnochen>& F)
 { using namespace calloway::szene;
-	for (const double Seit : {-1.05, -.5, .5, 1.05}) for (const char* Wort : {"", "nickt", "schuettelt", "umsehen", "senkt", "herz"})
+	for (const double Seit : {-1.05, -.5, .5, 1.05}) for (const char* Wort : {"", "nickt", "schuettelt", "umsehen", "denkt", "senkt", "herz"})
 	{
 		FSpiel A; const std::string W = Wort; if (!W.empty()) PRUEFE(A.Tue(W)); A.ZielSeit = W == "umsehen" ? 0. : Seit; A.ZielHoch = .2; FUmzug U, V0; PRUEFE(U.Baue(F, F) && V0.Baue(F, F)); V Vor1; double Weit = 0;
 		for (int I = 0; I < 300; ++I)
@@ -713,6 +713,16 @@ int main(int Zahl, char** Arg)
 		PRUEFE(Sz::Tonfaktor("VO_gibtesnicht") == 1.f); for (const Sz::FLippen& L : Toene) PRUEFE(L.Laut >= .45f && L.Laut <= 3.2f && Sz::Tonfaktor(L.Kennung) == L.Laut);
 		double Max = 0; for (double Zeit = 0; Zeit < 3; Zeit += .02) Max = std::max(Max, Sz::MundAusText("Das ist mein Hafen.", Zeit, 3).Offen); PRUEFE(Max > .3 && Sz::MundAusText("Aha.", 9, 3).Offen < .01);
 		for (const char* Satz : {"Wer sind Sie?", "Raus hier!", "Ja.", "Port Halden gehört niemandem, und genau deshalb werde ich es mir jetzt nehmen."}) for (const std::string& W : Sz::VonSelbst(Satz)) { Sz::FSpiel T; PRUEFE(T.Tue(W)); }
+	}
+	{	// Gespraeche leben: Pausen, Regungen und Gegenschnitte bleiben im Satz und stoeren die Regie nicht
+		const std::string Lang = "Elias hat dir die Schuhe gekauft. Danach hat er mir erzaehlt, dass du eines Tages die ganze Stadt haben wirst."; int Nicken = 0, Denken = 0;
+		for (const double Laenge : {1.2, 2.5, 4., 5.7, 8., 13.}) for (const bool bL : {true, false}) for (int I = 0; I < 40; ++I)
+		{
+			const std::string T = Lang.substr(0, 20 + static_cast<size_t>(I) * 2); const auto G = Sz::Gegenschuss(Laenge, I % 2 ? .8 : .2); PRUEFE(G.Von >= 0 && G.Bis - G.Von < 2.8 && (G.Bis <= G.Von || G.Von > 2.)); if (Laenge >= 5.6) PRUEFE(Laenge - G.Bis > .9);
+			std::vector<Sz::FWort> E; Sz::Beleben(E, T, bL, Laenge, G); for (const auto& W : E) { Sz::FSpiel P; PRUEFE(P.Tue(W.Was) && W.bNeben && W.Wann >= 0 && W.Wann < Laenge + .01); Nicken += W.Was == "nickt"; Denken += W.Was == "denkt"; }
+		}
+		PRUEFE(Nicken > 60 && Denken > 20); std::vector<Sz::FWort> R1 = Sz::Worte("L:hut_ab P:angst"); Sz::Beleben(R1, "Ja. Das ist alles, was ich dazu sagen will.", true, 6., {}); PRUEFE(R1.size() == 2);
+		PRUEFE(Sz::Beginnt("Ja.", "Ja") && !Sz::Beginnt("Jahre", "Ja") && Sz::Nachhall("Er ist tot.", Sz::Worte("P:traurig"), false) > .7 && Sz::Nachhall("Ja.", {}, false) < .2 && Sz::Nachhall("Und er war …", {}, false) > .7);
 	}
 	PRUEFE(Sz::Raum("kraehennest", "Rocco Krahl") && Sz::Raum("kraehennest", "Rocco Krahl")->Art == 3 && !Sz::Raum("schatten", "Isaak Brandt"));
 	FUmzug Leer; PRUEFE(!Leer.Baue({}, Lucian));

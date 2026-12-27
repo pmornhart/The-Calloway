@@ -846,7 +846,7 @@ void SCallowayUi::JobsScreen(SScrollBox& List)
 	if (G.Active != -1) Add(Row(TEXT("Auftrag abbrechen"), G.StoryDone() || G.StoryLocked() ? TEXT("Kostet nichts. Zurück zum freien Spiel.") : TEXT("Kostet nichts. Die Hauptgeschichte wartet genau dort, wo du warst."), TEXT("Abbrechen"), !Mode->InCombat(), Go([this]() { Mode->Game().LeaveJob(); }), false));
 	if (G.StoryLocked()) Add(Label(FString::Printf(TEXT("  Die Geschichte geht weiter, wenn dir %d Bezirke gehören. Du hast %d."), G.DistrictsNeeded(), G.DistrictsOwned()), 12, Gold));
 	else if (!G.StoryDone() && !bFree) { const int32 Ch = calloway::Missions()[static_cast<size_t>(G.MissionIndex)].Chapter; Add(Label(FString::Printf(TEXT("  Kapitel %d: %s"), Ch, *UStr(calloway::Chapters()[static_cast<size_t>(Ch - 1)])), 12, Gold)); }
-	Add(Row(TEXT("Wagen"), TEXT("Isaak stellt ihn direkt neben dir ab. Schneller geht es mit der Taste ") + Hot(ECallowayKey::CallCar) + TEXT("."), TEXT("Wagen rufen"), !Mode->Driving(), Go([this]() { Mode->CallCar(); }), false));
+	Add(Row(TEXT("Wagen"), TEXT("Er wird dir gebracht. Schneller geht es mit der Taste ") + Hot(ECallowayKey::CallCar) + TEXT("."), TEXT("Wagen rufen"), !Mode->Driving(), Go([this]() { Mode->SendForCar(); }), false));
 	for (int32 K = 1; K < calloway::kJobKinds; ++K)
 	{
 		int32 N = 0, Total = 0; for (const int J : OpenNow) N += calloway::Jobs()[static_cast<size_t>(J)].Kind == K ? 1 : 0;

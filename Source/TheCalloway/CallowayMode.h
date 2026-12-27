@@ -136,7 +136,11 @@ public:
 	void Choose(int32 Index);
 	/** Schnellreise, nur zu eigenen Geschaeften. */
 	void Ride(int32 Location);
+	/** Der eigene Wagen steht sofort am Strassenrand: nur, wenn das Bild schwarz ist oder niemand hinschaut. */
 	void CallCar();
+	/** Der Spieler ruft ihn: Er wird vorgefahren (CallowayBringen.cpp). */
+	void SendForCar();
+	bool CarComes() const;
 	// --- Im Hafenbecken (CallowayWasser.cpp)
 	bool Swims() const { return bSwims; }
 	/** Schwimmt in Wunschrichtung und greift nach der Leiter, auf die er zuhaelt. */
@@ -355,7 +359,7 @@ private:
 	/** Unschaerfe vor und hinter dem Gesicht. Blende 0: alles scharf. */
 	void Focus(const FVector& Eye, const FVector& On, float Blende);
 	/** Regieworte des laufenden Satzes, die noch kommen. */
-	std::vector<calloway::szene::FWort> Cues;
+	std::vector<calloway::szene::FWort> Cues; calloway::szene::FGegenschuss React;
 	/** Uebergabe im Gespraech: Der eine haelt es hin, der andere greift zu, dann wechselt es die Hand. */
 	struct FGift { TWeakObjectPtr<ACallowayFighter> From, To; calloway::vorgang::EDing What = calloway::vorgang::EDing::Nichts; float Since = -1.f, Grip = 11.f; int32 Stage = 0; } Gift; bool bStepBrolly = false, bOwnBrolly = false; void BringThings(); void UpdateBrolly();
 	void Give(ACallowayFighter& From, ACallowayFighter& To, calloway::vorgang::EDing What);
@@ -794,6 +798,10 @@ private:
 	struct FInsasse { TWeakObjectPtr<ACallowayCar> In; TWeakObjectPtr<ACallowayFighter> Who; int32 Stage = 0; /* 0 weg, 1 kommt zu sich, 2 steigt aus */ float DoorWas = 0.f; bool bGoesOn = false; };
 	TArray<FInsasse> Insassen;
 	void UpdateDrivers();
+	/** Wer den gerufenen Wagen bringt, solange er noch aussteigt. */
+	TWeakObjectPtr<ACallowayCar> FetchCar; TWeakObjectPtr<ACallowayFighter> Valet; float ValetDoor = 0.f, AskedAt = -99.f;
+	void UpdateFetch();
+	void EndFetch();
 	/** Hupen und schimpfen: wenn Lucian im Weg steht, sie rammt oder hinter ihnen hupt. */
 	void UpdateTempers();
 	bool CarShout(ACallowayCar& Who, calloway::ERuf Why, bool bSure);
