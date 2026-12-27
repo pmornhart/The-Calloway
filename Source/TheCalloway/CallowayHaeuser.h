@@ -3,6 +3,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Core/CallowayTuer.h"
 #include "Core/CallowayHausraum.h"
 #include "Core/CallowayOrte.h"
 #include <memory>
@@ -33,7 +34,7 @@ public:
 	/** Naechstes Stueck Weg, wenn Start oder Ziel in einem eingerichteten Haus liegt, sonst To. */
 	FVector Way(const FVector& From, const FVector& To);
 	/** People: wer Tueren aufmacht. bShut: von aussen zu. bGuests: Leute duerfen drin sein. bFear: sie rennen hinaus. */
-	void Step(float DeltaSeconds, const FVector& Eye, const TArray<FVector>& People, bool bShut, bool bGuests, bool bFear);
+	void Step(float DeltaSeconds, const FVector& Eye, const TArray<ACallowayFighter*>& People, bool bShut, bool bGuests, bool bFear);
 	/** Eine zweite Ausgabe dieses Hauses samt Einrichtung und Licht, fuer eine Szene der Geschichte. Plan: wo die Szene darin spielt. At: Mitte der Szene. Alles haengt an Host. */
 	void Raise(const calloway::hausraum::FPlan& Plan, const FVector& At, AStaticMeshActor& Host);
 	/** Raeumt alle Zimmer aus. */
@@ -47,7 +48,7 @@ private:
 	/** Ein eingerichtetes Haus. Alles darin haengt an Host und verschwindet mit ihm. */
 	struct FRoom
 	{
-		int32 Home = -1, Stage = 0, Next = 0; bool bGuests = false; TArray<bool> Locked; TWeakObjectPtr<AStaticMeshActor> Host; TArray<int32> Kinds; TArray<float> Swing; TArray<TWeakObjectPtr<UStaticMeshComponent>> Bolts;
+		int32 Home = -1, Stage = 0, Next = 0; bool bGuests = false; TArray<bool> Locked; TWeakObjectPtr<AStaticMeshActor> Host; TArray<int32> Kinds; TArray<calloway::tuer::FBlatt> Swing; TArray<TWeakObjectPtr<UStaticMeshComponent>> Bolts;
 		TArray<TWeakObjectPtr<UPointLightComponent>> Lights; TArray<TWeakObjectPtr<ACallowayFighter>> Guests; TArray<int32> GuestSpot; float NextTalk = 0.f; std::shared_ptr<calloway::orte::FWege> Ways;
 	};
 	static constexpr int32 RoomCount = 2;
@@ -66,6 +67,7 @@ private:
 	/** Holt je Bild einen Menschen herein, bGuests sagt, wann alle da sind. */
 	void Invite(FRoom& R);
 	void Guests(FRoom& R, bool bFear);
-	void Swing(FRoom& R, float DeltaSeconds, const TArray<FVector>& People, bool bShut);
-	void Leaf(const FHome& H, int32 Index, float Open);
+	void Swing(FRoom& R, float DeltaSeconds, const TArray<ACallowayFighter*>& People, bool bShut);
+	/** Open: Drehtuer in Bogenmass, plus geht hinein. Schiebetuer 0 bis 1. */
+	void Leaf(const FHome& H, int32 Index, double Open);
 };

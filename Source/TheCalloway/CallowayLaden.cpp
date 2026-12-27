@@ -78,10 +78,10 @@ void ACallowayMode::OpenUpShop(int32 Shop)
 }
 void ACallowayMode::CloseUpShop()
 {
-	if (ShopNow >= 0 && City) City->SwingDoor(ShopNow, 0.f, false);
+	if (ShopNow >= 0 && City) City->SwingDoor(ShopNow, 0., 0., false);
 	for (ACallowayFighter* X : ShopGuests) if (X) X->Destroy();
 	if (ShopHost) ShopHost->Destroy();
-	ShopHost = nullptr; ShopWares.Reset(); ShopTags.Reset(); ShopLights.Reset(); ShopGuests.Reset(); GuestAtB.Reset(); ShopSpots.clear(); ShopLines.clear(); ShopNow = ShopPick = -1; ShopLine = ShopStep = 0; ShopSwing = 0.f; bShopIn = bShopShut = false;
+	ShopHost = nullptr; ShopWares.Reset(); ShopTags.Reset(); ShopLights.Reset(); ShopGuests.Reset(); GuestAtB.Reset(); ShopSpots.clear(); ShopLines.clear(); ShopNow = ShopPick = -1; ShopLine = ShopStep = 0; ShopLeaf[0] = ShopLeaf[1] = {}; bShopIn = bShopShut = false;
 }
 /** Vier Stuecke je Bild, damit beim Vorbeifahren nichts ruckelt. false: alles steht. */
 bool ACallowayMode::FillShop()
@@ -256,13 +256,15 @@ void ACallowayMode::UpdateShop(float DeltaSeconds)
 	const bool bBuilds = FillShop(), bIn = InShop(), bLocked = Game().InPast() || !Game().ShopOpen(ShopNow); const La::FOrt Me = InFrame(Boss->GetActorLocation()); const bool bHere = !bDriving && !bInRoom;
 	if (bUnder || Home) City->Shelter(bUnder); else if (const APlayerCameraManager* Cam = Eye0) { const FVector C = City->ShopFrame(ShopNow).InverseTransformPosition(Cam->GetCameraLocation()); City->Shelter(C.Z > -50. && C.Z < 340. && La::Drin({static_cast<float>(C.X), static_cast<float>(C.Y)})); }
 	const double Metres = FVector::Dist2D(B, City->ShopFrame(ShopNow).GetLocation()); const float Glow = 26.f * FMath::Clamp(static_cast<float>(1.6 - Metres / 5000.), 0.f, 1.f); for (UPointLightComponent* L : ShopLights) if (L && FMath::Abs(L->Intensity - Glow) > .3f) L->SetIntensity(Glow);
-	// Tuer: geht jedem auf, der davor steht. Von innen kommt man immer hinaus.
+	// Tuer: Wer hindurchgeht, drueckt sie auf. Von innen kommt man immer hinaus.
 	if (!Home)
 	{
-	const bool bShut = bLocked && ShopGuests.Num() == 0 && !(bHere && La::Drin(Me, -La::kFrontTief - 34.f)); bool bWant = bHere && (!bLocked || La::Drin(Me)) && La::TuerAuf(Me); for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&ShopGuests, &Officers}) for (const ACallowayFighter* X : *List) if (X && !X->IsRiding()) bWant = bWant || La::TuerAuf(InFrame(X->GetActorLocation()), 170.f);
-	bWant = bWant && !bShut;
-	if (bWant && ShopSwing <= 0.f) UCallowayInstance::SoundAt(Boss, TEXT("Ladentuer"), FromFrame({0.f, 0.f}, 200.f), .8f, 1600.f);
-	const float Swing = FMath::FInterpConstantTo(ShopSwing, bWant ? 1.f : 0.f, DeltaSeconds, bWant ? 2.4f : 1.3f); if (Swing != ShopSwing || bShut != bShopShut) { ShopSwing = Swing; bShopShut = bShut; City->SwingDoor(ShopNow, ShopSwing, bShut); }
+	const bool bShut = bLocked && ShopGuests.Num() == 0 && !(bHere && La::Drin(Me, -La::kFrontTief - 34.f)); TArray<ACallowayFighter*> Goers; if (bHere && (!bLocked || La::Drin(Me))) Goers.Add(Boss);
+	for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&ShopGuests, &Officers, &Guards, &Enemies}) for (ACallowayFighter* X : *List) if (X) Goers.Add(X); if (Rider) Goers.Add(Rider);
+	const double Was[2] = {ShopLeaf[0].Winkel, ShopLeaf[1].Winkel}; bool bOpens = false, bFalls = false;
+	for (int32 I = 0; I < 2; ++I) { ACallowayFighter::SwingLeaf(ShopLeaf[I], City->ShopFrame(ShopNow), FVector(I ? La::kTuerHalb : -La::kTuerHalb, -18, 0), I ? -1. : 1., La::kTuerHalb, Goers, DeltaSeconds, bShut); bOpens |= ShopLeaf[I].bGing && ShopLeaf[1 - I].Winkel == 0.; bFalls |= ShopLeaf[I].bFiel; }
+	if (bOpens) UCallowayInstance::SoundAt(Boss, TEXT("Ladentuer"), FromFrame({0.f, 0.f}, 200.f), .8f, 1600.f); if (bFalls) UCallowayInstance::SoundAt(Boss, TEXT("Tuer_zu"), FromFrame({0.f, 0.f}, 110.f), .5f, 1200.f);
+	if (Was[0] != ShopLeaf[0].Winkel || Was[1] != ShopLeaf[1].Winkel || bShut != bShopShut) { bShopShut = bShut; City->SwingDoor(ShopNow, ShopLeaf[0].Winkel, ShopLeaf[1].Winkel, bShut); }
 	}
 	if (bLocked && !bIn && bHere && Now > NextShut && La::TuerAuf(Me, 150.f) && Ui == ECallowayUi::Play) { NextShut = Now + 6.f; Say(Game().InPast() ? TEXT("Geschlossen.") : Game().Wanted() >= 2 ? TEXT("Die Tür bleibt zu, solange die Polizei dich jagt.") : TEXT("Nicht jetzt.")); }
 	// Hereinkommen und Hinausgehen

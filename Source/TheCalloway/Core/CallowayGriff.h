@@ -96,13 +96,21 @@ inline double Steckt(const Leib& L, V A, V B, double Dick, double Ab = 0) { doub
 /**
  * Stellt Ober- und Unterarm wie bei einem Menschen: Die Knochen behalten ihre Laenge, der Ellbogen beugt hoechstens 148 Grad und nie nach hinten durch,
  * die Hand bleibt vor dem Koerper, und der Ellbogen weicht so weit nach aussen aus, bis der Unterarm frei ist. Der Oberarm rollt mit, damit die Armbeuge innen bleibt.
+ * Weit weg geht zuerst die Schulter mit, und der Ellbogen bleibt immer etwas gebeugt (kStreck): Ein ganz durchgestreckter Arm sieht laenger aus, als er ist.
  */
-template <class TSkelett> void ArmStelle(TSkelett& S, Arm A, V Ziel, V Pol, double Menge, double Rand = 3.4)
+constexpr double kStreck = .965, kWeich = .90;
+/** So weit reicht ein Arm wirklich, wenn er Anteil (1 = ganz gestreckt) weit greifen soll: bis kWeich genau, danach immer zaeher bis kStreck. */
+inline double Reicht(double Anteil, double Streck) { return Anteil <= kWeich ? Anteil : Streck > .98 ? std::min(Anteil, Streck) : Streck - (Streck - kWeich) * std::exp(-(Anteil - kWeich) / (Streck - kWeich)); }
+template <class TSkelett> void ArmStelle(TSkelett& S, Arm A, V Ziel, V Pol, double Menge, double Rand = 3.4, double Streck = kStreck)
 {
+	{	// Schulter vor: bis 17 Grad, das sind rund 5 cm
+		const EKnochen Blatt = A.bRechts ? Schluessel : SchluesselL; const V O = S.Ort(A.Knochen(Oberarm)), W = Ziel - O; const double Ganz = Lang(S.Ort(A.Knochen(Unterarm)) - O) + Lang(S.Ort(A.Knochen(Hand)) - S.Ort(A.Knochen(Unterarm))), Fehlt = Lang(W) / Ganz - kWeich;
+		if (Fehlt > 0 && Menge > 0 && Streck < .98) { const V B = O - S.Ort(Blatt); S.Drehe(Blatt, Von(B, Misch(B, Eins(W) * Lang(B), std::min(.30, Fehlt * 1.6) * Menge))); }
+	}
 	const EKnochen Ober = A.Knochen(Oberarm), Unter = A.Knochen(Unterarm), Gelenk = A.Knochen(Hand); const Leib Fest = Miss(S); const double Voll = std::min(1., Menge * 3);
 	const V Schulter = S.Ort(Ober), Ell0 = S.Ort(Unter), Hand0 = S.Ort(Gelenk); const double L1 = Lang(Ell0 - Schulter), L2 = Lang(Hand0 - Ell0);
 	V Hin = Misch(Hand0, Ziel, Menge); Hin = Misch(Hin, Fest.Raus(Hin, Rand), Voll);
-	const V D = Eins(Hin - Schulter); const double Eng = std::sqrt(L1 * L1 + L2 * L2 - 2 * L1 * L2 * std::cos(.56)), L = std::clamp(Lang(Hin - Schulter), Misch({Lang(Hand0 - Schulter), 0, 0}, {Eng, 0, 0}, Voll).X < Eng - 1e-6 ? std::abs(L1 - L2) + 1. : Eng, (L1 + L2) * .992);
+	const V D = Eins(Hin - Schulter); const double Eng = std::sqrt(L1 * L1 + L2 * L2 - 2 * L1 * L2 * std::cos(.56)), L = std::clamp(Lang(Hin - Schulter), Misch({Lang(Hand0 - Schulter), 0, 0}, {Eng, 0, 0}, Voll).X < Eng - 1e-6 ? std::abs(L1 - L2) + 1. : Eng, (L1 + L2) * std::max(Lang(Hand0 - Schulter) / (L1 + L2) * (1 - Voll), std::max(kWeich, Reicht(Lang(Hin - Schulter) / (L1 + L2), Streck))));
 	const V Weg = Eins(Hand0 - Schulter), Pol0 = Ell0 - Schulter - Weg * Punkt(Ell0 - Schulter, Weg);
 	const V P = Quer(Misch(Lang(Pol0) > .5 ? Eins(Pol0) : Eins(Pol), Eins(Pol), Menge), D); const double C = std::clamp((L1 * L1 + L * L - L2 * L2) / (2 * L1 * L), -1., 1.), H = std::sqrt(1 - C * C);
 	V Seite = Kreuz(D, P); if (Punkt(Seite, A.Aussen() + V{0, .15, 0}) < 0) Seite = Seite * -1.;
@@ -276,10 +284,10 @@ template <class TSkelett> void Getroffen(TSkelett& S, double Zeit, double Wucht,
 }
 
 /** Bringt das Handgelenk nach Ziel, der Ellbogen zeigt nach Pol. F: wohin die Finger zeigen, T: wohin die Daumenseite zeigt. */
-template <class TSkelett> void ArmZu(TSkelett& S, Arm A, V Ziel, V Pol, V F, V T, double Menge, double Knickt = 1.01)
+template <class TSkelett> void ArmZu(TSkelett& S, Arm A, V Ziel, V Pol, V F, V T, double Menge, double Knickt = 1.01, double Streck = kStreck)
 {
 	const EKnochen Unter = A.Knochen(Unterarm), Gelenk = A.Knochen(Hand), M1 = A.Knochen(Mittel1), Z1 = A.Knochen(Zeige1), K1 = A.Knochen(Klein1);
-	ArmStelle(S, A, Ziel, Pol, Menge); F = Gelenkig(F, S.Ort(Gelenk) - S.Ort(Unter), Menge, Knickt);
+	ArmStelle(S, A, Ziel, Pol, Menge, 3.4, Streck); F = Gelenkig(F, S.Ort(Gelenk) - S.Ort(Unter), Menge, Knickt);
 	T = Drehbar(T, F, S.Ort(A.Knochen(Oberarm)) - S.Ort(Unter), S.Ort(Gelenk) - S.Ort(Unter), Menge); const auto Laengs = [&] { return Eins(S.Ort(M1) - S.Ort(Gelenk)); }; const auto Quere = [&] { return Quer(S.Ort(Z1) - S.Ort(K1), Laengs()); };
 	const V Achse = Eins(S.Ort(Gelenk) - S.Ort(Unter)); const Q Ganz = Paar(Laengs(), Quere(), F, T);
 	S.Drehe(Unter, Um(Achse, std::remainder(2 * std::atan2(Ganz.X * Achse.X + Ganz.Y * Achse.Y + Ganz.Z * Achse.Z, Ganz.W), 6.28318530717958) * .5 * Menge));
@@ -560,22 +568,46 @@ template <class TSkelett> FLaden Lade(TSkelett& S, double Menge, V Richtung, int
 	return L;
 }
 
-/** In der Luft: Knie leicht an, ein Bein weiter vorn, Arme zum Ausgleich vom Koerper weg. Steig: 1 springt gerade hoch, -1 faellt schnell. */
-template <class TSkelett> void InDerLuft(TSkelett& S, double Menge, double Steig, double Zeit = 0)
+/** Absprung: Er geht kurz in die Knie, die Arme holen nach hinten aus. Menge 1 ist der tiefste Punkt, Kraft 0 bis 1 wie tief. */
+template <class TSkelett> void Absprung(TSkelett& S, double Menge, double Kraft = 1)
 {
 	if (Menge <= 0) return;
-	const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Auf = std::clamp(Steig, 0., 1.), Ab = std::clamp(-Steig, 0., 1.), Mass = Miss(S).Mass;
-	S.Drehe(Bauch, Um(R, (.10 + .06 * Ab) * Menge)); S.Drehe(Brust, Um(R, .05 * Menge)); S.Drehe(Kopf, Um(R, (.12 * Ab - .05) * Menge));
+	const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Mass = Miss(S).Mass, T = Menge * Kraft; const V L0 = S.Ort(FussL), R0 = S.Ort(Fuss); const double AL = Fussaussen(S, false), AR = Fussaussen(S, true);
+	S.Schiebe(V{0, -6., -17.} * T); BeinZu(S, false, L0, {}, AL, 0., T); BeinZu(S, true, R0, {}, AR, 0., T);
+	S.Drehe(Bauch, Um(R, .26 * T)); S.Drehe(Brust, Um(R, .14 * T)); S.Drehe(Hals, Um(R, -.14 * T)); S.Drehe(Kopf, Um(R, -.18 * T));
+	for (const bool bR : {true, false}) { const Arm A{bR}; const V Aus = A.Aussen(); ArmZu(S, A, S.Ort(A.Knochen(Oberarm)) + (Aus * 12. - Vorn * 17. - Oben * 42.) * Mass, Aus * .4 - Vorn - Oben * .1, Oben * -1. - Vorn * .30, Vorn * .9 - Aus * .2, T); Finger(S, A, .34, .28, T); }
+}
+/**
+ * In der Luft. Steig: 1 springt gerade ab, 0 oben, -1 faellt schnell. Lauf 0: aus dem Stand, die Arme schwingen nach vorn hoch, die Beine strecken sich, ziehen an und strecken sich wieder dem Boden entgegen.
+ * Lauf 1: ein grosser Schritt, ein Bein voraus, das andere hinten, die Arme gegengleich. bLinksVor: welches Bein voraus ist.
+ */
+template <class TSkelett> void InDerLuft(TSkelett& S, double Menge, double Steig, double Zeit = 0, double Lauf = 0, bool bLinksVor = true)
+{
+	if (Menge <= 0) return;
+	const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Auf = Glatt(std::clamp(Steig, 0., 1.)), Ab = Glatt(std::clamp(-Steig, 0., 1.)), Top = 1 - Auf - Ab, Mass = Miss(S).Mass;
+	const auto Drei = [&](double A, double M, double B) { return A * Auf + M * Top + B * Ab; }; const auto Weich = [&](double Stand1, double Lauf1) { return Stand1 + (Lauf1 - Stand1) * Lauf; };
+	S.Drehe(Bauch, Um(R, Weich(Drei(-.02, .14, .12), Drei(.06, .12, .10)) * Menge)); S.Drehe(Brust, Um(R, Drei(-.03, .07, .06) * Menge)); S.Drehe(Kopf, Um(R, Drei(-.02, .02, .10) * Menge));
 	for (const bool bR : {false, true})
-	{	// Fuesse unter dem Koerper, kurz vor der Landung strecken sich die Beine wieder dem Boden entgegen
-		const V H = S.Ort(bR ? Schenkel : SchenkelL), F0 = S.Ort(bR ? Fuss : FussL); const double Bein = Lang(S.Ort(bR ? Wade : WadeL) - H) + Lang(F0 - S.Ort(bR ? Wade : WadeL)), Nah = bR ? .80 - .06 * Auf + .12 * Ab : .87 - .10 * Auf + .08 * Ab;
-		const V Ziel = H + Eins(Oben * -1. + Vorn * (bR ? -.24 + .20 * Ab : .16 + .04 * Ab) + R * (bR ? .05 : -.05)) * (Bein * Nah); BeinZu(S, bR, Misch(F0, Ziel, Menge), {}, .14, (.50 * (1 - Ab) + .14) * Menge, Menge);
+	{
+		const bool bVor = bR != bLinksVor; const V H = S.Ort(bR ? Schenkel : SchenkelL), F0 = S.Ort(bR ? Fuss : FussL); const double Bein = Lang(S.Ort(bR ? Wade : WadeL) - H) + Lang(F0 - S.Ort(bR ? Wade : WadeL));
+		const double Nah = Weich(bVor ? Drei(.965, .84, .95) : Drei(.955, .79, .93), bVor ? Drei(.80, .82, .955) : Drei(.965, .84, .86)), Vor1 = Weich(bVor ? Drei(.03, .20, .16) : Drei(-.06, .06, .05), bVor ? Drei(.52, .62, .40) : Drei(-.46, -.46, -.10)), Zeh = Weich(Drei(.80, .42, .10), bVor ? Drei(.20, .15, -.05) : Drei(.90, .75, .35));
+		BeinZu(S, bR, Misch(F0, H + Eins(Oben * -1. + Vorn * Vor1 + R * (bR ? .05 : -.05)) * (Bein * Nah), Menge), {}, .14, Zeh * Menge, Menge);
 	}
 	for (const bool bR : {true, false})
 	{
-		const Arm A{bR}; const V Aus = A.Aussen(); const double W = std::sin(Zeit * 7. + (bR ? 0 : 1.7)); const V Ziel = S.Ort(A.Knochen(Oberarm)) + (Aus * (21. + 6. * Ab) + Vorn * ((bR ? 17. : 7.) + 2. * W) - Oben * (36. - 9. * Ab + 1.5 * W)) * Mass;
-		ArmZu(S, A, Ziel, Aus * .5 - Vorn - Oben * .5, Aus * .55 + Vorn * .45 - Oben * .55, Vorn * .8 + Oben * .5, Menge); Finger(S, A, .20, .12, Menge);
+		const Arm A{bR}; const V Aus = A.Aussen(); const bool bVor = bR == bLinksVor; const double W = std::sin(Zeit * 5. + (bR ? 0 : 1.1)) * 1.2; // der Arm gegenueber geht mit dem Bein nach vorn
+		const double Z = Weich(Drei(33., 22., 15.), bVor ? Drei(28., 27., 20.) : Drei(-18., -15., 2.)) + W, X = Weich(Drei(9., 19., 25.), bVor ? Drei(6., 9., 19.) : Drei(14., 18., 24.)), T = Weich(Drei(10., 27., 29.), bVor ? Drei(20., 21., 27.) : Drei(36., 34., 32.));
+		const V Ziel = S.Ort(A.Knochen(Oberarm)) + (Aus * X + Vorn * Z - Oben * T) * Mass, Unten1 = Oben * -1.;
+		ArmZu(S, A, Ziel, Aus * .55 - Vorn * .7 - Oben * .8, Misch(Vorn * .85 + Aus * .10 + Oben * .10, Unten1 * .75 + Aus * .35 + Vorn * .3, std::clamp((T - 14.) / 18., 0., 1.)), Oben * .8 + Vorn * .5 - Aus * .1, Menge); Finger(S, A, Drei(.30, .22, .14), Drei(.24, .16, .10), Menge);
 	}
+}
+/** Drueckt eine Tuer auf: flache Hand an der Stange. Punkt: wo sie aufliegt, Rein: wohin es geht, beides im Raum der Figur. */
+template <class TSkelett> void Druecke(TSkelett& S, bool bRechts, V Punkt1, V Rein, double Menge)
+{
+	if (Menge <= 0) return;
+	const Arm A{bRechts}; const V Oben{0, 0, 1}, Vorn{0, 1, 0}, Aus = A.Aussen(); Rein = Eins(Rein);
+	const V F = Eins(Quer(Oben - Aus * .25, Rein) + Rein * .22); S.Drehe(Bauch, Um({-1, 0, 0}, .05 * Menge)); S.Drehe(Brust, Um(Oben, (bRechts ? .10 : -.10) * Menge));
+	ArmZu(S, A, Punkt1 - F * 8.2 - Rein * 2.4, Aus * .55 - Oben - Vorn * .15, F, Quer(Aus * -1., F), Menge); Finger(S, A, .26, .20, Menge);
 }
 /** Schwimmen: Zug 0 tritt er aufrecht Wasser, 1 krault er flach nach vorn. Zeit laeuft mit dem Tempo, eine Runde je 2 pi. Das Becken bleibt, wo es ist, nur beim Wassertreten sinkt es tiefer. */
 template <class TSkelett> void Schwimmen(TSkelett& S, double Menge, double Zug, double Zeit)
@@ -703,12 +735,12 @@ template <class TSkelett> void SitzHand(TSkelett& S, const FSitz& P, bool bRecht
 	const Arm A{bRechts}; const V Aus = A.Aussen(), Vorn{0, 1, 0}, Oben{0, 0, 1};
 	if (!P.bLenkt)
 	{
-		const V Auf = Misch(S.Ort(bRechts ? Schenkel : SchenkelL), S.Ort(bRechts ? Wade : WadeL), .50) + Oben * 11.; ArmZu(S, A, Auf + Aus * 1., Aus * .8 - Vorn * .6 - Oben * .4, Vorn * .92 - Aus * .38 - Oben * .10, Aus * -.9 - Vorn * .3 + Oben * .25, Menge); Finger(S, A, .26, .20, Menge); return;
+		const V Auf = Misch(S.Ort(bRechts ? Schenkel : SchenkelL), S.Ort(bRechts ? Wade : WadeL), .50) + Oben * 11.; ArmZu(S, A, Auf + Aus * 1., Aus * .8 - Vorn * .6 - Oben * .4, Vorn * .92 - Aus * .38 - Oben * .10, Aus * -.9 - Vorn * .3 + Oben * .25, Menge, 1.01, .992); Finger(S, A, .26, .20, Menge); return;
 	}
 	const V N = Eins(P.Neig), Hoch = Quer(Oben, N), Seit = Aus - N * Punkt(Aus, N); const double W = .10 + (bRechts ? -1. : 1.) * std::clamp(Lenk, -1., 1.) * .85; const V Ab = Seit * std::cos(W) + Hoch * std::sin(W), Laengs = Hoch * std::cos(W) - Seit * std::sin(W), Fass = P.Lenkrad + Ab * P.Kranz; // Laengs: am Kranz entlang nach oben
 	// Die Handflaeche liegt aussen am Kranz, die Finger greifen von vorn darum, der Daumen liegt obenauf
 	const V F = Eins(N * -.80 + Ab * -.28 + Laengs * .42), T = Quer(Laengs + N * .25, F), Fl = A.Flaeche(F, T); const double B = Lang(S.Ort(A.Knochen(Mittel1)) - S.Ort(A.Knochen(Hand)));
-	ArmZu(S, A, Fass - F * (B * .92) - Fl * 2.9, Aus * .55 - Oben - Vorn * .10, F, T, Menge); Finger(S, A, .74, .70, Menge);
+	ArmZu(S, A, Fass - F * (B * .92) - Fl * 2.9, Aus * .55 - Oben - Vorn * .10, F, T, Menge, 1.01, .992); Finger(S, A, .74, .70, Menge);
 }
 /** Sitzt am Steuer oder daneben. Lenk -1 bis 1. Telefon 0 bis 1 hebt das Handy mit der rechten Hand, Ohr 0 vor dem Gesicht, 1 am Ohr. Die linke lenkt dann allein. */
 template <class TSkelett> Telefon AmSteuer(TSkelett& S, const FSitz& P, double Lenk, double Telefon1 = 0, double Ohr = 1, double Zeit = 0)
@@ -780,14 +812,14 @@ template <class TSkelett> Waffe AmSteuerZiele(TSkelett& S, const FSitz& P, doubl
 	const V Ziel = Misch(Drin, Aus, Raus), Brust1{Schulter.X * .75, Schulter.Y + 27. * Mass, std::max(Schulter.Z - 6., Kranz1 - 5.)};
 	// Erst vor die Brust, dann ins Ziel: So bleibt der Arm ueber der Tuerkante
 	const double Hin = Glatt((An - .30) / .70), Los = Glatt(An / .50); const V Pol = A.Aussen() * Zwischen(.75, .15, Raus) - Oben * Zwischen(.65, .40, Raus) - V{0, .85 * Raus, 0}, D1 = Eins(Misch(Eins(V{Flach.X * .4, 1., .35}), D, Hin)), Up1 = Quer(Oben, D1);
-	ArmZu(S, A, Misch(Brust1, Ziel, Hin), Pol, D1 - Up1 * .10, Up1, Los, 1.22); Finger(S, A, .72, .22, Los);
+	ArmZu(S, A, Misch(Brust1, Ziel, Hin), Pol, D1 - Up1 * .10, Up1, Los, 1.22, .992); Finger(S, A, .72, .22, Los);
 	const V F1 = Eins(S.Ort(A.Knochen(Mittel1)) - S.Ort(A.Knochen(Hand))), T1 = Quer(S.Ort(A.Knochen(Zeige1)) - S.Ort(A.Knochen(Klein1)), F1), Vorn = Eins(F1 + T1 * .12), Hoch = Quer(T1, Vorn); const Waffe G{S.Ort(A.Knochen(Hand)) + Vorn * (Ballen + .5) + A.Flaeche(F1, T1) * 2.6 + Hoch * 4.5, Vorn, Hoch};
 	if (Zwei > 0 && Los > 0)
 	{
 		const V Vor = S.Ort(B.Knochen(Oberarm)) + V{-B.Aussen().X * 6., 32. * Mass, -6.}; const double Hin2 = Glatt((An - .40) / .60);
 		const V Seit = Eins(Kreuz(G.Vorn, G.Oben)) * (A.bRechts ? -1. : 1.); const double Ballen1 = Lang(S.Ort(B.Knochen(Mittel1)) - S.Ort(B.Knochen(Hand))); const double Quer2 = Raus * Glatt((Hin2 - .35) / .65); const V Pol1 = Oben * (Quer2 * (Form == 4 ? 1. : 1.3) - 1.) + B.Aussen() * .4 + V{0, (Form == 4 ? 1.2 : .8) * Quer2, 0}; // quer vor der Brust: der Ellbogen kommt nach vorn hoch
-		if (Form == 4) { const V F = Eins(G.Vorn * .94 + Seit * .30 + G.Oben * .10); ArmZu(S, B, Misch(Vor, G.Ort + G.Vorn * (27. - 12. * Raus) - G.Oben * 4.4 - F * (Ballen1 + .3) - Seit * 2.4, Hin2), Pol1, F, Quer(G.Oben, F), Los); Finger(S, B, Zwischen(.3, .72, Hin2), Zwischen(.25, .66, Hin2), Los); }
-		else { ArmZu(S, B, Misch(Vor, G.Ort - G.Oben * 6.5 - G.Vorn * 6.2 - Seit * 5.2, Hin2), Pol1, G.Vorn * .9 + Seit * .45, G.Oben, Los); Finger(S, B, Zwischen(.3, .62, Hin2), Zwischen(.25, .62, Hin2), Los); }
+		if (Form == 4) { const V F = Eins(G.Vorn * .94 + Seit * .30 + G.Oben * .10); ArmZu(S, B, Misch(Vor, G.Ort + G.Vorn * (27. - 12. * Raus) - G.Oben * 4.4 - F * (Ballen1 + .3) - Seit * 2.4, Hin2), Pol1, F, Quer(G.Oben, F), Los, 1.01, .992); Finger(S, B, Zwischen(.3, .72, Hin2), Zwischen(.25, .66, Hin2), Los); }
+		else { ArmZu(S, B, Misch(Vor, G.Ort - G.Oben * 6.5 - G.Vorn * 6.2 - Seit * 5.2, Hin2), Pol1, G.Vorn * .9 + Seit * .45, G.Oben, Los, 1.01, .992); Finger(S, B, Zwischen(.3, .62, Hin2), Zwischen(.25, .62, Hin2), Los); }
 	}
 	return G;
 }
@@ -798,7 +830,7 @@ inline double Flachheit(const FSitz& P) { return std::clamp((100. - (P.Himmel - 
 inline double Innengriff(const FSitz& P) { return std::clamp(P.Huefte.Z + 24. - P.Griff.Z, -14., 14.); }
 inline double Dauer(const FSitz& P) { return 1. + .3 * std::max(Tiefe(P), Flachheit(P)); }
 /** Wo die Figur neben der Tuer steht, bevor sie einsteigt, und wie weit sie sich nach rechts dreht. */
-inline V Einstieg(const FSitz& P) { return P.Griff + V{(P.bLinks ? 1. : -1.) * (34. + 4. * std::clamp((P.Griff.Z - 86.) / 10., 0., 1.)), -20., -P.Griff.Z}; }
+inline V Einstieg(const FSitz& P) { return P.Griff + V{(P.bLinks ? 1. : -1.) * (30. + 4. * std::clamp((P.Griff.Z - 86.) / 10., 0., 1.)), -20., -P.Griff.Z}; }
 inline double Einstiegsdrehung(const FSitz& P) { return P.bLinks ? 1.15 : -1.15; }
 /**
  * Einsteigen, T 0 bis 1: Hand an den Griff, Tuer auf, einen Schritt zurueck, das innere Bein hinein, setzen, das aeussere Bein nachziehen, Tuer zuziehen, Haende ans Lenkrad. Rueckwaerts ist es das Aussteigen.

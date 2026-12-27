@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "AudioMixerBlueprintLibrary.h"
+#include "Core/CallowayTuer.h"
 #include "Core/CallowayCore.h"
 #include "Core/CallowayPlausch.h"
 #include "Core/CallowayFilm.h"
@@ -676,8 +677,8 @@ private:
 	std::vector<calloway::FLine> ShopLines;
 	TMap<int32, float> ShopSeen;
 	int32 ShopNow = -1, ShopStep = 0, ShopPick = -1, ShopLine = 0;
-	float NextShop = 0.f, NextShut = 0.f, ShopSwing = 0.f, ShopTalkNext = 0.f;
-	bool bShopIn = false, bShopShut = false;
+	float NextShop = 0.f, NextShut = 0.f, ShopTalkNext = 0.f;
+	bool bShopIn = false, bShopShut = false; calloway::tuer::FBlatt ShopLeaf[2];
 	calloway::laden::FOrt InFrame(const FVector& World) const;
 	FVector FromFrame(const calloway::laden::FOrt& At, float Up) const;
 	FVector KeeperPoint(int32 Shop) const;

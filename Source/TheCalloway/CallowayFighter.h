@@ -2,6 +2,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Core/CallowayTuer.h"
 #include "Core/CallowayCore.h"
 #include "Core/CallowaySzene.h"
 #include "Core/CallowayPassant.h"
@@ -66,6 +67,14 @@ public:
 	void KnockDown(const FVector& Way, float Wucht = 1.f);
 	/** Bleibt kurz stehen, schaut zu diesem Punkt und winkt, wenn bWave. */
 	void Greet(const FVector& To, float Seconds, bool bWave);
+	/** Legt die Hand an eine Tuer und drueckt sie auf. Jedes Bild neu rufen, solange er drueckt. Into: wohin der Fluegel ausweicht. */
+	void PushDoor(const FVector& Point, const FVector& Into);
+	/** Bewegt einen Tuerfluegel und legt die Haende derer daran, die hindurchgehen. Frame: Rahmen des Hauses, X laengs der Wand, Y hinein. Side 1: Der Fluegel reicht von der Angel nach +X, sonst -1. bShut: von aussen zu. */
+	static void SwingLeaf(calloway::tuer::FBlatt& Leaf, const FTransform& Frame, const FVector& Hinge, double Side, double Width, const TArray<ACallowayFighter*>& People, float DeltaSeconds, bool bShut);
+	/** Springt: geht kurz in die Knie, dann ab. */
+	void Leap();
+	/** Vor einer Tuer geht man langsamer. Gilt nur kurz nach DoorPaceAt. */
+	float DoorPace = 999.f, DoorPaceAt = -9.f;
 	/** Hebt die Waffe, ohne zu schiessen. */
 	void AimAt(const FVector& Point);
 	/** Szene an oder aus. In der Szene atmet, blinzelt und spielt die Figur, danach setzt sie den Hut von selbst wieder auf. */
@@ -221,6 +230,8 @@ private:
 	calloway::figur::FUmzug Rig;
 	calloway::szene::FSpiel Play;
 	float PushHold = 1.f;
+	FVector DoorAt[2] = {FVector::ZeroVector, FVector::ZeroVector}, DoorWay[2] = {FVector::ZeroVector, FVector::ZeroVector}; float DoorUntil[2] = {-9.f, -9.f}, DoorHold[2] = {0.f, 0.f};
+	float LeapAt = -1.f, LeapHold = 0.f, LeapDeep = 1.f, AirRun = 0.f; bool bLeadLeft = true;
 	calloway::griff::FHandleben HandLife;
 	calloway::szene::FMimik Mimic;
 	const char* TalkLips = nullptr; std::string TalkText; float TalkFrom = 0.f, TalkUntil = 0.f, ListenFrom = 0.f, ListenUntil = 0.f, TalkHold = 0.f, TurnHold = 0.f; double Seed = 0.;

@@ -662,7 +662,7 @@ bool ACallowayCity::CarveShop(int32 Shop, const FVector& Foot, int32 Piece, UIns
 	ShopPart(TEXT("SM_Laden_Front"), Room.At, true); Room.Leaf = ShopLeaves.Num(); for (int32 I = 0; I < 2; ++I) ShopLeaves.Add(ShopPart(TEXT("SM_Laden_Tuer"), Room.At, false));
 	// Unsichtbarer Riegel fuer die geschlossene Tuer
 	UStaticMeshComponent* Bolt = ShopPart(TEXT("SM_Laden_Tuer"), FTransform(Room.At.GetRotation(), Room.At.TransformPosition(FVector(0, -18, La::kTuerHoch * .5)), FVector(La::kTuerHalb * .02, .24, La::kTuerHoch * .01)), false); Bolt->SetStaticMesh(UCallowayInstance::Shape(TEXT("Cube"))); Bolt->SetVisibility(false); ShopLeaves.Add(Bolt);
-	ShopRooms.Add(Room); SwingDoor(Shop, 0.f, false); return true;
+	ShopRooms.Add(Room); SwingDoor(Shop, 0., 0., false); return true;
 }
 /** Stellt ein eigenes Haus (Core/CallowayOrte.h) auf das Grundstueck und haengt Laden, Club und Versteck an seine Tuer. false: Es gibt keins, oder die Modelle fehlen noch. */
 bool ACallowayCity::Settle(const calloway::orte::FHaus* H, int32 X, int32 Y)
@@ -686,11 +686,10 @@ bool ACallowayCity::Settle(const calloway::orte::FHaus* H, int32 X, int32 Y)
 const ACallowayCity::FShopRoom* ACallowayCity::ShopRoom(int32 Shop) const { for (const FShopRoom& R : ShopRooms) if (R.Shop == Shop) return &R; return nullptr; }
 FTransform ACallowayCity::ShopFrame(int32 Shop) const { const FShopRoom* R = ShopRoom(Shop); return R ? R->At : FTransform(Facing(ShopPoint(Shop), 0.f), ShopPoint(Shop)); }
 bool ACallowayCity::AtShop(const FVector& Plan) const { for (const FShopRoom& R : ShopRooms) if (FMath::Abs(R.Plan.X - Plan.X) * R.Mass < calloway::laden::kFrontHalb + 100.f && FMath::Abs(R.Plan.Y - Plan.Y) < 60.) return true; return false; }
-void ACallowayCity::SwingDoor(int32 Shop, float Open, bool bShut)
+void ACallowayCity::SwingDoor(int32 Shop, double Left, double Right, bool bShut)
 {
 	const FShopRoom* R = ShopRoom(Shop); if (!R || R->Leaf < 0 || !ShopLeaves.IsValidIndex(R->Leaf + 2)) return;
-	const double Turn = 96.0 * FMath::SmoothStep(0.f, 1.f, Open); // beide Fluegel gehen nach innen auf
-	for (int32 I = 0; I < 2; ++I) ShopLeaves[R->Leaf + I]->SetWorldTransform(FTransform(FRotator(0, I ? 180.0 - Turn : Turn, 0), FVector(I ? calloway::laden::kTuerHalb : -calloway::laden::kTuerHalb, -18, 0)) * R->At);
+	for (int32 I = 0; I < 2; ++I) { const double Turn = FMath::RadiansToDegrees(I ? Right : Left); ShopLeaves[R->Leaf + I]->SetWorldTransform(FTransform(FRotator(0, I ? 180.0 - Turn : Turn, 0), FVector(I ? calloway::laden::kTuerHalb : -calloway::laden::kTuerHalb, -18, 0)) * R->At); }
 	ShopLeaves[R->Leaf + 2]->SetCollisionProfileName(bShut ? TEXT("BlockAll") : TEXT("NoCollision"));
 }
 /** Die Kamera steht unter einem Dach: kein Regen im Bild, der Himmel draussen bleibt, wie er ist. */

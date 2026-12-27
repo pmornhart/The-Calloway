@@ -72,7 +72,7 @@ void ACallowayHaeuser::Place(const Oh::FHaus& H, const FTransform& At)
 	Part(UCallowayInstance::Model(TEXT("SM_Haus_") + Id), At, 90000.f, true);
 	if (H.bBegehbar) Part(UCallowayInstance::Model(TEXT("SM_Innen_") + Id), At, 10000.f, false); // durch die Fenster sieht man bis hierher hinein, dahinter reicht der Schein
 	UStaticMesh* Door = H.Tueren.N > 0 ? UCallowayInstance::Model(TEXT("SM_Tuer_") + Id) : nullptr; for (int32 I = 0; I < H.Tueren.N; ++I) { Leaves.Add(Part(Door, At, 12000.f, false)); }
-	Homes.Add(Home); for (int32 I = 0; I < H.Tueren.N; ++I) Leaf(Homes.Last(), I, 0.f);
+	Homes.Add(Home); for (int32 I = 0; I < H.Tueren.N; ++I) Leaf(Homes.Last(), I, 0.);
 	// Aus der Ferne ersetzt ein warmer Schein hinter dem Glas das Innere
 	if (H.bBegehbar) for (const Oh::FFlur& F : H.Flur) if (F.bDach && F.X1 - F.X0 > 200.f && F.Y1 - F.Y0 > 200.f)
 	{
@@ -90,10 +90,10 @@ void ACallowayHaeuser::Place(const Oh::FHaus& H, const FTransform& At)
 		To->AddInstance(FTransform(FRotator(0, M.Dreh, 0), FVector(M.X, M.Y, M.Z), FVector(M.Gross)) * At, true);
 	}
 }
-void ACallowayHaeuser::Leaf(const FHome& H, int32 I, float Open)
+void ACallowayHaeuser::Leaf(const FHome& H, int32 I, double Open)
 {
 	if (!Leaves.IsValidIndex(H.Leaf + I) || !Leaves[H.Leaf + I]) return;
-	const Oh::FTuer& T = H.House->Tueren[I]; const float Soft = FMath::SmoothStep(0.f, 1.f, Open), Turn = T.bSchiebt ? 0.f : (T.Spiegel ? 96.f : -96.f) * Soft; const FVector Along = FRotator(0, T.Dreh, 0).Vector();
+	const Oh::FTuer& T = H.House->Tueren[I]; const float Soft = T.bSchiebt ? FMath::SmoothStep(0.f, 1.f, static_cast<float>(Open)) : 0.f; const double Turn = T.bSchiebt ? 0. : (T.Spiegel ? 1. : -1.) * FMath::RadiansToDegrees(Open); const FVector Along = FRotator(0, T.Dreh, 0).Vector();
 	Leaves[H.Leaf + I]->SetWorldTransform(FTransform(FRotator(0, T.Dreh + Turn, 0), FVector(T.X, T.Y, 0) + Along * (T.bSchiebt ? T.Breit * .92f * Soft : 0.f)) * H.At);
 }
 double ACallowayHaeuser::Far(int32 I, const FVector& Eye) const
@@ -124,13 +124,13 @@ FVector ACallowayHaeuser::Way(const FVector& From, const FVector& To)
 void ACallowayHaeuser::Open(FRoom& R, int32 I)
 {
 	Close(R); AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Homes[I].At.GetLocation(), FRotator::ZeroRotator); if (!A) return;
-	A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); R.Host = A; R.Home = I; R.Stage = 0; const Oh::FHaus& H = *Homes[I].House; R.Swing.Init(0.f, H.Tueren.N); R.Locked.Init(false, H.Tueren.N); for (const Oh::FMoebel& M : H.Moebel) if (!M.bAussen) R.Kinds.AddUnique(M.Modell);
+	A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); R.Host = A; R.Home = I; R.Stage = 0; const Oh::FHaus& H = *Homes[I].House; R.Swing.Init({}, H.Tueren.N); R.Locked.Init(false, H.Tueren.N); for (const Oh::FMoebel& M : H.Moebel) if (!M.bAussen) R.Kinds.AddUnique(M.Modell);
 }
 void ACallowayHaeuser::Close(FRoom& R)
 {
 	for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid()) G->Destroy();
 	if (R.Host.IsValid()) R.Host->Destroy();
-	if (R.Home >= 0) for (int32 I = 0; I < Homes[R.Home].House->Tueren.N; ++I) Leaf(Homes[R.Home], I, 0.f);
+	if (R.Home >= 0) for (int32 I = 0; I < Homes[R.Home].House->Tueren.N; ++I) Leaf(Homes[R.Home], I, 0.);
 	R = FRoom();
 }
 void ACallowayHaeuser::Clear() { for (FRoom& R : Rooms) Close(R); }
@@ -234,19 +234,25 @@ void ACallowayHaeuser::Guests(FRoom& R, bool bFear)
 }
 
 // ---------------------------------------------------------------- Tueren und jedes Bild
-void ACallowayHaeuser::Swing(FRoom& R, float DeltaSeconds, const TArray<FVector>& People, bool bShut)
+void ACallowayHaeuser::Swing(FRoom& R, float DeltaSeconds, const TArray<ACallowayFighter*>& People, bool bShut)
 {
 	const FHome& Home = Homes[R.Home]; const Oh::FHaus& H = *Home.House;
 	for (int32 I = 0; I < H.Tueren.N && I < R.Swing.Num(); ++I)
 	{
-		const Oh::FTuer& T = H.Tueren[I]; const FVector Mid = FVector(T.X, T.Y, 100) - FRotator(0, T.Dreh, 0).Vector() * T.Breit * (T.Breit > 0.f ? .5f : 0.f); bool bWant = false;
-		for (const FVector& W : People) { const FVector P = Home.At.InverseTransformPosition(W); if (LevelWith(P, H) && FVector::Dist2D(P, Mid) < 235. && (!bShut || P.Y > T.Y + 10.)) bWant = true; }
-		if (bWant && R.Swing[I] <= 0.f && !T.Spiegel) UCallowayInstance::SoundAt(this, TEXT("Ladentuer"), Home.At.TransformPosition(Mid + FVector(0, 0, 100)), .6f, 1600.f);
-		const float Now = FMath::FInterpConstantTo(R.Swing[I], bWant ? 1.f : 0.f, DeltaSeconds, bWant ? 2.4f : 1.3f); if (Now != R.Swing[I]) { R.Swing[I] = Now; Leaf(Home, I, Now); }
-		if (R.Bolts.IsValidIndex(I) && R.Bolts[I].IsValid()) { const bool bLock = bShut && !bWant && Now <= 0.f; if (R.Locked[I] != bLock) { R.Locked[I] = bLock; R.Bolts[I]->SetCollisionProfileName(bLock ? TEXT("BlockAll") : TEXT("NoCollision")); } }
+		const Oh::FTuer& T = H.Tueren[I]; calloway::tuer::FBlatt& B = R.Swing[I]; const double Was = B.Winkel; bool bWant = false;
+		if (T.bSchiebt)
+		{	// Schiebetuer: ein Fuehler sieht, wer kommt
+			const FVector Mid = FVector(T.X, T.Y, 100) - FRotator(0, T.Dreh, 0).Vector() * T.Breit * .5;
+			for (const ACallowayFighter* X : People) if (X) { const FVector P = Home.At.InverseTransformPosition(X->GetActorLocation()); if (LevelWith(P, H) && FVector::Dist2D(P, Mid) < 235. && (!bShut || P.Y > T.Y + 10.)) bWant = true; }
+			B.Winkel = FMath::FInterpConstantTo(static_cast<float>(B.Winkel), bWant ? 1.f : 0.f, DeltaSeconds, bWant ? 1.5f : .8f); B.bGing = Was == 0. && B.Winkel > 0.; B.bFiel = false;
+		}
+		else ACallowayFighter::SwingLeaf(B, Home.At, FVector(T.X, T.Y, 0), T.Spiegel ? 1. : -1., T.Breit, People, DeltaSeconds, bShut);
+		const FVector Ear = Home.At.TransformPosition(FVector(T.X, T.Y, 110)); if (B.bGing && (T.bSchiebt ? !T.Spiegel : !T.Spiegel || !R.Swing.IsValidIndex(I - 1) || R.Swing[I - 1].Winkel == 0.)) UCallowayInstance::SoundAt(this, TEXT("Ladentuer"), Ear, .6f, 1600.f); if (B.bFiel) UCallowayInstance::SoundAt(this, TEXT("Tuer_zu"), Ear, .45f, 1200.f);
+		if (B.Winkel != Was) Leaf(Home, I, B.Winkel); const double Now = B.Winkel;
+		if (R.Bolts.IsValidIndex(I) && R.Bolts[I].IsValid()) { const bool bLock = bShut && !bWant && Now == 0.; if (R.Locked[I] != bLock) { R.Locked[I] = bLock; R.Bolts[I]->SetCollisionProfileName(bLock ? TEXT("BlockAll") : TEXT("NoCollision")); } }
 	}
 }
-void ACallowayHaeuser::Step(float DeltaSeconds, const FVector& Eye, const TArray<FVector>& People, bool bShut, bool bGuests, bool bFear)
+void ACallowayHaeuser::Step(float DeltaSeconds, const FVector& Eye, const TArray<ACallowayFighter*>& People, bool bShut, bool bGuests, bool bFear)
 {
 	const float Now = GetWorld()->GetTimeSeconds();
 	if (Now > NextLook)
@@ -262,7 +268,7 @@ void ACallowayHaeuser::Step(float DeltaSeconds, const FVector& Eye, const TArray
 		for (const Oh::FLampe& L0 : H.Lampen) if (!L0.bAussen && R.Lights.IsValidIndex(L)) { const float Want = 30.f * L0.Kraft * Fade; if (UPointLightComponent* C = R.Lights[L].Get(); C && FMath::Abs(C->Intensity - Want) > .3f) C->SetIntensity(Want); ++L; }
 		if (bGuests && !bFear && !R.bGuests && D < GuestsIn && R.Stage > R.Kinds.Num()) Invite(R);
 		if (!bGuests && R.Next > 0) { for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid()) G->Destroy(); R.Guests.Reset(); R.GuestSpot.Reset(); R.bGuests = false; R.Next = 0; }
-		Guests(R, bFear); TArray<FVector> All = People; for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid() && G->bPanic) All.Add(G->GetActorLocation());
+		Guests(R, bFear); TArray<ACallowayFighter*> All = People; for (const TWeakObjectPtr<ACallowayFighter>& G : R.Guests) if (G.IsValid() && G->bPanic) All.Add(G.Get());
 		Swing(R, DeltaSeconds, All, bShut);
 	}
 }
@@ -319,8 +325,8 @@ void ACallowayMode::UpdateHouse(float DeltaSeconds)
 	if (!City || !City->Homes || !Boss) return;
 	if (bHouseSeat && (Boss->bDown || InCombat() || bDriving || bInRoom || Ui == ECallowayUi::Menu || !Boss->GetPendingMovementInputVector().IsNearlyZero())) HouseRise();
 	if (bInRoom) return; // im Filmzimmer steht die Stadt still
-	TArray<FVector> People; if (!bDriving) People.Add(Boss->GetActorLocation()); for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&Officers, &Guards, &Enemies}) for (const ACallowayFighter* X : *List) if (X && !X->IsRiding() && !X->bDown) People.Add(X->GetActorLocation());
-	if (Rider && !Rider->IsRiding()) People.Add(Rider->GetActorLocation());
+	TArray<ACallowayFighter*> People; if (!bDriving) People.Add(Boss); for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&Officers, &Guards, &Enemies}) for (ACallowayFighter* X : *List) if (X && !X->IsRiding() && !X->bDown) People.Add(X);
+	if (Rider && !Rider->IsRiding()) People.Add(Rider);
 	const bool bPast = Game().InPast(), bIn = InHouse(); City->Homes->Step(DeltaSeconds, View()->GetActorLocation(), People, !bIn && (bPast || Game().Wanted() >= 2), !bPast, InCombat() || GetWorld()->GetTimeSeconds() < PanicUntil);
 	bHouseIn = bIn;
 }

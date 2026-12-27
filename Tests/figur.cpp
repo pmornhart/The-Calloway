@@ -95,6 +95,8 @@ static int Beine(const FUmzug& U, double AussenMin, double AussenMax, double Beu
 	return 0;
 }
 
+/** Wie gestreckt ein Arm ist: 1 = ganz durchgedrueckt. Darueber wirkt er laenger, als er ist. */
+template <class T> static double Streckung(const T& U, bool bR) { const Arm A{bR}; const V S = U.Ort(A.Knochen(Oberarm)), E = U.Ort(A.Knochen(Unterarm)), H = U.Ort(A.Knochen(Hand)); return Lang(H - S) / (Lang(E - S) + Lang(H - E)); }
 int main(int Zahl, char** Arg)
 {
 	const std::string Ort = "Tests/figur/"; const auto Lucian = Lies(Ort + "Lucian.knochen"), Mann = Lies(Ort + "Mann1.knochen");
@@ -401,7 +403,18 @@ int main(int Zahl, char** Arg)
 		// Springen, fallen, landen: Beine und Arme bleiben menschlich, beim Aufsetzen bleiben die Fuesse am Boden
 		for (int I = 0; I <= 60; ++I)
 		{
-			Bewege(*F, I * .1, O, D); U.Rechne(OV, DV); InDerLuft(U, std::min(1., I / 12.), 1. - I / 30., I * Takt); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) return 1; if (I >= 12 && Beine(U, 3, 16, 95)) return 1;
+			for (const double Lauf : {0., .5, 1.}) for (const bool bL : {true, false})
+			{
+				Bewege(*F, I * .1, O, D); U.Rechne(OV, DV); InDerLuft(U, std::min(1., I / 12.), 1. - I / 30., I * Takt, Lauf, bL); PRUEFE(Laengen(U)); if (Mensch(U, nullptr)) { std::cerr << "Sprung " << I << ", Lauf " << Lauf << '\n'; return 1; } if (I >= 12 && Beine(U, 3, 40, 95)) { std::cerr << "Sprung " << I << ", Lauf " << Lauf << '\n'; return 1; }
+				PRUEFE(Streckung(U, true) < .975 && Streckung(U, false) < .975);
+			}
+			Stehe(U, *F); Ruhestand(U, 1.); { const V L1 = U.Ort(FussL), R1 = U.Ort(Fuss); Absprung(U, I / 60.); PRUEFE(Laengen(U) && Lang(U.Ort(FussL) - L1) < .5 && Lang(U.Ort(Fuss) - R1) < .5 && Streckung(U, true) < .975); if (Mensch(U, nullptr) || Beine(U, 3, 18, 90)) { std::cerr << "Absprung " << I << '\n'; return 1; } }
+			// Tuer aufdruecken: Die Hand kommt an, der Arm wird nicht laenger
+			for (const bool bR : {true, false}) for (const double Seit : {-6., 8., 24.}) for (const double Weit : {30., 42., 55., 75.})
+			{
+				Stehe(U, *F); Ruhestand(U, 1.); const double W = (bR ? 1 : -1) * (I - 30) * .012; const V P{(bR ? -1 : 1) * Seit, Weit, 112}, Rein{std::sin(W), std::cos(W), 0}; Druecke(U, bR, P, Rein, 1.); PRUEFE(Laengen(U) && Streckung(U, bR) < .975);
+				if (Mensch(U, nullptr)) { std::cerr << "Tuer: Seite " << Seit << ", weit " << Weit << ", Winkel " << W << '\n'; return 1; } if (Weit < 50.) { const V Teller1 = (U.Ort(bR ? Mittel1 : MittelL1) + U.Ort(bR ? Hand : HandL)) * .5; if (Lang(Teller1 - P) > 9.) { std::cerr << "Hand nicht an der Tuer: " << Lang(Teller1 - P) << " cm, Seite " << Seit << ", weit " << Weit << '\n'; return 1; } }
+			}
 			Stehe(U, *F); Ruhestand(U, 1.); const V L0 = U.Ort(FussL), R0 = U.Ort(Fuss); Landung(U, I * .01, 1.); PRUEFE(Laengen(U) && Lang(U.Ort(FussL) - L0) < .5 && Lang(U.Ort(Fuss) - R0) < .5); if (Mensch(U, nullptr) || Beine(U, 3, 18, 90)) return 1;
 		}
 		// Ducken und Deckung: im Stehen bleibt der Boden unter den Fuessen, beim Schleichen laufen die Beine mit, beim Zielen aus der Hocke auch

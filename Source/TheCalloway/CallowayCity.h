@@ -83,7 +83,8 @@ public:
 	/** Ursprung mitten in der Tuer auf dem Ladenboden, X laengs der Hauswand, Y ins Haus hinein. */
 	FTransform ShopFrame(int32 Shop) const;
 	/** Tuer: 0 zu, 1 offen. bShut: abgeschlossen, dann kommt niemand durch. */
-	void SwingDoor(int32 Shop, float Open, bool bShut);
+	/** Fluegel in Bogenmass, plus geht hinein. */
+	void SwingDoor(int32 Shop, double Left, double Right, bool bShut);
 	/** Leuchtende Pfeile auf der Strasse bis zum Ziel. Leere Liste blendet sie aus. */
 	void ShowRoute(const TArray<FVector>& Points);
 	static constexpr int32 NaviSize = 56; // zwei Schenkel je Pfeil

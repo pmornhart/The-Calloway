@@ -113,7 +113,7 @@ void ACallowayMode::BeginPlay()
 	}
 	Beam = SpawnProp(TEXT("Cylinder"), TEXT("M_Ziel"), Start, FVector(2.6f, 2.6f, 1.1f));
 	if (Beam) Beam->SetActorHiddenInGame(true); // erst ein Auftrag zeigt den Ring am Boden, nie das Menue
-	Boss->GetCharacterMovement()->JumpZVelocity = 470.f; Boss->GetCharacterMovement()->AirControl = .3f;
+	Boss->GetCharacterMovement()->JumpZVelocity = 450.f; Boss->GetCharacterMovement()->GravityScale = 1.3f; Boss->GetCharacterMovement()->AirControl = .3f;
 	Boss->SetActorRotation(FRotator(0, 212, 0));
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->Possess(Boss); PC->SetViewTarget(Film); }
 	Widget = SNew(SCallowayUi).Mode(this);
@@ -1674,8 +1674,9 @@ void ACallowayPlayer::Walk(ACallowayFighter& Boss, float DeltaTime)
 	if (WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick)) bPadRun = !bPadRun; if (Wish.Size() < .2) bPadRun = false;
 	const bool bSprint = !bAim && (bPadRun || IsInputKeyDown(O.Key(ECallowayKey::Run))) && Wish.Size() > .2;
 	Haste = FMath::FInterpTo(Haste, bSprint ? 1.f : 0.f, DeltaTime, 5.f);
-	if (Hit(ECallowayKey::Brake) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)) { if (Mode->Ducks()) Mode->LeaveCover(); else Boss.Jump(); }
+	if (Hit(ECallowayKey::Brake) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)) { if (Mode->Ducks()) Mode->LeaveCover(); else Boss.Leap(); }
 	Move->MaxWalkSpeed = bAim ? 230.f : bSprint ? 800.f : Mode->Ducks() ? 205.f : 400.f;
+	if (Mode->GetWorld()->GetTimeSeconds() - Boss.DoorPaceAt < .1f && !Mode->InCombat()) Move->MaxWalkSpeed = FMath::Min(Move->MaxWalkSpeed, bSprint ? FMath::Max(330.f, Boss.DoorPace) : Boss.DoorPace); // durch eine Tuer rennt man nicht
 	Move->bOrientRotationToMovement = !(bAim || bFire || Mode->InCover());
 	if (bAim || bFire) Boss.SetActorRotation(FMath::RInterpTo(Boss.GetActorRotation(), Yaw, DeltaTime, 18.f));
 	Zoom = FMath::FInterpTo(Zoom, bAim ? 1.f : 0.f, DeltaTime, 10.f);

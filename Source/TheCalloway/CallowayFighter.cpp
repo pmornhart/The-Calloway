@@ -319,8 +319,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const float Planted = Ease(StandHold, Pace < 60.f && !bSwim && !GetCharacterMovement()->IsFalling() ? 1.f : 0.f, .20f); // nur im Stehen stellen sich die Beine mit auf
 	PushHold = FMath::FInterpConstantTo(PushHold, Pace < 14.f ? 1.f : 0.f, DeltaSeconds, 3.5f); // wer einen Wagen schiebt, geht auch bei ganz kleinem Tempo
 	// Sprung: erst nach einem Moment, sonst zuckt die Figur an jedem Bordstein
-	const bool bAirborne = !bDown && !bLies && !bRiding && GetCharacterMovement()->IsFalling(); const float Climb = static_cast<float>(GetVelocity().Z);
-	if (bAirborne) { if (AirSince < 0.f) AirSince = Now; FallPace = FMath::Max(0.f, -Climb); }
+	bool bNewAir = false; const bool bAirborne = !bDown && !bLies && !bRiding && GetCharacterMovement()->IsFalling(); const float Climb = static_cast<float>(GetVelocity().Z);
+	if (bAirborne) { if (AirSince < 0.f) { AirSince = Now; AirRun = FMath::Clamp((Pace - 120.f) / 260.f, 0.f, 1.f); bNewAir = true; } FallPace = FMath::Max(0.f, -Climb); }
 	else if (AirSince >= 0.f) { if (Now - AirSince > .22f) { LandAt = Now; LandForce = FMath::Clamp((FallPace - 150.f) / 650.f, .15f, 1.f) * (Pace > 300.f ? .6f : 1.f); } AirSince = -1.f; FallPace = 0.f; }
 	const float Air = Ease(AirHold, bAirborne && (Climb > 150.f || Now - AirSince > .12f) ? 1.f : 0.f, .14f);
 	const bool bTalking = Now < TalkUntil; const calloway::szene::FMund Mouth = !bTalking ? calloway::szene::FMund() : TalkLips ? calloway::szene::MundAus(TalkLips, Now - TalkFrom) : calloway::szene::MundAusText(TalkText, Now - TalkFrom, FMath::Max(.3f, TalkUntil - TalkFrom - .35f));
@@ -346,7 +346,9 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const bool bLow = DuckWish > .01f && !bRiding && !bDown && !bLies && !bAirborne; if (bLow) DuckDeep = FMath::FInterpConstantTo(DuckDeep, FMath::Clamp((DuckWish - .35f) / .65f, 0.f, 1.f), DeltaSeconds, 3.5f);
 	const float Low = Ease(DuckHold, bLow ? 1.f : 0.f, .26f); if (Low > .001f && !bRiding && !bLies && !bDown) calloway::griff::Geduckt(Rig, Low, DuckDeep, Planted);
 	if (bRiding) PoseInCar(DeltaSeconds, Hold, Ear);
-	if (Air > .001f) calloway::griff::InDerLuft(Rig, Air, Climb / 420.f, Now);
+	if (bNewAir) bLeadLeft = Rig.Ort(calloway::griff::FussL).Y > Rig.Ort(calloway::griff::Fuss).Y; // das Bein, das gerade vorn ist, springt voraus
+	const float Dip = Ease(LeapHold, LeapAt >= 0.f ? 1.f : 0.f, LeapAt >= 0.f ? .09f : .12f); if (Dip > .001f && !bRiding && !bLies && !bDown) calloway::griff::Absprung(Rig, Dip * (1.f - Air), LeapDeep);
+	if (Air > .001f) calloway::griff::InDerLuft(Rig, Air, Climb / 450.f, Now, AirRun, bLeadLeft);
 	const float Wet = Ease(SwimHold, bSwim && !bDown && !bLies && !bRiding ? 1.f : 0.f, .30f); if (Wet > .001f)
 	{	// Wer stehen bleibt, tritt Wasser. Auf der Leiter gehen Haende und Fuesse abwechselnd hoch.
 		const float Rung = Ease(ClimbHold, SwimClimb >= 0.f && SwimClimb < .72f ? 1.f : 0.f, .22f), Free = SwimClimb >= .72f ? 0.f : 1.f - Rung; SwimPace = FMath::FInterpTo(SwimPace, FMath::Clamp((Pace - 30.f) / 90.f, 0.f, 1.f), DeltaSeconds, 3.5f); SwimTurn += DeltaSeconds * (1.7f + Pace * .016f);
@@ -379,6 +381,12 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	if (bStill && Folded > .001f) calloway::griff::Andacht(Rig, Folded);
 	const bool bShade = bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f; if (bShade && !Brolly->GetStaticMesh()) Brolly->SetStaticMesh(UCallowayInstance::Model(TEXT("SM_Schirm"))); Brolly->SetVisibility(bShade);
 	if (bShade) { const calloway::griff::FStock K = calloway::griff::Beschirmt(Rig, 1., Now + Seed * 9.); Brolly->SetRelativeTransform(Placed(K.Ort, calloway::griff::Quer({0, 1, 0}, K.Oben), K.Oben)); }
+	// Tuer: eine Hand, bei einer Fluegeltuer genau in der Mitte beide
+	float Shoves[2] = {0.f, 0.f}; for (int32 I = 0; I < 2; ++I)
+	{
+		Shoves[I] = Ease(DoorHold[I], bFree && !bActing && Raise <= .001f && Now < DoorUntil[I] && (I || Hold <= .001f) ? 1.f : 0.f, Now < DoorUntil[I] ? .20f : .28f);
+		if (Shoves[I] > .001f) calloway::griff::Druecke(Rig, I == 0, In(Space.InverseTransformPosition(DoorAt[I])), In(Space.InverseTransformVectorNoScale(DoorWay[I])), Shoves[I]);
+	}
 	// Das Telefon zuletzt: Erst wenn er wirklich sitzt oder steht, ist klar, wo Kopf und Hand sind. Sonst schwebt es in der Luft.
 	if (Hold > .001f && !bRiding && Raise <= .001f)
 	{
@@ -388,7 +396,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	// Haende: Gelenk und Handflaeche leben mit. Wer etwas haelt, haelt es still.
 	if (Level < 2 && !bLies && !bDown && !bRiding)
 	{
-		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, Hold, bShade ? 1.f : 0.f), LeftBusy = FMath::Max(Busy, Sore);
+		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, FMath::Max(Hold, Shoves[0]), bShade ? 1.f : 0.f), LeftBusy = FMath::Max3(Busy, Sore, Shoves[1]);
 		calloway::griff::Lebe(Rig, HandLife, DeltaSeconds, Now, Seed, (1. - FMath::Min(1.f, RightBusy * 1.5f)) * Play.Handfrei(true), (1. - FMath::Min(1.f, LeftBusy * 1.5f)) * Play.Handfrei(false));
 	}
 	else HandLife.bDa = false;
@@ -749,6 +757,33 @@ void ACallowayFighter::Hurt(float Damage)
 }
 void ACallowayFighter::Revive(bool bSore) { if (bLies) StandUp(); bDown = false; Health = Stats.Health; UnCrouch(); HurtUntil = bSore ? GetWorld()->GetTimeSeconds() + 12.f : -9.f; }
 
+void ACallowayFighter::Leap()
+{
+	if (LeapAt >= 0.f || bDown || bLies || bRiding || bSwim || bCuffed || GetCharacterMovement()->IsFalling() || GetWorld()->GetTimeSeconds() - LandAt < .16f) return;
+	LeapAt = GetWorld()->GetTimeSeconds(); LeapDeep = FMath::Clamp(1.f - static_cast<float>(GetVelocity().Size2D()) / 700.f, .35f, 1.f); // im Lauf reicht ein kurzer Druck
+}
+void ACallowayFighter::PushDoor(const FVector& Point, const FVector& Into)
+{
+	const float Now = GetWorld()->GetTimeSeconds(); const FVector P = GetMesh()->GetComponentTransform().InverseTransformPosition(Point); const int32 Side = P.X > 6. ? 1 : 0; // im Raum der Figur liegt rechts bei minus X
+	if (Now >= DoorUntil[Side] && Now < DoorUntil[1 - Side] && FVector::Dist2D(DoorAt[1 - Side], Point) < 14.) { DoorAt[1 - Side] = Point; DoorWay[1 - Side] = Into; DoorUntil[1 - Side] = Now + .09f; return; } // dieselbe Stange, die Hand wechselt nicht mittendrin
+	DoorAt[Side] = Point; DoorWay[Side] = Into; DoorUntil[Side] = Now + .09f;
+}
+void ACallowayFighter::SwingLeaf(calloway::tuer::FBlatt& Leaf, const FTransform& Frame, const FVector& Hinge, double Side, double Width, const TArray<ACallowayFighter*>& People, float DeltaSeconds, bool bShut)
+{
+	namespace T = calloway::tuer; std::vector<T::FGeher> Walkers; TArray<ACallowayFighter*> Who;
+	for (ACallowayFighter* X : People)
+	{
+		if (!X || X->IsRiding() || X->bDown) continue; const FVector P = Frame.InverseTransformPosition(X->GetActorLocation()) - Hinge, V = Frame.InverseTransformVectorNoScale(X->GetVelocity());
+		if (P.Z < -40. || P.Z > 230. || FMath::Abs(P.Y) > 320. || P.X * Side < -90. || P.X * Side > Width + 90. || (bShut && P.Y < 0. && FMath::Abs(Leaf.Winkel) < .35)) continue;
+		Walkers.push_back({P.X * Side, P.Y, V.X * Side, V.Y}); Who.Add(X);
+	}
+	T::Weiter(Leaf, Walkers.data(), static_cast<int>(Walkers.size()), Width, DeltaSeconds, false);
+	for (int32 I = 0; I < Who.Num(); ++I)
+	{
+		const T::FGeher& G = Walkers[static_cast<size_t>(I)]; const double Slow = T::Tempo(G.U - Width * .5, G.V, Width * .5, 999.); if (Slow < 999.) { Who[I]->DoorPace = static_cast<float>(Slow); Who[I]->DoorPaceAt = Who[I]->GetWorld()->GetTimeSeconds(); }
+		if (const T::FGriff H = T::Hand(Leaf, G, Width); H.bDa) Who[I]->PushDoor(Frame.TransformPosition(Hinge + FVector(H.U * Side, H.V, T::kGriffHoch)), Frame.TransformVectorNoScale(FVector(H.VorU * Side, H.VorV, 0)));
+	}
+}
 void ACallowayFighter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -756,6 +791,10 @@ void ACallowayFighter::Tick(float DeltaSeconds)
 	if (!bDressed && GetGameTimeSinceCreation() > .15f) Dress();
 	if (FlashOff > 0.f && Now > FlashOff) { FlashOff = 0.f; Tracer->SetVisibility(false); Flash->SetVisibility(false); }
 	if (bLies && Now > UpAt) StandUp();
+	if (LeapAt >= 0.f)
+	{	// erst Schwung holen, dann abspringen
+		if (bDown || bLies || bRiding || bSwim || bCuffed || GetCharacterMovement()->IsFalling()) LeapAt = -1.f; else if (Now - LeapAt >= .10f * LeapDeep) { LeapAt = -1.f; Jump(); }
+	}
 	StepRide(DeltaSeconds); Pose(DeltaSeconds); StepBlood(DeltaSeconds);
 	const bool bArmed = Now < CombatUntil && !bDown && (Kind != ECallowayRole::Civilian || bPistol);
 	if (!bFigure) Gun->SetVisibility(bArmed);

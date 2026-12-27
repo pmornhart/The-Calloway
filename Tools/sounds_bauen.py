@@ -50,6 +50,12 @@ def reifen():
     x = t(4.8); n = lambda: G.normal(size=len(x)); reib = hoch(tief(n(), 5200), 700); klirr = sum(np.sin(2 * np.pi * f * x + 5 * tief(n(), 14)) * a for f, a in ((1130, .30), (1710, .24), (2540, .17), (3890, .10)))
     rau = np.abs(tief(n(), 46)); rau /= rau.mean(); schlag = .55 + .45 * np.maximum(0, np.sin(2 * np.pi * 9.25 * x)) ** 3  # die Felge laeuft unrund
     sichern("Felge", schleife((reib + klirr * (.4 + .6 * rau)) * (.45 + .4 * rau) * schlag, .8), .55)
+def tuer():
+    """Eine Ladentuer faellt ins Schloss: dumpfer Anschlag im Rahmen, dann die Falle. Eigener Zufall."""
+    G = np.random.default_rng(41); x = t(.7); n = lambda: G.normal(size=len(x))
+    an = 1.2 * tief(n(), 420) * np.exp(-x * 42) * np.minimum(1, x / .003) + .55 * np.sin(2 * np.pi * (88 * x - 20 * x * x)) * np.exp(-x * 24)
+    y = np.maximum(0, x - .046); falle = (x > .046) * (.34 * hoch(tief(n(), 6200), 1500) * np.exp(-y * 170) + .10 * np.sin(2 * np.pi * 2350 * y) * np.exp(-y * 85) + .07 * np.sin(2 * np.pi * 3610 * y) * np.exp(-y * 120))
+    sichern("Tuer_zu", hall((an + falle) * huelle(len(x), .0005, .2), .35, .10), .6)
 def radio():
     # Samt und Suende: langsamer Soul, schleppende Trommeln
     s = Band(74, 16); akk = [(41, (60, 64, 67, 72)), (40, (59, 62, 67, 71)), (38, (57, 60, 65, 69)), (43, (58, 62, 65, 69)), (41, (60, 64, 67, 72)), (45, (60, 64, 67, 71)), (38, (60, 65, 69, 72)), (43, (59, 65, 69, 74))]
@@ -161,6 +167,6 @@ def main():
     x = t(2)  # zwei Fanfaren, 405 und 511 Hz: ganze Schwingungen, darum ohne Naht. Die Membran schnarrt, der Trichter hebt 1 bis 3 kHz.
     horn = sum(np.tanh(3.2 * np.sin(2 * np.pi * f * x + .06 * np.sin(2 * np.pi * 6 * x)) + .9 * np.sin(4 * np.pi * f * x + .7)) for f in (405, 511)); X = np.fft.rfft(horn); fr = np.fft.rfftfreq(len(horn), 1 / SR)
     sichern("Hupe_Ton", np.fft.irfft(X * (.35 + 1.0 * np.exp(-((fr - 1250) / 520) ** 2) + .75 * np.exp(-((fr - 2700) / 800) ** 2)) / (1 + (fr / 6500) ** 6) * (fr > 180), len(horn)), .7)
-    reifen(); wasser(); radio()
+    reifen(); tuer(); wasser(); radio()
     print("Sounds:", ", ".join(sorted(p.stem for p in OUT.iterdir())))
 if __name__ == "__main__": main()
