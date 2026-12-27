@@ -10,8 +10,8 @@ namespace calloway::orte
 namespace
 {
 #include "OrteData.inl"
-bool Stoesst(const FKasten& K, FOrt P, float R) { if (K.Z1 <= 40.f || K.Z0 >= 185.f) return false; const float X = P.X - std::clamp(P.X, K.X0, K.X1), Y = P.Y - std::clamp(P.Y, K.Y0, K.Y1); return X * X + Y * Y < R * R; }
 }
+bool Stoesst(const FKasten& K, FOrt P, float R) { if (K.Z1 <= 40.f || K.Z0 >= 185.f) return false; const float X = P.X - std::clamp(P.X, K.X0, K.X1), Y = P.Y - std::clamp(P.Y, K.Y0, K.Y1); return X * X + Y * Y < R * R; }
 const std::vector<FHaus>& Haeuser() { static const std::vector<FHaus> Alle(std::begin(kHaeuser), std::end(kHaeuser)); return Alle; }
 const char* Modell(int Nummer) { return kModelle[Nummer]; }
 const FHaus* Finde(const std::string& Id) { for (const FHaus& H : Haeuser()) if (Id == H.Id) return &H; return nullptr; }

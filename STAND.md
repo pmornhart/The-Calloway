@@ -3,6 +3,10 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.5.5: Kein Hänger mehr beim Betreten von Häusern (28.12.2026, noch nie in Unreal gelaufen):**
+  - Spielkern gemessen (in der Cloud, nicht auf Philips PC): Der Plan eines Raums (`hausraum::Plan`) brauchte beim ersten Betreten bis zu 345 ms, jetzt höchstens 9 ms. Wege im Haus höchstens 1,7 statt 7 ms. Für alle 73 Häuser und alle Raumarten kommt genau dasselbe heraus wie vorher.
+  - Treffpunkte, Bezirke, Gleisfeld und Navi rechnen ihre Tabellen jetzt beim Laden (`ACallowayCity::Warm`) statt beim ersten Gebrauch, zusammen rund 125 ms.
+  - Ob es auf dem PC spürbar ruhiger ist, zeigt `Saved/Logs/Ruckler.txt`.
 - **Spiel 0.5.4: Einrichten erkennt, wenn es fertig ist (28.12.2026):**
   - Philips Lauf mit 0.5.3: C++-Bau ohne Fehler, der Absturz aus 0.5.0 ist weg, Unreal meldete „Success - 0 error(s)“. Trotzdem brach das Update ab. `Lege-InhalteAn` suchte „EINRICHTEN FERTIG“ in der Ausgabe von Unreal, und dort kommen Zeilen von `unreal.log` gar nicht an. Jetzt schreibt `calloway_einrichten.py` selbst nach `Saved/Einrichten-lauf.txt` (`melde`). **Nie wieder auf `unreal.log` in der Ausgabe verlassen.** Zusätzlich zeigt `-AllowStdOutLogVerbosity` diese Zeilen jetzt an, das braucht auch die Restzeit im Launcher.
   - `Tests/einrichten_test.py` führt `Lege-InhalteAn` in echtem PowerShell aus (`CALLOWAY_PWSH` oder `pwsh`), sieben Abläufe. Fehlt PowerShell, sagt der Test das.

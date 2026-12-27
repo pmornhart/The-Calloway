@@ -53,6 +53,8 @@ bool Drin(const FHaus& H, FOrt P, float Luft = 0.f);
 bool UnterDach(const FHaus& H, FOrt P);
 /** Haltung: Hier passt ein Mensch hin, ohne in einer Wand oder einem Moebel zu stecken. */
 bool Frei(const FHaus& H, FOrt P, float Radius = laden::kMensch);
+/** Beruehrt ein Kreis um P diesen Kasten, soweit er in Koerperhoehe steht? */
+bool Stoesst(const FKasten& K, FOrt P, float Radius);
 /** An der Theke, dort wo der Kunde steht. */
 bool AnTheke(const FHaus& H, FOrt P);
 /** Waren dieses Ladens in seinem eigenen Haus. */

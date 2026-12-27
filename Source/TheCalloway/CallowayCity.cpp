@@ -14,6 +14,7 @@
 #include "Core/CallowayNetz.h"
 #include "Core/CallowayOrte.h"
 #include "Core/CallowayRing.h"
+#include "Core/CallowayWeiser.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -965,6 +966,8 @@ void ACallowayCity::UpdatePatches(const FVector& Eye)
 /** Laedt vorab alles, was unterwegs auftaucht, und haelt es fest. Sonst stockt das Bild, wenn ein Modell zum ersten Mal gebraucht wird. */
 void ACallowayCity::Warm()
 {
+	// Tabellen, die der Spielkern beim ersten Fragen ausrechnet. Hier ist das Bild noch schwarz, mitten im Spiel waere jede ein Ruckler.
+	calloway::fluss::Treffs(); calloway::netz::Bezirk({0.f, 0.f}); calloway::netz::Bahngut(); calloway::weiser::Weg({0.f, 0.f}, 0.f, {60.f, 60.f}, 0.f, true);
 	const auto Hold = [this](UObject* O) { if (O) Warmed.Add(O); };
 	for (const TCHAR* Name : {TEXT("Lucian"), TEXT("Leib1"), TEXT("Leib2"), TEXT("LeibF"), TEXT("Gang1"), TEXT("Gang2"), TEXT("Gang3"), TEXT("Mann1"), TEXT("Mann2"), TEXT("Mann3"), TEXT("Mann4"), TEXT("Frau1"), TEXT("Frau2"), TEXT("Frau3"), TEXT("Frau4"), TEXT("Frau5")}) Hold(UCallowayInstance::Figure(FString(TEXT("SK_")) + Name));
 	for (const TCHAR* Name : {TEXT("Limousine"), TEXT("Coupe"), TEXT("Lieferwagen"), TEXT("Staatskarosse"), TEXT("Roadster"), TEXT("Polizei"), TEXT("Taxi"), TEXT("Kastenwagen")}) for (const TCHAR* Part : {TEXT(""), TEXT("_Tuer"), TEXT("_Tuer2")}) Hold(UCallowayInstance::Model(FString(TEXT("SM_")) + Name + Part));

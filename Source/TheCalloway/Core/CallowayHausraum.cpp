@@ -15,7 +15,23 @@ namespace
 struct FSuche
 {
 	const orte::FHaus& H; orte::FWege W; FOrt Tuer{0.f, 110.f};
-	explicit FSuche(const orte::FHaus& In) : H(In), W(In) { while (Tuer.Y < 320.f && !orte::Frei(H, Tuer)) Tuer.Y += 15.f; }
+	// Welche Kaesten liegen in der Naehe? Sonst fragt Leer bei jedem Punkt das ganze Haus ab, das dauerte beim ersten Betreten eine Drittelsekunde.
+	static constexpr float kFach = 100.f, kUm = 26.f; int FX = 0, FY = 0; std::vector<std::vector<FKasten>> Fach;
+	void Lege()
+	{
+		FX = static_cast<int>((H.Breit + 400.f) / kFach) + 1; FY = static_cast<int>((H.Tief + 400.f) / kFach) + 1; Fach.resize(static_cast<size_t>(FX) * static_cast<size_t>(FY));
+		const auto Nr = [](float V, int N) { return std::clamp(static_cast<int>(std::floor(V / kFach)), 0, N - 1); };
+		for (const orte::TStueck<FKasten>* T : {&H.Huelle, &H.Hind}) for (const FKasten& K : *T)
+			for (int Y = Nr(K.Y0 - kUm - 1.f + 200.f, FY); Y <= Nr(K.Y1 + kUm + 1.f + 200.f, FY); ++Y) for (int X = Nr(K.X0 - kUm - 1.f + H.Breit * .5f + 200.f, FX); X <= Nr(K.X1 + kUm + 1.f + H.Breit * .5f + 200.f, FX); ++X) Fach[static_cast<size_t>(X + Y * FX)].push_back(K);
+	}
+	/** Dasselbe wie orte::Frei(H, P, kUm), nur schneller. */
+	bool Frei(FOrt P) const
+	{
+		const int X = static_cast<int>(std::floor((P.X + H.Breit * .5f + 200.f) / kFach)), Y = static_cast<int>(std::floor((P.Y + 200.f) / kFach)); if (X < 0 || Y < 0 || X >= FX || Y >= FY) return orte::Frei(H, P, kUm);
+		for (const FKasten& K : Fach[static_cast<size_t>(X + Y * FX)]) if (orte::Stoesst(K, P, kUm)) return false;
+		return true;
+	}
+	explicit FSuche(const orte::FHaus& In) : H(In), W(In) { Lege(); while (Tuer.Y < 320.f && !orte::Frei(H, Tuer)) Tuer.Y += 15.f; }
 	bool Geht(FOrt P) { return orte::Drin(H, P, 60.f) && orte::Frei(H, P) && orte::UnterDach(H, P) && W.Kommt(Tuer, P, 30.f); }
 	/** Freie Stelle neben einem Sitz, von der aus man sich setzt. */
 	bool Neben(FOrt Sitz, float Blick, FOrt& Aus)
@@ -31,7 +47,7 @@ struct FSuche
 	/** Ist hier Platz fuer zwei Leute und die Kamera? L laengs der Achse der beiden, B quer. */
 	bool Leer(FOrt M, bool bQuer, float L, float B) const
 	{
-		for (float A = -L; A <= L + .1f; A += L / 4.f) for (float C = -B; C <= B + .1f; C += B / 2.f) { const FOrt P = bQuer ? FOrt{M.X + C, M.Y + A} : FOrt{M.X + A, M.Y + C}; if (!orte::Drin(H, P, 40.f) || !orte::UnterDach(H, P) || !orte::Frei(H, P, 26.f)) return false; }
+		for (float A = -L; A <= L + .1f; A += L / 4.f) for (float C = -B; C <= B + .1f; C += B / 2.f) { const FOrt P = bQuer ? FOrt{M.X + C, M.Y + A} : FOrt{M.X + A, M.Y + C}; if (!orte::Drin(H, P, 40.f) || !orte::UnterDach(H, P) || !Frei(P)) return false; }
 		return true;
 	}
 };
@@ -73,9 +89,11 @@ FPlan Plan(const orte::FHaus& H, int Art, bool bWirt)
 		float Best = 1e9f; const float L = Art < 2 ? 130.f : 120.f, B = Art < 2 ? 62.f : 40.f, Halb = Art < 2 ? 60.f : 84.f;
 		for (float Y = 200.f; Y < H.Tief - 90.f; Y += 25.f) for (float X = -H.Breit * .5f + 90.f; X < H.Breit * .5f - 80.f; X += 25.f) for (const bool bQuer : {true, false})
 		{
-			const FOrt M{X, Y}; if (raum::Weite(M, S.Tuer) < 230.f || (std::abs(X) < 90.f && Y < 380.f) || !S.Leer(M, bQuer, L, B)) continue;
+			const FOrt M{X, Y}; if (raum::Weite(M, S.Tuer) < 230.f || (std::abs(X) < 90.f && Y < 380.f)) continue;
+			const auto Rang = [&](float Raum) { return std::abs(Y - H.Tief * .45f) / 500.f + std::abs(X) / 900.f - Raum * .7f + (bQuer ? 0.f : .15f); };
+			if (Rang(3.f) >= Best || !S.Leer(M, bQuer, L, B)) continue; // selbst mit viel Platz nicht besser: gar nicht erst nachmessen
 			float Luft = 0.f; for (const float R : {1.35f, 1.7f, 2.1f}) if (S.Leer(M, bQuer, L * R, B * R)) Luft += 1.f; // Platz fuer die Kamera
-			const float Wert = std::abs(Y - H.Tief * .45f) / 500.f + std::abs(X) / 900.f - Luft * .7f + (bQuer ? 0.f : .15f); if (Wert >= Best || !S.Geht(M)) continue;
+			const float Wert = Rang(Luft); if (Wert >= Best || !S.Geht(M)) continue;
 			Best = Wert; bDa = true; if (bQuer) { Er = {X, Y + Halb}; Ich = {X, Y - Halb}; } else { const float V = X > 0.f ? 1.f : -1.f; Er = {X + Halb * V, Y}; Ich = {X - Halb * V, Y}; }
 		}
 		if (!bDa) return P;
@@ -175,14 +193,14 @@ static std::vector<FOrt> Suche(const FPlan* P, const std::vector<FKasten>& K, FO
 	const float X0 = std::max(P->X0, std::min(Von.X, Nach.X) - Rand), X1 = std::min(P->X1, std::max(Von.X, Nach.X) + Rand), Y0 = std::max(P->Y0, std::min(Von.Y, Nach.Y) - Rand), Y1 = std::min(P->Y1, std::max(Von.Y, Nach.Y) + Rand);
 	const int NX = static_cast<int>((X1 - X0) / G) + 1, NY = static_cast<int>((Y1 - Y0) / G) + 1; if (NX < 2 || NY < 2) return {};
 	const auto Ort = [&](int I) { return FOrt{X0 + G * static_cast<float>(I % NX), Y0 + G * static_cast<float>(I / NX)}; };
-	std::vector<char> Frei(static_cast<size_t>(NX * NY)); for (int I = 0; I < NX * NY; ++I) Frei[static_cast<size_t>(I)] = Platz(*P, K, Ort(I), R);
-	const auto Nah = [&](FOrt Q) { int Best = -1; float W = 75.f; for (int I = 0; I < NX * NY; ++I) if (const float D = Weite(Q, Ort(I)); Frei[static_cast<size_t>(I)] && D < W) { W = D; Best = I; } return Best; };
+	std::vector<signed char> Merk(static_cast<size_t>(NX * NY), -1); const auto Frei = [&](int I) { signed char& F = Merk[static_cast<size_t>(I)]; if (F < 0) F = Platz(*P, K, Ort(I), R) ? 1 : 0; return F > 0; }; // erst nachsehen, wenn der Weg dort vorbeikommt
+	const auto Nah = [&](FOrt Q) { int Best = -1; float W = 75.f; for (int I = 0; I < NX * NY; ++I) if (const float D = Weite(Q, Ort(I)); D < W && Frei(I)) { W = D; Best = I; } return Best; };
 	const int A = Nah(Nach), B = Nah(Von); if (A < 0 || B < 0) return {};
-	std::vector<float> Lang(Frei.size(), 1e9f); std::vector<int> Weiter(Frei.size(), -1); using FEin = std::pair<float, int>; std::priority_queue<FEin, std::vector<FEin>, std::greater<FEin>> Q; Lang[static_cast<size_t>(A)] = 0.f; Q.push({0.f, A});
+	std::vector<float> Lang(Merk.size(), 1e9f); std::vector<int> Weiter(Merk.size(), -1); using FEin = std::pair<float, int>; std::priority_queue<FEin, std::vector<FEin>, std::greater<FEin>> Q; Lang[static_cast<size_t>(A)] = 0.f; Q.push({0.f, A});
 	while (!Q.empty())
 	{
 		const auto [L, I] = Q.top(); Q.pop(); if (I == B) break; if (L > Lang[static_cast<size_t>(I)]) continue;
-		for (int DY = -1; DY <= 1; ++DY) for (int DX = -1; DX <= 1; ++DX) { const int X = I % NX + DX, Y = I / NX + DY, N = X + Y * NX; if ((!DX && !DY) || X < 0 || Y < 0 || X >= NX || Y >= NY || !Frei[static_cast<size_t>(N)]) continue; if (const float M = L + (DX && DY ? 1.42f : 1.f) * G; M < Lang[static_cast<size_t>(N)]) { Lang[static_cast<size_t>(N)] = M; Weiter[static_cast<size_t>(N)] = I; Q.push({M, N}); } }
+		for (int DY = -1; DY <= 1; ++DY) for (int DX = -1; DX <= 1; ++DX) { const int X = I % NX + DX, Y = I / NX + DY, N = X + Y * NX; if ((!DX && !DY) || X < 0 || Y < 0 || X >= NX || Y >= NY || Lang[static_cast<size_t>(N)] <= L) continue; if (const float M = L + (DX && DY ? 1.42f : 1.f) * G; M < Lang[static_cast<size_t>(N)] && Frei(N)) { Lang[static_cast<size_t>(N)] = M; Weiter[static_cast<size_t>(N)] = I; Q.push({M, N}); } }
 	}
 	if (Lang[static_cast<size_t>(B)] > 1e8f) return {};
 	std::vector<FOrt> Roh; for (int I = B; I >= 0; I = Weiter[static_cast<size_t>(I)]) Roh.push_back(Ort(I)); Roh.push_back(Nach);
