@@ -75,7 +75,13 @@ public:
 	/** Traegt etwas in den Haenden. Nichts legt es weg. bReach: haelt es jemandem hin. bWrites: schreibt hinein. */
 	void Carry(calloway::vorgang::EDing What, bool bReach = false, bool bWrites = false);
 	calloway::vorgang::EDing Carried() const { return bLoadOn ? LoadIs : calloway::vorgang::EDing::Nichts; }
-	void LetGo() { Carry(calloway::vorgang::EDing::Nichts, true); Carry(calloway::vorgang::EDing::Nichts); } // sofort aus der Hand, ohne dass es noch einmal zu sehen ist
+	void LetGo() { Carry(calloway::vorgang::EDing::Nichts); } // Kleines steckt er in den Mantel
+	/** Kleine Dinge kommen aus dem Mantel und gehen dorthin zurueck. */
+	static bool FitsCoat(calloway::vorgang::EDing What) { using ED = calloway::vorgang::EDing; return What == ED::Umschlag || What == ED::Akten || What == ED::Schluessel || What == ED::Buch; }
+	/** Uebergabe von Hand zu Hand: beide greifen am selben Punkt zu. Way zeigt vom Gebenden zum Nehmenden, Delay: so lange holt er es noch aus dem Mantel. */
+	void HandOver(const FVector& At, const FVector& Way, bool bGiver, bool bShade, float Grip, float Delay);
+	/** Der Augenblick, in dem es dem anderen gehoert. */
+	void Passed(calloway::vorgang::EDing What, float Grip); void Released(); void EndPass() { Pass.bOn = false; }
 	void ReadBook() { Carry(calloway::vorgang::EDing::Buch, false, true); bLoadReads = true; }
 	FTransform BrollyAt() const;
 	/** Springt: geht kurz in die Knie, dann ab. */
@@ -251,7 +257,9 @@ private:
 	float PushHold = 1.f;
 	FVector DoorAt[2] = {FVector::ZeroVector, FVector::ZeroVector}, DoorWay[2] = {FVector::ZeroVector, FVector::ZeroVector}; float DoorUntil[2] = {-9.f, -9.f}, DoorHold[2] = {0.f, 0.f};
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Load;
-	calloway::vorgang::EDing LoadIs = calloway::vorgang::EDing::Nichts; bool bLoadReach = false, bLoadWrites = false, bLoadReads = false, bLoadOn = false; float LoadHold = 0.f, ReachHold = 0.f;
+	calloway::vorgang::EDing LoadIs = calloway::vorgang::EDing::Nichts; bool bLoadReach = false, bLoadWrites = false, bLoadReads = false, bLoadOn = false; float LoadHold = 0.f, ReachHold = 0.f, CoatTime = 0.f, LoadGrip = 0.f, BrollyOpen = 0.f;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> LoadHalf; // zweite Haelfte des Notizbuchs, damit es sich aufschlagen laesst
+	struct FPass { bool bOn = false, bGiver = false, bShade = false; FVector At = FVector::ZeroVector, Way = FVector::ZeroVector; float Grip = 11.f, Since = 0.f; } Pass;
 	float LeapAt = -1.f, LeapHold = 0.f, LeapDeep = 1.f, AirRun = 0.f; bool bLeadLeft = true;
 	calloway::griff::FHandleben HandLife;
 	calloway::szene::FMimik Mimic;

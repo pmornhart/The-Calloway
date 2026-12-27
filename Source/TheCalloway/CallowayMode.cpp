@@ -1,4 +1,5 @@
 ﻿#include "CallowayMode.h"
+#include "Core/CallowayUebergabe.h"
 #include "CollisionShape.h"
 #include "CollisionQueryParams.h"
 #include "Core/CallowayRunde.h"
@@ -322,7 +323,7 @@ ACallowayFighter* ACallowayMode::SpeakerHere() const
 FVector ACallowayMode::StandAt(const ACallowayFighter& Who, const FVector& At, const FVector& Stood) const
 {
 	FCollisionQueryParams Q; Q.AddIgnoredActor(&Who); if (Partner) Q.AddIgnoredActor(Partner.Get()); const FQuat Flat(FVector(0, 0, 1), 0.0);
-	const auto Free = [&](const FVector& X) { return !GetWorld()->OverlapBlockingTestByChannel(X + FVector(0, 0, 10), Flat, ECC_Pawn, FCollisionShape::MakeBox(FVector(31, 31, 66)), Q); };
+	const auto Free = [&](const FVector& X) { return !GetWorld()->OverlapBlockingTestByChannel(X + FVector(0, 0, 10), Flat, ECC_Pawn, FCollisionShape::MakeBox(FVector(38.5, 38.5, 66)), Q); }; // so breit wie sein Koerper im Spiel
 	if (Free(At)) return At;
 	if (FVector::Dist2D(At, Stood) > 4. && Free(Stood)) return Stood;
 	for (const double Wide : {20., 38., 56., 78., 104.}) for (int32 I = 0; I < 12; ++I) { const double A = 2. * UE_PI * I / 12.; const FVector X = At + FVector(FMath::Cos(A) * Wide, FMath::Sin(A) * Wide, 0); if (Free(X)) return X; }
@@ -398,28 +399,48 @@ void ACallowayMode::PlayCues(bool bAll)
 	Cues.swap(Later); StepGift(bAll);
 }
 // ---------------------------------------------------------------- Uebergaben
-/** Wer in diesem Gespraech etwas uebergibt, hat es von Anfang an in der Hand. true: Es gibt eine Uebergabe, dann stehen sie naeher beieinander. */
+/** Gibt es in diesem Gespraech eine Uebergabe? Dann stehen sie naeher beieinander. */
 bool ACallowayMode::PrepareGifts()
 {
-	bool bAny = false; if (bCall) return false;
-	for (const calloway::FLine& L : Lines) if (const calloway::szene::FRegie* R = calloway::szene::Regie(L.Voice)) for (const calloway::szene::FWort& W : calloway::szene::Worte(R->Worte))
+	if (bCall) return false;
+	for (const calloway::FLine& L : Lines) if (const calloway::szene::FRegie* R = calloway::szene::Regie(L.Voice)) for (const calloway::szene::FWort& W : calloway::szene::Worte(R->Worte)) if (W.Was.rfind("gibt_", 0) == 0) return true;
+	return false;
+}
+/** Was jemand dabeihat, hat er schon, bevor man ihn trifft: das Paket unter dem Arm, den Schirm ueber dem Kopf. Nichts taucht erst im Gespraech auf. */
+void ACallowayMode::BringThings()
+{
+	using ED = calloway::vorgang::EDing; bStepBrolly = false; const calloway::FStep& S = Game().Step(); if (S.Kind != calloway::EStep::Talk) return;
+	for (const calloway::FLine& L : S.Lines) if (const calloway::szene::FRegie* R = calloway::szene::Regie(L.Voice)) for (const calloway::szene::FWort& W : calloway::szene::Worte(R->Worte))
 	{
-		if (W.Was.rfind("gibt_", 0) != 0) continue; ACallowayFighter* Who = W.bLucian ? Boss.Get() : Partner.Get(); if (Who && Who->Carried() == calloway::vorgang::EDing::Nichts) Who->Carry(calloway::vorgang::Heisst(W.Was)); bAny = true;
+		if (W.Was == "gibt_schirm") { if (W.bLucian) bStepBrolly = true; else if (Partner) Partner->bBrolly = true; continue; }
+		const bool bHas = W.Was.rfind("traegt_", 0) == 0 || W.Was.rfind("gibt_", 0) == 0; const ED What = bHas ? calloway::vorgang::Heisst(W.Was) : ED::Nichts; ACallowayFighter* Who = W.bLucian ? Boss.Get() : Partner.Get();
+		if (What != ED::Nichts && !ACallowayFighter::FitsCoat(What) && Who && Who->Carried() == ED::Nichts) Who->Carry(What);
 	}
-	return bAny;
+}
+/** Den Schirm nimmt Lucian mit aus dem Wagen und spannt ihn beim Aussteigen auf. */
+void ACallowayMode::UpdateBrolly()
+{
+	if (!Boss) return;
+	if (bStepBrolly && !bDriving && !bStay && !Boss->IsRiding() && !Boss->bBrolly) Boss->bBrolly = bOwnBrolly = true;
+	if (!bStepBrolly && bOwnBrolly) Boss->bBrolly = bOwnBrolly = false;
 }
 void ACallowayMode::Give(ACallowayFighter& From, ACallowayFighter& To, calloway::vorgang::EDing What)
 {
-	StepGift(true); if (What == calloway::vorgang::EDing::Schirm) To.bBrolly = false; // er bekommt ihn ja erst
-	Gift.From = &From; Gift.To = &To; Gift.What = What; Gift.Since = GetWorld()->GetTimeSeconds(); Gift.Stage = 0; From.Act("arme_runter"); To.Act("arme_runter"); From.Carry(What, true); LineLength = FMath::Max(LineLength, LineTime + 2.6f);
+	using ED = calloway::vorgang::EDing; StepGift(true); const bool bShade = What == ED::Schirm; const float Now = GetWorld()->GetTimeSeconds();
+	if (bShade) { From.bBrolly = true; To.bBrolly = false; } const float Delay = !bShade && ACallowayFighter::FitsCoat(What) && From.Carried() != What ? .95f : 0.f; if (!bShade) From.Carry(What); // Kleines holt er erst aus dem Mantel
+	const float Grip = What == ED::Akten ? 20.f : What == ED::Paket ? 12.5f : 11.f; const FVector A = From.GetActorLocation(), B = To.GetActorLocation(), Way = (B - A).GetSafeNormal2D(); FVector At = (A + B) * .5; At.Z = FMath::Min(A.Z, B.Z) - 92. + (bShade ? 124. : 112. - 18. * FMath::Max(From.Seated(), To.Seated()));
+	Gift.From = &From; Gift.To = &To; Gift.What = What; Gift.Grip = Grip; Gift.Since = Now + Delay; Gift.Stage = 0; From.Act("arme_runter"); To.Act("arme_runter"); From.HandOver(At, Way, true, bShade, Grip, Delay); To.HandOver(At, Way, false, bShade, Grip, Delay); LineLength = FMath::Max(LineLength, LineTime + Delay + 2.9f);
 }
 void ACallowayMode::StepGift(bool bAll)
 {
 	using ED = calloway::vorgang::EDing; if (Gift.Since < 0.f) return; ACallowayFighter *From = Gift.From.Get(), *To = Gift.To.Get(); const float T = bAll ? 99.f : GetWorld()->GetTimeSeconds() - Gift.Since;
 	if (!From || !To) { Gift.Since = -1.f; return; }
-	if (Gift.Stage == 0 && T > .55f) { To->Carry(ED::Nichts, true); Gift.Stage = 1; }
-	if (Gift.Stage == 1 && T > 1.35f) { From->LetGo(); To->Carry(Gift.What, true); Gift.Stage = 2; UCallowayInstance::SoundAt(this, TEXT("Tuer_zu"), To->GetActorLocation(), .12f, 900.f, 1.6f); }
-	if (Gift.Stage == 2 && T > 2.1f) { if (Gift.What == ED::Schirm) { To->LetGo(); To->bBrolly = true; } else To->Carry(Gift.What); Gift.Since = -1.f; }
+	if (Gift.Stage == 0 && T >= static_cast<float>(calloway::griff::kWechsel))
+	{	// Jetzt halten es beide. Ab hier gehoert es dem anderen.
+		if (Gift.What == ED::Schirm) { From->bBrolly = false; if (From == Boss) bStepBrolly = bOwnBrolly = false; } else From->Released();
+		To->Passed(Gift.What, Gift.Grip); Gift.Stage = 1; if (!bAll) UCallowayInstance::SoundAt(this, TEXT("Tuer_zu"), To->GetActorLocation(), .12f, 900.f, 1.6f);
+	}
+	if (T > static_cast<float>(calloway::griff::kUebergabe)) { if (bAll) { From->EndPass(); To->EndPass(); } Gift.Since = -1.f; }
 }
 void ACallowayMode::Focus(const FVector& Eye, const FVector& On, float Blende)
 {
@@ -850,6 +871,7 @@ void ACallowayMode::SpawnRunner()
 void ACallowayMode::ClearStep()
 {
 	LeaveScene();
+	if (Partner) for (const FMourner& M : Mourners) if (M.Who.Get() == Partner) { Partner->CutScene(); Partner = nullptr; bPartnerIsGuard = false; break; } // wer zur Beerdigung gehoert, bleibt am Grab stehen
 	if (Partner)
 	{
 		// Wer im naechsten Schritt wieder dabei ist, bleibt. Alle anderen gehen ihrer Wege, statt sich in Luft aufzuloesen.
@@ -881,7 +903,7 @@ void ACallowayMode::SyncStep()
 	LastKey = Key; if (G.StepIndex == 0 && G.CanRestart() && !MissionFrom.Find(MissionKey())) MissionFrom.Add(MissionKey(), bStay ? BossBack.GetLocation() : View()->GetActorLocation());
 	if (G.PoliceOn()) bWaypoint = bWaypoint && G.Active == -1; else bWaypoint = false;
 	ClearStep(); Save(); NextSpawn = GetWorld()->GetTimeSeconds() + .6f; NextNavi = 0.f;
-	if (City) City->ShowGraves(G.StoryDone() || G.MissionIndex >= 1, !G.InPast());
+	if (City) City->ShowGraves(G.StoryDone() || G.MissionIndex >= 2, !G.InPast()); UpdateFuneral(0.f);
 	const calloway::FStep& S = G.Step(); const int32 L = G.MissionLocation();
 	const FVector P = L < 0 ? Boss->GetActorLocation() : GoalPoint(L);
 	if (Beam) { Beam->SetActorHiddenInGame(L < 0 || S.Kind == calloway::EStep::Call || S.Kind == calloway::EStep::Free || S.Kind == calloway::EStep::Chase || S.Kind == calloway::EStep::Watch || InStory()); const bool bWide = S.Kind == calloway::EStep::Goto || S.Kind == calloway::EStep::Race || S.Kind == calloway::EStep::Ride; Beam->SetActorScale3D(bWide ? FVector(7.f, 7.f, 1.3f) : FVector(2.6f, 2.6f, .9f)); Beam->SetActorLocation(P + FVector(0, 0, bWide ? 66 : 46)); }
@@ -898,9 +920,11 @@ void ACallowayMode::SyncStep()
 				const FString Mara = UStr(S.Who); if (Keeper && Keeper->DisplayName == Mara) { Partner = Keeper; Keeper = nullptr; Partner->bWalks = false; } else if (MaraWalk) { Partner = MaraWalk; MaraWalk = nullptr; Partner->bWalks = false; Partner->SetActorLocation(FVector(Bar.X, Bar.Y, Partner->GetActorLocation().Z)); } else Partner = SpawnNamed(Mara, Bar);
 				bPartnerIsGuard = false; Partner->SetActorRotation((P - Bar).GetSafeNormal2D().Rotation());
 			}
+			else if (ACallowayFighter* There = Mourner(UStr(S.Who))) { Partner = There; bPartnerIsGuard = false; if (Beam) { const FVector Foot = There->GetActorLocation() + There->GetActorForwardVector() * 90.f; Beam->SetActorLocation(FVector(Foot.X, Foot.Y, Beam->GetActorLocation().Z)); } }
 			else if (!TakeSubject(UStr(S.Who))) { Invite(UStr(S.Who), ACallowayCity::Off(P, FVector(0, 160, 0)), false); if (!Partner->IsRiding() && !Partner->IsBoarding()) Partner->SetActorRotation(ACallowayCity::Facing(P, -90.f)); }
 		}
 	}
+	BringThings();
 	if (S.Kind == calloway::EStep::Sit && !bStay && !G.Inside() && !Partner) if (const FString Friend = UStr(calloway::runde::Wartet(G)); !Friend.IsEmpty()) { Invite(Friend, ACallowayCity::Off(P, FVector(0, 160, 0))); if (Partner) Partner->SetActorRotation(ACallowayCity::Facing(P, -90.f)); } // "Setz dich zu Noor": dann ist sie auch da
 	if (S.Kind == calloway::EStep::Ride) StartRide(); else if (Rider && !(S.Kind == calloway::EStep::Enter && UStr(G.RoomPerson()) == Rider->DisplayName))
 	{
@@ -1673,7 +1697,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 		// Wo die Stadt gedehnt ist, sind die Strassen laenger. Dort laeuft die Rennuhr langsamer, damit nichts schwerer wird.
 		G.OnTick(G.Step().Kind == calloway::EStep::Race ? (Boss->IsBoarding() ? 0.f : DeltaSeconds) / FMath::Max(1.f, ACallowayCity::Stretch(Boss->GetActorLocation())) : DeltaSeconds, StepActive());
 		SyncStep(); SyncGuards(); UpdateFighters(); SyncStep(); UpdateMission(); SyncStep(); UpdateWatch(DeltaSeconds);
-		UpdateTraffic(); UpdateWalkers(); UpdateStruck(); UpdateWater(DeltaSeconds); UpdateStuck(DeltaSeconds); UpdatePolice(DeltaSeconds); UpdateTest(); FrameShow(DeltaSeconds); UpdateRide(); UpdateVisit(); UpdateBeside(); UpdateCompany(); UpdatePlan(); UpdateQuips(DeltaSeconds); if (!bStay) UpdateStreetStory(); if (bStay && bSeated && RoomGo == 0) FrameSeat(DeltaSeconds); else if (bBench) FrameBench(DeltaSeconds); SyncCar(); SyncOutfit();
+		UpdateFuneral(DeltaSeconds); UpdateBrolly(); UpdateTraffic(); UpdateWalkers(); UpdateStruck(); UpdateWater(DeltaSeconds); UpdateStuck(DeltaSeconds); UpdatePolice(DeltaSeconds); UpdateTest(); FrameShow(DeltaSeconds); UpdateRide(); UpdateVisit(); UpdateBeside(); UpdateCompany(); UpdatePlan(); UpdateQuips(DeltaSeconds); if (!bStay) UpdateStreetStory(); if (bStay && bSeated && RoomGo == 0) FrameSeat(DeltaSeconds); else if (bBench) FrameBench(DeltaSeconds); SyncCar(); SyncOutfit();
 		if (G.OnRoam(DeltaSeconds, bDriving && FMath::Abs(Car->Speed) > 500.f, NearestLocation())) Loop(RingPlayer, TEXT("Klingeln"), .8f);
 		if (RingPlayer && !G.Offered() && (bTalksBeside || G.Step().Kind != calloway::EStep::Call)) { RingPlayer->Stop(); RingPlayer = nullptr; }
 		if (Now > NextSpot) { NextSpot = Now + .2f; UpdateSpots(); }
@@ -1738,7 +1762,7 @@ void ACallowayPlayer::PlayerTick(float DeltaTime)
 	if (Hit(ECallowayKey::Phone) || WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top)) Mode->TogglePhone();
 	if (!Mode->Card(true).IsEmpty()) return; // waehrend des Titels steht alles still
 	if (Mode->Sits()) { float DX = 0.f, DY = 0.f; MouseMove(DX, DY); if (Mode->Ui == ECallowayUi::Play) Mode->LookAround(DX * 1.2f + GetInputAnalogKeyState(EKeys::Gamepad_RightX) * 60.f * DeltaTime); return; }
-	PhoneLook(*Boss, Mode->Ui == ECallowayUi::Phone && !Mode->Driving(), DeltaTime);
+	if (const bool bOpen = Mode->Ui == ECallowayUi::Phone && !Mode->Driving(); bOpen || bPhoneLook || !Mode->Indoors()) PhoneLook(*Boss, bOpen, DeltaTime); // im Zimmer fuehrt nur RoomCamera die Kamera, zwei zugleich lassen das ganze Bild zittern
 	if (Mode->Ui == ECallowayUi::Phone && Mode->Driving()) Drive(*Mode->GetCar(), DeltaTime);
 	if (Mode->Ui != ECallowayUi::Play || Boss->bDown) return;
 	if (Mode->Indoors()) { Roam(*Mode, *Boss, DeltaTime); return; }

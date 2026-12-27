@@ -107,10 +107,21 @@ const std::vector<FGrab>& Graeber()
 	return Alle;
 }
 static FPoint Blockmitte(int Ort) { const FLocation& L = Locations()[static_cast<size_t>(std::clamp(Ort, 0, kLocations - 1))]; return Feldmitte(L.CellX, L.CellY); }
+FPoint FriedhofWeg(FPoint A, FPoint B)
+{
+	const auto Drin = [](FPoint P) { return std::fabs(P.X) < 29.7f && P.Y > -29.6f && P.Y < 29.7f && !(std::fabs(P.X) < 2.55f && P.Y < -23.5f) && !(P.X > 17.f && P.Y < -19.6f); };
+	const FPoint Aussen{0.f, -31.5f}, Innen{0.f, -20.5f}; const auto ImTor = [](FPoint P) { return std::fabs(P.X) < 2.55f && P.Y > -31.f && P.Y <= -23.5f; };
+	const bool bA = Drin(A), bB = Drin(B); if (ImTor(A)) return ImTor(B) ? B : bB ? Innen : Aussen; // erst ganz durch das Tor, dann abbiegen
+	if (bA == bB) return B;
+	if (bA) { if (std::fabs(A.X) < 1.6f && A.Y < -19.f) return Aussen; return A.Y < -22.5f && std::fabs(A.X) > 2.5f ? FPoint{A.X, -20.5f} : Innen; }
+	if (std::fabs(A.X) < 1.8f && A.Y > -33.f && A.Y < -22.f) return Innen;
+	const float S = A.X < 0.f ? -1.f : 1.f; if (A.Y > 29.7f && std::fabs(A.X) < 30.5f) return {S * 31.5f, A.Y};
+	return A.Y > -30.5f && std::fabs(A.X) > 29.7f ? FPoint{S * 31.5f, -31.8f} : Aussen;
+}
 static bool AmFriedhof(int Ort) { return Ort >= 0 && Ort < kLocations && Locations()[static_cast<size_t>(Ort)].Id == "friedhof"; }
 FSitzbank Bank(int Ort)
 {
-	const FPoint C = Blockmitte(Ort); if (AmFriedhof(Ort)) return {{C.X + kGrabX, C.Y + kGrabY - 3.3f}, 90.f};
+	const FPoint C = Blockmitte(Ort); if (AmFriedhof(Ort)) return {{C.X + kGrabX, C.Y + kGrabY - 3.7f}, 90.f};
 	return {{C.X + 4.1f, C.Y - 29.48f}, -90.f}; // in der Reihe der anderen Baenke am Bordstein, Blick zur Strasse
 }
 FPoint Treffpunkt(int Ort, EStep Schritt)

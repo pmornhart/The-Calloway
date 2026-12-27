@@ -7,6 +7,7 @@
 #include "CallowayHaeuser.h"
 #include "CallowayInstance.h"
 #include "CallowayUi.h"
+#include "Core/CallowayLage.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
@@ -43,6 +44,12 @@ FVector ACallowayMode::KeeperPoint(int32 Shop) const { if (const Oh::FHaus* H = 
 /** Naechstes Stueck Weg, wenn eine Glasfront dazwischen liegt: erst zur Tuer, dann hindurch. Sonst das Ziel selbst. */
 FVector ACallowayMode::ShopWay(const FVector& From, const FVector& To) const
 {
+	for (const calloway::FLocation& L : calloway::Locations()) if (calloway::Friedhof(L.CellX, L.CellY) && FMath::Abs(From.Z - To.Z) < 400.)
+	{	// Am Friedhof geht es durch das Tor, nicht gegen den Zaun
+		const FVector C = ACallowayCity::ToPlan(ACallowayCity::CellCenter(L.CellX, L.CellY)); if (FVector::Dist2D(ACallowayCity::ToPlan(From), C) > 6500.) break;
+		const auto In = [&C](const FVector& W) { const FVector P = ACallowayCity::ToPlan(W) - C; return calloway::FPoint{static_cast<float>(P.X / 100.), static_cast<float>(P.Y / 100.)}; };
+		const calloway::FPoint B = In(To), N = calloway::FriedhofWeg(In(From), B); if (N.X != B.X || N.Y != B.Y) { const FVector W = ACallowayCity::ToWorld(FVector(C.X + N.X * 100.f, C.Y + N.Y * 100.f, 0)); return FVector(W.X, W.Y, To.Z); } break;
+	}
 	if (City && City->Homes) if (const FVector W = City->Homes->Way(From, To); !W.Equals(To, 1.)) return W;
 	if (ShopNow < 0 || !City || City->OwnHouse(ShopNow) || FMath::Abs(From.Z - To.Z) > 400.) return To;
 	const La::FOrt A = InFrame(From), B = InFrame(To); if (!La::Drin(A, -La::kFrontTief) && !La::Drin(B)) return To;

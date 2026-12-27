@@ -219,7 +219,7 @@ FArm Arm(const std::vector<FKasten>& Hohes, const std::string& Name, FPunkt Ich,
 	FArm A{0.f, Seite, Hoeher}; while (A.Seite > 0.f && !Gut(0.f, A.Seite, A.Hoch)) A.Seite = std::max(0.f, A.Seite - 6.f);
 	while (A.Hoch > 0.f && !Gut(0.f, A.Seite, A.Hoch)) A.Hoch = std::max(0.f, A.Hoch - 6.f);
 	while (A.Lang < Wunsch && Gut(std::min(Wunsch, A.Lang + 5.f), A.Seite, A.Hoch)) A.Lang = std::min(Wunsch, A.Lang + 5.f);
-	return A;
+	raum::Fein(A, Gut, Wunsch, Seite, Hoeher); return A;
 }
 std::string Fuer(const std::string& Ort, const std::string& Wer, int Art)
 {

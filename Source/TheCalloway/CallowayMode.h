@@ -357,11 +357,15 @@ private:
 	/** Regieworte des laufenden Satzes, die noch kommen. */
 	std::vector<calloway::szene::FWort> Cues;
 	/** Uebergabe im Gespraech: Der eine haelt es hin, der andere greift zu, dann wechselt es die Hand. */
-	struct FGift { TWeakObjectPtr<ACallowayFighter> From, To; calloway::vorgang::EDing What = calloway::vorgang::EDing::Nichts; float Since = -1.f; int32 Stage = 0; } Gift;
+	struct FGift { TWeakObjectPtr<ACallowayFighter> From, To; calloway::vorgang::EDing What = calloway::vorgang::EDing::Nichts; float Since = -1.f, Grip = 11.f; int32 Stage = 0; } Gift; bool bStepBrolly = false, bOwnBrolly = false; void BringThings(); void UpdateBrolly();
 	void Give(ACallowayFighter& From, ACallowayFighter& To, calloway::vorgang::EDing What);
 	void StepGift(bool bAll);
 	bool PrepareGifts();
 	/** Wer am Ziel der Fahrt schon wartet, bevor man ihn anspricht. Der Wind nimmt ihm den Schirm. */
+	/** Beerdigung am Anfang (CallowayTrauer.cpp): Grab, Sarg und Trauergaeste stehen schon da, wenn man ankommt, und bleiben, bis man weit weg ist. */
+	struct FMourner { TWeakObjectPtr<ACallowayFighter> Who; FVector At = FVector::ZeroVector; float Yaw = 0.f; };
+	TArray<FMourner> Mourners; TArray<TWeakObjectPtr<AActor>> GraveThings; TWeakObjectPtr<AActor> CoffinThing;
+	void UpdateFuneral(float DeltaSeconds); ACallowayFighter* Mourner(const FString& Name) const;
 	void MeetAhead(); void LoseBrolly(ACallowayFighter& Who); void StepBrolly(float DeltaSeconds);
 	bool HoldsLine(const calloway::FLine& L) const;
 	/** Hinsetzen und Schlafengehen ohne Taste: Es reicht, hinzugehen. Danach muss er erst einmal weg gewesen sein. */
@@ -724,7 +728,9 @@ private:
 	/** Ganz am Anfang hat Lucian noch keinen Hut. Den bekommt er geschenkt. */
 	bool NoHatYet() const;
 	// --- Eigene Haeuser der Orte (CallowayHaeuser.cpp)
-	bool bHouseSeat = false, bHouseIn = false; FVector HouseFrom = FVector::ZeroVector;
+	bool bHouseSeat = false, bHouseIn = false; FVector HouseFrom = FVector::ZeroVector, HouseFoot = FVector::ZeroVector, HouseBack = FVector::ZeroVector;
+	int32 HouseGo = 0, HouseStep = 0; float HouseGoAt = 0.f, HouseYaw = 0.f; TArray<FVector> HousePath; // 1 geht hin, 2 dreht sich um, 3 sitzt, 4 steht auf, 5 geht weg
+	void HouseMove(float DeltaSeconds);
 	int32 HouseThing(int32& Which) const;
 	FString HouseHint() const;
 	bool HouseAct();

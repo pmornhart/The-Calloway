@@ -49,7 +49,7 @@ raum | turm | Elias Thorn | Turm | sitzt
 raum | espresso | Mara Voss | Bar | leer
 raum | vivienne_1 | Vivienne Morel | Kontor | sitzt
 
-lehrling | Ein Geschenk. | P:gibt_paket P:schmunzeln | paar
+lehrling | Ein Geschenk. | P:traegt_paket P:schmunzeln | paar
 lehrling | Für mich? | L:staunen | nah
 lehrling | Was siehst du da draußen | P:erst_dort |
 lehrling | Regen. Und einen Mann | L:wind |

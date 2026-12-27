@@ -59,6 +59,11 @@ bool AnTheke(const FHaus& H, FOrt P);
 std::vector<laden::FPlatz> Plaetze(const FHaus& H, const FShop& S);
 
 /** Wege durch das Haus und den Platz davor, im Raster von 25 cm. */
+class FWege;
+/** Zu Fuss vor einen Sitz: Punkte im Haus, der letzte ist dort, wo spaeter die Fuesse stehen. Nie durch die Lehne. Leer: kein Weg. */
+std::vector<FOrt> ZumSitz(const FHaus& H, const FTun& T, FOrt Von);
+/** So weit vor der Mitte des Sitzes steht, wer sich setzt, und so weit davor ist die Mitte der sitzenden Figur. */
+constexpr float kVorSitz = 39.f, kImSitz = 18.f;
 class FWege
 {
 public:

@@ -29,6 +29,9 @@ enum class EHalt { Steht, Stuhl, Hocker, Sitz }; // Sitz: Sessel, Bank oder Bett
 /** Platz einer Figur. Ort: Mitte der Figur, Blick in Grad. Vor: hierhin geht, wer sich dort hinsetzen will. */
 struct FPlatz { FOrt Ort; float Blick = 0.f; EHalt Halt = EHalt::Steht; FOrt Vor; };
 inline FOrt Voran(FOrt P, float Blick, float Weit) { return {P.X + std::cos(Blick * kGrad) * Weit, P.Y + std::sin(Blick * kGrad) * Weit}; }
+/** So weit vor seinem Sitz steht, wer sich in einen Sessel setzt: Dort stehen spaeter auch die Fuesse, denn beim Hinsetzen geht nur der Koerper zurueck. */
+constexpr float kVorSitz = 21.f;
+inline FOrt Fussstelle(const FPlatz& P) { return P.Halt == EHalt::Sitz ? Voran(P.Ort, P.Blick, kVorSitz) : P.Ort; }
 inline float Weite(FOrt A, FOrt B) { return std::hypot(A.X - B.X, A.Y - B.Y); }
 inline float Richtung(FOrt Von, FOrt Nach) { return std::atan2(Nach.Y - Von.Y, Nach.X - Von.X) / kGrad; }
 inline float Drehung(float Von, float Nach) { return std::remainder(Nach - Von, 360.f); }
@@ -231,13 +234,21 @@ inline FPunkt Verfolger(FPunkt Ich, float Blick, float Neig, float Lang, float S
 }
 /** Laenge des Kameraarms, bei der die Kamera noch vor der Wand steht. Seite wird mitgekuerzt, wenn er dicht an einer Wand steht. */
 struct FArm { float Lang, Seite, Hoch; };
+/** Die groben Schritte von 5 und 6 cm auf Bruchteile verfeinern. Sonst springt die Kamera beim Gehen in Stufen, und das ganze Bild zittert. */
+template <class TGut> void Fein(FArm& A, const TGut& Gut, float Wunsch, float Seite, float Hoeher)
+{
+	const auto Halb = [](float Ja, float Nein, const auto& Ok) { for (int I = 0; I < 7; ++I) { const float M = (Ja + Nein) * .5f; if (Ok(M)) Ja = M; else Nein = M; } return Ja; };
+	if (A.Seite < Seite && Gut(0.f, A.Seite, A.Hoch)) A.Seite = Halb(A.Seite, std::min(Seite, A.Seite + 6.f), [&](float S) { return Gut(0.f, S, A.Hoch) && Gut(A.Lang, S, A.Hoch); });
+	if (A.Hoch < Hoeher && Gut(0.f, A.Seite, A.Hoch)) A.Hoch = Halb(A.Hoch, std::min(Hoeher, A.Hoch + 6.f), [&](float H) { return Gut(0.f, A.Seite, H) && Gut(A.Lang, A.Seite, H); });
+	if (A.Lang < Wunsch) A.Lang = Halb(A.Lang, std::min(Wunsch, A.Lang + 5.f), [&](float L) { return Gut(L, A.Seite, A.Hoch); });
+}
 inline FArm Arm(const std::vector<FKasten>& Hohes, const std::string& Name, FPunkt Ich, float Blick, float Neig, float Wunsch, float Seite, float Hoeher)
 {
 	const auto Gut = [&](float L, float S, float H) { return Sichtbar(Hohes, Name, Verfolger(Ich, Blick, Neig, L, S, H)); };
 	FArm A{0.f, Seite, Hoeher}; while (A.Seite > 0.f && !Gut(0.f, A.Seite, A.Hoch)) A.Seite = std::max(0.f, A.Seite - 6.f);
 	while (A.Hoch > 0.f && !Gut(0.f, A.Seite, A.Hoch)) A.Hoch = std::max(0.f, A.Hoch - 6.f);
 	while (A.Lang < Wunsch && Gut(std::min(Wunsch, A.Lang + 5.f), A.Seite, A.Hoch)) A.Lang = std::min(Wunsch, A.Lang + 5.f);
-	return A;
+	raum::Fein(A, Gut, Wunsch, Seite, Hoeher); return A;
 }
 
 // ---------------------------------------------------------------- Leute

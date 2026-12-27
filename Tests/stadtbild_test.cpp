@@ -108,6 +108,16 @@ static void Lagepruefung()
 		for (size_t N = 1; N < Graeber().size(); ++N) PRUEFE(std::hypot(CX + Graeber()[N].X - B.Ort.X, CY + Graeber()[N].Y - B.Ort.Y) > 2.4f && std::hypot(CX + Graeber()[N].X - T.X, CY + Graeber()[N].Y - T.Y) > 1.3f);
 		for (const FBaum& X : Baeume(L.CellX, L.CellY)) PRUEFE(std::hypot(CX + X.X - B.Ort.X, CY + X.Y - B.Ort.Y) > 2.5f);
 	}
+	{	// Wer mitlaeuft, kommt durch das Tor zu Lucian, egal wo beide stehen, und nie durch den Zaun
+		const auto Zaun = [](FPoint P) { const float X = std::fabs(P.X), Y = P.Y; return (std::fabs(X - 29.7f) < .4f && Y > -29.6f && Y < 29.7f) || (std::fabs(Y - 29.7f) < .4f && X < 29.7f) || (std::fabs(Y + 29.6f) < .4f && X > 2.55f && X < 29.7f && P.X < 17.f) || (std::fabs(X - 2.55f) < .4f && Y > -29.6f && Y < -23.9f); };
+		for (const FPoint Innen : {FPoint{-9.f, -14.f}, {-20.f, -27.f}, {8.f, -26.f}, {20.f, 20.f}, {-9.75f, -14.3f}}) for (const FPoint Aussen : {FPoint{-12.f, -32.f}, {5.f, -31.f}, {33.f, 0.f}, {-33.f, 10.f}, {-5.f, 33.f}, {0.f, -34.f}}) for (const bool bRein : {true, false})
+		{
+			FPoint P = bRein ? Aussen : Innen; const FPoint Z = bRein ? Innen : Aussen; if (!bRein && Aussen.Y > -30.5f) continue; bool bGut = true; int N = 0;
+			for (; N < 4000 && std::hypot(P.X - Z.X, P.Y - Z.Y) > .3f; ++N) { const FPoint W = FriedhofWeg(P, Z); const float D = std::hypot(W.X - P.X, W.Y - P.Y); P = {P.X + (W.X - P.X) / D * std::min(.1f, D), P.Y + (W.Y - P.Y) / D * std::min(.1f, D)}; if (Zaun(P)) bGut = false; }
+			if (!bGut || N >= 4000) std::printf("Friedhofsweg %g %g nach %g %g, haengt bei %g %g\n", static_cast<double>(bRein ? Aussen.X : Innen.X), static_cast<double>(bRein ? Aussen.Y : Innen.Y), static_cast<double>(Z.X), static_cast<double>(Z.Y), static_cast<double>(P.X), static_cast<double>(P.Y));
+			PRUEFE(bGut && N < 4000);
+		}
+	}
 	for (const FGrab& G : Graeber()) PRUEFE(std::hypot(G.X - EigenesGrab().X, G.Y - EigenesGrab().Y) > 2.6f); // auch vor Lucians eigenem Stein ist Platz
 	for (const FGrab& G : Graeber()) { PRUEFE(std::fabs(G.X) > 3.3f && std::fabs(G.X) < 26.5f && G.Y > -28.f && G.Y < 27.f && G.Art >= 0 && G.Art < 3); PRUEFE(!(std::fabs(G.X) < 8.6f && G.Y > 1.4f) && !(G.X > 15.f && G.Y < -11.f)); for (const FGrab& H : Graeber()) PRUEFE(&G == &H || std::hypot(G.X - H.X, G.Y - H.Y) > 2.4f); }
 	for (int I = 0; I < kPages; ++I) { const FPage P = Page(I); const FPoint Q{P.X, P.Y}; PRUEFE(P.District == I / kPagesPerDistrict && AnLand(Q) && !netz::ImKanal(Q)); for (const netz::FBaumstelle& T : netz::Baeume()) PRUEFE(std::hypot(T.P.X - P.X, T.P.Y - P.Y) > 1.f); }

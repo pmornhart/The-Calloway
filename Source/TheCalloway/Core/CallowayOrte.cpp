@@ -71,6 +71,22 @@ void FWege::Fuelle(int Von)
 }
 bool FWege::Gerade(FOrt A, FOrt B) const { const float L = std::hypot(B.X - A.X, B.Y - A.Y); for (float T = 12.f; T < L; T += 12.f) if (!Offen({A.X + (B.X - A.X) * T / L, A.Y + (B.Y - A.Y) * T / L})) return false; return true; }
 bool FWege::Kommt(FOrt Von, FOrt Nach, float Nah) { const int A = Naechste(Von, 60.f), B = Naechste(Nach, Nah); if (A < 0 || B < 0) return false; Fuelle(A); return Weit[static_cast<size_t>(B)] >= 0; }
+std::vector<FOrt> ZumSitz(const FHaus& H, const FTun& T, FOrt Von)
+{
+	const auto Voran = [&T](float Grad, float Weit) { const float A = (T.Blick + Grad) * 3.14159265f / 180.f; return FOrt{T.X + std::cos(A) * Weit, T.Y + std::sin(A) * Weit}; };
+	const FOrt Fuss = Voran(0.f, kVorSitz); FWege W(H);
+	// Die letzten Schritte gehen von vorn oder von der Seite heran, an allem vorbei, was hoeher ist als ein Knie
+	const auto Zu = [&](FOrt A) { for (int I = 0; I <= 10; ++I) { const float N = static_cast<float>(I) / 10.f; const FOrt P{A.X + (Fuss.X - A.X) * N, A.Y + (Fuss.Y - A.Y) * N}; for (const TStueck<FKasten>* L : {&H.Huelle, &H.Hind}) for (const FKasten& K : *L) if (Stoesst(K, P, 6.f) && !Stoesst(K, Fuss, 6.f)) return true; } return false; };
+	FOrt Ab{}; float Best = 1e9f; for (int I = 0; I < W.NX * W.NY; ++I)
+	{
+		const FOrt P = W.Ort(I); const float D = std::hypot(P.X - Fuss.X, P.Y - Fuss.Y); if (D > 175.f || !W.Frei0[static_cast<size_t>(I)]) continue;
+		const float Seit = std::abs(std::remainder(std::atan2(P.Y - T.Y, P.X - T.X) * 180.f / 3.14159265f - T.Blick, 360.f)), Wert = D + Seit * .4f + .15f * std::hypot(P.X - Von.X, P.Y - Von.Y); if (Seit > 100.f || Wert >= Best || Zu(P) || !W.Kommt(Von, P, 30.f)) continue; Best = Wert; Ab = P;
+	}
+	std::vector<FOrt> R; if (Best > 1e8f) return R;
+	FOrt Ich = Von; for (int I = 0; I < 60 && std::hypot(Ab.X - Ich.X, Ab.Y - Ich.Y) > 12.f; ++I) { Ich = W.Schritt(Ich, Ab); R.push_back(Ich); }
+	if (std::hypot(Ab.X - Ich.X, Ab.Y - Ich.Y) > 40.f) return {};
+	R.push_back(Fuss); return R;
+}
 FOrt FWege::Schritt(FOrt Von, FOrt Nach)
 {
 	const int A = Naechste(Von, 120.f), B = Naechste(Nach, 150.f); if (A < 0 || B < 0) return Nach;

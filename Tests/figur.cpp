@@ -2,6 +2,7 @@
 // Ohne Angabe: alle Pruefungen. Mit "zeige <figur> <haltung> <a> <b>" kommt die Haltung als Text heraus, um sie anzusehen.
 #include "CallowaySzene.h"
 #include "CallowayGlas.h"
+#include "CallowayUebergabe.h"
 #include "CallowayVorgang.h"
 #include <cstdlib>
 #include <fstream>
@@ -126,6 +127,8 @@ int main(int Zahl, char** Arg)
 		if (H == "absprung") { Ruhestand(U, 1.); Absprung(U, A); }
 		if (H == "druecke") { Ruhestand(U, 1.); Druecke(U, true, {-10, A > 0 ? A : 45, 112}, {std::sin(B), std::cos(B), 0}, 1.); }
 		if (H == "trage" || H == "koffer" || H == "reiche" || H == "notiere") { Ruhestand(U, 1.); const FLast L = H == "trage" ? Trage(U, 1.) : H == "notiere" ? Notiere(U, 1., A) : Halte(U, 1., H == "reiche" ? 1. : 0., H == "koffer"); for (const V& P : {L.Ort, L.Vorn, L.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
+		if (H == "gibt" || H == "nimmt" || H == "gibtschirm" || H == "nimmtschirm") { Ruhestand(U, 1.); const bool bG = H[0] == 'g', bS = H.size() > 6; if (bG == (A < kWechsel)) { if (bS) Beschirmt(U, 1., 0.); else Halte(U, 1., 0., false); } const FLast L = Uebergib(U, {{0, 58, bS ? 124. : 112.}, {0, bG ? 1. : -1., 0}, bG, bS, bS ? 11. : B > 0 ? B : 11.}, A); for (const V& P : {L.Ort, L.Vorn, L.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
+		if (H == "mantel" || H == "buchzug") { Ruhestand(U, 1.); FLast L; if (H == "buchzug") L = Notizbuch(U, A, 0., false).Lage; else { Halte(U, Glatt((A - .5) / .4), 0., false); Mantel(U, A); L = InHand(U); } for (const V& P : {L.Ort, L.Vorn, L.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
 		if (H == "geduckt") { Ruhestand(U, 1.); Geduckt(U, 1., A, 1.); }
 		if (H == "gefesselt") { Ruhestand(U, 1.); Gefesselt(U, A); }
 		if (H == "deckt") { Geduckt(U, 1., A, 1.); const Waffe W = Ziele(U, 1., {0, 1, 0}, static_cast<int>(B), 0.); Ding("waffe", W.Ort, W.Vorn, W.Oben); }
@@ -429,6 +432,40 @@ int main(int Zahl, char** Arg)
 				if (X.bAlt) PRUEFE(X.Alt.Ort.Z > 1.);
 			}
 			if (!(bNeu && Passt < 24 && Hueft < 24 && Zu - Auf1 > .25 && bAlt == (Form == 0 || Form == 4 || Form == 5))) { std::cerr << "Nachladen Form " << Form << ": Huefte " << Hueft << " cm, Finger " << Zu - Auf1 << ", Magazin " << Passt << '\n'; return 1; }
+		}
+		// Vor einer Mauer: Im Stehen und in jedem Bild des Gehens bleibt der Schuh davor, das Bein so lang wie es ist, und das Knie knickt nach vorn
+		for (const double Dreh1 : {0., .5, -.5}) for (int I = -1; I <= 60; ++I)
+		{
+			if (I < 0) { Stehe(U, *F); Ruhestand(U, 1.); } else { Bewege(*F, I * .02, O, D); U.Rechne(OV, DV); }
+			const V Weg{std::sin(Dreh1), -std::cos(Dreh1), 0}, Punkt1 = Weg * -38.; VorWand(U, Punkt1, Weg, 48.);
+			const auto Tief = [&](EKnochen K) { return Punkt(Punkt1 - U.Ort(K), Weg); }; const double Am = std::max({Tief(Zehen), Tief(ZehenL), Tief(Fuss), Tief(FussL)});
+			if (!Laengen(U) || Am > -3.) { std::cerr << "Bein in der Mauer, Bild " << I << ", Winkel " << Dreh1 << ", " << Am << " cm\n"; return 1; }
+			for (const bool bR : {true, false}) { const V H = U.Ort(bR ? Schenkel : SchenkelL), K = U.Ort(bR ? Wade : WadeL), Fu = U.Ort(bR ? Fuss : FussL); if (K.Y < (H.Y + Fu.Y) * .5 - 3.) { std::cerr << "Knie falsch herum vor der Mauer, Bild " << I << '\n'; return 1; } }
+		}
+		// Von Hand zu Hand (nur im Stehen, im Sitzen wird nichts uebergeben): Beide kommen an, niemand reisst, der Arm bleibt ein Arm. Dazu der Griff in den Mantel und das Notizbuch.
+		for (const bool bSitzt : {false}) for (const double Halb : bSitzt ? std::vector<double>{58., 66.} : std::vector<double>{54., 58., 64.}) for (const bool bGeber : {true, false}) for (const double Weit : bSitzt ? std::vector<double>{11.} : std::vector<double>{-11., 11., 20.})
+		{
+			V Vor; const FTreff X{{0, Halb, bSitzt ? 94. : Weit < 0 ? 124. : 112.}, {0, bGeber ? 1. : -1., 0}, bGeber, Weit < 0, std::abs(Weit)}; Sz::FSpiel A; if (bSitzt) A.Platz();
+			for (int I = 0; I <= 170; ++I)
+			{
+				const double T = I * Takt; Stehe(U, *F); Ruhestand(U, 1.); if (bSitzt) { A.Weiter(Takt, 0.); Sz::Spiele(U, A, {}, T, .3); }
+				const bool bHat = bGeber == (T < kWechsel); if (Weit < 0) { if (bHat) Beschirmt(U, 1., T); } else if (bHat) Halte(U, 1., 0., false);
+				Uebergib(U, X, T); const auto Sag = [&] { std::cerr << "Uebergabe " << (bGeber ? "gibt" : "nimmt") << ", Weite " << Weit << ", Abstand " << Halb << (bSitzt ? ", sitzt" : "") << ", Zeit " << T << '\n'; return 1; };
+				if (!Laengen(U) || Mensch(U, nullptr) || Streckung(U, true) > .985) return Sag();
+				const V H = U.Ort(Hand); if (I > 0 && Lang(H - Vor) > 6.5) { std::cerr << "Ruck " << Lang(H - Vor) << '\n'; return Sag(); } Vor = H;
+				if (T > 1.25 && T < 1.55) { V F1, N1; const V M1 = Handmitte(U, {true}, F1, N1), P = M1 + F1 * (Weit < 0 ? 0. : 4.), Z = Weit < 0 ? X.Ort + V{0, 0, 1} * (bGeber ? 0. : 11.) : X.Ort + V{0, 1, 0} * (-.5 * Weit); if (Lang(P - Z) > 4.) { std::cerr << "Hand daneben " << Lang(P - Z) << '\n'; return Sag(); } }
+			}
+		}
+		for (const bool bSitzt : {false, true}) for (const bool bBuch : {false, true})
+		{
+			V Vor, Vor1; Sz::FSpiel A; if (bSitzt) A.Platz();
+			for (int I = 0; I <= 125; ++I)
+			{
+				const double T = I * Takt; Stehe(U, *F); Ruhestand(U, 1.); if (bSitzt) { A.Weiter(Takt, 0.); Sz::Spiele(U, A, {}, 0., .3); } FLast L;
+				if (bBuch) L = Notizbuch(U, std::min(T, kBuchZeit), 0., false, bSitzt ? 7. : 0.).Lage; else { Halte(U, Glatt((T - .5) / .4), 0., false); Mantel(U, T); L = InHand(U); }
+				if (!Laengen(U) || Mensch(U, nullptr) || Streckung(U, true) > .985) { std::cerr << (bBuch ? "Notizbuch" : "Mantel") << (bSitzt ? ", sitzt" : "") << ", Zeit " << T << '\n'; return 1; }
+				if (I > 0 && (Lang(U.Ort(Hand) - Vor) > 6.5 || (T > kMantelSicht && Lang(L.Ort - Vor1) > 7.5))) { std::cerr << "Ruck am Mantel " << bBuch << bSitzt << ' ' << T << ": " << Lang(U.Ort(Hand) - Vor) << ' ' << Lang(L.Ort - Vor1) << '\n'; return 1; } Vor = U.Ort(Hand); Vor1 = L.Ort;
+			}
 		}
 		// Springen, fallen, landen: Beine und Arme bleiben menschlich, beim Aufsetzen bleiben die Fuesse am Boden
 		for (int I = 0; I <= 60; ++I)

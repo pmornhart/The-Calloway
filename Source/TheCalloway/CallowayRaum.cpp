@@ -432,11 +432,15 @@ void ACallowayMode::UpdateGo(float DeltaSeconds)
 		if (Toward(RoomPath[static_cast<size_t>(RoomStep)]) < (bLast ? 10.f : 24.f)) ++RoomStep;
 		if (RoomStep >= static_cast<int32>(RoomPath.size()) || T > 7.f) { if (Rm::Weite(RoomSpot(*Boss), RoomSeat.Ort) < 12.f) { Move->DisableMovement(); Next(3); } else Glide(2); }
 	}
-	else if (RoomGo == 2) { if (Toward(RoomSeat.Ort) < 9.f || T > 1.5f) { Move->StopMovementImmediately(); Move->DisableMovement(); Next(3); } }
+	else if (RoomGo == 2)
+	{	// Vor dem Sessel dreht er sich schon um und tritt rueckwaerts heran. Durch das Polster laeuft er nie.
+		const bool bBack = RoomSeat.Halt == Rm::EHalt::Sitz; if (bBack) { Move->bOrientRotationToMovement = false; Move->MaxFlySpeed = 80.f; Boss->SetActorRotation(FMath::RInterpConstantTo(Boss->GetActorRotation(), FRotator(0, RoomSeat.Blick, 0), DeltaSeconds, 270.f)); }
+		if (Toward(Rm::Fussstelle(RoomSeat)) < 9.f || T > (bBack ? 2.4f : 1.5f)) { Move->StopMovementImmediately(); Move->DisableMovement(); Next(3); }
+	}
 	else if (RoomGo == 3)
 	{
-		const FRotator Want(0, RoomSeat.Blick, 0); Move->StopMovementImmediately(); Boss->SetActorLocationAndRotation(FMath::VInterpTo(Boss->GetActorLocation(), RoomPoint(RoomSeat.Ort, kStehen), DeltaSeconds, 8.f), FMath::RInterpTo(Boss->GetActorRotation(), Want, DeltaSeconds, 6.f));
-		if (T > .8f || (Rm::Weite(Me, RoomSeat.Ort) < 1.f && FMath::Abs(Rm::Drehung(static_cast<float>(Boss->GetActorRotation().Yaw), RoomSeat.Blick)) < 3.f)) { Boss->SetActorLocationAndRotation(RoomPoint(RoomSeat.Ort, kStehen), Want); RoomArrive(); }
+		const FRotator Want(0, RoomSeat.Blick, 0); Move->StopMovementImmediately(); Boss->SetActorLocationAndRotation(FMath::VInterpTo(Boss->GetActorLocation(), RoomPoint(Rm::Fussstelle(RoomSeat), kStehen), DeltaSeconds, 8.f), FMath::RInterpTo(Boss->GetActorRotation(), Want, DeltaSeconds, 6.f));
+		if (T > .8f || (Rm::Weite(Me, Rm::Fussstelle(RoomSeat)) < 1.f && FMath::Abs(Rm::Drehung(static_cast<float>(Boss->GetActorRotation().Yaw), RoomSeat.Blick)) < 3.f)) { Boss->SetActorLocationAndRotation(RoomPoint(Rm::Fussstelle(RoomSeat), kStehen), Want); RoomArrive(); }
 	}
 	else if (RoomGo == 4)
 	{
@@ -463,6 +467,7 @@ void ACallowayMode::UpdateRoom(float DeltaSeconds)
 	if (bVisit && bUp && RoomStory() && Game().Step().Kind == calloway::EStep::Sit) bRestHere = true;
 	RoomCamera(DeltaSeconds); const Rm::FOrt Me = RoomSpot(*Boss);
 	if (City && City->Homes && !Away()) { TArray<ACallowayFighter*> Here; Here.Add(Boss); City->Homes->StepCopy(DeltaSeconds, Here); } const bool bStool = bSeated && RoomSeat.Halt == Rm::EHalt::Hocker;
+	if (bSeated && RoomSeat.Halt == Rm::EHalt::Sitz && (RoomGo == 0 || RoomGo == 4)) Boss->SetActorLocation(RoomPoint(Rm::Voran(RoomSeat.Ort, RoomSeat.Blick, Rm::kVorSitz * (1.f - Boss->Seated())), kStehen)); // die Fuesse bleiben stehen, der Koerper sinkt zurueck
 	if (bStool) { FVector P = Boss->GetActorLocation(); P.Z = RoomBase().Z + kStehen + Rm::kHocker * Boss->Seated(); Boss->SetActorLocation(P); }
 	if (bSeated && RoomThen == ECallowayRoomAct::Bett && RoomGo == 0 && Boss->Seated() > .97f) GoHouse(ECallowayHouse::Schlaf);
 	// Spielt gleich eine Szene, in der er schlaeft, fallen ihm hier schon die Augen zu (allein oben: UpdateCompany)
@@ -501,9 +506,10 @@ void ACallowayMode::RoomCamera(float DeltaSeconds)
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC || Ui == ECallowayUi::Phone) return;
 	const FVector P = Boss->GetActorLocation() - RoomBase(); const FRotator Look = PC->GetControlRotation(); USpringArmComponent* Pole = Boss->Arm;
 	const Rm::FArm A = Rm::Arm(RoomTall, RoomName(), {static_cast<float>(P.X), static_cast<float>(P.Y), static_cast<float>(P.Z)}, static_cast<float>(Look.Yaw), FMath::ClampAngle(Look.Pitch, -89.f, 89.f), 205.f, 48.f, 46.f);
-	// Heran sofort, zurueck in Ruhe
-	Pole->bEnableCameraLag = false; Pole->TargetArmLength = FMath::Min(A.Lang, FMath::FInterpTo(Pole->TargetArmLength, A.Lang, DeltaSeconds, 5.f));
-	Pole->SocketOffset = FVector(0, FMath::Min(A.Seite, FMath::FInterpTo(static_cast<float>(Pole->SocketOffset.Y), A.Seite, DeltaSeconds, 6.f)), FMath::Min(A.Hoch, FMath::FInterpTo(static_cast<float>(Pole->SocketOffset.Z), A.Hoch, DeltaSeconds, 6.f))); Boss->Camera->SetFieldOfView(80.f);
+	// Heran schnell, zurueck in Ruhe, nie mit einem Sprung
+	const auto Glide = [DeltaSeconds](double Is, float Want, float Back) { return FMath::FInterpTo(static_cast<float>(Is), Want, DeltaSeconds, Want < Is ? 22.f : Back); };
+	Pole->bEnableCameraLag = false; Pole->TargetArmLength = Glide(Pole->TargetArmLength, A.Lang, 5.f);
+	Pole->SocketOffset = FVector(0, Glide(Pole->SocketOffset.Y, A.Seite, 6.f), Glide(Pole->SocketOffset.Z, A.Hoch, 6.f)); Boss->Camera->SetFieldOfView(80.f);
 }
 /** Haelt die Filmkamera im Zimmer. */
 FVector ACallowayMode::KeepInside(const FVector& Eye) const

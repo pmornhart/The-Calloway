@@ -742,7 +742,8 @@ def sargoffen():
         netz("Feldstein", e, f, ["Stein" if i % 3 else "Kantenstein"])
 def graboffen(tief=False):
     """Offenes Grab, 2,3 x 1,0 m, laengs X. Der Boden im Spiel hat kein Loch: Der Rand liegt 0,18 m hoch, die Waende laufen nach innen, unten ist es schwarz. Ursprung Mitte der Grube, Bodenhoehe.
-    tief: fuer die Kulisse Raum_Friedhof, deren Wiese dort wirklich ein Loch hat. Knapp zwei Meter tief, darueber ein Gestell mit Gurten zum Hinablassen."""
+    tief="flach": wie fuer die Kulisse mit Gestell und Gurten, aber fuer den Boden im Spiel.
+    tief=True: fuer die Kulisse Raum_Friedhof, deren Wiese dort wirklich ein Loch hat. Knapp zwei Meter tief, darueber ein Gestell mit Gurten zum Hinablassen."""
     lx, ly = 1.15, .50; z = random.Random(8); innen = lambda x, y: max(abs(x) - lx, abs(y) - ly)
     def wall(x, y):  # aufgeworfener Erdrand
         d = math.hypot(max(0, abs(x) - lx - .03), max(0, abs(y) - ly - .03)); weit = .44 + .12 * rauschen(x * 1.7, y * 1.7, 4); t = min(1, d / weit); h = .166 * (1 - t) ** .55 * (1 - t * t) if d < weit else 0; rau = min(1, d / .20)
@@ -758,7 +759,7 @@ def graboffen(tief=False):
     f = [(j * m + i, (j + 1) * m + i, (j + 1) * m + (i + 1) % m, j * m + (i + 1) % m) for j in range(nr) for i in range(m)]; roh("Erdrand", e, f, ["Erde"])
     # Innenwaende: oben Erde, darunter immer dunkler, nach innen geneigt, damit die Grube tief wirkt
     st = [(0, .166, None), (.012, .135, "Erde"), (.030, .085, "Erdschatten"), (.075, .040, "Erdschatten"), (.16, .014, "Grube")]
-    if tief: st = [(0, .166, None), (.006, .10, "Erde"), (.012, -.18, "Erde"), (.018, -.60, "Erde"), (.024, -1.10, "Erdschatten"), (.030, -1.60, "Erdschatten"), (.034, -1.96, "Erdschatten")]
+    if tief is True: st = [(0, .166, None), (.006, .10, "Erde"), (.012, -.18, "Erde"), (.018, -.60, "Erde"), (.024, -1.10, "Erdschatten"), (.030, -1.60, "Erdschatten"), (.034, -1.96, "Erdschatten")]
     e = [(x - math.copysign(min(o, abs(x)), x) * (abs(x) > lx - .001) , y - math.copysign(o, y) * (abs(y) > ly - .001), h + (.012 * rauschen(x * 6, y * 6, h * 20) if 0 < k < len(st) - 1 else 0)) for k, (o, h, _) in enumerate(st) for x, y in umf]
     n = len(umf); S = Sammler(); S.e = [Vector(v) for v in e]
     for k in range(1, len(st)):
@@ -772,7 +773,7 @@ def graboffen(tief=False):
         for s in (-1, 1):
             rohr("Gestell", [(-1.30, s * .60, .275), (1.30, s * .60, .275)], .026, "Alu", weich=False); rohr("Gestell", [(s * 1.30, -.60, .275), (s * 1.30, .60, .275)], .020, "Alu", weich=False)
             for x in (-1.30, 1.30): kasten("Getriebe", (x, s * .60, .262), (.13, .11, .11), "Alu", .014); kasten("Fussplatte", (x, s * .60, .212), (.17, .15, .012), "Stahl", .003)
-            for x in (-.62, .62): rohr("Rolle", [(x - .06, s * .60, .275), (x + .06, s * .60, .275)], .036, "Leinen", weich=False); roh("Gurt", [(x + q * .036, s * y, h) for y, h in ((.600, .312), (.572, .285), (.452, .10), (.450, -1.90)) for q in (-1, 1)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(3)], ["Leinen"], dick=.004)
+            for x in (-.62, .62): rohr("Rolle", [(x - .06, s * .60, .275), (x + .06, s * .60, .275)], .036, "Leinen", weich=False); roh("Gurt", [(x + q * .036, s * y, h) for y, h in ((.600, .312), (.572, .285), (.452, .10), (.450, -1.90 if tief is True else .02)) for q in (-1, 1)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(3)], ["Leinen"], dick=.004)
         rohr("Kurbel", [(1.36, -.60, .275), (1.44, -.60, .275), (1.44, -.60, .45), (1.54, -.60, .45)], .011, "Stahl", weich=False)
     for x in () if tief else (-.62, .62):
         kasten("Kantholz", (x, 0, .246), (.105, 1.62, .072), "Holz", .009, (0, 0, .015 * math.copysign(1, x)))
@@ -2029,7 +2030,7 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Bank": bank, "Hydrant": hydrant, "Tonne": tonne, "Briefkasten": briefkasten, "Vitrine": vitrine, "Haltestelle": haltestelle, "Litfass": litfass, "Fahrrad": fahrrad, "Automat": automat, "Ampel": ampel, "Leuchte": leuchte, "Laterne": laterne, "Gully": gully, "Kisten": kisten, "Zeitung": zeitung,
          **{"Grab_" + a: (lambda a=a: grab(a)) for a in GRABNAMEN}, "Zaun": zaun, "Friedhofstor": friedhofstor,
          "Fenster": fenster, "Lisene": lisene, "Brunnen": brunnen, "Denkmal": denkmal, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
-         "Sarg": sarg, "SargOffen": sargoffen, "Schirm": schirm, "GrabOffen": graboffen, "GrabTief": lambda: graboffen(True), "SargGurt": sarggurt, "Raum_Friedhof": friedhofsfeld, "Kranz": kranz, "Zug": zug, "Fahrt": fahrt, "Nachthimmel": nachthimmel, "Raum_Bahnsteig": bahnsteig, "Bahnhofsnacht": bahnhofsnacht, "Raum_Deck": deck, "Raum_Kai": kai,
+         "Sarg": sarg, "SargOffen": sargoffen, "Schirm": schirm, "GrabOffen": graboffen, "GrabTief": lambda: graboffen(True), "GrabBereit": lambda: graboffen("flach"), "SargGurt": sarggurt, "Raum_Friedhof": friedhofsfeld, "Kranz": kranz, "Zug": zug, "Fahrt": fahrt, "Nachthimmel": nachthimmel, "Raum_Bahnsteig": bahnsteig, "Bahnhofsnacht": bahnhofsnacht, "Raum_Deck": deck, "Raum_Kai": kai,
          "Container_Rot": lambda: seecontainer("Rost_Container", "HALDEN"), "Container_Blau": lambda: seecontainer("Blauschild", "NORDLINE"), "Container_Gruen": lambda: seecontainer("Gruen", "KORMORAN"), "Poller": hafenpoller, "Kutter": kutter, "Spielplatz": spielplatz, "Bolzplatz": bolzplatz, "Kleingarten": kleingarten, "Teich": teich, "Parkplatz": parkplatz, "Marktstand": marktstand, "Pavillon": pavillon, "Beet": beet, "Pool": pool,
          "Maske_Eule": maske, "Hut_Krone": krone, "Hut_Narr": narrenkappe, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero", "Kontor")}}
 

@@ -311,16 +311,46 @@ FString ACallowayMode::HouseHint() const
 	const FString Key = TEXT("[") + UCallowayInstance::Options().KeyName(ECallowayKey::Interact) + TEXT("] "); if (bHouseSeat) return Key + TEXT("Aufstehen");
 	int32 Which = -1; const int32 I = HouseThing(Which); return I >= 0 ? Key + FString(UTF8_TO_TCHAR(City->Homes->House(I).Tun[Which].Text)) : FString();
 }
+/** Hingehen, umdrehen, setzen und genauso wieder hoch. Die Fuesse stehen, waehrend der Koerper sinkt. */
+void ACallowayMode::HouseMove(float DeltaSeconds)
+{
+	UCharacterMovementComponent* Move = Boss->GetCharacterMovement(); const float Now = GetWorld()->GetTimeSeconds(), T = Now - HouseGoAt; const FVector Me = Boss->GetActorLocation(); const FRotator Want(0, HouseYaw, 0);
+	const auto Toward = [this, &Me](const FVector& To) { const FVector Way(To.X - Me.X, To.Y - Me.Y, 0); Boss->ConsumeMovementInputVector(); Boss->AddMovementInput(Way.GetSafeNormal2D()); return Way.Size(); };
+	if (HouseGo == 1)
+	{
+		const bool bLast = HouseStep + 1 >= HousePath.Num(); if (bLast) { Move->bOrientRotationToMovement = false; Move->MaxFlySpeed = 80.f; Boss->SetActorRotation(FMath::RInterpConstantTo(Boss->GetActorRotation(), Want, DeltaSeconds, 270.f)); }
+		if (Toward(HousePath[HouseStep]) < (bLast ? 7.f : 16.f)) ++HouseStep;
+		if (HouseStep >= HousePath.Num() || T > 9.f) { Boss->ConsumeMovementInputVector(); Move->StopMovementImmediately(); Move->DisableMovement(); HouseGo = 2; HouseGoAt = Now; }
+	}
+	else if (HouseGo == 2)
+	{
+		Boss->SetActorLocationAndRotation(FMath::VInterpTo(Me, HouseFoot, DeltaSeconds, 8.f), FMath::RInterpConstantTo(Boss->GetActorRotation(), Want, DeltaSeconds, 270.f));
+		if (T > .8f || (FVector::Dist2D(Me, HouseFoot) < 1. && FMath::Abs(FRotator::NormalizeAxis(Boss->GetActorRotation().Yaw - HouseYaw)) < 2.)) { Boss->SetActorLocationAndRotation(HouseFoot, Want); Boss->SetActorEnableCollision(true); Boss->Stage(true); Boss->Act("setzen"); HouseGo = 3; }
+	}
+	else if (HouseGo == 3 || HouseGo == 4)
+	{
+		Boss->SetActorLocation(FMath::Lerp(HouseFoot, HouseBack, static_cast<double>(Boss->Seated()))); if (HouseGo == 3 || (Boss->Seated() > .02f && T < 3.f) || T < .2f) return;
+		if (HousePath.Num() < 2) { FadeAlpha = 1.f; bFadeOut = false; HouseRise(); return; }
+		Boss->CutScene(); Boss->SetActorLocation(HouseFoot); Boss->SetActorEnableCollision(false); Move->SetMovementMode(MOVE_Flying); Move->MaxFlySpeed = 130.f; Move->bOrientRotationToMovement = true; HouseGo = 5; HouseGoAt = Now;
+	}
+	else if (HouseGo == 5 && (Toward(HousePath[HousePath.Num() - 2]) < 9.f || T > 2.5f)) { Boss->ConsumeMovementInputVector(); HouseFrom = HousePath[HousePath.Num() - 2]; HouseRise(); }
+}
 /** Taste E: sich setzen, etwas trinken, ansehen oder anhoeren. Bringt nichts ausser einem Satz. */
 bool ACallowayMode::HouseAct()
 {
-	if (bHouseSeat) { HouseRise(); return true; }
+	if (bHouseSeat) { if (HouseGo == 3) { HouseGo = 4; HouseGoAt = GetWorld()->GetTimeSeconds(); Boss->Stage(false); } return true; }
 	int32 Which = -1; const int32 I = HouseThing(Which); if (I < 0) return false;
 	if (const Oh::FTun& Door = City->Homes->House(I).Tun[Which]; Oh::EigeneTuer(Door)) { VisitHouse(true, static_cast<Oh::EArt>(Door.Art) == Oh::EArt::Buero ? ECallowayHouse::Buero : ECallowayHouse::Hoch); return true; }
-	const Oh::FTun& T = City->Homes->House(I).Tun[Which]; const FTransform& At = City->Homes->Frame(I); const float Yaw = At.GetRotation().Rotator().Yaw + T.Blick; Boss->GetCharacterMovement()->StopMovementImmediately();
+	const Oh::FHaus& H = City->Homes->House(I); const Oh::FTun& T = H.Tun[Which]; const FTransform& At = City->Homes->Frame(I); const float Yaw = At.GetRotation().Rotator().Yaw + T.Blick; Boss->GetCharacterMovement()->StopMovementImmediately();
 	if (T.bSitzt)
 	{
-		bHouseSeat = true; HouseFrom = Boss->GetActorLocation(); Boss->GetCharacterMovement()->DisableMovement(); Boss->SetActorLocationAndRotation(At.TransformPosition(FVector(T.X, T.Y, 92.f + T.H - 47.f) + FRotator(0, T.Blick, 0).Vector() * 18.f), FRotator(0, Yaw, 0)); Boss->Stage(true); Boss->Act("setzen");
+		// Er geht zu Fuss vor den Sitz, dreht sich um und laesst sich nieder. Findet sich kein Weg, gibt es einen Schnitt statt eines Sprungs durchs Sofa.
+		const FVector In = At.InverseTransformPosition(Boss->GetActorLocation()), Look = FRotator(0, T.Blick, 0).Vector(); const float Floor = static_cast<float>(Boss->GetActorLocation().Z);
+		bHouseSeat = true; HouseFrom = Boss->GetActorLocation(); HouseYaw = Yaw; HouseBack = At.TransformPosition(FVector(T.X, T.Y, 92.f + T.H - 47.f) + Look * Oh::kImSitz); HouseFoot = At.TransformPosition(FVector(T.X, T.Y, 0) + Look * Oh::kVorSitz); HouseFoot.Z = Floor;
+		HousePath.Reset(); for (const calloway::laden::FOrt& P : Oh::ZumSitz(H, T, {static_cast<float>(In.X), static_cast<float>(In.Y)})) { FVector W = At.TransformPosition(FVector(P.X, P.Y, 0)); W.Z = Floor; HousePath.Add(W); }
+		UCharacterMovementComponent* Move = Boss->GetCharacterMovement(); HouseStep = 0; HouseGoAt = GetWorld()->GetTimeSeconds();
+		if (HousePath.Num() < 2) { FadeAlpha = 1.f; bFadeOut = false; Move->DisableMovement(); Boss->SetActorLocationAndRotation(HouseFoot, FRotator(0, Yaw, 0)); HouseGo = 3; Boss->Stage(true); Boss->Act("setzen"); }
+		else { Boss->SetActorEnableCollision(false); Move->SetMovementMode(MOVE_Flying); Move->MaxFlySpeed = 170.f; Move->bOrientRotationToMovement = true; HouseGo = 1; }
 	}
 	else { Boss->SetActorRotation(FRotator(0, Yaw, 0)); Boss->Greet(Boss->GetActorLocation() + FRotator(0, Yaw, 0).Vector() * 200., 2.4f, false); }
 	if (static_cast<Oh::EArt>(T.Art) == Oh::EArt::Trinken) Blip(TEXT("Tippen"));
@@ -341,12 +371,14 @@ bool ACallowayMode::HomeDoor(bool bBed, FTransform& Out) const
 void ACallowayMode::HouseRise()
 {
 	if (!bHouseSeat) return;
-	bHouseSeat = false; Boss->Stage(false); Boss->CutScene(); Boss->SetActorLocation(HouseFrom); Boss->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	bHouseSeat = false; HouseGo = 0; Boss->Stage(false); Boss->CutScene(); Boss->SetActorLocation(HouseFrom); Boss->SetActorEnableCollision(true); Boss->GetCharacterMovement()->bOrientRotationToMovement = true; Boss->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 }
 void ACallowayMode::UpdateHouse(float DeltaSeconds)
 {
 	if (!City || !City->Homes || !Boss) return;
-	if (bHouseSeat && (Boss->bDown || InCombat() || bDriving || bInRoom || Ui == ECallowayUi::Menu || !Boss->GetPendingMovementInputVector().IsNearlyZero())) HouseRise();
+	if (bHouseSeat && (Boss->bDown || InCombat() || bDriving || bInRoom || Ui == ECallowayUi::Menu)) HouseRise();
+	if (bHouseSeat && HouseGo == 3 && Boss->Seated() > .6f && !Boss->GetPendingMovementInputVector().IsNearlyZero()) HouseAct(); // wer loslaeuft, steht auf
+	if (bHouseSeat) HouseMove(DeltaSeconds);
 	if (bInRoom) return; // im Filmzimmer steht die Stadt still
 	TArray<ACallowayFighter*> People; if (!bDriving) People.Add(Boss); for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&Officers, &Guards, &Enemies, &Suspects}) for (ACallowayFighter* X : *List) if (X && !X->IsRiding() && !X->bDown) People.Add(X);
 	if (Rider && !Rider->IsRiding()) People.Add(Rider);

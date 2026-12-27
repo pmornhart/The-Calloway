@@ -235,6 +235,17 @@ template <class TSkelett> void BeinZu(TSkelett& S, bool bRechts, V Ziel, Q Vorhe
 	const Q Seite = Um(Hoch1, (Soll - Ist) * Sinn), Heb = Um(Kreuz(Hoch1, Zeh), Ferse); // Die Sohle liegt am Ende flach, egal wie die Animation den Fuss gerade haelt
 	const Q Flach = Um(Hoch1, Soll * Sinn); const auto Zu = [&](Q Alt) { return Anteil(Flach * Zurueck(Alt), Menge) * Alt; }; S.Drehe(K(Fuss), Heb * Zu(Seite * Sohle) * Zurueck(S.Seit(K(Fuss)))); S.Drehe(K(Zehen), Zu(Seite * Spitz) * Zurueck(S.Seit(K(Zehen))));
 }
+/** Vor einer Wand oder Mauer: Kein Schuh geht hinein. Punkt1 liegt auf ihr, Weg zeigt von ihr weg, beides im Raum der Figur. Hoch: bis hierhin reicht sie. */
+template <class TSkelett> void VorWand(TSkelett& S, V Punkt1, V Weg, double Hoch)
+{
+	Weg.Z = 0; if (Lang(Weg) < .1) return; Weg = Eins(Weg);
+	for (const bool bR : {true, false})
+	{
+		const V F = S.Ort(bR ? Fuss : FussL), Z = S.Ort(bR ? Zehen : ZehenL), K = S.Ort(bR ? Wade : WadeL), Spitz = Z + Eins(Z - F) * 7.; if (std::min(F.Z, Z.Z) > Hoch) continue;
+		double Tief = std::max(Punkt(Punkt1 - Spitz, Weg), Punkt(Punkt1 - F, Weg) + 6.) + 1.5; if (K.Z < Hoch + 8.) Tief = std::max(Tief, .5 * (Punkt(Punkt1 - K, Weg) + 8.)); if (Tief <= 0) continue;
+		const double M = std::min(1., Tief / 6.); BeinZu(S, bR, F + Weg * std::min(Tief, 45.), Q{}, .12, 0., M);
+	}
+}
 /** Sicherer Stand: linker Fuss vorn und gerade, rechter hinten nach aussen, Knie weich, Becken nach rechts gedreht. Wippe und Schub bewegen den Koerper, Ferse hebt die rechte Ferse. */
 template <class TSkelett> void Standfest(TSkelett& S, double Menge, double Weite, double Tief, double Drehung, V Schub, double Ferse)
 {

@@ -111,6 +111,7 @@ constexpr FTafel kRundtisch{44, 37.5, 76};
 struct FSpiel
 {
 	bool bHut = false, bWaffe = false, bZeigt = false, bSitz = false, bSchoss = false; // bSchoss: kein Tisch da, der Hut kommt auf den Schoss und die Hand bleibt daran
+	double GesteSeit = 0; // so lange schon. Offene Haende begleiten ein paar Worte und sinken dann wieder, sonst sieht es nach Beten aus.
 	 EGeste Geste = Keine; FLaune ZielLaune; double ZielNeig = 0, ZielVor = 0, Betont = 0;
 	double Hut = 0, Sitz = 0, Neig = 0, Vor = 0; double Mengen[GesteAnzahl]{}; FLaune Laune;
 	// Am Tisch. Ab: Hut vom Kopf auf den Tisch. Deck: von daneben ueber die Waffe. Zug: Waffe aus dem Holster auf den Tisch. Griff und GriffL: Hand am Gegenstand.
@@ -147,6 +148,7 @@ struct FSpiel
 		if (bNimmt) { if (GriffL >= 1) Heb = Lauf(Heb, 1, Sekunden / 1.7); if (GriffR >= 1) Wend = Lauf(Wend, 1, Sekunden / 3.4); if (Ab <= 0) { bNimmt = bSchoss = false; Fern = Heb = Wend = 0; } }
 		if (Zug <= 0) Griff = 1; else Griff = Lauf(Griff, Zug < 1 || bZugLos ? 1 : 0, Sekunden / .45);
 		if (Griff >= 1 && Deck <= 0) Zug = Lauf(Zug, ZugSoll, Sekunden / 2.5);
+		if (Geste == OffeneHand || Geste == BeideHaende || Geste == Zeigen) { GesteSeit += Sekunden; if (GesteSeit > (Geste == BeideHaende ? 1.9 : 2.6)) Geste = Keine; }
 		for (int I = 1; I < GesteAnzahl; ++I) Mengen[I] = Lauf(Mengen[I], I == Geste ? 1 : 0, Sekunden / (I == HaendeHoch ? .35 : .55));
 		Buck = Lauf(Buck, ZielBuck, Sekunden / 1.3); Droh = Lauf(Droh, bDroht && Neben > 0 && Sitz >= 1 ? 1 : 0, Sekunden / 2.4); Hin = Lauf(Hin, Neben != 0 ? ZielHin : 0, Sekunden / 1.1);
 		Schub = Lauf(Schub, bSchiebt && Sitz <= 0 ? 1 : 0, Sekunden / (bSchiebt ? 1.1 : .9)); Schlaf = Lauf(Schlaf, ZielSchlaf, Sekunden / (ZielSchlaf > Schlaf ? 4.2 : 1.5)); Traum += Sekunden;
@@ -184,7 +186,7 @@ struct FSpiel
 		else if (Was == "ruhig") { ZielLaune = {0, 0, 0, .3}; ZielNeig = 0; ZielVor = 0; } else if (Was == "laecheln") ZielLaune = {.7, .15, 0, .35}; else if (Was == "schmunzeln") ZielLaune = {.80, .05, .05, .30};
 		else if (Was == "gefasst") ZielLaune = {-.12, .30, .05, .62}; else if (Was == "ernst") ZielLaune = {-.25, -.2, .45, .5}; else if (Was == "zorn") ZielLaune = {-.5, -.3, 1, .3}; else if (Was == "angst") ZielLaune = {-.45, 1, 0, -.9}; else if (Was == "traurig") ZielLaune = {-.6, .45, 0, .9}; else if (Was == "staunen") ZielLaune = {0, 1, 0, -.7};
 		else if (Was == "schraeg") ZielNeig = .13; else if (Was == "gerade") ZielNeig = 0; else if (Was == "vor") ZielVor = 1; else if (Was == "zurueck") ZielVor = -.8; else if (Was == "mitte") ZielVor = 0;
-		else { for (int I = 0; I < GesteAnzahl; ++I) if (Was == GestenNamen[I]) { Geste = static_cast<EGeste>(I); return true; } return false; }
+		else { for (int I = 0; I < GesteAnzahl; ++I) if (Was == GestenNamen[I]) { Geste = static_cast<EGeste>(I); GesteSeit = 0; return true; } return false; }
 		return true;
 	}
 };
@@ -225,7 +227,7 @@ inline std::vector<std::string> VonSelbst(const std::string& Text)
 {
 	unsigned Z = 7; for (const char C : Text) Z = Z * 31u + static_cast<unsigned char>(C);
 	const bool bFrage = Text.find('?') != std::string::npos, bRuf = Text.find('!') != std::string::npos; std::vector<std::string> E;
-	static const char* const Lang1[] = {"hand", "beide", "manschette", "hand", "gefaltet"}; E.push_back(Text.size() > 58 ? Lang1[Z % 5] : bRuf ? "beide" : Text.size() > 14 && Z % 5 != 0 ? (Z % 2 ? "hand" : "beide") : "arme_runter");
+	static const char* const Lang1[] = {"hand", "arme_runter", "manschette", "hand", "gefaltet"}; E.push_back(Text.size() > 58 ? Lang1[Z % 5] : bRuf ? "beide" : Text.size() > 14 && Z % 5 != 0 ? (Z % 2 ? "hand" : "arme_runter") : "arme_runter");
 	E.push_back(bRuf ? "zorn" : bFrage ? "staunen" : Z % 4 == 0 ? "schmunzeln" : Z % 4 == 1 ? "ernst" : "ruhig"); E.push_back(Z % 3 == 0 ? "schraeg" : "gerade"); return E;
 }
 /** Wie der Hut auf dem Kopf sitzt: Abstand vom Kopfknochen in der Grundhaltung. */
@@ -392,7 +394,10 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 		const double F = B.bRechts ? FreiR : Frei, S1 = B.bRechts ? 1. : -1.; const V Aus = B.Aussen();
 		if (const double M = (B.bRechts ? std::max(G(OffeneHand), G(BeideHaende)) : G(BeideHaende)) * F; M > 0)
 		{	// Die offene Hand begleitet die Worte: hebt sich mit der Betonung
-			const double Heb = (4. + 2.5 * Redet) * A.Betont + (1.2 + .8 * Redet) * (B.bRechts ? Takt : std::sin(Zeit * 2.2 + Samen * 3 + .9)); Arm1(B, Am(S1 * (19. + 2. * A.Betont), 27., -27. + Heb), Aus * .55 - Oben - Vorn * .2, Vorn * .86 + Aus * .30 + Oben * (.18 + .25 * A.Betont), Aus * .80 + Oben * .58, M); Finger(S, B, .20 - .10 * A.Betont, .10, M);
+			const double Heb = (4. + 2.5 * Redet) * A.Betont + (1.2 + .8 * Redet) * (B.bRechts ? Takt : std::sin(Zeit * 2.2 + Samen * 3 + .9)); 
+			// Beide Haende: Sie stehen einander gegenueber, als hielten sie eine Schachtel, breit auseinander, die linke tiefer und spaeter. Nie beide Handflaechen nach oben, das sieht nach Beten aus.
+			const double Zwei = Weich(A.Mengen[BeideHaende]), Tief = B.bRechts ? 0. : 6.5 * Zwei, Weit = 19. + 2. * A.Betont + (B.bRechts ? 3. : 1.) * Zwei;
+			Arm1(B, Am(S1 * Weit, 27. - (B.bRechts ? 0. : 2.) * Zwei, -27. + Heb * (B.bRechts ? 1. : 1. - .45 * Zwei) - Tief), Aus * .55 - Oben - Vorn * .2, Vorn * .86 + Aus * (.30 - .22 * Zwei) + Oben * (.18 + .25 * A.Betont - (B.bRechts ? 0. : .14) * Zwei), Aus * (.62 - .34 * Zwei) + Oben * (.76 + .12 * Zwei), M); Finger(S, B, .20 - .10 * A.Betont, .10, M);
 		}
 		if (const double M = G(HaendeHoch) * F; M > 0) { const double Zit = .5 * std::sin(Zeit * 23 + S1); Arm1(B, Am(S1 * 30., 19., 11. + Zit), Aus * .9 - Oben, Oben * .95 + Vorn * .18 + Aus * .16, Aus * -1. + Vorn * .15, M); Finger(S, B, .10, .06, M); }
 		if (const double M = Zuck * F; M > 0) { Arm1(B, Am(S1 * 27., 23., -23.), Aus * .4 - Oben, Aus * .72 + Vorn * .62 + Oben * .15, Vorn * -.4 + Aus * .5 + Oben * .25, M); Finger(S, B, .14, .08, M); }

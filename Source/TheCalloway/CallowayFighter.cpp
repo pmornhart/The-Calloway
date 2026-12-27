@@ -1,4 +1,5 @@
 ﻿#include "CallowayFighter.h"
+#include "Core/CallowayUebergabe.h"
 #include <map>
 #include <utility>
 #include "CallowayCity.h"
@@ -96,7 +97,7 @@ ACallowayFighter::ACallowayFighter()
 	Flash->LightColor = FColor(255, 190, 110); Flash->Intensity = 9000.f; Flash->AttenuationRadius = 900.f; Flash->CastShadows = false;
 	Body = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Figur"));
 	Body->SetupAttachment(GetMesh()); Body->SetCollisionProfileName(TEXT("NoCollision")); Body->SetVisibility(false); Body->SetCanEverAffectNavigation(false);
-	for (TObjectPtr<UStaticMeshComponent>* C : {&Headgear, &Handset, &Chair, &Brolly, &Load})
+	for (TObjectPtr<UStaticMeshComponent>* C : {&Headgear, &Handset, &Chair, &Brolly, &Load, &LoadHalf})
 	{
 		*C = CreateDefaultSubobject<UStaticMeshComponent>(C == &Headgear ? TEXT("Kopfbedeckung") : C == &Handset ? TEXT("Telefon") : C == &Chair ? TEXT("Stuhl") : C == &Brolly ? TEXT("Schirm") : TEXT("Last")); (*C)->SetupAttachment(Body); (*C)->SetCollisionProfileName(TEXT("NoCollision")); (*C)->SetVisibility(false);
 	}
@@ -351,6 +352,12 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	// Gerade stehen und gehen. Beim Rennen und beim Zielen darf er sich nach vorn legen.
 	if (!bLies && !bDown) calloway::griff::Aufrecht(Rig, bRiding ? 1. : FMath::Clamp(1.f - (Pace - 200.f) / 500.f, .3f, .9f) * (1.f - .6f * Raise) * (1.f - .7f * Guard), bRiding ? 0. : 1.);
 	const bool bLow = DuckWish > .01f && !bRiding && !bDown && !bLies && !bAirborne; if (bLow) DuckDeep = FMath::FInterpConstantTo(DuckDeep, FMath::Clamp((DuckWish - .35f) / .65f, 0.f, 1.f), DeltaSeconds, 3.5f);
+	// Vor einer Mauer bleiben die Schuhe davor, auch mitten im Schritt
+	if (IsPlayerControlled() && !bRiding && !bLies && !bDown && !bSwim && Level < 2 && !GetCharacterMovement()->IsFalling())
+	{
+		FHitResult Hit; FCollisionQueryParams Q; Q.AddIgnoredActor(this); const FVector Shin = GetActorLocation() - FVector(0, 0, 62), Ahead = GetActorForwardVector() * 85.f;
+		if (GetWorld()->LineTraceSingleByObjectType(Hit, Shin, Shin + Ahead, FCollisionObjectQueryParams(ECC_WorldStatic), Q) && FMath::Abs(Hit.Normal.Z) < .3) calloway::griff::VorWand(Rig, In(Space.InverseTransformPosition(Hit.ImpactPoint)), In(Space.InverseTransformVectorNoScale(Hit.Normal)), 48.);
+	}
 	const float Low = Ease(DuckHold, bLow ? 1.f : 0.f, .26f); if (Low > .001f && !bRiding && !bLies && !bDown) calloway::griff::Geduckt(Rig, Low, DuckDeep, Planted);
 	if (bRiding) PoseInCar(DeltaSeconds, Hold, Ear);
 	if (bNewAir) bLeadLeft = Rig.Ort(calloway::griff::FussL).Y > Rig.Ort(calloway::griff::Fuss).Y; // das Bein, das gerade vorn ist, springt voraus
@@ -386,20 +393,48 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	}
 	const bool bStill = bMourns && !bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f && Hold <= .001f; const float Folded = Ease(FoldHold, bStill && Play.Geste == calloway::szene::Keine && Play.Hut <= 0. ? 1.f : 0.f, .8f); // wer redet, nimmt die Haende auseinander
 	if (bStill && Folded > .001f) calloway::griff::Andacht(Rig, Folded);
-	const bool bShade = bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f; if (bShade && !Brolly->GetStaticMesh()) Brolly->SetStaticMesh(UCallowayInstance::Model(TEXT("SM_Schirm"))); Brolly->SetVisibility(bShade);
-	if (bShade) { const calloway::griff::FStock K = calloway::griff::Beschirmt(Rig, 1., Now + Seed * 9.); Brolly->SetRelativeTransform(Placed(K.Ort, calloway::griff::Quer({0, 1, 0}, K.Oben), K.Oben)); }
+	const bool bShade = bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f; if (bShade && !Brolly->GetStaticMesh()) Brolly->SetStaticMesh(UCallowayInstance::Model(TEXT("SM_Schirm"))); Brolly->SetVisibility(bShade); BrollyOpen = bShade ? FMath::Min(1.f, BrollyOpen + DeltaSeconds / .5f) : 0.f;
+	if (bShade) { const calloway::griff::FStock K = calloway::griff::Beschirmt(Rig, 1., Now + Seed * 9.); Brolly->SetRelativeTransform(Placed(K.Ort, calloway::griff::Quer({0, 1, 0}, K.Oben), K.Oben)); const double Wide = .12 + .88 * calloway::griff::Glatt(BrollyOpen); Brolly->SetRelativeScale3D(FVector(Wide, Wide, 1)); } // er spannt ihn auf
 	// Tuer: eine Hand, bei einer Fluegeltuer genau in der Mitte beide
 	float Shoves[2] = {0.f, 0.f}; for (int32 I = 0; I < 2; ++I)
 	{
 		Shoves[I] = Ease(DoorHold[I], bFree && !bActing && Raise <= .001f && Now < DoorUntil[I] && (I || Hold <= .001f) ? 1.f : 0.f, Now < DoorUntil[I] ? .20f : .28f);
 		if (Shoves[I] > .001f) calloway::griff::Druecke(Rig, I == 0, In(Space.InverseTransformPosition(DoorAt[I])), In(Space.InverseTransformVectorNoScale(DoorWay[I])), Shoves[I]);
 	}
-	// Was er traegt: Kiste, Koffer, Umschlag, Notizbuch
-	const float Holds = Ease(LoadHold, bLoadOn && bFree && Raise <= .001f && Hold <= .001f ? 1.f : 0.f, .32f), Reach = Ease(ReachHold, bLoadReach ? 1.f : 0.f, .45f); Load->SetVisibility(Holds > .35f && LoadIs != calloway::vorgang::EDing::Nichts);
-	if (Holds > .001f)
+	// Was er traegt: Kiste, Koffer, Umschlag, Notizbuch. Kleines holt er aus dem Mantel und steckt es dort wieder ein.
+	using ED = calloway::vorgang::EDing; const bool bHands = bLoadOn && bFree && Raise <= .001f && Hold <= .001f, bCoat = FitsCoat(LoadIs), bBook = LoadIs == ED::Buch && bLoadWrites; const float CoatEnd = static_cast<float>(bBook ? calloway::griff::kBuchZeit : calloway::griff::kMantel);
+	const float Whole = Ease(LoadHold, bHands && !bCoat ? 1.f : 0.f, .32f), Reach = Ease(ReachHold, bLoadReach ? 1.f : 0.f, .45f); CoatTime = bCoat ? FMath::Clamp(CoatTime + (bHands ? DeltaSeconds : -DeltaSeconds), 0.f, CoatEnd) : 0.f; if (bRiding || bLies || bDown) CoatTime = bLoadOn ? CoatTime : 0.f;
+	const bool bPocket = bCoat && CoatTime > 0.f && !bRiding && !bLies && !bDown && Raise <= .001f, bSeen = bCoat ? bPocket && CoatTime > calloway::griff::kMantelSicht : Whole > .35f && LoadIs != ED::Nichts; const float Holds = bPocket ? FMath::Clamp(CoatTime / .3f, 0.f, 1.f) : Whole;
+	Load->SetVisibility(bSeen); LoadHalf->SetVisibility(bSeen && bBook); calloway::griff::FLast Kept;
+	if (bPocket && bBook)
 	{
-		using ED = calloway::vorgang::EDing; const calloway::griff::FLast L = LoadIs == ED::Kiste ? calloway::griff::Trage(Rig, Holds) : bLoadWrites ? calloway::griff::Notiere(Rig, Holds, Now + Seed * 9., !bLoadReads, 7. * Play.Sitz) : calloway::griff::Halte(Rig, Holds, Reach, LoadIs == ED::Koffer || LoadIs == ED::Geige || LoadIs == ED::Schluessel || LoadIs == ED::Schirm, 13. * Play.Sitz);
-		Load->SetRelativeTransform(Placed(L.Ort, L.Vorn, L.Oben));
+		const calloway::griff::FBuch K = calloway::griff::Notizbuch(Rig, CoatTime, Now + Seed * 9., !bLoadReads, 7. * Play.Sitz); const FTransform Base = Placed(K.Lage.Ort, K.Lage.Vorn, K.Lage.Oben);
+		// Zugeklappt liegt eine Haelfte auf der anderen, das Scharnier ist der Ruecken
+		const double Side = LoadHalf->GetStaticMesh() && LoadHalf->GetStaticMesh()->GetBounds().Origin.Y < 0. ? 1. : -1., Shut = 1. - K.Auf; const FQuat Fold(FVector(1, 0, 0), -Side * UE_PI * Shut); const FVector Hinge(0, 0, 1.25), Slide(0, -Side * 5.2 * Shut, 0);
+		Load->SetRelativeTransform(FTransform(FQuat::Identity, Slide) * Base); LoadHalf->SetRelativeTransform(FTransform(Fold, Hinge - Fold.RotateVector(Hinge) + Slide) * Base);
+	}
+	else if (Holds > .001f)
+	{
+		const bool bGrip = LoadIs == ED::Koffer || LoadIs == ED::Geige || LoadIs == ED::Schluessel || LoadIs == ED::Schirm;
+		if (bPocket) { Kept = calloway::griff::Halte(Rig, calloway::griff::Glatt((CoatTime - .5) / .4), Reach, bGrip, 13. * Play.Sitz); calloway::griff::Mantel(Rig, CoatTime); if (!bGrip) Kept = calloway::griff::InHand(Rig, LoadGrip); else { calloway::griff::V F1, N1; Kept.Ort = calloway::griff::Handmitte(Rig, {true}, F1, N1); } }
+		else { Kept = LoadIs == ED::Kiste ? calloway::griff::Trage(Rig, Holds) : bLoadWrites ? calloway::griff::Notiere(Rig, Holds, Now + Seed * 9., !bLoadReads, 7. * Play.Sitz) : calloway::griff::Halte(Rig, Holds, Reach, bGrip, 13. * Play.Sitz); if (LoadGrip > 0.f && LoadIs == ED::Paket) Kept = calloway::griff::InHand(Rig, LoadGrip); }
+		Load->SetRelativeTransform(Placed(Kept.Ort, Kept.Vorn, Kept.Oben));
+	}
+	// Von Hand zu Hand: Beide greifen zu, erst dann laesst der eine los
+	if (Pass.bOn && (bRiding || bLies || bDown || Raise > .001f || Now - Pass.Since > calloway::griff::kUebergabe)) Pass.bOn = false;
+	if (Pass.bOn && Now > Pass.Since)
+	{
+		namespace Gr = calloway::griff; const double T = Now - Pass.Since, M = Gr::TreffMenge(Pass.bGiver, T), Fest = Gr::Glatt((M - .75) / .25); const bool bMine = Pass.bGiver == (T < Gr::kWechsel);
+		const Gr::FLast Both = Gr::Uebergib(Rig, {In(Space.InverseTransformPosition(Pass.At)), In(Space.InverseTransformVectorNoScale(Pass.Way)), Pass.bGiver, Pass.bShade, Pass.Grip}, T);
+		if (Pass.bShade && bShade && bMine)
+		{	// Der Schirm bleibt offen und haengt an der Faust. Der andere fasst ihn etwas hoeher und rutscht beim Heben nach unten.
+			Gr::V F1, N1; Gr::V T1 = Gr::Eins(Rig.Ort(Gr::Zeige1) - Rig.Ort(Gr::Klein1)); T1 = Gr::Eins(T1 + Gr::V{0, 0, 1.2}); const Gr::V Grip = Gr::Handmitte(Rig, {true}, F1, N1) - T1 * (Pass.bGiver ? 0. : Pass.Grip * M), Stick = Gr::Eins(Gr::Misch(T1, Gr::V{0, 0, 1}, Fest)), Foot = Gr::Misch(Grip, Both.Ort, Fest);
+			Brolly->SetRelativeTransform(Placed(Foot, Gr::Quer({0, 1, 0}, Stick), Stick));
+		}
+		else if (!Pass.bShade && bSeen && bMine)
+		{
+			const Gr::FLast Mine = Gr::InHand(Rig, LoadGrip); const Gr::V Front = Gr::Eins(Gr::Misch(Mine.Vorn, Both.Vorn, Fest)), Up = Gr::Quer(Gr::Misch(Mine.Oben, Both.Oben, Fest), Front); Load->SetRelativeTransform(Placed(Gr::Misch(Mine.Ort, Both.Ort, Fest), Front, Up));
+		}
 	}
 	// Das Telefon zuletzt: Erst wenn er wirklich sitzt oder steht, ist klar, wo Kopf und Hand sind. Sonst schwebt es in der Luft.
 	if (Hold > .001f && !bRiding && Raise <= .001f)
@@ -410,7 +445,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	// Haende: Gelenk und Handflaeche leben mit. Wer etwas haelt, haelt es still.
 	if (Level < 2 && !bLies && !bDown && !bRiding)
 	{
-		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, FMath::Max3(Hold, Shoves[0], Holds), bShade ? 1.f : 0.f), LeftBusy = FMath::Max3(Busy, Sore, FMath::Max(Shoves[1], LoadIs == calloway::vorgang::EDing::Kiste || bLoadWrites ? Holds : 0.f));
+		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, FMath::Max3(Hold, Shoves[0], Holds), bShade || Pass.bOn ? 1.f : 0.f), LeftBusy = FMath::Max3(Busy, Sore, FMath::Max(Shoves[1], LoadIs == calloway::vorgang::EDing::Kiste || bLoadWrites ? Holds : 0.f));
 		calloway::griff::Lebe(Rig, HandLife, DeltaSeconds, Now, Seed, (1. - FMath::Min(1.f, RightBusy * 1.5f)) * Play.Handfrei(true), (1. - FMath::Min(1.f, LeftBusy * 1.5f)) * Play.Handfrei(false));
 	}
 	else HandLife.bDa = false;
@@ -774,9 +809,20 @@ void ACallowayFighter::Revive(bool bSore) { if (bLies) StandUp(); bDown = false;
 void ACallowayFighter::Carry(calloway::vorgang::EDing What, bool bReach, bool bWrites)
 {
 	using ED = calloway::vorgang::EDing; bLoadReads = false; bLoadOn = What != ED::Nichts || bReach; bLoadReach = bReach; if (!bLoadOn) return; // die Hand geht erst zurueck, dann ist es weg
-	bLoadWrites = bWrites; if (What == LoadIs && Load->GetStaticMesh()) return;
-	LoadIs = What; UStaticMesh* M = What == ED::Nichts ? nullptr : UCallowayInstance::Model(UTF8_TO_TCHAR(calloway::vorgang::Modell(What))); Load->SetStaticMesh(M); if (M) for (int32 I = 0; I < Load->GetNumMaterials(); ++I) Load->SetMaterial(I, M->GetMaterial(I));
+	const bool bSame = What == LoadIs && bWrites == bLoadWrites && Load->GetStaticMesh(); bLoadWrites = bWrites; if (bSame) return; CoatTime = LoadGrip = 0.f;
+	LoadIs = What; const bool bBook = What == ED::Buch && bWrites; const auto Put = [](UStaticMeshComponent& To, const TCHAR* Name) { UStaticMesh* M = Name ? UCallowayInstance::Model(Name) : nullptr; To.SetStaticMesh(M); if (M) for (int32 I = 0; I < To.GetNumMaterials(); ++I) To.SetMaterial(I, M->GetMaterial(I)); };
+	if (What == ED::Nichts) Put(*Load, nullptr); else Put(*Load, bBook ? TEXT("SM_Beute_BuchLinks") : UTF8_TO_TCHAR(calloway::vorgang::Modell(What))); Put(*LoadHalf, bBook ? TEXT("SM_Beute_BuchRechts") : nullptr);
 }
+void ACallowayFighter::HandOver(const FVector& At, const FVector& Way, bool bGiver, bool bShade, float Grip, float Delay)
+{
+	Pass.bOn = true; Pass.At = At; Pass.Way = Way; Pass.bGiver = bGiver; Pass.bShade = bShade; Pass.Grip = Grip; Pass.Since = GetWorld()->GetTimeSeconds() + Delay;
+}
+void ACallowayFighter::Passed(calloway::vorgang::EDing What, float Grip)
+{
+	if (What == calloway::vorgang::EDing::Schirm) { bBrolly = true; BrollyOpen = 1.f; return; }
+	Released(); Carry(What); LoadGrip = Grip; CoatTime = static_cast<float>(calloway::griff::kMantel); LoadHold = FitsCoat(What) ? 0.f : 1.f;
+}
+void ACallowayFighter::Released() { bLoadOn = false; LoadHold = CoatTime = LoadGrip = 0.f; LoadIs = calloway::vorgang::EDing::Nichts; Load->SetVisibility(false); LoadHalf->SetVisibility(false); }
 void ACallowayFighter::Leap()
 {
 	if (LeapAt >= 0.f || bDown || bLies || bRiding || bSwim || bCuffed || GetCharacterMovement()->IsFalling() || GetWorld()->GetTimeSeconds() - LandAt < .16f) return;

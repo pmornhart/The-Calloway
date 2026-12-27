@@ -8,7 +8,13 @@
   - Auf der Bühne läuft ein Stück von 56 s in Schleife (König, Narr, Königin): Ablauf in `Core/CallowayStueck.h`, Figuren und Licht in `CallowayBuehne.cpp`, Musik `Buehne.ogg` aus `sounds_bauen.py`. Wer im Saal zuschlägt oder schießt, erschreckt die Schauspieler.
   - Flügeltüren zwischen Foyer und Saal (`innentuer` in `Tools/orte_teile.py`).
   - Wagen innen (`polster`, `cockpit` in `Tools/autos_bauen.py`): Sitze mit Wangen und Nähten, Düsen, Uhren, Karte, Klima, Handschuhfach, Schaltung, Becherhalter, Pedale, Matten, Spiegel, Sonnenblenden, Gurte, Türverkleidung mit Lautsprecher. 10.000 bis 18.000 Dreiecke mehr je Wagen, die Sitzflächen liegen so hoch wie vorher. Die Karte auf dem Bildschirm ist fest, nicht das echte Navi.
-  - **Beim ersten Bau ansehen:** Sitzreihe und Hände im Theater, Lautstärke von `Buehne`, Bilder je Sekunde in der Innenstadt, Blick ins Auto.
+  - Beerdigung (`CallowayTrauer.cpp`): Vor dem Film ist das Grab offen (`SM_GrabBereit`), Sarg in den Gurten, Kranz und alle Gäste sind da. Lucians Stein kommt erst danach und nur, wenn niemand hinsieht.
+  - Übergaben (`Core/CallowayUebergabe.h`, `HandOver` in `CallowayFighter.cpp`, `Give`/`StepGift` in `CallowayMode.cpp`): Beide Hände treffen sich am selben Punkt, nach 1,45 s wechselt der Besitzer. **Regel: Nichts taucht einfach auf.** Kleines kommt aus dem Mantel und geht dorthin zurück (`FitsCoat`), das Notizbuch besteht aus zwei Hälften und klappt auf, Großes und den Schirm hat man schon vor dem Gespräch dabei (`BringThings`, `UpdateBrolly`). Neue Dinge immer so einbauen.
+  - Hinsetzen: vor den Platz gehen, umdrehen, dann setzen, in Zimmern (`UpdateGo`) und in begehbaren Häusern (`ZumSitz`, `HouseMove`).
+  - Zittern: Zwei Stellen zogen gleichzeitig an der Kamera (`PhoneLook`, `RoomCamera`). Das war vermutlich auch die „wackelnde Haut“ aus 0.4.2.
+  - Friedhof: Schuhe bleiben vor Mauern (`VorWand`), Begleiter laufen durch das Tor (`FriedhofWeg` in `CallowayLage.cpp`).
+  - Hände beim Reden stehen versetzt und sinken nach etwa zwei Sekunden (`GesteSeit`).
+  - **Beim ersten Bau ansehen:** Schirm an Anselm, Umschlag, Akten, Buch aus dem Mantel (Scharnier!), Sofa im Reiher, Beerdigung vor dem Film, Zittern, Füße am Friedhofszaun. Dazu Sitzreihe und Hände im Theater, Lautstärke von `Buehne`, Bilder je Sekunde in der Innenstadt, Blick ins Auto.
 - **Spiel 0.4.2: Zeichen in der Taskleiste, Koffer am Bahnsteig (Philips Bilder vom 27.12.2026, noch nie in Unreal gebaut):**
   - Taskleiste: Windows legte das Spiel mit dem Unreal-Editor zusammen. `UCallowayInstance::OwnTask` gibt dem Programm beim Laden des Moduls einen eigenen Namen, `NameWindow` dem Fenster noch einmal. Das Zeichen kommt jetzt schon vor dem Laden der Stadt (`PreLoadMap`). `Application.ico` enthält Bitmaps statt PNG.
   - Film `anruf`: Der Koffer steht neben Lucian auf dem Boden, war aber unten aus dem Bild geschnitten. Bild 3 zeigt ihn jetzt ganz.
@@ -23,7 +29,7 @@
   - Anschleichen (`Sneaks`, `TakeDown`, `Unhush` in `CallowaySpaeh.cpp`): In `schatten` und `buergermeister` ahnen die Gegner erst nichts. Schlag von hinten schaltet sofort aus. Erst wenn sie Lucian bemerken, kommen ihre Sätze und der Kampf. Ein Schuss verrät ihn immer.
   - Räume: Dünner Faden quer durch Türen und Fenster in Höhe der Holzleiste ist weg (`stuecke`, `schneid` in `orte_teile.py`), alle Innenräume neu gebaut. Küchentür im Reiher schwingt. Kamera steckt im Gespräch nicht mehr in der Wand (`RoomLow`). Mara bleibt im Reiher und geht nach Aufträgen draußen heim. Neue Torten und Preisschilder in der Konditorei.
   - Friedhof: Lucians Grab an der gewünschten Stelle, Zaun rundherum. Aussicht aus dem Fenster mit richtiger Kulisse.
-  - Figuren: Schreibhand mit Buch, Einschlafen gegen die Lehne, Zoom zieht nicht mehr nach, Haut wackelt nicht mehr (beides kann nur der PC beweisen).
+  - Figuren: Schreibhand mit Buch, Einschlafen gegen die Lehne, Zoom zieht nicht mehr nach. Gegen die wackelnde Haut half das noch nicht, siehe 0.4.3.
   - Neue Autogeräusche (Quellen in `Rohdaten/Sounds/QUELLEN.txt`). Nur gemessen, nie gehört.
   - Der Freizeit-Tipp verschwindet, sobald man ihn erledigt hat (`PlanDone`).
   - **Beim ersten Bau ansehen:** Isaak im Auto von außen, Anruf auf der Fahrt zum Theater, Aussteigen vor dem Reiher, Zoom, Haut, Motorgeräusch.

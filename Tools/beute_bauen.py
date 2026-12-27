@@ -335,9 +335,9 @@ def handumschlag():
 def handmappe():
     """Mappe mit Papieren"""
     kasten("Deckel", (.10, 0, .001), (.33, .24, .003), "Karton", .001); kasten("Deckel", (.10, 0, .019), (.33, .24, .003), "Karton", .001); kasten("Papier", (.106, .003, .010), (.315, .225, .014), "Papier", .001)
-def handbuch():
-    """Aufgeschlagenes Notizbuch"""
-    for s in (-1, 1):
+def handbuch(seiten=(-1, 1)):
+    """Aufgeschlagenes Notizbuch. seiten: nur eine Haelfte, damit es sich im Spiel auf- und zuklappen laesst"""
+    for s in seiten:
         kasten("Deckel", (0, s * .052, .002), (.150, .102, .004), "Leder", .001); kasten("Seite", (0, s * .050, .008), (.140, .094, .008), "Papier", .001)
         for i in range(8 if s < 0 else 5): kasten("Zeile", (-.054 + i * .015, s * .050 - .006 * (i % 3), .0124), (.0016, .074 - .012 * (i % 3), .0006), "Dunkel", 0)
 def handschluessel():
@@ -373,7 +373,7 @@ def handkiste():
         for q in (-1, 1): kasten("Leiste", (s * (l / 2 + .006), q * (b / 2 - .035), h / 2), (.012, .045, h), "Kistenholz", .003)
         kasten("Griffloch", (0, s * (b / 2 + .0005), h * .72), (.095, .003, .028), "Dunkel", 0)
 
-TEILE = {"HandKoffer": handkoffer, "HandGeige": handgeige, "HandUmschlag": handumschlag, "HandMappe": handmappe, "HandBuch": handbuch, "HandSchluessel": handschluessel, "HandKiste": handkiste, "HandPaket": handpaket, "HandSchirm": handschirm, "Geldkoffer": geldkoffer, "Geldtasche": geldtasche, "Geldkassette": geldkassette, "Holzkiste": holzkiste, "Akten": akten, "Buecher": buecher, "Kleider": kleider, "Bauplan": rollen, "Druckplatten": platten, "Einladungen": umschlaege, "Spaten": spaten, "Sicherungen": sicherungen,
+TEILE = {"HandKoffer": handkoffer, "HandGeige": handgeige, "HandUmschlag": handumschlag, "HandMappe": handmappe, "HandBuch": handbuch, "BuchLinks": lambda: handbuch((-1,)), "BuchRechts": lambda: handbuch((1,)), "HandSchluessel": handschluessel, "HandKiste": handkiste, "HandPaket": handpaket, "HandSchirm": handschirm, "Geldkoffer": geldkoffer, "Geldtasche": geldtasche, "Geldkassette": geldkassette, "Holzkiste": holzkiste, "Akten": akten, "Buecher": buecher, "Kleider": kleider, "Bauplan": rollen, "Druckplatten": platten, "Einladungen": umschlaege, "Spaten": spaten, "Sicherungen": sicherungen,
          "Arznei": arznei, "Ladung": ladung, "Schluessel": schluessel, "Torte": torte, "Anker": anker, "Geigenkasten": geigenkasten, "Wurst": wurst, "Milchkannen": milchkannen, "Eulenmaske": eulenbrief}
 
 if __name__ == "__main__":

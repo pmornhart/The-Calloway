@@ -293,7 +293,7 @@
 {"VO_e8cac5a741", "P:zeig P:ernst P:vor", 5},
 {"VO_e9e6e3f712", "P:arme_runter P:traurig P:schmunzeln@1.5", 5},
 {"VO_eaad631b83", "P:schmunzeln L:arme_runter", 5},
-{"VO_eb08a6827c", "P:gibt_paket P:schmunzeln", 2},
+{"VO_eb08a6827c", "P:traegt_paket P:schmunzeln", 2},
 {"VO_eb5587ef93", "P:staunen P:mitte L:arme_runter", 3},
 {"VO_ec2fe5037d", "P:gefaltet P:laecheln L:arme_runter", 5},
 {"VO_ed4b5473ee", "L:gerade L:ernst", 6},

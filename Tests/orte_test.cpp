@@ -16,7 +16,7 @@ static std::string Datei(const std::string& Name) { std::ifstream D("Rohdaten/Mo
 
 int main()
 {
-	int Alle = 0, Offen = 0, Waren = 0; std::set<std::string> Namen; std::map<std::string, std::string> Fronten;
+	int Alle = 0, Offen = 0, Waren = 0, Sitze = 0, Ohne = 0; std::set<std::string> Namen; std::map<std::string, std::string> Fronten;
 	const auto Haus = [&](const std::string& Id, const std::string& Name) { ++Alle; const FHaus* H = Finde(Id); Pruefe(H != nullptr, Name + ": hat kein eigenes Haus"); if (H) { Offen += H->bBegehbar; Namen.insert(Id); Pruefe(H->bBegehbar || *H->Grund, Name + ": bleibt ohne Grund zu"); } };
 	for (const FLocation& L : Locations()) Haus(L.Id, L.Name);
 	for (const FShop& S : Shops()) { const FHaus* H = HausVon(S); if (S.Location < 0 || Friedhof(S.CellX, S.CellY)) Haus(S.Id, S.Name); else Pruefe(H != nullptr, S.Name + ": steckt in keinem Haus"); }
@@ -34,6 +34,8 @@ int main()
 		Pruefe(W.Kommt(Draussen, {0.f, 130.f}, 60.f) || H.Tueren.N > 0, Id + ": durch die Tuer geht es nicht"); Pruefe(H.bTheke, Id + ": hat keine Theke");
 		if (H.bTheke) { Pruefe(W.Kommt(Draussen, {H.Kunde.X, H.Kunde.Y}, 26.f), Id + ": die Theke ist nicht zu erreichen"); Pruefe(Frei(H, {H.Wirt.X, H.Wirt.Y}, 24.f), Id + ": der Mensch hinter der Theke steckt fest"); const float Weit = std::hypot(H.Kunde.X - H.Wirt.X, H.Kunde.Y - H.Wirt.Y); Pruefe(Weit > 90.f && Weit < 330.f, Id + ": Kunde und Bedienung stehen falsch, " + std::to_string(Weit)); }
 		Pruefe(H.Tun.N > 0, Id + ": es gibt nichts zu tun");
+		// Hinsetzen: aus jeder Ecke zu Fuss vor den Sitz, nie von hinten durch die Lehne
+		for (const FTun& T : H.Tun) if (T.bSitzt) { ++Sitze; const auto Gang = ZumSitz(H, T, Draussen); const float A = T.Blick * 3.14159265f / 180.f; bool bVorn = Gang.size() > 1; if (bVorn) { const FOrt V = Gang[Gang.size() - 2]; bVorn = (V.X - T.X) * std::cos(A) + (V.Y - T.Y) * std::sin(A) > -20.f; } Ohne += !bVorn; if (!bVorn) std::printf("  Hinweis: %s, %s: kein Weg vor den Sitz\n", H.Id, T.Text); }
 		for (const FTun& T : H.Tun) Pruefe(W.Kommt(Draussen, {T.X, T.Y}, T.bSitzt || T.Art == 0 ? 95.f : 45.f), Id + ": nicht zu erreichen: " + T.Text);
 		for (const FMensch& M : H.Leute) Pruefe(Frei(H, {M.X, M.Y}, 16.f) || M.Z > 5.f, Id + ": jemand steckt in einem Moebel bei " + std::to_string(M.X) + " " + std::to_string(M.Y));
 		for (const FSitz& T : H.Sitze) Pruefe(!T.bGast || W.Kommt(Draussen, {T.X, T.Y}, 420.f), Id + ": ein Sitz ist nicht zu erreichen, " + std::to_string(T.X) + " " + std::to_string(T.Y));
@@ -62,5 +64,6 @@ int main()
 			for (size_t V = I + 1; V < P.size(); ++V) Pruefe(std::hypot(P[V].X - Q.X, P[V].Y - Q.Y) > 24.f, Name + ": Waren stehen ineinander");
 		}
 	}
+	Pruefe(Ohne == 0, std::to_string(Ohne) + " von " + std::to_string(Sitze) + " Sitzen nicht von vorn zu erreichen");
 	std::printf("%s (orte): %d Orte, Laeden und Clubs, %d davon begehbar (%d %%), %d Waren\n", Fehler ? "GESCHEITERT" : "OK", Alle, Offen, Offen * 100 / std::max(1, Alle), Waren); return Fehler > 0;
 }
