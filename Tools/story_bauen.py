@@ -8,8 +8,14 @@ import filme_bauen
 ROOT = Path(__file__).resolve().parent.parent
 FILME = {}  # Kennung: Filmszene aus Story/filme.txt
 ORTE, LAGE = [], ["villen", "galerie", "oper", "speicher", "theater", "altstadt", "turm", "hafen", "kessel", "bahnhof", "casino", "kanal"]
-PHASEN = [("Erste Spur", "g:1 w:30 f:6 c:2 g:2 f:5"), ("Der Kurier", "g:2 h f:5 c:3 r:0"), ("Unter Schutz", "g:A d:60 h g:1 f:7"), ("Das Lager", "g:B w:30 f:9 c:5 d:40"),
-          ("Die Antwort", "g:0 f:7 r:2 d:55 h"), ("Der Überläufer", "g:2 w:25 f:7 h r:1 d:40"), ("Alle Mann", "g:0 f:8 g:1 f:8 g:B f:8 c:3")]
+# Je Schritt im Kampf um einen Bezirk mehrere Ablaeufe, damit sich die zwoelf Bezirke verschieden spielen. Der Kern (Kurier: Verfolgung, Unter Schutz: halten, Lager: einsammeln) bleibt.
+PHASEN = [("Erste Spur", ["g:1 w:30 f:6 c:2 g:2 f:5", "g:1 w:40 g:2 c:3", "g:1 c:2 w:25 h", "g:2 w:30 r:1 f:7 c:2"]),
+          ("Der Kurier", ["g:2 h f:5 c:3 r:0", "g:2 w:30 h c:3 r:0", "r:2 h h c:2", "g:1 c:2 h f:6 r:0"]),
+          ("Unter Schutz", ["g:A d:60 h g:1 f:7", "r:A f:5 d:70", "g:A w:25 d:60 r:1 f:6", "g:A d:45 r:1 d:45"]),
+          ("Das Lager", ["g:B w:30 f:9 c:5 d:40", "g:B w:45 c:5 h", "r:B f:8 c:4 d:45", "g:B f:6 c:3 f:6 c:3"]),
+          ("Die Antwort", ["g:0 f:7 r:2 d:55 h", "r:0 d:60 r:2 f:7", "g:0 w:25 h f:7 r:2", "r:2 f:6 r:0 f:7 h"]),
+          ("Der Überläufer", ["g:2 w:25 f:7 h r:1 d:40", "g:2 w:40 r:1 d:50", "g:2 w:30 h r:1 c:2", "r:2 f:7 r:1 d:45 h"]),
+          ("Alle Mann", ["g:0 f:8 g:1 f:8 g:B f:8 c:3", "g:0 f:8 h g:B f:10 c:3", "r:1 f:8 d:60 g:B f:9 c:3", "g:0 d:50 g:1 f:9 r:B f:9"])]
 GANGS = ["kraehen", "saal", "maskierte"]
 BANDEN = ["Krähen", "Saal-Syndikat", "Maskierte"]
 KLASSEN = ["leibwaechter", "scharfschuetze", "schlaeger", "sanitaeter"]
@@ -158,7 +164,7 @@ def krieg(bezirke):
         wo = {"A": A, "B": B, **{str(k): frei[(k + i) % len(frei)] for k in range(3)}}; g, nach = 3 + i, b["nach"]
         for n, (titel, code) in enumerate(PHASEN):
             anruf = leer("Call", wer=b["vor"][n][0]["wer"], zeilen=b["vor"][n])
-            jobs.append(dict(id=f"{b['id']}_{n + 1}", titel=f"{b['name']}: {titel}", geld=lohn(i, 1 + n / 10), respekt=18, kurz=b["vor"][n][0]["text"], art=1, bezirk=i, nach=nach, freund="", sms=[], own=[], guard=None, schritte=[anruf] + ablauf(code, orte, g, b["bande"], b["ware"], wo)))
+            jobs.append(dict(id=f"{b['id']}_{n + 1}", titel=f"{b['name']}: {titel}", geld=lohn(i, 1 + n / 10), respekt=18, kurz=b["vor"][n][0]["text"], art=1, bezirk=i, nach=nach, freund="", sms=[], own=[], guard=None, schritte=[anruf] + ablauf(code[(i + n) % len(code)], orte, g, b["bande"], b["ware"], wo)))
             nach = jobs[-1]["id"]
         jobs.append(dict(id=f"{b['id']}_8", titel=f"{b['name']}: {b['chef']}", geld=lohn(i, 4), respekt=80, kurz=f"Die Bande {b['bande']} hat nur noch einen Ort. Danach gehört dir dieser Bezirk.", art=1, bezirk=i, nach=nach, freund="", sms=b["sms"], own=[ORTE.index(E)], guard=None,
                          schritte=ablauf(f"g:{E} f:10 d:60", orte, g, b["bande"], b["ware"], wo) + [b["ende"]]))
@@ -181,10 +187,14 @@ def auftraege(text, bezirke, orte):
         else: sys.exit(f"auftraege.txt nicht verstanden: {roh}")
     return jobs
 
-AUFBAU = [("Die Lieferung", ["g:X c:3 h r:S", "g:S w:30 h f:7 c:3 r:S", "r:X f:6 g:Y f:6 c:4 r:S", "g:X c:4 g:Y c:3 r:S"]),
-          ("Die Konkurrenz", ["g:X w:35 f:7 h f:5 g:S", "g:Y f:8 c:3 r:X f:6", "g:X h g:Y w:30 f:9", "g:Y w:30 f:7 r:X f:7 c:2"]),
-          ("Der Überfall", ["g:S f:9 d:70 h", "r:S f:8 g:X f:8 c:3", "r:S d:60 f:9 h f:5", "g:S f:10 g:Y f:8 r:S d:45"])]
-JAGD = ["g:X w:35 f:7 h f:5", "g:Y f:6 r:X w:30 f:8", "g:X h f:7 g:Y f:6 c:2", "r:Y w:30 h h f:8"]
+AUFBAU = [("Die Lieferung", ["g:X c:3 h r:S", "g:S w:30 h f:7 c:3 r:S", "r:X f:6 g:Y f:6 c:4 r:S", "g:X c:4 g:Y c:3 r:S",
+                             "g:Y w:30 c:4 r:S", "g:X c:3 r:Y c:3 g:S d:40", "g:Y h c:3 g:S", "r:Y c:2 r:X c:3 w:25 r:S"]),
+          ("Die Konkurrenz", ["g:X w:35 f:7 h f:5 g:S", "g:Y f:8 c:3 r:X f:6", "g:X h g:Y w:30 f:9", "g:Y w:30 f:7 r:X f:7 c:2",
+                              "g:X w:40 r:Y h g:S", "g:Y c:3 w:30 g:X f:8", "g:X w:30 r:Y w:30 f:8 c:2", "r:X f:7 h g:Y c:4"]),
+          ("Der Überfall", ["g:S f:9 d:70 h", "r:S f:8 g:X f:8 c:3", "r:S d:60 f:9 h f:5", "g:S f:10 g:Y f:8 r:S d:45",
+                            "g:S w:30 f:9 h", "r:S c:3 d:60 r:X f:8", "g:X w:35 r:S d:70 c:2", "r:S f:7 h g:Y w:30 f:8"])]
+JAGD = ["g:X w:35 f:7 h f:5", "g:Y f:6 r:X w:30 f:8", "g:X h f:7 g:Y f:6 c:2", "r:Y w:30 h h f:8",
+        "g:X w:40 h g:Y f:6", "g:Y c:2 w:30 r:X h f:6", "r:X h w:30 f:8", "g:X w:30 g:Y w:30 f:7 h"]
 SPRUCH = ["Dann stelle ich mich mal vor.", "Hat er wenigstens Manieren? Nein? Dann wird es kurz.", "Isaak, wir machen einen kleinen Umweg.", "Solche Leute gab es früher auch. Aber sie hatten bessere Hüte.", "Schade. Aus so viel Energie hätte man etwas machen können.",
           "Ich bringe das in Ordnung. Und danach Kuchen.", "In Tanger hat mich so jemand mal unterschätzt. Einmal.", "Dieses Verhalten sollte man nicht belohnen. Kopfgeld ist etwas anderes.", "Gut. Ich hatte heute noch keinen Ärger. Es fühlte sich falsch an.", "Dann soll es ein lehrreicher Abend werden.", "Ich höre genau zu. Und dann höre ich auf, höflich zu sein.", "Port Halden ist zu klein für so jemanden. Und für mich eigentlich auch."]
 
@@ -198,7 +208,7 @@ def geschaefte(text, bezirke, orte):
         for n, (titel, plan) in enumerate(AUFBAU):
             sie, ich = t[2 + n].split(" // "); gang = 1 + (k + n) % 2
             ruf = leer("Call", wer=t[1], zeilen=[dict(bed="", wer=t[1], text=sie), dict(bed="", wer="Lucian", text=ich)])
-            jobs.append(dict(id=f"laden_{t[0]}_{n + 1}", titel=f"{o['name']}: {titel}", geld=lohn(i, 1 + n / 4), respekt=12, kurz=sie, art=4, bezirk=i, nach=nach, freund="", ort=k, sms=[], own=[], guard=None, schritte=[ruf] + ablauf(plan[k % 4], orte, gang, BANDEN[gang], "alles, was uns gehört", wo)))
+            jobs.append(dict(id=f"laden_{t[0]}_{n + 1}", titel=f"{o['name']}: {titel}", geld=lohn(i, 1 + n / 4), respekt=12, kurz=sie, art=4, bezirk=i, nach=nach, freund="", ort=k, sms=[], own=[], guard=None, schritte=[ruf] + ablauf(plan[(k + k // 5) % len(plan)], orte, gang, BANDEN[gang], "alles, was uns gehört", wo)))
             nach = jobs[-1]["id"]
     if da != set(ORTE): sys.exit(f"geschaefte.txt: es fehlen {set(ORTE) - da}")
     return jobs
@@ -211,7 +221,7 @@ def extra(text, bezirke, orte):
         if w == "kopfgeld":
             wer = "Mara Voss" if i < 2 else "Helene Falk"; wo = {"X": ORTE[i * 5 + (n + i) % 5], "Y": ORTE[i * 5 + (n + i + 2) % 5]}
             ruf = leer("Call", wer=wer, zeilen=[dict(bed="", wer=wer, text=t[2]), dict(bed="", wer="Lucian", text=SPRUCH[k % len(SPRUCH)])])
-            jobs.append(dict(id=f"kopfgeld_{b}_{n}", titel="Gesucht: " + t[1], geld=lohn(i, 1.6), respekt=12, kurz=t[2], art=5, bezirk=i, nach=f"{b}_3", freund="", sms=[], own=[], guard=None, schritte=[ruf] + ablauf(JAGD[(k + i) % 4], orte, gang, t[1] + " und Begleitung", "die Beute", wo)))
+            jobs.append(dict(id=f"kopfgeld_{b}_{n}", titel="Gesucht: " + t[1], geld=lohn(i, 1.6), respekt=12, kurz=t[2], art=5, bezirk=i, nach=f"{b}_3", freund="", sms=[], own=[], guard=None, schritte=[ruf] + ablauf(JAGD[(k + i) % len(JAGD)], orte, gang, t[1] + " und Begleitung", "die Beute", wo)))
         elif w == "kurier":
             sie, ich = t[2].split(" // "); ziele = [ORTE[(i * 5 + n + d) % 60] for d in ((7, 23, 41, 58) if n == 1 else (13, 34, 26, 49))]
             ruf = leer("Call", wer=t[1], zeilen=[dict(bed="", wer=t[1], text=sie), dict(bed="", wer="Lucian", text=ich)])

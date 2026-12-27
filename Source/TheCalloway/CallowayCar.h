@@ -29,7 +29,7 @@ public:
 	static ACallowayCar* Make(UWorld* World);
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** Baut den Wagen auf, nur einmal je Wagen rufen. Form wie im Spielkern: 0 Limousine, 1 Coupe, 2 Roadster, 3 Lieferwagen, 4 Staatskarosse. */
+	/** Baut den Wagen auf, nur einmal je Wagen rufen. Form wie im Spielkern: 0 Limousine, 1 Coupe, 2 Roadster, 3 Kompaktwagen, 4 Staatskarosse, 5 Geldtransporter. */
 	void Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form = 0, bool bInPolice = false);
 	/** Anderer Lack auf demselben Wagen. */
 	void Recolor(const FLinearColor& Color);

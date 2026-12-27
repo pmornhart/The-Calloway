@@ -872,9 +872,9 @@ void ACallowayMode::SpawnRunner()
 	if (!Runner)
 	{
 		Runner = ACallowayCar::Make(GetWorld()); if (!Runner) return;
-		// Geldtransporter und Lieferwagen sind grau, alle anderen fliehen in Rot. Ein eigenes Kastenwagen-Modell fehlt noch, bis dahin der Kompaktwagen.
+		// Transporter fliehen im blau-weissen Geldtransporter, alle anderen in Rot.
 		const auto Is = [](const std::string& T) { return T.find("ransporter") != std::string::npos || T.find("ieferwagen") != std::string::npos; }; const bool bVan = Is(Game().Mission().Title) || Is(Game().Step().Goal);
-		Runner->Paint(bVan ? FLinearColor(.20f, .205f, .21f) : FLinearColor(.25f, .006f, .01f), false, bVan ? 3 : 0);
+		Runner->Paint(bVan ? FLinearColor(.010f, .030f, .13f) : FLinearColor(.25f, .006f, .01f), false, bVan ? 5 : 0);
 	}
 	if (ACallowayFighter* Old = PullOut(*Runner)) Old->Destroy();
 	Runner->WakeUp(); Runner->bSpared = true; Runner->Seat(TEXT("Mann3")); Runner->StartRoaming(Where, Along, 1350.f);
@@ -1167,6 +1167,7 @@ void ACallowayMode::UpdateTraffic()
 			}
 			ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return; if (bPatrol) C->Paint(FLinearColor(.008f, .008f, .01f), false, 0, true); 
 			else if (FMath::FRand() < .18f) C->Paint(FLinearColor(.42f, .24f, .02f), false, -1);
+			else if (FMath::FRand() < .05f) C->Paint(FLinearColor(.010f, .030f, .13f), false, 5); // Geldtransporter auf Tour
 			else C->Paint(Colors[FMath::Min(FMath::RandRange(0, 7), FMath::RandRange(0, 9))], false, Forms[FMath::RandRange(0, 13)]);
 			static const TCHAR* const Drivers[] = {TEXT("Mann1"), TEXT("Mann3"), TEXT("Frau3")}; C->Seat(Drivers[bPatrol ? 0 : FMath::RandRange(0, 2)]);
 			C->StartRoaming(Where, Along, FMath::FRandRange(750.f, 1050.f)); Traffic.Add(C);
@@ -1500,14 +1501,14 @@ void ACallowayMode::SyncCar()
 {
 	const FString Key = FString::Printf(TEXT("%s/%d"), *UStr(Game().Car), Game().CarColor());
 	if ((Car && Key == CarKey) || Boss->bDown) return;
-	const bool bWas = bDriving; OutOfCar();
-	DropStolen();
+	const bool bWas = bDriving, bCame = CarComes(); if (bCame) EndFetch();
+	OutOfCar(); DropStolen();
 	const bool bHad = Car != nullptr; const FTransform T = bHad ? Car->GetActorTransform() : FTransform(FRotator::ZeroRotator, FVector::ZeroVector);
 	if (Car) Car->Destroy();
 	const calloway::FCarType& C = Game().CarType(); CarKey = Key;
 	Car = ACallowayCar::Make(GetWorld()); if (!Car) return; Car->Paint(CallowayRgb(Game().CarColor()), true, C.Form); Car->Plate(ACallowayCar::PlateOwn + calloway::FindCar(C.Id)); Car->Tune(C.TopKmh / .036f, C.Accel, C.Turn);
 	if (bHad) Car->SetActorTransform(T);
-	if (bWas) EnterOrLeaveCar();
+	if (bWas) EnterOrLeaveCar(); else if (bCame) bAskedFor = true; // war er gerade unterwegs, wird auch der neue gebracht, sobald keiner hinsieht
 }
 void ACallowayMode::SyncOutfit()
 {
@@ -1601,7 +1602,9 @@ void ACallowayMode::UpdateSpots()
 	const bool bWalkIn = Close >= 0 && City && City->WalkIn(Close); if (!bDriving && Close >= 0 && Far < 330.0 && !bWalkIn) SpotShop = Close; // in echte Laeden geht man hinein
 	if (!bDriving && SpotShop < 0) for (int32 I = 0; I < static_cast<int32>(calloway::Hideouts().size()); ++I) if (FVector::Dist2D(ACallowayCity::HideoutPoint(I), B) < 330.0) SpotHideout = I;
 	if (!bDriving && SpotShop < 0 && SpotHideout < 0) for (int32 I = 0; I < static_cast<int32>(calloway::Estates().size()); ++I) if (FVector::Dist2D(ACallowayCity::EstatePoint(I), B) < 330.0) SpotEstate = I;
-	SyncShow(Close);
+	// Die Wagen vor dem Autohaus stehen schon da, wenn er noch weit weg ist, und gehen erst, wenn er weiter weg ist
+	int32 Dealer = -1; double DealerFar = 15000.0; for (int32 I = 0; I < static_cast<int32>(calloway::Shops().size()); ++I) if (calloway::Shops()[static_cast<size_t>(I)].Kind == calloway::EShop::Auto) { const double D = FVector::Dist2D(ACallowayCity::ShopPoint(I), B) - (I == ShowShop ? 3000.0 : 0.0); if (D < DealerFar) { DealerFar = D; Dealer = I; } }
+	SyncShow(Dealer);
 	// Weit weg oder ausser Sicht: der geht. Sonst bleibt jeder in seinem Laden, auch wenn ein anderer gerade naeher ist
 	for (int32 I = Shopmen.Num() - 1; I >= 0; --I)
 	{

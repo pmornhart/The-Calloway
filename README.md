@@ -92,7 +92,7 @@ Alles echte Aufnahmen aus dem Spiel vom 26.12.2026. Ein Klick zeigt das Bild gro
 - Gemalter Stadtplan im Telefon, Navi im Wagen, Pfeile auf der Straße. Unter jedem Ziel steht, was genau zu tun ist.
 
 **Wagen**
-- Limousine, Coupé, Kompaktwagen, Sportwagen, Supersportwagen, Streife und Taxi, alle von erfundenen Marken.
+- Limousine, Coupé, Kompaktwagen, Sportwagen, Supersportwagen, Streife, Taxi und Geldtransporter, alle von erfundenen Marken.
 - Einsteigen wie echt: Hand an den Griff, Tür auf, setzen, Tür zu. Mitfahrer gehen selbst zu ihrer Tür.
 - Am Steuer telefonieren, aus dem Wagen schießen, fremde Wagen nehmen.
 - Autohaus: herumgehen, Farbe aussuchen, Probe fahren, kaufen.

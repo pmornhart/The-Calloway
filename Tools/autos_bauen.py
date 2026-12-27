@@ -97,7 +97,7 @@ class Flaeche:
         xx, q = s.R_(x, y); dach = (z - (s.dach(xx) - k.get("dachw", .035) * q)) / np.sqrt(1 + s.dach.ab(xx) ** 2)
         kab = rund((y - s.G(x, z)) * .93, dach, k.get("rd", .06))
         if k.get("ende"): kab = rund(kab, ((s.xr + k["ende"][0] + s.heckplan(y) + k["ende"][1] * (z - 1.0)) - x) * k.get("ende3", .9), k["ende"][2])
-        kab = rund(np.maximum(kab, k["gurt"] - .30 - z), hint + .03, .03)  # die Kabine ragt nie hinten aus dem Heck
+        kab = rund(np.maximum(kab, k["gurt"] - .30 - z), hint + k.get("ragt", .03), .03)  # die Kabine ragt nie hinten aus dem Heck
         return -rund(-u, -kab, k.get("rk", .03))
 
     def grad(s, p, h=.0012):
@@ -488,6 +488,24 @@ WAGEN = {
         fugen=[("seite", [(.90, 1.13), (.95, .90), (.95, .62), (.90, .45), (.72, .41), (-.08, .41), (-.24, .425), (-.27, .60), (-.285, .85), (-.28, 1.18)]), ("seite", [(-.24, .41), (-.72, .41), (-.86, .45), (-.95, .62), (-1.07, .86), (-1.20, 1.0), (-1.26, 1.20)]),
             ("oben", [(.92, .74), (1.5, .76), (1.98, .72), (2.18, .60), (2.27, .32), (2.29, 0)]), ("hinten0", [(.70, .79), (.68, .64), (.60, .61), (0, .605)])],
         staebe=[("vorn", [.66, .705, .75, .795, .84], -.43, .43, .008, "Glanz", -.010)], linsen=[(.62, .832, .040, -.004), (.76, .838, .034, -.004)], rohre=[(.55, .345, .042, 1.3)], zeichen=[("vorn", .915, .036), ("hinten", 1.02, .040)], nummer="PH 110"),
+    # Geldtransporter: hoher, kantiger Kasten auf einem Transporter, hinten nur eine kleine Panzerscheibe in der Seitentuer
+    "Kastenwagen": dict(vorn=1.70, hinten=-1.72, xf=2.52, xr=-2.88, gurt=1.27, scheibe=1.42, kipp=.03, kipp2=.02, rs=.05, rk=.045, rd=.045, rh=.03, rv=.09, backe=.014, mulde=.0, sicke=(.012, .50, .06), mitte=.3, bogen=.09, bogenh=.0, achse=.80, woelb=.035, dachw=.012, w_dach=.05, w_heckplan=.03, zweifarbig=1.335,
+        haube=[(-3.2, 1.30), (.6, 1.30), (1.25, 1.285), (1.6, 1.235), (2.0, 1.15), (2.3, 1.06), (2.5, .97)],
+        dach=[(-3.6, 2.44), (-.2, 2.44), (.30, 2.41), (.52, 2.32), (1.42, 1.29), (1.8, .85)], ende=(.0, .0, .035), ragt=.0,
+        breit=[(-3.2, .955), (.9, .955), (1.6, .945), (2.2, .915), (2.6, .87)], kabine=[(-3.2, .957), (.4, .957), (.9, .945), (1.45, .905)],
+        bug=[(.05, .22), (.24, .10), (.36, .02), (.50, 0), (.72, .01), (.90, .05), (1.02, .10), (1.15, .2)], heckl=[(0, .0), (2.6, .0)], bugplan=PLAN, heckplan=[(0, 0), (.80, .0), (.90, .010), (.96, .05), (1.02, .16)], seite=[(-.2, .06), (0, .022), (.12, .0), (1.4, .0)], boden=[(-3.0, .36), (-2.2, .33), (-1.4, .29), (1.5, .27), (2.1, .28), (2.6, .32)],
+        sitz=(.16, 0.78, 2, 1), rueckwand=-.42, leder="Dunkel", spiegel=(1.02, 1.42), griffe=[(-.02, 1.08)], griffstoff="Dunkel", spiegelstoff="Dunkel", schild=(.62, .56), schildv=(.36, .47), schweller=.09,
+        glas=dict(unten=[(-2.2, 1.36), (-.6, 1.36), (.5, 1.36), (1.2, 1.33)], ende=(-.16, .0), saeulen=[(-.30, -.0, .020)], oben=.62, luke=(-.98, -.64, 1.76, 1.97)),
+        teile=[("vorn0", spiegelbild([(0, 1.00), (.42, 1.00), (.50, .93), (.46, .70), (0, .70)]), "Dunkel", .012, .04),
+            ("vorn", [(.60, 1.02), (.82, 1.06), (1.04, 1.12), (1.10, 1.08), (1.02, .84), (.84, .76), (.62, .76)], "Glanz", .008, .04, [("band", [(.64, .785), (.83, .785), (.985, .855), (1.045, 1.05)], .009, "Led", .003), ("band", [(.70, 1.005), (.86, 1.035), (1.00, 1.065)], .012, "Blinker", .004)]),
+            ("vorn", [(-.1, .66), (.70, .66), (1.00, .67), (1.42, .67), (1.42, .10), (-.1, .10)], "Dunkel", .0, .01), ("vorn0", spiegelbild([(0, .40), (.44, .40), (.48, .35), (.44, .315), (0, .315)]), "Glanz", .02, .02),
+            ("hinten0", [(.80, 1.18), (.905, 1.18), (.905, .74), (.80, .74)], "Ruecklicht", .003, .012, [("band", [(.81, .98), (.895, .98)], .030, "Blinker", .004)]),
+            ("hinten0", spiegelbild([(0, .56), (.99, .56), (.99, .30), (0, .30)]), "Dunkel", .0, .01),
+            ("seite", [(-1.22, .56), (1.23, .56), (1.23, .69), (-1.22, .69)], "Dunkel", 0, .01), ("seite", [(-3.2, .56), (-2.21, .56), (-2.21, .69), (-3.2, .69)], "Dunkel", 0, .01)],
+        fugen=[("seite", [(1.20, 1.25), (1.235, 1.00), (1.225, .68), (1.17, .50), (.98, .44), (.02, .44), (-.14, .455), (-.175, .62), (-.18, .90), (-.18, 1.36)]),
+            *[("seite", z) for a in (0, .055) for z in ([(-.42 - a, .44), (-.42 - a, 2.26 - a)], [(-.42 - a, 2.26 - a), (-1.16 + a, 2.26 - a)], [(-1.16 + a, 2.26 - a), (-1.16 + a, .44)])],
+            ("oben", [(1.30, .80), (1.7, .80), (2.10, .76), (2.30, .64), (2.40, .34), (2.42, 0)]), ("hinten0", [(0, .57), (0, 2.30)]), ("hinten0", [(0, 2.30), (.84, 2.30)]), ("hinten0", [(.84, 2.30), (.84, 1.20)]), ("hinten0", [(.77, .57), (.77, 1.22)])],
+        staebe=[("vorn", [.76, .82, .88, .94], -.43, .43, .011, "Dunkel", -.004)], linsen=[(.74, .90, .055, -.004), (.90, .925, .045, -.004)], rohre=[(.60, .33, .030, 1.0)], zeichen=[("vorn", 1.06, .036)]),
     # Kombi als Taxi
     "Taxi": dict(vorn=1.52, hinten=-1.36, xf=2.36, xr=-2.48, gurt=.99, scheibe=.95, kipp=.35, rs=.055, backe=.022, kante=(.78, -.012, .26, .055), sicke=(.009, .46, .06), mitte=-.6, bogenh=.05, taxi=True,
         haube=[(-2.6, 1.0), (-2.0, 1.025), (-1.0, 1.02), (.3, .995), (.95, .985), (1.5, .945), (1.98, .875), (2.24, .79), (2.38, .69)],
@@ -562,6 +580,7 @@ RAEDER = {
     "Staatskarosse": (5, [(0, .034, .0310, .0200)], "Felge", .40, .92, "Chrom"),                                                   # Moewe: fuenf kraeftige, leicht gedreht
     "Roadster": (10, [(0, -.028, .0125, .0070), (0, .012, .0090, .0060)], "Glanz", .30, .94, "Chrom"),                               # Baronesse: schwarz, tief geschuesselt, je Speiche ein Zweig
     "Polizei": (12, [(0, 0, .0120, .0260)], "Dunkel", .66, .72, "Chrom"),                                                          # Streife: Stahlrad, flach und dunkel
+    "Kastenwagen": (10, [(0, 0, .0230, .0300)], "Felge", .70, .70, "Dunkel"),                                                       # Kasten: schlichtes Stahlrad
     "Taxi": (14, [(0, .012, .0100, .0230)], "Felge", .72, .78, "Felge"),                                                           # Taxi: Radkappe wie eine Turbine
 }
 
@@ -704,7 +723,7 @@ def sitze(f, k):
     kasten("Boden", ((b - .3 + k.get("bank", x - .1) - .4) / 2, 0, f.boden(0) + .045), (b - .3 - k.get("bank", x - .1) + .5, 1.45, .04), "Dunkel", 0)
 
 
-def schrift(text, x, z, gross, f, s="Dunkel", ab=.0035):
+def schrift(text, x, z, gross, f, s="Dunkel", ab=.0035, tuer=True):
     """Schrift auf der Flanke, legt sich an die Woelbung an, auf beiden Seiten lesbar"""
     for seite in (1, -1):
         c = bpy.data.curves.new("Schrift", "FONT"); c.body = text; c.size = gross; c.align_x = "CENTER"; c.align_y = "CENTER"; c.resolution_u = 6; o = bpy.data.objects.new("s", c); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
@@ -714,7 +733,7 @@ def schrift(text, x, z, gross, f, s="Dunkel", ab=.0035):
         for q in b.faces:
             if q.normal.y * seite < 0: q.normal_flip()
         b.to_mesh(me); b.free(); me.materials.append(stoff(s)); o = bpy.data.objects.new("Schrift", me); bpy.context.scene.collection.objects.link(o)
-        o["tuer"] = 1 if seite > 0 else 2  # steht auf der Tuer, 1 links, 2 rechts
+        if tuer: o["tuer"] = 1 if seite > 0 else 2  # steht auf der Tuer, 1 links, 2 rechts
 
 
 def blatt(m, b, d):
@@ -753,7 +772,9 @@ def baue(name):
     def seitenglas(p):
         x, z = p[:, 0], p[:, 1]; d, m = dachkante(x); r = bug + (hb - bug) * np.clip((gx[0] + .5 - x) / .9, 0, 1); q = (z - d) / np.sqrt(1 + m * m) + r
         unten = np.interp(x, [a for a, _ in g["unten"]], [b for _, b in g["unten"]]) - z; hint = (gx[0] + gx[1] * (z - k["gurt"]) - x) / math.hypot(1, gx[1])
-        return rund(rund(q, unten, .035), hint, g.get("rund", .05))
+        d = rund(rund(q, unten, .035), hint, g.get("rund", .05))
+        if "luke" in g: a, b, c, e = g["luke"]; d = np.minimum(d, vieleck(p, ecken_rund([(a, c), (b, c), (b, e), (a, e)], .03)))  # kleine Panzerscheibe in der Kastentuer
+        return d
     def scheiben(p):
         d = seitenglas(p) + (.026 if g.get("chrom") else .018)
         for x, m, w in g["saeulen"]: d = np.maximum(d, w - np.abs(p[:, 0] - x - m * (p[:, 1] - k["gurt"])))
@@ -793,6 +814,7 @@ def baue(name):
     n.schneide("raum", lambda P: np.abs(tuerraum(P)) - .003, "Dunkel", 0., fein=9., nur=0, wo=flanke)
     for art, z in k["fugen"][1:]:
         n.linie(art.rstrip("0"), glatt(z, 6) if len(z) > 2 else z, .0030, 0., 0 if art.endswith("0") else 35)
+    if "zweifarbig" in k: n.schneide("raum", lambda P: k["zweifarbig"] - P[:, 2], "Lack2", 0, nur=0, fein=.05)
     x0, x1 = (xr + .30 if k.get("ende") else k["kabende"]), k["scheibe"] - .06
     n.ausduennen(); n.wenden()
     if ZAEHL: print({("Tuer " if d else "") + n.stoffe[m]: int(((n.M == m) & (n.D == d)).sum()) for m in range(len(n.stoffe)) for d in (False, True)}, "innen", len(i.T), "Punkte", len(n.V))
@@ -888,6 +910,21 @@ def zusatz(name, k, f, auf):
         for y in ys: e += [(x - .02 - .10 * (y / .8) ** 2 + a, y, z + .145 - .025 * (y / .8) ** 4 + b) for a, b in pr]
         for i in range(12): fl += [(i * 8 + j, (i + 1) * 8 + j, (i + 1) * 8 + (j + 1) % 8, i * 8 + (j + 1) % 8) for j in range(8)]
         netz("Fluegel", e, fl + [tuple(range(8)), tuple(range(96, 104))], ["Lack"])
+    if name == "Kastenwagen":  # Geldtransporter
+        schrift("HALDENWERT", -2.0, 1.10, .20, f, "Lack2", tuer=False)
+        a, b, c, e = k["glas"]["luke"]
+        for s in (1, -1):
+            kasten("Blende", ((a + b) / 2, s * (f.y((a + b) / 2, 1.86) - .05), 1.86), (b - a + .10, .012, e - c + .10), "Dunkel", 0)  # man sieht nicht hinein
+            for z in (1.27, 1.72, 2.18): x, _, _ = auf("hinten", s * .87, z); kasten("Scharnier", (x - .006, s * .865, z), (.032, .10, .060), "Dunkel", .010)
+            for z in (.80, 1.50, 2.10): kasten("Scharnier", (-.448, s * (f.y(-.448, z) + .004), z), (.050, .026, .10), "Dunkel", .008)
+            y = f.y(-1.03, 1.12); kasten("Griffplatte", (-1.03, s * (y + .003), 1.12), (.10, .012, .20), "Dunkel", .005); kasten("Griff", (-1.03, s * (y + .022), 1.12), (.030, .030, .16), "Chrom", .010)
+            kasten("Trittstufe", (-.79, s * .90, .36), (.70, .16, .035), "Dunkel", .010)
+            rohr("Regenleiste", [(x, s * (f.y(x, 2.36) + .003), 2.36) for x in np.linspace(.10, -2.82, 14)], .009, "Dunkel", fein=0)
+            x, _, _ = auf("hinten", s * .42, 1.40); rohr("Riegelstange", [(x - .020, s * .09, z) for z in (.66, 1.3, 2.22)], .011, "Chrom", weich=False, fein=0)
+        x, _, _ = auf("hinten", .05, 1.20); kasten("Riegel", (x - .024, 0, 1.20), (.035, .26, .035), "Chrom", .010)
+        kasten("Trittbrett", (f.xr - .05, 0, .40), (.16, 1.50, .05), "Dunkel", .012)
+        kasten("Klima", (-1.6, 0, f.z(-1.6, 0) + .06), (.80, .74, .13), "Lack2", .035)
+        for s in (1, -1): kasten("Rundumlicht", (.02, s * .62, f.z(.02, .62) + .035), (.10, .20, .075), "Blinker", .020)
     if name == "Limousine":
         for s in (1, -1): rohr("Leiste", [(x, s * (f.y(x, .315) + .001), .315) for x in np.linspace(f.vorn - .47, f.hint + .47, 9)], .008, "Chrom", fein=0)
 
@@ -1040,8 +1077,8 @@ def bild(pfad, von=(5.2, -5.0, 1.5), ziel=(-.05, 0, .62), linse=50, breit=1000, 
     s.render.filepath = pfad; s.render.image_settings.file_format = "PNG"; bpy.ops.render.render(write_still=True)
 
 
-BLICK = {"vorn": ((5.4, -4.9, 1.45), (-.02, 0, .62), 50), "hinten": ((-5.4, -4.9, 1.6), (-.02, 0, .62), 50), "seite": ((0, -8.6, 1.05), (-.05, 0, .68), 56), "nah": ((4.3, -2.2, 1.0), (1.6, -.3, .62), 50), "tuer": ((.9, -3.4, 1.55), (0, -.3, .95), 45), "front": ((8, 0, .9), (0, 0, .66), 100), "heck": ((-8, 0, 1.0), (0, 0, .7), 100), "luke": ((-3.2, -3.0, .9), (-.8, -.9, .5), 90), "rechts": ((1.2, -3.6, 1.6), (0, .1, .7), 40), "innen": ((.5, .35, .98), (-.6, -.75, .5), 18), "innen2": ((-.05, .0, 1.05), (1.0, .1, .6), 18), "innen3": ((.4, -.3, .9), (-.9, .6, .5), 18), "schulter": ((.6, 3.2, 1.3), (.15, .85, .72), 85), "bogen": ((-3.4, -3.6, 1.5), (-1.2, -.95, .72), 170), "falz": ((.6, 3.4, 1.2), (.15, .95, .60), 220), "links": ((3.0, 5.6, 1.6), (.1, 0, .62), 50), "einstieg": ((1.0, 3.4, 1.7), (.25, .2, .75), 40), "unten": ((-4.6, -3.6, .12), (-.4, 0, .55), 50), "oben": ((3, -4, 4.5), (0, 0, .7), 45)}
-VORSCHAU = {"Limousine": (.006, .007, .011), "Coupe": (.012, .10, .055), "Roadster": (.24, .012, .02), "Lieferwagen": (.30, .29, .24), "Staatskarosse": (.55, .54, .50), "Polizei": (.008, .008, .010), "Taxi": (.45, .25, .02)}  # nur fuer die Vorschau
+BLICK = {"gross": ((8.2, -7.0, 2.3), (-.15, 0, 1.15), 50), "gross2": ((-8.2, -7.0, 2.4), (-.25, 0, 1.15), 50), "gross3": ((0, -13, 1.5), (-.18, 0, 1.15), 70), "vorn": ((5.4, -4.9, 1.45), (-.02, 0, .62), 50), "hinten": ((-5.4, -4.9, 1.6), (-.02, 0, .62), 50), "seite": ((0, -8.6, 1.05), (-.05, 0, .68), 56), "nah": ((4.3, -2.2, 1.0), (1.6, -.3, .62), 50), "tuer": ((.9, -3.4, 1.55), (0, -.3, .95), 45), "front": ((8, 0, .9), (0, 0, .66), 100), "heck": ((-8, 0, 1.0), (0, 0, .7), 100), "luke": ((-3.2, -3.0, .9), (-.8, -.9, .5), 90), "rechts": ((1.2, -3.6, 1.6), (0, .1, .7), 40), "innen": ((.5, .35, .98), (-.6, -.75, .5), 18), "innen2": ((-.05, .0, 1.05), (1.0, .1, .6), 18), "innen3": ((.4, -.3, .9), (-.9, .6, .5), 18), "schulter": ((.6, 3.2, 1.3), (.15, .85, .72), 85), "bogen": ((-3.4, -3.6, 1.5), (-1.2, -.95, .72), 170), "falz": ((.6, 3.4, 1.2), (.15, .95, .60), 220), "links": ((3.0, 5.6, 1.6), (.1, 0, .62), 50), "einstieg": ((1.0, 3.4, 1.7), (.25, .2, .75), 40), "unten": ((-4.6, -3.6, .12), (-.4, 0, .55), 50), "oben": ((3, -4, 4.5), (0, 0, .7), 45)}
+VORSCHAU = {"Limousine": (.006, .007, .011), "Coupe": (.012, .10, .055), "Roadster": (.24, .012, .02), "Lieferwagen": (.30, .29, .24), "Staatskarosse": (.55, .54, .50), "Polizei": (.008, .008, .010), "Taxi": (.45, .25, .02), "Kastenwagen": (.010, .030, .13)}  # nur fuer die Vorschau
 
 
 if __name__ == "__main__":

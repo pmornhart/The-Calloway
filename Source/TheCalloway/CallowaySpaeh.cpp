@@ -60,7 +60,15 @@ FVector ACallowayMode::HiddenEntry(const FVector& Around, FVector& Via, bool& bV
 		++Ways; const calloway::netz::FWeg W = calloway::netz::Weg(Walk[0], {static_cast<float>(Around.X) / 100.f, static_cast<float>(Around.Y) / 100.f}); if (W.Meter > 95.f) continue;
 		for (const calloway::FPoint& P : W.P) { const FVector Ecke(P.X * 100., P.Y * 100., Around.Z); if (!Free(Ecke, Around)) continue; if (Free(At, Ecke)) { Best = Score; Out = At; Via = Ecke; bVia = true; } break; }
 	}
-	if (Best > 9e5) Out = ACallowayCity::Clearing(ACallowayCity::Off(Around, FVector(FMath::RandBool() ? 2300 : -2300, -150, 0)));
+	if (Best > 9e5)
+	{	// kein Gehweg passt: irgendwo in der Naehe, wo er nicht hinsieht, sonst hinter seinem Ruecken
+		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const float Back = Cam ? Cam->GetCameraRotation().Yaw + 180.f : 0.f;
+		for (int32 I = 0; I < 14; ++I)
+		{
+			const float Turn = Back + (I % 2 ? -1.f : 1.f) * 25.f * static_cast<float>((I + 1) / 2); Out = ACallowayCity::Clearing(B + FRotator(0, Turn, 0).Vector() * (I < 7 ? 2300. : 3600.)); Out.Z = Around.Z;
+			if (!InSight(Out)) break;
+		}
+	}
 	return Out;
 }
 void ACallowayMode::Callout(const ACallowayFighter& Who, const TCHAR* Text)
@@ -178,7 +186,7 @@ void ACallowayMode::PrepareWatch()
 	}
 	TArray<FString> Actors; for (const FString& X : Names) if (X != Lead && !Eigene(X)) Actors.Add(X); bFoes = bGang || Actors.Num() > 0;
 	const std::vector<calloway::FLocation>& Places = calloway::Locations(); Event = calloway::vorgang::Fuer(Places[static_cast<size_t>(FMath::Clamp(L, 0, static_cast<int32>(Places.size()) - 1))].Id, S.Amount);
-	for (AStaticMeshActor* C : EventProps) if (C) C->Destroy(); EventProps.Reset();
+	for (AStaticMeshActor* C : EventProps) if (C) { if (bDark) C->Destroy(); else Leftover.Add(C); } EventProps.Reset(); // was vom letzten Mal liegt, bleibt, bis keiner hinsieht
 	const auto Assign = [this](FPosten& J, int32 Who) { J.Who = Who; const calloway::vorgang::FAkt* A = calloway::vorgang::Jetzt(*Event, Who, 0.); if (!A) return false; J.Spot = EventPoint(*A); return true; };
 	if (Event)
 	{
@@ -187,7 +195,12 @@ void ACallowayMode::PrepareWatch()
 		else if (Subject && Assign(SubjectPost, calloway::vorgang::Gast) && !bSeen) Subject->TeleportTo(ACallowayCity::Stand(GetWorld(), SubjectPost.Spot), Subject->GetActorRotation());
 		if (Event->bWagen && !EventCar)
 		{
-			FTransform T = ACallowayCity::Parking(P); ClearSlot(T.GetLocation()); T.AddToTranslation(FVector(0, 0, 75)); EventCar = ACallowayCar::Make(GetWorld()); if (EventCar) { EventCar->Paint(FLinearColor(.25f, .006f, .01f), false, 0); EventCar->SetActorTransform(T); }
+			FTransform T = ACallowayCity::Parking(P); int32 Form = 0, Number = 0; FLinearColor Color(.25f, .006f, .01f);
+			// Schaut er hin, nehmen sie den Wagen, der dort schon parkt. Steht keiner da, gehen sie zu Fuss.
+			const bool bThere = bSeen && InSight(T.GetLocation()), bParked = bThere && City && City->TakeParked(T.GetLocation(), T, Form, Color, Number);
+			if (!bThere) { ClearSlot(T.GetLocation()); T.AddToTranslation(FVector(0, 0, 75)); }
+			if (!bThere || bParked) EventCar = ACallowayCar::Make(GetWorld());
+			if (EventCar) { EventCar->Paint(Color, false, Form); if (bParked) EventCar->Plate(Number); EventCar->SetActorTransform(T); }
 		}
 		if (calloway::vorgang::Jetzt(*Event, 0, 0.) && bFoes == false && WatchGang < 0) WatchGang = 2;
 	}
@@ -379,7 +392,7 @@ ACallowayFighter* ACallowayMode::EventActor(int32 Who) const
 void ACallowayMode::PutDown(calloway::vorgang::EDing What, const FVector& At, float Yaw)
 {
 	const char* Name = calloway::vorgang::Liegt(What); UStaticMesh* M = Name[0] ? UCallowayInstance::Model(UTF8_TO_TCHAR(Name)) : nullptr; if (!M) return;
-	if (EventProps.Num() >= 9) { if (EventProps[0]) EventProps[0]->Destroy(); EventProps.RemoveAt(0); }
+	if (EventProps.Num() >= 9) { if (EventProps[0]) Leftover.Add(EventProps[0]); EventProps.RemoveAt(0); }
 	const FVector G(At.X, At.Y, ACallowayCity::GroundAt(GetWorld(), At, nullptr) + .4f); AStaticMeshActor* A = SpawnProp(TEXT("Cube"), TEXT("M_Kiste"), G, FVector(1.f)); if (!A) return;
 	UStaticMeshComponent* C = A->GetStaticMeshComponent(); C->SetStaticMesh(M); for (int32 I = 0; I < C->GetNumMaterials(); ++I) C->SetMaterial(I, M->GetMaterial(I)); C->SetCastShadow(true); A->SetActorRotation(FRotator(0, Yaw, 0)); EventProps.Add(A);
 	UCallowayInstance::SoundAt(this, TEXT("Tuer_zu"), G, What == calloway::vorgang::EDing::Kiste ? .55f : .2f, 2200.f);

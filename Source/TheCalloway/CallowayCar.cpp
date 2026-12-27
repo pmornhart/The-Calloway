@@ -63,10 +63,12 @@ UStaticMeshComponent* ACallowayCar::Part(const TCHAR* Shape, const TCHAR* Materi
 
 namespace
 {
+	/** Wie schnell ein Wagen seine Richtung nachzieht. Nie 0: Damit springt RInterpTo sofort ans Ziel, statt stehen zu bleiben. */
+	float TurnRate(float Speed) { return Speed < 5.f ? .001f : 2.f + Speed / 130.f; }
 	/** Form wie im Spielkern, dazu Streife und Taxi. Gewicht in kg, alle anderen Masse stehen in Core/WagenData.inl. */
 	struct FModel { const TCHAR* Name; double Mass; const TCHAR* Rim; };
 	const FModel Models[] = {{TEXT("SM_Limousine"), 1950, TEXT("SM_Rad")}, {TEXT("SM_Coupe"), 1700, TEXT("SM_Rad_Coupe")}, {TEXT("SM_Roadster"), 1450, TEXT("SM_Rad_Roadster")}, {TEXT("SM_Lieferwagen"), 1300, TEXT("SM_Rad_Lieferwagen")},
-		{TEXT("SM_Staatskarosse"), 1480, TEXT("SM_Rad_Staatskarosse")}, {TEXT("SM_Polizei"), 2250, TEXT("SM_Rad_Polizei")}, {TEXT("SM_Taxi"), 1700, TEXT("SM_Rad_Taxi")}};
+		{TEXT("SM_Staatskarosse"), 1480, TEXT("SM_Rad_Staatskarosse")}, {TEXT("SM_Polizei"), 2250, TEXT("SM_Rad_Polizei")}, {TEXT("SM_Taxi"), 1700, TEXT("SM_Rad_Taxi")}, {TEXT("SM_Kastenwagen"), 3400, TEXT("SM_Rad_Kastenwagen")}};
 	constexpr float WheelRadius = 37.5f, AxleGround = -75.f; // Rumpfmitte liegt 75 cm ueber der Strasse
 }
 UStaticMeshComponent* ACallowayCar::Attach(const TCHAR* Model, USceneComponent* To, const FVector& At)
@@ -84,11 +86,11 @@ UMaterialInstanceDynamic* ACallowayCar::Own(UStaticMeshComponent* C, const TCHAR
 }
 bool ACallowayCar::BuildModel(const FLinearColor& Color, int32 Form)
 {
-	const FModel& M = Models[bPolice ? 5 : Form < 0 ? 6 : FMath::Clamp(Form, 0, 4)];
+	const FModel& M = Models[bPolice ? 5 : Form < 0 ? 6 : Form == 5 ? 7 : FMath::Clamp(Form, 0, 4)];
 	Shell = Attach(M.Name, RootComponent, FVector(0, 0, AxleGround)); if (!Shell) return false;
 	Shell->bAffectDynamicIndirectLighting = false; Shell->MarkRenderStateDirty(); // sonst strahlen die Ruecklichter durch das Blech und faerben den Innenraum rot
 	if (UMaterialInstanceDynamic* Lack = Own(Shell, TEXT("Lack"))) Lack->SetVectorParameterValue(TEXT("Color"), Color);
-	if (bPolice) if (UMaterialInstanceDynamic* Lack2 = Own(Shell, TEXT("Lack2"))) Lack2->SetVectorParameterValue(TEXT("Color"), FLinearColor(.55f, .55f, .53f));
+	if (bPolice || Form == 5) if (UMaterialInstanceDynamic* Lack2 = Own(Shell, TEXT("Lack2"))) Lack2->SetVectorParameterValue(TEXT("Color"), FLinearColor(.55f, .55f, .53f));
 	BrakeGlow = Own(Shell, TEXT("Ruecklicht")); BlueGlow = bPolice ? Own(Shell, TEXT("Blaulicht")) : nullptr; BlinkGlow[0] = Own(Shell, TEXT("BlinkerL")); BlinkGlow[1] = Own(Shell, TEXT("BlinkerR"));
 	const calloway::glas::FWagenmass* Size = calloway::glas::Finde(TCHAR_TO_UTF8(M.Name));
 	const TCHAR* Rims = UCallowayInstance::Model(M.Rim) ? M.Rim : TEXT("SM_Rad"); // jeder Wagen hat eigene Felgen, fehlen sie noch, die der Limousine
@@ -100,6 +102,7 @@ bool ACallowayCar::BuildModel(const FLinearColor& Color, int32 Form)
 		PaneState.SetNum(Panes.Num()); PaneSkin.SetNum(Panes.Num()); Hinge = FVector(Size->AngelX, Size->AngelY, Size->AngelZ); Hinge2 = FVector(Size->AngelX, -Size->AngelY, Size->AngelZ);
 		Door = Attach(*(FString(M.Name) + TEXT("_Tuer")), Shell, Hinge);
 		if (Shell->GetMaterialIndex(TEXT("ScheibeRechts")) < 0) Door2 = Attach(*(FString(M.Name) + TEXT("_Tuer2")), Shell, Hinge2); // aeltere Modelle haben die rechte Tuer noch fest am Wagen
+		if (Form == 5 && !bPolice) for (UStaticMeshComponent* C : {Door.Get(), Door2.Get()}) if (C) if (UMaterialInstanceDynamic* Upper = Own(C, TEXT("Lack2"))) Upper->SetVectorParameterValue(TEXT("Color"), FLinearColor(.55f, .55f, .53f)); // Geldtransporter: oben weiss
 		for (UStaticMeshComponent* C : {Door.Get(), Door2.Get()}) if (C) if (UMaterialInstanceDynamic* Lack = Own(C, bPolice ? TEXT("Lack2") : TEXT("Lack"))) Lack->SetVectorParameterValue(TEXT("Color"), bPolice ? FLinearColor(.55f, .55f, .53f) : Color);
 	}
 	Hull->SetBoxExtent(FVector(Half.X, 95, 40)); Body.HalbL = Half.X; Body.HalbB = 95.; Body.Masse = M.Mass; Beams->SetRelativeLocation(FVector(Half.X + 12.f, 0, 8));
@@ -211,7 +214,7 @@ void ACallowayCar::Paint(const FLinearColor& Color, bool bPlayerCar, int32 Form,
 			Part(TEXT("Cube"), TEXT("M_DunklesGlas"), FVector(20, 0, 38), FVector(6, 128, 40), FRotator(24, 0, 0), Dark);
 			for (const float Y : {-34.f, 34.f}) Part(TEXT("Cube"), TEXT("M_Stoff"), FVector(-85, Y, 36), FVector(24, 52, 46), FRotator(-10, 0, 0), FLinearColor(.12f, .03f, .015f));
 		}
-		if (Form == 3) Part(TEXT("Cube"), TEXT("M_Wagenlack"), FVector(-150, 0, 72), FVector(250, 176, 160), Flat, Color * .8f);
+		if (Form == 3 || Form == 5) Part(TEXT("Cube"), TEXT("M_Wagenlack"), FVector(-150, 0, 72), FVector(250, 176, 160), Flat, Color * .8f);
 		else Part(TEXT("Cylinder"), TEXT("M_Wagenlack"), FVector(-190 * L, 0, 22), FVector(110, 110, 144), FRotator(0, 0, 90), Color);
 		for (const float Y : {-70.f, 70.f})
 		{
@@ -680,7 +683,7 @@ void ACallowayCar::Glide(float DT)
 	Drive(0, 0, Want < Speed - 8.); Speed = FMath::FInterpConstantTo(Speed, static_cast<float>(Want), DT, Want < Speed ? 900.f : 260.f);
 	FVector P = GetActorLocation(); const FVector Old = P; double Left = Speed * DT; TArray<FVector> Then0 = Way;
 	while (Left > 0. && Then0.Num() > 0) { const FVector To = Then0[0] - P; const double D = To.Size2D(); if (D <= Left) { P.X = Then0[0].X; P.Y = Then0[0].Y; Then0.RemoveAt(0); Left -= D; continue; } P += To.GetSafeNormal2D() * Left; Left = 0.; }
-	const FVector Ahead = Then0.Num() > 0 ? Then0[0] - P : GetActorForwardVector(); const FRotator Turned = FMath::RInterpTo(GetActorRotation(), FRotator(0, Ahead.Size2D() > 25. ? Ahead.Rotation().Yaw : GetActorRotation().Yaw, 0), DT, Speed < 5.f ? 0.f : 2.f + Speed / 130.f);
+	const FVector Ahead = Then0.Num() > 0 ? Then0[0] - P : GetActorForwardVector(); const FRotator Turned = FMath::RInterpTo(GetActorRotation(), FRotator(0, Ahead.Size2D() > 25. ? Ahead.Rotation().Yaw : GetActorRotation().Yaw, 0), DT, TurnRate(Speed));
 	bShut = false;
 	if (const ACallowayMode* Mode = Speed > 0.f ? GetWorld()->GetAuthGameMode<ACallowayMode>() : nullptr)
 	{
@@ -783,7 +786,7 @@ void ACallowayCar::Roam(float DT)
 	if (const ACallowayMode* Mode = Speed > 0.f ? GetWorld()->GetAuthGameMode<ACallowayMode>() : nullptr)
 	{
 		const float Side1 = static_cast<float>(V::Schwenk(SideNow, Beside, Speed, DT)); const FVector At = GetActorLocation(), To = Way.Num() > 0 ? Way[0] - (At - LaneRight * SideNow) : GetActorForwardVector(); const bool bFar = To.Size2D() > 40.f;
-		const float Turned = Speed > 30.f && DT > 1e-4f ? FMath::RadiansToDegrees(FMath::Atan2((Side1 - SideNow) / DT, Speed)) : 0.f; const FRotator Then1 = FMath::RInterpTo(GetActorRotation(), FRotator(0, (bFar ? To.Rotation().Yaw : GetActorRotation().Yaw) + Turned, 0), DT, Speed < 5.f ? 0.f : 2.f + Speed / 130.f);
+		const float Turned = Speed > 30.f && DT > 1e-4f ? FMath::RadiansToDegrees(FMath::Atan2((Side1 - SideNow) / DT, Speed)) : 0.f; const FRotator Then1 = FMath::RInterpTo(GetActorRotation(), FRotator(0, (bFar ? To.Rotation().Yaw : GetActorRotation().Yaw) + Turned, 0), DT, TurnRate(Speed));
 		const FVector Step = (bFar ? To.GetSafeNormal2D() : GetActorForwardVector()) * (Speed * DT) + LaneRight * (Side1 - SideNow), Nose1 = Then1.Vector(); V::FKasten Bin = Box(), Werde = Bin; Werde.Ort = {At.X + Step.X, At.Y + Step.Y}; Werde.Vorn = {Nose1.X, Nose1.Y};
 		Mode->EachCar([&](const ACallowayCar& O) { if (!bShut && &O != this && FMath::Abs(O.GetActorLocation().Z - At.Z) < 250. && FVector::DistSquared2D(O.GetActorLocation(), At) < 700. * 700. && V::Versperrt(Bin, Werde, O.Box())) bShut = true; });
 		if (bShut) Speed = Foot = 0.f;
@@ -810,6 +813,6 @@ void ACallowayCar::Roam(float DT)
 	}
 	MeasureWay(); const FVector Way0 = Way.Num() > 0 ? Way[0] - P : GetActorForwardVector(); const float Drift = DT > 1e-4f && Speed > 30.f ? FMath::RadiansToDegrees(FMath::Atan2((SideNow - Was) / DT, Speed)) : 0.f;
 	const FRotator Yaw(0, (Way0.Size2D() > 40.f ? Way0.Rotation().Yaw : GetActorRotation().Yaw - Drift) + Drift, 0);
-	SetActorRotation(FMath::RInterpTo(GetActorRotation(), Yaw, DT, Speed < 5.f ? 0.f : 2.f + Speed / 130.f)); LaneRight = Way0.Size2D() > 40.f && FMath::Abs(SideNow) > .5f ? FVector(FMath::Lerp(LaneRight, FVector(-Way0.GetSafeNormal2D().Y, Way0.GetSafeNormal2D().X, 0), FMath::Min(1.f, DT * 6.f))).GetSafeNormal2D() : GetActorRightVector();
+	SetActorRotation(FMath::RInterpTo(GetActorRotation(), Yaw, DT, TurnRate(Speed))); LaneRight = Way0.Size2D() > 40.f && FMath::Abs(SideNow) > .5f ? FVector(FMath::Lerp(LaneRight, FVector(-Way0.GetSafeNormal2D().Y, Way0.GetSafeNormal2D().X, 0), FMath::Min(1.f, DT * 6.f))).GetSafeNormal2D() : GetActorRightVector();
 	P.Z = GetActorLocation().Z; SetActorLocation(P + LaneRight * SideNow);
 }
