@@ -395,20 +395,28 @@ def denkmal():
     for k in range(3): M = Matrix.Rotation(.5 + k * 1.05, 3, "X"); rohr("Reif", [tuple(M @ Vector((.62 * math.cos(math.tau * i / 28), .62 * math.sin(math.tau * i / 28), 0)) + Vector((0, 0, 9.82))) for i in range(29)], .022, "Messing", weich=False)
 
 
+GRABNAMEN = {"Rund": ("HEINRICH", "SOMMER", "1921 – 1994"), "Rund2": ("ANNA", "WESSEL", "1908 – 1987"), "Rund3": ("KARL", "PETERSEN", "1933 – 2009"), "Kreuz": ("MARIA", "LINDT", "1899 – 1971"), "Kreuz2": ("JOHANN", "BRUNS", "1915 – 1982"),
+             "Stele": ("FAMILIE", "VON REHM", "1872 – 1998"), "Stele2": ("DR. OTTO", "HAGEDORN", "1926 – 2011"), "Thorn": ("ELIAS", "THORN", "1938 – 2003")}
+
+
 def grab(art):
     """Grabstein, die Schrift zeigt nach +X. Rund und Kreuz sind alter Sandstein, die Stele ist polierter Marmor mit Messingtafel und frischen Blumen"""
     platte = lambda e, d, stoff, x=0.0: netz("Stein", [(x + s * d / 2, y, z) for s in (1, -1) for y, z in e], [tuple(range(len(e))), tuple(range(2 * len(e) - 1, len(e) - 1, -1))] + [(i, len(e) + i, len(e) + (i + 1) % len(e), (i + 1) % len(e)) for i in range(len(e))], [stoff], glatt=False, mods=[("BEVEL", dict(width=.012, segments=2, limit_method="ANGLE", angle_limit=.6))])
+    vor, nach, jahre = GRABNAMEN[art]; art = "Stele" if art == "Thorn" else art.rstrip("23"); zeile = lambda t, x, z, h, s, breit: schrift(t, (x, 0, z), min(h, breit / max(len(t) * .80, 1)), s, math.pi / 2, .006, 1.05)
     if art == "Rund":
         kasten("Sockel", (0, 0, .09), (.34, .86, .20), "Stein", .02); schulter = [(-.33, .16), (.33, .16), (.33, .72), (.27, .75)] + [(.27 * math.cos(math.pi * i / 14), .75 + .25 * math.sin(math.pi * i / 14)) for i in range(1, 14)] + [(-.27, .75), (-.33, .72)]
         platte(schulter, .15, "Stein"); platte([(y * .74, .20 + (z - .16) * .86) for y, z in schulter], .012, "Dunkel", .079)
-        for i, b in enumerate((.30, .36, .22, .30)): kasten("Zeile", (.087, 0, .74 - i * .105), (.006, b, .030), "Stein", 0)
+        for t, z, h in ((vor, .77, .050), (nach, .665, .066), (jahre, .545, .040)): zeile(t, .087, z, h, "Stein", .46)
+        kasten("Strich", (.087, 0, .605), (.005, .16, .006), "Stein", 0)
     elif art == "Kreuz":
-        kasten("Stufe", (0, 0, .06), (.52, .80, .16), "Stein", .02); kasten("Sockel", (0, 0, .27), (.34, .56, .30), "Stein", .025); kasten("Tafel", (.175, 0, .28), (.012, .38, .17), "Dunkel", .004)
+        kasten("Stufe", (0, 0, .06), (.52, .80, .16), "Stein", .02); kasten("Sockel", (0, 0, .27), (.34, .56, .30), "Stein", .025); kasten("Tafel", (.175, 0, .28), (.012, .44, .20), "Dunkel", .004)
+        for t, z, h in ((vor, .345, .030), (nach, .290, .040), (jahre, .225, .026)): zeile(t, .183, z, h, "Stein", .38)
         platte([(-.085, .40), (.085, .40), (.070, .98), (.30, .965), (.30, 1.145), (.070, 1.13), (.085, 1.42), (-.085, 1.42), (-.070, 1.13), (-.30, 1.145), (-.30, .965), (-.070, .98)], .13, "Stein")
         drehteil("Ring", [(.20, -.035), (.245, -.035), (.245, .035), (.20, .035), (.20, -.035)], (0, 0, 1.055), (1, 0, 0), "Stein", 32)
     else:
-        kasten("Sockel", (0, 0, .08), (.40, .92, .18), "Marmor", .015); platte([(-.36, .16), (.36, .16), (.36, 1.08), (.10, 1.20), (-.36, 1.12)], .16, "Marmor"); kasten("Tafel", (.084, 0, .74), (.012, .46, .28), "Messing", .004)
-        for i, b in enumerate((.34, .24)): kasten("Zeile", (.092, 0, .80 - i * .10), (.004, b, .030), "Dunkel", 0)
+        kasten("Sockel", (0, 0, .08), (.40, .92, .18), "Marmor", .015); platte([(-.36, .16), (.36, .16), (.36, 1.08), (.10, 1.20), (-.36, 1.12)], .16, "Marmor"); kasten("Tafel", (.084, 0, .74), (.012, .54, .34), "Messing", .004)
+        for t, z, h in ((vor, .840, .046), (nach, .755, .066), (jahre, .645, .038)): zeile(t, .092, z, h, "Dunkel", .46)
+        kasten("Strich", (.091, 0, .698), (.004, .20, .006), "Dunkel", 0)
         kasten("Einfassung", (.86, 0, .05), (1.20, .92, .12), "Marmor", .02); kasten("Erde", (.86, 0, .105), (1.04, .76, .03), "Laubkern", .01); w = random.Random(5)
         for i in range(26):
             x, y = .52 + .62 * w.random(), -.30 + .60 * w.random(); rohr("Stiel", [(x, y, .10), (x + .02, y + .01, .17)], .004, "Gruen"); drehteil("Bluete", [(0, .165), (.028, .175), (.036, .200), (.022, .220), (0, .214)], (x + .02, y + .01, 0), (0, 0, 1), "Rot" if i % 3 else "Papier", 9)
@@ -786,14 +794,14 @@ def friedhofsfeld():
         for j in range(17):
             x, y = -36.5 + i * 2.9 + z.uniform(-.12, .12), -6 + j * 2.55 + z.uniform(-.1, .1)
             if frei(x, y) or zwischen(x, y) or z.random() < .34: continue
-            stelle(lambda: grab(z.choice(("Rund", "Rund", "Kreuz", "Stele"))), (x, y, -.03), z.uniform(-.06, .06), z.uniform(.86, 1.12))
+            stelle(lambda: grab(z.choice(("Rund", "Rund2", "Rund3", "Kreuz", "Kreuz2", "Stele", "Stele2"))), (x, y, -.03), z.uniform(-.06, .06), z.uniform(.86, 1.12))
     # Gruft einer alten Familie hinter Lucians Versteck
     def gruft():
-        kasten("Stufe", (0, 0, .09), (3.5, 3.5, .20), "Stein", .02); kasten("Mauer", (0, 0, 1.45), (2.8, 2.8, 2.6), "Backstein", .02)
+        kasten("Stufe", (0, 0, .09), (3.5, 3.5, .20), "Stein", .02); kasten("Mauer", (0, 0, 1.45), (2.8, 2.8, 2.6), "Stein", .02); [kasten("Quaderfuge", (0, 0, .62 + .42 * i), (2.815, 2.815, .022), "Dunkel", 0) for i in range(5)]
         for a in (-1.32, 1.32):
             for b in (-1.32, 1.32): kasten("Pfeiler", (a, b, 1.45), (.34, .34, 2.6), "Stein", .02)
         kasten("Gesims", (0, 0, 2.82), (3.3, 3.3, .18), "Stein", .03); netz("Giebel", [(1.65, -1.65, 2.9), (1.65, 1.65, 2.9), (1.65, 0, 3.75), (-1.65, -1.65, 2.9), (-1.65, 1.65, 2.9), (-1.65, 0, 3.75)], [(0, 1, 2), (4, 3, 5), (1, 4, 5, 2), (3, 0, 2, 5)], ["Schiefer"], glatt=False)
-        kasten("Tuer", (1.42, 0, 1.16), (.06, 1.0, 1.95), "Kupfer", .01); kasten("Rahmen", (1.41, 0, 2.2), (.10, 1.3, .16), "Stein", .02)
+        kasten("Tuer", (1.40, 0, 1.16), (.04, 1.0, 1.95), "Dunkel", .01); [rohr("Gitter_", [(1.44, -.42 + .14 * i, .24), (1.44, -.42 + .14 * i, 2.08)], .014, "Rost", weich=False) for i in range(7)]; [kasten("Riegel_", (1.44, 0, h), (.03, .98, .05), "Rost", 0) for h in (.35, 1.15, 1.95)]; kasten("Kreuz_", (1.60, 0, 4.05), (.10, .10, .80), "Stein", .01); kasten("Kreuz_", (1.60, 0, 4.18), (.10, .46, .10), "Stein", .01); schrift("FAMILIE HOLM", (1.655, 0, 2.82), .14, "Messing", math.pi / 2, .006, 1.05); kasten("Rahmen", (1.41, 0, 2.2), (.10, 1.3, .16), "Stein", .02)
         for y in (-.57, .57): kasten("Rahmen", (1.41, y, 1.16), (.10, .14, 2.0), "Stein", .02)
     stelle(gruft, (-21.5, 23.8, 0), -.45)
     for a, b, s in (((-60, -24.5), (44, -24.5), 1), ((44, 62.5), (-60, 62.5), 1), ((-60, 63), (-60, -25), 1), ((44, -25), (44, 63), 1)): laubhecke(a, b, 2.75, 1.3, (.30, .46), 6.5, (s,))
@@ -1400,6 +1408,69 @@ def nachthimmel():
     roh("Himmel", e, [(2 * i + 1, 2 * i + 3, 2 * i + 2, 2 * i) for i in range(n)], ["Nachthimmel"], glatt=False)
 
 
+
+def silhouetten(z, xs, y0, tief, unten, hoch, quer=False, dicht=.24, nase=1):
+    """Haeuserreihe als Schattenriss mit brennenden Fenstern, Front bei y0. quer: laengs Y statt X. nase: wohin die Front zeigt."""
+    S = Sammler(); a, ende = xs; P = (lambda u, v, h: Vector((v, u, h))) if quer else (lambda u, v, h: Vector((u, v, h)))
+    while a < ende:
+        b = z.uniform(7, 15); h = hoch * z.uniform(.45, 1.1); q = P(a + b / 2, y0 - nase * tief / 2, (h + unten) / 2); kasten("Haus_", q, (tief, b, h - unten) if quer else (b, tief, h - unten), "Haeuserzeile", 0); art = z.random()
+        if art < .3: g = h * z.uniform(.12, .3); q = P(a + b / 2, y0 - nase * tief / 2, h + g / 2); kasten("Haus_", q, (tief * .6, b * .5, g) if quer else (b * .5, tief * .6, g), "Haeuserzeile", 0)
+        elif art < .5: q = P(a + b * .3, y0 - nase * tief / 2, h + 1.2); kasten("Schlot", q, (1.1, 1.1, 3.4), "Haeuserzeile", 0)
+        elif art < .62: rohr("Mast_", [P(a + b / 2, y0 - nase, h), P(a + b / 2, y0 - nase, h + 5)], .07, "Haeuserzeile", weich=False, fein=0); kissen("Warnlicht_", P(a + b / 2, y0 - nase, h + 5.1), (.25, .25, .25), "Ruecklicht", n=6, m=4)
+        ganz = z.random() * dicht
+        for i in range(int((b - 1) / 1.5)):
+            hell = z.random() < .10
+            for j in range(int((h - unten - 3) / 2.9)):
+                if z.random() < (.8 if hell else ganz):
+                    u, t, w, g = a + 1.1 + i * 1.5, h - 1.8 - j * 2.9, .34, .62; e = [P(u + s * w, y0 + nase * .04, t + r * g) for s, r in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; S.dazu(e, [(0, 1, 2, 3) if (nase > 0) == quer else (3, 2, 1, 0)], "Fensterlicht")
+        a += b + z.choice((0, 0, .4, 3.5))
+    if S.e: roh("Fenster_", S.e, S.f, S.s, S.w, glatt=False)
+
+
+def bahnhofsnacht():
+    """Alles rund um die Buehne Raum_Bahnsteig, damit keine Kamera ins Schwarze schaut: Bahnsteig, Dach und Gebaeude gehen weiter, dahinter Gleisfeld mit abgestellten Wagen, Masten, Signalen und Stellwerk, ringsum die Stadt und der Nachthimmel.
+    Leuchtet selbst, wirft keine Schatten. Das Spiel stellt es von allein dazu (StartReel in CallowayFilm.cpp)."""
+    z = random.Random(8); L = 13.0; n = 48; e = [(330 * math.sin(w), -330 * math.cos(w), h) for w in (math.tau * i / n for i in range(n + 1)) for h in (-20, 190)]
+    roh("Himmel", e, [(2 * i + 1, 2 * i + 3, 2 * i + 2, 2 * i) for i in range(n)], ["Nachthimmel"], glatt=False)
+    for x0, x1, y0, y1 in ((-330, -L, -330, 330), (L, 330, -330, 330), (-L, L, -330, -4.35), (-L, L, 7.3, 330)): roh("Feld", [(x0, y0, -1.08), (x1, y0, -1.08), (x1, y1, -1.08), (x0, y1, -1.08)], [(0, 1, 2, 3)], ["Nachtfeld"], glatt=False)
+    for s in (-1, 1):
+        m = lambda a, b: (s * (a + b) / 2, abs(b - a))
+        for a, b, y0, y1, u, o, st in ((L, 46, .44, 7.0, -.20, 0, "Platten"), (L, 46, .10, .44, -.24, 0, "Kantstein"), (L, 46, .24, .40, -1.1, -.2, "Backstein"), (L, 46, .73, .83, 0, .003, "Weisswand"), (L, 34, 7.0, 16.0, -1.1, 4.6, "Backstein"), (L, 34, 6.9, 7.0, 4.46, 4.62, "Stein"), (L, 34, 6.9, 7.0, 0, .48, "Stein"),
+                                   (L, 27, 1.05, 7.0, 3.84, 3.90, "Dachgrau"), (L, 27, .95, 1.09, 3.68, 3.86, "Dachgrau"), (L, 27, 4.29, 4.41, 3.60, 3.74, "Gruen"), (L, 24, -4.40, -4.00, -1.2, 2.7, "Backstein"), (L, 24, -4.46, -3.90, 2.70, 2.83, "Stein"), (L, 24, -4.02, -3.92, -1.02, -.42, "Stein")):
+            x, br = m(a, b); kasten("Weiter", (x, (y0 + y1) / 2, (u + o) / 2), (br, y1 - y0, o - u), st, 0)
+        kasten("Rampe", (s * 48.5, 3.5, -.62), (6, 6.6, .16), "Kantstein", 0, (0, s * .20, 0))
+        for x in (16.0, 22.4): drehteil("Stuetze_", [(0, 0), (.17, 0), (.13, .05), (.12, .30), (.08, .39), (.072, 3.05), (.10, 3.10), (.075, 3.64)], (s * x, 4.35, 0), (0, 0, 1), "Gruen", 14)
+        for x in range(14, 27, 3): kasten("Binder", (s * x, 4.0, 3.69), (.075, 5.9, .18), "Gruen", 0)
+        for x in (15.0, 19.0, 23.0): kissen("Lampe_", (s * x, 2.55, 2.90), (.17, .17, .10), "Laternenlicht", n=10, m=6); drehteil("Schirm_", [(.03, 3.16), (.06, 3.10), (.25, 2.97), (.24, 2.95), (.05, 3.06)], (s * x, 2.55, 0), (0, 0, 1), "Gruen", 18); rohr("Pendel", [(s * x, 2.55, 3.12), (s * x, 2.55, 3.66)], .012, "Dunkel", weich=False)
+        for x in range(15, 34, 3): kasten("Fenster", (s * (x + .3), 6.985, 1.75), (1.5, .03, 1.9), "Fensterlicht" if z.random() < .7 else "Dunkel", 0); [kasten("Sprosse_", (s * (x + .3) + q, 6.96, 1.75), (.05, .04, 1.95), "Gruen", 0) for q in (-.75, 0, .75)]; [kasten("Sprosse_", (s * (x + .3), 6.96, h), (1.55, .04, .05), "Gruen", 0) for h in (.8, 1.9, 2.7)]
+        for x in (30.0, 39.0, 45.0): rohr("Mast", [(s * x, 5.2, 0), (s * x, 5.2, 4.4), (s * x, 4.6, 4.7)], .055, "Geruest"); kissen("Lampe_", (s * x, 4.5, 4.62), (.26, .16, .07), "Laternenlicht", n=10, m=6)
+        # Gleise: das eigene laeuft gerade weiter, daneben faechert sich das Vorfeld auf
+        for y1, x0 in ((-1.45, L), (-6.4, 26), (-11.0, 26), (-15.6, 34), (-20.2, 42)):
+            w = lambda x: y1; kasten("Schotter_", (s * (x0 + 290) / 2, y1, -1.06), (290 - x0, 3.3, .10), "Schotter", 0)
+            for t in (-.7525, .7525): kasten("Schiene_", (s * (x0 + 290) / 2, y1 + t, -.90), (290 - x0, .07, .155), "Stahl", 0)
+            for i in range(int(min(46, 80 - x0) / .65)): kasten("Schwelle_", (s * (x0 + .3 + i * .65), y1, -.985), (.25, 2.5, .10), "Kantstein", 0)
+        for y1, a, k_ in ((-6.4, 36, 3), (-11.0, 58, 4), (-15.6, 40, 2), (-20.2, 66, 3)):  # abgestellte Wagen, manche mit Licht
+            for i in range(k_):
+                x = s * (a + 9 + i * 18.4); an = z.random() < .45; kasten("Wagen", (x, y1, 1.25), (17.6, 2.9, 2.9), "Zuglack", .15); kasten("Wagendach", (x, y1, 2.80), (17.4, 2.5, .30), "Dachgrau", .12); kasten("Rahmen_", (x, y1, -.35), (16.8, 2.3, .40), "Dunkel", 0)
+                for t in (-1, 1): [kasten("Wagenfenster", (x - 7.4 + j * 1.85, y1 + t * 1.455, 1.75), (1.25, .02, .85), "Fensterlicht" if an else "Glanz", 0) for j in range(9)]
+                for t in (-6, 6): kasten("Drehgestell", (x + t, y1, -.62), (2.6, 2.0, .50), "Dunkel", .05)
+        for i in range(9):  # Oberleitung und Signale
+            x = s * (30 + i * 27); kasten("Fahrmast", (x, 1.55 if i > 1 else -3.6, 2.8), (.26, .26, 7.8), "Geruest", 0); kasten("Fahrmast", (x, -23.2, 2.8), (.26, .26, 7.8), "Geruest", 0); kasten("Querseil", (x, -10.8, 6.4), (.12, 25, .22), "Geruest", 0)
+            if i % 2 == 0:
+                for y1 in (-3.75, -8.7, -13.3): rohr("Signalmast", [(x + s * 6, y1, -1), (x + s * 6, y1, 3.6)], .06, "Geruest", weich=False); kasten("Signalschirm", (x + s * 6, y1, 3.3), (.10, .46, 1.05), "Dunkel", .03); kissen("Signallicht", (x + s * 5.93, y1, 3.3 + z.choice((-.28, .28))), (.06, .12, .12), z.choice(("Ruecklicht", "Ampelgruen", "Ruecklicht")), n=8, m=5)
+        for y1 in (-1.45, -6.4, -11.0, -15.6, -20.2):
+            for h in (5.0, 6.1): rohr("Fahrdraht", [(s * 13, y1, h), (s * 270, y1, h)], .018, "Dunkel", weich=False, fein=0)
+        # Stellwerk mit hellem Fensterband
+        sx = s * 62; kasten("Stellwerk", (sx, 6.5, 1.4), (7, 4.6, 5.0), "Backstein", 0); kasten("Kanzel", (sx, 6.4, 4.95), (7.8, 5.4, 2.1), "Dachgrau", .05); kasten("Stellwerkdach", (sx, 6.3, 6.2), (9.0, 6.6, .35), "Dunkel", .05)
+        for t in range(6): kasten("Kanzellicht", (sx - 3.2 + t * 1.28, 3.68, 5.1), (1.12, .04, 1.1), "Fensterlicht", 0)
+        for t in range(4): kasten("Kanzellicht", (sx - s * 3.92, 4.4 + t * 1.25, 5.1), (.04, 1.08, 1.1), "Fensterlicht", 0)
+        # Hallen am Vorfeld und die Stadt an beiden Enden
+        silhouetten(z, (-150, -26), s * 285, 16, -2, 34, True, .20, -s); silhouetten(z, (12, 170), s * 270, 14, -2, 26, True, .20, -s); silhouetten(z, (12, 95), s * 210, 12, -2, 15, True, .26, -s)
+    silhouetten(z, (-260, 260), -44, 14, -2, 15); silhouetten(z, (-290, 290), -74, 16, -2, 30, dicht=.20); silhouetten(z, (-300, 300), -120, 18, -2, 58, dicht=.16)
+    silhouetten(z, (-280, 280), 34, 14, -2, 17, nase=-1); silhouetten(z, (-290, 290), 70, 14, -2, 34, dicht=.18, nase=-1)
+    drehteil("Mond", [(0, 0), (6.5, 0)], (-150, -262, 118), Vector((150, 262, -118)).normalized(), "Zifferblatt", 40, sicht=1)
+
+
 def treppe():
     """Schmale Holztreppe in der Bar, hinten an der Wand bei +Y: Antritt bei x = -0,90, Lauf nach -X. Nach sechs Stufen verschwindet sie in einem Treppenhaus (x -3,8 bis -2,42)."""
     x0, stieg, tritt, y0, y1 = -.90, .185, .25, 2.40, 3.30; m, b = (y0 + y1) / 2, y1 - y0; wx = -2.42
@@ -1886,9 +1957,9 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Hut_Fedora": lambda: hut("Fedora"), "Hut_Melone": lambda: hut("Melone"), "Hut_Zylinder": lambda: hut("Zylinder"), "Hut_Stroh": lambda: hut("Stroh"), "Telefon": telefon,
          **{"Waffe_" + n: (lambda n=n: waffe(n)) for n in ("Pistole", "Revolver", "Flinte", "Karabiner", "Trommel", "Fluester")},
          "Bank": bank, "Hydrant": hydrant, "Tonne": tonne, "Briefkasten": briefkasten, "Vitrine": vitrine, "Haltestelle": haltestelle, "Litfass": litfass, "Fahrrad": fahrrad, "Automat": automat, "Ampel": ampel, "Leuchte": leuchte, "Laterne": laterne, "Gully": gully, "Kisten": kisten, "Zeitung": zeitung,
-         "Grab_Rund": lambda: grab("Rund"), "Grab_Kreuz": lambda: grab("Kreuz"), "Grab_Stele": lambda: grab("Stele"), "Zaun": zaun, "Friedhofstor": friedhofstor,
+         **{"Grab_" + a: (lambda a=a: grab(a)) for a in GRABNAMEN}, "Zaun": zaun, "Friedhofstor": friedhofstor,
          "Fenster": fenster, "Lisene": lisene, "Brunnen": brunnen, "Denkmal": denkmal, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
-         "Sarg": sarg, "SargOffen": sargoffen, "Schirm": schirm, "GrabOffen": graboffen, "GrabTief": lambda: graboffen(True), "SargGurt": sarggurt, "Raum_Friedhof": friedhofsfeld, "Kranz": kranz, "Zug": zug, "Fahrt": fahrt, "Nachthimmel": nachthimmel, "Raum_Bahnsteig": bahnsteig, "Raum_Deck": deck, "Raum_Kai": kai,
+         "Sarg": sarg, "SargOffen": sargoffen, "Schirm": schirm, "GrabOffen": graboffen, "GrabTief": lambda: graboffen(True), "SargGurt": sarggurt, "Raum_Friedhof": friedhofsfeld, "Kranz": kranz, "Zug": zug, "Fahrt": fahrt, "Nachthimmel": nachthimmel, "Raum_Bahnsteig": bahnsteig, "Bahnhofsnacht": bahnhofsnacht, "Raum_Deck": deck, "Raum_Kai": kai,
          "Container_Rot": lambda: seecontainer("Rost_Container", "HALDEN"), "Container_Blau": lambda: seecontainer("Blauschild", "NORDLINE"), "Container_Gruen": lambda: seecontainer("Gruen", "KORMORAN"), "Poller": hafenpoller, "Kutter": kutter, "Spielplatz": spielplatz, "Bolzplatz": bolzplatz, "Kleingarten": kleingarten, "Teich": teich, "Parkplatz": parkplatz, "Marktstand": marktstand, "Pavillon": pavillon, "Beet": beet, "Pool": pool,
          "Maske_Eule": maske, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero", "Kontor")}}
 

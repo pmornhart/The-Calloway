@@ -44,7 +44,7 @@ void ACallowayCity::BuildShore()
 	};
 	TArray<FPanels> Plate; Plate.SetNum(1); Lay(Plate[0], Ne::Platte().P, Ne::Platte().Ecken, 0.0); Build(Plate, TEXT("M_NasserAsphalt"), true);
 	// Bloecke: Gehweg und Rasen eine Bordsteinhoehe ueber der Strasse, ringsum der Bordstein
-	TArray<FPanels> Walks, Lawns, Kerbs; Walks.SetNum(SheetsX * SheetsY); Lawns.SetNum(SheetsX * SheetsY); Kerbs.SetNum(SheetsX * SheetsY);
+	TArray<FPanels> Roads; Roads.SetNum(SheetsX * SheetsY); TArray<FPanels> Walks, Lawns, Kerbs; Walks.SetNum(SheetsX * SheetsY); Lawns.SetNum(SheetsX * SheetsY); Kerbs.SetNum(SheetsX * SheetsY);
 	const double High = Ne::kBordstein * 100.0; const std::vector<Ne::FBoden>& Belag = Ne::Belag(); const std::vector<Ne::FBlock>& Blocks = Ne::Bloecke();
 	for (size_t I = 0; I < Blocks.size() && I * 2 + 1 < Belag.size(); ++I)
 	{
@@ -58,11 +58,23 @@ void ACallowayCity::BuildShore()
 				const FVector A = Spot(Ring[K], 0), B = Spot(Ring[(K + 1) % Ring.size()], 0), Dir = (B - A).GetSafeNormal2D(); if (FVector::Dist2D(A, B) < 1.) continue; const FVector Out = FVector(Dir.Y, -Dir.X, 0) * Side, Top = Up * (High + .6);
 				Quad(Kerbs[Sheet], A - Up * 6., B - Up * 6., B + Top, A + Top, Out); Quad(Kerbs[Sheet], A + Top, B + Top, B - Out * 15. + Top, A - Out * 15. + Top, Up);
 			}
+			// Rinne aus Kopfsteinen: folgt dem Bordstein um jede Ecke und laeuft nie quer ueber die Fahrbahn. Nur dort, wo daneben wirklich gefahren wird.
+			const int32 Many = static_cast<int32>(Ring.size()); if (Many < 3) continue; TArray<FVector> Rim; Rim.SetNum(Many);
+			const auto Away = [&](int32 K) { const FVector D = (Spot(Ring[static_cast<size_t>((K + 1) % Many)], 0) - Spot(Ring[static_cast<size_t>(K)], 0)).GetSafeNormal2D(); return FVector(D.Y, -D.X, 0) * Side; };
+			for (int32 K = 0; K < Many; ++K) { const FVector N0 = Away((K + Many - 1) % Many), N1 = Away(K); const FVector Sum = N0 + N1; const double Len = Sum.SizeSquared2D(); Rim[K] = Spot(Ring[static_cast<size_t>(K)], 1.7) + (Len < .5 ? N1 : Sum * (2. / Len)) * 45.; }
+			double Run = 0.;
+			for (int32 K = 0; K < Many; ++K)
+			{
+				const int32 J = (K + 1) % Many; const FVector A = Spot(Ring[static_cast<size_t>(K)], 1.7), B = Spot(Ring[static_cast<size_t>(J)], 1.7); const double Long = FVector::Dist2D(A, B) * .01; const FVector N = Away(K); if (Long < .01) continue;
+				const FVector Test = (A + B) * .5 + N * 60.; const double From = Run; Run += Long; if (!Ne::AufFahrbahn({static_cast<float>(Test.X * .01), static_cast<float>(Test.Y * .01)}, .1f)) continue;
+				FPanels& To = Roads[Sheet]; Quad(To, A, B, Rim[J], Rim[K], Up); const int32 First = To.Points.Num() - 4; const FVector D = (B - A).GetSafeNormal2D(); const FColor Way(static_cast<uint8>(FMath::RoundToInt(D.X * 127. + 128.)), static_cast<uint8>(FMath::RoundToInt(D.Y * 127. + 128.)), 0);
+				for (int32 V = 0; V < 4; ++V) { To.Uv[First + V] = FVector2D(V == 0 || V == 3 ? From : Run, V < 2 ? 0. : .45); To.Info[First + V] = FVector2D(.2, 1.); To.Size[First + V] = FVector2D(0., -1.); To.Tint[First + V] = Way; }
+			}
 		}
 	}
 	Build(Walks, TEXT("M_Gehweg"), true); Build(Lawns, TEXT("M_Rasen"), true); Build(Kerbs, TEXT("M_Stein"), true);
 	// Strassen: Streifen mit eigenen Koordinaten laengs und quer. Auf den Kreuzungen bleibt der Asphalt der Platte frei.
-	TArray<FPanels> Roads; Roads.SetNum(SheetsX * SheetsY); const std::vector<Ne::FStrasse>& Streets = Ne::Strassen();
+	const std::vector<Ne::FStrasse>& Streets = Ne::Strassen();
 	for (size_t G0 = 0; G0 < Streets.size(); ++G0)
 	{
 		const Ne::FStrasse& G = Streets[G0]; const auto Corner = [&](int32 Knot) { const std::vector<int>& Arms = Ne::Knoten()[static_cast<size_t>(Knot)].Arme; for (size_t A = 0; A < Arms.size(); ++A) if (Arms[A] == static_cast<int>(G0)) return calloway::fluss::Ecke(Knot, static_cast<int>(A)); return 0.f; };

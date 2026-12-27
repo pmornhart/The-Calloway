@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 MITTE, G = 528, 2  # G: doppelte Aufloesung fuer feine Haare
-OBEN = [(0, 911), (20, 912), (30, 920), (48, 926), (75, 914), (94, 896), (106, 872), (115, 850), (135, 846)]   # Abstand zur Mitte, Beginn des Barts
+OBEN = [(0, 909), (20, 910), (30, 916), (46, 920), (60, 914), (75, 898), (94, 876), (106, 858), (115, 846), (135, 842)]   # Abstand zur Mitte, Beginn des Barts
 UNTEN = [(0, 992), (50, 988), (90, 972), (120, 948), (150, 915)]
 
 
@@ -18,11 +18,26 @@ def weich(a, b, w):
     return np.clip((w - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((w - a) / (b - a), 0, 1))
 
 
+def rauschen(xs, ys, weite, samen):
+    """Ruhiges Rauschen von -1 bis 1, Flecken etwa so gross wie weite"""
+    r = np.random.default_rng(samen).random((1024 // weite + 2, 1024 // weite + 2)).astype(np.float32) * 2 - 1
+    x, y = xs / weite, ys / weite
+    i, j = x.astype(int), y.astype(int)
+    f, g = x - i, y - j
+    f, g = f * f * (3 - 2 * f), g * g * (3 - 2 * g)
+    return (r[j, i] * (1 - f) + r[j, i + 1] * f) * (1 - g) + (r[j + 1, i] * (1 - f) + r[j + 1, i + 1] * f) * g
+
+
 def bartmaske(xs, ys):
     """Wo der Bart waechst (0 bis 1). Tools/grau_malen.py benutzt dieselbe Form."""
     ab = np.abs(ys - MITTE)
     oben, unten = np.interp(ab, *zip(*OBEN)), np.interp(ab, *zip(*UNTEN))
-    bart = weich(-9, 9, xs - oben) * (1 - weich(-14, 6, xs - unten)) * (1 - weich(124, 131, ab))
+    # Kein Strich wie mit der Schablone: Die Kante franst aus, auf der Wange stehen die Haare lichter als an Kinn und Kiefer, am Hals laeuft der Bart aus
+    franse = rauschen(xs, ys, 9, 3) * 7 + rauschen(xs, ys, 23, 4) * 6
+    wange = weich(30, 60, ab) * (1 - weich(100, 118, ab))
+    bart = weich(-8 - 10 * wange, 12 + 18 * wange, xs - oben + franse) * (1 - weich(-30, 12, xs - unten + franse)) * (1 - weich(120, 133, ab + franse * .4))
+    bart *= 1 - .22 * (1 - weich(.2, .8, rauschen(xs, ys, 6, 5) * .5 + .5)) - .30 * wange * (1 - weich(18, 60, xs - oben))
+    bart *= 1 - .45 * weich(4, 9, ab) * (1 - weich(9, 17, ab)) * weich(948, 953, xs) * (1 - weich(957, 964, xs))  # die lichten Stellen neben dem Fleck unter der Lippe
     lippe = 1 - weich(.85, 1.15, np.sqrt(((xs - 933) / 16) ** 2 + (ab / 25) ** 2))
     return bart * (1 - lippe)
 
@@ -57,21 +72,21 @@ def main(quelle, ziel, glatt=False):
     falten = np.asarray(falten.filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255
     p *= 1 - falten[..., None] * np.array([.21, .25, .28], np.float32)
     # Bartschatten, darauf einzelne dunkelbraune Haare, am Kinn ganz wenige graue
-    schatten = np.array([.150, .118, .102], np.float32)
-    p = p * (1 - bart[..., None] * .56) + schatten * bart[..., None] * .56
+    schatten = np.array([.190, .150, .130], np.float32)
+    p = p * (1 - bart[..., None] * .46) + schatten * bart[..., None] * .46
     bild = Image.fromarray((np.clip(p, 0, 1) * 255).astype(np.uint8))
     d = ImageDraw.Draw(bild, "RGBA")
     haare = 0
-    while haare < 15000:
+    while haare < 21000:
         x, y = wahl.uniform(845, 1000), wahl.uniform(MITTE - 150, MITTE + 150)
-        if wahl.random() > bart[int(y * G), int(x * G)] ** 1.5:
+        if wahl.random() > bart[int(y * G), int(x * G)] ** 1.25 + (.012 if bart[int(y * G), int(x * G)] > .01 else 0):
             continue
         haare += 1
         v = abs(y - MITTE)
         ton = wahl.choice((24, 30, 36, 44, 54, 66)) if v > 45 or wahl.random() > .05 else 118
-        lang = wahl.uniform(2, 4.2)
+        lang = wahl.uniform(1.6, 4.6)
         quer = (.35 if y > MITTE else -.35) * (1 if x < 925 and v < 32 else -.15) + wahl.gauss(0, .22)
-        d.line([(x * G, y * G), ((x + lang) * G, (y + lang * quer) * G)], fill=(ton, int(ton * .84), int(ton * .73), 170), width=1)
+        d.line([(x * G, y * G), ((x + lang) * G, (y + lang * quer) * G)], fill=(ton, int(ton * .84), int(ton * .73), wahl.choice((95, 130, 165, 190))), width=1)
     bild.save(ziel, quality=88)
 
 

@@ -3,6 +3,15 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.4.0: Philips Bilder vom 27.12.2026 abgearbeitet (noch nie in Unreal gebaut):**
+  - Verkehr: `ACallowayCar::Meets` rechnet mit den Ecken des anderen Wagens auf dem eigenen Weg, auch im Bogen. Stehen sich zwei gegenüber, setzt einer zurück (`BackUp`) und wartet. Durchgefahren wird nur noch, wenn es niemand sieht. Rote Scheiben: Das Rücklicht hat über Lumen den Innenraum gefärbt, Wagenlicht zählt jetzt nicht mehr fürs Streulicht (`Mat.nur_sichtbar`, Knoten GIReplace).
+  - Scheiben zerschießen geht bei jedem Wagen, auch bei geparkten (`Bullet` in `CallowayStreet.cpp`).
+  - Nahaufnahme: Mundhöhle dunkel (`HAUT_FARBE`), Zähne elfenbein mit Schatten nach hinten, Zunge dunkler, graues Haar weniger überstrahlt, kein weißes Blitzen an Ohr und Haarspitzen (`RANDGLANZ`). Lucians Bart läuft weich aus (`Tools/bart_malen.py`), 15 Figuren haben eigene Gesichtsformen (`FIGUREN` in `menschen_bauen.py`), Hutsitz angepasst.
+  - Szenen: Wer im Sitzen spricht, redet mit Händen und Oberkörper (`Mitreden` in `CallowaySzene.h`). Übergaben auf der Straße mit Umschlag, Schirm wirklich übergeben, Notizbuch beim Aufschreiben. Kulisse hinter dem Bahnsteig (`SM_Bahnhofsnacht`). Beerdigung am Grab statt vor der Gruft, Namen auf den Steinen. Geschlossener Koffer in der Hand.
+  - Räume: Türen in den Durchgängen, echte Gemälde, Licht und Handybildschirm neu, Gäste sitzen richtig herum.
+  - Stadt: Treppen begehbar, Bordsteine gerundet, Rinnen und Löcher an Kreuzungen geschlossen.
+  - Setzen und Schlafen in der Geschichte passiert von selbst, sobald Lucian am Platz ist (`SitByItself`).
+  - **Beim ersten Bau ansehen:** Zähne und Mund im Gespräch, Rücklichter (leuchten sie außen noch?), Verkehr an Kreuzungen, Treppen vor Haustüren, Bilder pro Sekunde an Kreuzungen.
 - **Spiel 0.3.9: Gesichter und Haare (Vorgabe von Philip, 27.12.2026, noch nie in Unreal gebaut):** Alle 16 Figuren und 4 Fahrer neu gebaut. Skelett, Größe und Fächer unverändert.
   - Haare (`Tools/haare_bauen.py`): mehr und schmalere Strähnen, die spitz zulaufen, tieferer Ansatz, der in einzelne Haare ausläuft, Damenhaar endet an einer sauberen Schnittkante. Passanten haben kaum mehr Dreiecke als vorher, Lucian 96.000 statt 81.000.
   - Haut (`Tools/gesicht_malen.py`, neu, läuft in `menschen_bauen.py` mit): Durchblutung, Poren, Schatten, Haarwurzeln, Bartschatten je nach Figur (`STOPPEL`). Bilder mit 2048 statt 1024 Punkten. Augäpfel nicht mehr reinweiß, untere Wimpern kürzer, Brauen der Damen schmaler.

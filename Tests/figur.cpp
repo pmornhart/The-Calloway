@@ -2,6 +2,7 @@
 // Ohne Angabe: alle Pruefungen. Mit "zeige <figur> <haltung> <a> <b>" kommt die Haltung als Text heraus, um sie anzusehen.
 #include "CallowaySzene.h"
 #include "CallowayGlas.h"
+#include "CallowayVorgang.h"
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -97,6 +98,8 @@ static int Beine(const FUmzug& U, double AussenMin, double AussenMax, double Beu
 
 /** Wie gestreckt ein Arm ist: 1 = ganz durchgedrueckt. Darueber wirkt er laenger, als er ist. */
 template <class T> static double Streckung(const T& U, bool bR) { const Arm A{bR}; const V S = U.Ort(A.Knochen(Oberarm)), E = U.Ort(A.Knochen(Unterarm)), H = U.Ort(A.Knochen(Hand)); return Lang(H - S) / (Lang(E - S) + Lang(H - E)); }
+/** Regieworte, die nicht die Haltung aendern, sondern etwas in die Hand geben oder das Gespraech unterwegs steuern (CallowayFighter::Act, CallowayMode::PlayCues) */
+static bool Anders(const std::string& W) { return W == "liest" || W == "leer" || W == "erst_dort" || W == "wind" || ((W.rfind("gibt_", 0) == 0 || W.rfind("traegt_", 0) == 0) && calloway::vorgang::Heisst(W) != calloway::vorgang::EDing::Nichts); }
 int main(int Zahl, char** Arg)
 {
 	const std::string Ort = "Tests/figur/"; const auto Lucian = Lies(Ort + "Lucian.knochen"), Mann = Lies(Ort + "Mann1.knochen");
@@ -283,6 +286,16 @@ int main(int Zahl, char** Arg)
 				if (I == 60 * 19) { bGezeigt = E.bWaffeDa; PRUEFE(std::hypot(E.Hut.Ort.X - E.Pistole.Ort.X, E.Hut.Ort.Y - E.Pistole.Ort.Y) > 20); }
 				if (I == 60 * 31) PRUEFE(!E.bWaffeDa && A.Sitz >= 1);
 				Alt = E; HandAlt = U.Ort(Hand); LinksAlt = U.Ort(HandL);
+			}
+			{	// Im Sitzen reden: Kopf und Haende leben, nichts springt, und danach liegt wieder alles still
+				Sz::FSpiel C; C.Platz(); V H1{}, H2{}, K1{}; double Hoch1 = -1e9, Hoch2 = -1e9, Tief1 = 1e9, Weit = 0;
+				for (int I = 0; I < 60 * 30; ++I)
+				{
+					const double T = I * Takt; C.Weiter(Takt, T < 24 && std::fmod(T, 5.) < 4.1 ? .45 + .45 * std::sin(T * 9) : 0.); Stehe(U, *F); Sz::Spiele(U, C, Sz::FHutsitz(), T, .3); PRUEFE(Laengen(U));
+					const V N1 = U.Ort(Hand), N2 = U.Ort(HandL), N3 = U.Ort(Kopf); if (I) PRUEFE(Lang(N1 - H1) < 1.6 && Lang(N2 - H2) < 1.6 && Lang(N3 - K1) < .8); if (I > 60 * 28) Weit = std::max(Weit, Lang(N1 - H1)); H1 = N1; H2 = N2; K1 = N3;
+					Hoch1 = std::max(Hoch1, N1.Z); Tief1 = std::min(Tief1, N1.Z); Hoch2 = std::max(Hoch2, N2.Z);
+				}
+				PRUEFE(Hoch1 - Tief1 > 10 && Hoch2 - Tief1 > 10 && Weit < .1);
 			}
 			PRUEFE(bLag && bGezeigt && A.Ruhig()); Sz::FSpiel B; B.Platz(); B.Weiter(Takt, 0); PRUEFE(B.Sitz >= 1 && !B.Ruhig());
 		}
@@ -577,7 +590,7 @@ int main(int Zahl, char** Arg)
 		};
 		const Sz::FSpiel Leer1; int Mit = 0; for (const Sz::FRegie& R : Alle)
 		{
-			PRUEFE(Sz::Regie(R.Kennung) == nullptr || std::string(Sz::Regie(R.Kennung)->Worte) == R.Worte); PRUEFE(Sz::Regie(R.Kennung)); const auto W = Sz::Worte(R.Worte); PRUEFE(!W.empty() || !*R.Worte); for (const auto& X : W) { Sz::FSpiel T = Leer1; PRUEFE(T.Tue(X.Was) && X.Wann >= 0 && X.Wann < 20); }
+			PRUEFE(Sz::Regie(R.Kennung) == nullptr || std::string(Sz::Regie(R.Kennung)->Worte) == R.Worte); PRUEFE(Sz::Regie(R.Kennung)); const auto W = Sz::Worte(R.Worte); PRUEFE(!W.empty() || !*R.Worte); for (const auto& X : W) { Sz::FSpiel T = Leer1; PRUEFE((T.Tue(X.Was) || Anders(X.Was)) && X.Wann >= 0 && X.Wann < 20); }
 			if (const char* L = Sz::Lippen(R.Kennung)) { ++Mit; double Max = 0; for (double Zeit = 0; Zeit < 25; Zeit += .04) { const Sz::FMund M = Sz::MundAus(L, Zeit); PRUEFE(M.Offen >= 0 && M.Offen <= 1.01); Max = std::max(Max, M.Offen); } PRUEFE(Max > .3 && Sz::MundAus(L, 1e4).Offen < .01); }
 		}
 		PRUEFE(Mit > 100 && !Sz::Regie("VO_gibtesnicht") && !Sz::Lippen("VO_gibtesnicht"));

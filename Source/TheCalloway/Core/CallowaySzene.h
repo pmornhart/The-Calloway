@@ -123,6 +123,13 @@ struct FSpiel
 	bool bSchiebt = false; double Schub = 0, Stand = 1;
 	// Muede werden, einnicken, aufwachen. Schlaf 0 wach, .45 kaempft mit dem Schlaf, 1 schlaeft.
 	double ZielSchlaf = 0, Schlaf = 0, Traum = 0;
+	// Redet er gerade? Bleibt ueber kurze Pausen hinweg an, damit Koerper und Haende nicht bei jeder Silbe zucken.
+	double Rede = 0, Leer[2]{}; // Leer: links, rechts, wie weit die Hand gerade nichts anderes zu tun hat
+	/** Wie sehr eine Hand im Sitzen von selbst mitredet, 0 liegt auf dem Schenkel. Satz fuer Satz wechselt sie sich mit der anderen ab. */
+	double Mitreden(bool bRechts, double Zeit, double Samen) const
+	{
+		const double Welle = bRechts ? std::sin(Zeit * 1.05 + Samen * 6) : std::sin(Zeit * .74 + Samen * 6 + 2.2); return Weich(Leer[bRechts ? 1 : 0]) * Weich(Rede) * Weich(.62 + 1.1 * Welle);
+	}
 	void Weiter(double Sekunden, double Laut)
 	{
 		Hut = Lauf(Hut, bHut && !bSitz && Sitz <= 0 ? 1 : 0, Sekunden / 3.2);
@@ -139,7 +146,12 @@ struct FSpiel
 		if (Griff >= 1 && Deck <= 0) Zug = Lauf(Zug, ZugSoll, Sekunden / 2.5);
 		for (int I = 1; I < GesteAnzahl; ++I) Mengen[I] = Lauf(Mengen[I], I == Geste ? 1 : 0, Sekunden / (I == HaendeHoch ? .35 : .55));
 		Schub = Lauf(Schub, bSchiebt && Sitz <= 0 ? 1 : 0, Sekunden / (bSchiebt ? 1.1 : .9)); Schlaf = Lauf(Schlaf, ZielSchlaf, Sekunden / (ZielSchlaf > Schlaf ? 4.2 : 1.5)); Traum += Sekunden;
-		Neig = Lauf(Neig, ZielNeig, Sekunden / .8); Vor = Lauf(Vor, ZielVor, Sekunden / 1.1); Betont += (std::clamp(Laut, 0., 1.) - Betont) * std::min(1., Sekunden * 7);
+		Neig = Lauf(Neig, ZielNeig, Sekunden / .8); Vor = Lauf(Vor, ZielVor, Sekunden / 1.1); Betont += (std::clamp(Laut, 0., 1.) - Betont) * std::min(1., Sekunden * 7); Rede = Lauf(Rede, Betont > .12 ? 1 : 0, Sekunden / (Betont > .12 ? .8 : 1.8));
+		for (int I = 0; I < 2; ++I)
+		{
+			bool bFrei1 = Sitz >= 1 && Schlaf <= 0 && Geste == Keine && !(bSchoss && (bHut || Ab > 0)); if (I == 0) bFrei1 = bFrei1 && GriffL <= 0 && !bHutLos; else bFrei1 = bFrei1 && Zug == ZugSoll && Griff * Zug <= 0 && GriffR <= 0 && !bRechteVoll;
+			Leer[I] = Lauf(Leer[I], bFrei1 ? 1 : 0, Sekunden / .7);
+		}
 		const auto Zu = [Sekunden](double& Ist, double Soll) { Ist = Lauf(Ist, Soll, Sekunden * 2.6); }; Zu(Laune.Laecheln, ZielLaune.Laecheln); Zu(Laune.Braue, ZielLaune.Braue); Zu(Laune.Zorn, ZielLaune.Zorn); Zu(Laune.Lid, ZielLaune.Lid);
 	}
 	/** Sitzt sofort, ohne den Weg dorthin. Fuer Szenen, die am Tisch beginnen. */
@@ -304,7 +316,7 @@ template <class TSkelett> void AmTisch(TSkelett& S, const FSpiel& A, const FHutl
 			const V F1 = Eins(S.Ort(MittelL1) - S.Ort(HandL)); const Q Mit = Paar(F, T, F1, Quer(S.Ort(ZeigeL1) - S.Ort(KleinL1), F1)); const double Fest = Weich(A.Ab / .10) * (1 - Weich((A.Ab - .90) / .10) * (1 - Weich(A.Deck / .1) * (1 - Weich((A.Deck - .9) / .1)))); const Q M1 = Anteil(Mit, Fest);
 			E.Hut.Ort = E.Hut.Ort + (S.Ort(HandL) + Dreh(M1, E.Hut.Ort - Griff1) - E.Hut.Ort) * Fest; E.Hut.Lage = M1 * E.Hut.Lage;
 		}
-		Finger(S, Li, .30, .22, L1); KrempeFassen(S, Li, E.Hut.Ort, E.Hut.Lage, Schluss, Weich((A.GriffL - .28) / .30), std::sin(Zeit * 2.1));
+		Finger(S, Li, .24, .16, L1); KrempeFassen(S, Li, E.Hut.Ort, E.Hut.Lage, Schluss, Weich((A.GriffL - .28) / .30), std::sin(Zeit * 2.1));
 	}
 	if (A.GriffR > 0)
 	{	// Die Rechte kommt dazu: gegenueber an die Krempe, spiegelbildlich zur Linken
@@ -336,7 +348,8 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 	const V Vorn{0, 1, 0}, Oben{0, 0, 1}, R{-1, 0, 0}; const Arm Re{true}, Li{false};
 	FAuftritt E; if (A.Sitz > 0) E.Stuhl = Setze(S, A.Sitz); const double H = Weich(A.Hut), Tisch1 = Weich(A.Sitz), Greif = Weich(A.Hut / .22), Trag = Weich((A.Hut - .32) / .68), Atem = std::sin(Zeit * 1.45 + Samen * 5);
 	// Atmen, leichtes Pendeln, beim Sprechen geht der Kopf mit
-	const double Nick = .055 * A.Betont + .012 * std::sin(Zeit * .83 + Samen * 9), Wend = .035 * std::sin(Zeit * .47 + Samen * 4) + .03 * A.Betont * std::sin(Zeit * 2.1 + Samen);
+	const double Redet = Weich(A.Rede) * Tisch1 * (1 - Weich(A.Schlaf / .3)), Satz1 = std::sin(Zeit * .62 + Samen * 5); // im Sitzen lehnt er sich beim Reden vor, wiegt sich mit dem Satz und nickt deutlicher
+	const double Nick = (.055 + .035 * Redet) * A.Betont + .012 * std::sin(Zeit * .83 + Samen * 9), Wend = .035 * std::sin(Zeit * .47 + Samen * 4) + .03 * A.Betont * std::sin(Zeit * 2.1 + Samen) + .05 * Redet * std::sin(Zeit * .9 + Samen * 2);
 	if (A.Schub > 0) Anschieben(S, Weich(A.Schub / .7), (A.Schub - .25) / .75, A.Stand, Zeit);
 	if (A.Schlaf > 0)
 	{	// Einnicken: Der Atem wird tief und langsam, der Kopf sinkt nach vorn und zur Seite. Beim Kampf mit dem Schlaf sackt er kurz weg und kommt wieder hoch.
@@ -345,7 +358,7 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 		S.Drehe(Hals, Um(Vorn, -.10 * M) * Um(R, .20 * M + .5 * Nickt + .012 * Tief1)); S.Drehe(Kopf, Um(Vorn, -.12 * M) * Um(R, .22 * M + Nickt));
 	}
 	// Zum Hut oder zur Waffe beugt man sich vor
-	const double Beug = .20 * std::max(Weich(A.GriffL) * Weich(A.Ab / .6), A.Zug > 0 ? Weich(A.Griff) * Weich((A.Zug - .35) / .4) : 0.); S.Drehe(Bauch, Um(R, .075 * A.Vor + .008 * Atem + Beug)); S.Drehe(Brust, Um(R, .06 * A.Vor - .012 * Atem) * Um(Oben, .025 * std::sin(Zeit * .39 + Samen)));
+	const double Beug = .20 * std::max(Weich(A.GriffL) * Weich(A.Ab / .6), A.Zug > 0 ? Weich(A.Griff) * Weich((A.Zug - .35) / .4) : 0.); S.Drehe(Bauch, Um(Oben, .035 * Redet * Satz1) * Um(R, .075 * A.Vor + .008 * Atem + Beug + Redet * (.075 + .045 * Satz1 + .022 * A.Betont))); S.Drehe(Brust, Um(R, .06 * A.Vor - .012 * Atem) * Um(Oben, .025 * std::sin(Zeit * .39 + Samen)));
 	const double Entgegen = std::max(Greif * (1 - Trag), Weich(A.GriffL / .5) * (1 - Weich(A.Ab / .35))); // der Kopf neigt sich der Hand am Hut entgegen
 	const Q KopfHin = Um(Oben, Wend) * Um(Vorn, .08 * Entgegen - A.Neig) * Um(R, Nick - .10 * A.Vor + .17 * Entgegen + .035 * A.Laune.Zorn); S.Drehe(Hals, Anteil(KopfHin, .4)); S.Drehe(Kopf, Anteil(KopfHin, .6));
 	const double Zuck = Weich(A.Mengen[Achseln]); if (Zuck > 0) { S.Drehe(Schluessel, Um(Vorn, .20 * Zuck)); S.Drehe(SchluesselL, Um(Vorn, -.20 * Zuck)); }
@@ -357,6 +370,11 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 	if (Tisch1 > 0) for (const Arm& B : {Re, Li})
 	{	// Ruhe im Sitzen: Haende auf den Oberschenkeln
 		const EKnochen Bein = B.bRechts ? Schenkel : SchenkelL, Knie = B.bRechts ? Wade : WadeL; const V Auf = Misch(S.Ort(Bein), S.Ort(Knie), B.bRechts ? .60 : .54) + Oben * 11.5; ArmZu(S, B, Auf + B.Aussen() * .5, B.Aussen() * .75 - Vorn * .7 - Oben * .5, Vorn * .90 - B.Aussen() * .36 - Oben * .20, B.Aussen() * -.9 - Vorn * .3 + Oben * .25, Tisch1); Finger(S, B, .26, .20, Tisch1);
+		if (const double M = A.Mitreden(B.bRechts, Zeit, Samen); M > 0)
+		{	// Eine Hand loest sich vom Schenkel und redet mit: halb offen, locker aus dem Gelenk, jede Betonung geht vom Ellbogen bis in die Finger
+			const double S1 = B.bRechts ? 1. : -1., Kreist = std::sin(Zeit * 1.9 + S1 + Samen * 3); const V Aus = B.Aussen();
+			ArmZu(S, B, UeberTisch(Am(S1 * (15. + 2.2 * Kreist), 27. + 3. * A.Betont, -30. + 6. * A.Betont + 1.4 * Kreist), A.Sitz, 4.5, A.Tafel), Aus * .6 - Oben - Vorn * .2, Vorn * .84 - Aus * (.14 - .16 * Kreist) + Oben * (.10 + .30 * A.Betont), Aus * .62 + Oben * (.74 + .12 * Kreist), M); Finger(S, B, .30 - .14 * A.Betont, .16, M);
+		}
 	}
 	// Freie Gesten. Mengen sind weich, mehrere duerfen sich ueberlappen.
 	const auto G = [&A](EGeste X) { return Weich(A.Mengen[X]); };
@@ -365,7 +383,7 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 		const double F = B.bRechts ? FreiR : Frei, S1 = B.bRechts ? 1. : -1.; const V Aus = B.Aussen();
 		if (const double M = (B.bRechts ? std::max(G(OffeneHand), G(BeideHaende)) : G(BeideHaende)) * F; M > 0)
 		{	// Die offene Hand begleitet die Worte: hebt sich mit der Betonung
-			const double Heb = 4. * A.Betont + 1.2 * Takt; Arm1(B, Am(S1 * (19. + 2. * A.Betont), 27., -27. + Heb), Aus * .55 - Oben - Vorn * .2, Vorn * .86 + Aus * .30 + Oben * (.18 + .25 * A.Betont), Aus * .80 + Oben * .58, M); Finger(S, B, .20 - .10 * A.Betont, .10, M);
+			const double Heb = (4. + 2.5 * Redet) * A.Betont + (1.2 + .8 * Redet) * (B.bRechts ? Takt : std::sin(Zeit * 2.2 + Samen * 3 + .9)); Arm1(B, Am(S1 * (19. + 2. * A.Betont), 27., -27. + Heb), Aus * .55 - Oben - Vorn * .2, Vorn * .86 + Aus * .30 + Oben * (.18 + .25 * A.Betont), Aus * .80 + Oben * .58, M); Finger(S, B, .20 - .10 * A.Betont, .10, M);
 		}
 		if (const double M = G(HaendeHoch) * F; M > 0) { const double Zit = .5 * std::sin(Zeit * 23 + S1); Arm1(B, Am(S1 * 30., 19., 11. + Zit), Aus * .9 - Oben, Oben * .95 + Vorn * .18 + Aus * .16, Aus * -1. + Vorn * .15, M); Finger(S, B, .10, .06, M); }
 		if (const double M = Zuck * F; M > 0) { Arm1(B, Am(S1 * 27., 23., -23.), Aus * .4 - Oben, Aus * .72 + Vorn * .62 + Oben * .15, Vorn * -.4 + Aus * .5 + Oben * .25, M); Finger(S, B, .14, .08, M); }

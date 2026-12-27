@@ -26,10 +26,10 @@ float2 r=float2(min(x-s,1.0-x+s)*g.x, min(p.y/g.y-reihe,1.0-p.y/g.y+reihe)*g.y)-
 float2 kopf(float2 p, float2 g){ float reihe=floor(p.y/g.y), zr=h(int2(int(reihe),7)); float x=p.x/g.x+reihe*.5+zr*.35+n(p*2.3)*.12; float s=floor(x); float zu=h(int2(int(s),int(reihe))); float2 u=float2(x-s,p.y/g.y-reihe)*2.0-1.0; u=u*(1.0+zu*.10)+(n(p*19.0)-.5)*.14; u*=u; u*=u;
 return float2(saturate(1.0-u.x)*saturate(1.0-u.y)*(1.0-zu*.16),zu); }
 float3 belag(float2 p, float2 i){ if(WEG>.5&&WEG<1.5) return float3(stein(p,float2(1.2,.8),.007,0.0),2.0);
-if(WEG>1.5){ float kante=i.x-abs(p.y); if(i.y>1.5&&i.y<2.5) return float3(stein(p.yx,float2(1.7,.42),.02,0.0),3.0); if(i.y>.5&&i.y<1.5) return float3(kopf(kante<.55?p:p.yx,float2(.19,.135)),1.0); if(kante<.5) return float3(kopf(p,float2(.19,.135)),1.0); }
+if(WEG>1.5){ float kante=i.x-abs(p.y); if(i.y>1.5&&i.y<2.5) return float3(stein(p.yx,float2(1.7,.42),.02,0.0),3.0); if(i.y>.5&&i.y<1.5) return float3(kopf(kante<.55?p:p.yx,float2(.19,.135)),1.0);}
 float2 f=floor(p/float2(6.7,5.3)), l=p-f*float2(6.7,5.3); float zf=h(int2(int(f.x)+311,int(f.y))); float2 ga=float2(1.2+zf*4.0,.9+h(int2(int(f.x),int(f.y)+57))*2.8); if(zf<.24&&l.x>.6&&l.y>.5&&l.x<.6+ga.x&&l.y<.5+ga.y){ float r=min(min(l.x-.6,.6+ga.x-l.x),min(l.y-.5,.5+ga.y-l.y)); return float3(.62+smoothstep(.0,.05,r)*.12,zf*4.0,4.0); }
 float riss=abs(n(p*.55+n(p*2.1)*.9+n(p*7.0)*.16)-.5); return float3(.55+n(p*90.0)*.16-smoothstep(.007,.0,riss)*.5*step(.45,n(p*.21+31.0)),.5,0.0); } } z;""")
-BELAG += "float2 o=Pos.xy/100.0, p=MUSTERORT, i=ANGABEN; float nah=saturate(1.0-(length(Cam-Pos)-400.0)/3200.0); float3 b=z.belag(p,i); if(b.z>.5&&b.z<1.5) nah=saturate(1.0-(length(Cam-Pos)-500.0)/1700.0); float tr=(1.0-Feucht)*.62; float w=smoothstep(.36-tr,.58-tr,z.f(o*GROESSE)); float pegel=lerp(b.z>.5&&b.z<1.5?.72:1.2,-.05,w); float nass=smoothstep(-.10,.10,pegel-b.x); "
+BELAG += "float2 o=Pos.xy/100.0, p=MUSTERORT, i=ANGABEN; float nah=saturate(1.0-(length(Cam-Pos)-400.0)/3200.0); float3 b=z.belag(p,i); if(b.z>.5&&b.z<1.5) nah=saturate(1.0-(length(Cam-Pos)-500.0)/1700.0); float tr=(1.0-Feucht)*.62; float w=smoothstep(.31-tr,.53-tr,z.f(o*GROESSE)); float pegel=lerp(b.z>.5&&b.z<1.5?.72:1.2,-.05,w); float nass=smoothstep(-.10,.10,pegel-b.x); "
 BODEN_FARBE = BELAG + """float s=z.n(o*37.0)*.35+z.f(o*.8)*.9; float3 fa=float3(FARBE); float fuge=lerp(.62,smoothstep(.0,.42,b.x),nah); float ton=lerp(.5,b.y,nah);
 if(b.z>.5&&b.z<1.5) fa=lerp(float3(.030,.030,.034),float3(.066,.060,.054),ton)*lerp(.28,1.0,fuge)*(.8+z.n(p*140.0)*.4); else if(b.z>1.5&&b.z<2.5) fa*=lerp(.72,1.25,ton)*lerp(.35,1.0,fuge); else if(b.z>2.5&&b.z<3.5) fa=float3(.105,.102,.098)*lerp(.85,1.1,ton)*lerp(.35,1.0,fuge); else if(b.z>3.5) fa*=.62; else fa*=lerp(.35,1.0,smoothstep(.1,.5,b.x))*(.82+z.n(p*150.0)*.4);
 STRICHE return fa*(.55+s)*lerp(1.0,.55,nass);"""
@@ -135,6 +135,15 @@ float3 bild=lerp(hinten*(1.0-.45*schatten),ware.rgb,ware.a); float2 k=smoothstep
 SCHILD_LICHT = "float3 b=Texture2DSample(Bild,BildSampler,UvA).rgb; float heiss=smoothstep(.55,1.0,b.r); float3 fa=Ton*Ton; return (lerp(fa,float3(1.0,1.0,1.0),heiss*.35)*b.r*7.0+fa*b.g*.9)*UvB.y;"
 # Acht Plakate in einem Bild (Tools/plakate_malen.py). Uv.x zaehlt die Felder weiter, Los wuerfelt je Stueck den Anfang.
 PLAKAT = "float n=floor(Uv.x)+floor(Los*7.99); n-=8.0*floor(n/8.0); float zeile=floor(n/4.0); float2 q=float2((n-zeile*4.0+frac(Uv.x))*.25,(zeile+saturate(Uv.y))*.5); return Texture2DSample(Bild,BildSampler,q).rgb*Stark;"
+# Bildschirm eines Telefons, das daliegt oder in der Hand leuchtet: Abendhimmel ueber dem Hafen, Uhrzeit, eine Nachricht. Uv.y zaehlt von oben.
+SPERRBILD = ZUFALL.replace("} z;", """float strich(float2 p, float2 a, float2 b, float r){ float2 u=p-a, v=b-a; return smoothstep(r+.006,r-.004,length(u-v*saturate(dot(u,v)/dot(v,v)))); }
+float ziffer(float2 p, int maske){ float s=0.0, r=.013; float2 e[6]; e[0]=float2(0.0,0.0); e[1]=float2(.09,0.0); e[2]=float2(0.0,.085); e[3]=float2(.09,.085); e[4]=float2(0.0,.17); e[5]=float2(.09,.17);
+if((maske&1)!=0) s=max(s,strich(p,e[0],e[1],r)); if((maske&2)!=0) s=max(s,strich(p,e[1],e[3],r)); if((maske&4)!=0) s=max(s,strich(p,e[3],e[5],r)); if((maske&8)!=0) s=max(s,strich(p,e[4],e[5],r)); if((maske&16)!=0) s=max(s,strich(p,e[2],e[4],r)); if((maske&32)!=0) s=max(s,strich(p,e[0],e[2],r)); if((maske&64)!=0) s=max(s,strich(p,e[2],e[3],r)); return s; }
+float kasten(float2 p, float2 a, float2 b, float r){ float2 m=(a+b)*.5, h2=(b-a)*.5-r, q=abs(p-m)-h2; return smoothstep(.006,-.004,length(max(q,0.0))+min(max(q.x,q.y),0.0)-r); } } z;""") + """
+float2 p=float2(Uv.x,Uv.y*2.1); float t=Uv.y; float3 c=lerp(float3(.014,.022,.060),float3(.120,.052,.050),smoothstep(.10,.74,t)); c=lerp(c,float3(.004,.006,.014),smoothstep(.735,.745,t+.018*z.n(float2(p.x*9.0,2.0))*step(.35,z.h(int2(int(p.x*13.0),4)))));
+c+=float3(.75,.42,.16)*step(.93,z.h(int2(int(p.x*46.0),int(t*110.0))))*smoothstep(.735,.76,t)*smoothstep(.90,.78,t)*.5; float2 q=p-float2(.17,.30); float s=max(z.ziffer(q,91),z.ziffer(q-float2(.17,0.0),79)); s=max(s,max(z.ziffer(q-float2(.40,0.0),102),z.ziffer(q-float2(.57,0.0),127)));
+s=max(s,max(smoothstep(.018,.010,length(q-float2(.33,.05))),smoothstep(.018,.010,length(q-float2(.33,.125))))); c=lerp(c,float3(.95,.93,.90),s); float k=z.kasten(p,float2(.07,.98),float2(.93,1.27),.05); c=lerp(c,float3(.15,.16,.19),k*.85); c=lerp(c,float3(.80,.52,.20),z.kasten(p,float2(.12,1.05),float2(.25,1.19),.03));
+c=lerp(c,float3(.85,.85,.85),max(z.kasten(p,float2(.30,1.055),float2(.60,1.085),.012),.55*max(z.kasten(p,float2(.30,1.125),float2(.86,1.150),.010),z.kasten(p,float2(.30,1.175),float2(.70,1.200),.010)))); c=lerp(c,float3(.7,.7,.7),z.kasten(p,float2(.36,2.03),float2(.64,2.045),.007)); return c*1.35;"""
 STADTPLAN = "return Texture2DSample(Bild,BildSampler,Uv.xy).rgb*Stark;"  # der gerahmte Plan im Buero
 SCHILD_BLECH = "return Texture2DSample(Bild,BildSampler,UvA).bbb*float3(.10,.11,.13);"
 
@@ -251,7 +260,13 @@ TUCH_NORMALE = ZUFALL + "float2 rg=Relief.rg; if(rg.x+rg.y<.64) rg=1.055*pow(max
 HAUT_HOEHE = ZUFALL.replace("} z;", "float pore(float2 p){ return n(p)*.55+n(p*2.3+5.1)*.30+n(p*.23+9.7)*.9; } } z;")
 HAUT_NORMALE = HAUT_HOEHE + "float nah=saturate(1.0-(length(Cam-Pos)-45.0)/230.0); if(nah<=0.0) return float3(0.0,0.0,1.0); float2 p=Uv*620.0; float a=z.pore(p); float2 g=float2(z.pore(p+float2(.35,0.0))-a,z.pore(p+float2(0.0,.35))-a); return normalize(float3(g*-.52*nah,1.0));"
 # Hautfarbe: lebende Haut ist nie gleichmaessig. Etwas mehr und weniger Blut in Flecken, Poren aus der Naehe einen Hauch dunkler.
-HAUT_FARBE = HAUT_HOEHE + "float nah=saturate(1.0-(length(Cam-Pos)-45.0)/230.0); float blut=z.f(Uv*31.0)-.47, fein=z.f(Uv*140.0+7.0)-.47; float3 c=Bild*(1.0+blut*float3(.10,-.06,-.05)+fein*.07); return c*(1.0-smoothstep(.62,.30,z.pore(Uv*620.0)/1.75)*.10*nah);"
+HAUT_FARBE = HAUT_HOEHE + "float nah=saturate(1.0-(length(Cam-Pos)-45.0)/230.0); float blut=z.f(Uv*31.0)-.47, fein=z.f(Uv*140.0+7.0)-.47; float3 c=Bild*(1.0+blut*float3(.10,-.06,-.05)+fein*.07); float2 rachen=smoothstep(float2(.745,.850),float2(.757,.862),Uv)*step(Uv.x,.94); c*=lerp(float3(1,1,1),float3(.20,.13,.12),rachen.x*rachen.y); return c*(1.0-smoothstep(.62,.30,z.pore(Uv*620.0)/1.75)*.10*nah);"
+# Zaehne: in der Vorlage grau mit schwarzen Fugen. Hier warm elfenbeinfarben, vorn hell, zu den Backenzaehnen hin im Mundschatten. Zahnfleisch bleibt rot, aber dunkler.
+ZAEHNE_FARBE = "float hell=dot(Bild,float3(.3,.59,.11)), rot=saturate((Bild.r-Bild.g)*4.0-.12); float vorn=saturate(dot(normalize(Nrm),normalize(Cam-Pos))); float3 zahn=float3(.62,.56,.46)*lerp(.62,1.0,smoothstep(.10,.55,hell)); return lerp(zahn,Bild*float3(.55,.42,.42),rot)*lerp(.22,1.0,vorn*vorn);"
+ZUNGE_FARBE = "float vorn=saturate(dot(normalize(Nrm),normalize(Cam-Pos))); return Bild*float3(.42,.27,.26)*lerp(.35,1.0,vorn);"
+# Glanz am Rand: Bei Haut und Haar liegt Flaum davor. Ohne das blitzen Ohrkanten und Haarspitzen im Gegenlicht weiss auf.
+HAAR_FARBE = "float l=max(dot(Bild,float3(.3,.59,.11)),.001); return Bild*lerp(1.0,(.30+(l-.36)*.45)/l,smoothstep(.12,.26,l));"  # graues und weisses Haar: weniger Streifen, nicht ueberstrahlt
+RANDGLANZ = "float vorn=saturate(dot(normalize(Nrm),normalize(Cam-Pos))); return Voll*lerp(.12,1.0,smoothstep(.05,.55,vorn));"
 HAUT_RAU = ZUFALL + "float lippe=saturate((Bild.r-Bild.g*1.9)*5.0); return lerp(.50,.42,lippe)+(z.f(Uv*46.0)-.47)*.24+(z.n(Uv*620.0)-.5)*.10;"
 SCHUH = "float l=dot(Bild,float3(.30,.59,.11)); return lerp(Bild,Farbe*clamp(l/.03,.4,2.0),Stark);"
 

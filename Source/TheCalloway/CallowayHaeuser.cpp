@@ -228,7 +228,12 @@ void ACallowayHaeuser::Guests(FRoom& R, bool bFear)
 			X->FollowTarget = Oh::Drin(H, HomeSpot(P), -30.f) ? Way(X->GetActorLocation(), Home.At.TransformPosition(FVector(0, -FMath::Min(200.f, H.Vor + 100.f), 0))) : Home.At.TransformPosition(FVector(P.X < 0. ? -H.Breit * .5f - 2600.f : H.Breit * .5f + 2600.f, -260, 0)); continue;
 		}
 		// Wer redet, bewegt den Mund und die Haende, der Rest schaut herum
-		const int32 Spot = R.GuestSpot[I]; if (!bTalk || Spot >= 100) continue;
+		const int32 Spot = R.GuestSpot[I]; if (Spot >= 100)
+		{	// Wer sitzt, bleibt genau auf seinem Stuhl und schaut zum Tisch, egal was ihn anrempelt oder dreht
+			const Oh::FSitz& S = H.Sitze[Spot - 100]; const FVector Want = Home.At.TransformPosition(FVector(S.X, S.Y, 92.f + S.H - 47.f) + FRotator(0, S.Blick, 0).Vector() * 18.f); const FRotator Look(0, Home.At.GetRotation().Rotator().Yaw + S.Blick, 0);
+			if (FVector::DistSquared(X->GetActorLocation(), Want) > 4. || FMath::Abs(FRotator::NormalizeAxis(X->GetActorRotation().Yaw - Look.Yaw)) > 1.) X->SetActorLocationAndRotation(Want, Look); continue;
+		}
+		if (!bTalk) continue;
 		if (const Oh::ETut T = static_cast<Oh::ETut>(H.Leute[Spot].Tut); T == Oh::ETut::Redet || T == Oh::ETut::Singt) { if ((I + static_cast<int32>(Now)) % 2 == 0) { X->Talk("", "Das habe ich dir doch gleich gesagt, oder etwa nicht?", 2.6f); X->Act("hand"); } else { X->Listen(3.f); X->Act("arme_runter"); } }
 	}
 }

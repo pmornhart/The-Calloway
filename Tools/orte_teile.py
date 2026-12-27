@@ -372,6 +372,17 @@ def tuer(w, x=0., b=1.3, h=2.35, form="eckig", art="dreh", stil="glas", s="Nussh
     X, Y, _ = ort_(x, 0); Z.G.aussen.append(("eingang", X, Y, b, blick_(90))); return p
 
 
+def innentuer(x0, x1, y0, y1, h, s="Nussholz", stil="kassette"):
+    """Zarge und schwingendes Blatt in einem Durchgang zwischen zwei Zimmern. Das Blatt ist dasselbe Netz wie an der Haustuer, der Durchgang muss dazu passen."""
+    f, u = .07, .03
+    with teil("innen"):
+        for a in (x0, x1 - f): k(a, a + f, y0 - u, y1 + u, 0, h, s, .006)
+        k(x0 + f, x1 - f, y0 - u, y1 + u, h - f, h, s, .006); [k(x0 - .07, x1 + .07, q - .012, q + .012, h, h + .09, s, .008) for q in (y0 - .012, y1 + .012)]
+        for a in (x0 - .07, x1): [k(a, a + .07, q - .012, q + .012, 0, h, s, .008) for q in (y0 - .012, y1 + .012)]
+        k(x0 + f, x1 - f, y0 - .02, y1 + .02, -.004, .008, s)
+    X, Y, _ = ort_(x0 + f + .004, (y0 + y1) / 2); Z.G.tueren.append(dict(x=X, y=Y, breit=x1 - x0 - 2 * f, art="dreh", spiegel=0, dreh=blick_(0)))
+
+
 def blatt(b, h, stil, s, griff="Messing"):
     """Tuerblatt: Angel bei x = 0, reicht nach +x, von beiden Seiten gleich"""
     t = .025; R = [(0, .01), (b, .01), (b, h), (0, h)]; g = {"glas": (.13, .75, .14), "messing": (.10, .30, .12), "gitter": (.12, .62, .14), "spiegel": (.10, .2, .12)}.get(stil); l = [[(g[0], g[1]), (g[0], h - g[2]), (b - g[0], h - g[2]), (b - g[0], g[1])]] if g else []

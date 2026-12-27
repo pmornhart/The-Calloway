@@ -6,6 +6,8 @@
 #   Waffe, nur am Tisch: hut_waffe (legt sie hin und den Hut darueber) hut_zeigt (Hut weg, man sieht sie) waffe_weg. Auf der Strasse bedroht er niemanden.
 #   Gesten: arme_runter hand beide zeig kinn manschette haende_hoch hutgruss gefaltet achseln
 #   Gesicht: ruhig laecheln schmunzeln ernst zorn angst traurig staunen    Koerper: schraeg gerade vor zurueck mitte
+#   Uebergeben: gibt_paket gibt_schirm gibt_umschlag gibt_akten gibt_buch gibt_schluessel (haelt es hin, der andere nimmt es). In der Hand: traegt_koffer und so weiter, liest (Notizbuch), leer
+#   Unterwegs im Wagen: erst_dort (der Satz wartet, bis das Ziel zu sehen ist), wind (jetzt fliegt dem Wartenden der Schirm weg)
 # Kamera: totale paar schulter nah gross tief haende (leer: das Spiel waehlt)
 # Zimmer: raum | Mission | Person | Bar, Salon, Theater, Halle, Turm, Buero (sein eigenes) oder Kontor (Buero der anderen) | sitzt (beide sitzen von Anfang an), steht (Tisch da, sie setzen sich erst) oder leer (kein Tisch)
 #   Alles ohne Zimmer spielt draussen am Treffpunkt.
@@ -47,7 +49,17 @@ raum | turm | Elias Thorn | Turm | sitzt
 raum | espresso | Mara Voss | Bar | leer
 raum | vivienne_1 | Vivienne Morel | Kontor | sitzt
 
-lehrling | Ich werde alt. | P:ruhig P:gefaltet | totale
+lehrling | Ein Geschenk. | P:gibt_paket P:schmunzeln | paar
+lehrling | Für mich? | L:staunen | nah
+lehrling | Was siehst du da draußen | P:erst_dort |
+lehrling | Regen. Und einen Mann | L:wind |
+lehrling | Hier, guter Mann. | L:gibt_schirm L:laecheln | paar
+lehrling | Und was willst du dafür? | P:staunen | nah
+lehrling | Lies mir vor. | L:liest P:gefaltet | paar
+lehrling | Benning, der Richter. | L:liest | nah
+lehrling | Und was ist das alles wert? | L:liest P:schraeg | schulter
+lehrling | Falsch. Es ist Port Halden | P:zeig P:ernst L:liest | gross
+lehrling | Ich werde alt. | L:leer P:ruhig P:gefaltet | totale
 lehrling | Du wirst hundert. | L:schmunzeln L:schraeg | nah
 lehrling | Merk dir eins, Junge. | P:zeig P:ernst P:vor | gross
 lehrling | Dann verliere ich lieber | L:gerade L:laecheln | schulter
@@ -129,7 +141,8 @@ lieferung | Ich hätte es dir sagen müssen. | L:traurig L:vor | gross
 lieferung | Ja. Hättest du. | P:traurig P:ruhig@1.5 L:mitte | nah
 lieferung | Dann merk dir: Ab heute | P:zeig P:zorn | schulter
 
-zollamt | Zweihundert Lieferungen. | P:hand P:ernst | paar
+deckel | Die Salbe geht aufs Haus. | P:gibt_umschlag P:laecheln | paar
+zollamt | Zweihundert Lieferungen. | L:gibt_akten P:ernst P:schraeg@3 | paar
 zollamt | Schon wieder diese Feder. | L:kinn L:ernst | nah
 zollamt | Alle? Sie haben beim letzten | P:arme_runter P:schraeg P:schmunzeln | nah
 zollamt | Das ist der Wind. | L:arme_runter L:hutgruss L:schmunzeln | gross

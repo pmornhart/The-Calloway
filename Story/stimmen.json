@@ -144,6 +144,12 @@
   "mission": "lehrling"
  },
  {
+  "id": "VO_4e777bd985",
+  "sprecher": "Lucian",
+  "text": "Hier, guter Mann.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_8d068e3977",
   "sprecher": "Anselm",
   "text": "Und was willst du dafür?",

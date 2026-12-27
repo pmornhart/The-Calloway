@@ -74,6 +74,10 @@ public:
 	static void SwingLeaf(calloway::tuer::FBlatt& Leaf, const FTransform& Frame, const FVector& Hinge, double Side, double Width, const TArray<ACallowayFighter*>& People, float DeltaSeconds, bool bShut);
 	/** Traegt etwas in den Haenden. Nichts legt es weg. bReach: haelt es jemandem hin. bWrites: schreibt hinein. */
 	void Carry(calloway::vorgang::EDing What, bool bReach = false, bool bWrites = false);
+	calloway::vorgang::EDing Carried() const { return bLoadOn ? LoadIs : calloway::vorgang::EDing::Nichts; }
+	void LetGo() { Carry(calloway::vorgang::EDing::Nichts, true); Carry(calloway::vorgang::EDing::Nichts); } // sofort aus der Hand, ohne dass es noch einmal zu sehen ist
+	void ReadBook() { Carry(calloway::vorgang::EDing::Buch, false, true); bLoadReads = true; }
+	FTransform BrollyAt() const { return Brolly ? Brolly->GetComponentTransform() : GetActorTransform(); }
 	/** Springt: geht kurz in die Knie, dann ab. */
 	void Leap();
 	/** Vor einer Tuer geht man langsamer. Gilt nur kurz nach DoorPaceAt. */
@@ -241,7 +245,7 @@ private:
 	float PushHold = 1.f;
 	FVector DoorAt[2] = {FVector::ZeroVector, FVector::ZeroVector}, DoorWay[2] = {FVector::ZeroVector, FVector::ZeroVector}; float DoorUntil[2] = {-9.f, -9.f}, DoorHold[2] = {0.f, 0.f};
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Load;
-	calloway::vorgang::EDing LoadIs = calloway::vorgang::EDing::Nichts; bool bLoadReach = false, bLoadWrites = false, bLoadOn = false; float LoadHold = 0.f, ReachHold = 0.f;
+	calloway::vorgang::EDing LoadIs = calloway::vorgang::EDing::Nichts; bool bLoadReach = false, bLoadWrites = false, bLoadReads = false, bLoadOn = false; float LoadHold = 0.f, ReachHold = 0.f;
 	float LeapAt = -1.f, LeapHold = 0.f, LeapDeep = 1.f, AirRun = 0.f; bool bLeadLeft = true;
 	calloway::griff::FHandleben HandLife;
 	calloway::szene::FMimik Mimic;

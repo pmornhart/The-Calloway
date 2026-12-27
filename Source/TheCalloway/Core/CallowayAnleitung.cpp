@@ -29,7 +29,7 @@ std::string Text(const FStep& S, int Ort, int Feinde, bool bDrin, bool bFaehrt)
 	case EStep::Collect: return std::string(bDrin ? "Such im Raum " : "Such rund ums Ziel ") + Mal(S.Amount, "die eine markierte Stelle", "markierte Stellen") + " und lauf direkt darauf zu. Aufgehoben wird von selbst.";
 	case EStep::Watch: return "Bleib in der N\303\244he, ohne dass sie dich bemerken. {ducken} duckt, {deckung} versteckt dich hinter einem Auto. Geschafft, wenn der Balken voll ist.";
 	case EStep::Chase: return "Steig ein und bleib 6 Sekunden dicht hinter dem markierten Wagen, dann h\303\244lt er an. Du musst ihn nicht rammen.";
-	case EStep::Sit: return S.Gang == 1 ? "Geh die Treppe hoch in dein Zimmer und setz dich mit {tun} in den Sessel. Die Zeit l\303\244uft, solange du sitzt." : "Geh zum freien Platz und setz dich mit {tun}. Die Zeit l\303\244uft, solange du sitzt. Danach geht es weiter.";
+	case EStep::Sit: return S.Gang == 1 ? "Geh die Treppe hoch in dein Zimmer und lauf zum Sessel. Er setzt sich von selbst, und die Zeit vergeht." : "Geh zum freien Platz. Er setzt sich von selbst, und danach geht es weiter.";
 	case EStep::Film: case EStep::Free: break;
 	}
 	return {};

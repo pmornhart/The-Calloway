@@ -87,9 +87,9 @@ void ACallowayMode::StartReel()
 	const auto Thing = [this](UStaticMesh* What, float Big) -> AActor*
 	{
 		AStaticMeshActor* A = What ? GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), ReelAt, FRotator::ZeroRotator) : nullptr; if (!A) return nullptr;
-		UStaticMeshComponent* C = A->GetStaticMeshComponent(); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(What); C->SetCollisionProfileName(TEXT("NoCollision")); if (What->GetName().StartsWith(TEXT("SM_Fahrt")) || What->GetName() == TEXT("SM_Nachthimmel")) C->SetCastShadow(false); A->SetActorScale3D(FVector(Big)); return A;
+		UStaticMeshComponent* C = A->GetStaticMeshComponent(); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(What); C->SetCollisionProfileName(TEXT("NoCollision")); if (What->GetName().StartsWith(TEXT("SM_Fahrt")) || What->GetName() == TEXT("SM_Bahnhofsnacht") || What->GetName() == TEXT("SM_Nachthimmel")) C->SetCastShadow(false); A->SetActorScale3D(FVector(Big)); return A;
 	};
-	ReelPoses.Reset(); if (Walls) ReelWalls = Thing(Walls, 1.f);
+	ReelPoses.Reset(); if (Walls) ReelWalls = Thing(Walls, 1.f); ReelBeyond = F->Raum == "Bahnsteig" ? Thing(UCallowayInstance::Model(TEXT("SM_Bahnhofsnacht")), 1.f) : nullptr; // Gleisfeld, Stadt und Himmel rund um die Buehne
 	for (const Fi::FRolle& R : F->Rollen)
 	{
 		const FString Name = UStr(R.Name); const bool bLucian = Name == TEXT("Lucian"); ACallowayFighter* X = SpawnLike(R.Look.empty() ? Name : UStr(R.Look), ReelAt); X->DisplayName = Name; X->SetActorEnableCollision(false);
@@ -108,7 +108,7 @@ void ACallowayMode::StartReel()
 	for (const Fi::FLicht& L : F->Lichter)
 	{
 		UPointLightComponent* C = NewObject<UPointLightComponent>(Film); C->SetMobility(EComponentMobility::Movable); C->SetupAttachment(Film->GetCameraComponent()); C->SetUsingAbsoluteLocation(true); C->IntensityUnits = ELightUnits::Candelas; C->Intensity = L.Candela;
-		C->LightColor = FColor(static_cast<uint8>(L.Farbe >> 16 & 255), static_cast<uint8>(L.Farbe >> 8 & 255), static_cast<uint8>(L.Farbe & 255)); C->AttenuationRadius = L.Radius * 100.f; C->SourceRadius = 5.f; C->CastShadows = Shades++ < 3 || !L.Kurz.empty(); C->VolumetricScatteringIntensity = 0.f; C->RegisterComponent();
+		C->LightColor = FColor(static_cast<uint8>(L.Farbe >> 16 & 255), static_cast<uint8>(L.Farbe >> 8 & 255), static_cast<uint8>(L.Farbe & 255)); C->AttenuationRadius = L.Radius * 100.f; C->SourceRadius = L.Kurz.empty() ? 10.f : 4.f; C->SoftSourceRadius = 30.f; C->SpecularScale = L.Kurz.empty() ? .45f : .08f; C->CastShadows = Shades++ < 3 || !L.Kurz.empty(); C->VolumetricScatteringIntensity = 0.f; C->RegisterComponent();
 		ReelLamps.Add(C); FCallowayPose P; P.Ort = L.Ort; ReelPoses.Add(P);
 	}
 	if (Home) ReelWalls = RaiseHome(*Home, FTransform(FRotator::ZeroRotator, ReelAt), ReelLamps); // seine Lampen haengen hinter denen des Films, deshalb erst jetzt
@@ -157,7 +157,7 @@ void ACallowayMode::EndReel(bool bDone)
 	for (AActor* A : ReelThings) if (A) A->Destroy();
 	for (UPointLightComponent* L : ReelLamps) if (L) L->DestroyComponent();
 	for (UAudioComponent* A : ReelSounds) if (IsValid(A)) A->FadeOut(.8f, 0.f);
-	if (ReelWalls) ReelWalls->Destroy(); ReelWalls = nullptr; ReelCast.Reset(); ReelThings.Reset(); ReelLamps.Reset(); ReelSounds.Reset(); ReelPoses.Reset(); ReelWays.Reset(); ReelTalk.clear();
+	if (ReelWalls) ReelWalls->Destroy(); ReelWalls = nullptr; if (ReelBeyond) ReelBeyond->Destroy(); ReelBeyond = nullptr; ReelCast.Reset(); ReelThings.Reset(); ReelLamps.Reset(); ReelSounds.Reset(); ReelPoses.Reset(); ReelWays.Reset(); ReelTalk.clear();
 	if (bOutside) ReelHide(false); City->Indoors(bInRoom, bReelView); Hours = ReelHours; FixedSky = ReelSky; UpdateWorld(0.f, true); FilmLight(false); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(11.f); Meter(nullptr); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
 	FadeAlpha = 1.f; bFadeOut = false; SetUi(ECallowayUi::Play); if (!bDone) return;
 	StayThere(Spots);
@@ -241,6 +241,11 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 	{
 		const FVector H = Face->HeadPoint() - FVector(0, 0, 14); const bool bDay = Heaven.Tag > .3f && (Reel->Ort >= 0 || HasSky(Reel->Raum));
 		LightFace(*Face, H, Eye); KeyLight->SetIntensity(bDay ? 9.f : 3.2f); FillLight->SetIntensity(bDay ? 1.6f : .55f); RimLight->SetIntensity(bDay ? 11.f : 4.5f); RimLight->SetLightColor(Reel->Ort >= 0 || HasSky(Reel->Raum) ? FLinearColor(.40f, .58f, 1.f) : FLinearColor(1.f, .74f, .50f));
+	}
+	else if (V.Winkel <= 42.f && Reel->Ort < 0 && !HasSky(Reel->Raum) && FVector::Dist(Eye, On) < 260.)
+	{	// Nahes Bild von einem Ding: weiches warmes Licht schraeg von hinten oben, dazu wenig Fuellung von vorn. Sonst saeuft der Tisch im Schwarz ab.
+		const FVector To = (Eye - On).GetSafeNormal2D(), Across = FVector::CrossProduct(FVector::UpVector, To); FilmLight(true); KeyLight->SetWorldLocation(On - To * 70. + Across * 95. + FVector(0, 0, 125)); FillLight->SetWorldLocation(On + To * 130. - Across * 60. + FVector(0, 0, 90));
+		KeyLight->SetIntensity(2.6f); FillLight->SetIntensity(.8f); RimLight->SetIntensity(0.f);
 	}
 	const ACallowayFighter* Main = Face; double Far = 700.; if (!Main) for (const ACallowayFighter* X : ReelCast) if (X) { const double D = FVector::Dist(X->HeadPoint(), On); if (D < Far) { Far = D; Main = X; } }
 	const FVector Skin = Main ? Main->HeadPoint() : On; Meter(Main ? &Skin : nullptr);

@@ -13,7 +13,7 @@ import requisiten_bauen as Q
 from autos_bauen import netz, kasten, drehteil, rohr, zusammen, ausgeben, STOFFE
 from requisiten_bauen import stelle, kissen
 
-STOFFE.update({"Geldschein": ((.20, .27, .17), 0, .75), "Gelddruck": ((.035, .085, .045), 0, .75), "Segeltuch": ((.052, .056, .042), 0, .9), "Karton": ((.30, .19, .10), 0, .85), "Kreuzgruen": ((.01, .22, .07), 0, .4), "Signalrot": ((.62, .02, .015), 0, .35), "Alu": ((.42, .43, .45), 1, .32), "Weisslack": ((.50, .50, .47), 0, .35),
+STOFFE.update({"Packpapier": ((.045, .060, .115), 0, .55), "Band_Rot": ((.42, .02, .03), 0, .35), "Geldschein": ((.20, .27, .17), 0, .75), "Gelddruck": ((.035, .085, .045), 0, .75), "Segeltuch": ((.052, .056, .042), 0, .9), "Karton": ((.30, .19, .10), 0, .85), "Kreuzgruen": ((.01, .22, .07), 0, .4), "Signalrot": ((.62, .02, .015), 0, .35), "Alu": ((.42, .43, .45), 1, .32), "Weisslack": ((.50, .50, .47), 0, .35),
                "Porzellan": ((.70, .69, .65), 0, .14), "Teig": ((.42, .20, .065), 0, .7), "Rosa": ((.60, .13, .27), 0, .55), "Tauwerk": ((.22, .165, .095), 0, .9), "Kistenholz": ((.24, .135, .06), 0, .7)})
 OBEN = (0, 0, 1)
 EULE = 0.0  # die Maske schaut nach +X
@@ -345,6 +345,22 @@ def handschluessel():
     rohr("Ring", [(.017 * math.sin(w), 0, -.017 * math.cos(w) + .004) for w in (6.2832 * i / 16 for i in range(17))], .0016, "Chrom", weich=False)
     for i, w in enumerate((-.35, .05, .42)):
         x, z = math.sin(w), -math.cos(w); kasten("Schluessel", (x * .052, (i - 1) * .004, z * .052 - .008), (.009, .003, .060), "Chrom", .001, (0, -w, 0)); drehteil("Kopf", [(0, .002), (.014, .0015), (.015, 0)], (x * .024, (i - 1) * .004, z * .024 - .008), (0, 1, 0), "Dunkel" if i == 1 else "Messing", 16)
+def handpaket():
+    """Eingepacktes Geschenk mit Band und Schleife, liegt auf der Hand"""
+    l, b, h = .21, .155, .075; kasten("Papier", (.062, 0, h / 2), (l, b, h), "Packpapier", .004)
+    kasten("Band", (.062, 0, h / 2), (.022, b + .003, h + .003), "Band_Rot", .001); kasten("Band", (.062, 0, h / 2), (l + .003, .022, h + .003), "Band_Rot", .001)
+    for s in (-1, 1):
+        rohr("Schleife", [(.062, 0, h + .004), (.062 + .012, s * .022, h + .020), (.062 + .004, s * .046, h + .017), (.062 - .010, s * .030, h + .006), (.062, 0, h + .004)], .0045, "Band_Rot"); rohr("Ende", [(.062, 0, h + .004), (.062 + .030, s * .018, h + .005), (.062 + .052, s * .034, h + .003)], .0035, "Band_Rot")
+    drehteil("Knoten", [(0, .012), (.009, .008), (.010, 0)], (.062, 0, h + .001), OBEN, "Band_Rot", 12)
+def handschirm():
+    """Zusammengeklappter Regenschirm. Die Faust haelt den Griff bei null, der Stock zeigt nach unten"""
+    r = .030; rohr("Griff", [(0, 0, -.085), (0, 0, -.03), (0, 0, .03)] + [(r - r * math.cos(w), 0, .03 + r * math.sin(w)) for w in (math.pi * i / 9 for i in range(1, 10))] + [(2 * r, 0, .012)], .0125, "Edelholz")
+    drehteil("Huelse", [(.0130, -.078), (.0145, -.080), (.0145, -.098), (.0100, -.102)], (0, 0, 0), OBEN, "Messing", 16)
+    n, e, f = 24, [], []; hoch = [(-.098, .011), (-.135, .034), (-.20, .038), (-.40, .031), (-.58, .020), (-.70, .009), (-.715, .006)]
+    for z, w in hoch:
+        for i in range(n): a = math.tau * i / n; q = w * (1 + .16 * math.cos(8 * a + z * 5)); e.append((q * math.cos(a), q * math.sin(a), z))
+    for j in range(len(hoch) - 1): f += [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for i in range(n)]
+    netz("Tuch", e, [q[::-1] for q in f], ["Schirmtuch"]); drehteil("Riemen", [(.0405, -.300), (.0410, -.302), (.0410, -.322), (.0395, -.324)], (0, 0, 0), OBEN, "Dunkel", 24); drehteil("Spitze", [(.0065, -.700), (.0060, -.765), (.0030, -.775), (0, -.776)], (0, 0, 0), OBEN, "Stahl", 12)
 def handkiste():
     """Kiste, die ein Mann allein tragen kann. Ursprung mitten unter dem Boden, lang quer zur Laufrichtung"""
     b, l, h = .44, .32, .27
@@ -357,7 +373,7 @@ def handkiste():
         for q in (-1, 1): kasten("Leiste", (s * (l / 2 + .006), q * (b / 2 - .035), h / 2), (.012, .045, h), "Kistenholz", .003)
         kasten("Griffloch", (0, s * (b / 2 + .0005), h * .72), (.095, .003, .028), "Dunkel", 0)
 
-TEILE = {"HandKoffer": handkoffer, "HandGeige": handgeige, "HandUmschlag": handumschlag, "HandMappe": handmappe, "HandBuch": handbuch, "HandSchluessel": handschluessel, "HandKiste": handkiste, "Geldkoffer": geldkoffer, "Geldtasche": geldtasche, "Geldkassette": geldkassette, "Holzkiste": holzkiste, "Akten": akten, "Buecher": buecher, "Kleider": kleider, "Bauplan": rollen, "Druckplatten": platten, "Einladungen": umschlaege, "Spaten": spaten, "Sicherungen": sicherungen,
+TEILE = {"HandKoffer": handkoffer, "HandGeige": handgeige, "HandUmschlag": handumschlag, "HandMappe": handmappe, "HandBuch": handbuch, "HandSchluessel": handschluessel, "HandKiste": handkiste, "HandPaket": handpaket, "HandSchirm": handschirm, "Geldkoffer": geldkoffer, "Geldtasche": geldtasche, "Geldkassette": geldkassette, "Holzkiste": holzkiste, "Akten": akten, "Buecher": buecher, "Kleider": kleider, "Bauplan": rollen, "Druckplatten": platten, "Einladungen": umschlaege, "Spaten": spaten, "Sicherungen": sicherungen,
          "Arznei": arznei, "Ladung": ladung, "Schluessel": schluessel, "Torte": torte, "Anker": anker, "Geigenkasten": geigenkasten, "Wurst": wurst, "Milchkannen": milchkannen, "Eulenmaske": eulenbrief}
 
 if __name__ == "__main__":

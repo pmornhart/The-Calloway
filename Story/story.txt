@@ -51,6 +51,7 @@ Elias Thorn: Ich sehe einen Mann, der morgen einen Schirm braucht. Schenk ihm ei
 Lucian: Und dann schuldet er mir etwas.
 Elias Thorn: Dann schreibst du es auf.
 talk Anselm | Halt an und bring dem Mann ohne Schirm deinen Schirm
+Lucian: Hier, guter Mann.
 Anselm: Und was willst du dafür?
 Lucian: Dass du trocken bleibst.
 ride Elias Thorn | konditorei | Fahr mit Elias weiter zur Konditorei Amsel

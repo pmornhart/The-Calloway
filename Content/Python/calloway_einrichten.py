@@ -149,6 +149,16 @@ class Mat:
         MEL.connect_material_expressions(b, "", n, "B")
         return n
 
+    def nur_sichtbar(self, licht):
+        """Leuchtet fuer die Kamera, aber nicht fuer das gerechnete Streulicht. Sonst faerben die kleinen Ruecklichter den ganzen Innenraum des Wagens rot."""
+        try:
+            n = self.node("GIReplace")
+            if MEL.connect_material_expressions(licht, "", n, "Default") and MEL.connect_material_expressions(self.farbe(0, 0, 0), "", n, "DynamicIndirect"):
+                return n
+        except Exception as e:
+            unreal.log_warning(f"Calloway: {self.name}: Streulicht bleibt an ({e})")
+        return licht
+
     def uv(self, nr):
         return self.node("TextureCoordinate", coordinate_index=nr)
 
@@ -161,6 +171,9 @@ class Mat:
 
 
 F1, F2, F3, F4 = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT2, unreal.CustomMaterialOutputType.CMOT_FLOAT3, unreal.CustomMaterialOutputType.CMOT_FLOAT4
+
+
+WAGENLICHT = ("Lampe", "Ruecklicht", "BlinkerL", "BlinkerR", "Blaulicht", "Taxischild", "Led")
 
 
 def einfach(name, farbe, rau, metall=0.0, leucht=None, regler=False, blech=False):
@@ -178,10 +191,10 @@ def einfach(name, farbe, rau, metall=0.0, leucht=None, regler=False, blech=False
         licht = mal = m.node("Multiply")
         MEL.connect_material_expressions(m.farbe(*leucht), "", mal, "A")
         MEL.connect_material_expressions(m.node("ScalarParameter", parameter_name="Hell", default_value=1.0), "", mal, "B")
-        m.an(P.MP_EMISSIVE_COLOR, mal)
+        m.an(P.MP_EMISSIVE_COLOR, m.nur_sichtbar(mal) if blech or name[2:] in WAGENLICHT else mal)
     elif leucht:
         licht = m.farbe(*leucht)
-        m.an(P.MP_EMISSIVE_COLOR, licht)
+        m.an(P.MP_EMISSIVE_COLOR, m.nur_sichtbar(licht) if blech or name[2:] in WAGENLICHT else licht)
     if blech:
         beulen(m, ton, rau, licht)
     m.fertig()
@@ -569,6 +582,8 @@ def modellmaterialien():
     einfach("M_Innen", (.115, .092, .070), .92)
     einfach("M_Filz", (.016, .015, .015), .92)
     einfach("M_Band", (.006, .006, .007), .5)
+    einfach("M_Packpapier", (.045, .060, .115), .55)
+    einfach("M_Band_Rot", (.42, .02, .03), .35)
     einfach("M_Stahl", (.10, .10, .11), .30, 1.0)
     einfach("M_Rot", (.30, .012, .012), .38, .1)
     einfach("M_Gruen", (.012, .05, .03), .4, .1)
@@ -587,12 +602,16 @@ def modellmaterialien():
     for seite in "LR": einfach("M_Blinker" + seite, (.55, .17, .01), .25, 0, (6.5, 2.1, .08), True, blech=True)
     einfach("M_Blaulicht", (.01, .04, .25), .2, 0, (.5, 2.2, 12), True, blech=True)
     einfach("M_Taxischild", (.9, .6, .2), .4, 0, (4.5, 2.7, .8), blech=True)
-    einfach("M_Schirm", (.02, .03, .06), .15, 0, (.55, 1.0, 1.9))
+    schirm = Mat("M_Schirm")
+    schirm.an(P.MP_BASE_COLOR, schirm.farbe(.006, .007, .010))
+    schirm.an(P.MP_ROUGHNESS, schirm.zahl(.09))
+    schirm.an(P.MP_EMISSIVE_COLOR, schirm.hlsl(S.SPERRBILD, F3, Uv=schirm.uv(0)))
+    schirm.fertig()
 
     # Innenraeume der Story-Szenen: Muster gerechnet, Farbe je Material
     for name, code, farbe, rau in (("M_Dielen", S.INNEN_DIELEN, (.075, .036, .016), .36), ("M_Taefelholz", S.INNEN_HOLZ, (.095, .042, .018), .38), ("M_Tapete", S.INNEN_TAPETE, (.025, .055, .035), .85), ("M_Wandblau", S.INNEN_TAPETE, (.018, .032, .055), .8),
                                    ("M_Wandrot", S.INNEN_TAPETE, (.10, .018, .016), .85), ("M_Kachel", S.INNEN_KACHEL, (.42, .40, .34), .2), ("M_Kachelwand", S.INNEN_KACHEL, (.40, .38, .32), .2), ("M_Kachelgruen", S.INNEN_KACHEL, (.02, .085, .055), .18),
-                                   ("M_Marmor", S.INNEN_MARMOR, (.055, .052, .05), .14), ("M_Teppich", S.INNEN_STOFF, (.13, .012, .014), .95), ("M_Samt", S.INNEN_STOFF, (.20, .008, .012), .9), ("M_Gemaelde", S.INNEN_BILD, (1, 1, 1), .5),
+                                   ("M_Marmor", S.INNEN_MARMOR, (.055, .052, .05), .14), ("M_Teppich", S.INNEN_STOFF, (.13, .012, .014), .95), ("M_Samt", S.INNEN_STOFF, (.20, .008, .012), .9),
                                    ("M_Wandocker", S.INNEN_TAPETE, (.15, .092, .042), .85), ("M_Edelholz", S.INNEN_HOLZ, (.045, .015, .007), .12), ("M_Planken", S.INNEN_DIELEN, (.085, .066, .048), .26),
                                    ("M_Backstein", BACKSTEIN, (.115, .046, .030), .74), ("M_Schotter", SCHOTTER, (.085, .078, .070), .8), ("M_Erde", ERDE, (.050, .031, .018), .9), ("M_Platten", PLATTEN, (.07, .068, .066), None)):
         m = Mat(name)
@@ -630,7 +649,7 @@ def modellmaterialien():
     einfach("M_Stadtnacht", (.004, .006, .012), .9, 0, (.010, .018, .042))
     einfach("M_Fensterlicht", (1, .66, .30), .5, 0, (2.4, 1.45, .62), True)
     # Glas: durchsichtig, am Rand dichter und heller, wie echtes. Fluessigkeit und Flaschen haben ihre eigene Farbe.
-    for name, (r, g, b), mitte, rand, leucht in (("M_Glas", (.62, .68, .70), .07, .62, .05), ("M_Bernstein", (.34, .085, .008), .66, .95, .16), ("M_Flaschengruen", (.012, .085, .028), .62, .95, .10)):
+    for name, (r, g, b), mitte, rand, leucht in (("M_Glas", (.62, .68, .70), .07, .62, .05), ("M_Bernstein", (.46, .15, .018), .60, .92, .34), ("M_Flaschengruen", (.012, .085, .028), .62, .95, .10)):
         kristall = Mat(name)
         setze(kristall.m, "two_sided", name == "M_Glas")  # Schaufenster sieht man auch von innen
         setze(kristall.m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
@@ -667,6 +686,11 @@ def modellmaterialien():
     plakat.an(P.MP_EMISSIVE_COLOR, plakat.hlsl(S.PLAKAT, F3, Bild=blatt, Uv=uv0, Los=los, Stark=plakat.zahl(1.5)))
     plakat.an(P.MP_ROUGHNESS, plakat.zahl(.12))
     plakat.fertig()
+    oel = Mat("M_Gemaelde")
+    blatt, uv0, los = oel.bild("T_Gemaelde"), oel.uv(0), oel.node("PerInstanceRandom")
+    oel.an(P.MP_BASE_COLOR, oel.hlsl(S.PLAKAT, F3, Bild=blatt, Uv=uv0, Los=los, Stark=oel.zahl(.85)))
+    oel.an(P.MP_ROUGHNESS, oel.zahl(.42))
+    oel.fertig()
     plan = Mat("M_Stadtplan")
     papier, uv0 = plan.bild("T_Stadtplan"), plan.uv(0)
     plan.an(P.MP_BASE_COLOR, plan.hlsl(S.STADTPLAN, F3, Bild=papier, Uv=uv0, Stark=plan.zahl(.72)))
@@ -686,7 +710,7 @@ def modellmaterialien():
     dampf.fertig()
 
     # Figuren: ein Material je Fach, das Bild kommt je Figur dazu
-    for fach, rau in (("Haut", .52), ("Stoff", .90), ("Schuhe", .46), ("Augen", .05), ("Zaehne", .22), ("Zunge", .30), ("Haar", .56), ("Haarkarte", .7), ("Haarkarte2", .7)):
+    for fach, rau in (("Haut", .52), ("Stoff", .90), ("Schuhe", .46), ("Augen", .05), ("Zaehne", .34), ("Zunge", .42), ("Haar", .62), ("Haarkarte", .7), ("Haarkarte2", .7)):
         m = Mat("M_Fig_" + fach)
         if fach.startswith(("Haar", "Augen")):
             setze(m.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -709,6 +733,10 @@ def modellmaterialien():
             m.an(P.MP_BASE_COLOR, m.hlsl(S.TUCH_WOLLE if fach == "Stoff" else S.SCHUH, F3, Bild=bild, Farbe=m.farbe(*((.03, .03, .035) if fach == "Stoff" else (.026, .013, .008)), "Farbe"), Stark=m.node("ScalarParameter", parameter_name="Stark", default_value=0.0 if fach == "Stoff" else .85), **dazu))
         elif fach == "Haut":
             m.an(P.MP_BASE_COLOR, m.hlsl(S.HAUT_FARBE, F3, Bild=bild, Pos=m.weltposition(), Cam=m.kamera(), Uv=m.uv(0)))
+        elif fach in ("Zaehne", "Zunge"):
+            m.an(P.MP_BASE_COLOR, m.hlsl(S.ZAEHNE_FARBE if fach == "Zaehne" else S.ZUNGE_FARBE, F3, Bild=bild, Nrm=m.node("VertexNormalWS"), Pos=m.weltposition(), Cam=m.kamera()))
+        elif fach == "Haar":
+            m.an(P.MP_BASE_COLOR, m.hlsl(S.HAAR_FARBE, F3, Bild=bild))
         else:
             m.an(P.MP_BASE_COLOR, bild, "RGB")
         if fach.startswith(("Haar", "Augen")):
@@ -722,12 +750,13 @@ def modellmaterialien():
         if fach in ("Haut", "Stoff"):
             m.an(P.MP_NORMAL, m.hlsl(S.HAUT_NORMALE if fach == "Haut" else S.TUCH_NORMALE, F3, Pos=m.weltposition(), Cam=m.kamera(), Uv=m.uv(0), **({"Relief": relief} if fach == "Stoff" else {})))
         if fach == "Zaehne":  # ein Hauch Eigenlicht, sonst verschwinden sie nachts im Mundschatten
-            m.an(P.MP_EMISSIVE_COLOR, m.hlsl("return Bild*.035;", F3, Bild=bild))
+            m.an(P.MP_EMISSIVE_COLOR, m.hlsl("return Bild*.010;", F3, Bild=bild))
         if fach == "Haar" and hasattr(P, "MP_ANISOTROPY"):  # Haar glaenzt als Band quer zu den Straehnen, nicht als runder Fleck
             m.an(P.MP_ANISOTROPY, m.zahl(.75))
         if fach == "Haar":  # Rueckseiten der Straehnen nicht umgekehrt beleuchten, sonst stehen schwarze Flecken im Haar
             m.an(P.MP_NORMAL, m.hlsl("return float3(0.0,0.0,Seite);", F3, Seite=m.node("TwoSidedSign")))
-        m.an(P.MP_SPECULAR, m.zahl(.5 if fach in ("Augen", "Zaehne", "Zunge") else .22 if fach in ("Haar", "Stoff") else .3))
+        voll = m.zahl(.5 if fach == "Augen" else .35 if fach in ("Zaehne", "Zunge") else .16 if fach.startswith("Haar") else .22 if fach == "Stoff" else .3)
+        m.an(P.MP_SPECULAR, m.hlsl(S.RANDGLANZ, F1, Voll=voll, Nrm=m.node("VertexNormalWS"), Pos=m.weltposition(), Cam=m.kamera()) if fach == "Haut" or fach.startswith("Haar") else voll)
         m.fertig()
 
 

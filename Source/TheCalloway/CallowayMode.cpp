@@ -326,8 +326,10 @@ void ACallowayMode::StageScene(bool bOn)
 	{
 		Partner->Stage(bOn); if (!bOn) return;
 		const FVector P = Partner->GetActorLocation(); FVector Way = (Boss->GetActorLocation() - P).GetSafeNormal2D(); if (Way.IsNearlyZero()) Way = Partner->GetActorForwardVector();
-		FVector At = P + Way * 168.f; At.Z = Boss->GetActorLocation().Z; Boss->SetActorLocation(At); Boss->SetActorRotation((-Way).Rotation()); Partner->SetActorRotation(Way.Rotation());
-		if (const calloway::szene::FRaum* R = Room ? Room : calloway::szene::Raum(Game().Mission().Id, Game().Step().Who)) EnterRoom(*R);
+		FVector At = P + Way * (PrepareGifts() ? 116.f : 168.f); At.Z = Boss->GetActorLocation().Z; Boss->SetActorLocation(At); Boss->SetActorRotation((-Way).Rotation()); Partner->SetActorRotation(Way.Rotation());
+		// Ein paar Saetze im Vorbeigehen bleiben auf der Strasse. Ins Zimmer geht es nur, wenn er wirklich drinnen ist oder laenger geredet wird.
+		const calloway::szene::FRaum* R = Room; if (!R && (Game().Inside() || Game().Step().Lines.size() >= 7)) R = calloway::szene::Raum(Game().Mission().Id, Game().Step().Who);
+		if (R) EnterRoom(*R);
 	}
 	else if (Partner && !bOn) Partner->Stage(false);
 }
@@ -374,8 +376,33 @@ void ACallowayMode::StartCues(const calloway::FLine& Line)
 void ACallowayMode::PlayCues(bool bAll)
 {
 	std::vector<calloway::szene::FWort> Later;
-	for (const calloway::szene::FWort& W : Cues) { if (!bAll && W.Wann > LineTime) { Later.push_back(W); continue; } ACallowayFighter* Who = W.bLucian ? Boss.Get() : bCall ? nullptr : Partner.Get(); if (Who) Who->Act(W.Was); }
-	Cues.swap(Later);
+	for (const calloway::szene::FWort& W : Cues) { if (!bAll && W.Wann > LineTime) { Later.push_back(W); continue; } ACallowayFighter* Who = W.bLucian ? Boss.Get() : bCall ? nullptr : Partner.Get(); if (!Who) continue;
+		if (W.Was.rfind("gibt_", 0) == 0) { ACallowayFighter* To = Who == Boss ? Partner.Get() : Boss.Get(); if (To) Give(*Who, *To, calloway::vorgang::Heisst(W.Was)); } else Who->Act(W.Was);
+	}
+	Cues.swap(Later); StepGift(bAll);
+}
+// ---------------------------------------------------------------- Uebergaben
+/** Wer in diesem Gespraech etwas uebergibt, hat es von Anfang an in der Hand. true: Es gibt eine Uebergabe, dann stehen sie naeher beieinander. */
+bool ACallowayMode::PrepareGifts()
+{
+	bool bAny = false; if (bCall) return false;
+	for (const calloway::FLine& L : Lines) if (const calloway::szene::FRegie* R = calloway::szene::Regie(L.Voice)) for (const calloway::szene::FWort& W : calloway::szene::Worte(R->Worte))
+	{
+		if (W.Was.rfind("gibt_", 0) != 0) continue; ACallowayFighter* Who = W.bLucian ? Boss.Get() : Partner.Get(); if (Who && Who->Carried() == calloway::vorgang::EDing::Nichts) Who->Carry(calloway::vorgang::Heisst(W.Was)); bAny = true;
+	}
+	return bAny;
+}
+void ACallowayMode::Give(ACallowayFighter& From, ACallowayFighter& To, calloway::vorgang::EDing What)
+{
+	StepGift(true); Gift.From = &From; Gift.To = &To; Gift.What = What; Gift.Since = GetWorld()->GetTimeSeconds(); Gift.Stage = 0; From.Act("arme_runter"); To.Act("arme_runter"); From.Carry(What, true); LineLength = FMath::Max(LineLength, LineTime + 2.6f);
+}
+void ACallowayMode::StepGift(bool bAll)
+{
+	using ED = calloway::vorgang::EDing; if (Gift.Since < 0.f) return; ACallowayFighter *From = Gift.From.Get(), *To = Gift.To.Get(); const float T = bAll ? 99.f : GetWorld()->GetTimeSeconds() - Gift.Since;
+	if (!From || !To) { Gift.Since = -1.f; return; }
+	if (Gift.Stage == 0 && T > .55f) { To->Carry(ED::Nichts, true); Gift.Stage = 1; }
+	if (Gift.Stage == 1 && T > 1.35f) { From->LetGo(); To->Carry(Gift.What, true); Gift.Stage = 2; UCallowayInstance::SoundAt(this, TEXT("Tuer_zu"), To->GetActorLocation(), .12f, 900.f, 1.6f); }
+	if (Gift.Stage == 2 && T > 2.1f) { if (Gift.What == ED::Schirm) { To->LetGo(); To->bBrolly = true; } else To->Carry(Gift.What); Gift.Since = -1.f; }
 }
 void ACallowayMode::Focus(const FVector& Eye, const FVector& On, float Blende)
 {
@@ -535,7 +562,7 @@ void ACallowayMode::Choose(int32 Index)
 void ACallowayMode::EndTalk()
 {
 	if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; }
-	PlayCues(true); StageScene(false); Cues.clear();
+	PlayCues(true); StageScene(false); Cues.clear(); Boss->LetGo(); // was er bekommen hat, steckt er ein
 	const bool bWasLoose = bLoose, bPlace = bThenPlace; bLoose = bThenPlace = bChoosing = false; Lines.clear();
 	SetUi(bPlace ? ECallowayUi::Place : ECallowayUi::Play); if (!bWasLoose) Game().OnTalkDone(Chosen);
 	if (bPlace && Widget.IsValid()) Widget->Refresh();
@@ -818,6 +845,8 @@ void ACallowayMode::SyncStep()
 	const FVector P = L < 0 ? Boss->GetActorLocation() : GoalPoint(L);
 	if (Beam) { Beam->SetActorHiddenInGame(L < 0 || S.Kind == calloway::EStep::Call || S.Kind == calloway::EStep::Free || S.Kind == calloway::EStep::Chase || S.Kind == calloway::EStep::Watch || InStory()); const bool bWide = S.Kind == calloway::EStep::Goto || S.Kind == calloway::EStep::Race || S.Kind == calloway::EStep::Ride; Beam->SetActorScale3D(bWide ? FVector(7.f, 7.f, 1.3f) : FVector(2.6f, 2.6f, .9f)); Beam->SetActorLocation(P + FVector(0, 0, bWide ? 66 : 46)); }
 	StartBeside(); if (Rings()) Loop(RingPlayer, TEXT("Klingeln"), .8f);
+	if (Waiting && S.Kind == calloway::EStep::Talk && !Partner && !bStay && Waiting->DisplayName == UStr(S.Who)) { Partner = Waiting; Waiting = nullptr; }
+	else if (Waiting) { Waiting->WalkPace = 150.f; AddWalker(Waiting); Waiting = nullptr; }
 	if (S.Kind == calloway::EStep::Talk)
 	{
 		if (!Partner)
@@ -1037,7 +1066,7 @@ void ACallowayMode::UpdateTraffic()
 	{
 		if (++Turn0 % 3 != Beat && FVector::DistSquared2D(C->GetActorLocation(), B) > 7000. * 7000.) continue; // weit weg denkt jeder nur in jedem dritten Bild nach
 		const FVector At = C->GetActorLocation(), F = C->GetActorForwardVector(), R = C->GetActorRightVector(); const double Rest = C->ToCorner(), Sight = 900. + C->Speed * 2.8; const bool bCurve = C->InBend(); const calloway::netz::FStrasse& Here = calloway::fluss::Auf(C->On()); const double Rechts0 = calloway::fluss::Schnell(C->On()) ? 240. : FMath::Clamp((Here.Halb - calloway::fluss::Spur(Here)) * 100. - 285., 0., 240.); // Platz rechts neben ihm
-		double Gap = 1e9, Lead = 0., Wish = 0.; bool bPerson = false, bQueue = false, bWay = false, bOncoming = false, bBeside = false, bYield = false, bSoft = false;
+		double Gap = 1e9, Lead = 0., Wish = 0.; bool bPerson = false, bQueue = false, bWay = false, bOncoming = false, bBeside = false, bYield = false, bSoft = false; ACallowayCar* Block = nullptr;
 		// Kreuzung frei halten: Nur hineinfahren, wenn dahinter Platz ist
 		const bool bOver = C->bCrossing && !bCurve && Rest > 60. && Rest < 2600.; double Jam = 1e9; int32 Inside = 0;
 		for (const FCallowayFoot& X : Feet)
@@ -1071,8 +1100,10 @@ void ACallowayMode::UpdateTraffic()
 			// Steht da etwas, das nicht mehr weiterfaehrt? Dann im Bogen daran vorbei.
 			const bool bFixed = FMath::Abs(O->Speed) < 20.f && (!O->Roams() || O->IsDazed() || O->Stranded() || O->StuckTime > 7.f || O->Damage() > .25f), bAcross = FMath::Abs(Same) < .6; const double Broad = bAcross ? 365. : 215.;
 			if (bFixed && (!bCurve || C->StuckTime > 2.5f) && W > -620. && FMath::Abs(Lane) < Broad - 5.) { if (W < 2400.) { const double Go = V::Vorbei(Lane, Broad, Rechts0); bBeside |= W < 1000.; if ((W + 700. < Rest || C->StuckTime > 4.f) && FMath::Abs(Go) > FMath::Abs(Wish)) { Wish = Go; bWay = true; } } }
-			if (W <= 100. || W > (bCurve ? FMath::Min(Sight, 800.) : Sight) || FMath::Abs(Lane - C->Aside) > (bAcross ? 330. : 185.) || (bCurve && Same < -.2 && W > 560.)) continue;
-			const double Space = W - 245. - (bAcross ? 100. : 245.); if (Space < Gap) { bSoft = O->Roams() && !O->Stranded() && !O->IsDazed() && Same < .5 && (C->GetUniqueID() < O->GetUniqueID() || C->StuckTime > 13.f); Gap = Space; Lead = FMath::Max(0., Pace); bQueue = O->Roams() && Same > .5 && (O->bAtLight || O->bQueued || O->bYields || O->bKeepsClear); }
+			// Gebremst wird fuer alles, was er auf seinem Weg wirklich streifen wuerde, auch im Bogen. Wer quer kommt, wird ein Stueck vorausgedacht, aber nur von einem der beiden.
+			if (To.SizeSquared2D() > (Sight + 600.) * (Sight + 600.) || (W < -300. && !bCurve)) continue;
+			double Nose = C->Meets(*O, Sight); if (bAcross && O->Speed > 60.f && C->GetUniqueID() > O->GetUniqueID()) Nose = FMath::Min(Nose, C->Meets(*O, Sight, .8f)); if (Nose > 1e8) continue;
+			const double Space = Nose - C->HalfSize().X; if (Space < Gap) { bSoft = O->Roams() && !O->Stranded() && !O->IsDazed() && Same < .5; Block = bSoft ? O : nullptr; Gap = Space; Lead = FMath::Max(0., Pace); bQueue = O->Roams() && Same > .5 && (O->bAtLight || O->bQueued || O->bYields || O->bKeepsClear); }
 		}
 		// Ausscheren nur, wenn die Gegenspur frei ist. Kleine Schlenker bleiben auf der eigenen Haelfte.
 		if (C->IsDazed()) C->Aside = 0.f;
@@ -1080,8 +1111,19 @@ void ACallowayMode::UpdateTraffic()
 		else if (!bWay && !bBeside && C->Aside != 0.f) C->Aside = 0.f;
 		C->Gap = static_cast<float>(FMath::Max(1., Gap)); C->GapPace = static_cast<float>(Lead); C->bQueued = bQueue && !bPerson; C->bYields = bYield && !(C->IsPolice() && Game().Wanted() > 0);
 		C->bKeepsClear = bOver && Jam < 1e8 && !V::Ausfahrtfrei(Jam, Inside) && !(C->IsPolice() && Game().Wanted() > 0);
-		// Stehen sich zwei auf der Kreuzung im Weg, gibt immer derselbe nach und der andere faehrt. Durch Stehende, Leute oder den Wagen des Spielers draengelt keiner.
-		if (!bPerson && bSoft && !(C->IsPolice() && Game().Wanted() > 0) && C->StuckTime > 5.f) C->PatienceUntil = Now + 2.f;
+		// Stehen sich zwei im Weg, setzt einer zurueck: wer gerade ausschert, sonst immer derselbe. Hilft das nicht, der andere. Durchgefahren wird nie, ausser es sieht niemand.
+		const bool bTight = bWay && Gap < 140.; // zu dicht aufgefahren, um noch auszuscheren
+		if (!bPerson && C->StuckTime > 3.5f && !C->BacksUp() && (bTight || (bSoft && Block && !Block->BacksUp() && Now > Block->HoldUntil)))
+		{
+			const bool bOut = FMath::Abs(C->LaneOffset()) > 110., bHisOut = Block && FMath::Abs(Block->LaneOffset()) > 110., bMine = bTight || !Block || (bOut != bHisOut ? bOut : C->GetUniqueID() > Block->GetUniqueID());
+			if (bMine || C->StuckTime > 11.f)
+			{
+				double Free = 620.; for (const ACallowayCar* O : All) if (O != C) { const FVector To = O->GetActorLocation() - At; const double Back = -FVector::DotProduct(To, F), Wide = FMath::Abs(FVector::DotProduct(To, R)); if (FMath::Abs(To.Z) < 380. && Back > 0. && Back < 1300. && Wide < 260.) Free = FMath::Min(Free, Back - 560.); }
+				for (const FCallowayFoot& X : Feet) { const FVector To = X.At - At; const double Back = -FVector::DotProduct(To, F); if (Back > 0. && Back < 1000. && FMath::Abs(FVector::DotProduct(To, R)) < 190.) Free = FMath::Min(Free, Back - 380.); }
+				if (Free > 130.) C->BackUp(static_cast<float>(Free));
+			}
+			if (C->StuckTime > 16.f && !Seen(At)) C->PatienceUntil = Now + 2.f;
+		}
 		if (bPerson || C->bQueued || !bSoft) C->PatienceUntil = 0.f;
 	}
 }

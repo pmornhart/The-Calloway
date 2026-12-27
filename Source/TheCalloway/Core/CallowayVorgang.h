@@ -7,7 +7,7 @@ namespace calloway::vorgang
 {
 /** Alle Orte in cm vor der Tuer: X laengs der Strasse, Y zum Haus hin. */
 enum class ETat { Steht, Redet, Streife, Schleppt, Notiert, Foto, Telefon, Zeigt, Reicht, Packt, Wehrt, Legt, Drinnen, Hinein, Einsteigen, Weg };
-enum class EDing { Nichts, Kiste, Koffer, Geige, Umschlag, Akten, Buch, Schluessel, Eule };
+enum class EDing { Nichts, Kiste, Koffer, Geige, Umschlag, Akten, Buch, Schluessel, Eule, Paket, Schirm };
 /** Blickziele: 0 bis 3 die Leute, 4 um wen es geht, dazu Lucian, die Tuer oder geradeaus. */
 constexpr int Gast = 4, Lucian = 9, Tuer = 8, Niemand = -1;
 /** Ab: Anteil der Beobachtungszeit, ab dem er das tut, bis zu seinem naechsten Eintrag. Schleppt geht von (X,Y) nach (X2,Y2) und zurueck. Notiz: was Lucian daran erkennt. */
@@ -179,7 +179,13 @@ inline const FAkt* Jetzt(const FVorgang& X, int Wer, double Anteil) { const FAkt
 /** Die letzte Erkenntnis bis zu diesem Zeitpunkt. */
 inline const char* Notiz(const FVorgang& X, double Anteil) { const char* N = ""; double Ab = -1; for (const FAkt& B : X.Akte) if (B.Notiz[0] && B.Ab <= Anteil && B.Ab >= Ab) { N = B.Notiz; Ab = B.Ab; } return N; }
 /** Modell in der Hand, leer = keins. */
-inline const char* Modell(EDing D) { switch (D) { case EDing::Kiste: return "SM_Beute_HandKiste"; case EDing::Koffer: return "SM_Beute_HandKoffer"; case EDing::Geige: return "SM_Beute_HandGeige"; case EDing::Umschlag: return "SM_Beute_HandUmschlag"; case EDing::Akten: return "SM_Beute_HandMappe"; case EDing::Buch: return "SM_Beute_HandBuch"; case EDing::Schluessel: return "SM_Beute_HandSchluessel"; default: return ""; } }
+inline const char* Modell(EDing D) { switch (D) { case EDing::Kiste: return "SM_Beute_HandKiste"; case EDing::Koffer: return "SM_Beute_HandKoffer"; case EDing::Geige: return "SM_Beute_HandGeige"; case EDing::Umschlag: return "SM_Beute_HandUmschlag"; case EDing::Akten: return "SM_Beute_HandMappe"; case EDing::Buch: return "SM_Beute_HandBuch"; case EDing::Schluessel: return "SM_Beute_HandSchluessel"; case EDing::Paket: return "SM_Beute_HandPaket"; case EDing::Schirm: return "SM_Beute_HandSchirm"; default: return ""; } }
+/** Worte der Regie: "gibt_paket", "traegt_koffer". Nichts: kenne ich nicht. */
+inline EDing Heisst(const std::string& Wort)
+{
+	const size_t N = Wort.find('_'); const std::string W = N == std::string::npos ? Wort : Wort.substr(N + 1);
+	return W == "kiste" ? EDing::Kiste : W == "koffer" ? EDing::Koffer : W == "umschlag" ? EDing::Umschlag : W == "akten" ? EDing::Akten : W == "buch" ? EDing::Buch : W == "schluessel" ? EDing::Schluessel : W == "paket" ? EDing::Paket : W == "schirm" ? EDing::Schirm : EDing::Nichts;
+}
 /** Was dann am Boden liegt: dasselbe Stueck, das Lucian danach einsammelt. */
 inline const char* Liegt(EDing D) { switch (D) { case EDing::Kiste: return "SM_Beute_HandKiste"; case EDing::Buch: return "SM_Beute_Buecher"; case EDing::Schluessel: return "SM_Beute_Schluessel"; case EDing::Akten: return "SM_Beute_Akten"; default: return ""; } }
 }

@@ -43,14 +43,29 @@ bool ACallowayMode::SitAct()
 	default: return false;
 	}
 }
+void ACallowayMode::SitByItself()
+{
+	if (Ui != ECallowayUi::Play || bFadeOut || bDriving || Sits() || RoomGo > 0 || Boss->bDown || InCombat()) return;
+	if (!bStay) { if (CanRest()) SitDown(); return; }
+	const ECallowayRoomAct Do = RoomPick(); const bool bSeat = Do == ECallowayRoomAct::Setzen && RoomStory() && Game().Step().Kind == calloway::EStep::Sit, bBed = Do == ECallowayRoomAct::Bett;
+	if (!bSeat && !bBed) { bNearSeat = false; return; }
+	if (bBed && bNearSeat) return; // gerade erst aufgestanden
+	bNearSeat = true; RoomAct();
+}
 void ACallowayMode::UpdateCompany()
 {
+	if (Boss && Ui != ECallowayUi::Menu) SitByItself();
 	const float Now = GetWorld()->GetTimeSeconds(); const calloway::EStep K = Game().Step().Kind; if (!Boss || Ui == ECallowayUi::Menu) return;
 	// Auf der Bank steht er fuers Gespraech auf, aber niemand muss ihn noch einmal ansprechen
 	if (bSeatTalk && K != calloway::EStep::Sit) { if (K != calloway::EStep::Talk || Ui == ECallowayUi::Talk) bSeatTalk = false; else if (!bStay && !bFadeOut && CanTalk()) { bSeatTalk = false; BeginTalk(false); return; } }
 	if (K != calloway::EStep::Sit || !Sits() || RoomGo > 0 || Ui != ECallowayUi::Play || bFadeOut || Boss->Seated() < .97f || LinesLeft()) { SitSince = -1.f; return; }
 	if (SitSince < 0.f) { SitSince = Now; NextNod = Now + .8f; }
-	const TArray<ACallowayFighter*> Here = Company(); if (Here.Num() == 0) return;
+	const TArray<ACallowayFighter*> Here = Company();
+	if (Here.Num() == 0 || Game().Step().Gang == 1)
+	{	// Allein: Oben fallen ihm die Augen zu, dann ist die Zeit um. Niemand muss eine Taste druecken.
+		const float Since = Now - SitSince; const bool bSleeps = Game().Step().Gang == 1; if (bSleeps) Boss->Act(Since > 3.4f ? "schlaeft" : Since > 1.2f ? "muede" : "ruhig");
+		if (Since > (bSleeps ? 7.f : 9.f)) { SitSince = -1.f; Game().SkipSit(); } return;
+	}
 	if (Now > NextNod)
 	{
 		static const char* const Mienen[] = {"laecheln", "schmunzeln", "ruhig"}; static const char* const Gesten[] = {"hand", "achseln", "kinn", "gefaltet", "arme_runter"};

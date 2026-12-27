@@ -9,6 +9,7 @@
 #include "Core/CallowayNavi.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/AudioComponent.h"
@@ -196,27 +197,27 @@ void ACallowayMode::Bullet(const FVector& From, const FVector& To, ACallowayFigh
 	if (bInRoom) return;
 	const FVector End = To + (To - From).GetSafeNormal() * 40.;
 	// Geparkte Wagen am Strassenrand sind nur Bilder, bis sie jemand trifft. Hoechstens einer je Schuss.
-	if (Parked.Num() < 9 && FVector::Dist2D(From, View()->GetActorLocation()) < 4000.0)
-	{
+	if (Parked.Num() < 24 && FVector::Dist2D(From, View()->GetActorLocation()) < 4000.0)
+	{	// Lueckenlos entlang des Schusses. Er endet vorn am unsichtbaren Kasten des Wagens, darum zaehlt auch, wer knapp dahinter steht.
 		const double Far = FMath::Min(FVector::Dist(From, End), 4500.0); const FVector Dir = (End - From).GetSafeNormal();
-		for (double D = 150.0; D < Far; D += 110.0)
+		for (double D = 30.0; D < Far + 60.0; D += 55.0)
 		{
-			const FVector P = From + Dir * D; if (P.Z > 160.0 || P.Z < 15.0) continue;
-			FTransform T; if (!City->ParkedAt(P, T)) continue;
-			const FVector In = T.InverseTransformPosition(P); if (FMath::Abs(In.X) > 235.0 || FMath::Abs(In.Y) > 92.0) continue;
+			const FVector P = From + Dir * D; FTransform T; if (!City->ParkedAt(P, T)) continue;
+			const FVector In = T.InverseTransformPosition(P); if (FMath::Abs(In.X) > 275.0 || FMath::Abs(In.Y) > 125.0 || In.Z > 95.0 || In.Z < -70.0) continue;
 			int32 Form = 0; FLinearColor Color; int32 Plate = 0; if (!City->TakeParked(P, T, Form, Color, Plate)) break;
 			ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) break; C->Paint(Color, false, Form); C->Plate(Plate); C->SetActorTransform(T); KeepParked(C); break;
 		}
 	}
 	// Die eigenen Reifen platzen in Rennen und Verfolgungen nur, wenn Lucian selbst hineinschiesst: Da waere es sonst reines Pech
 	const calloway::EStep K = Game().Step().Kind; const bool bHeld = Shooter != Boss && (K == calloway::EStep::Race || K == calloway::EStep::Chase || K == calloway::EStep::Ride);
-	const auto Through = [&](ACallowayCar* C) { if (C) C->Pierce(From, End, !(bHeld && (C == Car || C == OwnCar)), Shooter == Boss); };
-	Through(Runner);
-	for (ACallowayCar* C : Traffic) Through(C);
-	for (ACallowayCar* C : Parked) Through(C);
-	for (ACallowayCar* C : Show) Through(C);
-	if (OwnCar && OwnCar != Car) Through(OwnCar);
-	if (!Shooter || !Shooter->IsRiding()) Through(Car); // von innen schlaegt SmashOut die Scheibe ein
+	// Endet der Schuss an einem Wagen, geht er dort noch durch die Fahrgastzelle: Die Scheiben sitzen ein gutes Stueck hinter dem Kasten, an dem die Kugel haengen bleibt
+	const FVector Flight = (To - From).GetSafeNormal();
+	const auto Through = [&](ACallowayCar* C)
+	{
+		if (!C) return; const FVector In = C->GetActorTransform().InverseTransformPosition(To); const bool bStuck = FMath::Abs(In.X) < C->HalfSize().X + 40. && FMath::Abs(In.Y) < C->HalfSize().Y + 40. && In.Z > -80. && In.Z < 120.;
+		C->Pierce(From, bStuck ? To + Flight * 560. : End, !(bHeld && (C == Car || C == OwnCar)), Shooter == Boss);
+	};
+	const bool bInside = Shooter && Shooter->IsRiding(); TArray<ACallowayCar*> Cars; for (TActorIterator<ACallowayCar> It(GetWorld()); It; ++It) if (!It->IsHidden() && !(bInside && *It == Car)) Cars.Add(*It); for (ACallowayCar* C : Cars) Through(C); // jeder Wagen, egal wem er gehoert. Von innen schlaegt SmashOut die Scheibe ein
 }
 void ACallowayMode::SmashOut(const FVector& Target)
 {

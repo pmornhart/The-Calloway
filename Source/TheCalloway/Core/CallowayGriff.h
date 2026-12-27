@@ -619,21 +619,27 @@ template <class TSkelett> FLast Trage(TSkelett& S, double Menge, double Breit = 
 	FLast L; L.Ort = (P[0] + P[1]) * .5 - Oben * 12.; return L;
 }
 /** Haelt etwas in der rechten Hand. Reich 0: Der Arm haengt, 1: Er haelt es jemandem hin. bGriff: haengt an einem Griff wie ein Koffer, sonst liegt es in den Fingern. */
-template <class TSkelett> FLast Halte(TSkelett& S, double Menge, double Reich, bool bGriff)
+template <class TSkelett> FLast Halte(TSkelett& S, double Menge, double Reich, bool bGriff, double Weiter = 0.)
 {
 	const Arm A{true}; const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}, Schulter = S.Ort(Oberarm); const double Mass = Miss(S).Mass, W = Glatt(Reich);
-	const V Unten1 = Schulter + (R * (bGriff ? 13. : 9.) + Vorn * 2. - Oben * (bGriff ? 47. : 45.)) * Mass, Hin = Schulter + (R * -3. + Vorn * 37. - Oben * 19.) * Mass;
+	const V Unten1 = Schulter + (R * (bGriff ? 13. : 9.) + Vorn * 2. - Oben * (bGriff ? 47. : 45.)) * Mass, Hin = Schulter + (R * -3. + Vorn * (37. + Weiter) - Oben * (19. - .3 * Weiter)) * Mass; // Weiter: im Sitzen muss er sich ueber den Tisch strecken
+	if (Weiter > 0.) { S.Drehe(Bauch, Um(R, .10 * W * Menge)); S.Drehe(Brust, Um(R, .08 * W * Menge)); }
 	const V F = Eins(Misch(Oben * -1. + Vorn * .10, Vorn + Oben * .10, W)), N = Quer(R * -1., F); S.Drehe(Brust, Um(Oben, .10 * W * Menge));
 	ArmZu(S, A, Misch(Unten1, Hin, W) - Oben * (std::sin(W * 3.14159) * 3.), R * .5 - Vorn * .9 - Oben * (.2 + .6 * W), F, Daumen(A, F, N), Menge); Finger(S, A, bGriff ? .86 : .30, bGriff ? .84 : .24, Menge);
 	V F1, N1; const V M = Handmitte(S, A, F1, N1); FLast L; L.Ort = M; if (bGriff) return L; L.Ort = M + F1 * 4.; L.Vorn = F1; L.Oben = N1; return L;
 }
-/** Schreibt etwas auf: links das Notizbuch, rechts schreibt er, der Blick geht hinunter. */
-template <class TSkelett> FLast Notiere(TSkelett& S, double Menge, double Zeit)
+/** Schreibt etwas auf: links das Notizbuch, rechts schreibt er, der Blick geht hinunter. Ohne bSchreibt liest er nur: Die Rechte haelt den Rand und blaettert ab und zu. */
+template <class TSkelett> FLast Notiere(TSkelett& S, double Menge, double Zeit, bool bSchreibt = true, double Hoeher = 0.)
 {
 	const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Mass = Miss(S).Mass, Schaut = .5 + .5 * std::tanh(3. * std::sin(Zeit * .9)); // zwischendurch schaut er hoch
 	S.Drehe(Hals, Um(R, .16 * Schaut * Menge)); S.Drehe(Kopf, Um(R, .24 * Schaut * Menge));
-	const V Buch = (S.Ort(Oberarm) + S.Ort(OberarmL)) * .5 + (Vorn * 33. - Oben * 27. - R * 3.) * Mass, Nach = Eins(Oben - Vorn * .35); FLast L;
+	const V Buch = (S.Ort(Oberarm) + S.Ort(OberarmL)) * .5 + (Vorn * 33. - Oben * (27. - Hoeher) - R * 3.) * Mass, Nach = Eins(Oben - Vorn * .35); FLast L;
 	{ const Arm A{false}; const V F = Quer(R * .75 + Vorn * .65, Nach), N = Nach; ArmZu(S, A, Buch - F * 9. - N * 3., A.Aussen() * .6 - Oben - Vorn * .2, F, Daumen(A, F, N), Menge); Finger(S, A, .24, .20, Menge); V F1, N1; L.Ort = Handmitte(S, A, F1, N1); L.Oben = N1; L.Vorn = Quer(Vorn, N1); }
+	if (!bSchreibt)
+	{	// Rechte Hand am rechten Rand, alle paar Sekunden streicht sie einmal ueber die Seite
+		const Arm A{true}; const double B = std::pow(.5 + .5 * std::sin(Zeit * .8), 12.); const V F = Quer(R * -.70 + Vorn * .70, Nach), N = Nach;
+		ArmZu(S, A, Buch + R * (11. - 9. * B) - F * 10. + N * (-2.5 + 7. * std::sin(3.14159 * std::min(1., B * 1.4)) * B), A.Aussen() * .6 - Oben - Vorn * .2, F, Daumen(A, F, N), Menge); Finger(S, A, .26, .20, Menge); return L;
+	}
 	{ const Arm A{true}; const double Z = Zeit * 7.; const V F = Eins(Vorn * .72 - R * .55 - Oben * .30), N = Quer(Oben * -.75 - R * .65, F), Spitze = Buch + R * (4. + 3. * std::sin(Zeit * 1.3)) + Vorn * (.6 * std::sin(Z)) + Oben * (4. + .5 * std::sin(Z * 1.7)); ArmZu(S, A, Spitze - F * 13. - N * 1., R * .7 - Oben - Vorn * .2, F, Daumen(A, F, N), Menge); Finger(S, A, .62, .42, Menge); }
 	return L;
 }

@@ -348,6 +348,17 @@ private:
 	void Focus(const FVector& Eye, const FVector& On, float Blende);
 	/** Regieworte des laufenden Satzes, die noch kommen. */
 	std::vector<calloway::szene::FWort> Cues;
+	/** Uebergabe im Gespraech: Der eine haelt es hin, der andere greift zu, dann wechselt es die Hand. */
+	struct FGift { TWeakObjectPtr<ACallowayFighter> From, To; calloway::vorgang::EDing What = calloway::vorgang::EDing::Nichts; float Since = -1.f; int32 Stage = 0; } Gift;
+	void Give(ACallowayFighter& From, ACallowayFighter& To, calloway::vorgang::EDing What);
+	void StepGift(bool bAll);
+	bool PrepareGifts();
+	/** Wer am Ziel der Fahrt schon wartet, bevor man ihn anspricht. Der Wind nimmt ihm den Schirm. */
+	void MeetAhead(); void LoseBrolly(ACallowayFighter& Who); void StepBrolly(float DeltaSeconds);
+	bool HoldsLine(const calloway::FLine& L) const;
+	/** Hinsetzen und Schlafengehen ohne Taste: Es reicht, hinzugehen. Danach muss er erst einmal weg gewesen sein. */
+	void SitByItself(); bool bNearSeat = false;
+	FVector BrollyWay = FVector::ZeroVector; float BrollyFor = 0.f;
 	float FilmBars = 0.f;
 	int32 Cut = 0;
 	/** Wer den laufenden Satz spricht, sofern er hier steht. */
@@ -648,6 +659,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> ReelSounds;
 	UPROPERTY() TObjectPtr<UAudioComponent> ReelBell;
 	UPROPERTY() TObjectPtr<AActor> ReelWalls;
+	UPROPERTY() TObjectPtr<AActor> ReelBeyond; // was hinter der Buehne liegt
 	bool bReelView = false; // sah man vor dem Film durch die Scheiben auf die Strasse?
 	/** Erst alle Figuren, dann die Dinge, dann die Lichter. */
 	TArray<FCallowayPose> ReelPoses;
@@ -806,6 +818,8 @@ private:
 	TWeakObjectPtr<ACallowayCar> FrontCar;
 	/** Wird nicht mehr gebraucht und steigt beim naechsten Halt aus. */
 	UPROPERTY() TObjectPtr<ACallowayFighter> Goes;
+	UPROPERTY() TObjectPtr<ACallowayFighter> Waiting;
+	UPROPERTY() TObjectPtr<AStaticMeshActor> FlyingBrolly;
 	float WaitUntil = -9.f, Door2Was = 0.f, NextOut = 0.f, PartnerUntil = 0.f;
 	bool bWaits = false, bWaitOut = false;
 	FString WaitName;

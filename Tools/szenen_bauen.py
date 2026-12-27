@@ -14,7 +14,7 @@ KAMERA = ["", "totale", "paar", "schulter", "nah", "gross", "tief", "haende"]
 def main():
     zeilen = json.load(open(os.path.join(WURZEL, "Story/stimmen.json"), encoding="utf-8"))
     kern = open(os.path.join(WURZEL, "Source/TheCalloway/Core/CallowaySzene.h"), encoding="utf-8").read()
-    worte = set(re.findall(r'Was == "(\w+)"', kern)) | set(re.search(r"GestenNamen\[\w+\] = \{(.*?)\}", kern).group(1).replace('"', "").split(", "))
+    worte = set(re.findall(r'Was == "(\w+)"', kern)) | set(re.search(r"GestenNamen\[\w+\] = \{(.*?)\}", kern).group(1).replace('"', "").split(", ")) | {"liest", "leer", "erst_dort", "wind"} | {a + b for a in ("gibt_", "traegt_") for b in ("kiste", "koffer", "umschlag", "akten", "buch", "schluessel", "paket", "schirm")}
     fehler, aus, raeume = [], {}, []
     sprecher = {(x["mission"], x["sprecher"]) for x in zeilen}
     for nr, z in enumerate(open(os.path.join(WURZEL, "Story/szenen.txt"), encoding="utf-8"), 1):

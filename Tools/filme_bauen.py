@@ -10,7 +10,7 @@ HALTUNG = ["steht", "sitzt", "hockt", "schirm"]
 def woerter():
     """Alle Regieworte, die FSpiel::Tue kennt, dazu das Telefon aus CallowayFilm.cpp."""
     t = (ROOT / "Source/TheCalloway/Core/CallowaySzene.h").read_text(encoding="utf-8-sig")
-    return set(re.findall(r'Was == "(\w+)"', t)) | set(re.findall(r'"(\w+)"', re.search(r"GestenNamen\[GesteAnzahl\] = \{(.*?)\}", t, re.S)[1])) | {"handy", "ohr"}
+    return set(re.findall(r'Was == "(\w+)"', t)) | set(re.findall(r'"(\w+)"', re.search(r"GestenNamen\[GesteAnzahl\] = \{(.*?)\}", t, re.S)[1])) | {"handy", "ohr", "liest", "leer", "traegt_koffer", "traegt_buch", "traegt_paket", "traegt_umschlag"}
 def raum(name):
     if m := re.fullmatch(r"haus:(\w+)", name):
         if not (ROOT / f"Rohdaten/Modelle/SM_Innen_{m[1]}.fbx").exists(): raise ValueError(f"Haus {m[1]} hat kein Inneres")

@@ -36,10 +36,10 @@ namespace
 	/** Figuren aus Tools/menschen_bauen.py. Der Hut sitzt vom Kopfknochen aus vor und ueber dem Kopf (cm), dazu Laenge und Breite. Die Werte misst das Werkzeug. */
 	struct FFigure { const TCHAR* Name; float Front, Up, Long, Wide; };
 	const FFigure Figures[] = {
-		{TEXT("Lucian"), 1.05f, 7.54f, 1.053f, .938f}, {TEXT("Leib1"), 1.14f, 9.07f, 1.149f, 1.020f}, {TEXT("Leib2"), 1.35f, 8.27f, 1.126f, 1.009f}, {TEXT("LeibF"), .80f, 7.43f, 1.005f, .974f},
-		{TEXT("Gang1"), .91f, 7.45f, 1.046f, .907f}, {TEXT("Gang2"), .99f, 6.82f, 1.038f, .940f}, {TEXT("Gang3"), -.27f, 7.88f, 1.043f, .908f},
-		{TEXT("Mann1"), 1.06f, 7.35f, 1.018f, .911f}, {TEXT("Mann2"), .66f, 8.06f, 1.046f, .959f}, {TEXT("Mann3"), .93f, 7.04f, 1.022f, .971f}, {TEXT("Mann4"), -.06f, 7.45f, 1.033f, .893f},
-		{TEXT("Frau1"), .60f, 6.71f, .952f, .932f}, {TEXT("Frau2"), .05f, 7.87f, .966f, .890f}, {TEXT("Frau3"), .41f, 7.00f, .954f, .887f}, {TEXT("Frau4"), .81f, 6.82f, .992f, .948f}, {TEXT("Frau5"), .24f, 7.73f, .947f, .879f}};
+		{TEXT("Lucian"), 1.05f, 7.54f, 1.053f, 0.938f}, {TEXT("Leib1"), 0.84f, 9.83f, 1.162f, 1.018f}, {TEXT("Leib2"), 1.35f, 8.18f, 1.126f, 1.009f}, {TEXT("LeibF"), 0.80f, 7.43f, 1.005f, 0.974f},
+		{TEXT("Gang1"), 0.91f, 7.42f, 1.046f, 0.880f}, {TEXT("Gang2"), 0.99f, 6.82f, 1.038f, 0.940f}, {TEXT("Gang3"), -0.12f, 7.88f, 1.027f, 0.904f},
+		{TEXT("Mann1"), 1.06f, 7.26f, 1.018f, 0.922f}, {TEXT("Mann2"), 0.60f, 9.23f, 1.037f, 0.969f}, {TEXT("Mann3"), 0.94f, 6.94f, 1.023f, 1.022f}, {TEXT("Mann4"), -0.06f, 7.27f, 1.033f, 0.893f},
+		{TEXT("Frau1"), 0.64f, 5.95f, 0.954f, 0.936f}, {TEXT("Frau2"), 0.07f, 8.29f, 0.964f, 0.928f}, {TEXT("Frau3"), 0.44f, 6.87f, 0.958f, 0.887f}, {TEXT("Frau4"), 0.81f, 6.82f, 0.992f, 0.948f}, {TEXT("Frau5"), 0.27f, 7.49f, 0.943f, 0.920f}};
 	constexpr int32 FirstGang = 4, FirstMan = 7, FirstWoman = 11, FigureCount = 16;
 	constexpr float PunchTime = .62f;
 	const TCHAR* const GunNames[] = {TEXT("SM_Waffe_Pistole"), TEXT("SM_Waffe_Revolver"), TEXT("SM_Waffe_Flinte"), TEXT("SM_Waffe_Karabiner"), TEXT("SM_Waffe_Trommel"), TEXT("SM_Waffe_Fluester")};
@@ -295,6 +295,9 @@ FVector ACallowayFighter::HeadPoint() const
 }
 void ACallowayFighter::Act(const std::string& Word)
 {
+	if (Word == "liest") { ReadBook(); return; }
+	if (Word == "leer") { LetGo(); return; }
+	if (Word.rfind("traegt_", 0) == 0) { Carry(calloway::vorgang::Heisst(Word)); return; }
 	const bool bProp = Word.rfind("hut", 0) == 0 || Word.rfind("waffe", 0) == 0; if (bProp && (!bFigure || !Headgear->IsVisible() || HatShape == 4)) return;
 	if ((Word == "hut_waffe" || Word == "hut_zeigt") && Play.bSitz && GunForm > 0) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
 	Play.Tue(Word);
@@ -391,7 +394,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const float Holds = Ease(LoadHold, bLoadOn && bFree && Raise <= .001f && Hold <= .001f ? 1.f : 0.f, .32f), Reach = Ease(ReachHold, bLoadReach ? 1.f : 0.f, .45f); Load->SetVisibility(Holds > .35f && LoadIs != calloway::vorgang::EDing::Nichts);
 	if (Holds > .001f)
 	{
-		using ED = calloway::vorgang::EDing; const calloway::griff::FLast L = LoadIs == ED::Kiste ? calloway::griff::Trage(Rig, Holds) : bLoadWrites ? calloway::griff::Notiere(Rig, Holds, Now + Seed * 9.) : calloway::griff::Halte(Rig, Holds, Reach, LoadIs == ED::Koffer || LoadIs == ED::Geige || LoadIs == ED::Schluessel);
+		using ED = calloway::vorgang::EDing; const calloway::griff::FLast L = LoadIs == ED::Kiste ? calloway::griff::Trage(Rig, Holds) : bLoadWrites ? calloway::griff::Notiere(Rig, Holds, Now + Seed * 9., !bLoadReads, 7. * Play.Sitz) : calloway::griff::Halte(Rig, Holds, Reach, LoadIs == ED::Koffer || LoadIs == ED::Geige || LoadIs == ED::Schluessel || LoadIs == ED::Schirm, 13. * Play.Sitz);
 		Load->SetRelativeTransform(Placed(L.Ort, L.Vorn, L.Oben));
 	}
 	// Das Telefon zuletzt: Erst wenn er wirklich sitzt oder steht, ist klar, wo Kopf und Hand sind. Sonst schwebt es in der Luft.
@@ -766,7 +769,7 @@ void ACallowayFighter::Revive(bool bSore) { if (bLies) StandUp(); bDown = false;
 
 void ACallowayFighter::Carry(calloway::vorgang::EDing What, bool bReach, bool bWrites)
 {
-	using ED = calloway::vorgang::EDing; bLoadOn = What != ED::Nichts || bReach; bLoadReach = bReach; if (!bLoadOn) return; // die Hand geht erst zurueck, dann ist es weg
+	using ED = calloway::vorgang::EDing; bLoadReads = false; bLoadOn = What != ED::Nichts || bReach; bLoadReach = bReach; if (!bLoadOn) return; // die Hand geht erst zurueck, dann ist es weg
 	bLoadWrites = bWrites; if (What == LoadIs && Load->GetStaticMesh()) return;
 	LoadIs = What; UStaticMesh* M = What == ED::Nichts ? nullptr : UCallowayInstance::Model(UTF8_TO_TCHAR(calloway::vorgang::Modell(What))); Load->SetStaticMesh(M); if (M) for (int32 I = 0; I < Load->GetNumMaterials(); ++I) Load->SetMaterial(I, M->GetMaterial(I));
 }

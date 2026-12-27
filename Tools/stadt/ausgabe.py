@@ -29,7 +29,7 @@ ad = [x for (cx, cy), a in sorted(ADR.items()) for x in (cx, cy, dm(a[2]), dm(a[
 exec(open('boden.py').read())
 # Erst hier: boden.py teilt die Bloecke neu ein, und zu jedem Block gehoeren genau zwei Stuecke Belag in derselben Reihenfolge
 for b, v, a in BLOECKE:
-    b = b.simplify(.25); r = [b.exterior] + list(b.interiors); bl += [VIERTEL.index(v), KART[a], len(r)]
+    b = b.simplify(RINGFEIN); r = [b.exterior] + list(b.interiors); bl += [VIERTEL.index(v), KART[a], len(r)]
     for q in r: c = list(q.coords)[:-1]; bl.append(len(c)); bp += [dm(x) for p in c for x in p]
 alle = (('kPlattenpunkte', plp), ('kPlattenecken', ple), ('kBodenkopf', fk), ('kBodenpunkte', fp), ('kBodenecken', fe), ('kKuestenpunkte', [dm(x) for p in F['kueste'] for x in p]), ('kKaien', KAI), ('kKnotenpunkte', [dm(x) for k in sorted(N.K) for x in N.K[k]]), ('kStrassenkopf', st), ('kStrassenpunkte', sp), ('kBlockkopf', bl), ('kBlockpunkte', bp), ('kKanalkopf', wa), ('kKanalpunkte', wp), ('kGleispunkte', [dm(x) for p in list(GLEISE.exterior.coords)[:-1] for x in p]), ('kParkwegkopf', we), ('kParkwegpunkte', wq), ('kHaeuserreihe', ha), ('kAdressen', ad), ('kHafengut', [x for h in HAFENGUT for x in (dm(h[0]), dm(h[1]), int(round(h[2] * 10)) % 3600, h[3])]), ('kFuellung', [x for h in FUELLUNG for x in (dm(h[0]), dm(h[1]), int(round(h[2] * 10)) % 3600, h[3])]), ('kSeiten', [dm(x) for v in SEITEN for p in v for x in p]), ('kStadtbaeume', [x for b in BAEUME for x in (dm(b[0]), dm(b[1]), int(b[2] * 100))]))
 assert all(-32768 <= x <= 32767 for _, w in alle for x in w)

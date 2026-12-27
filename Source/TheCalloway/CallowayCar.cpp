@@ -582,7 +582,7 @@ void ACallowayCar::Rest()
 }
 void ACallowayCar::Wake()
 {
-	bBlocked = bAtLight = bQueued = bYields = bKeepsClear = false; Gap = 1e9f; GapPace = PatienceUntil = ClearTime = NextWord = AngryAt = 0.f; Hurry = 1.f; Blink = 0; Struck.Reset();
+	bBlocked = bAtLight = bQueued = bYields = bKeepsClear = false; Gap = 1e9f; GapPace = PatienceUntil = ClearTime = BackLeft = HoldUntil = NextWord = AngryAt = 0.f; Hurry = 1.f; Blink = 0; Struck.Reset();
 	SetActorTickEnabled(true); SetActorEnableCollision(true); SetActorHiddenInGame(false);
 }
 void ACallowayCar::Lay(const std::vector<calloway::FPoint>& Points) { for (const calloway::FPoint& P : Points) Way.Add(FVector(P.X * 100., P.Y * 100., 0.)); }
@@ -604,6 +604,23 @@ bool ACallowayCar::OnWay(const FVector& At, double Reach, double& Ahead, double&
 		Gone += L; P = Way[I];
 	}
 	return Best < 1e11 && Ahead < Reach;
+}
+double ACallowayCar::Meets(const ACallowayCar& Other, double Reach, float Later) const
+{
+	const FVector M = Other.GetActorLocation() + Other.GetActorForwardVector() * (Other.Speed * Later), F = Other.GetActorForwardVector() * Other.Body.HalbL, R = Other.GetActorRightVector() * Other.Body.HalbB; if (FMath::Abs(M.Z - GetActorLocation().Z) > 350.) return 1e9;
+	double Best = 1e9; const double Room = Body.HalbB + 15.; // geparkte Wagen stehen dicht an der Spur, an denen muss er vorbeikommen
+	for (int32 K = 0; K < 8; ++K)
+	{
+		static const float Long1[] = {1.f, 1.f, 1.f, 0.f, 0.f, -1.f, -1.f, -1.f}, Wide1[] = {-1.f, 0.f, 1.f, -1.f, 1.f, -1.f, 0.f, 1.f}; const FVector At = M + F * Long1[K] + R * Wide1[K]; FVector P = GetActorLocation() - LaneRight * SideNow; double Gone = 0.;
+		for (int32 I = 0; I < Way.Num() && Gone < FMath::Min(Best, Reach); ++I)
+		{
+			const FVector D = Way[I] - P; const double L = D.Size2D(); if (L < 1.) continue; const FVector To = At - P; const double S = (To.X * D.X + To.Y * D.Y) / L, Q = (To.Y * D.X - To.X * D.Y) / L, Ahead = Gone + S;
+			// Vorn zaehlt, was die Schnauze trifft. Was schon neben ihm steht, haelt ihn nicht auf.
+			if (S >= -25. && S <= L + 25. && Ahead > Body.HalbL - 40. && Ahead < Best && (FMath::Abs(Q - Aside) < Room || (Ahead < Body.HalbL + 90. && FMath::Abs(Q - SideNow) < Room))) { Best = Ahead; break; }
+			Gone += L; P = Way[I];
+		}
+	}
+	return Best;
 }
 void ACallowayCar::StartRoaming(const calloway::fluss::FFahrt& Where, float Along, float InCruise)
 {
@@ -692,7 +709,12 @@ void ACallowayCar::Roam(float DT)
 	// Gewartet wird vor dem Ueberweg. Wer die Linie schon hinter sich hat, faehrt bis an die Kante vor
 	const double Line = ToGo - N::kLinie * 100. - 280.; const bool bLine = Line > -20., bGives = (bYields && YieldTime < 7.f) || (bKeepsClear && ClearTime < 25.f && bLine); const double Wait = bGives && !bCurve && ToGo > 60. ? FMath::Max(0., bLine ? Line : ToGo - 300.) : -1.;
 	double Limit = Red >= 0. ? calloway::ampel::Tempo(Red) : 1e6; if (Wait >= 0.) Limit = FMath::Min(Limit, calloway::ampel::Tempo(Wait)); if (bStranded && SideNow > 185.f) Limit = FMath::Min(Limit, FMath::Max(0., Speed - 320. * DT));
-	const double Push = V::Folge(Speed, FMath::Max(80., Wish), bPushes ? 1e9 : Gap, GapPace); Foot = static_cast<float>(V::Fuss(Foot, Push, DT)); if (Speed < 5.f && Foot < 0.f) Foot = 0.f; Speed = FMath::Max(0.f, Speed + (bHunts ? static_cast<float>(Push) * 2.f : Foot) * DT);
+	if (BackLeft > 0.f)
+	{	// Rueckwaerts, im Schritt, geradeaus. Danach wartet er, bis der andere durch ist.
+		const float Step = FMath::Min(BackLeft, 170.f * DT * FMath::Clamp(BackLeft / 90.f, .25f, 1.f)); BackLeft = BackLeft - Step < 2.f ? 0.f : BackLeft - Step; Speed = Foot = StuckTime = 0.f; bBlocked = false; HoldUntil = Now + 4.f;
+		SetActorLocation(GetActorLocation() - GetActorForwardVector() * Step); MeasureWay(); return;
+	}
+	const double Push = V::Folge(Speed, FMath::Max(80., Wish), bPushes ? 1e9 : Now < HoldUntil ? 1. : Gap, Now < HoldUntil ? 0. : GapPace); Foot = static_cast<float>(V::Fuss(Foot, Push, DT)); if (Speed < 5.f && Foot < 0.f) Foot = 0.f; Speed = FMath::Max(0.f, Speed + (bHunts ? static_cast<float>(Push) * 2.f : Foot) * DT);
 	if (Speed > Limit) Speed = FMath::FInterpConstantTo(Speed, static_cast<float>(Limit), DT, 2200.f);
 	bBlocked = !bPushes && Gap < 420.f + Speed * .35f && GapPace < Speed + 40.f; StuckTime = bBlocked && Speed < 40.f && !bQueued ? StuckTime + DT : 0.f;
 	// Blinker: vor der Kreuzung, im Bogen, beim Ausscheren und beim Einscheren

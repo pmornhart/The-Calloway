@@ -69,6 +69,7 @@ public:
 	/** Festgefahren? Setzt den Wagen dicht daneben frei. false: nirgends Platz. */
 	bool Free();
 	/** Ein Schuss auf dem Weg durch den Wagen: Scheiben bekommen Loecher und fallen heraus, Blech bekommt Einschuesse, Reifen platzen (bTyres), wer am Steuer sitzt, wird getroffen (bDriver). true: getroffen. */
+	FVector2D HalfSize() const { return FVector2D(Body.HalbL, Body.HalbB); }
 	bool Pierce(const FVector& From, const FVector& To, bool bTyres = true, bool bDriver = false);
 	/** Platte Reifen, 0 bis 4. Geheilt wird mit Repair. */
 	int32 Flats() const { int32 N = 0; for (const bool b : Rubber.Loch) N += b ? 1 : 0; return N; }
@@ -146,6 +147,11 @@ public:
 	void Wake();
 	/** Wo liegt At auf seinem Weg? Ahead: cm die Spur entlang, Side: cm rechts von der Spurmitte. false: nicht vor ihm, bis Reach cm. */
 	bool OnWay(const FVector& At, double Reach, double& Ahead, double& Side) const;
+	/** Streift er auf seinem Weg den anderen Wagen wirklich? Gerechnet mit dessen Ecken. Ergebnis: Weg bis dorthin ab der eigenen Wagenmitte, riesig: nein. Later: so viele Sekunden weitergedacht. */
+	double Meets(const ACallowayCar& Other, double Reach, float Later = 0.f) const;
+	/** Zurueckstossen, wenn sich zwei gegenueberstehen, danach kurz stehen bleiben und den anderen vorbeilassen. */
+	void BackUp(float Way0) { BackLeft = Way0; StuckTime = 0.f; }
+	bool BacksUp() const { return BackLeft > 0.f; }
 	bool Roams() const { return bRoams; }
 	bool IsDazed() const;
 	/** Faehrt um ein stehendes Hindernis herum: Versatz zur eigenen Spur in cm, negativ ist links. */
@@ -164,7 +170,7 @@ public:
 	bool bYields = false;
 	/** Steht oder bremst, weil etwas im Weg ist. */
 	bool bBlocked = false;
-	float StuckTime = 0.f, PatienceUntil = 0.f;
+	float StuckTime = 0.f, PatienceUntil = 0.f, BackLeft = 0.f, HoldUntil = 0.f;
 	/** Steht an der roten Ampel oder in der Schlange davor: ruhig bleiben, nicht draengeln. */
 	bool bAtLight = false, bQueued = false;
 	UPROPERTY() TObjectPtr<USpringArmComponent> Arm;

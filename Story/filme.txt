@@ -16,7 +16,7 @@ uhr 23:40
 wetter regen
 wer L | Lucian | -.6 -.8 -90 -6 | steht hut
 ding Z | SM_Zug | -34 0 0 0
-ding K | SM_Beute_Geldkoffer | -.1 -.6 -6 90
+ding K | SM_Beute_HandKoffer | -.1 -.6 -6 90
 licht 1.95 -2.55 2.76 | FFC488 | 14 | 9
 licht -1.95 -2.55 2.76 | FFC488 | 14 | 9
 licht 4.9 -2.55 2.76 | FFC488 | 14 | 9
@@ -28,14 +28,15 @@ licht 2.2 -5.55 2.76 | FFC488 | 12 | 9
 licht -6.4 -5.55 2.76 | FFC488 | 10 | 9
 licht 6.4 -5.55 2.76 | FFC488 | 10 | 9
 bild 7 | von 7.5 -3.4 1.15 > 6.6 -3.6 1.25 | auf -3 -.3 1.5 > -2 -.6 1.4 | 46 | auf
+tut L | traegt_koffer
 geht Z | 0 0 0 0 | 0 | 6.2
 ton Amb_Bahnhof
 bild 6 | von -.12 2.25 1.55 > -.15 2.0 1.58 | auf -.62 -4 1.35 | 52
 geht L | -.6 .5 0 -90 | 0 | .01
-geht K | -.1 .5 0 90 | 0 | .01
 geht L | -.6 -2.7 0 -90 | .8 | 3.4
-geht K | -.12 -2.62 0 90 | .8 | 3.4
 bild 9 | von 5.2 -3.3 1.5 > 3.9 -3.5 1.5 | auf -.8 -2.5 1.2 | 38
+tut L | leer
+geht K | -.20 -2.62 .375 90 | 0 | .01
 geht Z | 40 0 0 0 | 1.6 | 7.4
 ab 1.2
 Erzähler: Zwölf Jahre lang habe ich diese Nummer nicht gewählt. Tote telefonieren nicht.
@@ -54,8 +55,8 @@ schrift Zwölf Jahre vorher | Port Halden, ein Sonntag im Herbst 2003
 raum haus:konditorei
 wer L | Lucian | 4.26 3.2 180 | hockt jung rund
 wer E | Elias Thorn | 2.94 3.2 0 | hockt hut rund
-ding 1 | SM_Laden_Tasse | 3.36 3.03 .76 20
-ding 2 | SM_Laden_Tasse | 3.84 3.37 .76 200
+ding 1 | SM_Laden_Tasse | 3.45 3.42 .76 20
+ding 2 | SM_Laden_Tasse | 3.65 3.46 .76 200
 licht 3.6 2.2 2.3 | FFD0A0 | 7 | 5
 bild 8.5 | von 2.75 1.15 1.5 > 3.05 1.2 1.45 | auf 3.6 3.2 1.02 | 46 | auf
 tut E | laecheln
@@ -84,10 +85,10 @@ wer L | Lucian | 2.42 2.20 -150 | hockt jung
 ding H | SM_Hut_Fedora | -3.42 -.72 .80 30
 ding P | SM_Telefon | 1.60 2.81 .5785 -35
 licht -3.60 1.58 .95 | FFB068 | 7 | 6
-licht 3.32 2.88 1.5 | FFB068 | 7 | 6
+licht 3.32 2.88 1.5 | FFB068 | 10 | 6
 licht .4 -1.6 2.3 | 8FA8D8 | 5 | 7
-licht .15 4.1 1.2 | FF2A50 | 14 | 9
-licht 1.62 2.62 -6 | 9CC4FF | .7 | 3 | S
+licht .15 4.1 1.2 | FF4A60 | 11 | 9
+licht 1.62 2.62 -6 | B8CCEE | .16 | 1.2 | S
 bild 4 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
 geht P | 1.60 2.81 .5785 -35 90 | 0 | .01
 schrift Kurz vor Mitternacht
@@ -193,18 +194,18 @@ raum Friedhof
 ort friedhof
 uhr 16:30
 wetter nebel
-wer L | Lucian | -17.6 -20.1 32 | steht jung hut
-wer M | Mara Voss | -9.3 -12.5 -75 | steht trauer
-wer I | Isaak Brandt | -7.2 -12.55 -117 | steht trauer
-wer V | Vivienne Morel | -6.2 -12.7 -134 | steht trauer
-wer D | Kriminalrat Dorn | -5.6 -17.5 138 | steht hut trauer
-wer W | Bürgermeister Wendt | -9.0 -17.5 77 | steht trauer
-wer B | Richter Benning | -7.9 -17.6 100 | steht trauer
-wer P | Pfarrer Lorenz | -8.3 -12.15 -92 | steht trauer
-wer E | Elias Thorn | -.7 -4.3 -140 | schirm hut
+wer L | Lucian | -9.95 -14.75 128 | steht jung hut trauer
+wer M | Mara Voss | 29.2 26 90 | steht trauer
+wer I | Isaak Brandt | 30.4 26 90 | steht trauer
+wer V | Vivienne Morel | 31.6 26 90 | steht trauer
+wer D | Kriminalrat Dorn | 32.8 26 90 | steht hut trauer
+wer W | Bürgermeister Wendt | 34.0 26 90 | steht trauer
+wer B | Richter Benning | 35.2 26 90 | steht trauer
+wer P | Pfarrer Lorenz | 36.4 26 90 | steht trauer
+wer E | Elias Thorn | 37.6 26 90 | schirm hut
 ding A | SM_GrabTief | -8.4 -14.9 0 90
 ding S | SM_SargGurt | -8.4 -14.9 .13 90
-ding N | SM_Grab_Stele | -11.3 -13.1 0 -90
+ding N | SM_Grab_Thorn | -11.3 -13.1 0 -90
 ding K | SM_Kranz | -10.4 -11.9 0 -80
 ding T | SM_Baum | -17.45 -19.42 -.1 70 2.3
 ding B1 | SM_Baum | -23.5 -9.5 -.05 40 1.25
@@ -217,17 +218,30 @@ ding B7 | SM_Baum | 6.5 -19 -.05 20 1.35
 ding B8 | SM_Baum | -6.5 3.5 -.05 95 1.3
 ding B9 | SM_Baum | -38 -6 -.05 10 1.45
 ding B0 | SM_Baum | -12 -33 -.05 250 1.35
-bild 9 | von -19.3 -21.9 1.72 > -18.9 -21.55 1.70 | auf -9 -15.0 1.15 | 38 | auf
-tut L | ernst
+bild 7 | von -13.1 -18.2 1.45 > -12.7 -17.5 1.40 | auf -10.7 -13.9 1.05 | 40 | auf
+tut L | traurig
 ab 1.6
 Erzähler: Es gibt nicht viele Menschen, die auf ihrer eigenen Beerdigung waren.
+bild 5 | von -11.55 -13.15 1.60 > -11.35 -13.35 1.62 | auf -9.95 -14.75 1.62 | 34
+tut L | gefasst | 2.5
+bild 6 | von -19.3 -21.9 1.72 > -18.9 -21.55 1.70 | auf -9 -15.0 1.15 | 38
+tut L | ernst
+geht L | -17.6 -20.1 0 32 | 0 | .01
+geht M | -9.3 -12.5 0 -75 | 0 | .01
+geht I | -7.2 -12.55 0 -117 | 0 | .01
+geht V | -6.2 -12.7 0 -134 | 0 | .01
+geht D | -5.6 -17.5 0 138 | 0 | .01
+geht W | -9.0 -17.5 0 77 | 0 | .01
+geht B | -7.9 -17.6 0 100 | 0 | .01
+geht P | -8.3 -12.15 0 -92 | 0 | .01
+geht E | -.7 -4.3 0 -140 | 0 | .01
 bild 13 | von -16.5 -18.9 1.62 > -16.3 -18.7 1.62 | auf -9.2 -12.8 1.40 | 15 > 12
 tut M | traurig
 ab .8
 Mara Voss: Lucian Calloway hat nie etwas genommen, das er nicht auch hätte bezahlen können.
 Mara Voss: Er war pünktlich. Er war höflich. Und er war …
 Mara Voss: … ein bescheidener Mann …
-bild 5 | von -16.0 -19.35 1.70 > -16.05 -19.4 1.70 | auf -17.6 -20.1 1.66 | 34
+bild 5 | von -15.95 -20.05 1.70 > -16.0 -20.05 1.70 | auf -17.6 -20.1 1.66 | 34
 tut L | schmunzeln | 1.2
 bild 12 | von -11.0 -17.7 2.3 > -10.6 -17.3 2.5 | auf -8.0 -14.6 .5 > -8.2 -14.8 -.1 | 46 > 42
 geht S | -8.4 -14.9 -1.78 90 | 1 | 10
@@ -240,6 +254,7 @@ tut I | schmunzeln | 3.4
 bild 5 | von -7.6 -11.8 1.9 > -7.1 -11.2 1.9 | auf -.7 -4.3 1.5 | 26
 bild 7 | von -7.1 -11.2 1.9 > -6.9 -11.0 1.9 | auf -.7 -4.3 1.5 > -.5 .2 1.5 | 26 | ab
 geht E | -.3 1.8 0 90 | .5 | 5.8
+geht L | -9.8 -14.5 0 45 | 0 | .01
 ab .4
 Erzähler: Alle waren da. Auch der, der es war. Ich wusste nur nicht, wer.
 
@@ -301,7 +316,6 @@ uhr 21:55
 wetter regen
 wer L | Lucian | -.6 .5 -90 | steht hut
 ding Z | SM_Zug | 0 0 0 0
-ding K | SM_Beute_Geldkoffer | -.1 .5 0 90
 licht 1.95 -2.55 2.76 | FFC488 | 14 | 9
 licht -1.95 -2.55 2.76 | FFC488 | 14 | 9
 licht 4.9 -2.55 2.76 | FFC488 | 14 | 9
@@ -312,8 +326,8 @@ licht -2.2 -5.55 2.76 | FFC488 | 12 | 9
 licht 2.2 -5.55 2.76 | FFC488 | 12 | 9
 licht -.6 1.1 2.1 | FFE8C8 | 5 | 5
 bild 6 | von .9 -4.3 1.55 > .6 -4.6 1.55 | auf -.6 -.6 1.35 > -.6 -2.2 1.45 | 40 | auf
+tut L | traegt_koffer
 geht L | -.6 -2.7 0 -90 | .6 | 3.4
-geht K | -.12 -2.62 0 90 | .6 | 3.4
 ton Amb_Bahnhof
 bild 6 | von -.1 -4.15 1.62 > -.2 -4.0 1.64 | auf -.6 -2.7 1.68 | 30 | ab
 tut L | ernst
@@ -454,10 +468,10 @@ wer L | Lucian | 2.42 2.20 -150 | hockt
 ding H | SM_Hut_Fedora | -3.42 -.72 .80 30
 ding P | SM_Telefon | 1.60 2.81 .5785 -35
 licht -3.60 1.58 .95 | FFB068 | 7 | 6
-licht 3.32 2.88 1.5 | FFB068 | 7 | 6
+licht 3.32 2.88 1.5 | FFB068 | 10 | 6
 licht .4 -1.6 2.3 | 8FA8D8 | 5 | 7
-licht .15 4.1 1.2 | FF2A50 | 14 | 9
-licht 1.62 2.62 -6 | 9CC4FF | .7 | 3 | S
+licht .15 4.1 1.2 | FF4A60 | 11 | 9
+licht 1.62 2.62 -6 | B8CCEE | .16 | 1.2 | S
 bild 9 | von -2.6 -1.9 1.55 > -1.7 -1.2 1.45 | auf 1.6 1.9 1.0 | 50 | auf ab
 geht P | 1.60 2.81 .5785 -35 90 | 0 | .01
 tut L | laecheln

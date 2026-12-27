@@ -19,21 +19,21 @@ GRAUHAAR, DUNKELBRAUN, SCHWARZ, BRAUN, BLOND, ROT, WEISS = (.090, .088, .087), (
 FIGUREN = {
     # Koerper, Haut, Haar, Kleider, Gesicht, Haarfarbe, Farbe des Stoffs (None = wie gemalt, sonst entsaettigt und getoent), Extra
     "Lucian": (dict(HERREN, age=.655, muscle=.62, weight=.48, height=.57), "young_caucasian_male2", "scheitel", ["toigo_male_suit_tie_and_jacket", "shoes02"], {"head-rectangular": .35, "nose-hump-incr": .25, "chin-jaw-drop-incr": .25, "eye-scale-decr": .2}, DUNKELBRAUN, None),
-    "Leib1": (dict(HERREN, muscle=.88, weight=.66, height=.74, rasse=dict(african=1, caucasian=0)), "middleage_african_male", "kraus", ["toigo_male_double-breasted_suit", "shoes02"], {"head-square": .4, "eye-scale-decr": .15}, SCHWARZ, (.55, .56, .62)),
-    "Leib2": (dict(HERREN, muscle=.85, weight=.68, height=.70), "young_caucasian_male", "kurz", ["toigo_male_suit_3", "shoes02"], {"head-square": .5, "chin-width-incr": .4, "nose-scale-horiz-incr": .3, "eye-scale-decr": .2}, BRAUN, None),
-    "LeibF": (dict(DAMEN, muscle=.62, height=.62), "young_asian_female", "dutt", ["toigo_female_double-breasted_suit", "toigo_ankle_boots_female"], {"head-oval": .4}, SCHWARZ, (.7, .7, .75)),
-    "Gang1": (dict(HERREN, age=.5, muscle=.6, weight=.45), "young_caucasian_male2", "zurueck", ["male_worksuit01", "shoes01"], {"head-triangular": .4, "nose-hump-incr": .4, "eye-scale-decr": .2}, SCHWARZ, (.75, .68, .58)),
-    "Gang2": (dict(HERREN, muscle=.75, weight=.66), "old_caucasian_male", "kurz", ["toigo_male_double-breasted_suit", "shoes01"], {"head-square": .6, "nose-scale-horiz-incr": .4, "eye-scale-decr": .25}, ROT, (1.5, 1.15, .85)),
-    "Gang3": (dict(HERREN, age=.55, muscle=.6, rasse=dict(asian=1, caucasian=0)), "young_asian_male", "zurueck", ["toigo_suit_with_dinner_jacket", "shoes02"], {"head-diamond": .3}, SCHWARZ, None),
-    "Mann1": (dict(HERREN, age=.95, muscle=.4, weight=.6, height=.48), "old_caucasian_male", "scheitel", ["male_elegantsuit01", "shoes02"], {"nose-hump-incr": .3}, WEISS, (1.5, 1.4, 1.25)),
-    "Mann2": (dict(HERREN, age=.6, rasse=dict(african=1, caucasian=0)), "young_african_male", "kraus", ["toigo_suit_with_jacket_and_bowtie", "shoes02"], {"head-oval": .3}, SCHWARZ, None),
-    "Mann3": (dict(HERREN, age=.7, weight=.72, height=.5), "middleage_caucasian_male", "zurueck", ["toigo_male_suit_3", "shoes01"], {"head-round": .5}, BRAUN, (1.9, 1.5, 1.1)),
-    "Mann4": (dict(HERREN, age=.75, height=.46, rasse=dict(asian=1, caucasian=0)), "middleage_asian_male", "scheitel", ["male_casualsuit05", "shoes01"], {}, SCHWARZ, (.8, .72, .6)),
-    "Frau1": (dict(DAMEN), "young_caucasian_female", "wellen", ["female_casualsuit01", "toigo_flats"], {"head-oval": .5}, BRAUN, None),
-    "Frau2": (dict(DAMEN, rasse=dict(african=1, caucasian=0)), "young_african_female", "wellen", ["toigo_female_double-breasted_suit", "toigo_ankle_boots_female"], {}, SCHWARZ, (.42, .62, .58)),
-    "Frau3": (dict(DAMEN, age=.72, weight=.55), "middleage_caucasian_female", "dutt", ["toigo_female_suit_2", "toigo_flats"], {}, ROT, (.62, .2, .24)),
-    "Frau4": (dict(DAMEN, age=.5, height=.58), "young_caucasian_female2", "wellen", ["toigo_female_suit_2", "toigo_ankle_boots_female"], {"head-oval": .3}, BLOND, (.36, .42, .52)),
-    "Frau5": (dict(DAMEN, age=.9, weight=.58, height=.44), "old_asian_female", "dutt", ["toigo_female_suit_2", "toigo_flats"], {}, GRAUHAAR, (.95, .78, .58)),
+    "Leib1": (dict(HERREN, muscle=.88, weight=.66, height=.74, rasse=dict(african=1, caucasian=0)), "middleage_african_male", "kraus", ["toigo_male_double-breasted_suit", "shoes02"], {"head-square": .7, "chin-width-incr": .6, "neck-scale-horiz-incr": .4, "forehead-nubian-incr": .3, "cheek-bones-incr": .3, "mouth-scale-horiz-incr": .3, "eye-scale-decr": .15}, SCHWARZ, (.55, .56, .62)),
+    "Leib2": (dict(HERREN, muscle=.85, weight=.68, height=.70), "young_caucasian_male", "kurz", ["toigo_male_suit_3", "shoes02"], {"head-square": .6, "chin-width-incr": .5, "chin-prominent-incr": .5, "nose-scale-horiz-incr": .3, "nose-curve-concave": .3, "eye-height2-decr": .4, "eye-scale-decr": .2}, BRAUN, None),
+    "LeibF": (dict(DAMEN, muscle=.62, height=.62), "young_asian_female", "dutt", ["toigo_female_double-breasted_suit", "toigo_ankle_boots_female"], {"head-oval": .4, "cheek-bones-incr": .5, "chin-triangle": .3}, SCHWARZ, (.7, .7, .75)),
+    "Gang1": (dict(HERREN, age=.5, muscle=.6, weight=.45), "young_caucasian_male2", "zurueck", ["male_worksuit01", "shoes01"], {"head-invertedtriangular": .5, "head-scale-horiz-decr": .35, "nose-hump-incr": .6, "nose-scale-vert-incr": .3, "cheek-volume-decr": .7, "ear-wing-incr": .5, "eye-scale-decr": .2}, SCHWARZ, (.75, .68, .58)),
+    "Gang2": (dict(HERREN, muscle=.75, weight=.66), "old_caucasian_male", "kurz", ["toigo_male_double-breasted_suit", "shoes01"], {"head-square": .6, "head-fat-incr": .4, "nose-point-width-incr": .6, "nose-scale-horiz-incr": .5, "neck-double-incr": .4, "chin-height-decr": .3, "eye-trans-in": .3, "eye-scale-decr": .25}, ROT, (1.5, 1.15, .85)),
+    "Gang3": (dict(HERREN, age=.55, muscle=.6, rasse=dict(asian=1, caucasian=0)), "young_asian_male", "zurueck", ["toigo_suit_with_dinner_jacket", "shoes02"], {"head-diamond": .6, "cheek-bones-incr": .5, "chin-triangle": .4}, SCHWARZ, None),
+    "Mann1": (dict(HERREN, age=.95, muscle=.4, weight=.6, height=.48), "old_caucasian_male", "scheitel", ["male_elegantsuit01", "shoes02"], {"head-rectangular": .5, "nose-hump-incr": .5, "nose-point-down": .4, "cheek-volume-decr": .5, "ear-scale-incr": .5, "ear-lobe-incr": .5, "eye-bag-incr": .5}, WEISS, (1.5, 1.4, 1.25)),
+    "Mann2": (dict(HERREN, age=.6, rasse=dict(african=1, caucasian=0)), "young_african_male", "kraus", ["toigo_suit_with_jacket_and_bowtie", "shoes02"], {"head-oval": .6, "head-scale-vert-incr": .25, "chin-height-incr": .3, "nose-width3-decr": .3}, SCHWARZ, None),
+    "Mann3": (dict(HERREN, age=.7, weight=.72, height=.5), "middleage_caucasian_male", "zurueck", ["toigo_male_suit_3", "shoes01"], {"head-round": .8, "cheek-volume-incr": .6, "neck-double-incr": .4, "nose-point-up": .4, "nose-scale-vert-decr": .3}, BRAUN, (1.9, 1.5, 1.1)),
+    "Mann4": (dict(HERREN, age=.75, height=.46, rasse=dict(asian=1, caucasian=0)), "middleage_asian_male", "scheitel", ["male_casualsuit05", "shoes01"], {"head-rectangular": .4, "eye-bag-incr": .4, "cheek-inner-decr": .4}, SCHWARZ, (.8, .72, .6)),
+    "Frau1": (dict(DAMEN), "young_caucasian_female", "wellen", ["female_casualsuit01", "toigo_flats"], {"head-round": .4, "nose-point-up": .3}, BRAUN, None),
+    "Frau2": (dict(DAMEN, rasse=dict(african=1, caucasian=0)), "young_african_female", "wellen", ["toigo_female_double-breasted_suit", "toigo_ankle_boots_female"], {"head-oval": .4, "cheek-bones-incr": .5, "chin-triangle": .3}, SCHWARZ, (.42, .62, .58)),
+    "Frau3": (dict(DAMEN, age=.72, weight=.55), "middleage_caucasian_female", "dutt", ["toigo_female_suit_2", "toigo_flats"], {"head-rectangular": .3, "chin-width-incr": .2, "nose-hump-incr": .2}, ROT, (.62, .2, .24)),
+    "Frau4": (dict(DAMEN, age=.5, height=.58), "young_caucasian_female2", "wellen", ["toigo_female_suit_2", "toigo_ankle_boots_female"], {"head-oval": .3, "cheek-bones-incr": .4, "chin-triangle": .3, "mouth-upperlip-volume-incr": .3}, BLOND, (.36, .42, .52)),
+    "Frau5": (dict(DAMEN, age=.9, weight=.58, height=.44), "old_asian_female", "dutt", ["toigo_female_suit_2", "toigo_flats"], {"head-round": .4, "cheek-volume-decr": .4, "eye-bag-incr": .4}, GRAUHAAR, (.95, .78, .58)),
 }
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -70,7 +70,7 @@ def baue(name):
     k.setdefault("firmness", .5)
     b = HS.create_human(macro_detail_dict=k, scale=.1)
     for n, w in gesicht.items():
-        for s in (("l-", "r-") if n.startswith("eye-") else ("",)):
+        for s in (("l-", "r-") if n.startswith(("eye-", "cheek-", "ear-")) else ("",)):
             f = glob.glob(f"{T}/*/{s + n}.target.gz")
             assert f, n
             TS.load_target(b, f[0], weight=w)

@@ -909,7 +909,28 @@ def zusammen(name, behalten=(), tuer=0, k=None, blech=True):
     o = ins_netz(name, P, N, M, alle); schildbild(o) if "Kennzeichen" in alle else None; return o
 
 
+def bildflaechen(o):
+    """Leinwaende (Stoff Gemaelde) bekommen Bildkoordinaten: jede Flaeche fuer sich, aufrecht, ohne das Bild zu verzerren. Die ganze Zahl davor waehlt eines der acht Bilder (T_Gemaelde)."""
+    me = o.data; nr = next((i for i, m in enumerate(me.materials) if m and m.name.split(".")[0] == "Gemaelde"), -1); fl = [p for p in me.polygons if p.material_index == nr]
+    if nr < 0 or not fl: return
+    lage = me.uv_layers.active or me.uv_layers.new(name="UVMap"); eck = {}; vater = {p.index: p.index for p in fl}
+    def wurzel(i):
+        while vater[i] != i: i = vater[i]
+        return i
+    for p in fl:
+        n = tuple(round(q * 20) for q in p.normal)
+        for v in p.vertices: k = (n, tuple(round(q * 2000) for q in me.vertices[v].co)); vater[wurzel(p.index)] = wurzel(eck.setdefault(k, p.index))
+    gruppen = {}
+    for p in fl: gruppen.setdefault(wurzel(p.index), []).append(p)
+    for g in gruppen.values():
+        n = g[0].normal.copy(); oben = Vector((0, 0, 1)) - n * n.z; oben = oben.normalized() if oben.length > .3 else Vector((0, 1, 0)); rechts = oben.cross(n); orte = [me.vertices[v].co for p in g for v in p.vertices]; a, b = [q.dot(rechts) for q in orte], [q.dot(oben) for q in orte]
+        br, ho = max(max(a) - min(a), 1e-4), max(max(b) - min(b), 1e-4); s = br / ho / (4 / 3); su, sv = min(1, s), min(1, 1 / s); m = sum(orte, Vector()) / len(orte); feld = int(abs(m.x * 37.7 + m.y * 91.3 + m.z * 17.1 + br * 53)) % 8
+        for p in g:
+            for l in p.loop_indices: q = me.vertices[me.loops[l].vertex_index].co; lage.data[l].uv = (feld + .5 + ((q.dot(rechts) - min(a)) / br - .5) * su * .994, .5 + ((q.dot(oben) - min(b)) / ho - .5) * sv * .994)
+
+
 def ausgeben(o, ordner):
+    bildflaechen(o)
     s = bpy.context.scene; s.unit_settings.system = "METRIC"; s.unit_settings.scale_length = .01
     o.scale = (100,) * 3; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.transform_apply(scale=True)
     bpy.ops.export_scene.fbx(filepath=f"{ordner}/{o.name}.fbx", use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False, axis_forward="-Y", axis_up="Z")

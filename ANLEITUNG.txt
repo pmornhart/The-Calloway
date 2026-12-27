@@ -118,7 +118,7 @@ Wagen im Wasser    Er treibt kurz und geht dann unter. Mit F kommst du heraus, d
 Wahrzeichen        Stahlwerk, Kraftwerk, Werft, Bahnhof, Oper, Casino und Bank erkennst du schon von weitem
 Tag und Nacht      Die Uhr läuft mit: ein heller Tag dauert 16 Minuten, Abend, Nacht und Morgen zusammen 32
 Wetter             Klar, Wolken, Regen, Gewitter und Nebel wechseln von selbst. Pfützen trocknen erst nach Stunden
-Schlafen           Im Versteck, in der Wohnung oder in deinem alten Zimmer schlafen, dann ist es acht Uhr morgens
+Schlafen           In der Geschichte von selbst, sobald du am Bett oder Sessel bist. Sonst im Versteck, in der Wohnung oder in deinem alten Zimmer schlafen, dann ist es acht Uhr morgens
 Blauer Reiher      Ab der Mission Heimkehr steht dir die Bar offen, solange du nicht kämpfst und die Polizei dich nicht jagt.
                    Unten steht meist Mara am Tresen. Hinten führen zwei Türen in dein Büro und in dein Schlafzimmer. E am Bett: schlafen und speichern
 Aufträge           Gehen erst, wenn die laufende Geschichte zu Ende ist. Was noch offen ist, steht in der App
