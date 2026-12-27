@@ -337,6 +337,11 @@ bool ACallowayMode::MeasurePhotos(float DeltaSeconds)
 	PhotoReport += FString::Printf(TEXT("%s: %d Bilder pro Sekunde (%d Wagen, %d Leute)\n"), Tries[MeasureStep].Name, FMath::RoundToInt32(PhotoFrames / FMath::Max(PhotoSeconds, .001f)), Traffic.Num(), Walkers.Num());
 	Say1(Tries[MeasureStep].On); PhotoClock = PhotoSeconds = 0.f; PhotoFrames = 0; if (++MeasureStep < Many) Say1(Tries[MeasureStep].Off); return MeasureStep >= Many;
 }
+void ACallowayMode::WarmUp(float DeltaSeconds)
+{
+	// Erst wenn fuenf Sekunden lang nichts mehr dazukam, ist wirklich alles fertig
+	const float Step = FMath::Min(DeltaSeconds, .1f); PhotoWait += Step; PhotoClock = CallowayStillCompiling() ? 0.f : PhotoClock + Step; if (PhotoWait > 12.f && PhotoClock > 5.f) { bWarm = false; Quit(); }
+}
 void ACallowayMode::TakePhotos(float DeltaSeconds)
 {
 	if (!Boss || PhotoStep > GPhotoCount) return;

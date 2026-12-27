@@ -175,8 +175,8 @@ Das Setup holt den neuesten Launcher von GitHub, prüft ihn und startet ihn. Der
 ins Startmenü, das Setup brauchst du danach nicht mehr. Du bekommst es hier:
 https://github.com/pmornhart/the-calloway/releases/latest
 Der Launcher holt sich alles selbst. Einen eigenen Projektordner brauchst du nicht mehr. Ist Unreal auf dem PC, geht es so:
-    "Spiel bauen"     holt den neuesten Stand und baut das fertige Spiel. Beim ersten Mal eine Stunde oder länger,
-                      der PC muss so lange an bleiben. Gebaut wird im Ordner CallowayBau unter AppData\Local,
+    "Spiel bauen"     holt das Spiel und macht es auf deinem PC spielbar. Beim ersten Mal dauert das länger,
+                      der PC muss so lange an bleiben. Danach lädt und baut er nur, was sich geändert hat. Gebaut wird im Ordner CallowayBau unter AppData\Local,
                       halte dafür gut 60 GB frei. Unreal und Visual Studio müssen installiert bleiben.
     "Spielen"         steht danach auf dem großen Knopf.
     "Update bauen"    erscheint, wenn es eine neue Version gibt. "Ohne Update spielen" geht trotzdem.
@@ -188,8 +188,8 @@ Auch beim Bauen steht dort, wie lange der Schritt noch dauert und wann du spiele
 geschätzt, danach rechnet der Launcher mit den gemessenen Zeiten deines PCs. Spätere Updates bauen nur, was sich geändert hat.
 
 Updates baut dein PC von selbst im Hintergrund, solange der Launcher offen ist (verkleinert reicht). Es geht zwei Minuten
-nach dem Öffnen los, das alte Spiel bleibt dabei spielbar. Klickst du auf "Spielen", macht der Bau Pause und geht danach
-weiter. Abschalten: Einstellungen > Allgemein > "Updates von selbst holen".
+nach dem Öffnen los und lädt nur die geänderten Dateien. Solange er baut, kannst du nicht spielen. Läuft das Spiel noch,
+wartet der Bau, bis du es schließt. Abschalten: Einstellungen > Allgemein > "Updates von selbst holen".
 
 Neben "Spielen" sitzt der Knopf "Update". Ein roter Punkt daran heißt: Es gibt etwas Neues. Wartet ein neuer Launcher,
 während dein PC noch baut, hält der Bau kurz an und geht nach dem Neustart von selbst weiter. Dasselbe gilt, wenn du den

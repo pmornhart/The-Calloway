@@ -40,9 +40,7 @@ var abschnitte = []abschnitt{
 	{"auspacken", "Spiel auspacken", time.Minute, []string{"=== Spiel auspacken", "Packe die neue Version aus"}},
 	{"editor", "Werkzeug bauen", 5 * time.Minute, []string{"Baue das Spiel (beim"}},
 	{"inhalte", "Modelle und Stimmen", 25 * time.Minute, []string{"Unreal legt jetzt Materialien"}},
-	{"programm", "Programm bauen", 10 * time.Minute, []string{"=== Programm bauen"}},
-	{"umrechnen", "Inhalte umrechnen", 35 * time.Minute, []string{"=== Inhalte umrechnen"}},
-	{"paket", "Paket schnüren", 5 * time.Minute, []string{"=== Paket schnüren", "=== Paket ablegen"}},
+	{"grafik", "Grafik vorbereiten", 8 * time.Minute, []string{"=== Grafik vorbereiten"}},
 }
 
 var standZeile = regexp.MustCompile(`^#stand (\d+) (\d+)$`)

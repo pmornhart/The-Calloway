@@ -21,7 +21,7 @@ func TestBauuhr(t *testing.T) {
 		u.laedt(int64(s)*5*mb, 340*mb)
 		b = u.stand(nach(s))
 	}
-	if !b.Laedt || b.Rate != 5*mb || b.Rest != 48 || b.Nr != 1 || b.Von != len(abschnitte) || b.Alles < 3600 || !b.Grob {
+	if !b.Laedt || b.Rate != 5*mb || b.Rest != 48 || b.Nr != 1 || b.Von != len(abschnitte) || b.Alles < 2300 || !b.Grob {
 		t.Fatalf("%+v", b)
 	}
 	u.laedt(400*mb, 340*mb) // Schätzung zu klein: Der Balken läuft nicht über
@@ -36,12 +36,12 @@ func TestBauuhr(t *testing.T) {
 	if b = u.stand(nach(130 + 7000)); b.Rest != 1000 { // viel länger als gedacht
 		t.Fatalf("%+v", b)
 	}
-	u.zeile("=== Inhalte umrechnen (dauert am längsten) ===", nach(8000))
+	u.zeile("=== Grafik vorbereiten ===", nach(8000))
 	if !u.zeile("#stand 50 100", nach(8100)) || u.zeile("irgendwas", nach(8100)) {
 		t.Fatal("Zählzeile")
 	}
 	vorher := u.hoechste
-	if b = u.stand(nach(8100)); b.Rest < 100 || b.Rest > 35*60 || b.Fertig != 50 || b.Prozent < vorher {
+	if b = u.stand(nach(8100)); b.Rest < 100 || b.Rest > 8*60 || b.Fertig != 50 || b.Prozent < vorher {
 		t.Fatalf("%+v", b)
 	}
 	u.zeile("#stand 99 100", nach(8198))
@@ -49,15 +49,14 @@ func TestBauuhr(t *testing.T) {
 		t.Fatalf("%+v", b)
 	}
 	u.zeile("=== Spiel holen ===", nach(8199)) // frühere Schritte kommen nicht wieder
-	if b = u.stand(nach(8199)); b.Schritt != "Inhalte umrechnen" {
+	if b = u.stand(nach(8199)); b.Schritt != "Grafik vorbereiten" {
 		t.Fatalf("%+v", b)
 	}
-	u.zeile("=== Paket schnüren ===", nach(8200))
-	u.gelungen(nach(8260))
+	u.gelungen(nach(8200))
 	// Beim nächsten Mal zählen die gemessenen Zeiten.
 	u = neueBauuhr(d, "laden", "auspacken")
-	u.zeile("=== Inhalte umrechnen (dauert am längsten) ===", t0)
-	if b = u.stand(nach(50)); b.Rest != 150 || b.Alles != 210 || b.Von != len(abschnitte)-2 || b.Grob {
+	u.zeile("=== Grafik vorbereiten ===", t0)
+	if b = u.stand(nach(50)); b.Rest != 150 || b.Alles != 150 || b.Von != len(abschnitte)-2 || b.Grob {
 		t.Fatalf("%+v", b)
 	}
 }

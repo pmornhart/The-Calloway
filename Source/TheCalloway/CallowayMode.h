@@ -853,11 +853,13 @@ private:
 	void Shot(const FVector& Eye, const FVector& Target, float Fov, const AActor* About, bool bFree = false);
 	void Loop(TObjectPtr<UAudioComponent>& Slot, const TCHAR* Name, float Volume);
 	/** Fotolauf (Fotos.bat, Startwort -CallowayFotos): stellt Szenen nach, fotografiert sie und beendet das Spiel. Speichert nie. */
-	bool bPhotos = false, bPhotoReady = false;
+	bool bPhotos = false, bPhotoReady = false, bWarm = false;
 	int32 PhotoStep = 0, PhotoFrames = 0, MeasureStep = -1;
 	float PhotoClock = 0.f, PhotoWait = 0.f, PhotoSeconds = 0.f;
 	FString PhotoReport;
 	void TakePhotos(float DeltaSeconds);
+	/** Startwort -CallowayWarm (Skripte/Direkt.ps1): wartet im Menue, bis alle Shader fertig sind, und beendet das Spiel. */
+	void WarmUp(float DeltaSeconds);
 	void PreparePhoto();
 	/** Sucht vom Motiv aus die freie Sicht zur gewuenschten Kamera: Haeuser und parkende Wagen sind dann nie im Weg. */
 	FVector PhotoSee(const FVector& About, const FVector& Eye);

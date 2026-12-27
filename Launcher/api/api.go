@@ -358,7 +358,7 @@ func (x *Api) beurteileNur(netzFehler error, darfLaden bool) {
 	m, auto, quellstand := x.man, x.e.AutoUpdate && darfLaden, x.quellstand
 	x.mu.Unlock()
 	laden, baut := false, x.baut()
-	exe, eigen := x.eigenes()
+	exe, _, eigen := x.eigenes()
 	// Wer den Quellcode hat, spielt sein selbst gebautes Spiel, solange kein neueres veröffentlicht ist.
 	selbst := alt == nil && x.Einstellung().Projekt != "" && (m == nil || exe != "" && !spiel.Neuer(m.Version, eigen))
 	bauNeu := selbst && !baut && netzFehler == nil && exe != "" && quellstand != "" && spiel.Neuer(quellstand, eigen)
@@ -560,8 +560,9 @@ func (x *Api) Spiele() bool {
 	}
 	return x.starte(func(ctx context.Context) {
 		exe, eigen := x.einbau().Startprogramm(), false
+		var args []string
 		if exe == "" {
-			exe, _ = x.eigenes()
+			exe, args, _ = x.eigenes()
 			eigen = exe != ""
 		}
 		if exe == "" {
@@ -569,7 +570,7 @@ func (x *Api) Spiele() bool {
 			return
 		}
 		x.setze(func(z *Zustand) { z.Lage, z.Fehler = "startet", nil })
-		p, err := prozess.Frei(exe)
+		p, err := prozess.Frei(exe, args...)
 		if err != nil {
 			x.protokoll("Start: %v", err)
 			x.setze(func(z *Zustand) {

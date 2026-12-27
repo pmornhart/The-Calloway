@@ -28,11 +28,20 @@ type werkstatt struct {
 
 const spielExe = "TheCalloway.exe"
 
-// eigenes liefert Programm und Version des selbst gebauten Spiels, leer = keins.
-func (x *Api) eigenes() (exe, version string) {
-	if x.Einstellung().Projekt == "" {
-		return "", ""
+// eigenes liefert Programm, Angaben und Version des selbst gebauten Spiels, leer = keins. Das neuere von Bauordner und Paket gilt.
+func (x *Api) eigenes() (exe string, args []string, version string) {
+	p := x.Einstellung().Projekt
+	if p == "" {
+		return "", nil, ""
 	}
+	exe, version = x.paketSpiel()
+	if e, a, v := direkt(p); e != "" && (exe == "" || !spiel.Neuer(version, v)) {
+		return e, a, v
+	}
+	return exe, nil, version
+}
+
+func (x *Api) paketSpiel() (exe, version string) {
 	exe = filepath.Join(x.paketOrdner(), spielExe)
 	if _, err := os.Stat(exe); err != nil {
 		return "", ""
@@ -57,9 +66,9 @@ func (x *Api) baut() bool {
 }
 
 // Skripte je Schritt, der Reihe nach. „veroeffentlichen“ läuft im Launcher selbst.
-// „bauen“ ist der Weg zum Spielen ohne Veröffentlichung: neuesten Stand holen, dann das fertige Spiel bauen.
+// „bauen“ ist der Weg zum Spielen: Geändertes holen und den Bauordner spielbar machen. Ein Paket braucht nur, wer das Spiel weitergibt.
 var skripte = map[string][]string{"einrichten": {"Einrichten.ps1"}, "update": {"Update.ps1"}, "starten": {"Starten.ps1"}, "paket": {"Paket.ps1"},
-	"bauen": {"Update.ps1", "Paket.ps1"}}
+	"bauen": {"Update.ps1", "Direkt.ps1"}}
 
 // WerkstattStand sagt der Oberfläche, was in der Werkstatt schon da ist.
 type WerkstattStand struct {
@@ -182,7 +191,7 @@ func (x *Api) werkstattStart(schritt string, a Ausgabe, vonSelbst bool) error {
 		var err error
 		code, stand := 0, ""
 		umgebung := []string{"CALLOWAY_LAUNCHER=1"}
-		if schritt == "bauen" { // Paket.ps1 baut danach ohnehin
+		if schritt == "bauen" { // Direkt.ps1 baut danach ohnehin
 			umgebung = append(umgebung, "CALLOWAY_NUR_HOLEN=1", "CALLOWAY_PAKET="+neuesPaket(p))
 			err = os.RemoveAll(neuesPaket(p)) // Rest eines abgebrochenen Baus
 			x.mu.Lock()
@@ -196,19 +205,29 @@ func (x *Api) werkstattStart(schritt string, a Ausgabe, vonSelbst bool) error {
 				err = errors.New("Der Quellcode-Ordner ist nicht mehr da.")
 			}
 			if schritt == "update" || schritt == "bauen" { // frisch geholt ist schon der neueste Stand
-				liste = map[string][]string{"update": {"Einrichten.ps1"}, "bauen": {"Paket.ps1"}}[schritt]
+				liste = map[string][]string{"update": {"Einrichten.ps1"}, "bauen": {"Direkt.ps1"}}[schritt]
 			}
 			if err == nil && schritt == "bauen" {
 				x.aendere(func(e *Einstellungen) { e.BauGeholt = stand })
 			}
 		} else if err == nil && schritt == "bauen" && vonSelbst && stand != "" && x.Einstellung().BauGeholt == stand {
 			x.sage("Das Spiel ist schon geladen, der Bau geht weiter.")
-			liste = []string{"Paket.ps1"}
+			liste = []string{"Direkt.ps1"}
 		} else if err == nil && (schritt == "update" || schritt == "bauen") && x.eigenerBau() && !hatGit(p) {
-			// Der Launcher lädt selbst: Er zeigt dabei Tempo und Restzeit, das Skript kann das nicht.
-			x.sage("=== Spiel holen ===")
+			// Der Launcher lädt selbst: nur Geändertes, oder alles, wenn das nicht geht. Dabei zeigt er Tempo und Restzeit.
 			var zip string
-			if zip, err = x.ladeQuellcode(ctx); err == nil {
+			if schritt == "bauen" {
+				err = x.holeAenderungen(ctx, p)
+			} else {
+				err = errGanz
+				x.sage("=== Spiel holen ===")
+			}
+			if err == nil {
+				liste = []string{"Direkt.ps1"}
+				x.aendere(func(e *Einstellungen) { e.BauGeholt = stand })
+			} else if !errors.Is(err, errGanz) {
+				// nichts weiter, der Fehler steht unten
+			} else if zip, err = x.ladeQuellcode(ctx); err == nil {
 				defer os.Remove(zip)
 				err = neueSkripte(zip, p)
 				umgebung = append(umgebung, "CALLOWAY_ZIP="+zip)

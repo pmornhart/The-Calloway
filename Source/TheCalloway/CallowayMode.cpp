@@ -119,7 +119,7 @@ void ACallowayMode::BeginPlay()
 	Widget = SNew(SCallowayUi).Mode(this);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Widget.ToSharedRef(), 10);
 	Loop(RainPlayer, TEXT("Regen"), .9f); SyncRadio();
-	SetUi(ECallowayUi::Menu); bPhotos = FParse::Param(FCommandLine::Get(), TEXT("CallowayFotos"));
+	SetUi(ECallowayUi::Menu); bPhotos = FParse::Param(FCommandLine::Get(), TEXT("CallowayFotos")); bWarm = FParse::Param(FCommandLine::Get(), TEXT("CallowayWarm"));
 	if (!bPhotos) { ApplyBrightness(); if (!UCallowayInstance::Options().Output.IsEmpty()) UseDevice(UCallowayInstance::Options().Output); }
 }
 void ACallowayMode::EndPlay(const EEndPlayReason::Type Reason)
@@ -1497,7 +1497,7 @@ void ACallowayMode::UpdateFists()
 void ACallowayMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (bPhotos) TakePhotos(DeltaSeconds);
+	if (bPhotos) TakePhotos(DeltaSeconds); if (bWarm) WarmUp(DeltaSeconds);
 	UpdateWorld(DeltaSeconds);
 	// Unter 56 Bildern je Sekunde werden es langsam weniger Leute und Wagen, darueber wieder mehr
 	FrameTime = FMath::Lerp(FrameTime, FMath::Min(DeltaSeconds, .05f), 1.f - FMath::Exp(-1.2f * DeltaSeconds)); /* gleich schnell bei jeder Bildrate */ Crowd = FMath::Clamp(Crowd + (FrameTime > 1.f / 56.f ? -.05f : FrameTime < 1.f / 59.4f ? .015f : 0.f) * DeltaSeconds, .45f, 1.f);

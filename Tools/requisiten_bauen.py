@@ -1754,38 +1754,46 @@ def dach_kuppel():
 
 
 def ballen():
-    """Mitte und Radius der Laubballen des Strassenbaums"""
-    b = [(Vector((0, 0, 4.3)), 1.5)]
-    for i in range(7):
-        w = i * math.tau / 7 + .3; b.append((Vector((math.cos(w) * 1.62, math.sin(w) * 1.62, 3.2 + (.0, .5, .2, .65, .1, .45, .3)[i])), (1.18, 1.0, 1.12, 1.05, 1.2, .98, 1.08)[i]))
-    return b + [(Vector((.6, -.4, 5.15)), .95), (Vector((-.6, .45, 5.05)), .88)]
+    """Mitte und Radius der Laubwolken des Strassenbaums: viele kleine, ungleich grosse, oben schmaler als in der Mitte"""
+    z = random.Random(77); b = []
+    for hoch, weit, n, g in ((2.95, 1.75, 6, .74), (3.55, 2.25, 8, .84), (4.35, 1.95, 7, .86), (5.05, 1.25, 5, .80), (5.65, .50, 2, .66), (3.95, .85, 3, .95)):
+        for i in range(n): w = (i + z.uniform(-.28, .28)) * math.tau / n + hoch * 2.1; r = weit * z.uniform(.80, 1.12); b.append((Vector((math.cos(w) * r, math.sin(w) * r, hoch + z.uniform(-.24, .24))), g * z.uniform(.80, 1.16)))
+    return b
+
+
+def ast(p, r):
+    """Ast aus fuenfeckigen Ringen, nach aussen duenner"""
+    p = [Vector(q) for q in p]; e = []
+    for i, q in enumerate(p):
+        t = (p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)]).normalized(); a = t.orthogonal().normalized(); b = t.cross(a); k = r * (1 - .62 * i / (len(p) - 1)); e += [q + (a * math.cos(j * math.tau / 5) + b * math.sin(j * math.tau / 5)) * k for j in range(5)]
+    netz("Ast", e, [(i * 5 + j, i * 5 + (j + 1) % 5, i * 5 + 5 + (j + 1) % 5, i * 5 + 5 + j) for i in range(len(p) - 1) for j in range(5)], ["Rinde"])
 
 
 def baum():
-    """Strassenbaum, gut 6 m hoch: Stamm mit Aesten, dunkle Ballen und davor Karten mit einem Blattbueschel (Tools/laub_malen.py)."""
+    """Strassenbaum, gut 6 m hoch: Stamm, Aeste bis in jede Laubwolke und Karten mit einem Blattbueschel (Tools/laub_malen.py).
+    Kein Kern: Von unten sieht man Aeste und Himmel durch. Die ganze Zahl im Bild-U sagt, wie tief eine Karte sitzt (0 aussen, 3 innen), LAUB macht sie dann dunkler."""
     z = random.Random(1931); alle = ballen()
-    rohr("Stamm", [(0, 0, 0), (.03, .02, .9), (-.02, .05, 1.8), (.04, 0, 2.8), (0, 0, 4.0)], .13, "Rinde"); drehteil("Fuss", [(.25, 0), (.18, .12), (.14, .35), (.125, .6), (0, .6)], (0, 0, 0), (0, 0, 1), "Rinde", 10)
-    for i, (q, _) in enumerate(alle[1:8]): rohr("Ast", [(0, 0, 1.7 + .12 * i), (q.x * .45, q.y * .45, 2.35 + .1 * i), (q.x * .85, q.y * .85, q.z)], .045, "Rinde")
+    rohr("Stamm", [(0, 0, 0), (.03, .02, .9), (-.02, .05, 1.8), (.04, 0, 2.7)], .13, "Rinde"); ast([(.04, 0, 2.5), (-.03, .05, 3.6), (.05, -.03, 4.6), (0, 0, 5.5)], .13); drehteil("Fuss", [(.25, 0), (.18, .12), (.14, .35), (.125, .6), (0, .6)], (0, 0, 0), (0, 0, 1), "Rinde", 10)
+    for i, (q, _) in enumerate(alle[:-3]):
+        ab = max(1.75, min(4.6, q.z - 1.15 - .1 * (i % 3))); ast([(0, 0, ab), (q.x * .45 + z.uniform(-.1, .1), q.y * .45 + z.uniform(-.1, .1), ab + (q.z - ab) * .38), (q.x * .9, q.y * .9, q.z)], .062 if i < 14 else .045)
+    e, f, tief = [], [], []
     for m, g in alle:
-        e = [m + Vector((math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a))) * g * (.40 + .10 * z.random()) for j in range(6) for i in range(8) for a, b in [(.05 + 3.04 * j / 5, math.tau * (i + .5 * (j % 2)) / 8)]]
-        netz("Kern", e, [(j * 8 + i, j * 8 + 8 + i, j * 8 + 8 + (i + 1) % 8, j * 8 + (i + 1) % 8) for j in range(5) for i in range(8)], ["Laubkern"])
-    e, f = [], []
-    for m, g in alle:
-        n = int(66 * g * g)
+        n = int((62 if m.z > 3.3 else 46) * g * g)
         for i in range(n):
-            # Gleichmaessig verteilt, damit keine kahle Stelle bleibt
-            h = 1 - 2 * (i + .5) / n; w = i * 2.39996 + z.uniform(-.3, .3); d = Vector((math.sqrt(1 - h * h) * math.cos(w), math.sqrt(1 - h * h) * math.sin(w), h)); v = m + d * g * (z.uniform(.74, 1.02) + .16 * max(0, z.gauss(0, .6)))
-            if any((v - q).length < r * .62 for q, r in alle): continue
-            quer = (d.cross(Vector((z.gauss(0, 1), z.gauss(0, 1), z.gauss(0, 1)))).normalized() + d * z.uniform(-.75, .75)).normalized(); lang = (d.cross(quer).normalized() + d * z.uniform(-.3, .3)).normalized(); t = z.uniform(.27, .46); k = len(e)
-            e += [v - quer * t - lang * t, v + quer * t - lang * t, v + quer * t + lang * t, v - quer * t + lang * t]; f.append((k, k + 1, k + 2, k + 3))
+            h = 1 - 2 * (i + .5) / n; w = i * 2.39996 + z.uniform(-.4, .4); d = Vector((math.sqrt(1 - h * h) * math.cos(w), math.sqrt(1 - h * h) * math.sin(w), h)); v = m + Vector((d.x, d.y, d.z * .82)) * g * (z.uniform(.45, 1.04) + .08 * max(0, z.gauss(0, .6)))
+            innen = sum(1 for q, r in alle if (v - q).length < r * .80)
+            if innen > 1: continue
+            # Blaetter haengen eher flach und zeigen nach aussen, dazu etwas Zufall
+            n0 = (d * .55 + Vector((z.gauss(0, .55), z.gauss(0, .55), .55 + z.gauss(0, .35)))).normalized(); quer = n0.cross(Vector((z.gauss(0, 1), z.gauss(0, 1), z.gauss(0, 1)))).normalized(); lang = n0.cross(quer).normalized(); t = z.uniform(.27, .42); k = len(e)
+            e += [v - quer * t - lang * t, v + quer * t - lang * t, v + quer * t + lang * t, v - quer * t + lang * t]; f.append((k, k + 1, k + 2, k + 3)); aussen = max((v - Vector((0, 0, 4.1))).length / 2.6, 0); tief.append(min(3, max(0, int((1.02 - aussen) * 3.2) + (innen > 1))))
     o = netz("Laub", e, f, ["Laub"]); u = o.data.uv_layers.new(name="UVMap")
-    for l in o.data.loops: u.data[l.index].uv = ((0, 0), (1, 0), (1, 1), (0, 1))[l.vertex_index % 4]
+    for l in o.data.loops: a, b = ((.004, .004), (.996, .004), (.996, .996), (.004, .996))[l.vertex_index % 4]; u.data[l.index].uv = (a + tief[l.vertex_index // 4], b)
 
 
 def laubnormalen(o):
-    """Blaetter leuchten wie die Rundung ihres Ballens, nicht jedes fuer sich. Sonst wirkt die Krone wie Konfetti."""
-    me, alle, mitte = o.data, ballen(), Vector((0, 0, 3.3)); laub = {i for i, m in enumerate(me.materials) if m.name == "Laub"}
-    def rund(v): m, g = min(alle, key=lambda b: (v - b[0]).length / b[1]); return ((v - m).normalized() * .75 + (v - mitte).normalized() * .45).normalized()
+    """Blaetter leuchten wie die Rundung ihrer Wolke, nicht jedes fuer sich. Sonst wirkt die Krone wie Konfetti. Alle neigen sich etwas nach oben, damit die Unterseite nicht schwarz wird."""
+    me, alle, mitte = o.data, ballen(), Vector((0, 0, 3.6)); laub = {i for i, m in enumerate(me.materials) if m.name == "Laub"}
+    def rund(v): m, g = min(alle, key=lambda b: (v - b[0]).length / b[1]); return ((v - m).normalized() * .60 + (v - mitte).normalized() * .45 + Vector((0, 0, .42))).normalized()
     for p in me.polygons:
         if p.material_index in laub and p.normal.dot(rund(p.center)) < 0: p.flip()
     me.update(); neu = [n.vector.copy() for n in me.corner_normals]

@@ -111,4 +111,18 @@ static void Muendungen()
 	}
 	std::printf("%d Rampen enden ohne Luecke\n", N);
 }
-int main() { Bruecken(); Muendungen(); Verlauf(); Luft(); Hindernisse(); Ausstattung(); std::printf("OK (ring): %d Pruefungen\n", GChecks); }
+/** An jeder Gabel beginnen beide Waende im Betonkopf. Sonst sieht man von der Seite durch einen Spalt. */
+static void Gabeln()
+{
+	int N = 0; const std::vector<ring::FNetz> Netze = ring::Netz(ring::ENetz::Beton); for (const FTeil& T : ring::Bauteile()) if (T.Form == ETeil::Bake)
+	{
+		const float C = std::cos(T.Dreh / 57.29578f), D = std::sin(T.Dreh / 57.29578f); bool bLinks = false, bRechts = false;
+		for (const ring::FNetz& K : Netze) if (Weit(K.Mitte, {T.X * .01f, T.Y * .01f}) < 360.f) for (const FFlaeche& F : K.Flaechen) if (std::fabs(F.A[0] - 4.f) > .01f) for (const auto& P : F.P)
+		{
+			const float X = (P[0] - T.X) * .01f, Y = (P[1] - T.Y) * .01f, L = X * C + Y * D, Q = Y * C - X * D; if (std::fabs(P[2] - T.Z) > 200.f || L < -.5f || L > 5.3f || std::fabs(Q) > 1.6f) continue; (Q < 0.f ? bLinks : bRechts) = true;
+		}
+		PRUEFE_BEI(bLinks && bRechts, (FPoint{T.X * .01f, T.Y * .01f}), "Gabel"); ++N;
+	}
+	PRUEFE(N > 4); std::printf("%d Gabeln: beide Waende beginnen im Kopf\n", N);
+}
+int main() { Bruecken(); Muendungen(); Gabeln(); Verlauf(); Luft(); Hindernisse(); Ausstattung(); std::printf("OK (ring): %d Pruefungen\n", GChecks); }

@@ -77,7 +77,9 @@ RASEN_NORMALE = RASEN + "if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(z.n(p*flo
 GELAENDE = RASEN + "float sand=smoothstep(-90.0,-190.0,Pos.z+(z.f(p*.11)-.5)*110.0), fels=smoothstep(.86,.74,Nrm.z+(z.f(p*.35)-.5)*.14); "
 GELAENDE_FARBE = GELAENDE + "float3 c=lerp(float3(.018,.046,.014),float3(.046,.074,.020),fleck); c=lerp(c,float3(.070,.062,.028),smoothstep(.50,.74,z.f(p*.031+40.0))*.65); c=lerp(c,float3(.014,.056,.020),klee*.5)*lerp(.95,.45+halm*1.15,nah); float3 kies=lerp(float3(.150,.128,.092),float3(.215,.190,.145),z.f(p*.7))*lerp(1.0,.72+z.n(p*31.0)*.5,nah); kies*=lerp(.42,1.0,smoothstep(-330.0,-230.0,Pos.z)); float2 q=float2((p.x+p.y)*.32,Pos.z*.011); float3 stein=float3(.110,.106,.100)*(.45+z.f(q*3.0+z.f(p*.6)*1.4)*1.05); c=lerp(c,stein,fels); c=lerp(c,kies,sand*(1.0-fels*.6)); return c*lerp(1.0,.72,Feucht);"
 GELAENDE_RAU = GELAENDE + "return lerp(.94,lerp(.72+halm*.2,.5,max(sand,fels)),Feucht*.8);"
-LAUB = ZUFALL + "float3 p=Pos/100.0; float baum=z.h(int2(floor(p.xy/6.5))), t=z.f(p.xy*.9+p.z*.7); float3 c=Texture2DSample(Bild,BildSampler,Uv).rgb; return c*lerp(float3(.52,.78,.55),float3(1.05,.92,.48),baum*.7+t*.3)*(.22+t*.45)*lerp(.55,1.15,smoothstep(2.0,5.4,p.z));"
+LAUB = ZUFALL + "float3 p=Pos/100.0; float baum=z.h(int2(floor(p.xy/6.5))), t=z.f(p.xy*.9+p.z*.7); float tief=floor(Uv.x); float3 c=Texture2DSample(Bild,BildSampler,Uv).rgb; return c*lerp(float3(.66,.80,.50),float3(1.02,.92,.46),baum*.7+t*.3)*(.40+t*.42)*(1.0-tief*.09);"
+# Licht, das durch die Blaetter faellt: gelblicher als die Oberseite. Sonst ist jede Krone von unten schwarz.
+LAUB_DURCH = LAUB.replace("return c*", "return c*float3(1.35,1.45,.55)*")
 # 256 Kennzeichen auf einem Bild, acht nebeneinander. Nr waehlt das Feld (Tools/kennzeichen_malen.py)
 KENNZEICHEN = "float n=floor(clamp(Nr,0.0,255.0)+.5); return Texture2DSample(Bild,BildSampler,(float2(fmod(n,8.0),floor(n/8.0))+clamp(Uv,.006,.994))/float2(8.0,32.0)).rgb*.66;"
 LAUB_DECKT = "return Texture2DSample(Bild,BildSampler,Uv).a;"

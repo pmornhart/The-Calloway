@@ -373,6 +373,48 @@ struct FKiste
 bool Mittelwand(const FBahn& B, const FSchnitt& X) { return B.Art == EBahn::Ring && (B.bRund || std::min(X.S, B.Lang() - X.S) > 66.f); }
 }
 
+namespace
+{
+/** Kopf zwischen Autobahn und Rampe: Hier fangen zwei Waende an, ein runder Betonklotz fasst beide ein. Reihen von der Spitze nach hinten, links und rechts ein Punkt. */
+struct FNase { struct FReihe { FPoint A, B; float Z; }; std::vector<FReihe> R; FPoint Spitze, Mitte; float Dreh, Z, Lang, Breit; };
+const std::vector<FNase>& Nasen()
+{
+	static const std::vector<FNase> Alle = []
+	{
+		std::vector<FNase> N; const std::vector<FStelle>& St = Stellen(); for (const FStelle& S : St) for (const float Seite : {1.f, -1.f}) for (const bool bVor : {true, false})
+		{
+			if (!Hat(S, Seite, bVor)) continue;
+			const FBahn& Ring = Bau().B[static_cast<size_t>(S.Bahn)]; const float Ab = RampeAb() - 3.f, Hinten = Ab + 4.6f, Vorn = Ab - .9f, Innen = kHalb - .03f; FNase K{};
+			const auto Aussen = [&](float Weg) { return RampeQ(Weg) - kRampe + .03f; }; const auto Bei = [&](float Weg) { return Schnitt(Ring, S.S + (bVor ? -1.f : 1.f) * (kRampeLang - Weg)); };
+			const auto Reihe1 = [&](float Weg, float Q0, float Q1) { const FSchnitt X = Bei(Weg); K.R.push_back({Aus3(X, Seite * Q0), Aus3(X, Seite * Q1), X.Z}); };
+			const float M = (Innen + Aussen(Vorn)) * .5f, Halb = (Aussen(Vorn) - Innen) * .5f; for (const float W : {87.f, 72.f, 54.f, 36.f, 18.f}) { const float C = std::cos(W / kGrad) * Halb; Reihe1(Vorn - std::sin(W / kGrad) * Halb, M - C, M + C); }
+			for (float Weg = Vorn; Weg < Hinten + .01f; Weg += (Hinten - Vorn) / 4.f) Reihe1(Weg, Innen, Aussen(Weg));
+			const FSchnitt V = Bei(Vorn - Halb), H = Bei(Hinten); const FPoint A = Aus3(V, Seite * M), C = Aus3(H, Seite * (Innen + Aussen(Hinten)) * .5f);
+			K.Spitze = Aus3(Bei(Vorn + .3f), Seite * M); K.Mitte = {(A.X + C.X) * .5f, (A.Y + C.Y) * .5f}; K.Dreh = std::atan2(C.Y - A.Y, C.X - A.X) * kGrad; K.Z = (V.Z + H.Z) * .5f; K.Lang = Weit(A, C); K.Breit = Halb * 2.f + .1f; N.push_back(K);
+		}
+		return N;
+	}();
+	return Alle;
+}
+void NasenNetz(FKiste& K)
+{
+	constexpr float kOben = 1.f, kUnter = -.3f; for (const FNase& N : Nasen())
+	{
+		const float U[4] = {0.f, 0.f, 1.f, 1.f}, W[4] = {0.f, 1.f, 1.f, 0.f}; const auto Wand = [&](FPoint A, FPoint B, float ZA, float ZB, FPoint Weg)
+		{
+			float X = B.Y - A.Y, Y = A.X - B.X; if (X * ((A.X + B.X) * .5f - Weg.X) + Y * ((A.Y + B.Y) * .5f - Weg.Y) < 0.f) { X = -X; Y = -Y; }
+			K.Setze({A, ZA + kUnter}, {B, ZB + kUnter}, {B, ZB + kOben}, {A, ZA + kOben}, U, W, X, Y, 0.f, 4.f, kHalb);
+		};
+		for (size_t I = 0; I + 1 < N.R.size(); ++I)
+		{
+			const FNase::FReihe &V = N.R[I], &H = N.R[I + 1]; const FPoint M{(V.A.X + V.B.X + H.A.X + H.B.X) * .25f, (V.A.Y + V.B.Y + H.A.Y + H.B.Y) * .25f};
+			Wand(V.A, H.A, V.Z, H.Z, M); Wand(V.B, H.B, V.Z, H.Z, M); K.Setze({V.A, V.Z + kOben}, {H.A, H.Z + kOben}, {H.B, H.Z + kOben}, {V.B, V.Z + kOben}, U, W, 0.f, 0.f, 1.f, 4.f, kHalb);
+		}
+		Wand(N.R.front().A, N.R.front().B, N.R.front().Z, N.R.front().Z, N.Mitte); Wand(N.R.back().A, N.R.back().B, N.R.back().Z, N.R.back().Z, N.Mitte);
+	}
+}
+}
+
 std::vector<FNetz> Netz(ENetz Welches)
 {
 	FKiste K; for (const FBahn& B : Bau().B) for (size_t I = 0; I + 1 < B.P.size(); ++I)
@@ -394,9 +436,16 @@ std::vector<FNetz> Netz(ENetz Welches)
 		const float Luft = X.Z - std::min({Grund(X.M), Grund(Aus3(X, -X.L - .3f)), Grund(Aus3(X, X.Re + .3f))}); const bool bVoll = !X.bErde && Luft < 2.6f; const float Tief = X.bErde ? std::max(1.1f, std::min(Luft, 7.f) + .4f) : bVoll ? std::max(Luft, 0.f) + .4f : .75f;
 		for (const float Q : {-1.f, 1.f})
 		{
-			const unsigned char Wand = Q < 0.f ? X.WandL : X.WandR; const float R0 = Q < 0.f ? X.L : X.Re, R1 = Q < 0.f ? Y.L : Y.Re, Stark = Wand == 1 || Wand == 2 ? kWand : Wand == 3 ? .55f : .12f, Oben = Wand == 1 ? .95f : Wand == 2 ? 1.15f : 0.f;
+			// Eine Wand steht nur, wo sie vorn und hinten steht. Sonst liefe sie schraeg ins Leere.
+			const auto Steht = [&](size_t J) -> unsigned char { const FSchnitt &A = B.P[J], &C = B.P[J + 1]; const unsigned char W0 = Q < 0.f ? A.WandL : A.WandR, W1 = Q < 0.f ? C.WandL : C.WandR; return W1 == 0 && W0 < 3 ? 0 : W0; };
+			const unsigned char Wand = Steht(I); const float R0 = Q < 0.f ? X.L : X.Re, R1 = Q < 0.f ? Y.L : Y.Re, Stark = Wand == 1 || Wand == 2 ? kWand : Wand == 3 ? .55f : .12f, Oben = Wand == 1 ? .95f : Wand == 2 ? 1.15f : 0.f;
 			if (Welches == ENetz::Beton)
 			{
+				if (Oben > 0.f) for (const bool bEnde : {false, true}) // Stirnseite, damit man nicht in die hohle Wand schaut
+				{
+					if (bEnde ? I + 2 < B.P.size() && Steht(I + 1) : I > 0 && Steht(I - 1)) continue;
+					const FSchnitt& E = bEnde ? Y : X; const float R = bEnde ? R1 : R0, N = bEnde ? 1.f : -1.f, U[4] = {0.f, 1.f, 1.f, 0.f}, W[4] = {0.f, 0.f, 1.f, 1.f}; const FPoint A = Aus3(E, Q * R), C = Aus3(E, Q * (R + Stark)); K.Setze({A, E.Z - .1f}, {C, E.Z - .1f}, {C, E.Z + Oben}, {A, E.Z + Oben}, U, W, V.X * N, V.Y * N, 0.f, 4.f, B.Halb);
+				}
 				if (Oben > 0.f) Band(Q * R0, 0.f, Q * (R0 + .06f), Oben, Q * R1, Q * (R1 + .06f), -Q, 0.f, 4.f);
 				if (B.Art != EBahn::Land || !X.bErde || Wand) Band(Q * (R0 + (Oben > 0.f ? .06f : 0.f)), Oben, Q * (R0 + Stark), Oben, Q * (R1 + (Oben > 0.f ? .06f : 0.f)), Q * (R1 + Stark), 0.f, 1.f, 4.f);
 				const float Aussen = B.Art == EBahn::Land && X.bErde && !Wand ? 0.f : Stark; Band(Q * (R0 + Aussen), Oben, Q * (R0 + Aussen), -Tief, Q * (R1 + Aussen), Q * (R1 + Aussen), Q, 0.f, 4.f);
@@ -415,6 +464,7 @@ std::vector<FNetz> Netz(ENetz Welches)
 			}
 		}
 	}
+	if (Welches == ENetz::Beton) NasenNetz(K);
 	return K.Fertig();
 }
 const std::vector<FPfeiler>& Pfeiler()
@@ -450,6 +500,10 @@ std::vector<FTeil> Bauteile()
 		const auto Setze = [&](float L, float B, float Z0, float Z1) { T.push_back({ETeil::Beton, P.Ort.X * 100.f, P.Ort.Y * 100.f, Z0 * 100.f, L * 100.f, B * 100.f, (Z1 - Z0) * 100.f, 0, D}); };
 		Setze(P.Dick * 1.5f, P.Dick * 2.f, U, P.Oben - .9f); Setze(P.Dick * 1.7f, P.Dick * 2.9f, P.Oben - .9f, P.Oben - .45f); Setze(P.Dick * 1.9f, P.Dick * 3.8f, P.Oben - .45f, P.Oben);
 	}
+	for (const FNase& N : Nasen()) // rotweisse Bake auf dem Kopf an der Abfahrt
+	{
+		T.push_back({ETeil::Stahl, N.Spitze.X * 100.f, N.Spitze.Y * 100.f, (N.Z + .9f) * 100.f, 7.f, 7.f, 130.f, 1, N.Dreh}); T.push_back({ETeil::Bake, N.Spitze.X * 100.f, N.Spitze.Y * 100.f, (N.Z + 1.15f) * 100.f, 10.f, 34.f, 100.f, 0, N.Dreh});
+	}
 	// Schilderbruecken: ein Mast aussen, einer in der Mitte, oben ein Doppelbalken
 	for (const FTafel& S : Tafeln())
 	{
@@ -470,12 +524,13 @@ std::vector<FTeil> Sperren()
 		const auto Ort = [&](const FSchnitt& X) { return Aus3(X, Seite < 0 ? -X.L - .24f : Seite > 0 ? X.Re + .24f : 0.f); };
 		for (size_t I = 0; I + 1 < B.P.size();)
 		{
-			const float H = Hoehe(B.P[I]); if (H <= 0.f) { ++I; continue; }
+			const float H = Hoehe(B.P[I]); if (H <= 0.f || (Hoehe(B.P[I + 1]) <= 0.f && Seite && H != .95f)) { ++I; continue; }
 			size_t J = I + 1; while (J + 1 < B.P.size() && Hoehe(B.P[J]) == H && B.P[J + 1].S - B.P[I].S < 14.f && std::fabs(std::remainder(Dreh(B.P[J + 1]) - Dreh(B.P[I]), 360.f)) < 3.5f) ++J;
 			const FPoint A = Ort(B.P[I]), C = Ort(B.P[J]); const float Z0 = B.P[I].Z, Z1 = B.P[J].Z, L = Weit(A, C); if (L > .05f) T.push_back({ETeil::Beton, (A.X + C.X) * 50.f, (A.Y + C.Y) * 50.f, ((Z0 + Z1) * .5f - .4f) * 100.f, L * 100.f + 8.f, Seite ? 46.f : 60.f, (H + .4f) * 100.f, 0, std::atan2(C.Y - A.Y, C.X - A.X) * kGrad, std::atan2(Z1 - Z0, L) * kGrad});
 			I = J;
 		}
 	}
+	for (const FNase& N : Nasen()) T.push_back({ETeil::Beton, N.Mitte.X * 100.f, N.Mitte.Y * 100.f, (N.Z - .3f) * 100.f, N.Lang * 100.f, N.Breit * 100.f, 130.f, 0, N.Dreh});
 	return T;
 }
 const std::vector<FLaterne>& Laternen()

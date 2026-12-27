@@ -132,10 +132,10 @@ Die nächsten Bilder sind in Blender gerendert oder nachgebaut, keine Spielaufna
 ## Installation
 
 1. **[Setup herunterladen](https://github.com/pmornhart/The-Calloway/releases/latest/download/The-Calloway-Setup.exe)** und doppelt anklicken. Es holt den Launcher und startet ihn.
-2. Im Launcher auf **„Spiel bauen“** klicken. Der Download ist gut 300 MB groß, danach baut dein PC das Spiel. Das dauert beim ersten Mal lange, der Launcher zeigt die Restzeit.
+2. Im Launcher auf **„Spiel bauen“** klicken. Der Download ist gut 300 MB groß, danach baut dein PC das Spiel. Das dauert beim ersten Mal lange, der Launcher zeigt die Restzeit. Spätere Updates laden und bauen nur, was sich geändert hat.
 3. Auf **„Spielen“** klicken.
 
-Updates baut dein PC von selbst im Hintergrund, solange der Launcher offen ist. Spielen geht dabei jederzeit, der Spielstand bleibt erhalten.
+Updates baut dein PC von selbst im Hintergrund, solange der Launcher offen ist. Der Spielstand bleibt erhalten.
 
 ![Der Launcher](Doku/Bilder/launcher.jpg)
 

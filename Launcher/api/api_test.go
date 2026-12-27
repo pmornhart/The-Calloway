@@ -473,13 +473,13 @@ func TestEigenesSpiel(t *testing.T) {
 	}
 	archiv("spiel-main/", "spiel-main/TheCalloway.uproject", "spiel-main/Skripte/Calloway.ps1", "spiel-main/Rohdaten/a.txt")
 
-	// powershell.exe nachbauen: merkt sich die Skripte und legt mit Paket.ps1 ein Spiel ab
+	// powershell.exe nachbauen: merkt sich die Skripte und legt mit Direkt.ps1 ein Spiel ab
 	bin := t.TempDir()
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	ps := func(v, code string) {
 		p.schreibe(filepath.Join(bin, "powershell.exe"), []byte(`#!/bin/sh
 basename "$5" >> liste.txt; echo "=== $(basename "$5") ==="; [ `+code+` = 0 ] || exit `+code+`
-Z="${CALLOWAY_PAKET:-Paket}"; case "$5" in *Paket.ps1) mkdir -p "$Z/Windows"; printf '#!/bin/sh\ntouch "`+pr+`/gespielt"\nsleep 4\n' > $Z/Windows/TheCalloway.exe; chmod +x $Z/Windows/TheCalloway.exe; echo `+v+` > $Z/version.txt;; esac
+Z="${CALLOWAY_PAKET:-Paket}"; case "$5" in *Direkt.ps1) mkdir -p "$Z/Windows"; printf '#!/bin/sh\ntouch "`+pr+`/gespielt"\nsleep 4\n' > $Z/Windows/TheCalloway.exe; chmod +x $Z/Windows/TheCalloway.exe; echo `+v+` > $Z/version.txt;; esac
 `))
 	}
 	ps("0.2.0", "3")
@@ -493,7 +493,7 @@ Z="${CALLOWAY_PAKET:-Paket}"; case "$5" in *Paket.ps1) mkdir -p "$Z/Windows"; pr
 	if a.z.Fehler.Art != "bau" {
 		t.Fatal(a.z.Fehler.Art)
 	}
-	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Paket.ps1\n" {
+	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Direkt.ps1\n" {
 		t.Fatalf("nach dem Fehler weitergemacht: %s", b)
 	}
 	ps("0.2.0", "0")
@@ -537,7 +537,7 @@ Z="${CALLOWAY_PAKET:-Paket}"; case "$5" in *Paket.ps1) mkdir -p "$Z/Windows"; pr
 		t.Fatalf("%+v", e)
 	}
 	lage("bereit")
-	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Update.ps1\nPaket.ps1\n" || a.z.Installiert != "0.3.0" {
+	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Update.ps1\nDirekt.ps1\n" || a.z.Installiert != "0.3.0" {
 		t.Fatalf("%s %+v", b, a.z)
 	}
 	if _, err := os.Stat(filepath.Join(d, "daten", "quellcode.zip")); err == nil {
@@ -634,7 +634,7 @@ Z="${CALLOWAY_PAKET:-Paket}"; case "$5" in *Paket.ps1) mkdir -p "$Z/Windows"; pr
 	if e := <-p.f.ende; !e.Ok {
 		t.Fatalf("Bau ging nicht weiter: %+v", e)
 	}
-	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Paket.ps1\n" {
+	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Direkt.ps1\n" {
 		t.Fatal("beim Weiterbauen noch einmal geladen")
 	}
 	lage("bereit")
