@@ -191,6 +191,12 @@ public:
 	bool bGroup = false;
 	/** Welche der vier Stimmen (calloway::kVoices), wie hoch sie klingt, wann er wieder etwas sagen mag und wie lange er sich Nachlaufen gefallen laesst. */
 	int32 VoiceKind = 0; float VoicePitch = 1.f, NextWord = 0.f; calloway::passant::FGeduld Patience; bool bWasPanic = false;
+	/** Unverletzt und mit niemandem beschaeftigt: So ein Passant darf anderswo noch einmal auftauchen, statt dass Unreal einen neuen baut. */
+	bool AsNew() const;
+	bool IsWoman() const { return VoiceKind >= 2; }
+	/** Unsichtbar unter die Stadt, bis Again ihn wieder hinstellt. */
+	void Rest();
+	void Again(const FVector& Ground);
 	/** Telefoniert im Gehen. */
 	bool bTalksWalking = false;
 	bool IsWaiting() const;

@@ -79,6 +79,7 @@ bool ACallowayCar::BuildModel(const FLinearColor& Color, int32 Form)
 {
 	const FModel& M = Models[bPolice ? 5 : Form < 0 ? 6 : FMath::Clamp(Form, 0, 4)];
 	Shell = Attach(M.Name, RootComponent, FVector(0, 0, AxleGround)); if (!Shell) return false;
+	Shell->bAffectDynamicIndirectLighting = false; Shell->MarkRenderStateDirty(); // sonst strahlen die Ruecklichter durch das Blech und faerben den Innenraum rot
 	if (UMaterialInstanceDynamic* Lack = Own(Shell, TEXT("Lack"))) Lack->SetVectorParameterValue(TEXT("Color"), Color);
 	if (bPolice) if (UMaterialInstanceDynamic* Lack2 = Own(Shell, TEXT("Lack2"))) Lack2->SetVectorParameterValue(TEXT("Color"), FLinearColor(.55f, .55f, .53f));
 	BrakeGlow = Own(Shell, TEXT("Ruecklicht")); BlueGlow = bPolice ? Own(Shell, TEXT("Blaulicht")) : nullptr; BlinkGlow[0] = Own(Shell, TEXT("BlinkerL")); BlinkGlow[1] = Own(Shell, TEXT("BlinkerR"));
@@ -565,7 +566,24 @@ void ACallowayCar::PickNext()
 		const std::vector<F::FFahrt> Ways = F::Weiter(Road); Next = Ways[0]; double Best = -1.;
 		for (const F::FFahrt& W : Ways) { const int32 T = F::Wende(Road, W); const double Luck = FMath::FRand() * (F::Sackgasse(W) ? .01 : 1.) * (T == 0 ? 1.7 : 1.) * (1. + .12 * F::Auf(W).Rang); if (Luck > Best) { Best = Luck; Next = W; } }
 	}
-	Turn = F::Wende(Road, Next);
+	Turn = F::Wende(Road, Next); bCrossing = Turn != 0 || F::Weiter(Road).size() > 1;
+	calloway::FPoint Out, Dir; F::Ausfahrt(Road, Next, Out, Dir); ExitAt = FVector(Out.X * 100., Out.Y * 100., 0.); ExitWay = FVector(Dir.X, Dir.Y, 0.);
+}
+bool ACallowayCar::AsNew() const
+{
+	if (!bRoams || bPolice || bMine || bAfloat || bStranded || bPullsOver || bSpared || IsDazed() || DriverName.IsEmpty() || Wear > 0.f || Dents.Num() > 0 || NextHole > 0 || Flats() > 0 || AngryAt > 0.f || Prey.IsValid()) return false;
+	for (const calloway::glas::FZustand& Z : PaneState) if (Z.bWeg || !Z.Loecher.empty()) return false;
+	return true;
+}
+void ACallowayCar::Rest()
+{
+	SwitchEngine(false, .05f); if (Horn && bHonking) Horn->FadeOut(.05f, 0.f); bHonking = bNear = bRoams = false; HornUntil = -1.f; Speed = 0.f; Halt();
+	SetActorHiddenInGame(true); SetActorEnableCollision(false); SetActorTickEnabled(false); SetActorLocation(FVector(0, 0, -5000));
+}
+void ACallowayCar::Wake()
+{
+	bBlocked = bAtLight = bQueued = bYields = bKeepsClear = false; Gap = 1e9f; GapPace = PatienceUntil = ClearTime = NextWord = AngryAt = 0.f; Hurry = 1.f; Blink = 0; Struck.Reset();
+	SetActorTickEnabled(true); SetActorEnableCollision(true); SetActorHiddenInGame(false);
 }
 void ACallowayCar::Lay(const std::vector<calloway::FPoint>& Points) { for (const calloway::FPoint& P : Points) Way.Add(FVector(P.X * 100., P.Y * 100., 0.)); }
 void ACallowayCar::MeasureWay()
@@ -670,7 +688,9 @@ void ACallowayCar::Roam(float DT)
 	}
 	if (FMath::Abs(Beside - SideNow) > 40.f) Wish = FMath::Min(Wish, 330.);
 	// Vorfahrt achten: an der Kante der Kreuzung warten, aber nicht ewig
-	YieldTime = bYields && Speed < 30.f ? YieldTime + DT : bYields ? YieldTime : 0.f; const double Wait = bYields && YieldTime < 7.f && !bCurve && ToGo > 60. ? FMath::Max(0., ToGo - 300.) : -1.;
+	YieldTime = bYields && Speed < 30.f ? YieldTime + DT : bYields ? YieldTime : 0.f; ClearTime = !bKeepsClear ? 0.f : Speed < 30.f ? ClearTime + DT : ClearTime;
+	// Gewartet wird vor dem Ueberweg. Wer die Linie schon hinter sich hat, faehrt bis an die Kante vor
+	const double Line = ToGo - N::kLinie * 100. - 280.; const bool bLine = Line > -20., bGives = (bYields && YieldTime < 7.f) || (bKeepsClear && ClearTime < 25.f && bLine); const double Wait = bGives && !bCurve && ToGo > 60. ? FMath::Max(0., bLine ? Line : ToGo - 300.) : -1.;
 	double Limit = Red >= 0. ? calloway::ampel::Tempo(Red) : 1e6; if (Wait >= 0.) Limit = FMath::Min(Limit, calloway::ampel::Tempo(Wait)); if (bStranded && SideNow > 185.f) Limit = FMath::Min(Limit, FMath::Max(0., Speed - 320. * DT));
 	const double Push = V::Folge(Speed, FMath::Max(80., Wish), bPushes ? 1e9 : Gap, GapPace); Foot = static_cast<float>(V::Fuss(Foot, Push, DT)); if (Speed < 5.f && Foot < 0.f) Foot = 0.f; Speed = FMath::Max(0.f, Speed + (bHunts ? static_cast<float>(Push) * 2.f : Foot) * DT);
 	if (Speed > Limit) Speed = FMath::FInterpConstantTo(Speed, static_cast<float>(Limit), DT, 2200.f);

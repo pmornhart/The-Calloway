@@ -168,15 +168,9 @@ def masken(d, b):
     i, z = b.neu()
     z.polygon(b.p(d["gleise"]), fill=255)
     m["gleise"] = b.fertig(i)
-    i, z = b.neu()  # Schienen laengs der laengsten Seite des Gleisfelds
-    g = np.array(d["gleise"])
-    lang = np.hypot(*(np.roll(g, -1, 0) - g).T).argmax()
-    v = (np.roll(g, -1, 0) - g)[lang]
-    v = v / np.hypot(*v)
-    mitte = g.mean(0)
-    for n in range(-24, 25):
-        c = mitte + np.array([-v[1], v[0]]) * n * 4.6
-        z.line(b.p([c - v * 900, c + v * 900]), fill=255, width=max(1, round(.7 * b.f)))
+    i, z = b.neu()  # dieselben Schienenstuecke wie im Spiel
+    for x0, y0, x1, y1 in d["schienen"]:
+        z.line(b.p(np.array([[x0, y0], [x1, y1]])), fill=255, width=max(1, round(.7 * b.f)))
     m["schienen"] = b.fertig(i) * m["gleise"]
     m["stadt"] = np.clip(m["block"] + m["gehweg"], 0, 1)
     return m

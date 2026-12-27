@@ -188,6 +188,8 @@ public:
 	float RestLeft() const { return Resting() ? RestTime : 0.f; }
 	/** Geschichte sofort weiterspielen, statt auf den Anruf zu warten. */
 	bool EndRest();
+	/** Er ist gerade zu etwas unterwegs, das er sich vorgenommen hat: Solange klingelt nichts, damit das Ziel nicht mittendrin wechselt. */
+	bool bErrand = false;
 	bool StoryLocked() const { return !StoryDone() && DistrictsOwned() < DistrictsNeeded(); }
 	bool JobOpen(int Job) const;
 	std::vector<int> OpenJobs() const;

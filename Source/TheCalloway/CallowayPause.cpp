@@ -27,14 +27,24 @@ namespace
 	constexpr int32 PlanCount = static_cast<int32>(sizeof(GPlans) / sizeof(GPlans[0]));
 }
 /** Was gerade vorgeschlagen wird. Leer, wenn die Geschichte laeuft. */
-FString ACallowayMode::PlanText() const { return PlanNow < 0 ? FString() : FString(GPlans[PlanNow].Text); }
+/** Ueber dem Ziel: der Name der Mission. Ein Vorschlag sagt gleich dazu, dass er keiner ist. */
+FString ACallowayMode::GoalTitle() const { return PlanText().IsEmpty() ? UStr(Game().Mission().Title) : FString(TEXT("Freizeit: nur ein Vorschlag, kein Auftrag")); }
+FString ACallowayMode::PlanText() const { return PlanNow < 0 || bPlanWaits ? FString() : FString(GPlans[PlanNow].Text); }
 /** In ruhigen Zeiten: ein naher Ort als Ziel. Wer hingeht oder lieber etwas anderes macht, spielt frei weiter. */
 void ACallowayMode::UpdatePlan()
 {
 	calloway::FGame& G = Game(); const bool bFree = G.Step().Kind == calloway::EStep::Free && !G.InPast() && G.Wanted() == 0 && Ui != ECallowayUi::Menu && ArrestStep == 0; const float Now = GetWorld()->GetTimeSeconds();
-	if (!bFree) { if (PlanNow >= 0) { PlanNow = -1; if (bWaypoint && WaypointName == PlanMark) bWaypoint = false; } PlanFrom = Now + 6.f; return; }
+	if (!bFree)
+	{
+		// Erst wenn die Geschichte selbst weitergeht, ist der Vorschlag vom Tisch. Kommt nur etwas dazwischen (Polizei, Auftrag, Menue), gilt danach noch derselbe.
+		G.bErrand = false; const bool bStory = G.Active == -1 && G.Step().Kind != calloway::EStep::Free, bOther = G.Active != -1; if ((bStory || bOther) && bWaypoint && WaypointName == PlanMark) bWaypoint = false;
+		if (bStory) { PlanNow = -1; bPlanThere = bPlanWaits = false; PlanFrom = Now + 6.f; } else if (bOther && PlanNow >= 0) bPlanWaits = true;
+		return;
+	}
+	if (bPlanWaits) { bPlanWaits = false; if (!G.ShopOpen(PlanShop)) { PlanNow = -1; bPlanThere = false; } else if (!bWaypoint) SetWaypoint(ACallowayCity::ShopPoint(PlanShop), PlanMark); }
 	if (PlanNow < 0)
 	{
+		G.bErrand = false;
 		if (Now < PlanFrom || bWaypoint || bTest || Ui != ECallowayUi::Play || InCombat()) return;
 		const FVector B = Boss->GetActorLocation(); double Best = 1e12; PlanFrom = Now + 5.f;
 		for (int32 I = 0; I < PlanCount; ++I)
@@ -44,12 +54,14 @@ void ACallowayMode::UpdatePlan()
 			for (size_t K = 0; K < Every.size(); ++K) if (Every[K].Id == GPlans[I].Laden && G.ShopOpen(static_cast<int>(K))) { const double D = FVector::Dist2D(ACallowayCity::ShopPoint(static_cast<int32>(K)), B); if (D > 4500. && D < Best) { Best = D; PlanNow = I; PlanShop = static_cast<int32>(K); } }
 		}
 		if (PlanNow < 0) { PlansDone = 0; return; }
-		PlanMark = UStr(calloway::Shops()[static_cast<size_t>(PlanShop)].Name); SetWaypoint(ACallowayCity::ShopPoint(PlanShop), PlanMark); Say(PlanText(), 5.f); return;
+		PlanMark = UStr(calloway::Shops()[static_cast<size_t>(PlanShop)].Name); SetWaypoint(ACallowayCity::ShopPoint(PlanShop), PlanMark); PlanWay = Best; bPlanThere = false; Say(PlanText(), 5.f); return;
 	}
 	// Angekommen: kurzer Satz. Wer wieder herauskommt, bei dem geht die Geschichte weiter.
 	const double D = FVector::Dist2D(ACallowayCity::ShopPoint(PlanShop), Boss->GetActorLocation()); const bool bThere = D < 1500.;
-	if (!bPlanThere) { if (bThere) { bPlanThere = true; PlanStay = Now + 12.f; Say(GPlans[PlanNow].Da, 4.f); } else if (!bWaypoint || WaypointName != PlanMark) { PlansDone |= 1u << PlanNow; PlanNow = -1; PlanFrom = Now + 60.f; } return; }
-	if (D > 2200. && Now > PlanStay && Ui == ECallowayUi::Play) { PlansDone |= 1u << PlanNow; PlanNow = -1; bPlanThere = false; PlanFrom = Now + 20.f; G.EndRest(); }
+	G.bErrand = bPlanThere || D < PlanWay - 4000.; // er ist wirklich auf dem Weg: Dann wartet das Telefon
+	if (D > PlanWay) PlanWay = D;
+	if (!bPlanThere) { if (bThere) { bPlanThere = true; PlanStay = Now + 12.f; Say(GPlans[PlanNow].Da, 4.f); } else if (!bWaypoint || WaypointName != PlanMark) { PlansDone |= 1u << PlanNow; PlanNow = -1; G.bErrand = false; PlanFrom = Now + 600.f; } return; }
+	if (D > 2200. && Now > PlanStay && Ui == ECallowayUi::Play) { PlansDone |= 1u << PlanNow; PlanNow = -1; bPlanThere = false; PlanFrom = Now + 180.f; G.bErrand = false; G.EndRest(); }
 }
 
 // ---------------------------------------------------------------- Direkt reden statt anrufen

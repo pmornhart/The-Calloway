@@ -132,18 +132,52 @@ void ACallowayCity::BuildShore()
 	};
 	Wall(calloway::Kueste(), true); for (const std::vector<calloway::FPoint>& Ring : Ne::Kanaele()) Wall(Ring, false);
 	Build(Quays, TEXT("M_Stein"), true, true);
-	// Gleisfeld am Bahnhof: Schienen auf Schwellen, so weit das Feld reicht
-	if (const std::vector<calloway::FPoint>& Field = Ne::Gleise(); Field.size() > 2)
+	BuildYard();
+	BuildRim();
+}
+/** Gleisfeld am Bahnhof: Schotter, Schienen, abgestellte Zuege, Masten, Signale und Flutlicht. Wo was steht, rechnet Core/CallowayNetz.cpp. */
+void ACallowayCity::BuildYard()
+{
+	namespace Ne = calloway::netz; const FVector Up(0, 0, 1); if (Ne::Gleisstuecke().empty()) return;
+	const auto Part = [this](const TCHAR* Material, bool bShadow, int32 Far) { UInstancedStaticMeshComponent* C = Batch(TEXT("Cube"), Material, false, bShadow); C->SetCullDistances(Far * 4 / 5, Far); return C; };
+	UInstancedStaticMeshComponent *Rail = Part(TEXT("M_Metall"), false, 50000), *Tie = Part(TEXT("M_Holz"), false, 12000), *Steel = Part(TEXT("M_Geruest"), true, 60000), *Dark = Part(TEXT("M_Gummi"), false, 26000), *Red = Part(TEXT("M_Rot"), false, 26000), *Lamp = Part(TEXT("M_Laternenlicht"), false, 90000);
+	UInstancedStaticMeshComponent* Lights0[] = {Part(TEXT("M_Ampelrot"), false, 60000), Part(TEXT("M_Ampelgruen"), false, 60000), Part(TEXT("M_Ampelgelb"), false, 60000)};
+	UInstancedStaticMeshComponent* Block = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Block->SetVisibility(false); // unsichtbar, man faehrt dagegen
+	TArray<FPanels> Gravel; Gravel.SetNum(1);
+	for (const Ne::FGleisstueck& G : Ne::Gleisstuecke())
 	{
-		UInstancedStaticMeshComponent* Rail = Batch(TEXT("Cube"), TEXT("M_Metall"), false, false); UInstancedStaticMeshComponent* Tie = Batch(TEXT("Cube"), TEXT("M_Holz"), false, false); Rail->SetCullDistances(40000, 50000); Tie->SetCullDistances(9000, 12000);
-		calloway::FPoint Long{1.f, 0.f}, Mid{0.f, 0.f}; float Best = 0.f; for (size_t I = 0; I < Field.size(); ++I) { const calloway::FPoint A = Field[I], B = Field[(I + 1) % Field.size()]; const float D = FMath::Sqrt(FMath::Square(B.X - A.X) + FMath::Square(B.Y - A.Y)); Mid.X += A.X / static_cast<float>(Field.size()); Mid.Y += A.Y / static_cast<float>(Field.size()); if (D > Best) { Best = D; Long = {(B.X - A.X) / D, (B.Y - A.Y) / D}; } }
-		const FRotator Turn(0, FMath::RadiansToDegrees(FMath::Atan2(Long.Y, Long.X)), 0); for (int32 Track = -9; Track <= 9; ++Track) for (int32 K = -90; K <= 90; ++K)
+		const FTransform At(FRotator(0, G.Dreh, 0), Spot(G.P, 0)); const double Half = G.Lang * 50. + 3., Side = Ne::kGleisAbstand * 50. + 4.;
+		Quad(Gravel[0], At.TransformPosition(FVector(-Half, -Side, 4)), At.TransformPosition(FVector(Half, -Side, 4)), At.TransformPosition(FVector(Half, Side, 4)), At.TransformPosition(FVector(-Half, Side, 4)), Up); if (!G.bSchiene) continue;
+		for (const double F : {-72., 72.}) Rail->AddInstance(FTransform(At.GetRotation(), At.TransformPosition(FVector(0, F, 14)), FVector(G.Lang + .03, .07, .14)));
+		for (int32 T = 0; T < 5; ++T) Tie->AddInstance(FTransform(At.GetRotation(), At.TransformPosition(FVector((T - 2) * G.Lang * 20., 0, 5)), FVector(.24, 2.5, .06)));
+	}
+	Finish(Gravel[0], TEXT("M_Schotter"), false, false);
+	TArray<FTransform> Coaches, Boxes[3];
+	for (const Ne::FBahngut& B : Ne::Bahngut())
+	{
+		const FTransform At(FRotator(0, B.Dreh, 0), Spot(B.P, 0)); const auto Put = [&At](UInstancedStaticMeshComponent* To, const FVector& Mid, const FVector& Meters) { To->AddInstance(FTransform(At.GetRotation(), At.TransformPosition(Mid), Meters)); };
+		switch (B.Art)
 		{
-			const auto At = [&](float S, float Q) { return calloway::FPoint{Mid.X + Long.X * S - Long.Y * Q, Mid.Y + Long.Y * S + Long.X * Q}; }; const float S = K * 4.f, Q = Track * 4.6f; bool bIn = true; for (const float E : {-2.f, 2.f}) for (const float F : {-1.6f, 1.6f}) bIn &= Ne::Umschlossen(Field, At(S + E, Q + F)) && !Ne::AufBelag(At(S + E, Q + F)); if (!bIn) continue;
-			for (const float F : {-.72f, .72f}) Rail->AddInstance(FTransform(Turn, Spot(At(S, Q + F), 11), FVector(4., .07, .14))); for (int32 T = 0; T < 5; ++T) Tie->AddInstance(FTransform(Turn, Spot(At(S - 1.6f + .8f * T, Q), 2), FVector(.24, 2.5, .06)));
+		case Ne::EBahngut::Reisewagen: // SM_Zug: Nullpunkt ist die Bahnsteigkante, 82 cm ueber der Schiene, der Wagen liegt daneben
+			Coaches.Add(FTransform(At.GetRotation(), At.TransformPosition(FVector(0, -145, 103)))); Put(Block, FVector(0, 0, 200), FVector(Ne::kWagenLang, 2.9, 4.)); break;
+		case Ne::EBahngut::Flachwagen:
+			Put(Dark, FVector(0, 0, 104), FVector(17.6, 2.6, .28)); for (const double F : {-127., 127.}) Put(Steel, FVector(0, F, 100), FVector(17.7, .10, .42)); Put(Block, FVector(0, 0, 200), FVector(Ne::kWagenLang, 2.7, 4.));
+			for (const double X : {-660., 660.}) { Put(Dark, FVector(X, 0, 62), FVector(2.5, 1.9, .34)); for (const double W : {-90., 90.}) for (const double F : {-72., 72.}) Put(Steel, FVector(X + W, F, 62), FVector(.78, .13, .78)); }
+			for (const double X : {-890., 890.}) Put(Dark, FVector(X, 0, 104), FVector(.5, .3, .26));
+			for (int32 I = 0; I < 2; ++I) if (B.Farbe != 3 || I == 0) Boxes[(B.Farbe + I * 2) % 3].Add(FTransform(FRotator(0, B.Dreh + (I == 0 ? 0.f : 180.f), 0), At.TransformPosition(FVector(I == 0 ? -430. : 430., 0, 119)))); break;
+		case Ne::EBahngut::Fahrmast: // Querjoch ueber die Nachbargleise
+			Put(Steel, FVector(0, 0, 400), FVector(.32, .32, 8.)); Put(Steel, FVector(0, 0, 745), FVector(.16, 13.4, .16)); Put(Steel, FVector(0, 0, 690), FVector(.10, 13.4, .10)); for (int32 I = -6; I <= 6; ++I) Put(Steel, FVector(0, I * 105., 717), FVector(.06, .06, .5));
+			for (const double F : {-460., 460.}) Put(Steel, FVector(0, F, 640), FVector(.05, .05, 1.)); Put(Block, FVector(0, 0, 150), FVector(.4, .4, 3.)); break;
+		case Ne::EBahngut::Lichtmast:
+			Put(Steel, FVector(0, 0, 700), FVector(.30, .30, 14.)); Put(Steel, FVector(0, 0, 1400), FVector(.20, 3.0, .16)); for (const double F : {-120., -40., 40., 120.}) { Put(Steel, FVector(0, F, 1385), FVector(.50, .62, .20)); Put(Lamp, FVector(0, F, 1373), FVector(.40, .52, .05)); }
+			Put(Block, FVector(0, 0, 150), FVector(.4, .4, 3.)); Spots.Add({At.TransformPosition(FVector(0, 0, 1330)), FLinearColor(1.f, .84f, .62f), 1900.f, 4200.f}); break;
+		case Ne::EBahngut::Signal:
+			Put(Steel, FVector(0, 0, 190), FVector(.12, .12, 3.8)); Put(Dark, FVector(0, 0, 400), FVector(.18, .46, 1.0)); for (const double X : {-10., 10.}) Put(Lights0[B.Farbe % 3], FVector(X, 0, B.Farbe == 0 ? 425. : 378.), FVector(.04, .20, .20)); break;
+		default:
+			Put(Red, FVector(0, 0, 105), FVector(.25, 2.4, .34)); for (const double F : {-72., 72.}) Put(Steel, FVector(0, F, 55), FVector(.20, .20, 1.0)); Put(Block, FVector(0, 0, 70), FVector(.4, 2.4, 1.4)); break;
 		}
 	}
-	BuildRim();
+	Swarm(TEXT("SM_Zug"), Coaches, 60000.f, true); const TCHAR* Models[] = {TEXT("SM_Container_Rot"), TEXT("SM_Container_Blau"), TEXT("SM_Container_Gruen")}; for (int32 I = 0; I < 3; ++I) Swarm(Models[I], Boxes[I], 60000.f, true);
 }
 void ACallowayCity::BuildLand()
 {

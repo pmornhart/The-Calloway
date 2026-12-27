@@ -505,7 +505,7 @@ void ACallowayCity::BeginPlay()
 	}
 	const auto Clear = [&Middles](const FVector& P, double Room) { for (const FVector& M : Middles) if (FVector::Dist2D(M, P) < Room) return false; return true; };
 	for (const Ne::FBaumstelle& T : Ne::Baeume()) if (const FVector Foot(T.P.X * 100.f, T.P.Y * 100.f, 10.f); Clear(Foot, 720.) && !calloway::ring::ImWeg(T.P, 1.5f) && !calloway::bruecke::ImWeg(T.P, 4.f)) Tree(Foot, T.Gross, T.Gross * 977.f);
-	for (const calloway::FBaum& T : calloway::land::Baeume()) { float Tall = 0.f; if (calloway::land::Boden({T.X, T.Y}, Tall)) Tree(FVector(T.X * 100.f, T.Y * 100.f, Tall * 100.f - 6.f), T.Gross, T.Gross * 977.f); }
+	for (const calloway::FBaum& T : calloway::land::Baeume()) { float Tall = 0.f; if (calloway::land::Boden({T.X, T.Y}, Tall) && !Ne::Umschlossen(Ne::Gleise(), {T.X, T.Y})) Tree(FVector(T.X * 100.f, T.Y * 100.f, Tall * 100.f - 6.f), T.Gross, T.Gross * 977.f); }
 	const int32 OnPlan = Pieces.Num(); for (const calloway::FTeil& T : calloway::Hafenbauten()) Pieces.Add(T); for (const calloway::FTeil& T : calloway::Ferne()) if (T.Form != calloway::ETeil::Fern) Pieces.Add(T); // die Haeuser drueben sind ein einziges Netz
 	BuildBridge(Solid); BuildLand(); BuildRing(Solid); BuildPieces(OnPlan); BuildFarShore();
 	// Jeder zweite Baum hoert schon nach 450 Metern auf: Von weitem bleibt der Wald gruen, kostet aber nur die Haelfte
@@ -580,15 +580,7 @@ void ACallowayCity::BeginPlay()
 	const TCHAR* BoxModels[] = {TEXT("SM_Container_Rot"), TEXT("SM_Container_Blau"), TEXT("SM_Container_Gruen")}; for (int32 I = 0; I < 3; ++I) Swarm(BoxModels[I], Boxes[I], 60000.f, true);
 	Swarm(TEXT("SM_Kisten"), Crates, 12000.f, true); Swarm(TEXT("SM_Bank"), Benches, 12000.f, true); Swarm(TEXT("SM_Poller"), Bollards, 12000.f, false); if (UInstancedStaticMeshComponent* M = Swarm(TEXT("SM_Kutter"), Boats, 60000.f, true)) Mood(M, M->GetMaterialIndex(TEXT("Fensterlicht")));
 	const std::vector<Ne::FStrasse>& Streets = Ne::Strassen(); const std::vector<Ne::FKnoten>& Nodes = Ne::Knoten();
-	for (size_t G0 = 0; G0 < Streets.size(); ++G0)
-	{
-		const Ne::FStrasse& G = Streets[G0]; if (G.Klasse == Ne::EKlasse::Treppe || G.Lang() < 14.f) continue;
-		const bool bWide = G.Klasse == Ne::EKlasse::Boulevard, bNew = bModern && !Cobbled(static_cast<int32>(G0)); const float Gap = G.Rang < 2 ? 34.f : 27.f; const int32 N = FMath::Max(1, FMath::RoundToInt((G.Lang() - 12.f) / Gap));
-		for (int32 I = 0; I < N; ++I) for (const float Side : {1.f, -1.f}) if (bWide || (I + static_cast<int32>(G0)) % 2 == (Side > 0.f ? 0 : 1))
-		{
-			const Ne::FStelle B = Ne::Bei(G, 6.f + (I + .5f) * (G.Lang() - 12.f) / N); const float Q0 = Side * (G.Halb + (G.Rang < 2 ? FMath::Min(.5f, G.Weg * .5f) : .6f)); FVector Foot((B.P.X - B.V.Y * Q0) * 100.f, (B.P.Y + B.V.X * Q0) * 100.f, 0); Foot.Z = Paved(Foot); Mast(Foot, FVector(B.V.Y, -B.V.X, 0) * Side, bNew);
-		}
-	}
+	for (const Ne::FLaternenplatz& L : Ne::Laternenplaetze()) { FVector Foot(L.P.X * 100.f, L.P.Y * 100.f, 0); Foot.Z = Paved(Foot); Mast(Foot, FVector(L.Hin.X, L.Hin.Y, 0), bModern && !Cobbled(L.Strasse)); }
 	for (const Ne::FParkweg& W : Ne::Parkwege())
 	{
 		float Way = 12.f; for (size_t I = 1; I < W.P.size(); ++I)
@@ -614,6 +606,7 @@ void ACallowayCity::BeginPlay()
 		int32 Over = -1; float Best = .72f, Broad = G.Halb; for (int32 J = 0; J < static_cast<int32>(Arms.size()); ++J) if (J != Arm) { const Fl::FHalt O = Fl::Halt(K, J); const float Dot = -(O.V.X * H.V.X + O.V.Y * H.V.Y); Broad = FMath::Max(Broad, Streets[static_cast<size_t>(Arms[static_cast<size_t>(J)])].Halb); if (Dot > Best) { Best = Dot; Over = J; } }
 		FVector Foot = FromCore(Nodes[static_cast<size_t>(K)].P) + V * (Broad * 100.f + 70.f) + Right * 130.f; if (Over >= 0) { const Fl::FHalt O = Fl::Halt(K, Over); const FVector Out(-O.V.X, -O.V.Y, 0); Foot = FromCore(O.P) - Out * (Fl::kLinie * 100.f - 45.f) + FVector(-Out.Y, Out.X, 0) * (Streets[static_cast<size_t>(Arms[static_cast<size_t>(Over)])].Halb * 100.f + 62.f); }
 		Foot.Z = Paved(Foot); if (Foot.Z < 1.f) { Foot = FromCore(H.P) + V * 60.f + Right * (Half + 62.f); Foot.Z = Paved(Foot); } // drueben ist kein Gehweg: dann gleich vorn an der Linie
+		const auto OnWalk = [](const FVector& At) { return Ne::AufBelag(ToCore(At)) && !Ne::AufFahrbahn(ToCore(At), .05f); }; if (!OnWalk(Foot)) for (int32 I = 1; I <= 32; ++I) { const float A = I * .785398f, Away = 80.f * ((I + 7) / 8); const FVector To = Foot + FVector(FMath::Cos(A) * Away, FMath::Sin(A) * Away, 0); if (OnWalk(To)) { Foot = To; Foot.Z = Paved(Foot); break; } } // nie auf der Fahrbahn
 		const int32 Group = Fl::Gruppe(K, Arm) ? 1 : 0; SignalRow[Group].Add(FTransform(FRotator(0, V.Rotation().Yaw - 90., 0), Foot)); SignalPosts[Group].Add(Solid->AddInstance(FTransform(FRotator::ZeroRotator, Foot + FVector(0, 0, 150), FVector(.28f, .28f, 3.f))));
 	}
 	if (UCallowayInstance::Model(TEXT("SM_Ampel"))) for (int32 Group = 0; Group < 2; ++Group)
@@ -635,10 +628,85 @@ void ACallowayCity::BeginPlay()
 	SetWorld(calloway::Welt(calloway::kErsteStunde), 0.f, true);
 }
 
-void ACallowayCity::Indoors(bool bOn)
+void ACallowayCity::Indoors(bool bOn, bool bView)
 {
-	bIndoors = bOn; NextWorld = 0.f; for (USceneComponent* C : {static_cast<USceneComponent*>(Moon.Get()), static_cast<USceneComponent*>(Skyglow.Get()), static_cast<USceneComponent*>(Fill.Get()), static_cast<USceneComponent*>(Sky.Get()), static_cast<USceneComponent*>(Dome.Get())}) if (C) C->SetVisibility(!bOn);
+	bIndoors = bOn; bIndoorView = bOn && bView; NextWorld = 0.f; if (!bOn) ViewMoods.Reset(); for (USceneComponent* C : {static_cast<USceneComponent*>(Moon.Get()), static_cast<USceneComponent*>(Skyglow.Get()), static_cast<USceneComponent*>(Fill.Get()), static_cast<USceneComponent*>(Sky.Get()), static_cast<USceneComponent*>(Dome.Get())}) if (C) C->SetVisibility(!bOn || bView);
 	if (Rain) Rain->SetVisibility(!bOn && !bShelter && World0.Regen > .02f);
+}
+
+// ---------------------------------------------------------------- Die eigene Strasse vor den Scheiben
+bool ACallowayCity::Backdrop(const calloway::orte::FHaus& House, const FTransform& There, AActor& Host)
+{
+	const FTransform* Found = Homes ? Homes->Stands(House) : nullptr; if (!Found) return false;
+	const FTransform Here = *Found; constexpr double Wide = 30000., Small = 9000.; ViewMoods.Reset();
+	const auto Over = [&](const FTransform& Real) { return Real.GetRelativeTransform(Here) * There; };
+	/** Wie weit die Mitte dieses Modells von ihm weg liegen kann. */
+	const auto Reach = [](const UStaticMesh& Form, const FVector& Big) { const FBox B = Form.GetBoundingBox(); return (B.GetCenter().Size2D() + B.GetExtent().Size2D()) * FMath::Max(FMath::Abs(Big.X), FMath::Abs(Big.Y)); };
+	const auto Seen = [&](const FVector& World, double Size) { return FVector::Dist2D(World, Here.GetLocation()) - Size < (Size < 150. ? Small : Wide); };
+	const auto Dress = [](UStaticMeshComponent& To, AActor& On, const UStaticMeshComponent& From) { To.SetMobility(EComponentMobility::Movable); To.SetupAttachment(On.GetRootComponent()); To.SetStaticMesh(From.GetStaticMesh()); To.SetCollisionProfileName(TEXT("NoCollision")); To.SetCastShadow(From.CastShadow); for (int32 K = 0; K < From.GetNumMaterials(); ++K) To.SetMaterial(K, From.GetMaterial(K)); };
+	// Muster an Fassaden und Daechern rechnen mit dem Plan des Hauses. Hier oben stehen sie gedreht und hoeher, das gleichen vier Zahlen und die Hebung aus.
+	const FTransform Move = Over(FTransform(FRotator::ZeroRotator, FVector::ZeroVector)); const FVector Shift = Move.GetLocation(); const double Turn = FMath::DegreesToRadians(Move.GetRotation().Rotator().Yaw);
+	for (AActor* Whose : {static_cast<AActor*>(this), static_cast<AActor*>(Homes.Get())})
+	{
+		TArray<UStaticMeshComponent*> Parts; Whose->GetComponents(Parts); for (const UStaticMeshComponent* From : Parts)
+		{
+			if (!From || !From->IsVisible() || !From->GetStaticMesh() || From == Rain.Get() || From == Dome.Get() || From->MinDrawDistance > 0.f) continue;
+			const UInstancedStaticMeshComponent* Many = Cast<UInstancedStaticMeshComponent>(From);
+			if (!Many)
+			{	// ganze Haeuser und Tueren. Das eigene Haus steht hier schon.
+				const FTransform At = From->GetComponentTransform(); const FVector P = Here.InverseTransformPosition(At.GetLocation()); if (FMath::Abs(P.X) < House.Breit * .5f + 60.f && P.Y > -House.Vor - 60.f && P.Y < House.Tief + 60.f) continue;
+				if (!Seen(At.GetLocation(), Reach(*From->GetStaticMesh(), At.GetScale3D()))) continue;
+				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(&Host); Dress(*C, Host, *From); C->RegisterComponent(); C->SetWorldTransform(Over(At)); continue;
+			}
+			TArray<FTransform> Rows; TArray<int32> Which; const double One = Reach(*From->GetStaticMesh(), FVector(1.));
+			for (int32 I = 0; I < Many->GetInstanceCount(); ++I) { FTransform At; if (!Many->GetInstanceTransform(I, At, true)) continue; const FVector Big = At.GetScale3D(); const double Size = One * FMath::Max(FMath::Abs(Big.X), FMath::Abs(Big.Y)); if (Size > 1. && Seen(At.GetLocation(), Size)) { Rows.Add(Over(At)); Which.Add(I); } }
+			if (Rows.Num() == 0) continue;
+			UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(&Host); Dress(*C, Host, *From); const int32 Floats = Many->NumCustomDataFloats; const bool bHome = Floats == 4 && Many->PerInstanceSMCustomData.Num() >= Many->GetInstanceCount() * 4;
+			if (Floats > 0) C->SetNumCustomDataFloats(Floats);
+			C->RegisterComponent(); C->AddInstances(Rows, false, true);
+			for (int32 N = 0; N < Which.Num() && Many->PerInstanceSMCustomData.Num() >= Many->GetInstanceCount() * Floats; ++N)
+			{
+				const int32 First = Which[N] * Floats; if (!bHome) { for (int32 K = 0; K < Floats; ++K) C->SetCustomDataValue(N, K, Many->PerInstanceSMCustomData[First + K], false); continue; }
+				const float* V = &Many->PerInstanceSMCustomData[First]; const double A = FMath::Atan2(static_cast<double>(V[1]), static_cast<double>(V[0])) + Turn, Co = FMath::Cos(A), Si = FMath::Sin(A);
+				const double Out[] = {Co, Si, V[2] - (Co * Shift.X + Si * Shift.Y), V[3] - (Co * Shift.Y - Si * Shift.X)}; for (int32 K = 0; K < 4; ++K) C->SetCustomDataValue(N, K, static_cast<float>(Out[K]), false);
+			}
+			if (Floats > 0) C->MarkRenderStateDirty();
+			if (bHome) for (int32 K = 0; K < From->GetNumMaterials(); ++K)
+			{
+				UMaterialInterface* Base = From->GetMaterial(K); UMaterialInstanceDynamic* Was = Cast<UMaterialInstanceDynamic>(Base); UMaterialInstanceDynamic* M = Base ? UMaterialInstanceDynamic::Create(Was ? Was->Parent.Get() : Base, &Host) : nullptr; if (!M) continue;
+				if (Was) M->CopyParameterOverrides(Was); M->SetScalarParameterValue(TEXT("Hebung"), static_cast<float>(Shift.Z)); C->SetMaterial(K, M); if (Was) ViewMoods.Add(M);
+			}
+		}
+	}
+	// Boden, Strassen, Schaufenster und Leuchtschilder: aus den grossen Netzen nur das Stueck ringsum
+	TArray<UProceduralMeshComponent*> Nets; GetComponents(Nets); const FVector Mid = Here.GetLocation();
+	for (UProceduralMeshComponent* From : Nets) if (From && From->IsVisible()) for (int32 K = 0; K < From->GetNumSections(); ++K)
+	{
+		const FProcMeshSection* Net = From->GetProcMeshSection(K); if (!Net) continue; const FTransform At = From->GetComponentTransform(); const FTransform To = Over(At); const FVector Low = At.InverseTransformPosition(Mid);
+		TMap<int32, int32> New; TArray<FVector> Points, Normals; TArray<int32> Corners; TArray<FVector2D> Uv, UvA, UvB, UvC; TArray<FColor> Tint;
+		for (int32 I = 0; I + 2 < Net->ProcIndexBuffer.Num(); I += 3)
+		{
+			FVector2D Min(1e12, 1e12), Max(-1e12, -1e12); int32 Ids[3]; for (int32 J = 0; J < 3; ++J) { Ids[J] = static_cast<int32>(Net->ProcIndexBuffer[I + J]); const FVector& P = Net->ProcVertexBuffer[Ids[J]].Position; Min.X = FMath::Min(Min.X, P.X); Min.Y = FMath::Min(Min.Y, P.Y); Max.X = FMath::Max(Max.X, P.X); Max.Y = FMath::Max(Max.Y, P.Y); }
+			if (Min.X > Low.X + Wide || Max.X < Low.X - Wide || Min.Y > Low.Y + Wide || Max.Y < Low.Y - Wide) continue;
+			for (const int32 Id : Ids)
+			{
+				const int32* Has = New.Find(Id); if (Has) { Corners.Add(*Has); continue; }
+				const FProcMeshVertex& V = Net->ProcVertexBuffer[Id]; New.Add(Id, Points.Num()); Corners.Add(Points.Num()); Points.Add(V.Position); Normals.Add(V.Normal); Uv.Add(V.UV0); UvA.Add(V.UV1); UvB.Add(V.UV2); UvC.Add(V.UV3); Tint.Add(V.Color);
+			}
+		}
+		if (Corners.Num() == 0) continue;
+		UProceduralMeshComponent* C = NewObject<UProceduralMeshComponent>(&Host); C->SetMobility(EComponentMobility::Movable); C->SetupAttachment(Host.GetRootComponent()); C->SetCollisionProfileName(TEXT("NoCollision")); C->SetCastShadow(From->CastShadow); C->RegisterComponent(); C->SetWorldTransform(To);
+		C->CreateMeshSection(0, Points, Corners, Normals, Uv, UvA, UvB, UvC, Tint, TArray<FProcMeshTangent>(), false); C->SetMaterial(0, From->GetMaterial(K));
+	}
+	// Die Laternen und Schilder vor der Tuer geben auch hier Licht
+	TArray<TPair<double, int32>> Near; for (int32 I = 0; I < Spots.Num(); ++I) if (const double D = FVector::Dist(Spots[I].At, Mid); D < 6000.) Near.Emplace(D, I);
+	Near.Sort([](const TPair<double, int32>& A, const TPair<double, int32>& B) { return A.Key < B.Key; });
+	for (int32 I = 0; I < FMath::Min(14, Near.Num()); ++I)
+	{
+		const FSpot& S = Spots[Near[I].Value]; UPointLightComponent* L = NewObject<UPointLightComponent>(&Host); L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(Host.GetRootComponent()); L->IntensityUnits = ELightUnits::Candelas; L->Intensity = S.Candela * FMath::Max(Lamps, .03f); L->LightColor = S.Color.ToFColor(true);
+		L->AttenuationRadius = S.Radius; L->SourceRadius = 14.f; L->CastShadows = false; L->VolumetricScatteringIntensity = 0.f; L->RegisterComponent(); L->SetWorldLocation(There.TransformPosition(Here.InverseTransformPosition(S.At)));
+	}
+	return true;
 }
 
 // ---------------------------------------------------------------- Laeden zum Hineingehen
@@ -704,7 +772,7 @@ UMaterialInstanceDynamic* ACallowayCity::Mood(UPrimitiveComponent* Of, int32 Slo
 }
 void ACallowayCity::SetWorld(const calloway::FWelt& In, float Blitz, bool bNow)
 {
-	World0 = In; const float Day = bIndoors ? 0.f : In.Tag, T = GetWorld()->GetTimeSeconds(); const bool bFlash = Blitz > .001f || LastFlash > .001f; const auto Tone = [](const calloway::FTon& C) { return FLinearColor(C.R, C.G, C.B); };
+	World0 = In; const float Day = bIndoorView ? In.Tag * .45f : bIndoors ? 0.f : In.Tag, /* wer drinnen am Fenster steht, sieht draussen heller */ T = GetWorld()->GetTimeSeconds(); const bool bFlash = Blitz > .001f || LastFlash > .001f; const auto Tone = [](const calloway::FTon& C) { return FLinearColor(C.R, C.G, C.B); };
 	// Helligkeit im Schatten: nachts ein Hauch, am Tag so viel, wie ein heller Himmel gibt. Wolken nehmen der Sonne Kraft, dem Himmel kaum.
 	const float Glow0 = .38f * (1.f - In.Tag) + 1.6f * In.Tag;
 	if (bFlash) { Skyglow->SetIntensity(Glow0 + 9.f * Blitz); LastFlash = Blitz; }
@@ -714,12 +782,12 @@ void ACallowayCity::SetWorld(const calloway::FWelt& In, float Blitz, bool bNow)
 	const auto Toward = [](float High, float Yaw) { const FVector D = -FRotator(-High, Yaw, 0.f).Vector(); return FLinearColor(D.X, D.Y, D.Z); };
 	const FLinearColor Light = Tone(In.LichtTon); Moon->SetWorldRotation(FRotator(-In.Hoch, In.Seit, 0.f)); Moon->SetIntensity(In.LichtStark); Moon->SetLightColor(Light);
 	const FLinearColor Shade = FMath::Lerp(FLinearColor(.10f, .22f, .84f), FLinearColor(.74f, .82f, 1.f), In.Tag); Skyglow->SetLightColor(Shade); Fill->SetLightColor(Shade);
-	Skyglow->SetWorldRotation(FRotator(-FMath::Lerp(55.f, 38.f, In.Tag), In.Tag > .02f ? In.Seit + 138.f : -130.f, 0.f)); Fill->SetWorldRotation(FRotator(-24.f, In.Seit - 112.f, 0.f)); Fill->SetIntensity(1.3f * In.Tag); Fill->SetVisibility(!bIndoors && In.Tag > .02f);
+	Skyglow->SetWorldRotation(FRotator(-FMath::Lerp(55.f, 38.f, In.Tag), In.Tag > .02f ? In.Seit + 138.f : -130.f, 0.f)); Fill->SetWorldRotation(FRotator(-24.f, In.Seit - 112.f, 0.f)); Fill->SetIntensity(1.3f * In.Tag); Fill->SetVisibility((!bIndoors || bIndoorView) && In.Tag > .02f);
 	Sky->SetIntensity(FMath::Lerp(1.2f, 2.f, Day)); Sky->SetLowerHemisphereColor(Tone(In.Horizont) * (.30f * Day));
 	const FLinearColor Glare = In.bSonne ? Light * (In.LichtStark / 7.5f) : FLinearColor(0.f, 0.f, 0.f);
 	struct FSet { const TCHAR* Name; float Value; }; const FSet Values[] = {{TEXT("Feucht"), In.Nass}, {TEXT("Regen"), In.Regen}, {TEXT("Menge"), In.Regen}, {TEXT("Licht"), In.Fenster}, {TEXT("Lampen"), In.Laternen}, {TEXT("Hell"), FMath::Max(In.Laternen, .04f)},
 		{TEXT("Phase"), In.MondPhase}, {TEXT("Wolken"), In.Wolken}, {TEXT("Sterne"), In.Sterne}, {TEXT("Tag"), In.Tag}, {TEXT("Blitz"), Blitz}, {TEXT("Dunst"), In.Nebel}};
-	for (UMaterialInstanceDynamic* M : Moods) if (M) for (const FSet& S : Values) M->SetScalarParameterValue(S.Name, S.Value);
+	for (const TArray<TObjectPtr<UMaterialInstanceDynamic>>* Row : {&Moods, &ViewMoods}) for (UMaterialInstanceDynamic* M : *Row) if (M) for (const FSet& S : Values) M->SetScalarParameterValue(S.Name, S.Value);
 	if (UMaterialInstanceDynamic* M = Dome ? Cast<UMaterialInstanceDynamic>(Dome->GetMaterial(0)) : nullptr)
 	{
 		M->SetVectorParameterValue(TEXT("Zenit"), Tone(In.Zenit)); M->SetVectorParameterValue(TEXT("Horizont"), Tone(In.Horizont)); M->SetVectorParameterValue(TEXT("SonneFa"), Glare);

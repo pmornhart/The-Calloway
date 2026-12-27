@@ -76,6 +76,28 @@ int main()
 			for (const FPoint& Q : E) { const float D = Weite(P, Q); Laengste = std::max(Laengste, D); const int M = std::max(1, static_cast<int>(D)); for (int I = 1; I <= M; ++I) { const FPoint X{P.X + (Q.X - P.X) * static_cast<float>(I) / static_cast<float>(M), P.Y + (Q.Y - P.Y) * static_cast<float>(I) / static_cast<float>(M)}; ++Punkte; if (ImHaus(X, .35f)) { ++Wand; if (Wand < 6) std::printf("  durch die Wand bei %.0f %.0f (Strasse %d)\n", X.X, X.Y, N.Strasse); } } P = Q; } A = N;
 		}
 	}
+	// Niemand hat auf der Fahrbahn etwas zu suchen: Wer dort landet, findet herunter, und wer vor etwas wegrennt, bleibt auf dem Gehsteig
+	{
+		int Steht = 0, Drauf = 0, Rand0 = 0, Schlecht = 0, Schritte = 0, Bahn1 = 0, Mauer = 0, Fest = 0, Laeufer = 0;
+		for (int L = 0; L < 3000; ++L)
+		{
+			FGang A; A.Strasse = static_cast<int>(R() % G.size()); A.bVor = R() & 1; A.bRechts = R() & 1; A.Breite = static_cast<float>(R() % 100) * .01f; const std::vector<FPoint> W = Gehweg(A); FPoint Edge; if (!Uebergang(A)) continue;
+			for (const FPoint& P : W) { ++Steht; Drauf += AufFahrbahn(P, Edge); }
+			const netz::FStelle M = netz::Bei(netz::Strassen()[static_cast<size_t>(A.Strasse)], netz::Strassen()[static_cast<size_t>(A.Strasse)].Lang() * .5f); if (AufFahrbahn(M.P, Edge)) { ++Rand0; FPoint X; Schlecht += AufFahrbahn(Edge, X) || ImHaus(Edge, .2f) || Weite(M.P, Edge) > 16.f; }
+			// Gefahr hinter ihm, er rennt 60 Meter weit
+			FPoint P = W[W.size() / 2]; const float T = static_cast<float>(R() % 628) * .01f; const FPoint Boese{P.X + std::cos(T) * 4.f, P.Y + std::sin(T) * 4.f}, Start = P; ++Laeufer;
+			for (int S = 0; S < 120; ++S)
+			{
+				const float D = std::max(.1f, Weite(P, Boese)); const FPoint Z = Flucht(P, {(P.X - Boese.X) / D, (P.Y - Boese.Y) / D}); const float E = Weite(P, Z); if (E < .05f) break;
+				P = {P.X + (Z.X - P.X) * std::min(1.f, .5f / E), P.Y + (Z.Y - P.Y) * std::min(1.f, .5f / E)}; ++Schritte; Bahn1 += AufFahrbahn(P, Edge); Mauer += ImHaus(P, .1f);
+			}
+			Fest += Weite(P, Start) < 6.f;
+		}
+		std::printf("  Gehsteig: %d Punkte, %d auf der Fahrbahn. Von der Strasse herunter: %d, schlecht %d. Flucht: %d Schritte, Fahrbahn %d, Wand %d, von %d kommen %d nicht weg\n", Steht, Drauf, Rand0, Schlecht, Schritte, Bahn1, Mauer, Laeufer, Fest);
+		PRUEFE(Drauf * 100 < Steht, "Gehsteig liegt auf der Fahrbahn: %d", Drauf); PRUEFE(Schlecht * 50 < Rand0, "schlechter Rand: %d", Schlecht); PRUEFE(Bahn1 * 50 < Schritte, "Flucht auf der Fahrbahn: %d", Bahn1); PRUEFE(Mauer * 100 < Schritte, "Flucht durch Waende: %d", Mauer); PRUEFE(Fest * 10 < Laeufer, "kommen nicht weg: %d", Fest);
+	}
+	// Ausfahrt: genau dort beginnt die Spur der naechsten Strasse, und sie zeigt in Fahrtrichtung
+	for (const FFahrt& F : Alle) for (const FFahrt& N : Weiter(F)) { FPoint Ort, Dir; Ausfahrt(F, N, Ort, Dir); const std::vector<FPoint> W = Spurweg(N); const float D = Weite(Ort, W[0]); PRUEFE(D < 8.4f, "Ausfahrt daneben: %.2f", D); /* die Spur beginnt mit dem ersten Punkt nach der Ausfahrt */ if (D > .5f) PRUEFE(((W[0].X - Ort.X) * Dir.X + (W[0].Y - Ort.Y) * Dir.Y) / D > .8f, "Ausfahrt zeigt falsch: Strasse %d", N.Strasse); }
 	std::printf("  %d Fahrspuren, %.0f km, %d Sackgassen, %d Ampeln, Knick hoechstens %.2f (spitz %d), Bogen in Haeusern %d\n", Autos, Km * 2, Sack, Ampeln, Schlimm, Spitz, Neben); std::printf("  zu Fuss %d Punkte, in Waenden %d (%.2f %%), laengstes Stueck %.1f m\n", Punkte, Wand, 100. * Wand / Punkte, Laengste); (void)Kanal;
 	PRUEFE(Ampeln >= 25, "zu wenig Ampeln: %d", Ampeln); PRUEFE(Daneben == 0, "neben der Autobahn: %d", Daneben); PRUEFE(Tot == 0, "Haeuser auf der Fahrspur: %d", Tot); PRUEFE(Neben == 0, "Haeuser im Bogen: %d", Neben); PRUEFE(Wand * 500 < Punkte, "Leute laufen durch Waende"); PRUEFE(Spitz < 40, "zu viele spitze Knicke: %d", Spitz);
 	std::printf(GFehler ? "Fluss: %d Fehler\n" : "OK Fluss: Verkehr und Gehwege\n", GFehler); return GFehler != 0;

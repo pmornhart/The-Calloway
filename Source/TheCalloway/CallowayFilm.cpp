@@ -72,7 +72,7 @@ void ACallowayMode::StartReel()
 	namespace Fi = calloway::film; calloway::FGame& G = Game(); if (bPhotos) return;
 	const Fi::FFilm* F = Fi::Film(G.Step().Who); const bool bRoom0 = F && OnStage(*F), bEmpty = F && F->Raum == "Leer"; const calloway::orte::FHaus* Home = F && bRoom0 ? calloway::orte::Finde(Fi::Haus(*F)) : nullptr; UStaticMesh* Walls = bRoom0 && !bEmpty && !Home ? UCallowayInstance::Model(*(FString(TEXT("SM_Raum_")) + UStr(F->Raum))) : nullptr;
 	if (!F || (bRoom0 && !bEmpty && !Walls && !(Home && Home->bBegehbar && ACallowayHaeuser::Has(Home))) || !Boss->HasFigure()) { G.OnFilm(); ReelCard(); LastKey.Reset(); return; } // ohne Modelle geht die Geschichte einfach weiter
-	Reel = F; ReelPic = -1; ReelHours = Hours; ReelSky = FixedSky; ReelFrom = GetWorld()->GetTimeSeconds(); bCall = bLoose = bChoosing = false; Lines.clear(); bFadeOut = false; FadeAlpha = 1.f;
+	bReelView = City->Views(); Reel = F; ReelPic = -1; ReelHours = Hours; ReelSky = FixedSky; ReelFrom = GetWorld()->GetTimeSeconds(); bCall = bLoose = bChoosing = false; Lines.clear(); bFadeOut = false; FadeAlpha = 1.f;
 	if (bDriving) Car->Drive(0, 0, true); else Boss->GetCharacterMovement()->StopMovementImmediately();
 	Boss->Act("wacht"); // im Film schlaeft sein Darsteller, danach ist er selbst wieder wach
 	if (RingPlayer) { RingPlayer->Stop(); RingPlayer = nullptr; } if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; }
@@ -87,7 +87,7 @@ void ACallowayMode::StartReel()
 	const auto Thing = [this](UStaticMesh* What, float Big) -> AActor*
 	{
 		AStaticMeshActor* A = What ? GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), ReelAt, FRotator::ZeroRotator) : nullptr; if (!A) return nullptr;
-		UStaticMeshComponent* C = A->GetStaticMeshComponent(); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(What); C->SetCollisionProfileName(TEXT("NoCollision")); A->SetActorScale3D(FVector(Big)); return A;
+		UStaticMeshComponent* C = A->GetStaticMeshComponent(); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(What); C->SetCollisionProfileName(TEXT("NoCollision")); if (What->GetName().StartsWith(TEXT("SM_Fahrt")) || What->GetName() == TEXT("SM_Nachthimmel")) C->SetCastShadow(false); A->SetActorScale3D(FVector(Big)); return A;
 	};
 	ReelPoses.Reset(); if (Walls) ReelWalls = Thing(Walls, 1.f);
 	for (const Fi::FRolle& R : F->Rollen)
@@ -112,6 +112,7 @@ void ACallowayMode::StartReel()
 		ReelLamps.Add(C); FCallowayPose P; P.Ort = L.Ort; ReelPoses.Add(P);
 	}
 	if (Home) ReelWalls = RaiseHome(*Home, FTransform(FRotator::ZeroRotator, ReelAt), ReelLamps); // seine Lampen haengen hinter denen des Films, deshalb erst jetzt
+	if (Home && ReelWalls && F->Raum != "haus:penthouse") City->Indoors(true, City->Backdrop(*Home, FTransform(FRotator::ZeroRotator, ReelAt), *ReelWalls)); // vor den Scheiben die eigene Strasse, ganz oben die echte Stadt
 	for (int32 I = 0; I < ReelPoses.Num(); ++I) ReelPlace(I, 0.f);
 	NextPicture();
 }
@@ -157,7 +158,7 @@ void ACallowayMode::EndReel(bool bDone)
 	for (UPointLightComponent* L : ReelLamps) if (L) L->DestroyComponent();
 	for (UAudioComponent* A : ReelSounds) if (IsValid(A)) A->FadeOut(.8f, 0.f);
 	if (ReelWalls) ReelWalls->Destroy(); ReelWalls = nullptr; ReelCast.Reset(); ReelThings.Reset(); ReelLamps.Reset(); ReelSounds.Reset(); ReelPoses.Reset(); ReelWays.Reset(); ReelTalk.clear();
-	if (bOutside) ReelHide(false); City->Indoors(bInRoom); Hours = ReelHours; FixedSky = ReelSky; UpdateWorld(0.f, true); FilmLight(false); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(11.f); Meter(nullptr); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
+	if (bOutside) ReelHide(false); City->Indoors(bInRoom, bReelView); Hours = ReelHours; FixedSky = ReelSky; UpdateWorld(0.f, true); FilmLight(false); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(11.f); Meter(nullptr); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
 	FadeAlpha = 1.f; bFadeOut = false; SetUi(ECallowayUi::Play); if (!bDone) return;
 	StayThere(Spots);
 	Game().OnFilm(); ReelCard(); LastKey.Reset(); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTarget(View());
@@ -216,6 +217,7 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 		else if (!bCast) P.Grad = P.Turn = W.From.Grad + FMath::FindDeltaAngleDegrees(W.From.Grad, W.To.Grad) * E;
 		else { P.Turn = bFar && T < .86f ? FMath::RadiansToDegrees(FMath::Atan2(DY, DX)) : W.To.Grad; P.Pace = bFar ? 260.f : FMath::Max(30.f, 1.4f * FMath::Abs(FMath::FindDeltaAngleDegrees(W.From.Grad, W.To.Grad)) / W.Long); }
 	}
+	for (int32 I = 0; I < ReelThings.Num(); ++I) if (const Fi::FDing& D = Reel->Dinge[static_cast<size_t>(I)]; D.Modell == "SM_Fahrt") ReelPoses[ReelCast.Num() + I].Ort.X = D.Ort.X - FMath::Fmod((Now - ReelFrom) * 24.f, 800.f); // Landschaft vor dem Zugfenster, nach 800 m von vorn
 	for (int32 I = 0; I < ReelPoses.Num(); ++I) { FCallowayPose& P = ReelPoses[I]; if (I < ReelCast.Num()) P.Grad += FMath::Clamp(FMath::FindDeltaAngleDegrees(P.Grad, P.Turn), -P.Pace * DeltaSeconds, P.Pace * DeltaSeconds); ReelPlace(I, DeltaSeconds); }
 	// Saetze
 	if (ReelLine >= 0 && ReelLine < static_cast<int32>(ReelTalk.size()) && ReelSec > ReelTalk[static_cast<size_t>(ReelLine)].At + ReelTalk[static_cast<size_t>(ReelLine)].Long) Lines.clear();
@@ -227,11 +229,13 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 		if (Who) { Who->Talk(X.Line.Voice, X.Line.Text, X.Long); for (ACallowayFighter* O : ReelCast) if (O && O != Who) O->Listen(X.Long + 1.f); }
 	}
 	// Kamera, atmet ein wenig wie von Hand gefuehrt
-	const Fi::FSicht V = Fi::Sicht(B, ReelSec, ReelLong); const FVector On = ReelPoint(V.Auf); const float Calm = V.Winkel < 31.f ? .35f : .7f;
-	const FVector Eye = ReelPoint(V.Auge) + FVector(FMath::Sin(Now * .71f) + .4f * FMath::Sin(Now * 1.9f), FMath::Sin(Now * .53f + 2.f), .7f * FMath::Sin(Now * .97f + 1.f) + .3f * FMath::Sin(Now * 2.3f)) * Calm;
+	const Fi::FSicht V = Fi::Sicht(B, ReelSec, ReelLong); FVector On = ReelPoint(V.Auf); const float Calm = V.Winkel < 31.f ? .35f : .7f;
+	const ACallowayFighter* Face = nullptr; double Best = 62.; if (V.Winkel <= 40.f) for (const ACallowayFighter* X : ReelCast) if (X) { const double D = FVector::Dist(X->HeadPoint(), On); if (D < Best) { Best = D; Face = X; } }
+	// Isaak ist 2,14 m gross, andere 1,61 m: Nahe Bilder folgen dem Kopf, sonst fehlt er. Kleine Unterschiede bleiben, wie sie gedreht sind.
+	const float Off = Face ? static_cast<float>(Face->HeadPoint().Z - On.Z) : 0.f, Lift = Off > 9.f ? Off - 9.f : Off < -9.f ? Off + 9.f : 0.f; ReelLift = ReelSec < .02f ? Lift : FMath::FInterpTo(ReelLift, Lift, DeltaSeconds, 1.6f); On.Z += ReelLift;
+	const FVector Eye = ReelPoint(V.Auge) + FVector(0, 0, ReelLift * .8f) + FVector(FMath::Sin(Now * .71f) + .4f * FMath::Sin(Now * 1.9f), FMath::Sin(Now * .53f + 2.f), .7f * FMath::Sin(Now * .97f + 1.f) + .3f * FMath::Sin(Now * 2.3f)) * Calm;
 	Film->SetActorLocationAndRotation(Eye, (On - Eye).Rotation()); Film->GetCameraComponent()->SetFieldOfView(V.Winkel); Focus(Eye, On, V.Winkel < 36.f ? 2.2f : V.Winkel < 44.f ? 4.f : 7.f); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTarget(Film);
 	// Nahe Bilder bekommen dasselbe weiche Licht aufs Gesicht wie die Gespraeche
-	const ACallowayFighter* Face = nullptr; double Best = 62.; if (V.Winkel <= 40.f) for (const ACallowayFighter* X : ReelCast) if (X) { const double D = FVector::Dist(X->HeadPoint(), On); if (D < Best) { Best = D; Face = X; } }
 	FilmLight(Face != nullptr);
 	if (Face)
 	{

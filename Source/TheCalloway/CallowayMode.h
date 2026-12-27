@@ -156,6 +156,7 @@ public:
 	bool Ducks() const { return bDuck || bCover; }
 	FVector CoverWalk(const FVector& Wish, bool bRun, bool bAim, float DeltaSeconds);
 	FString PlanText() const;
+	FString GoalTitle() const;
 	ACallowayFighter* Beside() const;
 	/** Kurz nach einem Schuss bleibt er oben. */
 	void Peek(float Seconds) { PeekUntil = static_cast<float>(GetWorld()->GetTimeSeconds()) + Seconds; }
@@ -313,7 +314,7 @@ private:
 	void UpdatePlan();
 	void StartBeside();
 	void UpdateBeside();
-	int32 PlanNow = -1, PlanShop = -1; uint32 PlansDone = 0; float PlanFrom = 0.f, PlanStay = 0.f; FString PlanMark;
+	int32 PlanNow = -1, PlanShop = -1; uint32 PlansDone = 0; float PlanFrom = 0.f, PlanStay = 0.f; double PlanWay = 0.; bool bPlanWaits = false; FString PlanMark;
 	bool bPlanThere = false, bTalksBeside = false;
 	/** Legt hin, was in diesem Schritt eingesammelt wird: das passende Modell mit etwas warmem Licht. */
 	void LayLoot(const FVector& At, int32 Kind, int32 Count);
@@ -369,6 +370,11 @@ private:
 	UPROPERTY() TObjectPtr<ACallowayCar> Runner;
 	UPROPERTY() TArray<TObjectPtr<ACallowayCar>> Traffic;
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Walkers;
+	/** Gerade nicht gebraucht, unsichtbar unter der Stadt. Neue Wagen und Leute kommen zuerst von hier, ein frisch gebauter kostet jedes Mal einen Ruckler. */
+	UPROPERTY() TArray<TObjectPtr<ACallowayCar>> SpareCars;
+	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> SpareWalkers;
+	void LetGo(ACallowayCar* C);
+	void LetGo(ACallowayFighter* W);
 	UPROPERTY() TArray<TObjectPtr<ACallowayFighter>> Suspects;
 	UPROPERTY() TMap<int32, TObjectPtr<AStaticMeshActor>> PageProps;
 	UPROPERTY() TObjectPtr<UAudioComponent> VoicePlayer;
@@ -396,7 +402,7 @@ private:
 	int32 LineIndex = 0, Chosen = -1, FadeRide = -1;
 	FString LastKey;
 	/** Wie die Passanten laufen, gleiche Reihenfolge wie Walkers. Immer ueber AddWalker und DropWalker aendern. */
-	struct FGehen { calloway::fluss::FGang Gang; std::vector<calloway::FPoint> Weg; size_t An = 0; bool bSteht = false; FVector Mitte = FVector::ZeroVector; }; // bSteht: gehoert zu einer Gruppe, die um Mitte beisammensteht
+	struct FGehen { calloway::fluss::FGang Gang; std::vector<calloway::FPoint> Weg; size_t An = 0; bool bSteht = false; FVector Mitte = FVector::ZeroVector; bool bRunter = false, bFlieht = false; FVector Flucht = FVector::ZeroVector; FVector Rand = FVector::ZeroVector; }; // bSteht: gehoert zu einer Gruppe, die um Mitte beisammensteht
 	std::vector<FGehen> WalkerWays;
 	/** Ab hier laeuft er auf dem naechsten Gehsteig seiner Wege. */
 	void AddWalker(ACallowayFighter* W);
@@ -642,12 +648,13 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> ReelSounds;
 	UPROPERTY() TObjectPtr<UAudioComponent> ReelBell;
 	UPROPERTY() TObjectPtr<AActor> ReelWalls;
+	bool bReelView = false; // sah man vor dem Film durch die Scheiben auf die Strasse?
 	/** Erst alle Figuren, dann die Dinge, dann die Lichter. */
 	TArray<FCallowayPose> ReelPoses;
 	TArray<FCallowayWay> ReelWays;
 	std::vector<FCallowaySay> ReelTalk;
 	FVector ReelAt = FVector::ZeroVector;
-	int32 ReelPic = -1, ReelLine = -1, ReelSky = -1; uint64 ReelDone = 0; double ReelHours = 0.; float ReelSec = 0.f, ReelLong = 0.f, ReelFrom = 0.f, DialUntil = 0.f;
+	int32 ReelPic = -1, ReelLine = -1, ReelSky = -1; uint64 ReelDone = 0; double ReelHours = 0.; float ReelSec = 0.f, ReelLift = 0.f, ReelLong = 0.f, ReelFrom = 0.f, DialUntil = 0.f;
 	bool bCardLater = false, bAside = false;
 	FVector ReelPoint(const calloway::film::FPunkt& P) const;
 	float ReelYaw(const calloway::film::FPunkt& P, float Grad) const;

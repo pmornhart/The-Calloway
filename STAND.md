@@ -3,6 +3,23 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.3.6: Straße vor dem Fenster, Verkehr, eigenes Fenster (Vorgaben von Philip, 27.12.2026, noch nie in Unreal gebaut):**
+  - **Stadt durch Scheibe und Tür:** Szenen und Räume in echten Häusern (`haus:`, `wirt:`) liegen 400 m über der Stadt. `ACallowayCity::Backdrop` stellt dort eine Kopie der echten Straße auf (Häuser 300 m, Kleines 90 m weit, bis zu 14 Laternen, keine Kollision). Ohne fahrende Wagen, Leute und Regen. Der Parameter `Hebung` rechnet die Weltlage im Shader zurück. Gemalte Zimmer (`SM_Raum_*`) behalten ihre eigene Aussicht.
+  - **Telefon lag im Aschenbecher:** Aschenbecher in `SM_Raum_Zimmer` verschoben, Telefon in `nacht` und `abspann` flach auf dem Tisch.
+  - **Kreuzung frei halten:** `Ausfahrtfrei` in `Core/CallowayVerkehr.h`, `bKeepsClear` am Wagen. Gewartet wird vor dem Überweg. Stehen sich zwei im Weg, gibt immer derselbe nach. Durch Leute, Stehende und den Wagen des Spielers fährt keiner mehr hindurch, nach 4 s sucht er einen Weg daran vorbei.
+  - **Leute bleiben vom Asphalt:** `AufFahrbahn` und `Flucht` in `Core/CallowayFluss.*`. Wer rennt, bleibt auf dem Gehsteig, wer auf der Straße landet, geht herunter. Hinüber nur am Überweg. Prüfung in `fluss_test`.
+  - **Gegen Ruckler:** Wagen und Passanten außer Reichweite werden weiterverwendet (`LetGo`, `Rest`, `Wake`, `Again`) statt neu gebaut. Ferne Wagen denken jedes dritte Bild, ferne Leute laufen in größeren Schritten, hinter der Kamera rechnet keine Pose. Schatten der Sonne eine Stufe gröber.
+  - **Fenster:** `CallowayFenster.cpp` setzt eigenes Zeichen und Namen, die gelben Hinweise von Unreal sind aus.
+  - **Beim ersten Bau ansehen:** Aussicht aus Laden und Bar (Licht, Bilder pro Sekunde), Zeichen in der Taskleiste, Schatten in Szenen, ob wiederverwendete Leute sauber dastehen.
+  - Anzüge: schwarze Stoffstücke kamen vom Reliefbild, das als Farbe (sRGB) gelesen wurde. `calloway_einrichten.py` stellt es nach jedem Import neu, der Shader rechnet es zur Not zurück. In Blender nachgestellt, in Unreal noch nicht gesehen.
+  - Filmkamera: Nahe Bilder folgen dem Kopf (`ReelLift`), weil Figuren zwischen 1,61 m und 2,14 m groß sind.
+  - Beerdigung: Der Mann mit dem Schirm geht weg, statt zwischen zwei Bildern gelöscht zu werden. Laub weniger gesättigt.
+  - Zugfenster (`zug`): `SM_Fahrt` ist eine Nachtlandschaft von 800 m, die `TickReel` mit 24 m/s vorbeizieht und die sich ohne Naht wiederholt. Dahinter `SM_Nachthimmel` mit `M_Nachthimmel`. Hinweise auf neue Apps warten, bis ein Film zu Ende ist.
+  - Gleisfeld am Bahnhof: Gleise folgen der Kurve (vorher lagen sie quer), dazu Wagen, Container, Masten, Flutlicht, Signale, Prellböcke und Schotter. Plätze in `netz::Gleisstuecke` und `netz::Bahngut`, gebaut in `ACallowayCity::BuildYard`. Karte neu gezeichnet.
+  - Laternen: `netz::Laternenplaetze`. Von 4184 standen 23 auf einer Fahrbahn und 183 nicht auf einem Gehweg, meist in Gassen. Prüfung `Stehendes` in `netz_test`. Fünf Ampelmasten rücken ebenso an den Rand.
+  - Ziel sprang um: Ein Vorschlag für die freie Zeit bleibt jetzt derselbe, auch wenn Polizei oder Auftrag dazwischenkommt. Wer hinfährt, bei dem klingelt solange kein Telefon (`bErrand`). Im Bild steht dazu „nur ein Vorschlag, kein Auftrag“.
+  - Räume: Spalt zwischen Türblatt und Sturz geschlossen. Wagen: Rücklichter färben den Innenraum nicht mehr rot (`bAffectDynamicIndirectLighting` aus).
+  - Beim ersten Bau ansehen: Helligkeit der Landschaft vor dem Zug, Bilder pro Sekunde am Gleisfeld, Innenraum der Wagen.
 - **Spiel 0.3.4: Seitenwände (27.12.2026 nachts, noch nie in Unreal gebaut):** 46 der eigenen Häuser haben an den Seiten Fenster, Simse und Sockel (`seitenwand` in `Tools/orte_teile.py`, ab 5 m Höhe von selbst). Höchstens 10 cm vor der Wand, keine neue Kollision.
 - **Spiel 0.3.3: Beobachten, Türen, Sprung, Arme (Vorgaben von Philip, 27.12.2026 nachts, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat` (macht der Launcher selbst).
   - **Beobachten (Vorgabe: „Da muss wirklich was passieren“, Vorbild GTA 5):** Abläufe in `Core/CallowayVorgang.h`, je Beobachtung einer, elf Stück. Wer, ab welchem Anteil der Zeit, was, wo, mit welchem Gegenstand, und was Lucian daran erkennt (Zeile unter dem Balken, nur Text). Gespielt von `PlayEvent` in `CallowaySpaeh.cpp`. Dauer und gesprochene Sätze sind unverändert. `RedeAb` hält Sätze zurück, bis man das Passende sieht. Der Test `spaeh` verlangt zu jedem `watch` der Geschichte einen Ablauf, prüft Wege, Abstände und Lesezeit.

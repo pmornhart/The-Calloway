@@ -64,7 +64,8 @@ void ACallowayMode::RaiseRoom(const std::string& Name, bool bTable, const FVecto
 {
 	const Rm::FPlan* Real = Rm::Zu(Name, bTable ? 0 : 2);
 	if (!Real) RoomProp(UCallowayInstance::Model(*(FString(TEXT("SM_Raum_")) + UStr(Name))), At, 0.f);
-	else if (AStaticMeshActor* Host = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), At, FRotator::ZeroRotator)) { Host->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); RoomProps.Add(Host); City->Homes->Raise(*Real, At, *Host); }
+	else if (AStaticMeshActor* Host = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), At, FRotator::ZeroRotator)) { Host->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); RoomProps.Add(Host); City->Homes->Raise(*Real, At, *Host);
+		const calloway::laden::FOrt Door = Real->Rein(calloway::laden::FOrt{0.f, 0.f}); City->Indoors(true, City->Backdrop(*Real->Haus, FTransform(FRotator(0, 90.f * Real->Dreh, 0), At + FVector(Door.X, Door.Y, 0)), *Host)); } // vor den Scheiben liegt die eigene Strasse
 	if (bTable) { RoomProp(UCallowayInstance::Model(TEXT("SM_Tisch")), At, 0.f); RoomProp(UCallowayInstance::Model(TEXT("SM_Glaeser")), At + FVector(0, 0, static_cast<float>(calloway::szene::tisch::Hoch) + .1f), 0.f); }
 	const auto Lamp = [this, &At](const FVector& Where, const FLinearColor& Color, float Candela, bool bShadow)
 	{

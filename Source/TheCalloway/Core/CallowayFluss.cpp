@@ -269,6 +269,26 @@ FGang NaheZuFuss(FPoint P, bool bVor, float& Ab, float Weit)
 {
 	const netz::FNah N = netz::Nah(P, Weit); Ab = 0.f; if (N.Strasse < 0) return {}; FGang G; G.Strasse = N.Strasse; G.bVor = bVor; G.bRechts = (N.Q >= 0.f) == bVor; Ab = bVor ? N.S : Str(N.Strasse).Lang() - N.S; return G;
 }
+bool AufFahrbahn(FPoint P, FPoint& Rand)
+{
+	const netz::FNah N = netz::Nah(P, 30.f, true); if (N.Strasse < 0) return false; const FStrasse& G = Str(N.Strasse); if (!Faehrt(G) || N.Weit > G.Halb + .1f) return false;
+	const FGang H{N.Strasse, true, N.Q >= 0.f, .25f}; const float Bis = Fussende({N.Strasse, true}), Von = std::min(Bis, G.Lang() - Fussende({N.Strasse, false})); const FStelle A = Stelle(G, true, std::clamp(N.S, Von, Bis));
+	Rand = Plus(A.P, Rechts(A.V), Seitlich(H)); return true;
+}
+FPoint Flucht(FPoint P, FPoint Weg, float Weit)
+{
+	const FPoint Frei{P.X + Weg.X * Weit, P.Y + Weg.Y * Weit}; FPoint Rand; const netz::FNah N = netz::Nah(P, 30.f, true);
+	if (N.Strasse < 0 || !Faehrt(Str(N.Strasse)) || N.Weit > Str(N.Strasse).Halb + Str(N.Strasse).Weg + 1.f) return AufFahrbahn(Frei, Rand) ? Rand : Frei;
+	if (AufFahrbahn(P, Rand)) return Rand; // erst einmal herunter von der Strasse
+	const FStrasse& G = Str(N.Strasse); const FPoint V = netz::Bei(G, N.S).V; FGang H; H.Strasse = N.Strasse; H.bVor = V.X * Weg.X + V.Y * Weg.Y >= 0.f; H.bRechts = (N.Q >= 0.f) == H.bVor; H.Breite = .6f;
+	const float Ab = H.bVor ? N.S : G.Lang() - N.S, Bis = Fussende({H.Strasse, H.bVor}), Von = std::min(Bis, G.Lang() - Fussende({H.Strasse, !H.bVor}));
+	if (Ab + 2.5f > Bis) { std::vector<FPoint> Ecke0; Umecke(H, Ecke0); return Weite(P, Ecke0.front()) > 1.5f ? Ecke0.front() : Ecke0.back(); }
+	const FStelle A = Stelle(G, H.bVor, std::clamp(Ab + Weit, Von, Bis)); return Plus(A.P, Rechts(A.V), Seitlich(H));
+}
+void Ausfahrt(FFahrt Von, FFahrt Nach, FPoint& Ort, FPoint& Richtung)
+{
+	const std::vector<FPoint> B = Bogen(Von, Nach); Ort = B.back(); Richtung = Stelle(Auf(Nach), Nach.bVor, Ecke(Nach.bVor ? Auf(Nach).A : Auf(Nach).B, Startarm(Nach))).V;
+}
 const std::vector<FTreff>& Treffs()
 {
 	static const std::vector<FTreff> Alle = []

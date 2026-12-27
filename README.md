@@ -88,7 +88,7 @@ Alles echte Aufnahmen aus dem Spiel vom 26.12.2026. Ein Klick zeigt das Bild gro
 - Eine Insel, rund 4 mal 4 Kilometer, 8.886 Häuser. Jedes Viertel hat einen eigenen Grundriss, dazwischen Berge, Wald und Küste.
 - Die Uhr läuft mit, abends gehen Fenster und Laternen an. Auf nassen Straßen spiegeln sich die Lichter.
 - Hängebrücke, Stahlwerk, Werft, Bahnhof, Oper und Casino mit eigenen Bauten. Im Hafen kann Lucian schwimmen, Wagen gehen unter.
-- Bis zu 84 Passanten und 48 Wagen um dich herum, je nach Rechner. Fahrer blinken, halten Abstand und schimpfen aus dem Fenster.
+- Bis zu 84 Passanten und 48 Wagen um dich herum, je nach Rechner. Fahrer blinken, halten Abstand und Kreuzungen frei und schimpfen aus dem Fenster.
 - Gemalter Stadtplan im Telefon, Navi im Wagen, Pfeile auf der Straße. Unter jedem Ziel steht, was genau zu tun ist.
 
 **Wagen**

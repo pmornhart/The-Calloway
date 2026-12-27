@@ -330,6 +330,7 @@ bool FGame::OnTick(float S, bool bActive)
 	TickGun(S);
 	if (Resting())
 	{
+		if (bErrand) return false;
 		if (Offered() || (RestTime -= S) > 0.f) return false; // klingelt gerade jemand anderes, wartet die Geschichte
 		RestTime = 0.f; EnterStep();
 		if (Step().Kind != EStep::Call) Notices.push_back({"Die Geschichte geht weiter", Mission().Title});

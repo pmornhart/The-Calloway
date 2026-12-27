@@ -59,5 +59,7 @@ int main()
 	for (int K = 0; K < 60 * 40; ++K) F.Schritt(1 / 60., false);
 	Pruefe(F.Stufe == 0 && F.Folgt == 0., "vergisst es wieder");
 	Pruefe(calloway::passant::Folgt(300, -.9, .9, 200, 150) && !calloway::passant::Folgt(300, .9, -.9, 200, 150) && !calloway::passant::Folgt(900, -.9, .9, 200, 150), "Folgen erkannt"); Pruefe(calloway::passant::Rempler(90, 200) && !calloway::passant::Rempler(90, 20) && !calloway::passant::Rempler(150, 300), "Rempler erkannt");
+	// Kreuzung frei halten: ohne Stau immer, mit Stau nur, wenn dahinter noch ein ganzer Wagen samt Ueberweg Platz hat
+	Pruefe(V::Ausfahrtfrei(1e9, 5) && !V::Ausfahrtfrei(500., 0) && !V::Ausfahrtfrei(1200., 0) && V::Ausfahrtfrei(1500., 0) && !V::Ausfahrtfrei(1500., 1) && V::Ausfahrtfrei(2700., 2), "Kreuzung frei halten");
 	std::puts("OK: Verkehr und Passanten"); return 0;
 }

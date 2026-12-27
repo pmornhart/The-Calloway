@@ -134,6 +134,16 @@ public:
 	/** Weg in cm bis zur Kreuzung. Im Bogen darueber zaehlt schon die naechste. */
 	double ToCorner() const { return ToGo; }
 	bool InBend() const { return Bend > 0; }
+	/** Strasse nach der naechsten Kreuzung, wo er dort herauskommt und wohin es da geht. Crossing: Es ist eine echte Kreuzung und nicht nur ein Knick. */
+	const calloway::fluss::FFahrt& Then() const { return Next; }
+	FVector ExitAt = FVector::ZeroVector, ExitWay = FVector(1, 0, 0); bool bCrossing = false;
+	/** Vom Spielmodus gesetzt: Hinter der Kreuzung ist kein Platz, er wartet davor und haelt sie frei. */
+	bool bKeepsClear = false;
+	/** Heil, mit Fahrer und nie behelligt: So einer darf anderswo noch einmal auftauchen, statt dass Unreal einen neuen baut. */
+	bool AsNew() const;
+	/** Unsichtbar unter die Stadt, bis StartRoaming und Wake ihn wieder holen. */
+	void Rest();
+	void Wake();
 	/** Wo liegt At auf seinem Weg? Ahead: cm die Spur entlang, Side: cm rechts von der Spurmitte. false: nicht vor ihm, bis Reach cm. */
 	bool OnWay(const FVector& At, double Reach, double& Ahead, double& Side) const;
 	bool Roams() const { return bRoams; }
@@ -195,7 +205,7 @@ private:
 	bool bBrake = false, bRoams = false;
 	calloway::fluss::FFahrt Road, Next; int32 Turn = 0, Bend = 0; double ToGo = 0.; bool bRamp = false; // Bend: so viele Punkte seines Wegs gehoeren noch zum Bogen
 	TArray<FVector> Way;
-	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f, Foot = 0.f;
+	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f, ClearTime = 0.f, Foot = 0.f;
 	/** Blinker: -1 links, 1 rechts, 2 beide, 0 aus. */
 	int32 Blink = 0; float BlinkUntil = 0.f, BlinkSeed = 0.f;
 	void PickNext();

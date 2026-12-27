@@ -42,6 +42,8 @@ public:
 	const calloway::orte::FHaus& House(int32 Index) const { return *Homes[Index].House; }
 	int32 Count() const { return Homes.Num(); }
 	const FTransform& Frame(int32 Index) const { return Homes[Index].At; }
+	/** Wo dieses Haus in der Stadt steht, nullptr: gar nicht. */
+	const FTransform* Stands(const calloway::orte::FHaus& House) const { for (const FHome& H : Homes) if (H.House == &House) return &H.At; return nullptr; }
 
 private:
 	struct FHome { const calloway::orte::FHaus* House = nullptr; FTransform At; int32 Leaf = 0; };

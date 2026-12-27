@@ -43,6 +43,14 @@ const std::vector<FParkweg>& Parkwege();
 /** Geschlossene Raender: Kanaele (Loecher sind eigene Ringe) und das Gleisfeld. */
 const std::vector<std::vector<FPoint>>& Kanaele();
 const std::vector<FPoint>& Gleise();
+/** Schienen im Gleisfeld: gerade Stuecke von rund 4 Metern, die der Kurve des Feldes folgen. bSchiene false: Schotterstreifen fuer Masten und Signale. */
+constexpr float kGleisStueck = 4.f, kGleisAbstand = 4.6f, kWagenLang = 18.f;
+struct FGleisstueck { FPoint P; float Dreh, Lang; bool bEnde, bSchiene; };
+const std::vector<FGleisstueck>& Gleisstuecke();
+/** Was auf dem Gleisfeld steht. Mitte auf dem Gleis, laengs X. */
+enum class EBahngut { Reisewagen, Flachwagen, Fahrmast, Lichtmast, Signal, Prellbock };
+struct FBahngut { FPoint P; float Dreh; EBahngut Art; int Farbe; };
+const std::vector<FBahngut>& Bahngut();
 const std::vector<FPoint>& Kueste();
 /** Boden als fertige Dreiecke (je drei Nummern). Platte: alles unter der Stadt auf Hoehe 0, am Wasser abgeschnitten. Belag: je Block zwei Stuecke, Gehweg und Rasen, eine Bordsteinhoehe darueber. */
 struct FBoden { std::vector<FPoint> P; std::vector<int> Ecken; };
@@ -54,6 +62,11 @@ bool AufBelag(FPoint P);
 constexpr float kBordstein = .16f;
 /** Parkende Wagen: Meter von der Strassenmitte. 0: hier parkt niemand. */
 float Parkreihe(const FStrasse& G);
+/** Liegt hier eine Fahrbahn, auf hoechstens Rand Meter genau? */
+bool AufFahrbahn(FPoint P, float Rand);
+/** Strassenlaternen: Fuss und Richtung zur Fahrbahn. Immer auf dem Gehweg, nie auf einer Kreuzung oder einer Querstrasse. */
+struct FLaternenplatz { FPoint P, Hin; int Strasse; };
+const std::vector<FLaternenplatz>& Laternenplaetze();
 bool Kai(int KuestenPunkt);
 bool ImKanal(FPoint P);
 /** Meter bis zur Stadt (Strassen, Bloecke), darin 0. Ab 200 Metern grob. */

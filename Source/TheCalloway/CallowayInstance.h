@@ -72,6 +72,8 @@ public:
 
 	/** Material aus /Game/Calloway; fehlt es, das graue Grundmaterial der Engine. */
 	static UMaterialInterface* Material(const TCHAR* Name);
+	/** Eigenes Zeichen und eigener Name fuer das Fenster, keine Hinweise von Unreal im Bild. true: erledigt. */
+	static bool OwnWindow(class UWorld* World);
 	static UStaticMesh* Shape(const TCHAR* Name);
 	/** Eigene Modelle aus /Game/Modelle. nullptr, solange Einrichten.bat sie nicht geholt hat, dann nimmt das Spiel die einfachen Formen. */
 	static UStaticMesh* Model(const FString& Name);

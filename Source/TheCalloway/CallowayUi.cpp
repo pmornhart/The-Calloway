@@ -444,10 +444,10 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 		[SNew(SBorder).BorderImage(Round(FLinearColor(.003f, .004f, .007f, .58f), 8.f)).Padding(FMargin(18, 13))[
 			SNew(SVerticalBox)
 			// Neuer Schritt: ein paar Sekunden gross, was zu tun ist und wie weit es ist. Danach dieselben Zeilen klein.
-			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Fresh)[Big([](ACallowayMode& M) { return UStr(M.Game().Mission().Title); }, 17, Gold)]]
+			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Fresh)[Big([](ACallowayMode& M) { return M.GoalTitle(); }, 17, Gold)]]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 4)[SNew(SBox).Visibility_Lambda(Fresh)[Big(Goal, 26, Bone)]]
 			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Fresh)[Big([](ACallowayMode& M) { return M.GoalWay(); }, 17, Gold)]]
-			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Usual)[Live([](ACallowayMode& M) { return UStr(M.Game().Mission().Title); }, 13, Gold, true, true)]]
+			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Usual)[Live([](ACallowayMode& M) { return M.GoalTitle(); }, 13, Gold, true, true)]]
 			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).Visibility_Lambda(Usual)[Live(Goal, 17, Bone, true, true)]]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[Live([](ACallowayMode& M) { return M.HowTo(); }, 13, FLinearColor(.62f, .60f, .56f), false, true)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)[Live([](ACallowayMode& M) { return M.Hint(); }, 12, Bone, false, true)]

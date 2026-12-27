@@ -333,10 +333,10 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const double Off = Cam ? FVector::Dist2D(Cam->GetCameraLocation(), GetActorLocation()) : 0.; const int32 Level = Off > 6000.0 ? 2 : Off > 2800.0 ? 1 : 0;
 	if (Level != FarLevel)
 	{	// Von weitem weniger oft rechnen und keinen Schatten mehr werfen, das sieht man dort nicht
-		FarLevel = Level; GetMesh()->SetComponentTickInterval(Level == 2 ? .04f : 0.f);
+		FarLevel = Level; GetMesh()->SetComponentTickInterval(Level == 2 ? .04f : 0.f); if (bWalks) GetCharacterMovement()->SetComponentTickInterval(Level == 2 ? .05f : Level == 1 ? .025f : 0.f);
 		Body->SetCastShadow(Level < 2); Headgear->SetCastShadow(Level < 2);
 	}
-	if (Level > 0 && ++SkipPose % (Level + 1)) return;
+	if (Level > 0 && (++SkipPose % (Level + 1) || !Body->WasRecentlyRendered(.4f))) return; // hinter der Kamera gar nicht
 	const TArray<FTransform>& P = GetMesh()->GetComponentSpaceTransforms(); if (P.Num() != SourceBones) return;
 	Rig.Rechne([&P](int I) { return In(P[I].GetLocation()); }, [&P](int I) { return In(P[I].GetRotation()); }, !bLies && !GetMesh()->IsSimulatingPhysics());
 	const FTransform Space = GetMesh()->GetComponentTransform();
@@ -870,6 +870,21 @@ void ACallowayFighter::Think(float DeltaSeconds)
 		Move->MaxWalkSpeed = Dist > 420.f ? 720.f : 430.f;
 		if (Dist > 130.f) AddMovementInput((FollowTarget - Me).GetSafeNormal2D());
 	}
+}
+bool ACallowayFighter::AsNew() const
+{
+	return Kind == ECallowayRole::Civilian && bWalks && bFigure && !bDown && !bLies && !bRiding && !bSwim && !bStage && !bPistol && !bCuffed && !bLoadOn && !bBrolly && !Target.IsValid() && RideNow == ECallowayRide::None && StainHold <= 0.f && LastHurt < 0.f && UpSince < 0.f && Health >= Stats.Health && !GetAttachParentActor() && DisplayName.StartsWith(TEXT("Passant"));
+}
+void ACallowayFighter::Rest()
+{
+	Hush(); Phone = ECallowayPhone::Away; GetCharacterMovement()->StopMovementImmediately(); GetCharacterMovement()->SetComponentTickEnabled(false); GetMesh()->SetComponentTickEnabled(false);
+	SetActorHiddenInGame(true); SetActorEnableCollision(false); SetActorTickEnabled(false); SetActorLocation(FVector(0, 0, -5000));
+}
+void ACallowayFighter::Again(const FVector& Ground)
+{
+	bPanic = bGreeted = bGroup = bWasPanic = bTalksWalking = false; Crosses = 0; Rush = 1.f; FearUntil = NextWord = HoldUntil = WaveUntil = 0.f; Patience = calloway::passant::FGeduld(); FollowTarget = Ground;
+	SetActorTickEnabled(true); GetCharacterMovement()->SetComponentTickEnabled(true); GetMesh()->SetComponentTickEnabled(true); SetActorEnableCollision(true); SetActorHiddenInGame(false);
+	TeleportTo(Ground + FVector(0, 0, 110), GetActorRotation());
 }
 bool ACallowayFighter::IsWaiting() const { return GetWorld()->GetTimeSeconds() < HoldUntil; }
 void ACallowayFighter::EndWaveIn(float Seconds) { WaveUntil = FMath::Min(WaveUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + Seconds); }

@@ -173,4 +173,18 @@ static void Leere()
 	}
 	std::printf("Freie Flaechen: %zu Stuecke (Spielplatz %d, Bolzplatz %d, Kleingarten %d, Teich %d, Parkplatz %d, Marktstand %d, Pavillon %d, Beet %d, Pool %d), leere Reste %d, groesster Kern %.0f m2\n", netz::Fuellungen().size(), Zahl[0], Zahl[1], Zahl[2], Zahl[3], Zahl[4], Zahl[5], Zahl[6], Zahl[7], Zahl[8], Stellen, D(Groesste)); for (const int Z : Zahl) PRUEFE(Z > 3);
 }
-int main() { Strassennetz(); Boden(); Uebergang(); Tueren(); Hafen(); Leere(); std::printf("OK (netz): %d Pruefungen\n", GChecks); }
+/** Laternen, Baeume und das Gleisfeld: Nichts steht auf einer Fahrbahn, nichts auf den Schienen. */
+static void Stehendes()
+{
+	for (const netz::FLaternenplatz& L : netz::Laternenplaetze()) PRUEFE_BEI(!netz::AufFahrbahn(L.P, .05f) && (netz::AufBelag(L.P) || netz::Strassen()[static_cast<size_t>(L.Strasse)].Klasse == netz::EKlasse::Gasse), L.P);
+	for (const netz::FBaumstelle& T : netz::Baeume()) PRUEFE_BEI(!netz::AufFahrbahn(T.P, .1f) && !netz::Umschlossen(netz::Gleise(), T.P), T.P);
+	int Zahl[6] = {}; const std::vector<netz::FBahngut>& V = netz::Bahngut(); PRUEFE(netz::Gleisstuecke().size() > 1000);
+	for (size_t I = 0; I < V.size(); ++I)
+	{
+		++Zahl[static_cast<int>(V[I].Art)]; PRUEFE_BEI(netz::Umschlossen(netz::Gleise(), V[I].P) && !netz::AufFahrbahn(V[I].P, 1.f), V[I].P); if (V[I].Art > netz::EBahngut::Flachwagen) continue;
+		const float A = V[I].Dreh / 57.29578f; for (const float X : {-9.f, 9.f}) for (const float Y : {-1.5f, 1.5f}) { const FPoint P{V[I].P.X + std::cos(A) * X - std::sin(A) * Y, V[I].P.Y + std::sin(A) * X + std::cos(A) * Y}; PRUEFE_BEI(!netz::AufBelag(P) && !netz::AufFahrbahn(P, 0.f), P); }
+		for (size_t K = 0; K < V.size(); ++K) if (K != I) PRUEFE_BEI(std::hypot(V[K].P.X - V[I].P.X, V[K].P.Y - V[I].P.Y) > (V[K].Art <= netz::EBahngut::Flachwagen ? 9.f : 4.f), V[I].P);
+	}
+	std::printf("Laternen: %zu. Gleisfeld: %d Reisewagen, %d Gueterwagen, %d Fahrmasten, %d Lichtmasten, %d Signale, %d Prellboecke\n", netz::Laternenplaetze().size(), Zahl[0], Zahl[1], Zahl[2], Zahl[3], Zahl[4], Zahl[5]); PRUEFE(Zahl[0] > 20 && Zahl[1] > 20 && Zahl[3] > 8);
+}
+int main() { Stehendes(); Strassennetz(); Boden(); Uebergang(); Tueren(); Hafen(); Leere(); std::printf("OK (netz): %d Pruefungen\n", GChecks); }

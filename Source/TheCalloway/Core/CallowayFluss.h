@@ -67,6 +67,12 @@ FGang Hinueber(const FGang& G, FPoint& Drueben);
 bool Uebergang(const FGang& G);
 /** Naechster Gehsteig. Ab: Meter seit dem Anfang in Laufrichtung. */
 FGang NaheZuFuss(FPoint P, bool bVor, float& Ab, float Weit = 400.f);
+/** Steht P auf einer Fahrbahn? Rand: von dort der naechste Punkt auf dem Gehsteig derselben Seite. */
+bool AufFahrbahn(FPoint P, FPoint& Rand);
+/** Wohin jemand rennt, der weg will. Weg: Richtung mit Laenge 1. In der Naehe einer Strasse immer den Gehsteig entlang und um die Ecke, nie auf die Fahrbahn. */
+FPoint Flucht(FPoint P, FPoint Weg, float Weit = 8.f);
+/** Wo der Bogen von einer Strasse in die naechste endet und wohin es dort geht. */
+void Ausfahrt(FFahrt Von, FFahrt Nach, FPoint& Ort, FPoint& Richtung);
 /** Wo Leute beisammenstehen: neben den Tueren von Orten, Laeden, Clubs und bei den Kisten am Kai. Nie auf der Fahrbahn, nie im Weg zur Tuer. */
 struct FTreff { FPoint P; bool bHafen; };
 constexpr float kTreffRund = .62f; // so weit stehen sie von der Mitte

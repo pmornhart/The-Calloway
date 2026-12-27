@@ -61,6 +61,10 @@ inline double Vorbei(double Quer, double Breit = 215., double Platz = 240.)
 /** So schnell wandert er zur Seite: nie seitwaerts wie eine Krabbe. */
 inline double Schwenk(double Ist, double Soll, double Tempo, double DT) { return fahrt::Naeher(Ist, Soll, std::min(260., std::max(0., Tempo) * .55) * DT); }
 
+/** Kreuzung frei halten: Ist hinter ihr noch Platz fuer mich, samt Ueberweg? Stau: wie weit hinter der Ausfahrt der letzte Langsame steht (Wagenmitte, riesig: keiner). Drin: so viele fahren gerade noch in dieselbe Ausfahrt. */
+constexpr double kPlatz = 1300., kReihe = 640.;
+inline bool Ausfahrtfrei(double Stau, int Drin) { return Stau > kPlatz + kReihe * Drin; }
+
 /** Blinker: gut anderthalbmal in der Sekunde. */
 inline bool BlinktAn(double Sekunden) { return std::fmod(Sekunden, .68) < .37; }
 /** Fussgaenger gehen nur in den ersten Sekunden Gruen los, dann sind sie drueben, bevor die anderen fahren. Seit: Sekunden im Umlauf ihrer Gruppe. */

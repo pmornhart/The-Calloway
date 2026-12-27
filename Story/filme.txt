@@ -82,13 +82,14 @@ uhr 23:50
 wetter regen
 wer L | Lucian | 2.42 2.20 -150 | hockt jung
 ding H | SM_Hut_Fedora | -3.42 -.72 .80 30
-ding P | SM_Telefon | 1.50 2.74 .574 -35
+ding P | SM_Telefon | 1.60 2.81 .5785 -35
 licht -3.60 1.58 .95 | FFB068 | 7 | 6
 licht 3.32 2.88 1.5 | FFB068 | 7 | 6
 licht .4 -1.6 2.3 | 8FA8D8 | 5 | 7
 licht .15 4.1 1.2 | FF2A50 | 14 | 9
 licht 1.62 2.62 -6 | 9CC4FF | .7 | 3 | S
 bild 4 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
+geht P | 1.60 2.81 .5785 -35 90 | 0 | .01
 schrift Kurz vor Mitternacht
 tut L | schlief
 ton Amb_Traufe
@@ -99,8 +100,8 @@ bild 7 | von 1.0 1.3 1.45 > .85 1.6 1.45 | auf .3 4.1 1.45 | 40
 ab 1.6
 Erzähler: Er hat die Nacht nicht überlebt.
 bild 6 | von .62 1.75 .92 > .85 1.95 .86 | auf 1.75 2.62 .66 | 38
-geht P | 1.50 2.74 .574 -35 90 | 0 | .01
-geht S | 1.50 2.70 .72 0 | 1.2 | .05
+geht P | 1.60 2.81 .5785 -35 90 | 0 | .01
+geht S | 1.60 2.77 .72 0 | 1.2 | .05
 ton Plopp | 1.2
 ton Plopp | 3
 bild 6.5 | von 1.1 .85 1.25 > 1.3 1.0 1.22 | auf 2.36 2.12 1.25 | 36 | ab
@@ -237,8 +238,8 @@ ab .4
 Mara Voss: Der Espresso geht heute aufs Haus. Er hätte das nie erlaubt. Er hätte bezahlt.
 tut I | schmunzeln | 3.4
 bild 5 | von -7.6 -11.8 1.9 > -7.1 -11.2 1.9 | auf -.7 -4.3 1.5 | 26
-bild 5 | von -7.2 -11.3 1.9 > -7.1 -11.2 1.9 | auf -.7 -4.3 1.5 | 26 | ab
-geht E | -.7 -4.3 -6 0 | 0 | .01
+bild 7 | von -7.1 -11.2 1.9 > -6.9 -11.0 1.9 | auf -.7 -4.3 1.5 > -.5 .2 1.5 | 26 | ab
+geht E | -.3 1.8 0 90 | .5 | 5.8
 ab .4
 Erzähler: Alle waren da. Auch der, der es war. Ich wusste nur nicht, wer.
 
@@ -268,12 +269,14 @@ uhr 21:20
 wetter regen
 wer L | Lucian | -4.29 2.54 0 .05 | hockt hut
 ding Z | SM_Zug | 0 0 0 0
+ding F | SM_Fahrt | 0 0 0 0
+ding H | SM_Nachthimmel | 0 0 0 0
 ding K | SM_Beute_Einladungen | -4.24 2.06 .5 100 .5
 licht -3.2 1.6 2.0 | FFE2B8 | 1.6 | 5
 licht 7 4.0 2.6 | FFB060 | 46 | 7 | S
 licht 16 4.0 2.6 | FFB060 | 46 | 7 | R
 licht 25 4.0 2.6 | FFB060 | 46 | 7 | Q
-bild 9 | von -4.95 1.55 1.6 > -4.85 1.7 1.56 | auf -3.95 2.75 1.22 | 46 | auf
+bild 9 | von -4.95 1.55 1.44 > -4.85 1.7 1.41 | auf -3.95 2.75 1.36 | 46 | auf
 tut L | ernst
 geht S | -20 4.0 2.6 0 | 0 | 5
 geht R | -20 4.0 2.6 0 | 2 | 6.6
@@ -449,13 +452,14 @@ uhr 23:30
 wetter klar
 wer L | Lucian | 2.42 2.20 -150 | hockt
 ding H | SM_Hut_Fedora | -3.42 -.72 .80 30
-ding P | SM_Telefon | 1.50 2.74 .574 -35
+ding P | SM_Telefon | 1.60 2.81 .5785 -35
 licht -3.60 1.58 .95 | FFB068 | 7 | 6
 licht 3.32 2.88 1.5 | FFB068 | 7 | 6
 licht .4 -1.6 2.3 | 8FA8D8 | 5 | 7
 licht .15 4.1 1.2 | FF2A50 | 14 | 9
 licht 1.62 2.62 -6 | 9CC4FF | .7 | 3 | S
 bild 9 | von -2.6 -1.9 1.55 > -1.7 -1.2 1.45 | auf 1.6 1.9 1.0 | 50 | auf ab
+geht P | 1.60 2.81 .5785 -35 90 | 0 | .01
 tut L | laecheln
 bild 5 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
 schrift THE CALLOWAY | Eine Geschichte aus Port Halden
@@ -464,8 +468,8 @@ schrift Idee und Regie | Der Boss selbst
 bild 5 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
 schrift Verfasst mit Claude | Stimmen: ElevenLabs
 bild 5 | von .62 1.75 .92 > .85 1.95 .86 | auf 1.75 2.62 .66 | 38 | auf
-geht P | 1.50 2.74 .574 -35 90 | 0 | .01
-geht S | 1.50 2.70 .72 0 | 1.6 | .05
+geht P | 1.60 2.81 .5785 -35 90 | 0 | .01
+geht S | 1.60 2.77 .72 0 | 1.6 | .05
 ton Plopp | 1.6
 bild 6 | von 1.1 .85 1.25 > 1.25 .95 1.22 | auf 2.36 2.12 1.27 | 34
 geht P | 1.62 2.72 -9 0 | 0 | .01

@@ -18,8 +18,8 @@ float f(float2 p){ return n(p)*.5+n(p*2.03+7.1)*.25+n(p*4.01+3.7)*.125+n(p*8.1+1
 # --- Lage: Jedes Haus steht anders gedreht (Core/CallowayLage.h). Damit Fenster, Ziegel und Quader gerade sitzen, bringt jedes Stueck vier Zahlen mit
 # (BuildPieces in CallowayCity.cpp): Kosinus und Sinus der Drehung und die Verschiebung in Zentimetern. Lg ist der Ort auf dem Bauplan und die Drehung.
 LAGE = "return float4(Lg.x*Pos.x+Lg.y*Pos.y+Lg.z,Lg.x*Pos.y-Lg.y*Pos.x+Lg.w,Lg.x,Lg.y);"
-LAGE_ORT = "return float3(Lg.xy,Pos.z);"
-LAGE_CAM = "float2 d=Cam.xy-Pos.xy; return float3(Lg.xy+float2(d.x*Lg.z+d.y*Lg.w,d.y*Lg.z-d.x*Lg.w),Cam.z);"
+LAGE_ORT = "return float3(Lg.xy,Pos.z-Hebung);"  # Hebung: Hier oben steht ein Haus noch einmal, vor den Scheiben eines Zimmers
+LAGE_CAM = "float2 d=Cam.xy-Pos.xy; return float3(Lg.xy+float2(d.x*Lg.z+d.y*Lg.w,d.y*Lg.z-d.x*Lg.w),Cam.z-Hebung);"
 LAGE_NRM = "return float3(Nrm.x*Lg.z+Nrm.y*Lg.w,Nrm.y*Lg.z-Nrm.x*Lg.w,Nrm.z);"
 BELAG = ZUFALL.replace("} z;", """float2 stein(float2 p, float2 g, float rund, float schief){ float reihe=floor(p.y/g.y); float x=p.x/g.x+reihe*.5+h(int2(int(reihe),7))*schief; float s=floor(x); float zu=h(int2(int(s),int(reihe)));
 float2 r=float2(min(x-s,1.0-x+s)*g.x, min(p.y/g.y-reihe,1.0-p.y/g.y+reihe)*g.y)-(zu*.004+.004); float d=min(r.x,r.y)-saturate(1.0-length(r)/(rund+.001))*rund*.35; return float2(smoothstep(0.0,rund,d)*(1.0-zu*.18*step(.02,rund)),zu); }
@@ -77,7 +77,9 @@ RASEN_NORMALE = RASEN + "if(abs(Nrm.z)<.5) return Nrm; float2 g=float2(z.n(p*flo
 GELAENDE = RASEN + "float sand=smoothstep(-90.0,-190.0,Pos.z+(z.f(p*.11)-.5)*110.0), fels=smoothstep(.86,.74,Nrm.z+(z.f(p*.35)-.5)*.14); "
 GELAENDE_FARBE = GELAENDE + "float3 c=lerp(float3(.018,.046,.014),float3(.046,.074,.020),fleck); c=lerp(c,float3(.070,.062,.028),smoothstep(.50,.74,z.f(p*.031+40.0))*.65); c=lerp(c,float3(.014,.056,.020),klee*.5)*lerp(.95,.45+halm*1.15,nah); float3 kies=lerp(float3(.150,.128,.092),float3(.215,.190,.145),z.f(p*.7))*lerp(1.0,.72+z.n(p*31.0)*.5,nah); kies*=lerp(.42,1.0,smoothstep(-330.0,-230.0,Pos.z)); float2 q=float2((p.x+p.y)*.32,Pos.z*.011); float3 stein=float3(.110,.106,.100)*(.45+z.f(q*3.0+z.f(p*.6)*1.4)*1.05); c=lerp(c,stein,fels); c=lerp(c,kies,sand*(1.0-fels*.6)); return c*lerp(1.0,.72,Feucht);"
 GELAENDE_RAU = GELAENDE + "return lerp(.94,lerp(.72+halm*.2,.5,max(sand,fels)),Feucht*.8);"
-LAUB = ZUFALL + "float3 p=Pos/100.0; float baum=z.h(int2(floor(p.xy/6.5))), t=z.f(p.xy*.9+p.z*.7); float tief=floor(Uv.x); float3 c=Texture2DSample(Bild,BildSampler,Uv).rgb; return c*lerp(float3(.66,.80,.50),float3(1.02,.92,.46),baum*.7+t*.3)*(.40+t*.42)*(1.0-tief*.09);"
+LAUB = ZUFALL + "float3 p=Pos/100.0; float baum=z.h(int2(floor(p.xy/6.5))), t=z.f(p.xy*.9+p.z*.7); float tief=floor(Uv.x); float3 c=Texture2DSample(Bild,BildSampler,Uv).rgb; c=lerp(dot(c,float3(.30,.59,.11))*float3(1.0,1.0,.82),c,.62); return c*lerp(float3(.70,.80,.56),float3(1.02,.92,.54),baum*.7+t*.3)*(.40+t*.42)*(1.0-tief*.09);"
+# Wolkendecke hinter der Landschaft vor dem Zugfenster: unten der Schein der Doerfer, oben fast schwarz. Uv in Metern (v = 1 - Hoehe).
+NACHTHIMMEL = ZUFALL + "float h=1.0-Uv.y; float2 p=float2(Uv.x*.012,h*.030); float w=z.f(p)*.6+z.f(p*2.7+5.0)*.4; float3 c=lerp(float3(.046,.045,.050),float3(.0075,.011,.024),pow(saturate((h+4.0)/120.0),.55)); return c*(.62+w*.80);"
 # Licht, das durch die Blaetter faellt: gelblicher als die Oberseite. Sonst ist jede Krone von unten schwarz.
 LAUB_DURCH = LAUB.replace("return c*", "return c*float3(1.35,1.45,.55)*")
 # 256 Kennzeichen auf einem Bild, acht nebeneinander. Nr waehlt das Feld (Tools/kennzeichen_malen.py)
@@ -243,7 +245,8 @@ TUCH = "float l=dot(Bild,float3(.30,.59,.11)), hoch=max(Bild.r,max(Bild.g,Bild.b
 # Blut 0 bis 1: ein kleiner dunkler Fleck auf Brusthoehe nach einem Treffer. Leib ist die Mitte der Figur.
 TUCH_WOLLE = ZUFALL + TUCH.replace("return ", "float3 c=") + " if(Blut>.01){ float hoch2=(Pos.z-Leib.z-30.0)/7.0; float fleck=smoothstep(.66,.76,z.f(Uv*13.0)*.62+exp(-hoch2*hoch2)*.40); c=lerp(c,float3(.032,.0012,.0010),fleck*saturate(Blut)*.85); } if(Trauer>.01){ float hell=dot(c,float3(.3,.59,.11)); float bunt=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)); float hemd=smoothstep(.30,.50,hell)*(1.0-smoothstep(.25,.45,bunt)); c=lerp(c,lerp(float3(.008,.008,.010)+hell*.10,float3(hell,hell,hell)*.95,hemd),saturate(Trauer)); } float3 V=normalize(Cam-Pos); float rand=pow(1.0-saturate(dot(normalize(Nrm),V)),3.0); return (c+(c*.7+.006)*rand)*Relief.b;"
 # Koepergewebe: schraege Rippen, nur aus der Naehe. Dazu Naehte und Falten aus dem Reliefbild (Tools/falten_bauen.py)
-TUCH_NORMALE = ZUFALL + "float2 zug=(Relief.rg-.5019608)*2.0; zug/=sqrt(max(.12,1.0-dot(zug,zug))); float nah=saturate(1.0-(length(Cam-Pos)-70.0)/170.0); if(nah<=0.0) return normalize(float3(zug,1.0)); float2 p=Uv*420.0; float w=(p.x+p.y)*6.2831853+z.n(p*.7)*1.6; float2 g=float2(1.0,1.0)*cos(w)*.16+(float2(z.n(p*3.1),z.n(p*3.1+17.3))-.5)*.22; return normalize(float3(zug+g*nah,1.0));"
+# Liest Unreal das Bild trotz allem als Farbe (sRGB), waere flach .216 statt .5: Dann kippt jedes Stoffstueck in seine eigene Richtung und wird schwarz. Deshalb zurueckrechnen.
+TUCH_NORMALE = ZUFALL + "float2 rg=Relief.rg; if(rg.x+rg.y<.64) rg=1.055*pow(max(rg,.0031308),1.0/2.4)-.055; float2 zug=(rg-.5019608)*2.0; zug/=sqrt(max(.12,1.0-dot(zug,zug))); float nah=saturate(1.0-(length(Cam-Pos)-70.0)/170.0); if(nah<=0.0) return normalize(float3(zug,1.0)); float2 p=Uv*420.0; float w=(p.x+p.y)*6.2831853+z.n(p*.7)*1.6; float2 g=float2(1.0,1.0)*cos(w)*.16+(float2(z.n(p*3.1),z.n(p*3.1+17.3))-.5)*.22; return normalize(float3(zug+g*nah,1.0));"
 # Haut: Poren und feine Unebenheit aus der Naehe, Lippen glaenzen etwas mehr
 HAUT_HOEHE = ZUFALL.replace("} z;", "float pore(float2 p){ return n(p)*.55+n(p*2.3+5.1)*.30+n(p*.23+9.7)*.9; } } z;")
 HAUT_NORMALE = HAUT_HOEHE + "float nah=saturate(1.0-(length(Cam-Pos)-45.0)/230.0); if(nah<=0.0) return float3(0.0,0.0,1.0); float2 p=Uv*620.0; float a=z.pore(p); float2 g=float2(z.pore(p+float2(.35,0.0))-a,z.pore(p+float2(0.0,.35))-a); return normalize(float3(g*-.38*nah,1.0));"

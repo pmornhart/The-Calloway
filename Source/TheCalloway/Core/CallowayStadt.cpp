@@ -204,7 +204,7 @@ bool FGame::OnRoam(float S, bool bDriving, int Near)
 	if (Near >= 0 && Near < kLocations && std::find(std::begin(LastPlace), std::end(LastPlace), Near) == std::end(LastPlace)) { if (LastPlace[2] >= 0) Work(.3f); LastPlace[0] = LastPlace[1]; LastPlace[1] = LastPlace[2]; LastPlace[2] = Near; }
 	const EStep K = Step().Kind; const bool bFree = Active == -1 && !InPast() && K == EStep::Free && Wanted() == 0 && !Quiet;
 	if (OfferLeft > 0.f) { OfferLeft -= S; if (!bFree || OfferLeft <= 0.f) DropOffer(); return false; }
-	if (!bFree || !bDriving) return false;
+	if (!bFree || !bDriving || bErrand) return false;
 	RoamClock += S;
 	if (RoamClock < static_cast<float>((150 + (Events * 37 + Declined * 11) % 91) * (1 << std::min(Declined, 2)))) return false;
 	RoamClock = 0.f; OfferLeft = kOfferSeconds; return true;

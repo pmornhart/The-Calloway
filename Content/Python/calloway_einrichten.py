@@ -258,7 +258,8 @@ def lage(m):
         unreal.log_error(f"Calloway: Lage je Haus fehlt ({fehler})")
         vier = m.hlsl("return float4(1,0,0,0);", F4)
     l = m.hlsl(S.LAGE, F4, Lg=vier, Pos=pos)
-    return m.hlsl(S.LAGE_ORT, F3, Lg=l, Pos=pos), m.hlsl(S.LAGE_CAM, F3, Lg=l, Pos=pos, Cam=cam), m.hlsl(S.LAGE_NRM, F3, Lg=l, Nrm=nrm)
+    hebung = m.regler("Hebung", 0.0)
+    return m.hlsl(S.LAGE_ORT, F3, Lg=l, Pos=pos, Hebung=hebung), m.hlsl(S.LAGE_CAM, F3, Lg=l, Pos=pos, Cam=cam, Hebung=hebung), m.hlsl(S.LAGE_NRM, F3, Lg=l, Nrm=nrm)
 
 
 def boden(name, farbe, trocken, nass, groesse, weg, stark):
@@ -619,6 +620,13 @@ def modellmaterialien():
     einfach("M_Lampenschirm", (1, .62, .26), .7, 0, (2.6, 1.35, .48))
     einfach("M_Gluehbirne", (1, .74, .40), .4, 0, (11, 7.2, 3.4))
     einfach("M_Glut", (1, .22, .03), .8, 0, (8, 1.5, .16))
+    # Landschaft vor dem Zugfenster (SM_Fahrt). Kein Licht reicht so weit, sie leuchtet darum selbst ganz schwach
+    for name, ton in (("Nachtwald", (.0016, .0022, .0028)), ("Nachtferne", (.0055, .0072, .011)), ("Nachtberg", (.011, .014, .022)), ("Nachtfeld", (.0065, .0085, .010)), ("Nachtglanz", (.016, .018, .024)), ("Nachtschein", (.15, .10, .045))):
+        einfach("M_" + name, tuple(k * .4 for k in ton), .95, 0, ton)
+    himmel = Mat("M_Nachthimmel")
+    setze(himmel.m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    himmel.an(P.MP_EMISSIVE_COLOR, himmel.hlsl(S.NACHTHIMMEL, F3, Uv=himmel.uv(0)))
+    himmel.fertig()
     einfach("M_Stadtnacht", (.004, .006, .012), .9, 0, (.010, .018, .042))
     einfach("M_Fensterlicht", (1, .66, .30), .5, 0, (2.4, 1.45, .62), True)
     # Glas: durchsichtig, am Rand dichter und heller, wie echtes. Fluessigkeit und Flaschen haben ihre eigene Farbe.
@@ -816,10 +824,12 @@ def reliefbild(figur):
     b = unreal.load_asset(pfad) if EAL.does_asset_exist(pfad) else None
     if not b:
         unreal.log_error(f"Calloway: Bild T_{figur}_Relief fehlt")
-    elif b.get_editor_property("srgb"):
-        setze(b, "srgb", False)
+    elif b.get_editor_property("srgb") or b.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_BC7:
         setze(b, "compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+        setze(b, "srgb", False)  # zuletzt: Die Kompression kann den Schalter wieder umlegen
         EAL.save_loaded_asset(b)
+        if b.get_editor_property("srgb"):
+            unreal.log_error(f"Calloway: T_{figur}_Relief wird noch als Farbe gelesen")
     return b
 
 
@@ -956,6 +966,9 @@ importiere("Texturen", ZIEL, nur_neue=True, von=0, bis=10)  # zuerst, die Materi
 MERKER.einmal("materialien", materialien)
 stand(30)
 modelle()
+for bild in sorted(os.listdir(os.path.join(ROOT, "Rohdaten", "Modelle"))):  # auch wenn nur das Bild neu kam und nicht die Figur
+    if bild.endswith("_Relief.jpg"):
+        reliefbild(bild[2:-len("_Relief.jpg")])
 stand(70)
 MERKER.einmal("glatt", glatt_rasiert)
 MERKER.einmal("grau", ergraut)

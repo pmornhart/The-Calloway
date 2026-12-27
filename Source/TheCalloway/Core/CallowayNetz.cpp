@@ -113,6 +113,89 @@ const FAdresse* Adresse(int X, int Y)
 const std::vector<FBaumstelle>& Baeume() { static const std::vector<FBaumstelle> Alle = [] { std::vector<FBaumstelle> V; for (size_t I = 0; I + 2 < Zahl(kStadtbaeume); I += 3) V.push_back({Punkt(kStadtbaeume + I), static_cast<float>(kStadtbaeume[I + 2]) * .01f}); return V; }(); return Alle; }
 const std::vector<FParkweg>& Parkwege() { static const std::vector<FParkweg> Alle = [] { std::vector<FParkweg> V; size_t P = 0; for (size_t I = 0; I + 1 < Zahl(kParkwegkopf); I += 2) { FParkweg W{static_cast<float>(kParkwegkopf[I + 1]) * .1f, {}}; for (int J = 0; J < kParkwegkopf[I]; ++J, P += 2) W.P.push_back(Punkt(kParkwegpunkte + P)); V.push_back(std::move(W)); } return V; }(); return Alle; }
 const std::vector<std::vector<FPoint>>& Kanaele() { static const std::vector<std::vector<FPoint>> Alle = [] { std::vector<std::vector<FPoint>> V; size_t P = 0; for (size_t I = 0; I < Zahl(kKanalkopf); ++I) { std::vector<FPoint> K; for (int J = 0; J < kKanalkopf[I]; ++J, P += 2) K.push_back(Punkt(kKanalpunkte + P)); V.push_back(std::move(K)); } return V; }(); return Alle; }
+namespace
+{
+	/** Das Gleisfeld ist ein gebogenes Band. S laeuft an seiner linken Laengsseite entlang (vom freien Ende zum Bahnhof), Q von dort quer ins Feld. So folgen alle Gleise der Kurve. */
+	struct FFeldlage
+	{
+		std::vector<FPoint> Rand; std::vector<float> S{0.f}; float Breit = 0.f, Seite = 1.f;
+		FPoint Auf(float X) const { size_t I = 1; while (I + 1 < S.size() && S[I] < X) ++I; const float K = (X - S[I - 1]) / std::max(.01f, S[I] - S[I - 1]); return {Rand[I - 1].X + (Rand[I].X - Rand[I - 1].X) * K, Rand[I - 1].Y + (Rand[I].Y - Rand[I - 1].Y) * K}; }
+		FPoint Richtung(float X) const { const FPoint A = Auf(X - 14.f), B = Auf(X + 14.f); const float D = std::max(.01f, std::hypot(B.X - A.X, B.Y - A.Y)); return {(B.X - A.X) / D, (B.Y - A.Y) / D}; }
+		FPoint Ort(float X, float Q) const { const FPoint P = Auf(X), L = Richtung(X); return {P.X - L.Y * Q * Seite, P.Y + L.X * Q * Seite}; }
+		float Dreh(float X) const { const FPoint L = Richtung(X); return std::atan2(L.Y, L.X) * 57.29578f; }
+	};
+	const FFeldlage& Feldlage()
+	{
+		static const FFeldlage Lage = []
+		{
+			FFeldlage R; const std::vector<FPoint>& F = Gleise(); const size_t N = F.size(); size_t E = 0; // die laengste Kante ist das freie Ende
+			for (size_t I = 0; I < N; ++I) if (const float D = std::hypot(F[(I + 1) % N].X - F[I].X, F[(I + 1) % N].Y - F[I].Y); D > R.Breit) { R.Breit = D; E = I; }
+			R.Rand.push_back(F[E]); for (size_t K = 1; K < N; ++K)
+			{
+				const FPoint P = F[(E + N - K) % N], V = R.Rand.back(); const float D = std::hypot(P.X - V.X, P.Y - V.Y); if (D < 1.f) continue;
+				if (R.Rand.size() > 1) { const FPoint U = R.Rand[R.Rand.size() - 2]; const float D0 = std::hypot(V.X - U.X, V.Y - U.Y); if (((P.X - V.X) * (V.X - U.X) + (P.Y - V.Y) * (V.Y - U.Y)) / (D * D0) < .8f) break; } // hier biegt der Rand zum Bahnhof ab
+				R.Rand.push_back(P); R.S.push_back(R.S.back() + D);
+			}
+			const FPoint A = F[E], B = F[(E + 1) % N], L = R.Richtung(5.f); R.Seite = -L.Y * (B.X - A.X) + L.X * (B.Y - A.Y) > 0.f ? 1.f : -1.f; return R;
+		}();
+		return Lage;
+	}
+	bool GleisFrei(const FFeldlage& F, float S, float Q, float Halb, float Breit)
+	{
+		const int N = std::max(1, static_cast<int>(std::ceil(Halb / 2.f)));
+		for (int I = -N; I <= N; ++I) for (const float B : {-Breit, 0.f, Breit}) { const FPoint P = F.Ort(S + Halb * static_cast<float>(I) / static_cast<float>(N), Q + B); if (!Umschlossen(Gleise(), P) || AufBelag(P) || ImKanal(P)) return false; }
+		return true;
+	}
+	float GleisQuer(int R) { return 2.8f + static_cast<float>(R) * kGleisAbstand; }
+	int GleisZahl(const FFeldlage& F) { return static_cast<int>((F.Breit - 5.f) / kGleisAbstand) + 1; }
+}
+const std::vector<FGleisstueck>& Gleisstuecke()
+{
+	static const std::vector<FGleisstueck> Alle = []
+	{
+		std::vector<FGleisstueck> V; if (Gleise().size() < 3) return V; const FFeldlage& F = Feldlage(); const int Weit = static_cast<int>(F.S.back() / kGleisStueck) + 4;
+		for (int R = 0; R < GleisZahl(F); ++R)
+		{
+			const float Q = GleisQuer(R); const auto Frei = [&](int K) { return GleisFrei(F, (static_cast<float>(K) + .5f) * kGleisStueck, Q, 2.f, 1.5f); }; bool bVor = false, bJetzt = Frei(0);
+			for (int K = 0; K <= Weit; ++K)
+			{
+				const bool bNach = Frei(K + 1); const float S = static_cast<float>(K) * kGleisStueck; const FPoint A = F.Ort(S, Q), B = F.Ort(S + kGleisStueck, Q);
+				if (bJetzt && (bVor || bNach)) V.push_back({{(A.X + B.X) * .5f, (A.Y + B.Y) * .5f}, std::atan2(B.Y - A.Y, B.X - A.X) * 57.29578f, std::hypot(B.X - A.X, B.Y - A.Y), !bVor || !bNach, R % 5 != 4});
+				bVor = bJetzt; bJetzt = bNach;
+			}
+		}
+		return V;
+	}();
+	return Alle;
+}
+const std::vector<FBahngut>& Bahngut()
+{
+	static const std::vector<FBahngut> Alle = []
+	{
+		std::vector<FBahngut> V; if (Gleise().size() < 3) return V; const FFeldlage& F = Feldlage(); const auto Los = [](int A, int B) { return static_cast<int>(((static_cast<unsigned>(A + 500) * 7919u) ^ (static_cast<unsigned>(B + 500) * 104729u)) >> 4 & 1023u); };
+		const float Schritt = kWagenLang + .7f; const int Weit = static_cast<int>(F.S.back() / Schritt) + 1;
+		for (int R = 0; R < GleisZahl(F); ++R)
+		{
+			const float Q = GleisQuer(R); const int Reihe = R % 5; // je fuenf Gleise: Gueter, leer, Reisezug, leer, Masten. In den leeren kommt man mit dem Wagen durch.
+			if (Reihe == 0 || Reihe == 2) for (int K = 0; K <= Weit; ++K)
+			{	// alle fuenf Wagen eine Luecke zum Queren, bei jedem Gleis an derselben Stelle
+				if (K % 6 == 5 || Los(R, K / 6) % 100 > (Reihe == 2 ? 44 : 80)) continue;
+				const float S = (static_cast<float>(K) + .7f) * Schritt;
+				if (GleisFrei(F, S, Q, kWagenLang * .5f + 1.5f, 1.8f)) V.push_back({F.Ort(S, Q), F.Dreh(S), Reihe == 2 ? EBahngut::Reisewagen : EBahngut::Flachwagen, Los(R * 31 + K, K) % 4});
+			}
+			if (Reihe != 4) continue;
+			for (int K = 0; K <= Weit; ++K)
+			{
+				const float S = 12.f + static_cast<float>(K) * 34.f; if (!GleisFrei(F, S, Q, 1.f, 1.f)) continue;
+				V.push_back({F.Ort(S, Q), F.Dreh(S), K % 2 == 0 ? EBahngut::Lichtmast : EBahngut::Fahrmast, 0});
+				if (GleisFrei(F, S + 9.f, Q, 1.f, 1.f)) V.push_back({F.Ort(S + 9.f, Q), F.Dreh(S + 9.f), EBahngut::Signal, Los(R, K) % 3});
+			}
+		}
+		for (const FGleisstueck& G : Gleisstuecke()) if (G.bEnde && G.bSchiene) { bool bNah = false; for (const FBahngut& B : V) bNah |= std::hypot(B.P.X - G.P.X, B.P.Y - G.P.Y) < (B.Art == EBahngut::Prellbock ? 3.f : 11.f); if (!bNah) V.push_back({G.P, G.Dreh, EBahngut::Prellbock, 0}); }
+		return V;
+	}();
+	return Alle;
+}
 const std::vector<FPoint>& Gleise() { static const std::vector<FPoint> V = [] { std::vector<FPoint> K; for (size_t I = 0; I + 1 < Zahl(kGleispunkte); I += 2) K.push_back(Punkt(kGleispunkte + I)); return K; }(); return V; }
 const std::vector<FPoint>& Kueste() { static const std::vector<FPoint> V = [] { std::vector<FPoint> K; for (size_t I = 0; I + 1 < Zahl(kKuestenpunkte); I += 2) K.push_back(Punkt(kKuestenpunkte + I)); return K; }(); return V; }
 const FBoden& Platte() { static const FBoden B = [] { FBoden V; for (size_t I = 0; I + 1 < Zahl(kPlattenpunkte); I += 2) V.P.push_back(Punkt(kPlattenpunkte + I)); V.Ecken.assign(std::begin(kPlattenecken), std::end(kPlattenecken)); return V; }(); return B; }
@@ -152,6 +235,52 @@ namespace
 bool AufPlatte(FPoint W) { static const FDreiecke D = [] { FDreiecke V; V.Dazu(Platte()); return V; }(); return D.Trifft(W); }
 bool AufBelag(FPoint W) { static const FDreiecke D = [] { FDreiecke V; for (const FBoden& B : Belag()) V.Dazu(B); return V; }(); return D.Trifft(W); }
 float Parkreihe(const FStrasse& G) { return G.Klasse == EKlasse::Neben ? G.Halb + .1f : G.Rang >= 3 ? G.Halb - .95f : 0.f; }
+bool AufFahrbahn(FPoint P, float Rand)
+{
+	// Raster von 40 Metern mit allen Strassenstuecken, die hineinreichen
+	constexpr float kMasche = 40.f; constexpr int kN = 130; const auto Zelle = [](float V) { return std::clamp(static_cast<int>(std::floor(V / kMasche)) + kN / 2, 0, kN - 1); };
+	struct FStueck { FPoint A, B; float Halb; };
+	static const std::vector<std::vector<FStueck>> Alle = [&]
+	{
+		std::vector<std::vector<FStueck>> V(static_cast<size_t>(kN * kN));
+		for (const FStrasse& G : Strassen()) for (size_t I = 1; I < G.P.size(); ++I)
+		{
+			const FPoint A = G.P[I - 1], B = G.P[I]; const float R = G.Halb + 3.f;
+			for (int Y = Zelle(std::min(A.Y, B.Y) - R); Y <= Zelle(std::max(A.Y, B.Y) + R); ++Y) for (int X = Zelle(std::min(A.X, B.X) - R); X <= Zelle(std::max(A.X, B.X) + R); ++X) V[static_cast<size_t>(X + Y * kN)].push_back({A, B, G.Halb});
+		}
+		return V;
+	}();
+	for (const FStueck& T : Alle[static_cast<size_t>(Zelle(P.X) + Zelle(P.Y) * kN)])
+	{
+		const float DX = T.B.X - T.A.X, DY = T.B.Y - T.A.Y, L = DX * DX + DY * DY, K = L < .01f ? 0.f : std::clamp(((P.X - T.A.X) * DX + (P.Y - T.A.Y) * DY) / L, 0.f, 1.f);
+		if (std::hypot(P.X - T.A.X - DX * K, P.Y - T.A.Y - DY * K) < T.Halb + std::min(Rand, 3.f)) return true;
+	}
+	return false;
+}
+const std::vector<FLaternenplatz>& Laternenplaetze()
+{
+	static const std::vector<FLaternenplatz> Alle = []
+	{
+		std::vector<FLaternenplatz> V; const std::vector<FStrasse>& Alle0 = Strassen(); for (size_t G0 = 0; G0 < Alle0.size(); ++G0)
+		{
+			const FStrasse& G = Alle0[G0]; if (G.Klasse == EKlasse::Treppe || G.Lang() < 14.f) continue;
+			const float Raum = G.Lang() - 12.f, Schritt = G.Rang < 2 ? 34.f : 27.f; const int N = std::max(1, static_cast<int>(std::lround(Raum / Schritt)));
+			for (int I = 0; I < N; ++I) for (const float Seite : {1.f, -1.f}) if (G.Klasse == EKlasse::Boulevard || (I + static_cast<int>(G0)) % 2 == (Seite > 0.f ? 0 : 1))
+			{
+				// Steht der Fuss auf einer Kreuzung, rueckt er ein Stueck die Strasse hinunter. Ist nirgends Gehweg, faellt die Laterne weg. Gassen haben keinen, dort steht sie am Rand.
+				const float S = 6.f + (static_cast<float>(I) + .5f) * Raum / static_cast<float>(N), Q = Seite * (G.Halb + (G.Rang < 2 ? std::min(.5f, G.Weg * .5f) : .6f));
+				for (const float Ab : {0.f, 3.f, -3.f, 6.f, -6.f, 9.f, -9.f, 12.f, -12.f})
+				{
+					if (S + Ab < 3.f || S + Ab > G.Lang() - 3.f) continue;
+					const FStelle B = Bei(G, S + Ab); const FPoint P{B.P.X - B.V.Y * Q, B.P.Y + B.V.X * Q};
+					if ((AufBelag(P) || G.Klasse == EKlasse::Gasse) && !AufFahrbahn(P, .1f)) { V.push_back({P, {B.V.Y * Seite, -B.V.X * Seite}, static_cast<int>(G0)}); break; }
+				}
+			}
+		}
+		return V;
+	}();
+	return Alle;
+}
 bool Kai(int I) { return I >= 0 && static_cast<size_t>(I) < Zahl(kKaien) && kKaien[I] != 0; }
 bool ImKanal(FPoint P) { if (P.X < -1460.f || P.X > -440.f || P.Y < -420.f || P.Y > 560.f) return false; bool bIn = false; for (const std::vector<FPoint>& K : Kanaele()) if (Umschlossen(K, P)) bIn = !bIn; return bIn; }
 /** Im Block, aber nicht in einem seiner Loecher: Der Saum aussen herum schliesst die ganze Stadt ein. */

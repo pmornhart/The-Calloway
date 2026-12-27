@@ -70,7 +70,11 @@ public:
 	/** Himmel, Licht, Naesse und Nebel. Blitz 0 bis 1 erhellt fuer einen Augenblick alles. bNow: ohne Warten, fuer Fotos und nach dem Schlafen. */
 	void SetWorld(const calloway::FWelt& In, float Blitz, bool bNow);
 	/** Drinnen gibt es weder Himmel noch Regen noch Mond. */
-	void Indoors(bool bOn);
+	void Indoors(bool bOn, bool bView = false);
+	/** Stellt die echte Umgebung dieses Hauses noch einmal um seine zweite Ausgabe herum, damit man durch die Scheiben die eigene Strasse sieht. There: Haustuer der zweiten Ausgabe. Alles haengt an Host. */
+	bool Backdrop(const calloway::orte::FHaus& House, const FTransform& There, AActor& Host);
+	/** Sieht man gerade von drinnen die Strasse? */
+	bool Views() const { return bIndoorView; }
 	/** Unter einem Dach faellt kein Regen, sonst bleibt alles wie draussen. */
 	void Shelter(bool bOn);
 	// --- Laeden zum Hineingehen (Masse und Einrichtung in Core/CallowayLaden.h, das Leben darin in CallowayLaden.cpp)
@@ -126,7 +130,9 @@ private:
 	UMaterialInstanceDynamic* Mood(UPrimitiveComponent* Of, int32 Slot = 0);
 	calloway::FWelt World0{};
 	float Lamps = 1.f, NextWorld = 0.f, NextSky = 0.f, SkyKey = -9.f, LastFlash = 0.f;
-	bool bIndoors = false, bShelter = false;
+	bool bIndoors = false, bIndoorView = false, bShelter = false;
+	/** Fassaden vor den Scheiben, sie hoeren auf dasselbe Wetter. Leer, sobald niemand mehr drinnen ist. */
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> ViewMoods;
 	/** Raum eines Ladens. Plan: Tuer an der Hauswand auf dem geraden Plan, At: derselbe Punkt in der Stadt, Leaf: erster von drei Eintraegen in ShopLeaves (zwei Fluegel und der Riegel). */
 	struct FShopRoom { int32 Shop = -1; FVector Plan = FVector::ZeroVector; float Mass = 1.f; FTransform At; int32 Leaf = -1; const calloway::orte::FHaus* Home = nullptr; };
 	TArray<FShopRoom> ShopRooms;
@@ -148,6 +154,7 @@ private:
 	/** Platte, Bloecke mit Bordstein, Strassen und Kaimauern. */
 	void BuildShore();
 	/** Gelaende rings um die Stadt mit Haeusern, Mauern und Baenken. */
+	void BuildYard();
 	void BuildLand();
 	/** Hafenring, Querspange, Rampen, Zubringer und Landstrassen. */
 	void BuildRing(UInstancedStaticMeshComponent* Solid);

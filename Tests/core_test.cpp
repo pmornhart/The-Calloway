@@ -455,6 +455,7 @@ static void TestCalm()
 	// Atempause: freies Spiel, laeuft ab oder endet auf Wunsch, Auftraege gehen, der Spielstand vergisst sie
 	FGame G; while (G.Mission().Id != "schatten") PlayStep(G, 0); while (G.StepIndex + 1 < static_cast<int>(G.Mission().Steps.size())) PlayStep(G, 0); PRUEFE(G.SkipSit()); PRUEFE(G.Resting() && G.Step().Kind == EStep::Free && !G.CanRestart() && !G.StoryLocked() && G.MissionLocation() < 0 && G.RestLeft() == 120.f && !G.Objective().empty() && G.CanStreet());
 	{ FGame A = G; int T = 0; while (A.Resting()) { A.OnTick(1.f); PRUEFE(++T <= 120); } PRUEFE(T == 120 && A.Step().Kind == EStep::Call && A.Mission().Id == "kraehennest" && !A.EndRest()); }
+	{ FGame A = G; A.bErrand = true; for (int T = 0; T < 900; ++T) { A.OnTick(1.f); PRUEFE(!A.OnRoam(1.f, true, T / 60)); } PRUEFE(A.Resting() && A.RestLeft() == 120.f); A.bErrand = false; for (int T = 0; T < 120; ++T) A.OnTick(1.f); PRUEFE(A.Step().Kind == EStep::Call); } // unterwegs zu etwas: Das Ziel wechselt nicht
 	{ FGame A = G; PRUEFE(A.EndRest() && A.Mission().Id == "kraehennest" && A.RestLeft() == 0.f); FGame L; PRUEFE(L.Load(G.Save())); PRUEFE(!L.Resting() && L.Mission().Id == "kraehennest"); PRUEFE(L.Save() == G.Save()); }
 	{ FGame A = G; PRUEFE(!A.OpenJobs().empty() && A.StartJob(A.OpenJobs().front()) && !A.Resting()); A.OnTick(1.f); PRUEFE(A.LeaveJob() && A.Resting() && A.RestLeft() == 120.f && A.EndRest() && A.StepIndex == 0); }
 	// Kassen: Herumstehen bringt nichts, Pendeln zwischen zwei Ecken auch nicht, Wege und Missionen schon
