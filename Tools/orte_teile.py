@@ -402,10 +402,26 @@ def blatt(b, h, stil, s, griff="Messing"):
 
 
 # ---------------------------------------------------------------- Haus
-def koerper(b, t, h, s, dach="Dachgrau", attika=.45, x=0., y=0., hinten=None, kante=None):
+def seitenwand(x, v, y0, y1, h, kante="Sandstein"):
+    """Damit eine freie Seitenwand nicht kahl ist: Sockel, Simse und flache Fenster. v: -1 links, 1 rechts. Es ragt hoechstens 10 cm vor, Nachbarn duerfen anstossen"""
+    def q(a, c, z0, z1, vor, s): k(min(x, x + v * vor), max(x, x + v * vor), a, c, z0, z1, s)
+    r = random.Random(round(y1 * 100) + (7 if v > 0 else 3)); stock = [z_ for z_ in (1.15 + 3.15 * i for i in range(1, 9)) if z_ + 1.75 < h]; n = max(1, int((y1 - y0 - 1.6) / 2.7)); weit = (y1 - y0) / n
+    q(y0 + .02, y1 - .02, 0, .55, .06, kante)
+    for z_ in stock: q(y0 + .02, y1 - .02, z_ - .72, z_ - .58, .07, kante)
+    for z_ in stock:
+        for i in range(n):
+            if n > 2 and r.random() < .12: continue
+            m = y0 + weit * (i + .5); b = .48; o = z_ + 1.45; s = "Stubenlicht" if r.random() < .3 else "Dunkelglas"
+            q(m - b, m + b, z_, o, .012, s); q(m - b - .10, m + b + .10, z_ - .10, z_, .10, kante); q(m - b - .10, m + b + .10, o, o + .14, .06, kante)
+            for a, c in ((m - b - .06, m - b), (m + b, m + b + .06), (m - .02, m + .02)): q(a, c, z_, o, .045, "Lack_Weiss")
+            q(m - b, m + b, z_ + .92, z_ + .96, .04, "Lack_Weiss")
+
+
+def koerper(b, t, h, s, dach="Dachgrau", attika=.45, x=0., y=0., hinten=None, kante=None, seiten=None):
     """Seiten, Rueckwand und flaches Dach. Die Vorderwand macht eine Wand"""
     x0, x1 = x - b / 2, x + b / 2; hinten = hinten or s; Z.G.hoch = max(Z.G.hoch, h + attika); o = h + attika
     for e, n, q in (([(x0, y, 0), (x0, y + t, 0), (x0, y + t, o), (x0, y, o)], (-1, 0, 0), s), ([(x1, y, 0), (x1, y + t, 0), (x1, y + t, o), (x1, y, o)], (1, 0, 0), s), ([(x0, y + t, 0), (x1, y + t, 0), (x1, y + t, o), (x0, y + t, o)], (0, 1, 0), hinten)): flaechen(e, [(0, 1, 2, 3)], q, 0, n)
+    if seiten or (seiten is None and Z.G.id not in ("kuehlhaus", "friedhof", "kapelle") and t >= 6 and h >= 5 and x == 0 and y == 0 and len(LAGE) == 1): [seitenwand(q, v, y, y + t, h) for q, v in ((x0, -1), (x1, 1))]
     if dach: flaechen([(x0, y, h), (x1, y, h), (x1, y + t, h), (x0, y + t, h)], [(0, 1, 2, 3)], dach, 0, (0, 0, 1))
     if attika:
         d = .22; platte([(x0 - .03, y - .03), (x1 + .03, y - .03), (x1 + .03, y + t + .03), (x0 - .03, y + t + .03)], o, o + .07, kante or "Kantstein", "xy", [[(x0 + d, y + d), (x0 + d, y + t - d), (x1 - d, y + t - d), (x1 - d, y + d)]])

@@ -3,6 +3,7 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.3.4: Seitenwände (27.12.2026 nachts, noch nie in Unreal gebaut):** 46 der eigenen Häuser haben an den Seiten Fenster, Simse und Sockel (`seitenwand` in `Tools/orte_teile.py`, ab 5 m Höhe von selbst). Höchstens 10 cm vor der Wand, keine neue Kollision.
 - **Spiel 0.3.3: Beobachten, Türen, Sprung, Arme (Vorgaben von Philip, 27.12.2026 nachts, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat` (macht der Launcher selbst).
   - **Beobachten (Vorgabe: „Da muss wirklich was passieren“, Vorbild GTA 5):** Abläufe in `Core/CallowayVorgang.h`, je Beobachtung einer, elf Stück. Wer, ab welchem Anteil der Zeit, was, wo, mit welchem Gegenstand, und was Lucian daran erkennt (Zeile unter dem Balken, nur Text). Gespielt von `PlayEvent` in `CallowaySpaeh.cpp`. Dauer und gesprochene Sätze sind unverändert. `RedeAb` hält Sätze zurück, bis man das Passende sieht. Der Test `spaeh` verlangt zu jedem `watch` der Geschichte einen Ablauf, prüft Wege, Abstände und Lesezeit.
   - Getragenes: `Trage`, `Halte`, `Notiere` in `Core/CallowayGriff.h`, `Carry` in `CallowayFighter.cpp`, Modelle `SM_Beute_Hand*` aus `Tools/beute_bauen.py`.
@@ -35,7 +36,7 @@
   - **Hafen:** 1.629 Container, Kisten, Poller, 61 Kutter, Bänke, Lampen, Leute am Kai.
   - **Verkehr und Leute:** Etwa die Hälfte der neuen Wagen kommt entgegen, 2.554 Fahrspuren. 656 Treffpunkte mit Gruppen von 2 bis 4 Leuten, davor 31 von 32 Läden. Passanten laufen am Rand.
   - Ändern sich Landstraßen in `CallowayRing.cpp`, zuerst `Tools/stadt/landstrassen.cpp` laufen lassen, dann `stadt_bauen.py`. Der Stadtplan im Büro (`T_Stadtplan.jpg`) wird aus `Karte_Plan.jpg` umgefärbt.
-  - **Beim ersten Bau ansehen:** Drehrichtung und Kollision der 14 neuen Modelle, Kutter auf Wasserhöhe, Dichte des Gegenverkehrs, Gruppen im Weg, Wagen in geschlossenen Höfen. Kahle Seitenwände der Ladenhäuser sind noch offen.
+  - **Beim ersten Bau ansehen:** Drehrichtung und Kollision der 14 neuen Modelle, Kutter auf Wasserhöhe, Dichte des Gegenverkehrs, Gruppen im Weg, Wagen in geschlossenen Höfen.
   - Wer sitzt, muss 18 cm vor der Sitzmitte stehen (Hocker 14), weil die Hüfte im Sitzen hinter dem Mittelpunkt der Figur liegt.
   - **Beim ersten Bau ansehen:** Schatten der Hutkrempe im Gesicht, Bilder pro Sekunde in Szenen, Hautflecken nicht zu stark.
   - **Beim ersten Bau ansehen:** Szenen im Haus (Licht, Kamera, Höhe der Figuren, Ausgang), Türen zu Büro und Schlafzimmer.
@@ -52,7 +53,7 @@
     - Fotolauf: `PhotoSee` sucht freie Sicht (05, 06, 12, 15, 16, 38, 43, 44, 50, 51, 54, 55, 57, 60, 74, 77, 78 zeigten Wände, Schwarz oder das Innere von Wagen). Lucian dort mit Hut und Bart.
     - `MeasurePhotos` misst zum Schluss, was in der Innenstadt bremst, Ergebnis unten in `bericht.txt`. **Danach gezielt schneller machen.**
     - Innenräume heller, Kollision an fünf Stellen ergänzt.
-  - Noch schlecht: Rückwände mancher Ladenhäuser kahl (Juwelier), Bäume im Park von unten dunkel, Autobahnteiler endet mit Knick an der Abfahrt.
+  - Noch schlecht: Bäume im Park von unten dunkel, Autobahnteiler endet mit Knick an der Abfahrt.
 - **Eigene Häuser für alle 73 Orte, Läden und Clubs, 69 begehbar (26.12.2026 abends, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`, sonst stehen die alten Häuser da.
   - Bauen: `Tools/orte_bauen.py` mit den Beschreibungen in `Tools/orte/*.py` (Python mit `bpy`). `alles` schreibt die Modelle und `Core/OrteData.inl`, `alles <Kennung>` nur einzelne, `tabelle` nur die Tabelle, `bild=<Ordner>` rendert Vorschauen. **Nach jeder Änderung an einem Haus danach einmal `tabelle` laufen lassen.** `OrteData.inl` nie von Hand ändern.
   - Je Ort `SM_Haus_*` (außen), `SM_Innen_*`, `SM_Tuer_*`, dazu Möbel `SM_M_*`. Tabelle und Wege im Kern: `Core/CallowayOrte.*` (Rahmen: Türmitte, X längs der Wand, Y hinein, Zentimeter).
