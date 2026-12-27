@@ -88,6 +88,7 @@ type Zustand struct {
 	Werkstatt     bool              `json:"werkstatt"`
 	Neuigkeiten   []spiel.Neuigkeit `json:"neuigkeiten"`
 	OhneNetz      bool              `json:"ohneNetz"`
+	Bau           *Bau              `json:"bau,omitempty"`
 	Eigen         bool              `json:"eigen"` // gespielt wird das selbst gebaute Spiel aus dem Quellcode-Ordner
 }
 

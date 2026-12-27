@@ -512,6 +512,31 @@ case "$5" in *Paket.ps1) mkdir -p Paket/Windows; printf '#!/bin/sh\ntouch "`+pr+
 	if a.z.Neueste != "0.3.0" {
 		t.Fatal(a.z.Neueste)
 	}
+	// Update: Der Launcher lädt selbst, gibt die Datei weiter und bringt zuerst die neuen Skripte mit.
+	archiv("spiel-main/TheCalloway.uproject", "spiel-main/Skripte/Calloway.ps1", "spiel-main/Skripte/Update.ps1", "spiel-main/Skripte/unter/fremd.ps1")
+	p.schreibe(filepath.Join(p.lager, "api", "baum"), []byte(`{"tree":[{"size":1000},{"size":3000},{}]}`))
+	if n := a.q.Umfang(context.Background()); n != 3560 {
+		t.Fatal(n)
+	}
+	_ = os.Remove(filepath.Join(pr, "liste.txt"))
+	ps("0.3.0", `$(test -s "$CALLOWAY_ZIP" && test -f Skripte/Update.ps1; echo $?)`)
+	p.wartWerkstatt()
+	if err := a.WerkstattStart("bauen", Ausgabe{}); err != nil {
+		t.Fatal(err)
+	}
+	if e := <-p.f.ende; !e.Ok {
+		t.Fatalf("%+v", e)
+	}
+	lage("bereit")
+	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Update.ps1\nPaket.ps1\n" || a.z.Installiert != "0.3.0" {
+		t.Fatalf("%s %+v", b, a.z)
+	}
+	if _, err := os.Stat(filepath.Join(d, "daten", "quellcode.zip")); err == nil {
+		t.Fatal("ZIP blieb liegen")
+	}
+	if _, err := os.Stat(filepath.Join(d, "daten", "bauzeiten.json")); err != nil {
+		t.Fatal("Bauzeiten nicht gemerkt")
+	}
 	p.aus.Store(true)
 	a.Suche()
 	lage("kein_netz_spiel")

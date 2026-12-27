@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -149,6 +150,43 @@ func (q *Quelle) Bereich(ctx context.Context, v Verweis, ab, n int64, fortschrit
 		}
 		return b, err
 	})
+}
+
+const (
+	archivAnteil  = 0.89      // so viel vom Umfang der Dateien bleibt in der ZIP übrig (nachgemessen an 0.3.4)
+	archivAnnahme = 320 << 20 // wenn GitHub keine Auskunft gibt
+)
+
+// Umfang schätzt, wie groß das Archiv von main wird: Die Liste aller Dateien nennt jede Größe.
+// Fast alles darin ist schon gepackt (Klänge, Bilder), der Rest wiegt wenig. Deshalb reicht ein fester Anteil.
+func (q *Quelle) Umfang(ctx context.Context) int64 {
+	u, err := url.Parse(q.Basis)
+	if err != nil {
+		return archivAnnahme
+	}
+	adresse := q.Basis + "/api/baum"
+	if u.Host == "github.com" {
+		adresse = "https://api.github.com/repos" + u.Path + "/git/trees/main?recursive=1"
+	}
+	ctx, ende := context.WithTimeout(ctx, 15*time.Second)
+	defer ende()
+	b, err := q.einmal(ctx, adresse, 0, -1, 64<<20, nil)
+	if err != nil {
+		return archivAnnahme
+	}
+	var baum struct {
+		Tree []struct {
+			Size int64 `json:"size"`
+		} `json:"tree"`
+	}
+	if json.Unmarshal(b, &baum) != nil || len(baum.Tree) == 0 {
+		return archivAnnahme
+	}
+	summe := int64(0)
+	for _, d := range baum.Tree {
+		summe += max(d.Size, 0)
+	}
+	return int64(float64(summe) * archivAnteil)
 }
 
 // Archiv lädt den Quellcode von main als ZIP in eine Datei. Die Größe nennt GitHub nicht, ein Bereich geht auch nicht.

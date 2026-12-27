@@ -22,6 +22,7 @@ type werkstatt struct {
 	stop    context.CancelFunc
 	zeilen  []prozess.Zeile
 	schritt string
+	uhr     *bauuhr
 }
 
 const spielExe = "TheCalloway.exe"
@@ -40,6 +41,12 @@ func (x *Api) eigenes() (exe, version string) {
 		version = "0.0.0" // von Hand gebaut, bevor es die Datei gab
 	}
 	return exe, version
+}
+
+func (x *Api) werkLaeuft() bool {
+	x.werk.mu.Lock()
+	defer x.werk.mu.Unlock()
+	return x.werk.stop != nil
 }
 
 func (x *Api) baut() bool {
@@ -138,19 +145,28 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	x.werk.stop, x.werk.zeilen, x.werk.schritt = stop, nil, schritt
+	if x.werk.uhr = nil; schritt == "bauen" {
+		x.werk.uhr = neueBauuhr(x.datei("bauzeiten.json"))
+	}
+	uhr := x.werk.uhr
 	x.werk.mu.Unlock()
 	if schritt == "bauen" {
-		x.setze(func(z *Zustand) { z.Lage, z.Fehler = "baut", nil })
+		x.setze(func(z *Zustand) { z.Lage, z.Fehler, z.Bau = "baut", nil, nil })
 	}
 
 	schluss := make(chan struct{})
 	go func() { // Zeilen gebündelt schicken, ein Build schreibt sehr viele
 		t := time.NewTicker(80 * time.Millisecond)
 		defer t.Stop()
-		for {
+		for n := 0; ; n++ {
 			select {
 			case <-t.C:
 				x.schickeZeilen()
+				if uhr != nil && n%12 == 0 { // rund einmal je Sekunde
+					if b := uhr.stand(time.Now()); b != nil {
+						x.setze(func(z *Zustand) { z.Bau = b })
+					}
+				}
 			case <-schluss:
 				return
 			}
@@ -159,6 +175,10 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 	go func() {
 		var err error
 		code := 0
+		umgebung := []string{"CALLOWAY_LAUNCHER=1"}
+		if schritt == "bauen" { // Paket.ps1 baut danach ohnehin
+			umgebung = append(umgebung, "CALLOWAY_NUR_HOLEN=1")
+		}
 		if istSkript && !IstProjekt(p) {
 			if x.eigenerBau() {
 				err = x.holeQuellcode(ctx, p)
@@ -168,12 +188,21 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 			if schritt == "update" || schritt == "bauen" { // frisch geholt ist schon der neueste Stand
 				liste = map[string][]string{"update": {"Einrichten.ps1"}, "bauen": {"Paket.ps1"}}[schritt]
 			}
+		} else if (schritt == "update" || schritt == "bauen") && x.eigenerBau() && !hatGit(p) {
+			// Der Launcher lädt selbst: Er zeigt dabei Tempo und Restzeit, das Skript kann das nicht.
+			x.sage("=== Spiel holen ===")
+			var zip string
+			if zip, err = x.ladeQuellcode(ctx); err == nil {
+				defer os.Remove(zip)
+				err = neueSkripte(zip, p)
+				umgebung = append(umgebung, "CALLOWAY_ZIP="+zip)
+			}
 		}
 		if err == nil && istSkript {
 			for _, skript := range liste {
 				code, err = prozess.Laufe(ctx, prozess.Befehl{Programm: "powershell.exe",
 					Args:   []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(p, "Skripte", skript)},
-					Ordner: p, Umgebung: []string{"CALLOWAY_LAUNCHER=1"}}, x.zeile)
+					Ordner: p, Umgebung: umgebung}, x.zeile)
 				if err != nil || code != 0 {
 					break
 				}
@@ -188,6 +217,9 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 		}
 		close(schluss)
 		x.schickeZeilen()
+		if uhr != nil && e.Ok {
+			uhr.gelungen(time.Now())
+		}
 		stop()
 		x.werk.mu.Lock()
 		x.werk.stop, x.werk.schritt = nil, ""
@@ -212,8 +244,11 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 
 func (x *Api) zeile(z prozess.Zeile) {
 	x.werk.mu.Lock()
+	defer x.werk.mu.Unlock()
+	if u := x.werk.uhr; u != nil && u.zeile(z.Text, time.Now()) || standZeile.MatchString(z.Text) {
+		return
+	}
 	x.werk.zeilen = append(x.werk.zeilen, z)
-	x.werk.mu.Unlock()
 }
 
 func (x *Api) schickeZeilen() {

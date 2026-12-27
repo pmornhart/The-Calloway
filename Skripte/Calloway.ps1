@@ -99,11 +99,17 @@ function Zeige-Fehler($log) {
     Write-Host "Diese kleine Datei an Claude schicken: $kurz" -ForegroundColor Yellow
 }
 
+# Zählzeilen von Unreal ("[12/345] Compile", "Cooked packages 10 Packages Remain 90 Total 100") für die Restzeit im Launcher.
+function Melde-Stand($z) {
+    if ($env:CALLOWAY_LAUNCHER -ne '1') { return }
+    if ($z -match 'CALLOWAY-STAND (\d+) (\d+)' -or $z -match 'Cooked packages (\d+) Packages Remain \d+ Total (\d+)' -or $z -match '^\s*\[(\d+)/(\d+)\] ') { Write-Host "#stand $($Matches[1]) $($Matches[2])" }
+}
+
 function Baue-Editor($engine) {
     $ErrorActionPreference = 'Continue' # sonst bricht PowerShell 5.1 bei jeder Warnung des Programms ab
     $log = Join-Path $LogOrdner 'Einrichten-Build.log'
     Write-Host 'Baue das Spiel (beim ersten Mal 5 bis 15 Minuten) ...'
-    & (Join-Path $engine.Pfad 'Engine\Build\BatchFiles\Build.bat') TheCallowayEditor Win64 Development "-Project=$UProject" -WaitMutex -NoHotReload *> $log
+    & (Join-Path $engine.Pfad 'Engine\Build\BatchFiles\Build.bat') TheCallowayEditor Win64 Development "-Project=$UProject" -WaitMutex -NoHotReload *>&1 | ForEach-Object { $z = "$_"; $z; Melde-Stand $z } | Out-File -LiteralPath $log -Encoding UTF8
     if ($LASTEXITCODE -ne 0) {
         Write-Host 'Der Build ist fehlgeschlagen. Die letzten Fehlerzeilen:' -ForegroundColor Red
         Zeige-Fehler $log
@@ -119,7 +125,7 @@ function Starte-Python($engine, $skript, $name) {
     $cmd = Join-Path $engine.Pfad 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
     Write-Host 'Unreal legt jetzt Materialien, Modelle und Klänge an. Das kann 5 bis 20 Minuten dauern, hier bewegt sich dabei nichts.'
     Write-Host 'Dieses Fenster bitte offen lassen, sonst bricht es ab.' -ForegroundColor Yellow
-    & $cmd $UProject -run=pythonscript "-script=$skript" -unattended -nosplash -nopause -stdout *> $log
+    & $cmd $UProject -run=pythonscript "-script=$skript" -unattended -nosplash -nopause -stdout *>&1 | ForEach-Object { $z = "$_"; $z; Melde-Stand $z } | Out-File -LiteralPath $log -Encoding UTF8
     if ($LASTEXITCODE -ne 0) { Write-Host "$name hat Fehler gemeldet. Protokoll: $log" -ForegroundColor Yellow; return $false }
     return $true
 }

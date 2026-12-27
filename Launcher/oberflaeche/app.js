@@ -79,7 +79,7 @@
 
   let z = null, e = null, seite = 'spielen', kleinGemeldet = false, uhrwerk = null;
   let menueOffen = false;
-  const werk = { schritt: '', art: '', beginn: 0, ende: 0, stand: {}, mitlaufen: true, info: null, zeilen: [], fehler: '', phase: '' };
+  const werk = { schritt: '', art: '', beginn: 0, ende: 0, stand: {}, mitlaufen: true, info: null, zeilen: [], fehler: '' };
 
   const LAEDT = ['laden_neu', 'laden_update', 'laden_reparatur'];
   const ARBEIT = ['suchen', 'pruefen', 'einrichten', 'startet', 'entfernen', 'baut'].concat(LAEDT);
@@ -134,6 +134,22 @@
     return null;
   }
 
+  // Beim Bauen: links der Schritt, rechts seine Restzeit, darunter die Zeit bis zum Spielen.
+  function bauTeil() {
+    const f = T.fortschritt, b = z.bau, v = T.zustand.baut;
+    if (!b) {
+      return h('div.baustand', null, h('p.stand-titel', null, v.titel), h('div.balken', { 'data-unbestimmt': 1 }, h('i')),
+        h('div.zahlen', null, h('span.stark', null, T.werkstatt.beginnt), h('span.rechts', null, f.restBerechnen)));
+    }
+    const d = new Date(Date.now() + b.alles * 1000), m = Math.max(1, Math.round(b.alles / 60));
+    const zeitBis = t(b.grob ? f.bisGrob : f.bis, { dauer: (m >= 60 ? Math.floor(m / 60) + ' Std. ' : '') + (m % 60) + ' Min.', uhrzeit: d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') });
+    return h('div.baustand', null, h('p.stand-titel', null, t(b.laedt ? v.titelLaden : v.titelSchritt, b)),
+      h('div.balken', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': b.prozent }, h('i', { style: 'width:' + Math.max(1, b.prozent) + '%' })),
+      h('div.zahlen', null,
+        h('span.stark', null, b.laedt ? t(f.vonGesamt, { geladen: menge(b.fertig), gesamt: menge(b.gesamt) }) + (b.rate >= 0 ? ' · ' + tempo(b.rate) : '') : b.schritt), h('span.rechts', null, rest(b.rest))),
+      h('div.zahlen', null, h('span', null, f.insgesamt), h('span.rechts', null, zeitBis)));
+  }
+
   function standTeil() {
     const w = werte(), lage = z.lage;
     if (lage === 'fehler') {
@@ -148,8 +164,7 @@
     }
     const v = T.zustand[lage];
     if (lage === 'baut') {
-      return h('div.stand', null, h('p.stand-titel', null, v.titel), h('div.balken', { 'data-unbestimmt': 1 }, h('i')),
-        h('div.zahlen', null, h('span.stark', { id: 'bauphase' }, werk.phase), h('span.rechts', { id: 'baustand' }, werkstandText())),
+      return h('div.stand', null, bauTeil(),
         h('div.verweise', null, h('button.textknopf', { onclick: () => zeige('werkstatt') }, T.verweis.protokoll)));
     }
     if (LAEDT.includes(lage) || ['pausiert', 'pruefen'].includes(lage) && z.gesamt > 0) {
@@ -232,7 +247,8 @@
 
   function werkstandText() {
     if (!werk.art) return '';
-    return t(T.werkstatt.status[werk.art], { zeit: zeit((werk.art === 'laeuft' ? Date.now() : werk.ende) - werk.beginn) });
+    const bau = werk.art === 'laeuft' && werk.schritt === 'bauen' && z && z.bau;
+    return t(T.werkstatt.status[werk.art], { zeit: zeit((werk.art === 'laeuft' ? Date.now() : werk.ende) - werk.beginn) }) + (bau ? ' · ' + rest(bau.alles) : '');
   }
 
   function zeileArt(s) {
@@ -269,7 +285,7 @@
   }
 
   async function schritt(id, ausgabe) {
-    Object.assign(werk, { schritt: id, art: 'laeuft', beginn: Date.now(), zeilen: [], fehler: '', phase: T.werkstatt.beginnt });
+    Object.assign(werk, { schritt: id, art: 'laeuft', beginn: Date.now(), zeilen: [], fehler: '' });
     delete werk.stand[id];
     zeichneSeite();
     try {
@@ -313,6 +329,10 @@
     const s = seite === 'werkstatt' && z.werkstatt ? 'werkstatt' : 'spielen';
     // Beim Laden kommen viele Meldungen: nur den Bereich unter dem Knopf neu zeichnen.
     const schluessel = [s, z.lage, menueOffen, z.werkstatt, z.installiert].join('|');
+    if (!immer && s === 'spielen' && schluessel === gezeichnet && z.lage === 'baut') {
+      const alt = fenster.querySelector('.baustand');
+      if (alt) { alt.replaceWith(bauTeil()); return; }
+    }
     if (!immer && s === 'spielen' && schluessel === gezeichnet && LAEDT.concat('pruefen').includes(z.lage)) {
       const alt = fenster.querySelector('.stand');
       if (alt) { alt.replaceWith(standTeil()); return; }
@@ -335,8 +355,9 @@
 
   /* ---------------------------------------------------------------- Überlagerungen */
 
-  let vorher = null;
+  let vorher = null, frageNr = 0;
   function zu() {
+    frageNr++;
     $('ueber').replaceChildren();
     if (vorher && vorher.isConnected) vorher.focus();
     vorher = null;
@@ -344,7 +365,9 @@
   function lege(inhalt) {
     if (!vorher) vorher = document.activeElement;
     menueOffen = false;
-    $('ueber').replaceChildren(h('div.vorhang', { onmousedown: (ev) => { if (ev.target === ev.currentTarget) zu(); } }, inhalt));
+    // War schon ein Blatt offen, wechselt nur der Inhalt. Neu einblenden ließe das Fenster kurz verschwinden.
+    const offen = !!$('ueber').querySelector('.vorhang');
+    $('ueber').replaceChildren(h('div.vorhang' + (offen ? '.gleich' : ''), { onmousedown: (ev) => { if (ev.target === ev.currentTarget) zu(); } }, inhalt));
     const f = inhalt.querySelector('[data-zuerst]') || inhalt.querySelector('input:not([type=checkbox]), .knopf, button');
     if (f) f.focus();
   }
@@ -402,9 +425,10 @@
   /* ---------------------------------------------------------------- Einstellungen */
 
   async function einstellungen(reiter) {
-    const x = T.einstellungen;
-    e = await go().Einstellung();
-    const sicher = reiter === 'spielstaende' ? await go().Sicherungen() : [];
+    const x = T.einstellungen, nr = ++frageNr;
+    const [stand, sicher] = await Promise.all([go().Einstellung(), reiter === 'spielstaende' ? go().Sicherungen() : []]);
+    if (nr !== frageNr) return; // inzwischen anderer Reiter oder geschlossen
+    e = stand;
     const speichere = (aend) => { Object.assign(e, aend); fenster.classList.toggle('ruhig', !e.bewegung); return go().Stelle(e); };
     const schalter = (name, an) => { const b = h('button.schalter', { role: 'switch', 'aria-checked': String(an), 'aria-label': name.titel, onclick: () => { an = !an; b.setAttribute('aria-checked', String(an)); b.lastChild.textContent = an ? x.an : x.aus; speichere({ [name.feld]: an }); } }, h('i'), h('span', null, an ? x.an : x.aus)); return b; };
     const auswahl = (feld, wahl, jetzt, zahlig, titel) => h('div.auswahl', null, h('select', { 'aria-label': titel, onchange: (ev) => speichere({ [feld]: zahlig ? Number(ev.target.value) : ev.target.value }) },
@@ -434,8 +458,15 @@
       h('div.ueber-text', null, h('p.hell', null, x.daten), h('p', null, x.bilder), h('p', null, x.schriften), h('p.hell', null, x.verfasst)),
       h('div.ueber-knoepfe', null, klein(x.suchen, () => { zu(); tue(() => go().Suche())(); }), klein(x.protokolle, tue(() => go().Oeffne('daten'))),
         z.werkstatt ? null : klein(x.werkstatt, async () => { try { if (await go().WaehleProjekt()) { zu(); zeige('werkstatt'); ladeWerkstatt(); } } catch (f) { hinweis(String(f), 'warn'); } }))];
+    // Ist das Fenster schon offen, bleibt es stehen und nur die rechte Seite wechselt.
+    const da = $('ueber').querySelector('.blatt.einstellungen');
+    if (da) {
+      da.querySelectorAll('.ein-reiter button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.reiter === reiter)));
+      da.querySelector('.ein-feld').replaceWith(h('div.ein-feld', null, inhalt));
+      return;
+    }
     lege(h('div.blatt.einstellungen', { role: 'dialog', 'aria-modal': 'true', 'aria-label': x.titel },
-      h('div.ein-seite', null, h('h2', null, x.titel), h('div.ein-reiter', { role: 'tablist' }, Object.entries(x.reiter).map(([k, v]) => h('button', { role: 'tab', 'aria-selected': String(k === reiter), 'data-zuerst': k === reiter ? 1 : null, onclick: () => einstellungen(k) }, v)))),
+      h('div.ein-seite', null, h('h2', null, x.titel), h('div.ein-reiter', { role: 'tablist' }, Object.entries(x.reiter).map(([k, v]) => h('button', { role: 'tab', 'data-reiter': k, 'aria-selected': String(k === reiter), 'data-zuerst': k === reiter ? 1 : null, onclick: () => einstellungen(k) }, v)))),
       h('div.ein-haupt', null, zuKnopf(), h('div.ein-feld', null, inhalt))));
   }
 
@@ -444,6 +475,7 @@
   function neuerZustand(n) {
     const alt = z, war = alt && alt.lage;
     z = n;
+    if (alt && JSON.stringify(alt) === JSON.stringify(n)) return; // nichts Neues: nicht neu zeichnen, sonst flackert die Seite
     if (!alt || alt.werkstatt !== n.werkstatt) { zeichneKopf(); ladeWerkstatt(); }
     if (war && war !== n.lage) menueOffen = false;
     if (kleinGemeldet && n.lage !== 'suchen') { kleinGemeldet = false; if (n.lage === 'bereit') hinweis(T.hinweis.aktuell); }
@@ -470,7 +502,6 @@
   });
   window.runtime.EventsOn('werkstatt_zeilen', (l) => {
     werk.zeilen.push(...l);
-    for (const s of l) { const m = /^=== (.*) ===$/.exec(s.text); if (m) { werk.phase = m[1]; if ($('bauphase')) $('bauphase').textContent = m[1]; } }
     if (werk.zeilen.length > 4000) werk.zeilen.splice(0, werk.zeilen.length - 4000);
     const k = $('zeilen');
     if (!k) return;
@@ -486,7 +517,6 @@
   });
   uhrwerk = setInterval(() => {
     if (werk.art === 'laeuft' && $('werkstand')) $('werkstand').textContent = werkstandText();
-    if (werk.art === 'laeuft' && $('baustand')) $('baustand').textContent = werkstandText();
     if (z && z.lage === 'kein_netz' && z.sekunden > 1) { z.sekunden--; zeichneSeite(); }
   }, 1000);
 

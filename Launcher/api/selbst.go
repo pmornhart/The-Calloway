@@ -22,6 +22,9 @@ func (x *Api) neuerLauncher(ctx context.Context, st *spiel.Stand) bool {
 	if l == nil || x.a.Programm == "" || !spiel.Neuer(l.Version, x.a.Version) {
 		return false
 	}
+	if x.werkLaeuft() { // sonst risse der Neustart einen halben Bau ab, nach dem Bauen wird ohnehin wieder gesucht
+		return false
+	}
 	if x.Einstellung().LauncherVersuch == l.Version { // hat schon einmal nicht geklappt: nicht im Kreis laufen
 		x.hinweis("launcherAlt", nil)
 		return false

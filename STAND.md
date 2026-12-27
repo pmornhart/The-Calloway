@@ -91,6 +91,11 @@
   - Startbild `Content/Splash/Splash.bmp` und Programmsymbol `Build/Windows/Application.ico`, beides aus `Tools/startbild_malen.py`.
   - Sieben verschiedene Felgen. Vor dem ersten Start `Einrichten.bat`, sonst nimmt das Spiel für alle fahrenden Wagen die alte.
   - Alle 250 Aufnahmen aus den letzten beiden Runden per Spracherkennung abgehört: nichts abgeschnitten, kein Satz falsch. „Hup“, „Ey“ und „Dieb“ versteht die Erkennung oft anders, das ist unkritisch.
+- **Restzeit und schnelleres Bauen (Launcher 0.3.1, 27.12.2026, auf Windows noch nicht gelaufen):**
+  - `Launcher/api/bau.go` teilt „Spiel bauen“ in sieben Abschnitte und schätzt immer, wie lange Schritt und Ganzes noch dauern. Gemessene Zeiten stehen je PC in `bauzeiten.json` im Datenordner, davor gelten grobe Annahmen. Zählzeilen `#stand n m` kommen aus `Melde-Stand` (`Calloway.ps1`), aus `CALLOWAY-STAND` im Einrichten-Skript, vom Compiler und vom Cook.
+  - Auch Updates lädt jetzt der Launcher selbst (Tempo, Restzeit) und gibt die ZIP mit `CALLOWAY_ZIP` an `Update.ps1`. Die Größe schätzt er aus GitHubs Dateiliste mal 0,89.
+  - Schneller: Shader nur noch für DirectX 12, Bilder und Klänge nur bei Änderung neu holen, im Launcher kein doppelter Bau (`CALLOWAY_NUR_HOLEN`). **Beim nächsten Bau prüfen, ob das Paket mit DirectX 12 startet.**
+  - Einstellungen wechseln die Reiter ohne Flackern.
 - **Nur noch der Launcher (Launcher 0.3.0, Vorgabe von Philip, 27.12.2026):** Er baut in seinem eigenen Ordner (`bauordner()` in `Launcher/main.go`, meist `%LOCALAPPDATA%\CallowayBau`) und holt den Quellcode beim ersten Mal selbst als ZIP (`Launcher/api/quellcode.go`). Der alte Ordner wird nicht mehr benutzt, auch wenn er noch da ist. Ausnahmen: Aufruf mit `--projekt` (`Launcher.bat`) oder in den Einstellungen gewählt. Spielstände aus dem alten Ordner werden absichtlich nicht übernommen, Philip fängt neu an. **Auf echtem Windows ist das Packen noch nie gelaufen.**
 - **Spielen über den Launcher (Launcher 0.2.0, Spiel 0.2.0, 26.12.2026 nachts):**
   - Großer Knopf „Spiel bauen“ (`skripte["bauen"]` in `Launcher/api/werkstatt.go`): `Update.ps1`, dann `Paket.ps1`. Danach startet „Spielen“ das eigene Paket (`eigenes()`), ganz ohne Veröffentlichung. Den Quellcode-Ordner findet er an üblichen Orten selbst.

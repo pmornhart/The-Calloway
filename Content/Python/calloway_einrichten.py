@@ -19,6 +19,11 @@ import calloway_orte as ORTE  # noqa: E402
 importlib.reload(ORTE)
 
 
+def stand(prozent):
+    """Fuer die Restzeit im Launcher: Melde-Stand in Calloway.ps1 liest diese Zeile"""
+    unreal.log(f"CALLOWAY-STAND {round(prozent)} 100")
+
+
 def setze(objekt, name, wert):
     """Manche Schalter heissen je nach Version anders oder fehlen. Dann weiter, aber sichtbar melden."""
     try:
@@ -823,7 +828,7 @@ def stufen(netz):
         unreal.log_warning(f"Calloway: keine Fernstufen fuer {netz.get_name()} ({fehler})")
 
 
-def importiere(ordner, ziel, schleifen=(), nur_neue=False):
+def importiere(ordner, ziel, schleifen=(), nur_neue=False, von=0, bis=0):
     """Importiert .wav, .ogg, .jpg und .png. Gibt es .wav und .ogg, gewinnt .wav. nur_neue holt nur Neues und Geaendertes (Merkzettel Saved/<ordner>-geholt.json)."""
     quelle = os.path.join(ROOT, "Rohdaten", ordner)
     wahl = {}
@@ -848,8 +853,10 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False):
         for k, v in dict(filename=os.path.join(quelle, f), destination_path=ziel, automated=True, replace_existing=True, save=True).items():
             t.set_editor_property(k, v)
         aufgaben.append(t)
-    if aufgaben:
-        TOOLS.import_asset_tasks(aufgaben)
+    for i in range(0, len(aufgaben), 100):  # in Haeppchen, damit der Launcher sieht, wie weit es ist
+        TOOLS.import_asset_tasks(aufgaben[i:i + 100])
+        if bis:
+            stand(von + (bis - von) * min(i + 100, len(aufgaben)) / len(aufgaben))
     for name in schleifen:
         klang = unreal.load_asset(f"{ziel}/{name}")
         if klang:
@@ -865,17 +872,19 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False):
         unreal.log_warning(f"Calloway: {len(fehlt)} Dateien aus Rohdaten/{ordner} sind nicht angekommen, z. B. {fehlt[0]}")
 
 
-importiere("Texturen", ZIEL)  # zuerst, die Materialien brauchen die Bilder
+importiere("Texturen", ZIEL, nur_neue=True, von=0, bis=10)  # zuerst, die Materialien brauchen die Bilder
 materialien()
+stand(30)
 modelle()
+stand(70)
 glatt_rasiert()
 ergraut()
-importiere("Bilder", "/Game/Bilder")
+importiere("Bilder", "/Game/Bilder", nur_neue=True, von=70, bis=73)
 for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Plan"):
     bild = unreal.load_asset(f"/Game/Bilder/{karte}")
     if bild:  # sofort scharf, nicht erst nach und nach geladen
         setze(bild, "never_stream", True)
         EAL.save_loaded_asset(bild)
-importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Freizeichen", "Motor", "Rollen", "Felge", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"))
-importiere("Stimmen", "/Game/Stimmen", nur_neue=True)
+importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Freizeichen", "Motor", "Rollen", "Felge", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"), nur_neue=True, von=73, bis=77)
+importiere("Stimmen", "/Game/Stimmen", nur_neue=True, von=77, bis=99)
 unreal.log("Calloway: EINRICHTEN FERTIG")

@@ -22,6 +22,7 @@ $ErrorActionPreference = 'Continue' # sonst bricht PowerShell 5.1 bei jeder Warn
 Write-Host 'Baue und packe (30 Minuten oder länger). Zwischendurch bewegt sich hier eine Weile nichts.'
 & (Join-Path $engine.Pfad 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$UProject" -noP4 -unattended -platform=Win64 -clientconfig=Shipping -build -cook -stage -pak -prereqs -nodebuginfo -archive "-archivedirectory=$ziel" -utf8output *>&1 | ForEach-Object {
     $z = "$_"; $z
+    Melde-Stand $z
     if ($z -match '^\*+ (\w+) COMMAND STARTED') { Write-Host ('=== ' + @{ BUILD = 'Programm bauen'; COOK = 'Inhalte umrechnen (dauert am längsten)'; STAGE = 'Paket schnüren'; PACKAGE = 'Paket schnüren'; ARCHIVE = 'Paket ablegen' }[$Matches[1]] + ' ===') }
 } | Out-File -LiteralPath $log -Encoding UTF8
 if ($LASTEXITCODE -ne 0) {

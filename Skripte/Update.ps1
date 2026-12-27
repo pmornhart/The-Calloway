@@ -5,10 +5,13 @@ Sichere-Spielstand
 $quelle = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'quelle.txt') -Encoding UTF8 | Where-Object { $_ -and -not $_.StartsWith('#') } | Select-Object -First 1).Trim()
 
 function Baue-Neu {
+    # Im Launcher folgt gleich Paket.ps1 und baut alles, was nötig ist. Hier noch einmal zu bauen kostet nur Zeit.
+    if ($env:CALLOWAY_NUR_HOLEN -eq '1') { Write-Host 'Die neue Version ist da.' -ForegroundColor Green; Ende 0 }
     $engine = Brauche-Engine
     Hole-Figuren $engine
     Baue-Editor $engine
-    if (-not (Lege-InhalteAn $engine)) { Fehler 'Der Bau hat geklappt, aber Materialien und Modelle sind nicht vollständig. Bitte Einrichten.bat starten.' }
+    if (Inhalte-Aktuell) { Write-Host 'Modelle, Bilder und Stimmen sind unverändert.' }
+    elseif (-not (Lege-InhalteAn $engine)) { Fehler 'Der Bau hat geklappt, aber Materialien und Modelle sind nicht vollständig. Bitte Einrichten.bat starten.' }
     Write-Host 'Update fertig.' -ForegroundColor Green
     Ende 0
 }
@@ -22,8 +25,13 @@ function Hole-Zip($quelle) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $ProgressPreference = 'SilentlyContinue'
         $zip = Join-Path $temp 'neu.zip'
-        Write-Host 'Git ist nicht installiert, hole die neueste Version als ZIP (gut 230 MB). Dabei bewegt sich hier eine Weile nichts ...'
-        Invoke-WebRequest -UseBasicParsing "$web/archive/refs/heads/main.zip" -OutFile $zip
+        # Der Launcher hat sie schon geladen und dabei Tempo und Restzeit gezeigt.
+        if ($env:CALLOWAY_ZIP -and (Test-Path -LiteralPath $env:CALLOWAY_ZIP)) { $zip = $env:CALLOWAY_ZIP }
+        else {
+            Write-Host 'Git ist nicht installiert, hole die neueste Version als ZIP (gut 300 MB). Dabei bewegt sich hier eine Weile nichts ...'
+            Invoke-WebRequest -UseBasicParsing "$web/archive/refs/heads/main.zip" -OutFile $zip
+        }
+        Write-Host 'Packe die neue Version aus und vergleiche sie ...'
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $temp 'neu'))
         $neu = (Get-ChildItem -LiteralPath (Join-Path $temp 'neu') -Directory | Select-Object -First 1).FullName
@@ -65,7 +73,7 @@ function Hole-Zip($quelle) {
     finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+if ($env:CALLOWAY_ZIP -or -not (Get-Command git -ErrorAction SilentlyContinue)) {
     try { $anders = Hole-Zip $quelle } catch { Fehler "Das Update hat nicht geklappt: $($_.Exception.Message) Ist Unreal noch offen? Bitte schließen und nochmal starten." }
     if ($anders -eq 0) { Write-Host 'Schon aktuell.' -ForegroundColor Green; Ende 0 }
     Write-Host "$anders Dateien erneuert."

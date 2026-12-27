@@ -34,27 +34,72 @@ func (x *Api) SelbstBauen() error {
 	return nil
 }
 
-// holeQuellcode lädt den neuesten Quellcode und legt ihn als Ganzes hin. Halbe Sachen bleiben nie liegen.
-func (x *Api) holeQuellcode(ctx context.Context, ziel string) error {
-	x.sage("=== Spiel holen ===")
-	if err := os.MkdirAll(x.a.Daten, 0o755); err != nil {
+// neueSkripte legt die Skripte aus dem Archiv in den Bauordner, bevor Update.ps1 läuft. Ein altes Update.ps1 lüde sonst alles noch einmal.
+func neueSkripte(archiv, ziel string) error {
+	z, err := zip.OpenReader(archiv)
+	if err != nil {
 		return err
 	}
+	defer z.Close()
+	n := 0
+	for _, f := range z.File {
+		_, rel, _ := strings.Cut(f.Name, "/")
+		name, ok := strings.CutPrefix(rel, "Skripte/")
+		if !ok || !strings.HasSuffix(name, ".ps1") || strings.ContainsAny(name, `/\:`) || !f.Mode().IsRegular() {
+			continue
+		}
+		p := filepath.Join(ziel, "Skripte", name)
+		if _, err := schreibeAus(f, p+".neu", 4<<20); err != nil {
+			_ = os.Remove(p + ".neu")
+			return err
+		}
+		if err := os.Rename(p+".neu", p); err != nil {
+			return err
+		}
+		n++
+	}
+	if n == 0 {
+		return errors.New("In der Datei liegt kein Spiel.")
+	}
+	return nil
+}
+
+// hatGit: Ein Ordner mit Git holt sich nur die Änderungen, das geht schneller als die ganze ZIP.
+func hatGit(ordner string) bool {
+	_, err := os.Stat(filepath.Join(ordner, ".git"))
+	return err == nil
+}
+
+// ladeQuellcode lädt den neuesten Quellcode als ZIP und sagt der Bauuhr, wie weit es ist. Wer ruft, räumt die Datei weg.
+func (x *Api) ladeQuellcode(ctx context.Context) (string, error) {
+	if err := os.MkdirAll(x.a.Daten, 0o755); err != nil {
+		return "", err
+	}
 	datei := x.datei("quellcode.zip")
-	defer os.Remove(datei)
+	x.werk.mu.Lock()
+	uhr := x.werk.uhr
+	x.werk.mu.Unlock()
+	gesamt := x.q.Umfang(ctx)
 	var err error
 	for i := 0; i < 4; i++ {
 		if i > 0 {
 			x.sage("Die Verbindung brach ab, neuer Versuch.")
 			select {
 			case <-ctx.Done():
-				return ctx.Err()
+				return "", ctx.Err()
 			case <-time.After(time.Duration(i*i) * x.a.NetzPause / 15):
 			}
 		}
 		letzte, menge := int64(-1), int64(0)
+		if uhr != nil {
+			uhr.laedt(0, gesamt)
+			uhr.messer.Neu()
+		}
 		err = x.q.Archiv(ctx, datei, maxQuellcode, func(n int64) {
 			menge += n
+			if uhr != nil {
+				uhr.laedt(menge, gesamt)
+			}
 			if s := menge / (25 << 20); s != letzte {
 				letzte = s
 				x.sage("%d MB geladen", menge>>20)
@@ -65,8 +110,20 @@ func (x *Api) holeQuellcode(ctx context.Context, ziel string) error {
 		}
 	}
 	if err != nil {
-		return fmt.Errorf("Das Spiel ließ sich nicht holen: %w", err)
+		_ = os.Remove(datei)
+		return "", fmt.Errorf("Das Spiel ließ sich nicht holen: %w", err)
 	}
+	return datei, nil
+}
+
+// holeQuellcode lädt den neuesten Quellcode und legt ihn als Ganzes hin. Halbe Sachen bleiben nie liegen.
+func (x *Api) holeQuellcode(ctx context.Context, ziel string) error {
+	x.sage("=== Spiel holen ===")
+	datei, err := x.ladeQuellcode(ctx)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(datei)
 	x.sage("=== Spiel auspacken ===")
 	neu := ziel + ".neu"
 	if err := os.RemoveAll(neu); err != nil {

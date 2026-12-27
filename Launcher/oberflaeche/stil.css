@@ -458,6 +458,8 @@ ul, ol { list-style: none; }
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
 }
 .zahlen .rechts { text-align: right; }
+.baustand .zahlen { display: flex; justify-content: space-between; white-space: nowrap; }
+.baustand .zahlen + .zahlen { margin-top: 1px; }
 .zahlen .stark { color: var(--tinte); font-weight: 600; font-size: 15px; }
 
 /* Menü "Mehr" */
@@ -765,6 +767,7 @@ ul, ol { list-style: none; }
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8);
   animation: heben 0.2s ease-out;
 }
+.vorhang.gleich, .vorhang.gleich .blatt { animation: none; }
 @keyframes heben { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .blatt-kopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 16px 0 28px; flex: none; }

@@ -45,7 +45,7 @@
       nichts_da_werkstatt: { text: 'Die erste Version veröffentlichst du in der Werkstatt.' },
       bauen:            { knopf: 'Spiel bauen',        titel: 'Ein Klick, dann baut dein PC das Spiel.',  text: 'Der Launcher holt alles selbst. Beim ersten Mal dauert das eine Stunde oder länger, danach steht hier „Spielen“.' },
       neu_bauen:        { knopf: 'Update bauen',       titel: 'Version {neueste} ist da.',                text: 'Der PC holt sie und baut sie. Dein Spielstand bleibt erhalten.' },
-      baut:             { knopf: 'Baut …',             titel: 'Dein PC baut das Spiel' },
+      baut:             { knopf: 'Baut …',             titel: 'Dein PC baut das Spiel', titelLaden: 'Spiel wird heruntergeladen · Schritt {nr} von {von}', titelSchritt: 'Dein PC baut das Spiel · Schritt {nr} von {von}' },
       entfernen:        { knopf: 'Entfernt …',         titel: 'Das Spiel wird entfernt',                  text: 'Deine Spielstände bleiben.' },
       fehler:           { knopf: 'Nochmal versuchen' }
     },
@@ -79,6 +79,9 @@
 
     fortschritt: {
       prozent: '{zahl} %',
+      insgesamt: 'Bis zum Spielen',
+      bis: '{dauer} · {uhrzeit} Uhr',
+      bisGrob: 'grob {dauer} · {uhrzeit} Uhr',
       vonGesamt: '{geladen} von {gesamt}',
       dateien: 'Datei {nr} von {gesamt}',
       restBerechnen: 'Restzeit wird berechnet …',
