@@ -36,6 +36,8 @@ namespace
 #include "SchilderData.inl"
 #include "Engine/StaticMesh.h"
 #include "Engine/HitResult.h"
+#include "CollisionQueryParams.h"
+#include "Engine/Scene.h"
 	};
 	// Reihenfolge wie NAMEN in Tools/auslagen_bauen.py
 	enum EDisplay { Essen, Kiosk, Apotheke, Herren, Schuhe, Hut, Barbier, Blumen, Pfand, Auto, Bar, Halle, Baeckerei, Radio, Buecher, Schmuck, Tor };

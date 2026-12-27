@@ -17,6 +17,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Sound/SoundBase.h"
 #include "Engine/HitResult.h"
+#include "CollisionQueryParams.h"
+#include "CollisionShape.h"
 
 ACallowayCar* ACallowayCar::Make(UWorld* World)
 {

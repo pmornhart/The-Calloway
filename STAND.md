@@ -3,6 +3,10 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.4.1: Baufehler aus 0.4.0 behoben (27.12.2026, Philips Build brach mit C2027 ab):** `CallowayInside.cpp` benutzte `AStaticMeshActor` ohne die Kopfdatei. Die Attrappe kennt alle Klassen auf einmal und merkt das nicht. Neu: `Tests/kopfdateien_pruefen.py` (läuft in `Tests/ue_pruefen.sh`) prüft je Datei, ob die Kopfdateien aller benutzten Unreal-Klassen eingebunden sind, `ergaenzen` trägt fehlende ein. Weitere zwölf Dateien vorsorglich ergänzt.
+  - Kopfdateien dürfen nicht in nur vorwärts genannte Klassen greifen (`BrollyAt` liegt jetzt in der .cpp), auch das prüft das neue Skript.
+  - Zu Hause sitzen erledigt keinen Bank-Schritt der Geschichte mehr, und im Büro schläft Lucian nicht ein, wenn der Schritt oben im Zimmer spielt.
+  - Eingeklemmte Wagen vor einem festen Hindernis kommen wieder frei, wenn es niemand sieht.
 - **Spiel 0.4.0: Philips Bilder vom 27.12.2026 abgearbeitet (noch nie in Unreal gebaut):**
   - Verkehr: `ACallowayCar::Meets` rechnet mit den Ecken des anderen Wagens auf dem eigenen Weg, auch im Bogen. Stehen sich zwei gegenüber, setzt einer zurück (`BackUp`) und wartet. Durchgefahren wird nur noch, wenn es niemand sieht. Rote Scheiben: Das Rücklicht hat über Lumen den Innenraum gefärbt, Wagenlicht zählt jetzt nicht mehr fürs Streulicht (`Mat.nur_sichtbar`, Knoten GIReplace).
   - Scheiben zerschießen geht bei jedem Wagen, auch bei geparkten (`Bullet` in `CallowayStreet.cpp`).

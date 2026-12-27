@@ -1,6 +1,7 @@
 // Alle Autos: Lucians Wagen, der Verkehr und die Fluchtwagen. Gefahren, gerutscht und gekracht wird nach Core/CallowayFahrt.h.
 #pragma once
 #include "CoreMinimal.h"
+#include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Core/CallowayFahrt.h"
 #include "Core/CallowayAmpel.h"

@@ -47,7 +47,7 @@ void ACallowayMode::SitByItself()
 {
 	if (Ui != ECallowayUi::Play || bFadeOut || bDriving || Sits() || RoomGo > 0 || Boss->bDown || InCombat()) return;
 	if (!bStay) { if (CanRest()) SitDown(); return; }
-	const ECallowayRoomAct Do = RoomPick(); const bool bSeat = Do == ECallowayRoomAct::Setzen && RoomStory() && Game().Step().Kind == calloway::EStep::Sit, bBed = Do == ECallowayRoomAct::Bett;
+	const ECallowayRoomAct Do = RoomPick(); const bool bSeat = Do == ECallowayRoomAct::Setzen && RoomStory() && Game().Step().Kind == calloway::EStep::Sit && ((!bVisit && !Away()) || (Game().Step().Gang == 1) == bUp), bBed = Do == ECallowayRoomAct::Bett;
 	if (!bSeat && !bBed) { bNearSeat = false; return; }
 	if (bBed && bNearSeat) return; // gerade erst aufgestanden
 	bNearSeat = true; RoomAct();
@@ -59,6 +59,7 @@ void ACallowayMode::UpdateCompany()
 	// Auf der Bank steht er fuers Gespraech auf, aber niemand muss ihn noch einmal ansprechen
 	if (bSeatTalk && K != calloway::EStep::Sit) { if (K != calloway::EStep::Talk || Ui == ECallowayUi::Talk) bSeatTalk = false; else if (!bStay && !bFadeOut && CanTalk()) { bSeatTalk = false; BeginTalk(false); return; } }
 	if (K != calloway::EStep::Sit || !Sits() || RoomGo > 0 || Ui != ECallowayUi::Play || bFadeOut || Boss->Seated() < .97f || LinesLeft()) { SitSince = -1.f; return; }
+	if (bStay && (!RoomStory() || ((bVisit || Away()) && (Game().Step().Gang == 1) != bUp))) { SitSince = -1.f; return; } // er sitzt anderswo zu Hause, das zaehlt nicht fuer die Geschichte
 	if (SitSince < 0.f) { SitSince = Now; NextNod = Now + .8f; }
 	const TArray<ACallowayFighter*> Here = Company();
 	if (Here.Num() == 0 || Game().Step().Gang == 1)

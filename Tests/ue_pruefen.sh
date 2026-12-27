@@ -14,6 +14,8 @@ for h in "$Q"/*.h; do n=$(basename "$h" .h); awk -v n="$n" 'BEGIN{print "#includ
 for d in $(grep -rhoE '"/(Engine|Game)/[A-Za-z0-9_]+' $Q/*.cpp | tr -d '"' | sort -u); do
 	grep -qF "+DirectoriesToAlwaysCook=(Path=\"$d\")" Config/DefaultGame.ini || { echo "FEHLER: $d fehlt in Config/DefaultGame.ini (DirectoriesToAlwaysCook)"; exit 1; }
 done
+# Die Attrappe kennt alle Klassen auf einmal. Ein fehlendes #include faellt deshalb nur hier auf, im echten Build erst mit C2027.
+python3 "$(git rev-parse --show-toplevel)/Tests/kopfdateien_pruefen.py" || exit 1
 # clang meldet nicht jede verdeckte Variable. Deshalb zusaetzlich: kein oertlicher Name darf heissen wie ein Feld der Unreal-Klassen (FVerdeckt in ue.h), sonst bricht der echte Build mit C4458
 python3 - $(ls $Q/*.cpp | grep -v Instance) <<'PY'
 import re, sys

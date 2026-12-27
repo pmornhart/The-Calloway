@@ -7,6 +7,7 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
 #include "Components/AudioComponent.h"
+#include "Engine/Scene.h"
 
 void ACallowayMode::UpdateInsassen(float DeltaSeconds)
 {

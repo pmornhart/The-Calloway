@@ -33,6 +33,7 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Engine/World.h"
+#include "Components/PointLightComponent.h"
 
 namespace CallowayUi
 {

@@ -19,6 +19,8 @@
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
 #include "Engine/World.h"
+#include "CollisionQueryParams.h"
+#include "Engine/HitResult.h"
 #endif
 
 struct FCallowayPhoto { const TCHAR* Name; float Seconds; bool bUi; };

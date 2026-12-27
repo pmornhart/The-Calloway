@@ -1,6 +1,7 @@
 ﻿// Regie: verbindet Spielkern, Stadt und Figuren. Steuert Missionen, Gespraeche, Telefon und Speichern.
 #pragma once
 #include "CoreMinimal.h"
+#include "Engine/World.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "AudioMixerBlueprintLibrary.h"

@@ -13,6 +13,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/HitResult.h"
+#include "CollisionQueryParams.h"
 
 namespace Deck = calloway::deckung;
 namespace { constexpr double HalfCar = 235., HalfWide = 92.; }

@@ -13,6 +13,9 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 
 // ---------------------------------------------------------------- Zimmer
 /** Das passende Zimmer: aus Story/szenen.txt, sonst nach der Art des Hauses. */

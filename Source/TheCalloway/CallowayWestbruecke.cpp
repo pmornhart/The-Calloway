@@ -12,6 +12,7 @@
 #include "ProceduralMeshComponent.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
+#include "Components/AudioComponent.h"
 
 namespace
 {

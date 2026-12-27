@@ -14,6 +14,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Components/AudioComponent.h"
 #include "Engine/HitResult.h"
+#include "CollisionQueryParams.h"
+#include "CollisionShape.h"
 
 // ---------------------------------------------------------------- Markierungen und Navi
 void ACallowayMode::Marks(TArray<FCallowayMark>& Out) const

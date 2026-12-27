@@ -25,6 +25,7 @@
 #include "Sound/SoundBase.h"
 #include "Engine/HitResult.h"
 #include "Materials/MaterialInterface.h"
+#include "CollisionQueryParams.h"
 
 namespace
 {
@@ -71,6 +72,7 @@ namespace
 	FTransform Placed(const FPoint3& At, const FPoint3& Front, const FPoint3& Up) { return FTransform(FRotationMatrix::MakeFromXZ(Out(Front), Out(Up)).ToQuat(), Out(At)); }
 }
 
+FTransform ACallowayFighter::BrollyAt() const { return Brolly ? Brolly->GetComponentTransform() : GetActorTransform(); }
 ACallowayFighter::ACallowayFighter()
 {
 	PrimaryActorTick.bCanEverTick = true;

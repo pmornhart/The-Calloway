@@ -77,7 +77,7 @@ public:
 	calloway::vorgang::EDing Carried() const { return bLoadOn ? LoadIs : calloway::vorgang::EDing::Nichts; }
 	void LetGo() { Carry(calloway::vorgang::EDing::Nichts, true); Carry(calloway::vorgang::EDing::Nichts); } // sofort aus der Hand, ohne dass es noch einmal zu sehen ist
 	void ReadBook() { Carry(calloway::vorgang::EDing::Buch, false, true); bLoadReads = true; }
-	FTransform BrollyAt() const { return Brolly ? Brolly->GetComponentTransform() : GetActorTransform(); }
+	FTransform BrollyAt() const;
 	/** Springt: geht kurz in die Knie, dann ab. */
 	void Leap();
 	/** Vor einer Tuer geht man langsamer. Gilt nur kurz nach DoorPaceAt. */

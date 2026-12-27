@@ -32,6 +32,8 @@
 #include "HAL/IConsoleManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/HitResult.h"
+#include "CollisionQueryParams.h"
+#include "Engine/Scene.h"
 #include <utility>
 
 struct FCallowayLook { const TCHAR* Name; FLinearColor Suit; bool bWoman; };
@@ -1124,7 +1126,7 @@ void ACallowayMode::UpdateTraffic()
 			}
 			if (C->StuckTime > 16.f && !Seen(At)) C->PatienceUntil = Now + 2.f;
 		}
-		if (bPerson || C->bQueued || !bSoft) C->PatienceUntil = 0.f;
+		if (bPerson || C->bQueued || (!bSoft && !bTight)) C->PatienceUntil = 0.f;
 	}
 }
 bool ACallowayMode::CanCross(const calloway::fluss::FGang& Gang) const
