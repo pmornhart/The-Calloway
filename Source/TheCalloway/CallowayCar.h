@@ -152,7 +152,10 @@ public:
 	double Meets(const ACallowayCar& Other, double Reach, float Later = 0.f) const;
 	/** Zurueckstossen, wenn sich zwei gegenueberstehen, danach kurz stehen bleiben und den anderen vorbeilassen. */
 	void BackUp(float Way0) { BackLeft = Way0; StuckTime = 0.f; }
+	void StopBacking() { BackLeft = 0.f; }
 	bool BacksUp() const { return BackLeft > 0.f; }
+	/** Platz zwischen der eigenen hinteren Stossstange und dem anderen, riesig: Er steht nicht im Weg. */
+	double Behind(const ACallowayCar& Other) const;
 	bool Roams() const { return bRoams; }
 	bool IsDazed() const;
 	/** Faehrt um ein stehendes Hindernis herum: Versatz zur eigenen Spur in cm, negativ ist links. */
@@ -211,7 +214,7 @@ private:
 	float Throttle = 0.f, Steer = 0.f, Lean = 0.f;
 	bool bBrake = false, bRoams = false;
 	calloway::fluss::FFahrt Road, Next; int32 Turn = 0, Bend = 0; double ToGo = 0.; bool bRamp = false; // Bend: so viele Punkte seines Wegs gehoeren noch zum Bogen
-	TArray<FVector> Way;
+	TArray<FVector> Way, Beyond; // Beyond: der Weg hinter der naechsten Ecke
 	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f, ClearTime = 0.f, Foot = 0.f;
 	/** Blinker: -1 links, 1 rechts, 2 beide, 0 aus. */
 	int32 Blink = 0; float BlinkUntil = 0.f, BlinkSeed = 0.f;

@@ -1068,7 +1068,7 @@ void ACallowayMode::UpdateTraffic()
 	{
 		if (++Turn0 % 3 != Beat && FVector::DistSquared2D(C->GetActorLocation(), B) > 7000. * 7000.) continue; // weit weg denkt jeder nur in jedem dritten Bild nach
 		const FVector At = C->GetActorLocation(), F = C->GetActorForwardVector(), R = C->GetActorRightVector(); const double Rest = C->ToCorner(), Sight = 900. + C->Speed * 2.8; const bool bCurve = C->InBend(); const calloway::netz::FStrasse& Here = calloway::fluss::Auf(C->On()); const double Rechts0 = calloway::fluss::Schnell(C->On()) ? 240. : FMath::Clamp((Here.Halb - calloway::fluss::Spur(Here)) * 100. - 285., 0., 240.); // Platz rechts neben ihm
-		double Gap = 1e9, Lead = 0., Wish = 0.; bool bPerson = false, bQueue = false, bWay = false, bOncoming = false, bBeside = false, bYield = false, bSoft = false; ACallowayCar* Block = nullptr;
+		double Gap = 1e9, Lead = 0., Wish = 0.; bool bPerson = false, bQueue = false, bWay = false, bOncoming = false, bBeside = false, bYield = false, bSoft = false, bLeftShut = false, bRightShut = false; ACallowayCar* Block = nullptr;
 		// Kreuzung frei halten: Nur hineinfahren, wenn dahinter Platz ist
 		const bool bOver = C->bCrossing && !bCurve && Rest > 60. && Rest < 2600.; double Jam = 1e9; int32 Inside = 0;
 		for (const FCallowayFoot& X : Feet)
@@ -1099,28 +1099,32 @@ void ACallowayMode::UpdateTraffic()
 				}
 				else if (O->Speed > 60.f && ((C->Turning() == V::Links && Same < -.7 && V::Gegenverkehr(W, Side0, O->Speed)) || (!calloway::fluss::Ampel(calloway::fluss::Ziel(C->On())) && FVector::DotProduct(OF, R) < -.7 && V::VonRechts(W, Side0, O->Speed)))) bYield = true;
 			}
+			// Faehrt oder steht jemand direkt daneben? Dann auf dieser Seite nicht hinueberziehen.
+			if (const double Next0 = Lane - C->LaneOffset(); FMath::Abs(W) < C->HalfSize().X + O->HalfSize().X + 60. && FMath::Abs(Next0) < 340. && FMath::Abs(Next0) > 60.) (Next0 > 0. ? bRightShut : bLeftShut) = true;
 			// Steht da etwas, das nicht mehr weiterfaehrt? Dann im Bogen daran vorbei.
 			const bool bFixed = FMath::Abs(O->Speed) < 20.f && (!O->Roams() || O->IsDazed() || O->Stranded() || O->StuckTime > 7.f || O->Damage() > .25f), bAcross = FMath::Abs(Same) < .6; const double Broad = bAcross ? 365. : 215.;
 			if (bFixed && (!bCurve || C->StuckTime > 2.5f) && W > -620. && FMath::Abs(Lane) < Broad - 5.) { if (W < 2400.) { const double Go = V::Vorbei(Lane, Broad, Rechts0); bBeside |= W < 1000.; if ((W + 700. < Rest || C->StuckTime > 4.f) && FMath::Abs(Go) > FMath::Abs(Wish)) { Wish = Go; bWay = true; } } }
 			// Gebremst wird fuer alles, was er auf seinem Weg wirklich streifen wuerde, auch im Bogen. Wer quer kommt, wird ein Stueck vorausgedacht, aber nur von einem der beiden.
 			if (To.SizeSquared2D() > (Sight + 600.) * (Sight + 600.) || (W < -300. && !bCurve)) continue;
-			double Nose = C->Meets(*O, Sight); if (bAcross && O->Speed > 60.f && C->GetUniqueID() > O->GetUniqueID()) Nose = FMath::Min(Nose, C->Meets(*O, Sight, .8f)); if (Nose > 1e8) continue;
+			double Nose = C->Meets(*O, Sight); if (FMath::Abs(Same) < .9 && O->Speed > 60.f && C->GetUniqueID() > O->GetUniqueID()) Nose = FMath::Min(Nose, C->Meets(*O, Sight, .8f)); if (Nose > 1e8) continue;
 			const double Space = Nose - C->HalfSize().X; if (Space < Gap) { bSoft = O->Roams() && !O->Stranded() && !O->IsDazed() && Same < .5; Block = bSoft ? O : nullptr; Gap = Space; Lead = FMath::Max(0., Pace); bQueue = O->Roams() && Same > .5 && (O->bAtLight || O->bQueued || O->bYields || O->bKeepsClear); }
 		}
 		// Ausscheren nur, wenn die Gegenspur frei ist. Kleine Schlenker bleiben auf der eigenen Haelfte.
 		if (C->IsDazed()) C->Aside = 0.f;
 		else if (bWay && FMath::Abs(Wish - C->Aside) > 60. && (Wish > -330. || !bOncoming)) C->Aside = static_cast<float>(Wish);
 		else if (!bWay && !bBeside && C->Aside != 0.f) C->Aside = 0.f;
+		if ((C->Aside > C->LaneOffset() + 5.f && bRightShut) || (C->Aside < C->LaneOffset() - 5.f && bLeftShut)) C->Aside = static_cast<float>(C->LaneOffset());
 		C->Gap = static_cast<float>(FMath::Max(1., Gap)); C->GapPace = static_cast<float>(Lead); C->bQueued = bQueue && !bPerson; C->bYields = bYield && !(C->IsPolice() && Game().Wanted() > 0);
 		C->bKeepsClear = bOver && Jam < 1e8 && !V::Ausfahrtfrei(Jam, Inside) && !(C->IsPolice() && Game().Wanted() > 0);
 		// Stehen sich zwei im Weg, setzt einer zurueck: wer gerade ausschert, sonst immer derselbe. Hilft das nicht, der andere. Durchgefahren wird nie, ausser es sieht niemand.
 		const bool bTight = bWay && Gap < 140.; // zu dicht aufgefahren, um noch auszuscheren
+		if (C->BacksUp()) for (const ACallowayCar* O : All) if (O != C && C->Behind(*O) < 40.) { C->StopBacking(); break; }
 		if (!bPerson && C->StuckTime > 3.5f && !C->BacksUp() && (bTight || (bSoft && Block && !Block->BacksUp() && Now > Block->HoldUntil)))
 		{
 			const bool bOut = FMath::Abs(C->LaneOffset()) > 110., bHisOut = Block && FMath::Abs(Block->LaneOffset()) > 110., bMine = bTight || !Block || (bOut != bHisOut ? bOut : C->GetUniqueID() > Block->GetUniqueID());
 			if (bMine || C->StuckTime > 11.f)
 			{
-				double Free = 620.; for (const ACallowayCar* O : All) if (O != C) { const FVector To = O->GetActorLocation() - At; const double Back = -FVector::DotProduct(To, F), Wide = FMath::Abs(FVector::DotProduct(To, R)); if (FMath::Abs(To.Z) < 380. && Back > 0. && Back < 1300. && Wide < 260.) Free = FMath::Min(Free, Back - 560.); }
+				double Free = 620.; for (const ACallowayCar* O : All) if (O != C) Free = FMath::Min(Free, C->Behind(*O) - 50.);
 				for (const FCallowayFoot& X : Feet) { const FVector To = X.At - At; const double Back = -FVector::DotProduct(To, F); if (Back > 0. && Back < 1000. && FMath::Abs(FVector::DotProduct(To, R)) < 190.) Free = FMath::Min(Free, Back - 380.); }
 				if (Free > 130.) C->BackUp(static_cast<float>(Free));
 			}

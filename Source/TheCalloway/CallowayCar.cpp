@@ -570,6 +570,9 @@ void ACallowayCar::PickNext()
 	}
 	Turn = F::Wende(Road, Next); bCrossing = Turn != 0 || F::Weiter(Road).size() > 1;
 	calloway::FPoint Out, Dir; F::Ausfahrt(Road, Next, Out, Dir); ExitAt = FVector(Out.X * 100., Out.Y * 100., 0.); ExitWay = FVector(Dir.X, Dir.Y, 0.);
+	// Der Weg hinter der Ecke, damit er schon vorher sieht, wer dort steht
+	Beyond.Reset(); for (const calloway::FPoint& P : F::Bogen(Road, Next)) Beyond.Add(FVector(P.X * 100., P.Y * 100., 0.));
+	double Far = 0.; for (const calloway::FPoint& P : F::Spurweg(Next)) { const FVector Q(P.X * 100., P.Y * 100., 0.); if (Beyond.Num() > 0) Far += FVector::Dist2D(Q, Beyond.Last()); Beyond.Add(Q); if (Far > 1500.) break; }
 }
 bool ACallowayCar::AsNew() const
 {
@@ -609,20 +612,14 @@ bool ACallowayCar::OnWay(const FVector& At, double Reach, double& Ahead, double&
 }
 double ACallowayCar::Meets(const ACallowayCar& Other, double Reach, float Later) const
 {
-	const FVector M = Other.GetActorLocation() + Other.GetActorForwardVector() * (Other.Speed * Later), F = Other.GetActorForwardVector() * Other.Body.HalbL, R = Other.GetActorRightVector() * Other.Body.HalbB; if (FMath::Abs(M.Z - GetActorLocation().Z) > 350.) return 1e9;
-	double Best = 1e9; const double Room = Body.HalbB + 15.; // geparkte Wagen stehen dicht an der Spur, an denen muss er vorbeikommen
-	for (int32 K = 0; K < 8; ++K)
-	{
-		static const float Long1[] = {1.f, 1.f, 1.f, 0.f, 0.f, -1.f, -1.f, -1.f}, Wide1[] = {-1.f, 0.f, 1.f, -1.f, 1.f, -1.f, 0.f, 1.f}; const FVector At = M + F * Long1[K] + R * Wide1[K]; FVector P = GetActorLocation() - LaneRight * SideNow; double Gone = 0.;
-		for (int32 I = 0; I < Way.Num() && Gone < FMath::Min(Best, Reach); ++I)
-		{
-			const FVector D = Way[I] - P; const double L = D.Size2D(); if (L < 1.) continue; const FVector To = At - P; const double S = (To.X * D.X + To.Y * D.Y) / L, Q = (To.Y * D.X - To.X * D.Y) / L, Ahead = Gone + S;
-			// Vorn zaehlt, was die Schnauze trifft. Was schon neben ihm steht, haelt ihn nicht auf.
-			if (S >= -25. && S <= L + 25. && Ahead > Body.HalbL - 40. && Ahead < Best && (FMath::Abs(Q - Aside) < Room || (Ahead < Body.HalbL + 90. && FMath::Abs(Q - SideNow) < Room))) { Best = Ahead; break; }
-			Gone += L; P = Way[I];
-		}
-	}
-	return Best;
+	const FVector F = Other.GetActorForwardVector(), M = Other.GetActorLocation() + F * (Other.Speed * Later), P = GetActorLocation() - LaneRight * SideNow; if (FMath::Abs(M.Z - P.Z) > 350.) return 1e9;
+	const int32 Near = Way.Num(); const auto Point = [this, Near](int32 I) { const FVector& Q = I < Near ? Way[I] : Beyond[I - Near]; return calloway::fahrt::V2{Q.X, Q.Y}; };
+	return calloway::verkehr::Streift({P.X, P.Y}, Near + Beyond.Num(), Point, Body.HalbL, Body.HalbB, Aside, SideNow, {{M.X, M.Y}, {F.X, F.Y}, Other.Body.HalbL, Other.Body.HalbB}, Reach);
+}
+double ACallowayCar::Behind(const ACallowayCar& Other) const
+{
+	const FVector To = Other.GetActorLocation() - GetActorLocation(), F = GetActorForwardVector(), G = Other.GetActorForwardVector(); if (FMath::Abs(To.Z) > 380.) return 1e9;
+	return calloway::verkehr::Dahinter({To.X, To.Y}, {F.X, F.Y}, Body.HalbL, Body.HalbB, {G.X, G.Y}, Other.Body.HalbL, Other.Body.HalbB);
 }
 void ACallowayCar::StartRoaming(const calloway::fluss::FFahrt& Where, float Along, float InCruise)
 {

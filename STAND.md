@@ -3,6 +3,7 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Fertig, noch ohne Version (Zweig `naechste-version`, kommt nach main, sobald 0.4.1 auf Philips PC baut):** Verkehr. `verkehr::Streift` und `verkehr::Dahinter` liegen jetzt im Spielkern. Wagen sehen über die nächste Ecke hinaus (`Beyond`), ziehen nicht in jemanden neben ihnen hinein und brechen das Zurücksetzen ab, wenn hinter ihnen einer steht. Neu: `Tests/stau_test.cpp` lässt je 44 Wagen an vier Orten fünf Minuten durch das echte Straßennetz fahren. Der Test bildet `Roam` und `UpdateTraffic` nach: Wer dort etwas ändert, ändert es auch im Test.
 - **Spiel 0.4.1: Baufehler aus 0.4.0 behoben (27.12.2026, Philips Build brach mit C2027 ab):** `CallowayInside.cpp` benutzte `AStaticMeshActor` ohne die Kopfdatei. Die Attrappe kennt alle Klassen auf einmal und merkt das nicht. Neu: `Tests/kopfdateien_pruefen.py` (läuft in `Tests/ue_pruefen.sh`) prüft je Datei, ob die Kopfdateien aller benutzten Unreal-Klassen eingebunden sind, `ergaenzen` trägt fehlende ein. Weitere zwölf Dateien vorsorglich ergänzt.
   - Kopfdateien dürfen nicht in nur vorwärts genannte Klassen greifen (`BrollyAt` liegt jetzt in der .cpp), auch das prüft das neue Skript.
   - Zu Hause sitzen erledigt keinen Bank-Schritt der Geschichte mehr, und im Büro schläft Lucian nicht ein, wenn der Schritt oben im Zimmer spielt.
