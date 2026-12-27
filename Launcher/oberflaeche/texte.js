@@ -45,7 +45,8 @@
       nichts_da_werkstatt: { text: 'Die erste Version veröffentlichst du in der Werkstatt.' },
       bauen:            { knopf: 'Spiel bauen',        titel: 'Ein Klick, dann baut dein PC das Spiel.',  text: 'Der Launcher holt alles selbst. Beim ersten Mal dauert das eine Stunde oder länger, danach steht hier „Spielen“.' },
       neu_bauen:        { knopf: 'Update bauen',       titel: 'Version {neueste} ist da.',                text: 'Der PC holt sie und baut sie. Dein Spielstand bleibt erhalten.' },
-      baut:             { knopf: 'Baut …',             titel: 'Dein PC baut das Spiel', titelLaden: 'Spiel wird heruntergeladen · Schritt {nr} von {von}', titelSchritt: 'Dein PC baut das Spiel · Schritt {nr} von {von}' },
+      baut:             { knopf: 'Baut …',             titel: 'Dein PC baut das Spiel', titelLaden: 'Spiel wird heruntergeladen · Schritt {nr} von {von}', titelSchritt: 'Dein PC baut das Spiel · Schritt {nr} von {von}', titelUpdate: 'Update wird gebaut · Schritt {nr} von {von}' },
+      neu_von_selbst:   { knopf: 'Spielen',            titel: 'Version {neueste} ist da.',                text: 'Dein PC baut sie gleich im Hintergrund. Spielen kannst du jederzeit.' },
       entfernen:        { knopf: 'Entfernt …',         titel: 'Das Spiel wird entfernt',                  text: 'Deine Spielstände bleiben.' },
       fehler:           { knopf: 'Nochmal versuchen' }
     },
@@ -63,6 +64,7 @@
       nochmalSuchen: 'Nochmal suchen',
       selbstBauen: 'Selbst bauen (braucht Unreal Engine)',
       trotzdemSpielen: 'Mit der alten Version spielen',
+      jetztBauen: 'Jetzt bauen',
       zurWerkstatt: 'Zur Werkstatt',
       protokoll: 'Protokoll ansehen'
     },
@@ -80,6 +82,7 @@
     fortschritt: {
       prozent: '{zahl} %',
       insgesamt: 'Bis zum Spielen',
+      insgesamtUpdate: 'Bis es fertig ist',
       bis: '{dauer} · {uhrzeit} Uhr',
       bisGrob: 'grob {dauer} · {uhrzeit} Uhr',
       vonGesamt: '{geladen} von {gesamt}',
@@ -125,8 +128,8 @@
       schliessen: 'Schließen',
       reiter: { allgemein: 'Allgemein', spiel: 'Spiel', spielstaende: 'Spielstände', ueber: 'Über' },
 
-      autoUpdate: 'Updates von selbst laden',
-      autoUpdateText: 'Neue Versionen werden geladen, sobald der Launcher offen ist.',
+      autoUpdate: 'Updates von selbst holen',
+      autoUpdateText: 'Neue Versionen lädt oder baut dein PC im Hintergrund, solange der Launcher offen ist. Beim Spielen macht er Pause.',
       tempo: 'Tempo beim Laden',
       tempoText: 'Begrenze das Tempo, wenn nebenbei jemand streamt oder telefoniert.',
       tempoWahl: { 0: 'Volles Tempo', 10: 'Höchstens 10 MB/s', 5: 'Höchstens 5 MB/s', 2: 'Höchstens 2 MB/s', 1: 'Höchstens 1 MB/s' },

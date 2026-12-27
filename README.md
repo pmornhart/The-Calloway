@@ -135,7 +135,7 @@ Die nächsten Bilder sind in Blender gerendert oder nachgebaut, keine Spielaufna
 2. Im Launcher auf **„Spiel bauen“** klicken. Der Download ist gut 300 MB groß, danach baut dein PC das Spiel. Das dauert beim ersten Mal lange, der Launcher zeigt die Restzeit.
 3. Auf **„Spielen“** klicken.
 
-Updates zeigt der Launcher von selbst an, der Spielstand bleibt erhalten.
+Updates baut dein PC von selbst im Hintergrund, solange der Launcher offen ist. Spielen geht dabei jederzeit, der Spielstand bleibt erhalten.
 
 ![Der Launcher](Doku/Bilder/launcher.jpg)
 

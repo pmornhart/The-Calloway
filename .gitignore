@@ -9,6 +9,8 @@ DerivedDataCache/
 *.VC.db
 # Eigene Ausgaben
 Paket/
+Paket.neu/
+Paket.alt/
 Sicherung/
 # Aus der Engine kopiert bzw. von Epic erzeugt (kommt mit Einrichten.bat / Menschen.bat)
 Content/Characters/

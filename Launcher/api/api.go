@@ -46,6 +46,7 @@ type Aufbau struct {
 	Umgebung     Umgebung
 	Uhr          func() time.Time
 	NetzPause    time.Duration // Abstand der Versuche ohne Internet, 0 = 15 s
+	BauPause     time.Duration // so lange wartet ein Update, bevor es von selbst gebaut wird, 0 = 2 min
 }
 
 // Einstellungen bleiben auf dem PC gespeichert.
@@ -59,6 +60,7 @@ type Einstellungen struct {
 	ProjektGewaehlt bool   `json:"projektGewaehlt"` // von Hand gewählt, sonst gilt der eigene Bauordner
 	LauncherVersuch string `json:"launcherVersuch"`
 	LauncherZuletzt string `json:"launcherZuletzt"`
+	BauVersuch      string `json:"bauVersuch"` // diese Version ließ sich nicht bauen: nicht von selbst wiederholen
 }
 
 // Fehler ist ein Fehler, zu dem die Oberfläche den passenden Text kennt.
@@ -89,7 +91,8 @@ type Zustand struct {
 	Neuigkeiten   []spiel.Neuigkeit `json:"neuigkeiten"`
 	OhneNetz      bool              `json:"ohneNetz"`
 	Bau           *Bau              `json:"bau,omitempty"`
-	Eigen         bool              `json:"eigen"` // gespielt wird das selbst gebaute Spiel aus dem Quellcode-Ordner
+	VonSelbst     bool              `json:"vonSelbst"` // das Update wird gleich von selbst gebaut
+	Eigen         bool              `json:"eigen"`     // gespielt wird das selbst gebaute Spiel aus dem Quellcode-Ordner
 }
 
 // Api ist die Steuerung.
@@ -109,6 +112,10 @@ type Api struct {
 	messer        tempo.Messer
 	messPhase     string
 	werk          werkstatt
+	bauWecker     *time.Timer
+	bauLass       string // vom Benutzer abgebrochen: diese Version erst wieder auf Knopfdruck
+	zu            bool   // der Launcher geht gerade aus
+	wacht         sync.Once
 }
 
 // Neu liest die Einstellungen und liefert die Steuerung. Beenden gehört ans Programmende.
@@ -143,6 +150,7 @@ func Neu(a Aufbau) (*Api, error) {
 	if x.e.Projekt != "" && x.e.Projekt != a.Bauordner && !IstProjekt(x.e.Projekt) {
 		x.e.Projekt = ""
 	}
+	rettePaket(x.e.Projekt)
 	q.Tempo(int64(x.e.Tempo) << 20)
 	x.z = Zustand{Lage: "suchen", Launcher: a.Version, Rest: -1, Rate: -1}
 	if b, err := os.ReadFile(x.datei("stand.json")); err == nil { // zuletzt gesehener Stand, falls kein Internet
@@ -285,6 +293,7 @@ func (x *Api) Bereit() Zustand {
 		}
 	}
 	x.Suche()
+	x.wacht.Do(func() { go x.wache() })
 	return z
 }
 
@@ -346,7 +355,10 @@ func (x *Api) beurteileNur(netzFehler error, darfLaden bool) {
 	exe, eigen := x.eigenes()
 	// Wer den Quellcode hat, spielt sein selbst gebautes Spiel, solange kein neueres veröffentlicht ist.
 	selbst := alt == nil && x.Einstellung().Projekt != "" && (m == nil || exe != "" && !spiel.Neuer(m.Version, eigen))
+	bauNeu := selbst && !baut && netzFehler == nil && exe != "" && quellstand != "" && spiel.Neuer(quellstand, eigen)
+	geplant := x.planeBau(quellstand, bauNeu)
 	x.setze(func(z *Zustand) {
+		z.VonSelbst = geplant
 		z.Fehler, z.Installiert, z.Rest, z.Rate, z.Fertig, z.Gesamt = nil, "", -1, -1, 0, 0
 		z.OhneNetz = netzFehler != nil
 		z.Frei, _ = spiel.Frei(x.e.Ordner)
@@ -359,7 +371,7 @@ func (x *Api) beurteileNur(netzFehler error, darfLaden bool) {
 				z.Lage = "baut"
 			case exe != "" && netzFehler != nil:
 				z.Lage = "kein_netz_spiel"
-			case exe != "" && quellstand != "" && spiel.Neuer(quellstand, eigen):
+			case bauNeu:
 				z.Lage = "neu_bauen"
 			case exe != "":
 				z.Lage = "bereit"
@@ -537,6 +549,9 @@ func (x *Api) Entferne() bool {
 
 // Spiele startet das Spiel und wartet auf sein Ende.
 func (x *Api) Spiele() bool {
+	if !x.halteBauAn() {
+		return false
+	}
 	return x.starte(func(ctx context.Context) {
 		exe, eigen := x.einbau().Startprogramm(), false
 		if exe == "" {
@@ -698,14 +713,18 @@ func (x *Api) Bericht() string {
 func (x *Api) beenden() {
 	x.mu.Lock()
 	stop := x.stop
+	x.zu = true
 	if x.netz != nil {
 		x.netz.Stop()
+	}
+	if x.bauWecker != nil {
+		x.bauWecker.Stop()
 	}
 	x.mu.Unlock()
 	if stop != nil {
 		stop()
 	}
-	x.WerkstattStopp()
+	x.stoppeWerk()
 	fertig := make(chan struct{})
 	go func() { x.warteAufEnde(); close(fertig) }()
 	select {

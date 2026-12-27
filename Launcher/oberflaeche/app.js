@@ -115,7 +115,11 @@
 
   const tue = (f) => () => Promise.resolve(f()).catch(() => hinweis(T.fehler.unbekannt.titel, 'warn'));
 
+  // Ist schon ein Spiel da, bleibt „Spielen“ der große Knopf, auch wenn gerade ein Update gebaut wird.
+  const spielbar = () => z.eigen && !!z.installiert && (z.lage === 'baut' || z.lage === 'neu_bauen' && z.vonSelbst);
+
   function hauptAktion() {
+    if (spielbar()) return tue(() => go().Spiele());
     switch (z.lage) {
       case 'nicht_installiert': return installieren;
       case 'pausiert': case 'update_da': return tue(() => go().Lade());
@@ -143,11 +147,11 @@
     }
     const d = new Date(Date.now() + b.alles * 1000), m = Math.max(1, Math.round(b.alles / 60));
     const zeitBis = t(b.grob ? f.bisGrob : f.bis, { dauer: (m >= 60 ? Math.floor(m / 60) + ' Std. ' : '') + (m % 60) + ' Min.', uhrzeit: d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') });
-    return h('div.baustand', null, h('p.stand-titel', null, t(b.laedt ? v.titelLaden : v.titelSchritt, b)),
+    return h('div.baustand', null, h('p.stand-titel', null, t(z.installiert ? v.titelUpdate : b.laedt ? v.titelLaden : v.titelSchritt, b)),
       h('div.balken', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': b.prozent }, h('i', { style: 'width:' + Math.max(1, b.prozent) + '%' })),
       h('div.zahlen', null,
         h('span.stark', null, b.laedt ? t(f.vonGesamt, { geladen: menge(b.fertig), gesamt: menge(b.gesamt) }) + (b.rate >= 0 ? ' · ' + tempo(b.rate) : '') : b.schritt), h('span.rechts', null, rest(b.rest))),
-      h('div.zahlen', null, h('span', null, f.insgesamt), h('span.rechts', null, zeitBis)));
+      h('div.zahlen', null, h('span', null, z.installiert ? f.insgesamtUpdate : f.insgesamt), h('span.rechts', null, zeitBis)));
   }
 
   function standTeil() {
@@ -162,7 +166,7 @@
           z.fehler.art === 'bau' ? h('button.textknopf', { onclick: () => zeige('werkstatt') }, T.verweis.protokoll) : null,
           h('button.textknopf', { onclick: hilfe }, T.verweis.hilfe), h('span.fehlernummer', null, t(T.fehler.nummer, { code: f.code }))));
     }
-    const v = T.zustand[lage];
+    const v = T.zustand[lage === 'neu_bauen' && z.vonSelbst ? 'neu_von_selbst' : lage];
     if (lage === 'baut') {
       return h('div.stand', null, bauTeil(),
         h('div.verweise', null, h('button.textknopf', { onclick: () => zeige('werkstatt') }, T.verweis.protokoll)));
@@ -179,7 +183,7 @@
     if (lage === 'nichts_da' && z.werkstatt) text += ' ' + T.zustand.nichts_da_werkstatt.text;
     if (lage === 'nicht_installiert') text = t(v.text, Object.assign(w, { groesse: menge(z.updateGroesse > z.groesse ? z.updateGroesse : z.groesse) }));
     const verweise = [];
-    if (lage === 'neu_bauen') verweise.push(h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
+    if (lage === 'neu_bauen') verweise.push(z.vonSelbst ? h('button.textknopf', { onclick: () => schritt('bauen') }, T.verweis.jetztBauen) : h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
     if (lage === 'update_da') verweise.push(h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
     if (lage === 'update_da' && z.neuigkeiten && z.neuigkeiten.length) verweise.push(h('button.textknopf', { onclick: () => neuigkeit(0) }, T.verweis.wasIstNeu));
     if (lage === 'nichts_da' && !z.werkstatt) verweise.push(h('button.textknopf', { onclick: tue(() => go().SelbstBauen()) }, T.verweis.selbstBauen));
@@ -220,9 +224,9 @@
   }
 
   function spielen() {
-    const art = ARBEIT.includes(z.lage) ? 'arbeit' : RUHE.includes(z.lage) ? 'ruhe' : 'los';
+    const art = spielbar() ? 'los' : ARBEIT.includes(z.lage) ? 'arbeit' : RUHE.includes(z.lage) ? 'ruhe' : 'los';
     const f = z.lage === 'fehler' ? T.fehler[z.fehler.art] || T.fehler.unbekannt : null;
-    const knopf = f && f.knopf || T.zustand[z.lage].knopf;
+    const knopf = spielbar() ? T.zustand.bereit.knopf : f && f.knopf || T.zustand[z.lage].knopf;
     const aktion = hauptAktion(), kannPause = LAEDT.includes(z.lage);
     const mehr = kannPause
       ? h('button.nebenknopf', { onclick: tue(() => go().Pause()) }, bild('pause'), T.neben.pause)
@@ -284,10 +288,14 @@
           h('button.kleinknopf', { disabled: !werk.zeilen.length, onclick: () => kopiere(werk.zeilen.map((s) => s.text).join('\n')) }, w.kopieren))));
   }
 
-  async function schritt(id, ausgabe) {
+  function beginne(id) {
     Object.assign(werk, { schritt: id, art: 'laeuft', beginn: Date.now(), zeilen: [], fehler: '' });
     delete werk.stand[id];
     zeichneSeite();
+  }
+
+  async function schritt(id, ausgabe) {
+    beginne(id);
     try {
       await go().WerkstattStart(id, ausgabe || { version: '', titel: '', text: '' });
     } catch (f) {
@@ -328,7 +336,7 @@
     if (!z) return;
     const s = seite === 'werkstatt' && z.werkstatt ? 'werkstatt' : 'spielen';
     // Beim Laden kommen viele Meldungen: nur den Bereich unter dem Knopf neu zeichnen.
-    const schluessel = [s, z.lage, menueOffen, z.werkstatt, z.installiert].join('|');
+    const schluessel = [s, z.lage, menueOffen, z.werkstatt, z.installiert, z.vonSelbst].join('|');
     if (!immer && s === 'spielen' && schluessel === gezeichnet && z.lage === 'baut') {
       const alt = fenster.querySelector('.baustand');
       if (alt) { alt.replaceWith(bauTeil()); return; }
@@ -500,6 +508,7 @@
     $('ueber').replaceChildren(...(an ? [h('div.selbst', { role: 'alert' }, h('div', null, siegel(), h('h2', null, T.selbstupdate.titel), h('p', null, T.selbstupdate.text), an.fertig ? h('div.balken', null, h('i', { style: 'width:' + an.fertig * 100 / an.gesamt + '%' })) : h('div.balken', { 'data-unbestimmt': 1 }, h('i')),
       an.fertig ? h('p', null, menge(an.fertig) + ' von ' + menge(an.gesamt) + ' · ' + rest(an.rest)) : null))] : []));
   });
+  window.runtime.EventsOn('werkstatt_beginn', (id) => { if (werk.art !== 'laeuft') beginne(id); }); // der Launcher baut von selbst
   window.runtime.EventsOn('werkstatt_zeilen', (l) => {
     werk.zeilen.push(...l);
     if (werk.zeilen.length > 4000) werk.zeilen.splice(0, werk.zeilen.length - 4000);

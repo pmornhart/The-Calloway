@@ -413,10 +413,11 @@ func TestEigenesSpiel(t *testing.T) {
 	b0, _ := json.Marshal(Einstellungen{Projekt: alt})
 	p.schreibe(filepath.Join(d, "daten", "einstellungen.json"), b0)
 	a, err := Neu(Aufbau{Version: "1.0.0", Daten: filepath.Join(d, "daten"), SpielOrdner: filepath.Join(d, "Spiel"),
-		Bauordner: pr, Quelle: q, Umgebung: p.f, NetzPause: time.Millisecond})
+		Bauordner: pr, Quelle: q, Umgebung: p.f, NetzPause: time.Millisecond, BauPause: 300 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
+	a.Stelle(Einstellungen{BeimStart: "offen"}) // zuerst alles von Hand
 	a.q.Warten, a.q.Versuche = time.Millisecond, 2
 	t.Cleanup(a.beenden)
 	p.Api = a
@@ -470,7 +471,7 @@ func TestEigenesSpiel(t *testing.T) {
 	ps := func(v, code string) {
 		p.schreibe(filepath.Join(bin, "powershell.exe"), []byte(`#!/bin/sh
 basename "$5" >> liste.txt; echo "=== $(basename "$5") ==="; [ `+code+` = 0 ] || exit `+code+`
-case "$5" in *Paket.ps1) mkdir -p Paket/Windows; printf '#!/bin/sh\ntouch "`+pr+`/gespielt"\nsleep 4\n' > Paket/Windows/TheCalloway.exe; chmod +x Paket/Windows/TheCalloway.exe; echo `+v+` > Paket/version.txt;; esac
+Z="${CALLOWAY_PAKET:-Paket}"; case "$5" in *Paket.ps1) mkdir -p "$Z/Windows"; printf '#!/bin/sh\ntouch "`+pr+`/gespielt"\nsleep 4\n' > $Z/Windows/TheCalloway.exe; chmod +x $Z/Windows/TheCalloway.exe; echo `+v+` > $Z/version.txt;; esac
 `))
 	}
 	ps("0.2.0", "3")
@@ -536,6 +537,68 @@ case "$5" in *Paket.ps1) mkdir -p Paket/Windows; printf '#!/bin/sh\ntouch "`+pr+
 	}
 	if _, err := os.Stat(filepath.Join(d, "daten", "bauzeiten.json")); err != nil {
 		t.Fatal("Bauzeiten nicht gemerkt")
+	}
+	// Von selbst bauen: Wer spielt, hält den Bau an, danach geht er weiter. Das alte Spiel bleibt bis zuletzt da.
+	quelle("0.3.1")
+	a.Stelle(Einstellungen{BeimStart: "offen", AutoUpdate: true})
+	langsam := "$(sleep 2; test ! -e Paket.neu/Windows; echo $?)"
+	ps("0.3.1", langsam)
+	a.Suche()
+	lage("neu_bauen")
+	if !a.z.VonSelbst {
+		t.Fatal("nicht geplant")
+	}
+	lage("baut")
+	if a.z.Installiert != "0.3.0" {
+		t.Fatal(a.z.Installiert)
+	}
+	if !a.Spiele() {
+		t.Fatal("Spielen ging beim Bauen nicht")
+	}
+	if e := <-p.f.ende; !e.Abgebrochen {
+		t.Fatalf("%+v", e)
+	}
+	lage("laeuft")
+	lage("neu_bauen")
+	lage("baut")
+	if e := <-p.f.ende; !e.Ok {
+		t.Fatalf("%+v", e)
+	}
+	lage("bereit")
+	if a.z.Installiert != "0.3.1" {
+		t.Fatal(a.z.Installiert)
+	}
+	for _, o := range []string{"Paket.neu", "Paket.alt"} {
+		if _, err := os.Stat(filepath.Join(pr, o)); err == nil {
+			t.Fatal(o + " blieb liegen")
+		}
+	}
+	// Schlägt es fehl, versucht er dieselbe Version nicht von selbst noch einmal. Das alte Spiel bleibt.
+	quelle("0.3.2")
+	ps("0.3.2", "3")
+	a.Suche()
+	lage("neu_bauen")
+	if e := <-p.f.ende; e.Ok || e.Abgebrochen {
+		t.Fatalf("%+v", e)
+	}
+	lage("fehler")
+	a.Suche()
+	lage("neu_bauen")
+	if a.z.VonSelbst || a.z.Installiert != "0.3.1" {
+		t.Fatalf("%+v", a.z)
+	}
+	// Von Hand abgebrochen heißt: in Ruhe lassen.
+	quelle("0.3.3")
+	ps("0.3.3", langsam)
+	a.Suche()
+	lage("baut")
+	a.WerkstattStopp()
+	if e := <-p.f.ende; !e.Abgebrochen {
+		t.Fatalf("%+v", e)
+	}
+	lage("neu_bauen")
+	if a.z.VonSelbst {
+		t.Fatal("fängt trotz Abbruch wieder an")
 	}
 	p.aus.Store(true)
 	a.Suche()

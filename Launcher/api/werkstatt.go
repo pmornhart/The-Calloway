@@ -23,6 +23,7 @@ type werkstatt struct {
 	zeilen  []prozess.Zeile
 	schritt string
 	uhr     *bauuhr
+	weicht  bool // angehalten, weil gespielt wird
 }
 
 const spielExe = "TheCalloway.exe"
@@ -130,6 +131,10 @@ type Ausgabe struct {
 
 // WerkstattStart beginnt einen Schritt. Protokoll und Ende kommen als Ereignisse.
 func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
+	return x.werkstattStart(schritt, a, false)
+}
+
+func (x *Api) werkstattStart(schritt string, a Ausgabe, leise bool) error {
 	p := x.Einstellung().Projekt
 	if p == "" {
 		return errors.New("Es ist kein Quellcode-Ordner gewählt.")
@@ -144,12 +149,13 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 		return errors.New("Es läuft schon ein Schritt.")
 	}
 	ctx, stop := context.WithCancel(context.Background())
-	x.werk.stop, x.werk.zeilen, x.werk.schritt = stop, nil, schritt
+	x.werk.stop, x.werk.zeilen, x.werk.schritt, x.werk.weicht = stop, nil, schritt, false
 	if x.werk.uhr = nil; schritt == "bauen" {
 		x.werk.uhr = neueBauuhr(x.datei("bauzeiten.json"))
 	}
 	uhr := x.werk.uhr
 	x.werk.mu.Unlock()
+	x.a.Umgebung.Melde("werkstatt_beginn", schritt)
 	if schritt == "bauen" {
 		x.setze(func(z *Zustand) { z.Lage, z.Fehler, z.Bau = "baut", nil, nil })
 	}
@@ -177,9 +183,10 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 		code := 0
 		umgebung := []string{"CALLOWAY_LAUNCHER=1"}
 		if schritt == "bauen" { // Paket.ps1 baut danach ohnehin
-			umgebung = append(umgebung, "CALLOWAY_NUR_HOLEN=1")
+			umgebung = append(umgebung, "CALLOWAY_NUR_HOLEN=1", "CALLOWAY_PAKET="+neuesPaket(p))
+			err = os.RemoveAll(neuesPaket(p)) // Rest eines abgebrochenen Baus
 		}
-		if istSkript && !IstProjekt(p) {
+		if err == nil && istSkript && !IstProjekt(p) {
 			if x.eigenerBau() {
 				err = x.holeQuellcode(ctx, p)
 			} else {
@@ -188,7 +195,7 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 			if schritt == "update" || schritt == "bauen" { // frisch geholt ist schon der neueste Stand
 				liste = map[string][]string{"update": {"Einrichten.ps1"}, "bauen": {"Paket.ps1"}}[schritt]
 			}
-		} else if (schritt == "update" || schritt == "bauen") && x.eigenerBau() && !hatGit(p) {
+		} else if err == nil && (schritt == "update" || schritt == "bauen") && x.eigenerBau() && !hatGit(p) {
 			// Der Launcher lädt selbst: Er zeigt dabei Tempo und Restzeit, das Skript kann das nicht.
 			x.sage("=== Spiel holen ===")
 			var zip string
@@ -202,13 +209,16 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 			for _, skript := range liste {
 				code, err = prozess.Laufe(ctx, prozess.Befehl{Programm: "powershell.exe",
 					Args:   []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(p, "Skripte", skript)},
-					Ordner: p, Umgebung: umgebung}, x.zeile)
+					Ordner: p, Umgebung: umgebung, Leise: leise}, x.zeile)
 				if err != nil || code != 0 {
 					break
 				}
 			}
 		} else if err == nil {
 			err = x.veroeffentliche(ctx, a)
+		}
+		if err == nil && code == 0 && schritt == "bauen" {
+			err = x.tauschePaket(ctx, p)
 		}
 		e := WerkstattEnde{Schritt: schritt, Ok: err == nil && code == 0, Abgebrochen: ctx.Err() != nil}
 		if err != nil && !e.Abgebrochen {
@@ -223,9 +233,19 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 		stop()
 		x.werk.mu.Lock()
 		x.werk.stop, x.werk.schritt = nil, ""
+		weicht := x.werk.weicht
 		x.werk.mu.Unlock()
 		x.protokoll("Werkstatt %s: ok=%v abgebrochen=%v code=%d", schritt, e.Ok, e.Abgebrochen, code)
 		x.a.Umgebung.Melde("werkstatt_ende", e)
+		if weicht { // Spiele sucht am Ende selbst weiter
+			return
+		}
+		if schritt == "bauen" && !e.Ok && !e.Abgebrochen && !errors.Is(err, spiel.ErrKeinNetz) {
+			x.mu.Lock()
+			neu := x.quellstand
+			x.mu.Unlock()
+			x.aendere(func(e *Einstellungen) { e.BauVersuch = neu })
+		}
 		if schritt == "bauen" || schritt == "paket" {
 			if schritt == "bauen" && !e.Ok && !e.Abgebrochen {
 				x.setze(func(z *Zustand) { z.Lage, z.Fehler = "fehler", &Fehler{Art: "bau"} })
@@ -263,6 +283,13 @@ func (x *Api) schickeZeilen() {
 
 // WerkstattStopp bricht den laufenden Schritt ab.
 func (x *Api) WerkstattStopp() {
+	x.mu.Lock()
+	x.bauLass = x.quellstand
+	x.mu.Unlock()
+	x.stoppeWerk()
+}
+
+func (x *Api) stoppeWerk() {
 	x.werk.mu.Lock()
 	defer x.werk.mu.Unlock()
 	if x.werk.stop != nil {

@@ -1,7 +1,9 @@
 ﻿# Paket.ps1 - baut das fertige Spiel in den Ordner Paket (dauert lange, braucht viel Platz)
 . (Join-Path $PSScriptRoot 'Calloway.ps1')
 Titel 'Fertiges Spiel bauen'
-if (Get-Process -Name 'TheCalloway', 'TheCalloway-Win64-Shipping' -ErrorAction SilentlyContinue) { Fehler 'Das Spiel läuft noch. Bitte erst beenden, dann nochmal starten.' }
+# Der Launcher baut neben das alte Spiel und tauscht am Ende. So bleibt es die ganze Zeit spielbar.
+$ziel = if ($env:CALLOWAY_PAKET) { $env:CALLOWAY_PAKET } else { Join-Path $Projekt 'Paket' }
+if (-not $env:CALLOWAY_PAKET -and (Get-Process -Name 'TheCalloway', 'TheCalloway-Win64-Shipping' -ErrorAction SilentlyContinue)) { Fehler 'Das Spiel läuft noch. Bitte erst beenden, dann nochmal starten.' }
 $engine = Brauche-Engine
 Pruefe-VisualStudio
 $frei = [math]::Floor((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Projekt))).AvailableFreeSpace / 1GB)
@@ -17,7 +19,6 @@ if (-not (Inhalte-Aktuell)) {
 
 Titel 'Spiel packen'
 $log = Join-Path $LogOrdner 'Paket.log'
-$ziel = Join-Path $Projekt 'Paket'
 $ErrorActionPreference = 'Continue' # sonst bricht PowerShell 5.1 bei jeder Warnung des Programms ab
 Write-Host 'Baue und packe (30 Minuten oder länger). Zwischendurch bewegt sich hier eine Weile nichts.'
 & (Join-Path $engine.Pfad 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun "-project=$UProject" -noP4 -unattended -platform=Win64 -clientconfig=Shipping -build -cook -stage -pak -prereqs -nodebuginfo -archive "-archivedirectory=$ziel" -utf8output *>&1 | ForEach-Object {
@@ -32,7 +33,7 @@ if ($LASTEXITCODE -ne 0) {
     Ende 1
 }
 $ErrorActionPreference = 'Stop'
-if (-not (Test-Path -LiteralPath (Join-Path $ziel 'Windows\TheCalloway.exe'))) { Fehler "Unreal meldet Erfolg, aber im Ordner Paket liegt kein Spiel. Protokoll: $log" }
+if (-not (Test-Path -LiteralPath (Join-Path $ziel 'Windows\TheCalloway.exe'))) { Fehler "Unreal meldet Erfolg, aber in $ziel liegt kein Spiel. Protokoll: $log" }
 Set-Content -LiteralPath (Join-Path $ziel 'version.txt') -Value (Spiel-Version) -Encoding ASCII
 
 # Das fertige Spiel speichert woanders als das aus dem Quellcode. Gibt es dort noch nichts, den bisherigen Stand mitnehmen.

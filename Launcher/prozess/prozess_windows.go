@@ -48,6 +48,9 @@ func vorbereite(cmd *exec.Cmd) (aufraeumen func(), err error) {
 	}, nil
 }
 
+// leise gibt dem Programm den niedrigsten Vorrang. Unter Windows erben ihn alle Kinder.
+func leise(cmd *exec.Cmd) { cmd.SysProcAttr.CreationFlags |= windows.IDLE_PRIORITY_CLASS }
+
 // nachStart hängt den gestarteten Prozess in das Job-Objekt. Kinder, die er danach startet,
 // gehören automatisch dazu.
 func nachStart(cmd *exec.Cmd) error {
