@@ -194,12 +194,29 @@
       text ? h('p.stand-text', null, text) : null, verweise.length ? h('div.verweise', null, verweise) : null);
   }
 
+  // Der Knopf „Update“ sagt immer, was los ist: nichts Neues, etwas Neues oder ein neuer Launcher, der auf den Bau wartet.
+  function aktualisiere() {
+    if (z.launcherNeu) return launcherFrage();
+    if (z.lage === 'neu_bauen') return schritt('bauen');
+    if (z.lage === 'update_da') return tue(() => go().Lade())();
+    kleinGemeldet = true;
+    tue(() => go().Aktualisiere())();
+  }
+  const launcherFrage = () => z.lage === 'baut'
+    ? frage(t(T.frage.launcherTitel, { version: z.launcherNeu }), T.frage.launcherText, T.frage.launcherJa, T.frage.launcherNein, () => go().Aktualisiere())
+    : tue(() => go().Aktualisiere())();
+  function updateKnopf() {
+    const x = T.updateKnopf, spiel = z.lage === 'neu_bauen' || z.lage === 'update_da';
+    const text = z.launcherNeu ? t(x.launcher, { version: z.launcherNeu }) : spiel ? t(x.spiel, { version: z.neueste }) : x.aktuell;
+    return h('button.nebenknopf', { id: 'update', title: text, 'aria-label': x.knopf + ': ' + text, 'data-neu': z.launcherNeu || spiel ? '' : null,
+      disabled: ARBEIT.concat('laeuft').includes(z.lage) && z.lage !== 'baut', onclick: aktualisiere }, bild('neu'), x.knopf);
+  }
+
   function menue() {
     const p = (icon, text, f, heikel) => h('button' + (heikel ? '.heikel' : ''), { role: 'menuitem', onclick: () => { menueOffen = false; f(); zeichneSeite(); } }, bild(icon), text);
     const m = T.mehr, da = !!z.installiert && !z.eigen;
     return h('div.menue', { role: 'menu' },
       z.eigen ? p('kiste', m.neuBauen, () => schritt('bauen')) : null,
-      p('suchen', m.suchen, tue(() => { kleinGemeldet = true; return go().Suche(); })),
       da ? p('werkzeug', m.reparieren, tue(() => go().Repariere())) : null,
       p('ordner', m.spielordner, tue(() => go().Oeffne(z.eigen ? 'paket' : 'spiel'))), p('diskette', m.spielstaende, tue(() => go().Oeffne('staende'))),
       z.angefangen > 0 || da ? h('div.trenner') : null,
@@ -230,7 +247,7 @@
     const aktion = hauptAktion(), kannPause = LAEDT.includes(z.lage);
     const mehr = kannPause
       ? h('button.nebenknopf', { onclick: tue(() => go().Pause()) }, bild('pause'), T.neben.pause)
-      : h('button.nebenknopf', { 'aria-haspopup': 'menu', 'aria-expanded': String(menueOffen), disabled: ARBEIT.concat('laeuft').includes(z.lage), onclick: (ev) => { ev.stopPropagation(); menueOffen = !menueOffen; zeichneSeite(); } }, bild('punkte'), T.neben.mehr);
+      : h('button.nebenknopf', { 'data-klein': '', 'aria-label': T.neben.mehr, title: T.neben.mehr, 'aria-haspopup': 'menu', 'aria-expanded': String(menueOffen), disabled: ARBEIT.concat('laeuft').includes(z.lage), onclick: (ev) => { ev.stopPropagation(); menueOffen = !menueOffen; zeichneSeite(); } }, bild('punkte'));
     return h('div.seite', null,
       h('section.plakat', null,
         h('h1.titel', null, h('span.titel-artikel', null, T.plakat.artikel), h('span.titel-name', null, T.plakat.name)),
@@ -238,7 +255,7 @@
         h('p.spruch', null, T.plakat.spruch1, h('br'), T.plakat.spruch2),
         h('div.knopfzeile', null,
           h('button.hauptknopf', { id: 'los', 'data-art': art, 'aria-disabled': aktion ? null : 'true', onclick: () => aktion && aktion() }, h('span', null, knopf)),
-          mehr, menueOffen ? menue() : null),
+          kannPause ? null : updateKnopf(), mehr, menueOffen ? menue() : null),
         standTeil()),
       neuigkeiten(),
       h('p.fuss', null, z.installiert ? t(T.plakat.fuss, { spiel: z.installiert, launcher: z.launcher }) : t(T.plakat.fussOhneSpiel, { launcher: z.launcher })));
@@ -336,7 +353,7 @@
     if (!z) return;
     const s = seite === 'werkstatt' && z.werkstatt ? 'werkstatt' : 'spielen';
     // Beim Laden kommen viele Meldungen: nur den Bereich unter dem Knopf neu zeichnen.
-    const schluessel = [s, z.lage, menueOffen, z.werkstatt, z.installiert, z.vonSelbst].join('|');
+    const schluessel = [s, z.lage, menueOffen, z.werkstatt, z.installiert, z.vonSelbst, z.launcherNeu].join('|');
     if (!immer && s === 'spielen' && schluessel === gezeichnet && z.lage === 'baut') {
       const alt = fenster.querySelector('.baustand');
       if (alt) { alt.replaceWith(bauTeil()); return; }
@@ -464,7 +481,7 @@
     if (reiter === 'ueber') inhalt = [h('h3', null, x.reiter.ueber),
       h('div.ueber-kopf', null, siegel(), h('div', null, h('b', null, t(x.ueberLauncher, { version: z.launcher })), h('span', null, z.installiert ? t(x.ueberSpiel, { version: z.installiert }) : x.ueberKeinSpiel))),
       h('div.ueber-text', null, h('p.hell', null, x.daten), h('p', null, x.bilder), h('p', null, x.schriften), h('p.hell', null, x.verfasst)),
-      h('div.ueber-knoepfe', null, klein(x.suchen, () => { zu(); tue(() => go().Suche())(); }), klein(x.protokolle, tue(() => go().Oeffne('daten'))),
+      h('div.ueber-knoepfe', null, klein(x.suchen, () => { zu(); kleinGemeldet = true; tue(() => go().Aktualisiere())(); }), klein(x.protokolle, tue(() => go().Oeffne('daten'))),
         z.werkstatt ? null : klein(x.werkstatt, async () => { try { if (await go().WaehleProjekt()) { zu(); zeige('werkstatt'); ladeWerkstatt(); } } catch (f) { hinweis(String(f), 'warn'); } }))];
     // Ist das Fenster schon offen, bleibt es stehen und nur die rechte Seite wechselt.
     const da = $('ueber').querySelector('.blatt.einstellungen');
@@ -486,7 +503,12 @@
     if (alt && JSON.stringify(alt) === JSON.stringify(n)) return; // nichts Neues: nicht neu zeichnen, sonst flackert die Seite
     if (!alt || alt.werkstatt !== n.werkstatt) { zeichneKopf(); ladeWerkstatt(); }
     if (war && war !== n.lage) menueOffen = false;
-    if (kleinGemeldet && n.lage !== 'suchen') { kleinGemeldet = false; if (n.lage === 'bereit') hinweis(T.hinweis.aktuell); }
+    if (kleinGemeldet && n.lage !== 'suchen') { kleinGemeldet = false; 
+      if (n.lage === 'baut' && n.launcherNeu) launcherFrage();
+      else if (n.lage === 'neu_bauen') hinweis(t(T.hinweis.updateDa, { version: n.neueste }));
+      else if (n.lage === 'bereit' || n.lage === 'bauen') hinweis(T.hinweis.aktuell);
+      else if (n.lage === 'baut') hinweis(T.hinweis.aktuellBaut);
+    }
     if (seite === 'spielen') zeichneSeite();
   }
 

@@ -53,10 +53,14 @@ func (x *Api) wache() {
 		if zu {
 			return
 		}
+		ctx, ende := context.WithTimeout(context.Background(), time.Minute)
+		if st, err := x.q.Stand(ctx); err == nil && st.Launcher != nil && spiel.Neuer(st.Launcher.Version, x.a.Version) {
+			x.setze(func(z *Zustand) { z.LauncherNeu = st.Launcher.Version }) // nur der Punkt am Knopf, kein Neustart von selbst
+		}
 		if !ruhig {
+			ende()
 			continue
 		}
-		ctx, ende := context.WithTimeout(context.Background(), time.Minute)
 		if neu, err := x.q.Quellstand(ctx); err == nil && spiel.Neuer(neu, alt) {
 			x.Suche()
 		}

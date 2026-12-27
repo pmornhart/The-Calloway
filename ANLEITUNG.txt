@@ -190,6 +190,10 @@ geschätzt, danach rechnet der Launcher mit den gemessenen Zeiten deines PCs. Sp
 Updates baut dein PC von selbst im Hintergrund, solange der Launcher offen ist (verkleinert reicht). Es geht zwei Minuten
 nach dem Öffnen los, das alte Spiel bleibt dabei spielbar. Klickst du auf "Spielen", macht der Bau Pause und geht danach
 weiter. Abschalten: Einstellungen > Allgemein > "Updates von selbst holen".
+
+Neben "Spielen" sitzt der Knopf "Update". Ein roter Punkt daran heißt: Es gibt etwas Neues. Wartet ein neuer Launcher,
+während dein PC noch baut, hält der Bau kurz an und geht nach dem Neustart von selbst weiter. Dasselbe gilt, wenn du den
+Launcher beim Bauen schließt.
 Pause geht jederzeit, danach lädt er an derselben Stelle weiter.
 Der alte Ordner (z. B. C:\Projekte\the-calloway) wird nicht mehr benutzt. Lösche ihn erst, wenn das Spiel aus dem Launcher einmal
 gelaufen ist. Spielstände von Starten.bat liegen darin und gehen dann mit weg.

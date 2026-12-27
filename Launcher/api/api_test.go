@@ -324,6 +324,14 @@ func TestSelbstUpdate(t *testing.T) {
 	if p.f.neu.Load() {
 		t.Fatal("dreht sich im Kreis")
 	}
+	p.f.zu.Store(false)
+	p.Aktualisiere() // auf Knopfdruck darf er es noch einmal versuchen
+	for i := 0; i < 1000 && !p.f.zu.Load(); i++ {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if !p.f.neu.Load() {
+		t.Fatal("der Knopf tut nichts")
+	}
 }
 
 func TestOrdnerwahl(t *testing.T) {
@@ -587,6 +595,44 @@ Z="${CALLOWAY_PAKET:-Paket}"; case "$5" in *Paket.ps1) mkdir -p "$Z/Windows"; pr
 	if a.z.VonSelbst || a.z.Installiert != "0.3.1" {
 		t.Fatalf("%+v", a.z)
 	}
+	// Der Knopf „Update“ mitten im Bau: Der neue Launcher wartet erst, dann hält der Bau an und geht nach dem Neustart weiter.
+	exeL := filepath.Join(t.TempDir(), "launcher.exe")
+	p.schreibe(exeL, []byte("alt"))
+	inhalt := []byte("neuer Launcher")
+	summe := sha256.Sum256(inhalt)
+	p.schreibe(filepath.Join(p.lager, "launcher-v9.0.0", "Launcher.exe"), inhalt)
+	p.st.Launcher = &spiel.LauncherStand{Version: "9.0.0", Datei: spiel.Verweis{Tag: "launcher-v9.0.0", Name: "Launcher.exe", Groesse: int64(len(inhalt)), SHA256: hex.EncodeToString(summe[:])}}
+	ps("0.3.2", langsam)
+	if err := a.WerkstattStart("bauen", Ausgabe{}); err != nil {
+		t.Fatal(err)
+	}
+	lage("baut")
+	p.legeStand()
+	a.a.Programm = exeL
+	wartet := func() string { a.mu.Lock(); defer a.mu.Unlock(); return a.z.LauncherNeu }
+	a.Suche()
+	for i := 0; i < 400 && wartet() == ""; i++ {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if wartet() != "9.0.0" || p.f.neu.Load() {
+		t.Fatal("mitten im Bau neu gestartet oder nichts gesagt")
+	}
+	a.warteAufEnde()
+	a.Aktualisiere()
+	if e := <-p.f.ende; !e.Abgebrochen {
+		t.Fatalf("%+v", e)
+	}
+	a.warteAufEnde()
+	if !p.f.neu.Load() || !a.Einstellung().BauWeiter {
+		t.Fatal("kein neuer Launcher oder Bau vergessen")
+	}
+	a.a.Programm, p.st.Launcher = "", nil
+	p.legeStand()
+	a.Bereit()
+	if e := <-p.f.ende; !e.Ok {
+		t.Fatalf("Bau ging nicht weiter: %+v", e)
+	}
+	lage("bereit")
 	// Von Hand abgebrochen heißt: in Ruhe lassen.
 	quelle("0.3.3")
 	ps("0.3.3", langsam)

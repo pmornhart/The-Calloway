@@ -95,7 +95,7 @@ func main() {
 		args[os.Args[i]] = os.Args[i+1]
 	}
 	if pid, err := strconv.Atoi(args["--nach"]); err == nil {
-		warteAuf(pid, 20*time.Second)
+		warteAuf(pid, 60*time.Second) // ein Bau braucht zum Anhalten manchmal etwas
 	}
 	exe := eigenesProgramm()
 	_ = os.Remove(exe + ".alt") // vom letzten Selbst-Update

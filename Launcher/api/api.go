@@ -60,6 +60,7 @@ type Einstellungen struct {
 	ProjektGewaehlt bool   `json:"projektGewaehlt"` // von Hand gewählt, sonst gilt der eigene Bauordner
 	LauncherVersuch string `json:"launcherVersuch"`
 	LauncherZuletzt string `json:"launcherZuletzt"`
+	BauWeiter       bool   `json:"bauWeiter"`  // beim Schließen lief ein Bau: nach dem Start weitermachen
 	BauVersuch      string `json:"bauVersuch"` // diese Version ließ sich nicht bauen: nicht von selbst wiederholen
 }
 
@@ -91,8 +92,9 @@ type Zustand struct {
 	Neuigkeiten   []spiel.Neuigkeit `json:"neuigkeiten"`
 	OhneNetz      bool              `json:"ohneNetz"`
 	Bau           *Bau              `json:"bau,omitempty"`
-	VonSelbst     bool              `json:"vonSelbst"` // das Update wird gleich von selbst gebaut
-	Eigen         bool              `json:"eigen"`     // gespielt wird das selbst gebaute Spiel aus dem Quellcode-Ordner
+	VonSelbst     bool              `json:"vonSelbst"`   // das Update wird gleich von selbst gebaut
+	LauncherNeu   string            `json:"launcherNeu"` // neuerer Launcher, der noch auf den Bau wartet
+	Eigen         bool              `json:"eigen"`       // gespielt wird das selbst gebaute Spiel aus dem Quellcode-Ordner
 }
 
 // Api ist die Steuerung.
@@ -292,7 +294,10 @@ func (x *Api) Bereit() Zustand {
 			x.hinweis("launcherNeu", map[string]string{"version": x.a.Version})
 		}
 	}
-	x.Suche()
+	x.starte(func(ctx context.Context) {
+		x.suche(ctx)
+		x.bauWeiter()
+	})
 	x.wacht.Do(func() { go x.wache() })
 	return z
 }
@@ -724,6 +729,7 @@ func (x *Api) beenden() {
 	if stop != nil {
 		stop()
 	}
+	x.merkeBau()
 	x.stoppeWerk()
 	fertig := make(chan struct{})
 	go func() { x.warteAufEnde(); close(fertig) }()

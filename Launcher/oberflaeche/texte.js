@@ -57,6 +57,8 @@
       abbrechen: 'Abbrechen'
     },
 
+    updateKnopf: { knopf: 'Update', aktuell: 'Nach Updates suchen', launcher: 'Launcher {version} ist da', spiel: 'Version {version} ist da' },
+
     verweis: {
       ohneUpdate: 'Ohne Update spielen',
       wasIstNeu: 'Was ist neu?',
@@ -71,7 +73,6 @@
 
     mehr: {
       reparieren: 'Dateien reparieren',
-      suchen: 'Nach Updates suchen',
       neuBauen: 'Neu bauen',
       spielordner: 'Spielordner öffnen',
       spielstaende: 'Spielstände öffnen',
@@ -192,6 +193,11 @@
       zurueckJa: 'Zurückholen',
       zurueckNein: 'Abbrechen',
 
+      launcherTitel: 'Launcher {version} ist da',
+      launcherText: 'Der Launcher startet kurz neu. Der Bau macht so lange Pause und geht danach von selbst weiter.',
+      launcherJa: 'Jetzt aktualisieren',
+      launcherNein: 'Später',
+
       schrittTitel: 'Schritt beenden?',
       schrittText: '„{name}“ wird abgebrochen. Du kannst den Schritt später neu starten.',
       schrittJa: 'Schritt beenden',
@@ -202,11 +208,13 @@
       gesichert: 'Spielstand gesichert.',
       installiert: 'Version {version} ist installiert. Viel Spaß.',
       aktuell: 'Du bist auf dem neuesten Stand.',
+      aktuellBaut: 'Kein neueres Update. Dein PC baut gerade weiter.',
+      updateDa: 'Version {version} ist da.',
       heil: 'Alles in Ordnung. Keine Datei musste ersetzt werden.',
       repariert: '{anzahl} Dateien wurden ersetzt. Jetzt ist alles wieder in Ordnung.',
       kopiert: 'In die Zwischenablage kopiert.',
       launcherNeu: 'Der Launcher ist jetzt auf Version {version}.',
-      launcherAlt: 'Der Launcher konnte sich nicht aktualisieren. Er versucht es beim nächsten Start wieder.',
+      launcherAlt: 'Der Launcher konnte sich nicht aktualisieren. Klick auf „Update“, dann versucht er es noch einmal.',
       entfernt: 'Spiel entfernt. Deine Spielstände sind noch da.',
       zurueck: 'Spielstand vom {datum} ist zurück.',
       verknuepfung: 'Verknüpfung auf dem Desktop angelegt.',

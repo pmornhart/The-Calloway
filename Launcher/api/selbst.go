@@ -16,19 +16,69 @@ type Selbst struct {
 	Rest   int   `json:"rest"`
 }
 
+// Aktualisiere ist der Knopf „Update“: Er versucht auch, was schon einmal nicht geklappt hat. Läuft gerade ein Bau
+// und ein neuer Launcher wartet, hält er den Bau an. Nach dem Neustart geht der Bau von selbst weiter.
+func (x *Api) Aktualisiere() bool {
+	x.mu.Lock()
+	wartet := x.z.LauncherNeu != ""
+	x.mu.Unlock()
+	x.aendere(func(e *Einstellungen) { e.LauncherVersuch = "" })
+	return x.starte(func(ctx context.Context) {
+		if wartet && x.werkLaeuft() {
+			x.merkeBau()
+			if !x.halteBauAn() {
+				x.hinweis("schrittLaeuft", nil)
+				return
+			}
+			x.setze(func(z *Zustand) { z.LauncherNeu = "" })
+		}
+		x.suche(ctx)
+		x.bauWeiter()
+	})
+}
+
+// merkeBau hält fest, dass gerade gebaut wird, damit es nach einem Neustart weitergeht.
+func (x *Api) merkeBau() {
+	x.werk.mu.Lock()
+	baut := x.werk.stop != nil && x.werk.schritt == "bauen"
+	x.werk.mu.Unlock()
+	if baut {
+		x.aendere(func(e *Einstellungen) { e.BauWeiter = true })
+	}
+}
+
+// bauWeiter setzt einen Bau fort, den das Schließen oder ein neuer Launcher unterbrochen hat.
+func (x *Api) bauWeiter() {
+	x.mu.Lock()
+	soll := x.e.BauWeiter && !x.zu
+	lage := x.z.Lage
+	x.mu.Unlock()
+	if !soll || lage == "suchen" || lage == "kein_netz" || lage == "kein_netz_spiel" { // suchen: gleich übernimmt der neue Launcher
+		return
+	}
+	x.aendere(func(e *Einstellungen) { e.BauWeiter = false })
+	if lage == "bauen" || lage == "neu_bauen" {
+		if err := x.werkstattStart("bauen", Ausgabe{}, lage == "neu_bauen"); err != nil {
+			x.protokoll("Bau fortsetzen: %v", err)
+		}
+	}
+}
+
 // neuerLauncher tauscht das eigene Programm aus und startet neu. true: Dieses Programm endet gleich.
 func (x *Api) neuerLauncher(ctx context.Context, st *spiel.Stand) bool {
 	l := st.Launcher
 	if l == nil || x.a.Programm == "" || !spiel.Neuer(l.Version, x.a.Version) {
 		return false
 	}
-	if x.werkLaeuft() { // sonst risse der Neustart einen halben Bau ab, nach dem Bauen wird ohnehin wieder gesucht
+	if x.werkLaeuft() { // nie ungefragt mitten im Bau neu starten, dafür gibt es Aktualisiere
+		x.setze(func(z *Zustand) { z.LauncherNeu = l.Version })
 		return false
 	}
 	if x.Einstellung().LauncherVersuch == l.Version { // hat schon einmal nicht geklappt: nicht im Kreis laufen
 		x.hinweis("launcherAlt", nil)
 		return false
 	}
+	x.setze(func(z *Zustand) { z.LauncherNeu = "" })
 	x.a.Umgebung.Melde("selbstupdate", Selbst{})
 	err := x.tausche(ctx, l)
 	if err == nil {
