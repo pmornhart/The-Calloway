@@ -63,7 +63,7 @@ Alles echte Aufnahmen aus dem Spiel vom 26.12.2026. Ein Klick zeigt das Bild gro
 <td align="center" width="25%"><h3>33</h3>Missionen in 9 Kapiteln, 3 Enden</td>
 <td align="center" width="25%"><h3>12</h3>Viertel auf einer ganzen Insel</td>
 <td align="center" width="25%"><h3>69</h3>Häuser zum Hineingehen</td>
-<td align="center" width="25%"><h3>2680</h3>Sätze Dialog, 2638 davon gesprochen</td>
+<td align="center" width="25%"><h3>2680</h3>Sätze Dialog, alle gesprochen</td>
 </tr>
 </table>
 
@@ -177,7 +177,7 @@ Updates baut dein PC von selbst im Hintergrund, solange der Launcher offen ist. 
 |:--|:--|
 | ✅ **Läuft in Unreal** | Der Stand vom 26.12.2026 abends: gebaut und 78 Szenen fotografiert, ohne Absturz |
 | 🔧 **Fertig geschrieben, in Unreal noch nicht gebaut** | Alles ab Version 0.3.1, zum Beispiel neue Türen, Sprung, Beobachten und Büro |
-| 🎙️ **Stimmen** | 2638 von 2680 Sätzen sind gesprochen, der Rest kommt als Untertitel |
+| 🎙️ **Stimmen** | Alle 2680 Sätze sind gesprochen |
 | 🧪 **Geprüft** | Der Spielkern mit rund 6 Millionen automatischen Prüfungen. Die Spielzeit (52 Stunden für alles) ist simuliert, nicht gemessen |
 
 Genauer steht es in [STAND.md](STAND.md), mit Bildern im [Handbuch](Doku/The-Calloway-Handbuch.docx).

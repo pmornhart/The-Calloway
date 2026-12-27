@@ -3,6 +3,12 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.4.7: Alle Sätze gesprochen, Hafen und Friedhof im Film (27.12.2026, noch nie in Unreal gebaut):**
+  - Die 42 fehlenden Sätze sind aufgenommen und per Spracherkennung abgehört, damit 2680 von 2680. Alle Nummern stehen in `stimmen_fest.json`.
+  - Filmkulissen `Raum_Kai` und `Raum_Deck`: Wasser bis zum Horizont, Hügel, Vororte, Lichter spiegeln sich, am Kai Lagerhallen, Container und zwei Kutter (`ufer`, `hafenrand`, `kutter` in `Tools/requisiten_bauen.py`). Vorher hörte die Stadt im Nichts auf.
+  - `Raum_Friedhof`: Kein Grabstein steht mehr dicht vor einer Filmkamera (`KAMERAS` in `friedhofsfeld`). Ändert sich eine Einstellung in `filme.txt`, dort nachziehen.
+  - Fünf Quelldateien hatten Umlaute ohne UTF-8-Kennzeichnung. `Tests/kopfdateien_pruefen.py` prüft das jetzt mit.
+  - **Beim ersten Bau ansehen:** Helligkeit von Fenstern und Spiegelungen am Kai, das war nur in Blender zu sehen.
 - **Spiel 0.4.6: Ruckler in der Innenstadt, der große Verlust (27.12.2026, noch nie in Unreal gebaut):**
   - **Gemessen ist nichts davon,** das geht nur auf dem PC. Dafür schreibt das Spiel jetzt `Saved/Logs/Ruckler.txt` (`CallowayTakt`): jedes Bild über 36 ms mit Ort, Zahl der Wagen und Leute und dem Teil, der am längsten brauchte. Steht dort „nicht im Spiel gerechnet“, bremst die Grafik oder Unreal selbst. **Nach dem nächsten Test zuerst diese Datei lesen.**
   - Das Licht von Sonne und Mond drehte sich zweimal je Sekunde ein winziges Stück, und jedes Mal rechnete Unreal alle Schatten neu. Jetzt erst ab einem halben Grad. Materialien nur noch anfassen, wenn sich ein Wert sichtbar ändert (`SetWorld`).

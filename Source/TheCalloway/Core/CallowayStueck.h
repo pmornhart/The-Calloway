@@ -1,4 +1,4 @@
-// Das kleine Stueck auf der Buehne des Stadttheaters: Der Koenig vergisst seinen Text, der Narr nicht. Laeuft von vorn, sobald es zu Ende ist.
+﻿// Das kleine Stueck auf der Buehne des Stadttheaters: Der Koenig vergisst seinen Text, der Narr nicht. Laeuft von vorn, sobald es zu Ende ist.
 // Ohne Unreal, geprueft in Tests/raum_test.cpp. Orte in Zentimetern im Rahmen des Hauses (Core/CallowayOrte.h): X laengs, Y ins Haus hinein, das Publikum sitzt bei kleinem Y. Musik und Beifall liegen in Buehne.ogg, genau so lang (Tools/sounds_bauen.py).
 #pragma once
 #include <algorithm>

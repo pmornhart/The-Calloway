@@ -92,5 +92,12 @@ for name in sorted(dateien):
             if (kopf == name or kopf in da) and klassen[typ] not in da and re.search(r"\b%s\b(?:\[[^\]]*\])?->" % f, t):
                 fehlt += 1
                 print(f"FEHLER: {name} greift in {f} ({typ}), bindet aber {klassen[typ]} nicht ein. Rumpf in die .cpp verlegen")
+# Umlaute ohne Kennzeichnung liest der Windows-Compiler je nach Rechner falsch
+for p in sorted(glob.glob(os.path.join(Q, "**", "*"), recursive=True)):
+    if p.endswith((".cpp", ".h", ".inl")):
+        roh = open(p, "rb").read()
+        if not roh.startswith(b"\xef\xbb\xbf") and any(b > 127 for b in roh):
+            fehlt += 1
+            print(f"FEHLER: {os.path.relpath(p, Q)} hat Umlaute, aber keine UTF-8-Kennzeichnung (BOM)")
 print("kopfdateien:", "OK" if not fehlt else f"{fehlt} fehlen")
 sys.exit(fehlt > 0)

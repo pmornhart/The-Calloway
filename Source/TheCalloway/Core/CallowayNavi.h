@@ -1,4 +1,4 @@
-// Ansagen fuers Navi: wie weit noch, wann abbiegen. Kennt Unreal nicht, geprueft in Tests/fahrt_test.cpp.
+﻿// Ansagen fuers Navi: wie weit noch, wann abbiegen. Kennt Unreal nicht, geprueft in Tests/fahrt_test.cpp.
 // Die Zahlen springen absichtlich nicht mit jedem Schritt: Gerundet wird grob, und erst ein deutlicher Unterschied aendert die Anzeige.
 #pragma once
 #include <algorithm>

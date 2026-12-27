@@ -1,4 +1,4 @@
-// Beobachten: was Posten sehen und hoeren, wie ihr Verdacht steigt und wieder faellt, und wann die Zeit zaehlt. Ohne Unreal, siehe Tests/spaeh_test.cpp.
+﻿// Beobachten: was Posten sehen und hoeren, wie ihr Verdacht steigt und wieder faellt, und wann die Zeit zaehlt. Ohne Unreal, siehe Tests/spaeh_test.cpp.
 #pragma once
 #include <algorithm>
 #include <cmath>

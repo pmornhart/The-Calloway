@@ -830,11 +830,16 @@ def friedhofsfeld():
     frei = lambda x, y: math.hypot(x - gx, y - gy) < 4.6 or abs(x + 2.2) < 2.0 or abs(y - 27.4) < 1.7 or math.hypot(x + 17.6, y - 20.1) < 2.6 or math.hypot(x + 21.5, y - 23.8) < 3.4
     def zwischen(x, y):  # freie Sicht vom Versteck zum Grab
         a, b = Vector((-19.2, 21.8)), Vector((gx, gy)); d = b - a; t = max(0, min(1, (Vector((x, y)) - a).dot(d) / d.length_squared)); return (a + d * t - Vector((x, y))).length < 1.1
+    KAMERAS = (((-16.5, 18.9), (-9.2, 12.8)), ((-19.3, 21.9), (-9.0, 15.0)), ((-13.1, 18.2), (-10.7, 13.9)), ((-7.4, 11.5), (-.4, 3.2)))  # von, auf: Kameras aus Story/filme.txt, y gespiegelt
+    def im_bild(x, y, a, b):  # Stein dicht an einer Sichtlinie, dahinter stoert er nicht
+        a, b, p = Vector(a), Vector(b), Vector((x, y)); d = b - a; t = max(-.05, min(1, (p - a).dot(d) / d.length_squared)); return (a + d * t - p).length < 1.25
     for i in range(15):
         for j in range(17):
             x, y = -36.5 + i * 2.9 + z.uniform(-.12, .12), -6 + j * 2.55 + z.uniform(-.1, .1)
             if frei(x, y) or zwischen(x, y) or z.random() < .34: continue
-            stelle(lambda: grab(z.choice(("Rund", "Rund2", "Rund3", "Kreuz", "Kreuz2", "Stele", "Stele2"))), (x, y, -.03), z.uniform(-.06, .06), z.uniform(.86, 1.12))
+            dreh, gross = z.uniform(-.06, .06), z.uniform(.86, 1.12); art = z.choice(("Rund", "Rund2", "Rund3", "Kreuz", "Kreuz2", "Stele", "Stele2"))
+            if any(im_bild(x, y, a, b) for a, b in KAMERAS): continue
+            stelle(lambda: grab(art), (x, y, -.03), dreh, gross)
     # Gruft einer alten Familie hinter Lucians Versteck
     def gruft():
         kasten("Stufe", (0, 0, .09), (3.5, 3.5, .20), "Stein", .02); kasten("Mauer", (0, 0, 1.45), (2.8, 2.8, 2.6), "Stein", .02); [kasten("Quaderfuge", (0, 0, .62 + .42 * i), (2.815, 2.815, .022), "Dunkel", 0) for i in range(5)]
@@ -1324,10 +1329,43 @@ def pool():
     kasten("Tischchen", (-3.45, 2.5, .40), (.45, .45, .04), "Holz", .01); kasten("Tischbein", (-3.45, 2.5, .20), (.08, .08, .38), "Holz", 0)
 
 
+def ufer(H):
+    """Alles, was die Stadt am Wasser einrahmt: Wasser bis zum Horizont, Vororte links und rechts, Huegel ringsum, Lichter, die sich im Wasser spiegeln. Nirgends hoert das Bild einfach auf."""
+    z = random.Random(97); W = 340; n = 48; ring = lambda r, h, i: (r * math.cos(math.tau * i / n), r * math.sin(math.tau * i / n), h)
+    roh("Wasser_", [(0, 0, -H)] + [ring(W, -H, i) for i in range(n)], [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)], ["Meer"], glatt=False)
+    for r, stoff, a, b in ((W - 6, "Nachtberg", 15, 11), (W - 40, "Nachtferne", 5, 5)):  # Huegel als Ring, Blick von innen
+        m = 180; hoch = [-H + a + b * (.5 * math.sin(3 * w + r) + .32 * math.sin(7 * w + 2) + .18 * math.sin(17 * w)) + z.uniform(0, 1.2) for w in (math.tau * i / m for i in range(m))]
+        e = [(r * math.cos(math.tau * i / m), r * math.sin(math.tau * i / m), h) for i in range(m) for h in (-H - 1, hoch[i])]; roh("Huegel", e, [(2 * i, 2 * i + 1, 2 * ((i + 1) % m) + 1, 2 * ((i + 1) % m)) for i in range(m)], [stoff], glatt=False)
+    S = Sammler()
+    def licht(x, y, h, w, g, stoff):  # Viereck, das zur Mitte schaut
+        q = Vector((-y, x, 0)).normalized() * w; m = Vector((x, y, h)); S.dazu([m - q - Vector((0, 0, g)), m + q - Vector((0, 0, g)), m + q + Vector((0, 0, g)), m - q + Vector((0, 0, g))], [(0, 1, 2, 3), (3, 2, 1, 0)], stoff)
+    for i in range(170):  # Doerfer am Fuss der Huegel, in Haufen
+        w = math.radians(z.choice((8, 24, 41, 66, 95, 128, 152, 171, 196, 338, 352)) + z.gauss(0, 4.5)); r = W - 44; licht(r * math.cos(w), r * math.sin(w), -H + 1.2 + abs(z.gauss(0, 1.6)), .32, .26, z.choice(("Fensterlicht", "Nachtschein", "Nachtschein")))
+    for s in (-1, 1):  # Vororte: das Ufer laeuft weiter und wird niedriger
+        x = 95.0
+        while x < 262:
+            t = (x - 95) / 167; y = -62 - 58 * t; b = z.uniform(7, 15); h = z.uniform(5, 13) * (1.25 - .7 * t); kasten("Haus_", (s * (x + b / 2), y, -H + h / 2), (b, 2.0, h), "Haeuserzeile", 0)
+            if z.random() < .4: kasten("Haus_", (s * (x + b * .4), y - .2, -H + h + .9), (b * .45, 1.4, 2.2), "Haeuserzeile", 0)
+            for i in range(int(b / 1.1)):
+                for j in range(int(h / 1.6)):
+                    if z.random() < .17: q = Vector((s * (x + .8 + i * 1.1), y + 1.05, -H + 1.6 + j * 1.5)); S.dazu([q + Vector(v) for v in ((-.2, 0, -.28), (.2, 0, -.28), (.2, 0, .28), (-.2, 0, .28))], [(3, 2, 1, 0)], z.choice(("Fensterlicht", "Nachtschein")))
+            x += b + z.uniform(-.5, 3.5)
+        kasten("Kai", (s * 178, -93, -H + .5), (178, 2.0, 1.8), "Haeuserzeile", 0, (0, 0, -s * math.atan2(58, 167)))
+    def spiegel(x, y, lang, breit, stoff):  # Lichtstrasse: kurze Striche auf dem Wasser, zur Mitte hin schmaler und seltener
+        p = Vector((x, y, 0)); d = -p.normalized(); q = Vector((-d.y, d.x, 0)); t = .6
+        while t < lang:
+            l = z.uniform(.25, .8); b = breit * (1 - .6 * t / lang) * z.uniform(.5, 1.2); m = p + d * t + q * z.uniform(-.12, .12) * (1 + t * .06); m.z = -H + .03; S.dazu([m - q * b, m + d * l - q * b * .7, m + d * l + q * b * .7, m + q * b], [(3, 2, 1, 0)], stoff); t += l + z.uniform(.1, .5) * (1 + 3 * t / lang)
+    for i in range(25): spiegel(-90 + i * 7.5, -60.4, z.uniform(13, 24), .22, "Nachtschein")
+    for i in range(46): spiegel(z.uniform(-88, 88), -60.4, z.uniform(5, 13), .12, "Nachtschein")
+    for s in (-1, 1):
+        for i in range(12): x = s * (102 + i * 13); y = -60.5 - 58 * (abs(x) - 95) / 167; kissen("Kailicht", (x, y, -H + 3.6), (.34, .34, .28), "Laternenlicht", n=6, m=4); spiegel(x, y + 1, z.uniform(9, 18), .26, "Nachtschein")
+    S.fertig("Uferlicht", 0)
+
+
 def nachtstadt(z, H):
     # Wasser bis zum Ufer, Kai mit Lichtern, Stadt als flache Silhouette
-    roh("Wasser_", [(-95, -61, -H), (95, -61, -H), (95, 40, -H), (-95, 40, -H)], [(0, 1, 2, 3)], ["Meer"], glatt=False); kasten("Kai", (0, -61.5, -H + .8), (190, 2.0, 2.6), "Haeuserzeile", 0); e, f = [], []; S = Sammler()
-    fenster_ = lambda x, y, h, w, g: S.dazu([Vector((x - w, y, h - g)), Vector((x + w, y, h - g)), Vector((x + w, y, h + g)), Vector((x - w, y, h + g))], [(3, 2, 1, 0)], "Fensterlicht")
+    ufer(H); kasten("Kai", (0, -61.5, -H + .8), (190, 2.0, 2.6), "Haeuserzeile", 0); S = Sammler(); eigen = random.Random(5)
+    fenster_ = lambda x, y, h, w, g: S.dazu([Vector((x - w, y, h - g)), Vector((x + w, y, h - g)), Vector((x + w, y, h + g)), Vector((x - w, y, h + g))], [(3, 2, 1, 0)], "Fensterlicht" if eigen.random() < .55 else "Nachtschein")
     for reihe, (y, b0, h0) in enumerate(((-61.8, 6.5, 6.5), (-64, 8.0, 13.0), (-67, 9.0, 21.0))):
         x = -94
         while x < 94:
@@ -1349,9 +1387,33 @@ def nachtstadt(z, H):
         rohr("Kranarm", [(x - 7.5, -61.2, h * .62 - H + 1.2), (x, -61.2, h * .62 - H), (x + 4.2, -61.2, h * .62 - H)], .20, "Haeuserzeile", weich=False, fein=0); rohr("Kranturm", [(x, -61.2, h * .62 - H), (x, -61.2, h - H)], .16, "Haeuserzeile", weich=False, fein=0); rohr("Kranseil", [(x - 7.3, -61.2, h * .62 - H + 1.2), (x, -61.2, h - H), (x + 4.1, -61.2, h * .62 - H)], .06, "Haeuserzeile", weich=False, fein=0); kissen("Warnlicht_", (x, -61.1, h - H + .15), (.28, .28, .28), "Ruecklicht", n=6, m=4)
 
 
+def hafenrand(H):
+    """Der Kai geht nach beiden Seiten und nach hinten weiter: Lagerhallen mit Licht ueber den Toren, zwei festgemachte Kutter, Zaun, Laternen in der Tiefe"""
+    z = random.Random(8)
+    for s in (-1, 1):
+        kasten("Pflaster_", (s * 77.5, 20, -.10), (85, 39.2, .20), "Kaistein", 0); kasten("Kaimauer", (s * 77.5, .35, -H / 2 - .6), (85, .7, H + 1.0), "Kaistein", 0); kasten("Kantenstein", (s * 77.5, .26, -.03), (85, .52, .22), "Kantenstein", 0)
+        for i in range(5):
+            x = s * (36 + i * 16); rohr("Mast", [(x, 10.6, 0), (x, 10.6, 5.6), (x, 10.2, 6.05), (x, 9.3, 6.15)], .055, "Geruest", fein=0); kissen("Birne_", (x, 9.25, 5.98), (.20, .20, .16), "Laternenlicht", n=8, m=6)
+        for x in (42, 60, 78): container((s * x, 15 + z.uniform(-.5, .5), .02), z.choice(("Rost_Container", "Blauschild", "Gruen", "Kupfer"))); container((s * x + .1, 15, 2.63), z.choice(("Rost_Container", "Blauschild", "Kupfer")))
+    kasten("Pflaster_", (0, 32, -.10), (70, 15.4, .20), "Kaistein", 0)
+    for i, x in enumerate((-100, -72, -44, -16, 12, 40, 68, 96)):  # Lagerhallen, Tore nach vorn
+        b, h, y = 25.5, 7.2 + (i * 7 % 4) * .7, 27.0; kasten("Halle_", (x, y + 6, h / 2), (b, 12, h), "Backstein", 0); netz("Hallendach", [(x - b / 2 - .3, y - .3, h), (x + b / 2 + .3, y - .3, h), (x + b / 2 + .3, y + 12.3, h), (x - b / 2 - .3, y + 12.3, h), (x - b / 2 - .3, y + 6, h + 2.6), (x + b / 2 + .3, y + 6, h + 2.6)], [(0, 1, 5, 4), (2, 3, 4, 5), (0, 4, 3), (1, 2, 5)], ["Dunkel"], glatt=False)
+        [kasten("Hallensockel", (x + (p + q) / 2, y - .06, .45), (q - p, .14, .9), "Kaistein", 0) for p, q in ((-12.75, -10.95), (-7.45, -4.85), (-1.35, 1.35), (4.85, 7.45), (10.95, 12.75))]; kasten("Gesims", (x, y - .10, h - .18), (b + .2, .26, .30), "Kantenstein", 0)
+        for k in range(5): kasten("Pfeiler_", (x - b / 2 + .4 + k * (b - .8) / 4, y - .10, h / 2), (.55, .24, h - .3), "Backstein", 0)
+        for k, u in enumerate((-9.2, -3.1, 3.1, 9.2)):
+            offen = (i * 3 + k) % 7 == 0; spalt = .95 if offen else 0; kasten("Tor_", (x + u, y - .05, 1.75 + spalt / 2), (3.4, .12, 3.5 - spalt), ("Schiffslack", "Gruen")[(i + k) % 2], 0)
+            if offen: kasten("Lichtspalt", (x + u, y - .02, .48), (3.3, .04, .94), "Nachtschein", 0); [kasten("Kiste_", (x + u + d, y - .05, g / 2), (g, .05, g), "Dunkel", 0) for d, g in ((-1.1, .7), (-.35, .5), (1.0, .82))]
+            for q in range(1 if offen else 0, 4): kasten("Torleiste", (x + u, y - .12, .5 + q * .9), (3.4, .05, .10), "Geruest", 0)
+            kasten("Sturz", (x + u, y - .10, 3.65), (3.9, .22, .30), "Kantenstein", 0)
+            for q in (-1.0, 0, 1.0): kasten("Oberlicht", (x + u + q, y - .03, 5.1), (.72, .08, 1.0), "Fensterlicht" if z.random() < .16 else "Dunkel", 0)
+            if k % 2 == 0: rohr("Wandarm", [(x + u, y - .05, 4.35), (x + u, y - .6, 4.5), (x + u, y - .75, 4.3)], .03, "Geruest", weich=False, fein=0); kissen("Birne_", (x + u, y - .75, 4.2), (.20, .20, .16), "Laternenlicht", n=8, m=6)
+    stelle(kutter, (-24, -3.6, -H), 0); stelle(kutter, (33, -3.7, -H), math.pi)
+    for x in (-30, -18, 27, 39): rohr("Tau", [(x, .9, .2), (x, -.2, .0), (x + (2 if x in (-30, 27) else -2), -1.6, -H + 1.5)], .026, "Tauwerk", weich=False, fein=0)
+
+
 def kai():
     """Hafenbecken bei Nacht: Kaimauer laengs X, Kante bei y = 0, Land nach +Y (bis 24), Wasser 3,2 m tiefer. Gegenueber Port Halden."""
-    z = random.Random(31); H = 3.2; kasten("Pflaster_", (0, 12.4, -.10), (70, 24.0, .20), "Kaistein", 0); kasten("Kaimauer", (0, .35, -H / 2 - .6), (70, .7, H + 1.0), "Kaistein", .03)
+    z = random.Random(31); H = 3.2; kasten("Pflaster_", (0, 12.4, -.10), (70, 24.0, .20), "Kaistein", 0); kasten("Kaimauer", (0, .35, -H / 2 - .6), (70, .7, H + 1.0), "Kaistein", .03); hafenrand(H)
     for i in range(35): kasten("Kantenstein", (-34 + i * 2.0, .26, -.03), (1.97, .52, .22), "Kantenstein", .035, stufen=2)
     for i in range(24): x = -34.5 + i * 3.0; kasten("Reibholz", (x, -.10, -1.5), (.24, .20, 2.6), "Holz", .02)
     for y in (6.6, 8.1): kasten("Kranschiene", (0, y, .012), (70, .075, .03), "Stahl", 0); kasten("Schienenrille", (0, y + .075, .004), (70, .06, .012), "Dunkel", 0)
