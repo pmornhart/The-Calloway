@@ -118,6 +118,13 @@ def stand(prozent):
     unreal.log(f"CALLOWAY-STAND {round(prozent)} 100")
 
 
+def melde(wort):
+    """Fuer Lege-InhalteAn in Calloway.ps1. Eine eigene Datei, denn unreal.log kommt in der Ausgabe von Unreal nicht an."""
+    os.makedirs(os.path.join(ROOT, "Saved"), exist_ok=True)
+    with open(os.path.join(ROOT, "Saved", "Einrichten-lauf.txt"), "w", encoding="ascii") as z:
+        z.write(wort)
+
+
 def setze(objekt, name, wert):
     """Manche Schalter heissen je nach Version anders oder fehlen. Dann weiter, aber sichtbar melden."""
     try:
@@ -1106,6 +1113,7 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False, von=0, bis=0):
         unreal.log_warning(f"Calloway: {len(fehlt)} Dateien aus Rohdaten/{ordner} sind nicht angekommen, z. B. {fehlt[0]}")
 
 
+melde("laeuft")
 versuche("Texturen", importiere, "Texturen", ZIEL, nur_neue=True, von=0, bis=10)  # zuerst, die Materialien brauchen die Bilder
 versuche("materialien", MERKER.einmal, "materialien", materialien)
 stand(30)
@@ -1125,4 +1133,5 @@ for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Pl
         EAL.save_loaded_asset(bild)
 versuche("Sounds", importiere, "Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Freizeichen", "Motor", "Rollen", "Felge", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"), nur_neue=True, von=73, bis=77)
 versuche("Stimmen", importiere, "Stimmen", "/Game/Stimmen", nur_neue=True, von=77, bis=99)
+melde("fertig")
 unreal.log("Calloway: EINRICHTEN FERTIG")

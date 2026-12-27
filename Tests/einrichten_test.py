@@ -44,7 +44,10 @@ exec(compile(open(os.path.join(root, "Content", "Python", "calloway_einrichten.p
 
 def lauf(root, absturz=(), python=()):
     e = subprocess.run([sys.executable, "-c", KIND, root, json.dumps(list(absturz)), json.dumps(list(python))], capture_output=True, text=True)
-    return "EINRICHTEN FERTIG" in e.stdout, e.stdout, e.stderr
+    with open(os.path.join(root, "Saved", "Einrichten-lauf.txt"), encoding="ascii") as z:
+        wort = z.read()  # nur darauf hoert Calloway.ps1
+    assert (wort == "fertig") == ("EINRICHTEN FERTIG" in e.stdout) and wort in ("laeuft", "fertig"), wort
+    return wort == "fertig", e.stdout, e.stderr
 
 
 def baue(modelle):
@@ -67,7 +70,59 @@ def bis_fertig(root, hoechstens, **wie):
     raise AssertionError("wird nie fertig")
 
 
+UNREAL = r"""#!/bin/bash
+# Wie das echte: Zeilen von unreal.log fehlen in der Ausgabe, zu sehen sind nur wichtigere
+W="$(dirname "$0")"; P="$W/../../.."; n=$(( $(cat "$W/zahl" 2>/dev/null || echo 0) + 1 )); echo $n > "$W/zahl"
+echo "[1][  0]LogPythonScriptCommandlet: Display: Running Python script"
+tu=$(sed -n "${n}p" "$W/plan")
+case "$tu" in
+  gut) printf fertig > "$P/Saved/Einrichten-lauf.txt"; exit 0;;
+  rot) printf fertig > "$P/Saved/Einrichten-lauf.txt"; echo "[1][  0]LogX: Error: etwas Fremdes"; exit 1;;
+  eigen) printf fertig > "$P/Saved/Einrichten-lauf.txt"; echo "[1][  0]LogPython: Error: Calloway: Bild fehlt"; exit 1;;
+  sturz) printf laeuft > "$P/Saved/Einrichten-lauf.txt"; echo "Fatal error"; exit 3;;
+  tot) echo "Fatal error"; exit 3;;
+esac
+"""
+
+
+def powershell(plan, gut, laeufe, merker):
+    """Laesst Lege-InhalteAn wirklich laufen, gegen ein Unreal, das nach Plan durchkommt oder abstuerzt"""
+    root = tempfile.mkdtemp()
+    shutil.copytree(os.path.join(W, "Skripte"), os.path.join(root, "Skripte"))
+    bin_ = os.path.join(root, "Engine", "Binaries", "Win64")
+    os.makedirs(bin_)
+    os.makedirs(os.path.join(root, "Saved"))
+    with open(os.path.join(root, "Saved", "Einrichten-lauf.txt"), "w") as f:
+        f.write("fertig")  # Rest vom letzten Mal, darf nie zaehlen
+    with open(os.path.join(bin_, "plan"), "w") as f:
+        f.write("\n".join(plan) + "\n")
+    with open(os.path.join(bin_, "UnrealEditor-Cmd.exe"), "w") as f:
+        f.write(UNREAL)
+    os.chmod(os.path.join(bin_, "UnrealEditor-Cmd.exe"), 0o755)
+    ruf = f". '{root}/Skripte/Calloway.ps1'; $e = [pscustomobject]@{{ Pfad = '{root}' }}; $r = Lege-InhalteAn $e; Write-Host \"ERGEBNIS $($r -eq $true) $(@($r).Count)\""
+    a = subprocess.run([PWSH, "-NoProfile", "-Command", ruf], capture_output=True, text=True, env={**os.environ, "CALLOWAY_LAUNCHER": "1", "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1"})
+    with open(os.path.join(bin_, "zahl")) as f:
+        zahl = int(f.read())
+    da = os.path.exists(os.path.join(root, "Saved", "Inhalte-fertig.txt"))
+    assert f"ERGEBNIS {gut} 1" in a.stdout and zahl == laeufe and da == merker, (plan, zahl, da, a.stdout[-1500:], a.stderr[-1500:])
+    shutil.rmtree(root)
+
+
+PWSH = os.environ.get("CALLOWAY_PWSH") or shutil.which("pwsh")
+
+
 def main():
+    if PWSH:
+        powershell(["gut"], True, 1, True)  # der haeufigste Fall: ein Lauf, fertig
+        powershell(["sturz", "sturz", "sturz", "sturz", "gut"], True, 5, True)
+        powershell(["rot"], True, 1, True)
+        powershell(["eigen", "gut"], True, 2, True)
+        powershell(["eigen", "eigen"], True, 2, False)
+        powershell(["tot"] * 3, False, 3, False)
+        powershell(["sturz"] * 10, False, 10, False)
+        print("Einrichten: Lege-InhalteAn in PowerShell geprueft")
+    else:
+        print("Einrichten: kein PowerShell da, Lege-InhalteAn nicht geprueft (CALLOWAY_PWSH setzen)")
     modelle = ["SM_%02d.fbx" % i for i in range(90)] + ["SK_Eins.fbx", "SK_Zwei.fbx"]
     root = baue(modelle)
     n, aus = bis_fertig(root, 1)

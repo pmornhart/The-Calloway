@@ -25,7 +25,9 @@ else {
 Titel 'Grafik vorbereiten'
 $warm = Join-Path $LogOrdner 'Grafik.log'
 $p = Start-Process -FilePath (Join-Path $engine.Pfad 'Engine\Binaries\Win64\UnrealEditor.exe') -ArgumentList ('"' + $UProject + '"'), '-game', '-RenderOffScreen', '-ResX=1280', '-ResY=720', '-nosplash', '-nosound', '-unattended', '-CallowayWarm', ('-abslog="' + $warm + '"') -PassThru
+$null = $p.Handle # sonst kennt PowerShell 5.1 später den Rückgabewert nicht
 if (-not $p.WaitForExit(20 * 60 * 1000)) { $p.Kill(); Write-Host 'Die Grafik ist noch nicht ganz fertig. Der Rest kommt beim Spielen.' -ForegroundColor Yellow }
+else { Melde-Absturz $warm $p.ExitCode }
 
 [IO.File]::WriteAllLines($marke, [string[]]@((Spiel-Version), (Join-Path $engine.Pfad 'Engine\Binaries\Win64\UnrealEditor.exe')), (New-Object Text.UTF8Encoding $false))
 Write-Host 'Fertig. Das Spiel startest du im Launcher mit "Spielen".' -ForegroundColor Green

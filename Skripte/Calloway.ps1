@@ -99,6 +99,18 @@ function Zeige-Fehler($log) {
     Write-Host "Diese kleine Datei an Claude schicken: $kurz" -ForegroundColor Yellow
 }
 
+# Ist das Spiel beim Probestart abgestürzt, steht der Grund gleich hier und nicht erst nach dem Klick auf "Spielen".
+function Melde-Absturz($log, $code) {
+    if (-not (Test-Path -LiteralPath $log)) { return }
+    $zeilen = @(Select-String -LiteralPath $log -Pattern 'Fatal error', 'Assertion failed', 'Unhandled Exception', 'Critical error', 'LogWindows: Error:' | ForEach-Object { $_.Line.Trim() -replace '^(\[[^\]]*\])+', '' -replace '(?i)C:\\Users\\[^\\]+', 'C:\Users\...' } | Where-Object { $_ -notmatch 'LoginId|EpicAccountId' } | Select-Object -Unique -First 60)
+    if (-not $zeilen -or $code -eq 0) { return }
+    $kurz = Join-Path $LogOrdner 'Fehler-fuer-Claude.txt'
+    $zeilen | Out-File -LiteralPath $kurz -Encoding UTF8
+    Write-Host 'Der Probestart ist abgestürzt. Das ist der Grund:' -ForegroundColor Yellow
+    $zeilen | Select-Object -First 25 | ForEach-Object { Write-Host $_ }
+    Write-Host "Diese kleine Datei an Claude schicken: $kurz" -ForegroundColor Yellow
+}
+
 # Zählzeilen von Unreal ("[12/345] Compile", "Cooked packages 10 Packages Remain 90 Total 100") für die Restzeit im Launcher.
 function Melde-Stand($z) {
     if ($env:CALLOWAY_LAUNCHER -ne '1') { return }
@@ -125,7 +137,7 @@ function Starte-Python($engine, $skript, $name, [switch]$Still) {
     $cmd = Join-Path $engine.Pfad 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
     Write-Host 'Unreal legt jetzt Materialien, Modelle und Klänge an. Das kann 5 bis 20 Minuten dauern, hier bewegt sich dabei nichts.'
     Write-Host 'Dieses Fenster bitte offen lassen, sonst bricht es ab.' -ForegroundColor Yellow
-    & $cmd $UProject -run=pythonscript "-script=$skript" -unattended -nosplash -nopause -stdout *>&1 | ForEach-Object { $z = "$_"; $z; Melde-Stand $z } | Out-File -LiteralPath $log -Encoding UTF8
+    & $cmd $UProject -run=pythonscript "-script=$skript" -unattended -nosplash -nopause -stdout -AllowStdOutLogVerbosity *>&1 | ForEach-Object { $z = "$_"; $z; Melde-Stand $z } | Out-File -LiteralPath $log -Encoding UTF8
     if ($LASTEXITCODE -ne 0 -and $Still) { return $false }
     if ($LASTEXITCODE -ne 0) { Write-Host "$name hat Fehler gemeldet. Protokoll: $log" -ForegroundColor Yellow; return $false }
     return $true
@@ -133,16 +145,20 @@ function Starte-Python($engine, $skript, $name, [switch]$Still) {
 
 # Materialien, Modelle, Klänge und Stimmen anlegen. Die Merkdatei sagt später, ob sie noch zum Stand der Quellen passen.
 $InhalteMerker = Join-Path $Projekt 'Saved\Inhalte-fertig.txt'
-# Unreal meldet schon wegen einer einzigen roten Zeile einen Fehler, auch wenn alles angekommen ist. Deshalb zählt, was im Protokoll steht.
+# Unreal meldet schon wegen einer einzigen roten Zeile einen Fehler, auch wenn alles angekommen ist. Deshalb zählt,
+# was calloway_einrichten.py selbst in Saved\Einrichten-lauf.txt schreibt. Aufs Protokoll ist kein Verlass: Unreal lässt dort normale Zeilen weg.
 # Stürzt es ab, geht der nächste Anlauf dort weiter, eine kaputte Datei bleibt am Ende einfach weg (Waechter in calloway_einrichten.py).
 function Lege-InhalteAn($engine) {
     $log = Join-Path $LogOrdner 'Einrichten-Inhalte.log'
     $kurz = Join-Path $LogOrdner 'Fehler-fuer-Claude.txt'
     Remove-Item -LiteralPath $kurz -Force -ErrorAction SilentlyContinue
+    $lauf = Join-Path $Projekt 'Saved\Einrichten-lauf.txt'
     $nochmal = $false
     for ($n = 1; $n -le 10; $n++) {
+        Remove-Item -LiteralPath $lauf -Force -ErrorAction SilentlyContinue
         $glatt = Starte-Python $engine (Join-Path $Projekt 'Content\Python\calloway_einrichten.py') 'Einrichten-Inhalte' -Still
-        $da = [bool](Select-String -LiteralPath $log -SimpleMatch 'Calloway: EINRICHTEN FERTIG' -Quiet)
+        $wort = if (Test-Path -LiteralPath $lauf) { [IO.File]::ReadAllText($lauf).Trim() } else { '' }
+        $da = $wort -eq 'fertig'
         if ($glatt -and $da) { break }
         # Unreal schreibt jede rote Zeile am Ende noch einmal, deshalb ohne Zeitstempel und nur einmal
         $rot = @(Select-String -LiteralPath $log -Pattern 'Error: ', 'Fatal error', 'Assertion failed', 'Unhandled Exception', 'brach ab bei' | ForEach-Object { $_.Line.Trim() -replace '^(\[[^\]]*\])+', '' -replace '(?i)C:\\Users\\[^\\]+', 'C:\Users\...' } | Select-Object -Unique)
@@ -158,7 +174,7 @@ function Lege-InhalteAn($engine) {
             if ($eigene) { return $true } # ohne Merkdatei, dann versucht es das nächste Update noch einmal
             break
         }
-        $kam = [bool](Select-String -LiteralPath $log -SimpleMatch 'CALLOWAY-STAND' -Quiet) # so weit kommt es nur, wenn Unreal überhaupt startet
+        $kam = $wort -eq 'laeuft' # so weit kommt es nur, wenn Unreal überhaupt startet
         if ($n -lt 10 -and ($kam -or $n -lt 3)) { Write-Host "Unreal hat mittendrin aufgehört. Ich mache dort weiter (Anlauf $($n + 1)) ..." -ForegroundColor Yellow; continue }
         $rot | Select-Object -First 25 | ForEach-Object { Write-Host $_ }
         Write-Host "Diese kleine Datei an Claude schicken: $kurz" -ForegroundColor Yellow

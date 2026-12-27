@@ -3,6 +3,10 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.5.4: Einrichten erkennt, wenn es fertig ist (28.12.2026):**
+  - Philips Lauf mit 0.5.3: C++-Bau ohne Fehler, der Absturz aus 0.5.0 ist weg, Unreal meldete „Success - 0 error(s)“. Trotzdem brach das Update ab. `Lege-InhalteAn` suchte „EINRICHTEN FERTIG“ in der Ausgabe von Unreal, und dort kommen Zeilen von `unreal.log` gar nicht an. Jetzt schreibt `calloway_einrichten.py` selbst nach `Saved/Einrichten-lauf.txt` (`melde`). **Nie wieder auf `unreal.log` in der Ausgabe verlassen.** Zusätzlich zeigt `-AllowStdOutLogVerbosity` diese Zeilen jetzt an, das braucht auch die Restzeit im Launcher.
+  - `Tests/einrichten_test.py` führt `Lege-InhalteAn` in echtem PowerShell aus (`CALLOWAY_PWSH` oder `pwsh`), sieben Abläufe. Fehlt PowerShell, sagt der Test das.
+  - Stürzt das Spiel bei „Grafik vorbereiten“ ab, steht der Grund im Launcher und in `Fehler-fuer-Claude.txt` (`Melde-Absturz`).
 - **Spiel 0.5.3: Geldtransporter, mehr Abwechslung in den Nebenmissionen (27.12.2026, noch nie in Unreal gelaufen):**
   - **Geldtransporter** (`SM_Kastenwagen`, `Tools/autos_bauen.py`): hoher, kantiger Kasten nach echten Vorbildern, oben weiß, unten blau, Panzerscheibe in der Kastentür, erfundene Firma „Haldenwert“. Er ist der Fluchtwagen in allen Missionen mit Transporter und fährt selten im Verkehr mit. Form 5 in `CallowayCar.cpp`.
   - **Nebenmissionen** (`Tools/story_bauen.py`): Der Kampf um einen Bezirk hat je Schritt vier Abläufe statt einem, Geschäfte je Anruf acht statt vier, Kopfgelder acht statt vier. Keine neuen Sätze, Spielzeit laut Test 52,7 h.
