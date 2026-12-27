@@ -94,9 +94,9 @@ ACallowayFighter::ACallowayFighter()
 	Flash->LightColor = FColor(255, 190, 110); Flash->Intensity = 9000.f; Flash->AttenuationRadius = 900.f; Flash->CastShadows = false;
 	Body = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Figur"));
 	Body->SetupAttachment(GetMesh()); Body->SetCollisionProfileName(TEXT("NoCollision")); Body->SetVisibility(false); Body->SetCanEverAffectNavigation(false);
-	for (TObjectPtr<UStaticMeshComponent>* C : {&Headgear, &Handset, &Chair, &Brolly})
+	for (TObjectPtr<UStaticMeshComponent>* C : {&Headgear, &Handset, &Chair, &Brolly, &Load})
 	{
-		*C = CreateDefaultSubobject<UStaticMeshComponent>(C == &Headgear ? TEXT("Kopfbedeckung") : C == &Handset ? TEXT("Telefon") : C == &Chair ? TEXT("Stuhl") : TEXT("Schirm")); (*C)->SetupAttachment(Body); (*C)->SetCollisionProfileName(TEXT("NoCollision")); (*C)->SetVisibility(false);
+		*C = CreateDefaultSubobject<UStaticMeshComponent>(C == &Headgear ? TEXT("Kopfbedeckung") : C == &Handset ? TEXT("Telefon") : C == &Chair ? TEXT("Stuhl") : C == &Brolly ? TEXT("Schirm") : TEXT("Last")); (*C)->SetupAttachment(Body); (*C)->SetCollisionProfileName(TEXT("NoCollision")); (*C)->SetVisibility(false);
 	}
 	MagNew = Part(TEXT("MagazinNeu")); MagOld = Part(TEXT("MagazinAlt")); MagNew->SetupAttachment(Body); MagOld->SetupAttachment(Body);
 	// Schwacher Schein des Bildschirms auf Gesicht und Hand
@@ -387,6 +387,13 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		Shoves[I] = Ease(DoorHold[I], bFree && !bActing && Raise <= .001f && Now < DoorUntil[I] && (I || Hold <= .001f) ? 1.f : 0.f, Now < DoorUntil[I] ? .20f : .28f);
 		if (Shoves[I] > .001f) calloway::griff::Druecke(Rig, I == 0, In(Space.InverseTransformPosition(DoorAt[I])), In(Space.InverseTransformVectorNoScale(DoorWay[I])), Shoves[I]);
 	}
+	// Was er traegt: Kiste, Koffer, Umschlag, Notizbuch
+	const float Holds = Ease(LoadHold, bLoadOn && bFree && Raise <= .001f && Hold <= .001f ? 1.f : 0.f, .32f), Reach = Ease(ReachHold, bLoadReach ? 1.f : 0.f, .45f); Load->SetVisibility(Holds > .35f && LoadIs != calloway::vorgang::EDing::Nichts);
+	if (Holds > .001f)
+	{
+		using ED = calloway::vorgang::EDing; const calloway::griff::FLast L = LoadIs == ED::Kiste ? calloway::griff::Trage(Rig, Holds) : bLoadWrites ? calloway::griff::Notiere(Rig, Holds, Now + Seed * 9.) : calloway::griff::Halte(Rig, Holds, Reach, LoadIs == ED::Koffer || LoadIs == ED::Geige || LoadIs == ED::Schluessel);
+		Load->SetRelativeTransform(Placed(L.Ort, L.Vorn, L.Oben));
+	}
 	// Das Telefon zuletzt: Erst wenn er wirklich sitzt oder steht, ist klar, wo Kopf und Hand sind. Sonst schwebt es in der Luft.
 	if (Hold > .001f && !bRiding && Raise <= .001f)
 	{
@@ -396,7 +403,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	// Haende: Gelenk und Handflaeche leben mit. Wer etwas haelt, haelt es still.
 	if (Level < 2 && !bLies && !bDown && !bRiding)
 	{
-		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, FMath::Max(Hold, Shoves[0]), bShade ? 1.f : 0.f), LeftBusy = FMath::Max3(Busy, Sore, Shoves[1]);
+		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, FMath::Max3(Hold, Shoves[0], Holds), bShade ? 1.f : 0.f), LeftBusy = FMath::Max3(Busy, Sore, FMath::Max(Shoves[1], LoadIs == calloway::vorgang::EDing::Kiste || bLoadWrites ? Holds : 0.f));
 		calloway::griff::Lebe(Rig, HandLife, DeltaSeconds, Now, Seed, (1. - FMath::Min(1.f, RightBusy * 1.5f)) * Play.Handfrei(true), (1. - FMath::Min(1.f, LeftBusy * 1.5f)) * Play.Handfrei(false));
 	}
 	else HandLife.bDa = false;
@@ -757,6 +764,12 @@ void ACallowayFighter::Hurt(float Damage)
 }
 void ACallowayFighter::Revive(bool bSore) { if (bLies) StandUp(); bDown = false; Health = Stats.Health; UnCrouch(); HurtUntil = bSore ? GetWorld()->GetTimeSeconds() + 12.f : -9.f; }
 
+void ACallowayFighter::Carry(calloway::vorgang::EDing What, bool bReach, bool bWrites)
+{
+	using ED = calloway::vorgang::EDing; bLoadOn = What != ED::Nichts || bReach; bLoadReach = bReach; if (!bLoadOn) return; // die Hand geht erst zurueck, dann ist es weg
+	bLoadWrites = bWrites; if (What == LoadIs && Load->GetStaticMesh()) return;
+	LoadIs = What; UStaticMesh* M = What == ED::Nichts ? nullptr : UCallowayInstance::Model(UTF8_TO_TCHAR(calloway::vorgang::Modell(What))); Load->SetStaticMesh(M); if (M) for (int32 I = 0; I < Load->GetNumMaterials(); ++I) Load->SetMaterial(I, M->GetMaterial(I));
+}
 void ACallowayFighter::Leap()
 {
 	if (LeapAt >= 0.f || bDown || bLies || bRiding || bSwim || bCuffed || GetCharacterMovement()->IsFalling() || GetWorld()->GetTimeSeconds() - LandAt < .16f) return;

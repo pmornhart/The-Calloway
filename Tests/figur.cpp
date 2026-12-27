@@ -119,7 +119,10 @@ int main(int Zahl, char** Arg)
 		{	// zeige <knochen> lade <form> <ablauf 0 bis 1>
 			Ruhestand(U, 1.); const FLaden W = Lade(U, 1., {0, 1, 0}, static_cast<int>(A), B, 1.); std::cout << "form " << A << "\nmagmass " << W.Mass.X << ' ' << W.Mass.Y << ' ' << W.Mass.Z << '\n'; Ding("waffe", W.W.Ort, W.W.Vorn, W.W.Oben); if (W.bNeu) Ding("magazin", W.Neu.Ort, W.Neu.Vorn, W.Neu.Oben); if (W.bAlt) Ding("altes", W.Alt.Ort, W.Alt.Vorn, W.Alt.Oben);
 		}
-		if (H == "luft") InDerLuft(U, 1., A, B);
+		if (H == "luft") InDerLuft(U, 1., A, 0., B); // zeige <knochen> luft <steig 1 bis -1> <lauf 0 oder 1>
+		if (H == "absprung") { Ruhestand(U, 1.); Absprung(U, A); }
+		if (H == "druecke") { Ruhestand(U, 1.); Druecke(U, true, {-10, A > 0 ? A : 45, 112}, {std::sin(B), std::cos(B), 0}, 1.); }
+		if (H == "trage" || H == "koffer" || H == "reiche" || H == "notiere") { Ruhestand(U, 1.); const FLast L = H == "trage" ? Trage(U, 1.) : H == "notiere" ? Notiere(U, 1., A) : Halte(U, 1., H == "reiche" ? 1. : 0., H == "koffer"); for (const V& P : {L.Ort, L.Vorn, L.Oben}) std::cout << "ding " << P.X << ' ' << P.Y << ' ' << P.Z << '\n'; }
 		if (H == "geduckt") { Ruhestand(U, 1.); Geduckt(U, 1., A, 1.); }
 		if (H == "gefesselt") { Ruhestand(U, 1.); Gefesselt(U, A); }
 		if (H == "deckt") { Geduckt(U, 1., A, 1.); const Waffe W = Ziele(U, 1., {0, 1, 0}, static_cast<int>(B), 0.); Ding("waffe", W.Ort, W.Vorn, W.Oben); }
@@ -409,6 +412,14 @@ int main(int Zahl, char** Arg)
 				PRUEFE(Streckung(U, true) < .975 && Streckung(U, false) < .975);
 			}
 			Stehe(U, *F); Ruhestand(U, 1.); { const V L1 = U.Ort(FussL), R1 = U.Ort(Fuss); Absprung(U, I / 60.); PRUEFE(Laengen(U) && Lang(U.Ort(FussL) - L1) < .5 && Lang(U.Ort(Fuss) - R1) < .5 && Streckung(U, true) < .975); if (Mensch(U, nullptr) || Beine(U, 3, 18, 90)) { std::cerr << "Absprung " << I << '\n'; return 1; } }
+			for (int K = 0; K < 5; ++K) for (const double Menge : {.3, .7, 1.}) for (const bool bGeht : {false, true})
+			{	// Tragen, hinhalten, schreiben
+				if (bGeht) { Bewege(*F, I * .1, O, D); U.Rechne(OV, DV); } else Stehe(U, *F); if (!bGeht) Ruhestand(U, 1.); if (bGeht && K == 4) continue; FLast X;
+				if (K == 0) X = Trage(U, Menge); else if (K == 4) X = Notiere(U, Menge, I * .21); else X = Halte(U, Menge, K == 3 ? I / 60. : 0., K == 1);
+				PRUEFE(Laengen(U) && Streckung(U, true) < .985 && Streckung(U, false) < .985 && std::abs(Lang(X.Vorn) - 1) < 1e-6 && std::abs(Lang(X.Oben) - 1) < 1e-6 && std::abs(Punkt(X.Vorn, X.Oben)) < 1e-6);
+				if (Mensch(U, nullptr)) { std::cerr << "Tragen " << K << ", Menge " << Menge << ", Bild " << I << (bGeht ? ", geht" : "") << '\n'; return 1; }
+				if (K == 0 && Menge == 1.) { const double B = std::abs(U.Ort(Mittel1).X - U.Ort(MittelL1).X); if (B < 40. || B > 58.) { std::cerr << "Haende nicht an der Kiste: " << B << '\n'; return 1; } }
+			}
 			// Tuer aufdruecken: Die Hand kommt an, der Arm wird nicht laenger
 			for (const bool bR : {true, false}) for (const double Seit : {-6., 8., 24.}) for (const double Weit : {30., 42., 55., 75.})
 			{

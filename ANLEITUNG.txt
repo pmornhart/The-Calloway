@@ -82,6 +82,8 @@ Hinaus             Zur Straße geht es durch dieselbe Tür. Spielt die Geschicht
 Anrufen            Manchmal ruft Lucian selbst an: E drücken, es klingelt, dann wird abgehoben
 Beobachten         Halte Abstand oder versteck dich: Ducken mit Strg, Deckung mit Q. Hinter Autos und Mauern sehen sie dich nicht
                    Der goldene Balken oben links zeigt, wie viel du herausgefunden hast. Oben in der Mitte siehst du, ob sie misstrauisch werden
+                   Es passiert wirklich etwas: Sie schleppen, schreiben mit, geben sich etwas, gehen weg. Unter dem Balken steht,
+                   was Lucian daran erkennt
 Entdeckt           Nicht schlimm: Versteck dich kurz, dann beruhigen sie sich, und es geht weiter
 Gegner             Kommen aus Seitenstraßen und rufen, bevor sie schießen. Oben links steht, zu wem sie gehören
 Zwischendurch      Ist gerade nichts zu tun, schlägt das Spiel dir etwas vor. Du kannst es lassen
@@ -213,7 +215,7 @@ Stimmen (ElevenLabs)
 --------------------
     Stimmen.bat        doppelklicken
 
-2099 von 2488 Sätzen sind aufgenommen und liegen dabei (Rohdaten\Stimmen), der Rest folgt.
+2322 von 2554 Sätzen sind aufgenommen und liegen dabei (Rohdaten\Stimmen), der Rest folgt.
 Einrichten.bat holt sie ins Spiel. Stimmen.bat brauchst du nur, wenn später neue Sätze dazukommen.
 Das Skript fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
 12 Zeilen an, es nimmt nur auf, was noch fehlt. Danach Einrichten.bat starten.

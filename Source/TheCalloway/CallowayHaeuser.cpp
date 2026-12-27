@@ -325,8 +325,9 @@ void ACallowayMode::UpdateHouse(float DeltaSeconds)
 	if (!City || !City->Homes || !Boss) return;
 	if (bHouseSeat && (Boss->bDown || InCombat() || bDriving || bInRoom || Ui == ECallowayUi::Menu || !Boss->GetPendingMovementInputVector().IsNearlyZero())) HouseRise();
 	if (bInRoom) return; // im Filmzimmer steht die Stadt still
-	TArray<ACallowayFighter*> People; if (!bDriving) People.Add(Boss); for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&Officers, &Guards, &Enemies}) for (ACallowayFighter* X : *List) if (X && !X->IsRiding() && !X->bDown) People.Add(X);
+	TArray<ACallowayFighter*> People; if (!bDriving) People.Add(Boss); for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&Officers, &Guards, &Enemies, &Suspects}) for (ACallowayFighter* X : *List) if (X && !X->IsRiding() && !X->bDown) People.Add(X);
 	if (Rider && !Rider->IsRiding()) People.Add(Rider);
+	if (Subject) People.Add(Subject);
 	const bool bPast = Game().InPast(), bIn = InHouse(); City->Homes->Step(DeltaSeconds, View()->GetActorLocation(), People, !bIn && (bPast || Game().Wanted() >= 2), !bPast, InCombat() || GetWorld()->GetTimeSeconds() < PanicUntil);
 	bHouseIn = bIn;
 }

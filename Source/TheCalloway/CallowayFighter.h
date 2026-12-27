@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Core/CallowayTuer.h"
+#include "Core/CallowayVorgang.h"
 #include "Core/CallowayCore.h"
 #include "Core/CallowaySzene.h"
 #include "Core/CallowayPassant.h"
@@ -71,6 +72,8 @@ public:
 	void PushDoor(const FVector& Point, const FVector& Into);
 	/** Bewegt einen Tuerfluegel und legt die Haende derer daran, die hindurchgehen. Frame: Rahmen des Hauses, X laengs der Wand, Y hinein. Side 1: Der Fluegel reicht von der Angel nach +X, sonst -1. bShut: von aussen zu. */
 	static void SwingLeaf(calloway::tuer::FBlatt& Leaf, const FTransform& Frame, const FVector& Hinge, double Side, double Width, const TArray<ACallowayFighter*>& People, float DeltaSeconds, bool bShut);
+	/** Traegt etwas in den Haenden. Nichts legt es weg. bReach: haelt es jemandem hin. bWrites: schreibt hinein. */
+	void Carry(calloway::vorgang::EDing What, bool bReach = false, bool bWrites = false);
 	/** Springt: geht kurz in die Knie, dann ab. */
 	void Leap();
 	/** Vor einer Tuer geht man langsamer. Gilt nur kurz nach DoorPaceAt. */
@@ -231,6 +234,8 @@ private:
 	calloway::szene::FSpiel Play;
 	float PushHold = 1.f;
 	FVector DoorAt[2] = {FVector::ZeroVector, FVector::ZeroVector}, DoorWay[2] = {FVector::ZeroVector, FVector::ZeroVector}; float DoorUntil[2] = {-9.f, -9.f}, DoorHold[2] = {0.f, 0.f};
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Load;
+	calloway::vorgang::EDing LoadIs = calloway::vorgang::EDing::Nichts; bool bLoadReach = false, bLoadWrites = false, bLoadOn = false; float LoadHold = 0.f, ReachHold = 0.f;
 	float LeapAt = -1.f, LeapHold = 0.f, LeapDeep = 1.f, AirRun = 0.f; bool bLeadLeft = true;
 	calloway::griff::FHandleben HandLife;
 	calloway::szene::FMimik Mimic;

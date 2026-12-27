@@ -747,6 +747,28 @@ def sarggurt():
     for x in (-.62, .62): roh("Gurt", [(x + q * .036, y, h) for y, h in ((-.448, .34), (-.444, .10), (-.405, -.006), (0, -.012), (.405, -.006), (.444, .10), (.448, .34)) for q in (-1, 1)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(6)], ["Leinen"], dick=.004)
 
 
+def laubhecke(a, b, hoch, dick, blatt=(.24, .36), dichte=9., seiten=(-1, 1), saat=5):
+    """Geschnittene Hecke von a nach b: dunkler, leicht unruhiger Kern, davor Karten mit echten Blaettern wie am Baum. seiten: welche Laengsseiten Blaetter tragen (+1 liegt links der Richtung)"""
+    z = random.Random(saat + int(abs(a[0] * 31 + a[1] * 17 + b[0] * 7))); p, q = Vector((*a, 0)), Vector((*b, 0)); l = (q - p).length; d = (q - p) / l; s = Vector((-d.y, d.x, 0)); d2 = dick / 2; n = max(2, int(l / .9)); welle = lambda t, h: .10 * d2 * math.sin(t * 1.7 + saat) + .07 * d2 * math.sin(t * 4.1 + h * 3)
+    prof = [(-1, 0), (-1, .55), (-.93, .94), (-.6, 1), (.6, 1), (.93, .94), (1, .55), (1, 0)]; m = len(prof); punkt = lambda t, u, h: p + d * t + s * (u * (d2 - .10) + (welle(t, h) if u else 0)) + Vector((0, 0, h * (hoch - .08) + .05 * math.sin(t * 1.1 + saat) * (h > .9)))
+    e = [punkt(l * i / n, u, h) for i in range(n + 1) for u, h in prof]; netz("Heckenkern", e, [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(n) for j in range(m - 1)] + [tuple(range(m)), tuple(range(n * m, n * m + m))], ["Laubkern"])
+    e, f, N = [], [], []
+    def karte(v, aus):
+        t = z.uniform(*blatt); quer = (aus.cross(Vector((z.gauss(0, 1), z.gauss(0, 1), z.gauss(0, 1)))).normalized() + aus * z.uniform(-.45, .45)).normalized(); lang = (aus.cross(quer).normalized() + aus * z.uniform(-.25, .25)).normalized(); k = len(e)
+        ecke = [v - quer * t - lang * t, v + quer * t - lang * t, v + quer * t + lang * t, v - quer * t + lang * t]; e.extend(ecke); f.append((k, k + 1, k + 2, k + 3)); N.extend([(aus * .8 + Vector((0, 0, .35)) + (w - v) * .5).normalized() for w in ecke])
+    for u in seiten:
+        for i in range(int(l * hoch * dichte)):
+            h = ((i * .61803) % 1) * .96 + .03; t = l * (i + z.random()) / (l * hoch * dichte); rund = max(0, h - .86) / .14; karte(p + d * t + s * u * (d2 - .02 - .12 * d2 * rund + z.uniform(-.05, .05)) + s * welle(t, h) + Vector((0, 0, h * hoch)), (s * u + Vector((0, 0, rund))).normalized())
+    for i in range(int(l * dick * dichte * .8)): t = l * (i + z.random()) / (l * dick * dichte * .8); karte(p + d * t + s * z.uniform(-.85, .85) * d2 + Vector((0, 0, hoch - .03 + z.uniform(-.04, .05))), Vector((0, 0, 1)))
+    for t, r in ((0, -1), (l, 1)):
+        for i in range(int(dick * hoch * dichte)): karte(p + d * t + s * z.uniform(-.85, .85) * d2 + Vector((0, 0, z.uniform(.05, .97) * hoch)), d * r)
+    o = netz("Laub", e, f, ["Laub"]); me = o.data; u_ = me.uv_layers.new(name="UVMap")
+    for w in me.loops: u_.data[w.index].uv = ((0, 0), (1, 0), (1, 1), (0, 1))[w.vertex_index % 4]
+    for w in me.polygons:
+        if w.normal.dot(N[w.vertices[0]]) < 0: w.flip()
+    me.update(); me.normals_split_custom_set([tuple(N[w.vertex_index]) for w in me.loops])
+
+
 GRUBE = (-8.4, 14.9)  # hier liegt in beiden Filmen das Grab (Blender: Y andersherum als im Spiel)
 def friedhofsfeld():
     """Kulisse fuer die beiden Beerdigungen: Wiese mit echtem Loch, Grabreihen, Kiesweg, Gruft, hohe Hecke ringsum. Baeume stellt der Film dazu. Ursprung wie die Blockmitte des Nordfriedhofs, Boden bei 0."""
@@ -773,10 +795,7 @@ def friedhofsfeld():
         kasten("Tuer", (1.42, 0, 1.16), (.06, 1.0, 1.95), "Kupfer", .01); kasten("Rahmen", (1.41, 0, 2.2), (.10, 1.3, .16), "Stein", .02)
         for y in (-.57, .57): kasten("Rahmen", (1.41, y, 1.16), (.10, .14, 2.0), "Stein", .02)
     stelle(gruft, (-21.5, 23.8, 0), -.45)
-    for a, b, l, q in ((-8, -24.5, 104, 0), (-8, 62.5, 104, 0), (-60, 19, 88, 1), (44, 19, 88, 1)):  # Hecke
-        n = int(l / 1.6)
-        for i in range(n):
-            t = -l / 2 + (i + .5) * l / n; x, y = (a, b + t) if q else (a + t, b); h = 2.7 + z.uniform(-.25, .25); kissen("Hecke", (x, y, h / 2 - .1), (1.5, 2.1, h) if q else (2.1, 1.5, h), "Hecke", (0, 0, z.uniform(-.08, .08)), eck=5, dicke=4, n=10, m=6)
+    for a, b, s in (((-60, -24.5), (44, -24.5), 1), ((44, 62.5), (-60, 62.5), 1), ((-60, 63), (-60, -25), 1), ((44, -25), (44, 63), 1)): laubhecke(a, b, 2.75, 1.3, (.30, .46), 6.5, (s,))
 
 
 def kranz():
@@ -1154,7 +1173,7 @@ def kleingarten():
     """Schrebergarten 12 x 9 m: Hecke ringsum, Tor bei -Y, Laube mit Fenster und Veranda, Beete, Regentonne, Kiesweg"""
     a, b, z = 5.8, 4.3, random.Random(7)
     def hecke(x0, y0, x1, y1):
-        l = math.hypot(x1 - x0, y1 - y0); kissen("Hecke", ((x0 + x1) / 2, (y0 + y1) / 2, .60), (l + .3, .62, 1.25), "Hecke", (0, 0, math.atan2(y1 - y0, x1 - x0)), eck=9, dicke=7, n=28, m=8)
+        laubhecke((x0, y0), (x1, y1), 1.25, .60, (.25, .36), 14.)
     hecke(-a, b, a, b); hecke(-a, -b, -a, b); hecke(a, -b, a, b); hecke(-a, -b, -.9, -b); hecke(.9, -b, a, -b); _boden("Kiesweg", [(-.55, -b - .3), (.55, -b - .3), (.55, 1.0), (-.55, 1.0)], .04, "Schotter")
     for s in (-1, 1): kasten("Torpfosten", (s * .72, -b, .60), (.12, .12, 1.2), "Holz", .02)
     for i in range(7): kasten("Torlatte", (-.54 + .18 * i, -b, .58), (.09, .03, .92), "Weisslack", .01)

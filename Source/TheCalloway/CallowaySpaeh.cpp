@@ -8,6 +8,7 @@
 #include "Core/CallowayAnleitung.h"
 #include "Core/CallowayDeckung.h"
 #include "Core/CallowayFluss.h"
+#include "Core/CallowayVorgang.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -86,7 +87,7 @@ bool ACallowayMode::Enters(ACallowayFighter& E)
 // ---------------------------------------------------------------- Einen Ort verlassen
 void ACallowayMode::WalkOff(ACallowayFighter& X, bool bFlees)
 {
-	X.Stage(false); X.Phone = ECallowayPhone::Away; X.DuckWish = 0.f; X.Kind = ECallowayRole::Civilian; X.Target = nullptr; X.bGreeted = true; X.Rush = 1.f; X.WalkPace = FMath::FRandRange(150.f, 185.f); X.EndWait();
+	X.Stage(false); X.Carry(calloway::vorgang::EDing::Nichts); X.Phone = ECallowayPhone::Away; X.DuckWish = 0.f; X.Kind = ECallowayRole::Civilian; X.Target = nullptr; X.bGreeted = true; X.Rush = 1.f; X.WalkPace = FMath::FRandRange(150.f, 185.f); X.EndWait();
 	if (bFlees) X.FearUntil = GetWorld()->GetTimeSeconds() + 12.f;
 	SendOff(X);
 }
@@ -122,7 +123,12 @@ void ACallowayMode::LeaveScene()
 	if (!bStays)
 	{
 		for (ACallowayFighter* X : Suspects) if (X) { if (bDark) X->Destroy(); else WalkOff(*X, false); }
-		Suspects.Reset(); Posts.Reset(); WatchKey.Reset();
+		Suspects.Reset(); Posts.Reset(); WatchKey.Reset(); Event = nullptr;
+	}
+	if (K != calloway::EStep::Watch && WatchStep() < 0)
+	{	// Was sie abgelegt haben, holt er sich gleich: Dann liegt an derselben Stelle die Beute. Ihr Wagen faehrt gleich los oder bleibt einfach stehen.
+		for (AStaticMeshActor* C : EventProps) if (C) { if (bDark || K == calloway::EStep::Collect) C->Destroy(); else Leftover.Add(C); }
+		EventProps.Reset(); if (EventCar && K != calloway::EStep::Chase) { if (bDark) EventCar->Destroy(); else KeepParked(EventCar); EventCar = nullptr; }
 	}
 	if (Subject && (bDark || !NeedsSubject())) { ACallowayFighter* X = Subject; Subject = nullptr; if (bDark) X->Destroy(); else WalkOff(*X, false); }
 }
@@ -141,7 +147,7 @@ float ACallowayMode::ArriveAt() const { return WatchStep() >= 0 ? 4500.f : bDriv
 void ACallowayMode::PrepareWatch()
 {
 	const calloway::FGame& G = Game(); const int32 W = WatchStep(), L = G.MissionLocation(); if (W < 0 || L < 0) return;
-	const FString Key = FString::Printf(TEXT("%d/%d/%d/%d"), G.Active, G.MissionIndex, G.SideJobs, W); if (WatchKey == Key && Suspects.Num() > 0) return;
+	const FString Key = FString::Printf(TEXT("%d/%d/%d/%d"), G.Active, G.MissionIndex, G.SideJobs, W); if (WatchKey == Key && (Suspects.Num() > 0 || (Event && WatchShare() > .6f))) return; // sind am Ende alle gegangen, kommt niemand neu
 	const auto& Steps = G.Mission().Steps; const calloway::FStep& S = Steps[static_cast<size_t>(W)]; const FVector P = GoalPoint(L);
 	Plausch.Beginne(FMath::RandRange(0, 1000), GetWorld()->GetTimeSeconds() + 1.f); WatchKey = Key; WatchGang = S.Gang; Distrust = Spaeh::FVerdacht(); WatchShown = 0.f; NearPost = -1; Stimulus = 0.;
 	// Wer spricht hier? Und wer davon wird spaeter noch gebraucht? Der gehoert nicht zur Bande.
@@ -167,11 +173,26 @@ void ACallowayMode::PrepareWatch()
 		SubjectPost = FPosten(); const FVector At = Place(SubjectPost, 40.f, 610.f, -150.f, 300.f); Subject = SpawnNamed(Lead, At); Subject->SetActorRotation((SubjectPost.Look - SubjectPost.Spot).Rotation()); Subject->bGreeted = true;
 	}
 	TArray<FString> Actors; for (const FString& X : Names) if (X != Lead && !Eigene(X)) Actors.Add(X); bFoes = bGang || Actors.Num() > 0;
-	const int32 Count = FMath::Min(Most, Subject ? 3 : 4);
+	const std::vector<calloway::FLocation>& Places = calloway::Locations(); Event = calloway::vorgang::Fuer(Places[static_cast<size_t>(FMath::Clamp(L, 0, static_cast<int32>(Places.size()) - 1))].Id, S.Amount);
+	for (AStaticMeshActor* C : EventProps) if (C) C->Destroy(); EventProps.Reset();
+	const auto Assign = [this](FPosten& J, int32 Who) { J.Who = Who; const calloway::vorgang::FAkt* A = calloway::vorgang::Jetzt(*Event, Who, 0.); if (!A) return false; J.Spot = EventPoint(*A); return true; };
+	if (Event)
+	{
+		// Wer erst spaeter herauskommt und hier noch kein Gespraech hat, bekommt trotzdem ein Gesicht
+		if (!Subject && calloway::vorgang::Jetzt(*Event, calloway::vorgang::Gast, 0.)) { SubjectPost = FPosten(); FString Who = TEXT("Herr Pfennig"); for (size_t I = static_cast<size_t>(W) + 1; I < Steps.size(); ++I) if (G.Holds(Steps[I].Cond) && Steps[I].Kind == calloway::EStep::Talk) { Who = UStr(Steps[I].Who); break; } if (Assign(SubjectPost, calloway::vorgang::Gast)) { Subject = SpawnNamed(Who, SubjectPost.Spot); Subject->bGreeted = true; } }
+		else if (Subject && Assign(SubjectPost, calloway::vorgang::Gast) && !bSeen) Subject->TeleportTo(ACallowayCity::Stand(GetWorld(), SubjectPost.Spot), Subject->GetActorRotation());
+		if (Event->bWagen && !EventCar)
+		{
+			FTransform T = ACallowayCity::Parking(P); ClearSlot(T.GetLocation()); T.AddToTranslation(FVector(0, 0, 75)); EventCar = ACallowayCar::Make(GetWorld()); if (EventCar) { EventCar->Paint(FLinearColor(.25f, .006f, .01f), false, 0); EventCar->SetActorTransform(T); }
+		}
+		if (calloway::vorgang::Jetzt(*Event, 0, 0.) && bFoes == false && WatchGang < 0) WatchGang = 2;
+	}
+	const int32 Count = Event ? Event->Leute : FMath::Min(Most, Subject ? 3 : 4);
 	for (int32 I = 0; I < Count; ++I)
 	{
 		FPosten J; J.Art = I; const FVector At = I == 0 ? Place(J, -275.f, 300.f, -145.f, 300.f) : I == 1 ? Place(J, -145.f, 300.f, -275.f, 300.f) : I == 2 ? Place(J, 780.f, 105.f, 780.f, -1500.f) : Place(J, 620.f, 640.f, 500.f, -1500.f);
-		ACallowayFighter* X = SpawnFighter(At); X->Setup(ECallowayRole::Enemy, G.EnemyStats(), GangSuit(WatchGang), false, false, Actors.IsValidIndex(I) ? Actors[I] : UStr(calloway::GangName(WatchGang)));
+		FVector From = At; if (Event && Assign(J, I)) { From = J.Spot; if (bSeen && calloway::vorgang::Jetzt(*Event, I, 0.)->Tat != calloway::vorgang::ETat::Drinnen) { From = HiddenEntry(J.Spot, J.Via, J.bVia); J.bVia = true; } }
+		ACallowayFighter* X = SpawnFighter(From); X->Setup(ECallowayRole::Enemy, G.EnemyStats(), GangSuit(WatchGang), false, false, Actors.IsValidIndex(I) ? Actors[I] : Event && Event->Rolle[0] ? UStr(Event->Rolle) : UStr(calloway::GangName(WatchGang)));
 		X->Kind = ECallowayRole::Civilian; X->bGreeted = true; X->SetActorRotation(FRotator(0, (J.Look - J.Spot).Rotation().Yaw, 0)); Suspects.Add(X); Posts.Add(J); // bewaffnet und angezogen wie die Bande, aber noch friedlich
 	}
 }
@@ -201,6 +222,7 @@ void ACallowayMode::Patrol(ACallowayFighter& X, FPosten& J, bool bAlarm, float D
 		if (Now - AlarmAt > .5f && Now - AlarmAt < 4.f && Way > 80.0 && !GoTo(X, J, J.Spot + To.GetSafeNormal2D() * Way, 135.f, DeltaSeconds)) return;
 		X.Greet(SeenAt, .4f, false); return;
 	}
+	if (Event && Game().Step().Kind != calloway::EStep::Fight && PlayEvent(X, J, DeltaSeconds)) return;
 	if (J.Art == 2)
 	{
 		// Streife: langsam auf und ab, an jedem Ende stehen bleiben und umsehen
@@ -268,8 +290,8 @@ void ACallowayMode::WatchTalk()
 {
 	const float Now = GetWorld()->GetTimeSeconds(); bPlausch = false; ACallowayFighter* Two[2] = {nullptr, nullptr}; FPosten* At[2] = {nullptr, nullptr};
 	for (int32 I = 0; I < Suspects.Num() && I < Posts.Num(); ++I) if (Posts[I].Art < 2 && Suspects[I]) { Two[Posts[I].Art] = Suspects[I]; At[Posts[I].Art] = &Posts[I]; }
-	if (!Two[1] && Subject) { Two[1] = Subject; At[1] = &SubjectPost; }
-	if (!Two[0]) return;
+	if (!Two[1] && Subject && (!Event || SubjectPost.Art == 1)) { Two[1] = Subject; At[1] = &SubjectPost; }
+	if (!Two[0] || (Event && !Two[1])) return;
 	const auto Quiet = [this, Now, &Two]() { Plausch.Stoere(Now); for (ACallowayFighter* X : Two) if (X) X->Hush(); };
 	if (Distrust.bEntdeckt || Distrust.Stufe() >= Spaeh::Gehoert || Boss->bDown) { Quiet(); return; }
 	if (!Two[1])
@@ -316,6 +338,7 @@ void ACallowayMode::UpdateWatch(float DeltaSeconds)
 		}
 		else { Subject->DuckWish = 0.f; Patrol(*Subject, SubjectPost, false, DeltaSeconds); }
 	}
+	if (bWatch && Suspects.Num() == 0) WatchShown = static_cast<float>(Spaeh::Balken(WatchShown, WatchShare(), false, DeltaSeconds));
 	if (Suspects.Num() == 0) { Distrust = Spaeh::FVerdacht(); return; }
 	if (bWatch && !Boss->bDown) Notice(DeltaSeconds); else Distrust = Spaeh::FVerdacht();
 	WatchTalk();
@@ -325,7 +348,105 @@ void ACallowayMode::UpdateWatch(float DeltaSeconds)
 		if (bAlarm && I != NearPost && I != (NearPost == 0 ? 1 : 0)) { X->bWalks = true; if (!Posts[I].bVia) { X->Greet(SeenAt, .4f, false); continue; } } // zwei gehen nachsehen, die anderen schauen nur
 		Patrol(*X, Posts[I], bAlarm, DeltaSeconds);
 	}
-	if (bWatch) WatchShown = static_cast<float>(Spaeh::Balken(WatchShown, FMath::Clamp(1.f - G.TimeLeft / FMath::Max(1.f, static_cast<float>(S.Amount)), 0.f, 1.f), Distrust.bEntdeckt, DeltaSeconds));
+	// Wer gegangen oder eingestiegen ist, gehoert nicht mehr dazu
+	for (int32 I = Suspects.Num() - 1; I >= 0; --I) if (Posts.IsValidIndex(I) && Posts[I].bGone) { ACallowayFighter* X = Suspects[I]; const bool bIn = Posts[I].Akt && Posts[I].Akt->Tat == calloway::vorgang::ETat::Einsteigen; Suspects.RemoveAt(I); Posts.RemoveAt(I); NearPost = -1; if (X) { if (bIn) X->Destroy(); else WalkOff(*X, false); } }
+	if (Subject && SubjectPost.bGone) { Subject->Destroy(); Subject = nullptr; }
+	if (bWatch) WatchShown = static_cast<float>(Spaeh::Balken(WatchShown, WatchShare(), Distrust.bEntdeckt, DeltaSeconds));
+}
+// ---------------------------------------------------------------- Beobachten: was wirklich passiert
+float ACallowayMode::WatchShare() const
+{
+	const calloway::FGame& G = Game(); const calloway::FStep& S = G.Step(); if (S.Kind != calloway::EStep::Watch) return 0.f;
+	return FMath::Clamp(1.f - G.TimeLeft / FMath::Max(1.f, static_cast<float>(S.Amount)), 0.f, 1.f);
+}
+FString ACallowayMode::WatchNote() const { return Event && Watching() ? UStr(calloway::vorgang::Notiz(*Event, WatchShown)) : FString(); }
+FVector ACallowayMode::EventPoint(const calloway::vorgang::FAkt& A, bool bSecond) const
+{
+	using ET = calloway::vorgang::ETat; const int32 L = Game().MissionLocation(); const FVector P = GoalPoint(L);
+	if (A.Tat == ET::Drinnen || A.Tat == ET::Hinein) return ACallowayCity::Off(ACallowayCity::HouseDoor(L), FVector(A.Wer == calloway::vorgang::Gast ? 60 : A.Wer * 70 - 105, A.Tat == ET::Hinein ? 430 : 330, 0));
+	return ACallowayCity::Clearing(ACallowayCity::Off(P, bSecond ? FVector(A.X2, A.Y2, 0) : FVector(A.X, A.Y, 0)));
+}
+ACallowayFighter* ACallowayMode::EventActor(int32 Who) const
+{
+	if (Who == calloway::vorgang::Gast) return Subject; if (Who == calloway::vorgang::Lucian) return Boss;
+	for (int32 I = 0; I < Posts.Num() && I < Suspects.Num(); ++I) if (Posts[I].Who == Who) return Suspects[I];
+	return nullptr;
+}
+void ACallowayMode::PutDown(calloway::vorgang::EDing What, const FVector& At, float Yaw)
+{
+	const char* Name = calloway::vorgang::Liegt(What); UStaticMesh* M = Name[0] ? UCallowayInstance::Model(UTF8_TO_TCHAR(Name)) : nullptr; if (!M) return;
+	if (EventProps.Num() >= 9) { if (EventProps[0]) EventProps[0]->Destroy(); EventProps.RemoveAt(0); }
+	const FVector G(At.X, At.Y, ACallowayCity::GroundAt(GetWorld(), At, nullptr) + .4f); AStaticMeshActor* A = SpawnProp(TEXT("Cube"), TEXT("M_Kiste"), G, FVector(1.f)); if (!A) return;
+	UStaticMeshComponent* C = A->GetStaticMeshComponent(); C->SetStaticMesh(M); for (int32 I = 0; I < C->GetNumMaterials(); ++I) C->SetMaterial(I, M->GetMaterial(I)); C->SetCastShadow(true); A->SetActorRotation(FRotator(0, Yaw, 0)); EventProps.Add(A);
+	UCallowayInstance::SoundAt(this, TEXT("Tuer_zu"), G, What == calloway::vorgang::EDing::Kiste ? .55f : .2f, 2200.f);
+}
+bool ACallowayMode::PlayEvent(ACallowayFighter& X, FPosten& J, float DeltaSeconds)
+{
+	using ET = calloway::vorgang::ETat; using ED = calloway::vorgang::EDing; const float Now = GetWorld()->GetTimeSeconds();
+	const calloway::vorgang::FAkt* A = calloway::vorgang::Jetzt(*Event, J.Who, WatchShare()); if (!A) return false;
+	if (A != J.Akt)
+	{	// Neuer Abschnitt: erst die alte Haltung loslassen
+		J.Akt = A; J.bThere = false; J.Pause = J.Next = 0.f; J.Slow = 0.f; J.Leg = 1; J.Art = A->Tat == ET::Redet ? (A->Zu == 1 || J.Who == 0 ? 0 : 1) : A->Tat == ET::Streife ? 2 : 4; J.Spot = EventPoint(*A);
+		if (A->Tat == ET::Redet && J.Who == 0 && A->Zu == calloway::vorgang::Gast) J.Art = 0;
+		X.Phone = ECallowayPhone::Away; X.DuckWish = 0.f; X.Act("arme_runter"); X.Act("mitte"); X.Act("ernst"); if (A->Tat != ET::Schleppt) X.Carry(A->Ding, A->Tat == ET::Reicht, A->Tat == ET::Notiert); else X.Carry(ED::Nichts);
+		if (A->Ding == ED::Eule) X.WearHat(4, FLinearColor(.42f, .36f, .27f));
+	}
+	if (A->Tat == ET::Streife) return false;
+	if (J.bVia) { if (GoTo(X, J, J.Via, 330.f, DeltaSeconds)) J.bVia = false; return true; }
+	const int32 L = Game().MissionLocation(); const ACallowayFighter* To = EventActor(A->Zu); const FVector Ahead = ACallowayCity::Off(X.GetActorLocation(), FVector(0, -1500, 0));
+	const FVector Look = To ? To->GetActorLocation() : A->Zu == calloway::vorgang::Tuer ? ACallowayCity::HouseDoor(L) : Ahead;
+	switch (A->Tat)
+	{
+	case ET::Redet: J.Look = Look; return false; // Gehen und Reden wie im Alltag
+	case ET::Weg: X.Stage(false); J.bGone = true; return true;
+	case ET::Schleppt:
+	{	// hin, buecken, aufheben, tragen, buecken, abstellen
+		const FVector From = EventPoint(*A), Dest = EventPoint(*A, true), Goal = J.Leg > 0 ? From : Dest + (Dest - From).GetSafeNormal2D() * (-70.0 * (J.Loads % 3));
+		if (J.Pause > 0.f)
+		{
+			const float Left = J.Pause - Now; X.DuckWish = Left > .45f ? .62f : 0.f; X.Greet(Goal + (Dest - From).GetSafeNormal2D() * (J.Leg > 0 ? -90.0 : 90.0), .3f, false);
+			if (Left < .5f && !J.bThere) { J.bThere = true; if (J.Leg > 0) X.Carry(ED::Kiste); else { X.Carry(ED::Nichts); PutDown(ED::Kiste, X.GetActorLocation() + X.GetActorForwardVector() * 52.0, X.GetActorRotation().Yaw); ++J.Loads; } }
+			if (Left <= 0.f) { J.Pause = 0.f; J.bThere = false; J.Leg = -J.Leg; } return true;
+		}
+		if (GoTo(X, J, Goal, J.Leg > 0 ? 150.f : 112.f, DeltaSeconds)) J.Pause = Now + 1.25f; return true;
+	}
+	case ET::Legt:
+		if (J.Pause > 0.f) { const float Left = J.Pause - Now; X.DuckWish = Left > .45f ? .7f : 0.f; if (Left < .55f && !J.bThere) { J.bThere = true; X.Carry(ED::Nichts); PutDown(A->Ding, J.Spot, J.Who * 77.f + 25.f); } return true; }
+		if (!J.bThere && GoTo(X, J, J.Spot, 165.f, DeltaSeconds)) J.Pause = Now + 1.3f; return true;
+	case ET::Hinein: case ET::Drinnen:
+		if (!J.bThere)
+		{	// erst vor die Tuer, dann gerade hindurch
+			const FVector Door = ACallowayCity::HouseDoor(L); if (J.Leg > 0 && A->Tat == ET::Hinein) { if (GoTo(X, J, Door, 140.f, DeltaSeconds)) J.Leg = -1; return true; }
+			J.bThere = GoTo(X, J, J.Spot, 120.f, DeltaSeconds); return true;
+		}
+		X.Greet(A->Tat == ET::Drinnen ? ACallowayCity::HouseDoor(L) : ACallowayCity::Off(X.GetActorLocation(), FVector(0, 500, 0)), .4f, false); return true;
+	case ET::Einsteigen:
+	{
+		if (!EventCar) { X.Greet(Look, .4f, false); return true; }
+		const FVector C = EventCar->GetActorLocation(), Side = EventCar->GetActorRightVector(); const FVector Door = C + Side * (FVector::DotProduct(ACallowayCity::HouseDoor(L) - C, Side) > 0. ? 135.0 : -135.0) - EventCar->GetActorForwardVector() * (J.Who == calloway::vorgang::Gast ? 60.0 : J.Who == 1 ? 60.0 : -20.0);
+		X.Act(J.Who == calloway::vorgang::Gast ? "angst" : "ernst"); if (GoTo(X, J, Door, J.Who == calloway::vorgang::Gast ? 105.f : 190.f, DeltaSeconds)) { UCallowayInstance::SoundAt(this, TEXT("Wagentuer"), C, .9f, 4000.f); J.bGone = true; }
+		return true;
+	}
+	case ET::Packt:
+		if (!To) return true;
+		{	// neben ihn treten, die Hand an seinen Oberarm
+			const FVector T = To->GetActorLocation(); FVector Away = X.GetActorLocation() - T; Away.Z = 0; Away = Away.GetSafeNormal2D(); if (Away.IsZero()) Away = FVector(1, 0, 0);
+			if (FVector::Dist2D(X.GetActorLocation(), T) > 82.0) { X.EndWait(); X.FollowTarget = T + Away * 58.0; X.WalkPace = 230.f; X.Rush = 1.f; if (FVector::Dist2D(X.GetActorLocation(), T) > 105.0) return true; }
+			else X.Greet(T, .3f, false);
+			if (!J.bThere) { J.bThere = true; X.Act("zorn"); if (ACallowayFighter* V = EventActor(A->Zu)) { V->Flinch(.7f, J.Who % 2 ? 1.f : -1.f); V->Act("angst"); } UCallowayInstance::SoundAt(this, TEXT("Schlag"), T, .25f, 1800.f); }
+			X.PushDoor(T + Away * 17.0 + FVector(0, 0, 32), Away * -1.0); return true;
+		}
+	default: break;
+	}
+	// Stehen, zeigen, schreiben, telefonieren, etwas hinhalten: erst hingehen
+	if (!J.bThere) { if (!GoTo(X, J, J.Spot, A->Ab > .5 ? 185.f : 140.f, DeltaSeconds)) return true; J.bThere = true; J.Spot = X.GetActorLocation(); }
+	X.Greet(Look, .4f, false); if (Now < J.Next) return true; J.Next = Now + FMath::FRandRange(1.8f, 3.2f);
+	if (A->Tat == ET::Telefon) { X.Phone = ECallowayPhone::Ear; X.Talk("", "Ja. Nein, hier ist alles ruhig. Gut. Dann machen wir es so.", 2.6f); }
+	else if (A->Tat == ET::Foto) X.Phone = ECallowayPhone::Look;
+	else if (A->Tat == ET::Zeigt) { X.Act(FMath::RandBool() ? "zeig" : "beide"); X.Act("zorn"); }
+	else if (A->Tat == ET::Wehrt) { X.Act("haende_hoch"); X.Act("angst"); X.Act("schraeg"); }
+	else if (A->Tat == ET::Steht && FMath::FRand() < .35f) X.Act(FMath::RandBool() ? "manschette" : "gefaltet");
+	return true;
 }
 void ACallowayMode::TurnOnHim()
 {
@@ -334,11 +455,11 @@ void ACallowayMode::TurnOnHim()
 	for (ACallowayFighter* X : Suspects) if (X)
 	{
 		if (Free-- <= 0) { WalkOff(*X, false); continue; }
-		X->Stage(false, false); X->Phone = ECallowayPhone::Away; X->Kind = ECallowayRole::Enemy; X->SetStats(G.EnemyStats()); X->Health = X->Stats.Health; Enemies.Add(X);
+		X->Stage(false, false); X->Carry(calloway::vorgang::EDing::Nichts); X->Phone = ECallowayPhone::Away; X->Kind = ECallowayRole::Enemy; X->SetStats(G.EnemyStats()); X->Health = X->Stats.Health; Enemies.Add(X);
 		if (Nth == 0 && S.Lines.empty()) Callout(*X, TEXT("Das ist er!"));
 		FAuftritt A; A.Who = X; A.Aim = 1.1f + .25f * Nth++; A.Until = Now + A.Aim; Entrants.Add(A);
 	}
-	bCalled = true; Suspects.Reset(); Posts.Reset(); WatchKey.Reset(); NextSpawn = Now + 1.1f;
+	bCalled = true; Suspects.Reset(); Posts.Reset(); WatchKey.Reset(); Event = nullptr; NextSpawn = Now + 1.1f; if (Subject) { Subject->Carry(calloway::vorgang::EDing::Nichts); SubjectPost.Akt = nullptr; }
 }
 
 // ---------------------------------------------------------------- Fuer Anzeige und Stimmen

@@ -456,6 +456,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 				SNew(SVerticalBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Watching() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				+ SVerticalBox::Slot().AutoHeight()[Live([](ACallowayMode& M) { return FString::Printf(TEXT("Herausgefunden: %d %%"), FMath::RoundToInt32(M.Learned() * 100.f)); }, 12, Gold, true)]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[Bar([](ACallowayMode& M) { return M.Learned(); }, 444, 6, Gold)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[Live([](ACallowayMode& M) { return M.WatchNote(); }, 15, Bone, true, true)]
 			]
 		]]
 	]

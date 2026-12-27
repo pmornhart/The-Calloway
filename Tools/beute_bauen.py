@@ -315,7 +315,49 @@ def eulenbrief():
     kasten("Umschlag", (.03, .15, .011), (.15, .215, .005), "Weisswand", .001, (0, 0, .35)); drehteil("Siegel", [(0, .0085), (.010, .0080), (.013, .0092), (.017, .0060), (.018, .0036)], (.03, .15, .010), OBEN, "Rot", 22)
 
 
-TEILE = {"Geldkoffer": geldkoffer, "Geldtasche": geldtasche, "Geldkassette": geldkassette, "Holzkiste": holzkiste, "Akten": akten, "Buecher": buecher, "Kleider": kleider, "Bauplan": rollen, "Druckplatten": platten, "Einladungen": umschlaege, "Spaten": spaten, "Sicherungen": sicherungen,
+# --- Was Leute in der Hand tragen. Ursprung dort, wo die Hand zugreift, +X zeigt nach vorn, +Z nach oben.
+def handkoffer():
+    """Geschlossener Aktenkoffer, haengt am Griff"""
+    kasten("Koffer", (0, 0, -.215), (.43, .115, .32), "Leder", .014); kasten("Fuge", (0, 0, -.215), (.434, .006, .324), "Dunkel", .012)
+    for s in (-1, 1):
+        kasten("Schloss", (s * .13, .008, -.052), (.040, .030, .012), "Messing", .003); kasten("Oese", (s * .062, 0, -.046), (.018, .020, .018), "Messing", .003)
+        for z in (-.070, -.360): kasten("Ecke", (s * .204, 0, z), (.030, .121, .034), "Messing", .006)
+    rohr("Griff", [(-.062, 0, -.044), (-.054, 0, -.012), (0, 0, -.002), (.054, 0, -.012), (.062, 0, -.044)], .0095, "Leder")
+def handgeige():
+    """Geigenkasten, haengt laengs am Griff"""
+    def bau(): geigenkasten()
+    vorher = set(bpy.data.objects); bau(); bpy.context.view_layer.update()
+    M = A.Matrix.Translation((.03, .056, -.135)) @ A.Euler((math.radians(90), 0, 0)).to_matrix().to_4x4() @ A.Matrix.Rotation(math.radians(90), 4, "Z")
+    for o in set(bpy.data.objects) - vorher: o.matrix_world = M @ o.matrix_world
+def handumschlag():
+    """Dicker Briefumschlag, liegt flach in den Fingern"""
+    kasten("Umschlag", (.055, 0, .006), (.215, .112, .012), "Weisswand", .003); kasten("Lasche", (.012, 0, .0126), (.070, .108, .0012), "Papier", 0)
+def handmappe():
+    """Mappe mit Papieren"""
+    kasten("Deckel", (.10, 0, .001), (.33, .24, .003), "Karton", .001); kasten("Deckel", (.10, 0, .019), (.33, .24, .003), "Karton", .001); kasten("Papier", (.106, .003, .010), (.315, .225, .014), "Papier", .001)
+def handbuch():
+    """Aufgeschlagenes Notizbuch"""
+    for s in (-1, 1):
+        kasten("Deckel", (0, s * .052, .002), (.150, .102, .004), "Leder", .001); kasten("Seite", (0, s * .050, .008), (.140, .094, .008), "Papier", .001)
+        for i in range(8 if s < 0 else 5): kasten("Zeile", (-.054 + i * .015, s * .050 - .006 * (i % 3), .0124), (.0016, .074 - .012 * (i % 3), .0006), "Dunkel", 0)
+def handschluessel():
+    """Schluesselbund mit Anhaenger"""
+    rohr("Ring", [(.017 * math.sin(w), 0, -.017 * math.cos(w) + .004) for w in (6.2832 * i / 16 for i in range(17))], .0016, "Chrom", weich=False)
+    for i, w in enumerate((-.35, .05, .42)):
+        x, z = math.sin(w), -math.cos(w); kasten("Schluessel", (x * .052, (i - 1) * .004, z * .052 - .008), (.009, .003, .060), "Chrom", .001, (0, -w, 0)); drehteil("Kopf", [(0, .002), (.014, .0015), (.015, 0)], (x * .024, (i - 1) * .004, z * .024 - .008), (0, 1, 0), "Dunkel" if i == 1 else "Messing", 16)
+def handkiste():
+    """Kiste, die ein Mann allein tragen kann. Ursprung mitten unter dem Boden, lang quer zur Laufrichtung"""
+    b, l, h = .44, .32, .27
+    kasten("Innen", (0, 0, h / 2), (l - .03, b - .03, h - .02), "Dunkel", 0)
+    for k in range(4):
+        z = .034 + k * .0665
+        for s in (-1, 1): kasten("Brett", (s * (l / 2 - .007), 0, z), (.014, b, .060), "Kistenholz", .003); kasten("Brett", (0, s * (b / 2 - .007), z), (l - .030, .014, .060), "Kistenholz", .003)
+    for k in range(5): kasten("Deckel", (-l / 2 + .032 + k * .064, 0, h + .004), (.058, b, .012), "Kistenholz", .003)
+    for s in (-1, 1):
+        for q in (-1, 1): kasten("Leiste", (s * (l / 2 + .006), q * (b / 2 - .035), h / 2), (.012, .045, h), "Kistenholz", .003)
+        kasten("Griffloch", (0, s * (b / 2 + .0005), h * .72), (.095, .003, .028), "Dunkel", 0)
+
+TEILE = {"HandKoffer": handkoffer, "HandGeige": handgeige, "HandUmschlag": handumschlag, "HandMappe": handmappe, "HandBuch": handbuch, "HandSchluessel": handschluessel, "HandKiste": handkiste, "Geldkoffer": geldkoffer, "Geldtasche": geldtasche, "Geldkassette": geldkassette, "Holzkiste": holzkiste, "Akten": akten, "Buecher": buecher, "Kleider": kleider, "Bauplan": rollen, "Druckplatten": platten, "Einladungen": umschlaege, "Spaten": spaten, "Sicherungen": sicherungen,
          "Arznei": arznei, "Ladung": ladung, "Schluessel": schluessel, "Torte": torte, "Anker": anker, "Geigenkasten": geigenkasten, "Wurst": wurst, "Milchkannen": milchkannen, "Eulenmaske": eulenbrief}
 
 if __name__ == "__main__":

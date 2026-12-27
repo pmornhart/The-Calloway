@@ -1,8 +1,17 @@
-# Stand: The Calloway (Übergabe 2026-12-26)
+# Stand: The Calloway (Übergabe 2026-12-27)
 
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.3.3: Beobachten, Türen, Sprung, Arme (Vorgaben von Philip, 27.12.2026 nachts, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat` (macht der Launcher selbst).
+  - **Beobachten (Vorgabe: „Da muss wirklich was passieren“, Vorbild GTA 5):** Abläufe in `Core/CallowayVorgang.h`, je Beobachtung einer, elf Stück. Wer, ab welchem Anteil der Zeit, was, wo, mit welchem Gegenstand, und was Lucian daran erkennt (Zeile unter dem Balken, nur Text). Gespielt von `PlayEvent` in `CallowaySpaeh.cpp`. Dauer und gesprochene Sätze sind unverändert. `RedeAb` hält Sätze zurück, bis man das Passende sieht. Der Test `spaeh` verlangt zu jedem `watch` der Geschichte einen Ablauf, prüft Wege, Abstände und Lesezeit.
+  - Getragenes: `Trage`, `Halte`, `Notiere` in `Core/CallowayGriff.h`, `Carry` in `CallowayFighter.cpp`, Modelle `SM_Beute_Hand*` aus `Tools/beute_bauen.py`.
+  - **Ladentüren:** `Core/CallowayTuer.h` (Schwung, Türschließer), `SwingLeaf`, `PushDoor` und `Druecke`. Lucian wird kurz langsamer und drückt mit der Hand. Klang `Tuer_zu`. Test `tuer_test`.
+  - **Sprung:** `Absprung` und `InDerLuft` in `Core/CallowayGriff.h`, `Leap` holt 0,1 s Schwung.
+  - **Arme:** Unreal hat nichts gedehnt, der Arm war nur ganz durchgestreckt. `kStreck` lässt höchstens 96,5 % zu, `Tests/figur.cpp` prüft es bei jeder Haltung. Autotür: Die Hand bleibt beim Zuziehen dran.
+  - Hecken mit echten Blättern (`laubhecke` in `Tools/requisiten_bauen.py`), kleinerer Blutfleck, weniger Nebel vor den Scheinwerfern.
+  - Stimmen: 223 neue Aufnahmen vom 27.12.2026, alle per Spracherkennung abgehört. 2322 von 2554 Sätzen sind aufgenommen. Rund 130 freigegebene fehlen noch, weil das Tageslimit erreicht war, der Rest ist nicht freigegeben.
+  - **Beim ersten Bau ansehen:** Wege der Beobachteten, Kiste in den Händen, ob der Wagen vor dem Hotel richtig steht und losfährt, Tempo der Ladentüren.
 - **Spiel 0.3.2: Philips Punkte vom ersten langen Test (26.12.2026 nachts, noch nie in Unreal gebaut):** Vor dem ersten Start `Einrichten.bat`.
   - **Arm anfangen (Vorgabe von Philip):** Nach `abschied` hat Lucian 12 Mark und den Kleinwagen `lastesel`, Merker `kPoor`. Alte Stände behalten Geld und Wagen. Löhne überall gesenkt, steigen mit der Geschichte (`lohn()` in `Tools/story_bauen.py`). Test `arm` hält Obergrenzen je Mission fest.
   - **Zwei neue Missionen:** `haende` und `deckel`. Sätze nicht aufgenommen und nicht freigegeben.
@@ -87,7 +96,6 @@
   - „Update bauen“ erscheint, wenn `ProjectVersion` in `Config/DefaultGame.ini` auf main höher ist als `Paket/version.txt`. **Deshalb bei jedem Update, das gespielt werden soll, `ProjectVersion` erhöhen.**
   - `Paket.ps1` legt fehlende oder alte Inhalte zuerst an (`Inhalte-Aktuell`, Merkdatei `Saved/Inhalte-fertig.txt`), übernimmt den Spielstand und schreibt die Version. `Starten.ps1` nimmt ein Paket nur noch, wenn es neuer ist als der letzte Bau. **Das Packen selbst ist auf Windows noch nie gelaufen**, geprüft ist es nur mit einem Ersatz für Unreal. Protokoll: `Saved/Logs/Paket.log`.
   - Hauptmenü, „Mitwirkende“: Pflichtangaben von Epic, Herkunft von Figuren, Geräuschen, Schriften und Stimmen.
-  - Stimmen: 2099 von 2488 Sätzen aufgenommen. Es fehlen 192 schon freigegebene, die 70 Selbstgespräche (freigegeben) und die 91 Sätze der längeren Fahrgespräche (freigegeben).
   - Längere Gespräche: Neun Mitfahrten der Hauptstory haben jetzt 92 Zeilen mehr (`Story/story.txt`, unter den `ride`-Schritten). Sie laufen nebenbei während der Fahrt, wer früher ankommt, hört den Rest noch. Bis zur Aufnahme nur als Untertitel.
 - **Apps nacheinander, Selbstgespräche, Grüße, Bänke (26.12.2026 nachts, noch nie in Unreal gebaut):**
   - Apps: Tabelle `Apps()` in `Core/CallowayHandy.cpp` (App, Mission davor, Grund), `HasApp`, `AppIsNew`, `SeeApp`. Folgt nur aus fertigen Missionen, kein neues Speicherformat. Der Punkt „Neu“ steht als `neu_…` in `Social`. Reihenfolge: Anfang Nachrichten, Karte, System; `abschied` Aufträge; `heimkehr` Radio; `schatten` Bodyguards; `kraehennest` Imperium; `suppe` Stadt; `anzug` Schneider; `lieferung` Garage; `zollamt` Schnellreise; `koffer` Hafenblick; `einladung` Immobilien. Test `apps` spielt die Geschichte durch.

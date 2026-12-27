@@ -40,8 +40,8 @@ ACallowayCar::ACallowayCar()
 	Camera->SetupAttachment(Arm); Camera->SetFieldOfView(80.f);
 	Beams = CreateDefaultSubobject<USpotLightComponent>(TEXT("Scheinwerfer"));
 	Beams->SetupAttachment(RootComponent); Beams->SetRelativeLocationAndRotation(FVector(290, 0, 0), FRotator(-6, 0, 0));
-	Beams->IntensityUnits = ELightUnits::Candelas; Beams->Intensity = 2600.f; Beams->AttenuationRadius = 5200.f; Beams->InnerConeAngle = 3.f; Beams->OuterConeAngle = 38.f;
-	Beams->LightColor = FColor(255, 232, 196); Beams->VolumetricScatteringIntensity = 1.5f; Beams->SetVisibility(false);
+	Beams->IntensityUnits = ELightUnits::Candelas; Beams->Intensity = 1800.f; Beams->AttenuationRadius = 5200.f; Beams->InnerConeAngle = 3.f; Beams->OuterConeAngle = 38.f;
+	Beams->LightColor = FColor(255, 232, 196); Beams->VolumetricScatteringIntensity = .4f; Beams->SetVisibility(false);
 }
 
 UStaticMeshComponent* ACallowayCar::Part(const TCHAR* Shape, const TCHAR* Material, const FVector& At, const FVector& Size, const FRotator& Rotation, const FLinearColor& Color)

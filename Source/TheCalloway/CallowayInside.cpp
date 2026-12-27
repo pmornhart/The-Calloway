@@ -162,6 +162,7 @@ void ACallowayMode::UpdateRide()
 	}
 	// Unterwegs reden: erst wenn der Wagen rollt, mit Pausen. Wer frueher ankommt, hoert den Rest noch zu Ende.
 	if ((bStay && !(bAside && Game().Step().Kind == calloway::EStep::Sit)) || Ui == ECallowayUi::Talk) RideLines.clear();
+	if (Event && RideAt == 0 && Game().Step().Kind == calloway::EStep::Watch && WatchShare() < Event->RedeAb) { RideNext = Now + .3f; return; } // erst muss etwas passiert sein
 	if (LinesWait()) { RideNext = Now + .9f; return; } // erst sitzen, dann reden
 	if (RideAt >= static_cast<int32>(RideLines.size()) || Ui == ECallowayUi::Talk || InCombat()) return;
 	if (RideNext < 0.f) { if (!bStep && !bTalksBeside && !bAside) { RideLines.clear(); return; } if ((bDriving && FMath::Abs(Car->Speed) > 350.f && (!Rider || Rider->IsRiding())) || (!bDriving && Boss->GetVelocity().Size2D() > 200.0 && TargetMeters() < 220.f)) RideNext = Now + 2.f; return; }

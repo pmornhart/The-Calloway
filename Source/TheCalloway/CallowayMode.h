@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "Core/CallowayTuer.h"
+#include "Core/CallowayVorgang.h"
 #include "Core/CallowayCore.h"
 #include "Core/CallowayPlausch.h"
 #include "Core/CallowayFilm.h"
@@ -186,6 +187,8 @@ public:
 	FString SuspicionText() const;
 	/** 0 bis 1: was er schon herausgefunden hat. */
 	float Learned() const { return WatchShown; }
+	/** Was er beim Beobachten zuletzt erkannt hat. */
+	FString WatchNote() const;
 	/** Neuer Schritt: 1 steht gross oben links, danach blendet es aus. */
 	float News() const { return FMath::Clamp(NewsLeft / .6f, 0.f, 1.f); }
 	/** Was zu tun ist und wie weit es ist. */
@@ -450,7 +453,9 @@ private:
 	void ClearStep();
 	// --- Beobachten und Auftritte (CallowaySpaeh.cpp)
 	/** Aufgabe eines Beobachteten. Art: 0 und 1 reden miteinander, 2 geht Streife, 3 steht und schaut. Via: erst um diese Ecke. */
-	struct FPosten { int32 Art = 0; FVector Spot = FVector::ZeroVector, Look = FVector::ZeroVector, Via = FVector::ZeroVector; bool bVia = false; float Next = 0.f, Pause = 0.f, Slow = 0.f; int32 Leg = 1; };
+	struct FPosten { int32 Art = 0; FVector Spot = FVector::ZeroVector, Look = FVector::ZeroVector, Via = FVector::ZeroVector; bool bVia = false; float Next = 0.f, Pause = 0.f, Slow = 0.f; int32 Leg = 1;
+		/** Platz in Core/CallowayVorgang.h, was er dort gerade tut, und wo er dabei angekommen ist. */
+		int32 Who = 0, Loads = 0; const calloway::vorgang::FAkt* Akt = nullptr; bool bThere = false, bGone = false; };
 	TArray<FPosten> Posts; // zu jedem in Suspects
 	/** Wer gerade als Gegner auftritt: erst um die Ecke, dann ruft und zielt er, dann kaempft er. */
 	struct FAuftritt { TWeakObjectPtr<ACallowayFighter> Who; FVector Via = FVector::ZeroVector; bool bVia = false; float Until = 0.f, Aim = 1.f; };
@@ -458,6 +463,19 @@ private:
 	/** Um wen es beim Beobachten geht, wenn er nicht zur Bande gehoert. Er bleibt bis zum Gespraech dieselbe Person. */
 	UPROPERTY() TObjectPtr<ACallowayFighter> Subject;
 	FPosten SubjectPost;
+	/** Was hier beim Beobachten passiert, nullptr = sie stehen nur zusammen. */
+	const calloway::vorgang::FVorgang* Event = nullptr;
+	/** Ihr Wagen, der dabei wartet. */
+	UPROPERTY() TObjectPtr<ACallowayCar> EventCar;
+	/** Abgestellte Kisten und Papiere. */
+	UPROPERTY() TArray<TObjectPtr<AStaticMeshActor>> EventProps;
+	/** Wie weit das Beobachten ist, 0 bis 1. */
+	float WatchShare() const;
+	FVector EventPoint(const calloway::vorgang::FAkt& A, bool bSecond = false) const;
+	ACallowayFighter* EventActor(int32 Who) const;
+	/** Tut, was der Ablauf gerade vorsieht. false: Alltag wie immer. */
+	bool PlayEvent(ACallowayFighter& X, FPosten& J, float DeltaSeconds);
+	void PutDown(calloway::vorgang::EDing What, const FVector& At, float Yaw);
 	/** Liegengebliebenes aus einem abgebrochenen Schritt, verschwindet erst ausser Sicht. */
 	UPROPERTY() TArray<TObjectPtr<AStaticMeshActor>> Leftover;
 	calloway::spaeh::FVerdacht Distrust;

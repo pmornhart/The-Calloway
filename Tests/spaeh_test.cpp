@@ -2,6 +2,12 @@
 #include "CallowayDeckung.h"
 #include "CallowayPlausch.h"
 #include "CallowaySpaeh.h"
+#include "CallowayVorgang.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <fstream>
+#include <map>
 #include <set>
 #include <string>
 #include <iostream>
@@ -35,6 +41,57 @@ int main()
 		namespace P = calloway::plausch; PRUEFE(P::Gespraeche() >= 10); P::FPlausch U; U.Beginne(7, 0.f); std::set<std::string> Schon; int Vorher = -1, Thema = -1; size_t Zahl = 0; float Zuletzt = 0.f, Ende = 0.f;
 		for (float T = 0.f; Zahl < P::Saetze().size(); T += 1.f / 60.f) { PRUEFE(T < 400.f); if (const P::FSatz* S = U.Weiter(T)) { ++Zahl; PRUEFE(Schon.insert(S->Text).second && T + .001f >= Ende && T - Zuletzt < 9.f); if (S->Gespraech == Thema) PRUEFE(S->Wer != Vorher); else PRUEFE(S->Wer == 0); Thema = S->Gespraech; Vorher = S->Wer; Zuletzt = T; Ende = T + P::Dauer(S->Text); } }
 		U.Beginne(0, 0.f); PRUEFE(U.Weiter(0.f) && !U.Weiter(.5f)); U.Stoere(1.f); PRUEFE(!U.Weiter(2.f)); const P::FSatz* S = U.Weiter(3.f); PRUEFE(S && S->Gespraech == 1 && S->Wer == 0);
+	}
+	// Bei jedem Beobachten der Geschichte passiert etwas, das man sieht und das Sinn ergibt
+	{
+		namespace X = calloway::vorgang; using enum X::ETat; std::map<std::string, double> Benutzt; int Schritte = 0;
+		for (const char* Datei : {"Story/story.txt", "Story/straenge.txt"})
+		{
+			std::ifstream In(Datei); PRUEFE(In); std::string Z, Ort;
+			while (std::getline(In, Z))
+			{
+				if (Z.rfind("goto ", 0) == 0) { Ort = Z.substr(5); Ort = Ort.substr(0, Ort.find(' ')); }
+				if (Z.rfind("ride ", 0) == 0) { Ort = Z.substr(Z.find('|') + 2); Ort = Ort.substr(0, Ort.find(' ')); }
+				if (Z.rfind("watch ", 0) != 0 || Z.find("SEKUNDEN") != std::string::npos) continue;
+				++Schritte; const int Sek = std::atoi(Z.c_str() + 6); const X::FVorgang* V = X::Fuer(Ort, Sek); if (!V) { std::cerr << "Hier passiert nichts: " << Datei << ", " << Ort << ' ' << Z << '\n'; return 1; } Benutzt.emplace(V->Name, Sek); Benutzt[V->Name] = std::min(Benutzt[V->Name], 1. * Sek);
+			}
+		}
+		if (Benutzt.size() != X::Alle().size()) { for (const auto& V : X::Alle()) if (!Benutzt.count(V.Name)) std::cerr << "unbenutzt: " << V.Name << '\n'; return 1; }
+		for (const X::FVorgang& V : X::Alle())
+		{
+			const auto Schlecht = [&V](const char* Was, const X::FAkt& A) { std::cerr << V.Name << ", " << A.Wer << " ab " << A.Ab << ": " << Was << '\n'; return 1; };
+			const double Kuerzest = Benutzt[V.Name]; std::set<int> Arten, Wer; std::set<std::string> Notizen; double NotizZuletzt = -1; const char* Vorher = ""; double Leer = 0;
+			for (size_t I = 0; I < V.Akte.size(); ++I)
+			{
+				const X::FAkt& A = V.Akte[I]; Arten.insert(static_cast<int>(A.Tat)); Wer.insert(A.Wer);
+				if (A.Wer != X::Gast && (A.Wer < 0 || A.Wer >= V.Leute)) return Schlecht("diese Person gibt es nicht", A);
+				if (A.Zu == A.Wer || (A.Zu >= 0 && A.Zu < 4 && A.Zu >= V.Leute)) return Schlecht("falscher Blick", A);
+				if ((A.Tat == Packt || A.Tat == Reicht) && (A.Zu < 0 || A.Zu > X::Gast)) return Schlecht("wen?", A);
+				if (A.Notiz[0] && !Notizen.insert(A.Notiz).second) return Schlecht("Notiz doppelt", A);
+				if (std::strlen(A.Notiz) > 72) return Schlecht("Notiz zu lang", A);
+				// Wer zum naechsten Platz geht, kommt dort auch an: hoechstens 2 m je Sekunde
+				const X::FAkt* Davor = nullptr; for (size_t K = 0; K < I; ++K) if (V.Akte[K].Wer == A.Wer) Davor = &V.Akte[K];
+				if (!Davor) { if (A.Ab != 0) return Schlecht("wo war er vorher?", A); continue; }
+				if (Davor->Ab >= A.Ab) return Schlecht("Reihenfolge", A);
+				if (Davor->Tat == Weg || Davor->Tat == Einsteigen) return Schlecht("war schon weg", A);
+				const auto Fest = [](const X::FAkt& K) { return K.Tat != Streife && K.Tat != Packt && K.Tat != Drinnen && K.Tat != Hinein && K.Tat != Weg && K.Tat != Einsteigen && K.Tat != Schleppt; };
+				if (Fest(A) && Fest(*Davor))
+				{
+					double Ende = 1; for (size_t K = I + 1; K < V.Akte.size(); ++K) if (V.Akte[K].Wer == A.Wer) { Ende = V.Akte[K].Ab; break; }
+					if (std::hypot(A.X - Davor->X, A.Y - Davor->Y) / 140. > (Ende - A.Ab) * Kuerzest) return Schlecht("so schnell kommt er da nicht hin", A);
+				}
+			}
+			for (int W = 0; W < V.Leute; ++W) if (!Wer.count(W)) { std::cerr << V.Name << ": " << W << " steht nur herum\n"; return 1; }
+			for (double T = 0; T <= 1.; T += .01) { const char* N = X::Notiz(V, T); if (T > .05 && !N[0]) Leer += .01; if (N != Vorher && std::strcmp(N, Vorher)) { if (NotizZuletzt >= 0 && (T - NotizZuletzt) * Kuerzest < 1.9) { std::cerr << V.Name << ": Notiz zu kurz: " << Vorher << '\n'; return 1; } NotizZuletzt = T; Vorher = N; } }
+			PRUEFE(Notizen.size() >= 3 && Arten.size() >= 3 && Leer < .4);
+			// Niemand steht im anderen
+			for (double T = 0; T <= 1.; T += .02) for (int A = 0; A < 5; ++A) for (int B = A + 1; B < 5; ++B)
+			{
+				const X::FAkt *P = X::Jetzt(V, A, T), *Q = X::Jetzt(V, B, T); const auto Steh = [](const X::FAkt* K) { return K && (K->Tat == Steht || K->Tat == Redet || K->Tat == Notiert || K->Tat == Foto || K->Tat == Telefon || K->Tat == Zeigt || K->Tat == Reicht || K->Tat == Wehrt); };
+				if (Steh(P) && Steh(Q) && std::hypot(P->X - Q->X, P->Y - Q->Y) < 75.) { std::cerr << V.Name << ": " << A << " und " << B << " stehen ineinander bei " << T << '\n'; return 1; }
+			}
+		}
+		std::cout << Schritte << " Vorgaenge beim Beobachten\n";
 	}
 	std::cout << "OK (spaeh): Blickfeld, Verdacht steigt und faellt, geduckt unsichtbar, nie laenger als frueher\n"; return 0;
 }

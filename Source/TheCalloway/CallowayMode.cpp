@@ -767,7 +767,8 @@ void ACallowayMode::UpdateBoarding()
 void ACallowayMode::SpawnRunner()
 {
 	// Der Fluchtwagen startet an der naechsten Kreuzung in Blickrichtung, damit man ihn sofort sieht.
-	const FVector F = View()->GetActorForwardVector(), Ahead = Boss->GetActorLocation() + F * 2500.f; float Along = 0.f; const calloway::fluss::FFahrt Where = calloway::fluss::Nahe({static_cast<float>(Ahead.X * .01), static_cast<float>(Ahead.Y * .01)}, {static_cast<float>(F.X), static_cast<float>(F.Y)}, Along, 600.f); if (!Where.Da()) return;
+	const bool bOwn = !Runner && EventCar; if (bOwn) { Runner = EventCar; EventCar = nullptr; } // derselbe Wagen, in den sie eben eingestiegen sind
+	const FVector F = bOwn ? Runner->GetActorForwardVector() : View()->GetActorForwardVector(), Ahead = bOwn ? Runner->GetActorLocation() : Boss->GetActorLocation() + F * 2500.f; float Along = 0.f; const calloway::fluss::FFahrt Where = calloway::fluss::Nahe({static_cast<float>(Ahead.X * .01), static_cast<float>(Ahead.Y * .01)}, {static_cast<float>(F.X), static_cast<float>(F.Y)}, Along, 600.f); if (!Where.Da()) return;
 	if (!Runner)
 	{
 		Runner = ACallowayCar::Make(GetWorld()); if (!Runner) return;
