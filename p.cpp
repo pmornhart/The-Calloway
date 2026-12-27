@@ -1,5 +1,8 @@
+#define _WIN32_WINNT 0x0A00
+#define NTDDI_VERSION 0x0A000000
 #include <windows.h>
 #include <shellapi.h>
+#include <shobjidl.h>
 #include <string>
 #include <cstdio>
 typedef unsigned int uint32; typedef unsigned short uint16; typedef unsigned char uint8;
