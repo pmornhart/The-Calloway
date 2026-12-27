@@ -58,7 +58,7 @@ func (x *Api) bauWeiter() {
 	}
 	x.aendere(func(e *Einstellungen) { e.BauWeiter = false })
 	if lage == "bauen" || lage == "neu_bauen" {
-		if err := x.werkstattStart("bauen", Ausgabe{}, lage == "neu_bauen"); err != nil {
+		if err := x.werkstattStart("bauen", Ausgabe{}, true); err != nil {
 			x.protokoll("Bau fortsetzen: %v", err)
 		}
 	}

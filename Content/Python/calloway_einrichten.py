@@ -28,16 +28,40 @@ def _quellen():
     return h.hexdigest()
 
 
-# Neu angelegte Materialien muesste Unreal beim Packen alle neu umrechnen. Sind die Skripte gleich geblieben, bleiben sie deshalb liegen.
-MATERIALMERKER, QUELLEN = os.path.join(ROOT, "Saved", "Materialien-fertig.txt"), _quellen()
+# Merkt sich jeden fertigen Schritt. Bricht der Bau ab, geht es dort weiter. Sind die Skripte gleich geblieben, bleiben auch die
+# Materialien liegen, sonst muesste Unreal sie beim Packen alle neu umrechnen.
+class Merker:
+    def __init__(self):
+        self.datei, self.quellen, self.fertig, self.neu = os.path.join(ROOT, "Saved", "Einrichten-stand.json"), _quellen(), set(), set()
+        try:
+            with open(self.datei, encoding="utf-8") as d:
+                w = json.load(d)
+            self.neu = set(w["neu"])  # frisch geholte Netze, denen noch die Fernstufen fehlen
+            if w["quellen"] == self.quellen and EAL.does_asset_exist(f"{ZIEL}/M_Skyline"):
+                self.fertig = set(w["fertig"])
+        except (OSError, ValueError, KeyError):
+            pass  # erster Lauf
+
+    def schreibe(self):
+        sichere(self.datei, {"quellen": self.quellen, "fertig": sorted(self.fertig), "neu": sorted(self.neu)})
+
+    def einmal(self, name, tu):
+        if name in self.fertig:
+            return
+        tu()
+        self.fertig.add(name)
+        self.schreibe()
 
 
-def materialien_fertig():
-    try:
-        with open(MATERIALMERKER, encoding="utf-8") as d:
-            return d.read().strip() == QUELLEN and EAL.does_asset_exist(f"{ZIEL}/M_Lack") and EAL.does_asset_exist(f"{ZIEL}/M_Fig_Stoff")
-    except OSError:
-        return False
+def sichere(datei, wert):
+    """Erst daneben schreiben, dann tauschen: Ein Abbruch hinterlaesst nie eine halbe Datei"""
+    os.makedirs(os.path.dirname(datei), exist_ok=True)
+    with open(datei + ".neu", "w", encoding="utf-8") as d:
+        json.dump(wert, d)
+    os.replace(datei + ".neu", datei)
+
+
+MERKER = Merker()
 
 
 def stand(prozent):
@@ -652,7 +676,7 @@ def modellmaterialien():
     dampf.fertig()
 
     # Figuren: ein Material je Fach, das Bild kommt je Figur dazu
-    for fach, rau in (("Haut", .52), ("Stoff", .80), ("Schuhe", .46), ("Augen", .05), ("Zaehne", .22), ("Zunge", .30), ("Haar", .56), ("Haarkarte", .7), ("Haarkarte2", .7)):
+    for fach, rau in (("Haut", .52), ("Stoff", .90), ("Schuhe", .46), ("Augen", .05), ("Zaehne", .22), ("Zunge", .30), ("Haar", .56), ("Haarkarte", .7), ("Haarkarte2", .7)):
         m = Mat("M_Fig_" + fach)
         if fach.startswith(("Haar", "Augen")):
             setze(m.m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -664,8 +688,12 @@ def modellmaterialien():
             bild.set_editor_property("texture", muster)
         else:
             unreal.log_error(f"Calloway: Bild T_Lucian_{fach} fehlt")
+        if fach == "Stoff":
+            relief = m.node("TextureSampleParameter2D", parameter_name="Relief", sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+            if muster := reliefbild("Lucian"):
+                relief.set_editor_property("texture", muster)
         if fach in ("Stoff", "Schuhe"):
-            dazu = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS"), Uv=m.uv(0), Leib=m.kurz(m.node("ActorPositionWS")), Blut=m.node("ScalarParameter", parameter_name="Blut", default_value=0.0), Trauer=m.node("ScalarParameter", parameter_name="Trauer", default_value=0.0)) if fach == "Stoff" else {}
+            dazu = dict(Pos=m.weltposition(), Cam=m.kamera(), Nrm=m.node("VertexNormalWS"), Uv=m.uv(0), Leib=m.kurz(m.node("ActorPositionWS")), Blut=m.node("ScalarParameter", parameter_name="Blut", default_value=0.0), Trauer=m.node("ScalarParameter", parameter_name="Trauer", default_value=0.0), Relief=relief) if fach == "Stoff" else {}
             m.an(P.MP_BASE_COLOR, m.hlsl(S.TUCH_WOLLE if fach == "Stoff" else S.SCHUH, F3, Bild=bild, Farbe=m.farbe(*((.03, .03, .035) if fach == "Stoff" else (.026, .013, .008)), "Farbe"), Stark=m.node("ScalarParameter", parameter_name="Stark", default_value=0.0 if fach == "Stoff" else .85), **dazu))
         elif fach == "Haut":
             m.an(P.MP_BASE_COLOR, m.hlsl(S.HAUT_FARBE, F3, Bild=bild, Pos=m.weltposition(), Cam=m.kamera(), Uv=m.uv(0)))
@@ -680,12 +708,12 @@ def modellmaterialien():
         else:
             m.an(P.MP_ROUGHNESS, m.zahl(rau))
         if fach in ("Haut", "Stoff"):
-            m.an(P.MP_NORMAL, m.hlsl(S.HAUT_NORMALE if fach == "Haut" else S.TUCH_NORMALE, F3, Pos=m.weltposition(), Cam=m.kamera(), Uv=m.uv(0)))
+            m.an(P.MP_NORMAL, m.hlsl(S.HAUT_NORMALE if fach == "Haut" else S.TUCH_NORMALE, F3, Pos=m.weltposition(), Cam=m.kamera(), Uv=m.uv(0), **({"Relief": relief} if fach == "Stoff" else {})))
         if fach == "Zaehne":  # ein Hauch Eigenlicht, sonst verschwinden sie nachts im Mundschatten
             m.an(P.MP_EMISSIVE_COLOR, m.hlsl("return Bild*.035;", F3, Bild=bild))
         if fach == "Haar":  # Rueckseiten der Straehnen nicht umgekehrt beleuchten, sonst stehen schwarze Flecken im Haar
             m.an(P.MP_NORMAL, m.hlsl("return float3(0.0,0.0,Seite);", F3, Seite=m.node("TwoSidedSign")))
-        m.an(P.MP_SPECULAR, m.zahl(.5 if fach in ("Augen", "Zaehne", "Zunge") else .22 if fach == "Haar" else .3))
+        m.an(P.MP_SPECULAR, m.zahl(.5 if fach in ("Augen", "Zaehne", "Zunge") else .22 if fach in ("Haar", "Stoff") else .3))
         m.fertig()
 
 
@@ -719,6 +747,9 @@ def modelle():
     unreal.log(f"Calloway: {len(faellig)} von {len(summe)} Modelldateien sind neu")
     # Der alte FBX-Weg behaelt Fachnamen und Knochen genau so, wie sie in der Datei stehen
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
+    MERKER.neu |= set(faellig)
+    MERKER.fertig -= set(faellig)
+    MERKER.schreibe()
     aufgaben = []
     for f in faellig:
         t = unreal.AssetImportTask()
@@ -739,20 +770,23 @@ def modelle():
                 setze(daten, "generate_lightmap_u_vs", False)
             t.set_editor_property("options", o)
         aufgaben.append(t)
-    if aufgaben:
-        TOOLS.import_asset_tasks(aufgaben)
-    # Der Import speichert nur das Netz selbst, das neue Skelett daneben ginge sonst verloren
-    for f in faellig:
-        if f.startswith("SK_"):
-            netz = unreal.load_asset(f"{ziel}/{os.path.splitext(f)[0]}")
-            skelett = netz.get_editor_property("skeleton") if netz else None
-            if skelett:
-                EAL.save_loaded_asset(skelett, only_if_is_dirty=False)
-            else:
-                unreal.log_error(f"Calloway: {f} kam ohne Skelett an")
-    if not LIEGT:
-        modellmaterialien()
-        hausmaterialien()
+    for i in range(0, len(aufgaben), 40):  # in Haeppchen: Nach einem Abbruch fehlt hoechstens eins davon
+        TOOLS.import_asset_tasks(aufgaben[i:i + 40])
+        # Der Import speichert nur das Netz selbst, das neue Skelett daneben ginge sonst verloren
+        for f in faellig[i:i + 40]:
+            if f.startswith("SK_"):
+                netz = unreal.load_asset(f"{ziel}/{os.path.splitext(f)[0]}")
+                skelett = netz.get_editor_property("skeleton") if netz else None
+                if skelett:
+                    EAL.save_loaded_asset(skelett, only_if_is_dirty=False)
+                else:
+                    unreal.log_error(f"Calloway: {f} kam ohne Skelett an")
+            if fertig(f):
+                alt[f] = summe[f]
+        sichere(merkzettel, alt)
+        stand(30 + 25 * min(i + 40, len(aufgaben)) / len(aufgaben))
+    MERKER.einmal("modellmaterialien", modellmaterialien)
+    MERKER.einmal("hausmaterialien", hausmaterialien)
     gemerkt, fehlt = {}, []
     for f, s in summe.items():
         name = os.path.splitext(f)[0]
@@ -761,14 +795,30 @@ def modelle():
         else:
             fehlt.append(f)
     for f in gemerkt:
-        if f.endswith(".fbx") and (f in faellig or not LIEGT):
-            belege(f"{ziel}/{os.path.splitext(f)[0]}", f in faellig)
-    os.makedirs(os.path.dirname(merkzettel), exist_ok=True)
-    with open(merkzettel, "w", encoding="utf-8") as f:
-        json.dump(gemerkt, f)
+        if f.endswith(".fbx") and f not in MERKER.fertig:
+            belege(f"{ziel}/{os.path.splitext(f)[0]}", f in MERKER.neu)
+            MERKER.neu.discard(f)
+            MERKER.fertig.add(f)
+            MERKER.schreibe()
+    sichere(merkzettel, gemerkt)
     unreal.log(f"Calloway: {len(gemerkt)} von {len(summe)} Modelldateien im Projekt")
     if fehlt:
+        MERKER.fertig -= {"modellmaterialien", "hausmaterialien"}  # die brauchten vielleicht genau so ein Bild
+        MERKER.schreibe()
         unreal.log_error(f"Calloway: {len(fehlt)} Modelle sind nicht angekommen: {', '.join(fehlt[:8])}")
+
+
+def reliefbild(figur):
+    """Falten und Naehte des Stoffs. Das sind Zahlen, keine Farben: ohne sRGB und in guter Qualitaet, sonst stufen sich die Falten."""
+    pfad = f"/Game/Modelle/T_{figur}_Relief"
+    b = unreal.load_asset(pfad) if EAL.does_asset_exist(pfad) else None
+    if not b:
+        unreal.log_error(f"Calloway: Bild T_{figur}_Relief fehlt")
+    elif b.get_editor_property("srgb"):
+        setze(b, "srgb", False)
+        setze(b, "compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+        EAL.save_loaded_asset(b)
+    return b
 
 
 def hautkleid(figur, fach):
@@ -780,6 +830,8 @@ def hautkleid(figur, fach):
     m = EAL.load_asset(f"{ziel}/{name}") if EAL.does_asset_exist(f"{ziel}/{name}") else TOOLS.create_asset(name, ziel, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     MEL.set_material_instance_parent(m, vater)
     MEL.set_material_instance_texture_parameter_value(m, "Bild", unreal.load_asset(bild))
+    if fach == "Stoff" and (relief := reliefbild(figur)):
+        MEL.set_material_instance_texture_parameter_value(m, "Relief", relief)
     EAL.save_loaded_asset(m)
     return m
 
@@ -877,6 +929,12 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False, von=0, bis=0):
         aufgaben.append(t)
     for i in range(0, len(aufgaben), 100):  # in Haeppchen, damit der Launcher sieht, wie weit es ist
         TOOLS.import_asset_tasks(aufgaben[i:i + 100])
+        if nur_neue:  # gleich merken, sonst faengt ein abgebrochener Bau wieder von vorn an
+            for f in dateien[i:i + 100]:
+                n = os.path.splitext(f)[0]
+                if EAL.does_asset_exist(f"{ziel}/{n}"):
+                    alt[n] = summe[n]
+            sichere(merkzettel, alt)
         if bis:
             stand(von + (bis - von) * min(i + 100, len(aufgaben)) / len(aufgaben))
     for name in schleifen:
@@ -886,28 +944,19 @@ def importiere(ordner, ziel, schleifen=(), nur_neue=False, von=0, bis=0):
             EAL.save_loaded_asset(klang)
     fehlt = [n for n in wahl if not EAL.does_asset_exist(f"{ziel}/{n}")]
     if nur_neue:
-        os.makedirs(os.path.dirname(merkzettel), exist_ok=True)
-        with open(merkzettel, "w", encoding="utf-8") as z:
-            json.dump({n: v for n, v in summe.items() if n not in fehlt}, z)
+        sichere(merkzettel, {n: v for n, v in summe.items() if n not in fehlt})
     unreal.log(f"Calloway: {len(aufgaben)} Dateien nach {ziel} importiert, {len(wahl) - len(fehlt)} von {len(wahl)} im Projekt")
     if fehlt:
         unreal.log_warning(f"Calloway: {len(fehlt)} Dateien aus Rohdaten/{ordner} sind nicht angekommen, z. B. {fehlt[0]}")
 
 
 importiere("Texturen", ZIEL, nur_neue=True, von=0, bis=10)  # zuerst, die Materialien brauchen die Bilder
-LIEGT = materialien_fertig()
-if LIEGT:
-    unreal.log("Calloway: Materialien sind aktuell")
-else:
-    if os.path.exists(MATERIALMERKER):
-        os.remove(MATERIALMERKER)
-    materialien()
+MERKER.einmal("materialien", materialien)
 stand(30)
 modelle()
 stand(70)
-if not LIEGT:
-    glatt_rasiert()
-    ergraut()
+MERKER.einmal("glatt", glatt_rasiert)
+MERKER.einmal("grau", ergraut)
 importiere("Bilder", "/Game/Bilder", nur_neue=True, von=70, bis=73)
 for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Plan"):
     bild = unreal.load_asset(f"/Game/Bilder/{karte}")
@@ -916,6 +965,4 @@ for karte in ("Karte_Stadt", "Karte_Plan", "Karte_Rahmen_Navi", "Karte_Rahmen_Pl
         EAL.save_loaded_asset(bild)
 importiere("Sounds", "/Game/Sounds", ("Regen", "Musik", "Klingeln", "Freizeichen", "Motor", "Rollen", "Felge", "Hupe_Ton", "Sirene", "Radio_Samt", "Radio_Asphalt", "Radio_Neon", "Radio_Tango", "Amb_Stadt", "Amb_Hafen", "Amb_Bahnhof", "Amb_Menge", "Amb_Club", "Amb_Traufe", "Amb_Industrie"), nur_neue=True, von=73, bis=77)
 importiere("Stimmen", "/Game/Stimmen", nur_neue=True, von=77, bis=99)
-with open(MATERIALMERKER, "w", encoding="utf-8") as merker:
-    merker.write(QUELLEN)
 unreal.log("Calloway: EINRICHTEN FERTIG")

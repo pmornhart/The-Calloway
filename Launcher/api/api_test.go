@@ -628,9 +628,14 @@ Z="${CALLOWAY_PAKET:-Paket}"; case "$5" in *Paket.ps1) mkdir -p "$Z/Windows"; pr
 	}
 	a.a.Programm, p.st.Launcher = "", nil
 	p.legeStand()
+	a.aendere(func(e *Einstellungen) { e.BauGeholt = "0.3.2" })
+	_ = os.Remove(filepath.Join(pr, "liste.txt"))
 	a.Bereit()
 	if e := <-p.f.ende; !e.Ok {
 		t.Fatalf("Bau ging nicht weiter: %+v", e)
+	}
+	if b, _ := os.ReadFile(filepath.Join(pr, "liste.txt")); string(b) != "Paket.ps1\n" {
+		t.Fatal("beim Weiterbauen noch einmal geladen")
 	}
 	lage("bereit")
 	// Von Hand abgebrochen heißt: in Ruhe lassen.

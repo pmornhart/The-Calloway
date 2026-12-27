@@ -134,7 +134,7 @@ func (x *Api) WerkstattStart(schritt string, a Ausgabe) error {
 	return x.werkstattStart(schritt, a, false)
 }
 
-func (x *Api) werkstattStart(schritt string, a Ausgabe, leise bool) error {
+func (x *Api) werkstattStart(schritt string, a Ausgabe, vonSelbst bool) error {
 	p := x.Einstellung().Projekt
 	if p == "" {
 		return errors.New("Es ist kein Quellcode-Ordner gewählt.")
@@ -180,11 +180,14 @@ func (x *Api) werkstattStart(schritt string, a Ausgabe, leise bool) error {
 	}()
 	go func() {
 		var err error
-		code := 0
+		code, stand := 0, ""
 		umgebung := []string{"CALLOWAY_LAUNCHER=1"}
 		if schritt == "bauen" { // Paket.ps1 baut danach ohnehin
 			umgebung = append(umgebung, "CALLOWAY_NUR_HOLEN=1", "CALLOWAY_PAKET="+neuesPaket(p))
 			err = os.RemoveAll(neuesPaket(p)) // Rest eines abgebrochenen Baus
+			x.mu.Lock()
+			stand = x.quellstand
+			x.mu.Unlock()
 		}
 		if err == nil && istSkript && !IstProjekt(p) {
 			if x.eigenerBau() {
@@ -195,6 +198,12 @@ func (x *Api) werkstattStart(schritt string, a Ausgabe, leise bool) error {
 			if schritt == "update" || schritt == "bauen" { // frisch geholt ist schon der neueste Stand
 				liste = map[string][]string{"update": {"Einrichten.ps1"}, "bauen": {"Paket.ps1"}}[schritt]
 			}
+			if err == nil && schritt == "bauen" {
+				x.aendere(func(e *Einstellungen) { e.BauGeholt = stand })
+			}
+		} else if err == nil && schritt == "bauen" && vonSelbst && stand != "" && x.Einstellung().BauGeholt == stand {
+			x.sage("Das Spiel ist schon geladen, der Bau geht weiter.")
+			liste = []string{"Paket.ps1"}
 		} else if err == nil && (schritt == "update" || schritt == "bauen") && x.eigenerBau() && !hatGit(p) {
 			// Der Launcher lädt selbst: Er zeigt dabei Tempo und Restzeit, das Skript kann das nicht.
 			x.sage("=== Spiel holen ===")
@@ -209,7 +218,10 @@ func (x *Api) werkstattStart(schritt string, a Ausgabe, leise bool) error {
 			for _, skript := range liste {
 				code, err = prozess.Laufe(ctx, prozess.Befehl{Programm: "powershell.exe",
 					Args:   []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(p, "Skripte", skript)},
-					Ordner: p, Umgebung: umgebung, Leise: leise}, x.zeile)
+					Ordner: p, Umgebung: umgebung}, x.zeile)
+				if err == nil && code == 0 && skript == "Update.ps1" && schritt == "bauen" {
+					x.aendere(func(e *Einstellungen) { e.BauGeholt = stand })
+				}
 				if err != nil || code != 0 {
 					break
 				}

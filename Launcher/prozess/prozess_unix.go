@@ -18,5 +18,3 @@ func vorbereite(cmd *exec.Cmd) (aufraeumen func(), err error) {
 }
 
 func nachStart(cmd *exec.Cmd) error { return nil }
-
-func leise(*exec.Cmd) {}

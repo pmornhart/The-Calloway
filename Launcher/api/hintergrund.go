@@ -11,7 +11,7 @@ import (
 )
 
 // Updates von selbst bauen: Der Launcher wartet kurz, damit ein Klick auf „Spielen“ immer vorgeht, und baut dann
-// mit niedrigem Vorrang. Wer spielt, hält den Bau an. Danach geht es weiter, Unreal behält das schon Gerechnete.
+// mit voller Kraft. Wer spielt, hält den Bau an. Danach geht es weiter, Unreal behält das schon Gerechnete.
 
 // planeBau stellt den Wecker für den nächsten Bau, wenn eine neue Version da ist und nichts dagegen spricht.
 func (x *Api) planeBau(neu string, darf bool) (geplant bool) {

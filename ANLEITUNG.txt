@@ -193,7 +193,8 @@ weiter. Abschalten: Einstellungen > Allgemein > "Updates von selbst holen".
 
 Neben "Spielen" sitzt der Knopf "Update". Ein roter Punkt daran heißt: Es gibt etwas Neues. Wartet ein neuer Launcher,
 während dein PC noch baut, hält der Bau kurz an und geht nach dem Neustart von selbst weiter. Dasselbe gilt, wenn du den
-Launcher beim Bauen schließt.
+Launcher beim Bauen schließt: Was schon fertig ist, bleibt fertig.
+Der erste Bau dauert lange. Danach rechnet dein PC nur noch um, was sich geändert hat.
 Pause geht jederzeit, danach lädt er an derselben Stelle weiter.
 Der alte Ordner (z. B. C:\Projekte\the-calloway) wird nicht mehr benutzt. Lösche ihn erst, wenn das Spiel aus dem Launcher einmal
 gelaufen ist. Spielstände von Starten.bat liegen darin und gehen dann mit weg.

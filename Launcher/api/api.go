@@ -61,6 +61,7 @@ type Einstellungen struct {
 	LauncherVersuch string `json:"launcherVersuch"`
 	LauncherZuletzt string `json:"launcherZuletzt"`
 	BauWeiter       bool   `json:"bauWeiter"`  // beim Schließen lief ein Bau: nach dem Start weitermachen
+	BauGeholt       string `json:"bauGeholt"`  // diese Version liegt schon vollständig im Bauordner: beim Weiterbauen nicht noch einmal laden
 	BauVersuch      string `json:"bauVersuch"` // diese Version ließ sich nicht bauen: nicht von selbst wiederholen
 }
 

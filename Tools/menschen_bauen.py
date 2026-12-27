@@ -441,6 +441,31 @@ def hutmass(b, rig):
     return (vorn + hinten) / 2 - .001, oben - .076, (vorn - hinten) / 2 / .101 * 1.03, breit / .083 * 1.045
 
 
+def relief(rig, teile, ordner, name):
+    """Falten und Naehte des Stoffs als eigenes Bild (Tools/falten_bauen.py). Das Netz bleibt, wie es ist."""
+    import falten_bauen
+    from PIL import Image
+    kl = FIGUREN[name][3][0]; f = [x for x in glob.glob(f"{D}/clothes/{kl}/*.png") if x.lower().endswith(("-norm.png", "_normal.png", "-bump.png"))]; bump = bool(f) and f[0].endswith("-bump.png"); fertig = kl in ("male_worksuit01", "male_casualsuit05", "female_casualsuit01")  # die haben schon gemalte Falten
+    return falten_bauen.relief(teile["Stoff"], rig, ordner, name, Image.open(f[0]) if f else None, bump, FIGUREN[name][0]["gender"] == 1, .35 if fertig else 1.)
+
+
+def reliefbild(rig, teile, pfad, bildpfad):
+    """Nur zum Ansehen: Stoff mit dem Relief, Arm angewinkelt, Licht von der Seite"""
+    m = bpy.data.materials.new("Relief"); m.use_nodes = True; n = m.node_tree.nodes; v = m.node_tree.links; s = n["Principled BSDF"]; s.inputs["Roughness"].default_value = .88; s.inputs["Specular IOR Level"].default_value = .2
+    f = n.new("ShaderNodeTexImage"); f.image = farbbild(teile["Stoff"].data.materials[0]); i = n.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(pfad); i.image.colorspace_settings.name = "Non-Color"
+    k = n.new("ShaderNodeSeparateColor"); v.new(i.outputs[0], k.inputs[0]); g = n.new("ShaderNodeMath"); g.operation = "SUBTRACT"; g.inputs[0].default_value = 1; v.new(k.outputs[1], g.inputs[1]); c = n.new("ShaderNodeCombineColor"); v.new(k.outputs[0], c.inputs[0]); v.new(g.outputs[0], c.inputs[1]); c.inputs[2].default_value = .95
+    a = n.new("ShaderNodeNormalMap"); v.new(c.outputs[0], a.inputs["Color"]); v.new(a.outputs[0], s.inputs["Normal"]); x = n.new("ShaderNodeVectorMath"); x.operation = "SCALE"; v.new(f.outputs[0], x.inputs[0]); v.new(k.outputs[2], x.inputs["Scale"]); v.new(x.outputs[0], s.inputs["Base Color"])
+    for t in ("Stoff", "Manschetten"):
+        if t in teile:
+            for j in range(len(teile[t].data.materials)): teile[t].data.materials[j] = m
+    def richte(q, kind, ziel):
+        bpy.context.view_layer.update(); b = rig.pose.bones[q]; d = (rig.pose.bones[kind].head - b.head).rotation_difference(Vector(ziel)); W = b.matrix.copy(); b.matrix = Matrix.Translation(W.to_translation()) @ d.to_matrix().to_4x4() @ W.to_3x3().to_4x4(); bpy.context.view_layer.update()
+    for q, u in (("l", 1), ("r", -1)): richte("upperarm_" + q, "lowerarm_" + q, (u * .16, 0, -1))
+    richte("lowerarm_r", "hand_r", (.25, -1, -.05)); richte("lowerarm_l", "hand_l", (.05, -.12, -1)); bild(rig, bildpfad + ".png"); s = bpy.context.scene; s.render.resolution_x, s.render.resolution_y = 760, 900; o = s.camera; z = rig.matrix_world @ rig.pose.bones["spine_02"].head
+    for j, (von, tief) in enumerate((((-.9, -2.2, .25), .05), ((1.5, 1.7, .3), 0), ((-.9, -2.4, .1), -.75))):
+        ziel = z + Vector((0, 0, tief)); o.location = ziel + Vector(von); o.rotation_euler = (ziel - o.location).to_track_quat("-Z", "Y").to_euler(); o.data.lens = 85; s.cycles.samples = 24; s.render.filepath = f"{bildpfad}_{j}.png"; bpy.ops.render.render(write_still=True)
+
+
 def bild(rig, pfad, kopf=False, von=(-.35, -1.2, .02)):
     s = bpy.context.scene
     k = rig.matrix_world @ rig.pose.bones["head"].head
@@ -490,4 +515,7 @@ if __name__ == "__main__":
         s = bpy.context.scene; als_fahrer(rig, teile, ziel, name); s.unit_settings.scale_length = 1; bpy.data.objects["SM_Fahrer_" + name].hide_render = True; bild(rig, f"{ziel}/{name}_sitzt.png")
         for x in rig.pose.bones: x.matrix_basis = Matrix()
         bpy.context.view_layer.update()
+    if "relief" in sys.argv:
+        pfad = relief(rig, teile, ziel, name)
+        if "ansehen" in sys.argv: reliefbild(rig, teile, pfad, f"{ziel}/{name}_relief")
     if "aus" in sys.argv: ausgeben(rig, teile, ziel, name)

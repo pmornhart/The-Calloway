@@ -26,7 +26,6 @@ type Befehl struct {
 	Programm string
 	Args     []string
 	Ordner   string   // Arbeitsordner, leer = aktueller
-	Leise    bool     // niedriger Vorrang, alles andere auf dem PC geht vor
 	Umgebung []string // zusätzliche KEY=WERT-Einträge, nil = Umgebung erben
 	// Dekoder wandelt rohe Bytes einer Zeile in Text. nil = Dekodiere (UTF-8, sonst CP850).
 	Dekoder func([]byte) string
@@ -75,9 +74,6 @@ func Laufe(ctx context.Context, b Befehl, zeile func(Zeile)) (int, error) {
 		return -1, err
 	}
 	defer aufraeumen()
-	if b.Leise {
-		leise(cmd)
-	}
 
 	if err := cmd.Start(); err != nil {
 		return -1, err
