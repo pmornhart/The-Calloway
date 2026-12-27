@@ -108,7 +108,7 @@ def zeile(roh):
 def leer(art, ziel="", **k):
     s = dict(art=art, ziel=ziel, bed="", ort=-1, n=0, gang=0, wer="", zeilen=[], wahl=[]); s.update(k); return s
 
-def ablauf(code, orte, gang, bande, ware, wo):
+def ablauf(code, orte, gang, bande, ware, wo, kunde=""):
     """Kurzschrift wie "g:hafen f:6 h" in echte Missionsschritte uebersetzen."""
     aus = []
     for c in code.split():
@@ -117,6 +117,9 @@ def ablauf(code, orte, gang, bande, ware, wo):
             o = wo.get(x, x)
             if o not in ORTE: sys.exit(f"{code}: Ort {o} unbekannt")
             aus.append(leer("Goto" if a == "g" else "Race", ("Fahr zum Ziel: " if a == "g" else "Beeil dich: ") + orte[o]["name"], ort=ORTE.index(o)))
+        elif a == "m":
+            if not kunde or x not in ORTE: sys.exit(f"{code}: niemand zum Mitnehmen oder Ort {x} unbekannt")
+            aus.append(leer("Ride", f"Nimm {kunde} mit: " + orte[x]["name"], ort=ORTE.index(x), wer=kunde))
         elif a == "f": aus.append(leer("Fight", "Schalte die Gegner aus: " + bande, n=int(x), gang=gang))
         elif a == "d": aus.append(leer("Defend", "Halte die Stellung: " + bande, n=int(x), gang=gang))
         elif a == "c": aus.append(leer("Collect", "Einsammeln: " + ware, n=int(x), gang=beute(ware)))
@@ -170,7 +173,7 @@ def auftraege(text, bezirke, orte):
         if w == "auftrag":
             i = bid.index(wer); kunde = t[2]; gang = 1 + k % 2
             jobs.append(dict(id=f"auftrag_{wer}_{n}", titel=t[1], geld=lohn(i, 2), respekt=20, kurz=t[3], art=2, bezirk=i, nach=f"{wer}_8", freund="", own=[], guard=None, sms=[dict(bed="", wer=kunde, text=t[6])],
-                             schritte=[leer("Call", wer=kunde, zeilen=[dict(bed="", wer=kunde, text=t[3]), luc(t[4])])] + ablauf(t[5], orte, gang, BANDEN[gang], "alles Wichtige", {})))
+                             schritte=[leer("Call", wer=kunde, zeilen=[dict(bed="", wer=kunde, text=t[3]), luc(t[4])])] + ablauf(t[5], orte, gang, BANDEN[gang], "alles Wichtige", {}, kunde)))
         elif w == "treue":
             kurzid = re.sub(r"\W", "", wer.split()[0].lower()); gang = 1 + k % 2
             jobs.append(dict(id=f"treue_{kurzid}_{n}", titel=f"{wer}: {t[1]}", geld=80 * n * n, respekt=25, kurz=t[2], art=3, bezirk=-1, nach=f"treue_{kurzid}_{n - 1}" if n > 1 else "", freund=wer, own=[], guard=None, sms=[dict(bed="", wer=wer, text=t[7])],
@@ -178,7 +181,7 @@ def auftraege(text, bezirke, orte):
         else: sys.exit(f"auftraege.txt nicht verstanden: {roh}")
     return jobs
 
-AUFBAU = [("Die Lieferung", ["g:X f:6 c:3 h r:S d:40", "g:S w:30 h f:7 c:3 r:S", "r:X f:6 g:Y f:6 c:4 r:S", "g:X w:30 f:8 c:3 r:S d:35"]),
+AUFBAU = [("Die Lieferung", ["g:X c:3 h r:S", "g:S w:30 h f:7 c:3 r:S", "r:X f:6 g:Y f:6 c:4 r:S", "g:X c:4 g:Y c:3 r:S"]),
           ("Die Konkurrenz", ["g:X w:35 f:7 h f:5 g:S", "g:Y f:8 c:3 r:X f:6", "g:X h g:Y w:30 f:9", "g:Y w:30 f:7 r:X f:7 c:2"]),
           ("Der Überfall", ["g:S f:9 d:70 h", "r:S f:8 g:X f:8 c:3", "r:S d:60 f:9 h f:5", "g:S f:10 g:Y f:8 r:S d:45"])]
 JAGD = ["g:X w:35 f:7 h f:5", "g:Y f:6 r:X w:30 f:8", "g:X h f:7 g:Y f:6 c:2", "r:Y w:30 h h f:8"]

@@ -36,15 +36,16 @@ inline std::string Voraus(const FGame& G)
 		if (G.Holds(S[I].Cond)) return S[I].Kind == EStep::Talk && (S[I].Who != "Mara Voss" || G.InPast()) ? S[I].Who : "";
 	return "";
 }
-/** Wer mitgefahren ist, bleibt dabei, solange er hier mitredet oder gleich wieder mitfaehrt. */
+/** Wer mitgefahren ist, bleibt dabei, solange er hier mitredet oder gleich wieder mitfaehrt. In Auftraegen auch, waehrend Lucian dazwischen etwas erledigt. */
 inline bool Begleitet(const FGame& G, const std::string& Wer)
 {
 	const std::vector<FStep>& S = G.Mission().Steps;
 	for (size_t I = static_cast<size_t>(G.StepIndex); I < S.size(); ++I)
 	{
 		if (!G.Holds(S[I].Cond)) continue;
-		if (S[I].Kind == EStep::Ride) return S[I].Who == Wer;
-		if (S[I].Kind != EStep::Talk && S[I].Kind != EStep::Call) return false;
+		const EStep K = S[I].Kind; if (K == EStep::Ride) return S[I].Who == Wer;
+		if (G.Mission().Kind != 0 && (K == EStep::Chase || K == EStep::Collect || K == EStep::Fight || K == EStep::Defend)) continue;
+		if (K != EStep::Talk && K != EStep::Call) return false;
 		for (const FLine& L : S[I].Lines) if (L.Who == Wer) return true;
 	}
 	return false;

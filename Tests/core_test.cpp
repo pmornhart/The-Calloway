@@ -675,6 +675,23 @@ static void TestTime()
 /** Zusammensitzen: Wer sich zu jemandem setzt, bekommt ein Gespraech. Geht alle Schritte "sit" der ganzen Geschichte durch. */
 static void TestTable()
 {
+	// Auftraege: Wer mitfaehrt, bleibt dabei, bis er wieder einsteigt. Und nicht jeder Auftrag endet mit einer Schiesserei.
+	{
+		FGame H; int Fahrten = 0, Bleibt = 0, Friedlich = 0;
+		for (size_t J = 0; J < Jobs().size(); ++J)
+		{
+			if (Jobs()[J].Kind != static_cast<int>(EJob::Auftrag)) continue;
+			H.Active = static_cast<int>(J); std::string Gast; bool bKampf = false;
+			for (size_t I = 0; I < Jobs()[J].Steps.size(); ++I)
+			{
+				const FStep& X = Jobs()[J].Steps[I]; H.StepIndex = static_cast<int>(I); bKampf = bKampf || X.Kind == EStep::Fight || X.Kind == EStep::Defend;
+				if (X.Kind == EStep::Ride) { ++Fahrten; Gast = X.Who; PRUEFE(X.Who == Jobs()[J].Steps[0].Who && X.Location >= 0 && Jobs()[J].Steps[I - 1].Location != X.Location); }
+				else if (!Gast.empty()) Bleibt += runde::Begleitet(H, Gast);
+			}
+			Friedlich += !bKampf;
+		}
+		std::printf("Auftraege: %d Mitfahrten, %d Schritte zusammen, %d ohne Kampf\n", Fahrten, Bleibt, Friedlich); PRUEFE(Fahrten >= 20 && Bleibt >= 8 && Friedlich >= 12);
+	}
 	// Wer mitfaehrt und unterwegs mitredet, geht am Halt nicht weg. Wer am Ziel redet, steht schon da.
 	{
 		namespace Rb = runde; FGame H; int Halt = 0, Da = 0;

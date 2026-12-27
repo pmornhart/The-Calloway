@@ -934,7 +934,7 @@ void ACallowayFighter::Think(float DeltaSeconds)
 	if (Kind == ECallowayRole::Guard)
 	{
 		const float Dist = FVector::Dist2D(Me, FollowTarget);
-		if (Dist > 3500.f) { TeleportTo(FollowTarget + FVector(0, 0, 100), GetActorRotation()); return; }
+		if (Dist > 3500.f) { TeleportTo(ACallowayCity::BehindView(GetWorld(), FollowTarget) + FVector(0, 0, 10), GetActorRotation()); return; } // holt von hinten auf, nie mitten im Bild
 		Move->MaxWalkSpeed = Dist > 420.f ? 720.f : 430.f;
 		if (Dist > 130.f) AddMovementInput((FollowTarget - Me).GetSafeNormal2D());
 	}

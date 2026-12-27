@@ -36,11 +36,17 @@ void ACallowayMode::SendForCar()
 	if (CarComes()) { Say(TEXT("Dein Wagen ist gleich da."), 1.8f); return; }
 	const float Now = GetWorld()->GetTimeSeconds(); const FVector At = Boss->GetActorLocation(); const ACallowayCar* Mine = OwnCar ? OwnCar.Get() : Car.Get();
 	// Steht er heil in Sichtweite, soll er nicht vor aller Augen verschwinden
-	if (!Mine->bAfloat && FVector::Dist2D(Mine->GetActorLocation(), At) < 5000. && InPicture(this, Mine->GetActorLocation()) && Mine->Damage() < .3f && Mine->Flats() == 0 && Now - AskedAt > ComesFor)
+	if (!Mine->bAfloat && FVector::Dist2D(Mine->GetActorLocation(), At) < 5000. && InPicture(this, Mine->GetActorLocation()) && Mine->Damage() < .3f && Mine->Flats() == 0 && Now - AskedAt > ComesFor && !bAskedFor)
 	{
 		AskedAt = Now; Say(TEXT("Dein Wagen steht gleich da drüben.\nNoch einmal rufen, wenn er trotzdem kommen soll."), 3.5f); return;
 	}
-	AskedAt = -99.f; namespace Br = calloway::bringen; const calloway::FPoint Here{static_cast<float>(At.X * .01), static_cast<float>(At.Y * .01)};
+	// Auch beim zweiten Mal wird er erst geholt, wenn Lucian ihn nicht mehr sieht
+	if (!Mine->bAfloat && FVector::Dist2D(Mine->GetActorLocation(), At) < 15000. && InSight(Mine->GetActorLocation()))
+	{
+		if (!bAskedFor) Say(TEXT("Dein Wagen wird geholt, sobald du nicht mehr hinsiehst."), 3.5f);
+		bAskedFor = true; return;
+	}
+	bAskedFor = false; AskedAt = -99.f; namespace Br = calloway::bringen; const calloway::FPoint Here{static_cast<float>(At.X * .01), static_cast<float>(At.Y * .01)};
 	float Level = 0.f; const bool bCity = At.Z < 450. && !calloway::bruecke::Boden(Here, Level);
 	const auto Free = [this](const calloway::FPoint& P)
 	{
@@ -70,6 +76,7 @@ void ACallowayMode::SendForCar()
 }
 void ACallowayMode::UpdateFetch()
 {
+	if (bAskedFor) { if (bDriving || bStay || !Car || CarComes()) bAskedFor = false; else if (!InSight((OwnCar ? OwnCar.Get() : Car.Get())->GetActorLocation())) SendForCar(); }
 	ACallowayCar* C = FetchCar.Get();
 	if (!C) { if (ACallowayFighter* W = Valet.Get()) W->Destroy(); Valet = nullptr; FetchCar = nullptr; return; }
 	if (ACallowayFighter* W = Valet.Get())

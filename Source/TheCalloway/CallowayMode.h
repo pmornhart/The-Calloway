@@ -550,6 +550,7 @@ private:
 	void NewStep();
 	/** Die Beobachteten erkennen ihn und werden die ersten Gegner. */
 	bool InSight(const FVector& At) const;
+	void UnseenRoad(calloway::fluss::FFahrt& Where, float& Along) const;
 	/** Ein Platz ausser Sicht, von dem jemand zu diesem Ort kommen kann. Via: die Ecke, um die er zuerst muss. */
 	FVector HiddenEntry(const FVector& Around, FVector& Via, bool& bVia) const;
 	bool Entering(const ACallowayFighter* E) const;
@@ -799,7 +800,7 @@ private:
 	TArray<FInsasse> Insassen;
 	void UpdateDrivers();
 	/** Wer den gerufenen Wagen bringt, solange er noch aussteigt. */
-	TWeakObjectPtr<ACallowayCar> FetchCar; TWeakObjectPtr<ACallowayFighter> Valet; float ValetDoor = 0.f, AskedAt = -99.f;
+	TWeakObjectPtr<ACallowayCar> FetchCar; TWeakObjectPtr<ACallowayFighter> Valet; float ValetDoor = 0.f, AskedAt = -99.f; bool bAskedFor = false;
 	void UpdateFetch();
 	void EndFetch();
 	/** Hupen und schimpfen: wenn Lucian im Weg steht, sie rammt oder hinter ihnen hupt. */

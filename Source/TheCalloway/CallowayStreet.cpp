@@ -176,6 +176,7 @@ void ACallowayMode::Roadblock()
 	const float Now = GetWorld()->GetTimeSeconds(); if (!bDriving || Game().Wanted() < 3 || Car->Speed < 900.f || Now < NextBlock) return;
 	NextBlock = Now + 32.f; const FTransform T = ACallowayCity::Parking(Car->GetActorLocation() + Car->GetActorForwardVector() * 13000.f); const FVector Dir = T.GetRotation().RotateVector(FVector(1, 0, 0)), Side(-Dir.Y, Dir.X, 0), Mid = T.GetLocation() - Side * 560.f;
 	if (FVector::Dist2D(Mid, Car->GetActorLocation()) < 8000.0) return;
+	if (InSight(Mid + FVector(0, 0, 90))) { NextBlock = Now + 1.5f; return; } // erst hinter der naechsten Kurve
 	for (int32 I = 0; I < 2; ++I)
 	{
 		ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return; C->Paint(FLinearColor(.008f, .008f, .01f), false, 0, true); C->Seat(TEXT(""));

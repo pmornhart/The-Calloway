@@ -99,7 +99,7 @@ void ACallowayMode::CarGone(ACallowayCar& C)
 	if (&C != Car && &C != OwnCar)
 	{
 		// Wer darin sass, ist laengst an Land geschwommen
-		if (!C.Seated().IsEmpty() && !C.IsPolice())
+		if (!C.Seated().IsEmpty() && !C.IsPolice() && !InSight(Land))
 		{
 			ACallowayFighter* W = SpawnFighter(Land); W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.03f, .03f, .035f), false, C.Seated().StartsWith(TEXT("Frau")), C.Seated()); AddWalker(W);
 		}

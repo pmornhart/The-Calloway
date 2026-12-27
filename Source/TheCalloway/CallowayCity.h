@@ -113,6 +113,8 @@ public:
 	/** Hoehe von Strasse, Gehweg, Wiese oder Bruecke an dieser Stelle. */
 	static float GroundAt(const UWorld* In, const FVector& At, const AActor* Ignore = nullptr);
 	/** Mitte einer Figur, die hier auf dem Boden steht, auch am Berg, am Strand und oben auf der Autobahn. */
+	/** Standplatz hinter der Kamera, dicht bei Near und nicht hinter einer Wand. Dort kommt jemand dazu, ohne im Bild zu erscheinen. */
+	static FVector BehindView(const UWorld* In, const FVector& Near);
 	static FVector Stand(const UWorld* In, const FVector& At) { return FVector(At.X, At.Y, GroundAt(In, At) + 112.0); }
 	/** Neben jemandem: am Hang auf eigener Hoehe, im Zimmer hoch ueber der Stadt auf seiner. */
 	static FVector Beside(const UWorld* In, const FVector& Whom, const FVector& At) { return FMath::Abs(Whom.Z - Stand(In, Whom).Z) < 150.0 ? Stand(In, At) : At; }

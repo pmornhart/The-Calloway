@@ -132,7 +132,9 @@ void ACallowayMode::StartRide()
 	bool bGuard = false; for (const ACallowayFighter* X : Guards) bGuard = bGuard || (X && X->DisplayName == Name);
 	if (bGuard || (Rider && Rider->DisplayName == Name)) return;
 	if (Goes && Goes->DisplayName == Name) { Rider = Goes; Goes = nullptr; return; } // sitzt noch da: Er bleibt einfach
-	DropRider(); const FVector B = View()->GetActorLocation(), F = View()->GetActorForwardVector(), R = View()->GetActorRightVector(); FVector At = B - F * 160.f + R * 120.f;
+	DropRider();
+	for (int32 I = Walkers.Num() - 1; I >= 0; --I) if (Walkers[I] && Walkers[I]->DisplayName == Name && !Walkers[I]->bDown) { Rider = Walkers[I]; DropWalker(I); Rider->EndWait(); Rider->bWalks = true; if (bDriving) WaitForTeam(12.f); return; } // laeuft noch hier herum und kommt einfach zurueck
+	const FVector B = View()->GetActorLocation(), F = View()->GetActorForwardVector(), R = View()->GetActorRightVector(); FVector At = B - F * 160.f + R * 120.f;
 	// Sitzt Lucian schon am Steuer, haelt er an. Der andere kommt vom Rand herbei, moeglichst von dort, wo die Kamera nicht hinsieht.
 	const bool bStops = bDriving && !Rushed() && FMath::Abs(Car->Speed) < 1400.f;
 	if (bStops) { At = B - F * 1150.f + R * 360.f; for (const FVector& X : {At, B - F * 1150.f - R * 360.f, B - F * 1700.f + R * 380.f, B + F * 1500.f + R * 420.f}) if (!InSight(X)) { At = X; break; } }
@@ -142,7 +144,7 @@ void ACallowayMode::StartRide()
 void ACallowayMode::DropRider(bool bAtOnce)
 {
 	if (!Rider) return;
-	ACallowayFighter* W = Rider; Rider = nullptr;
+	ACallowayFighter* W = Rider; Rider = nullptr; W->DuckWish = 0.f;
 	if (!W->IsRiding() && W->IsBoarding()) W->LeaveCar(); // war erst auf dem Weg zur Tuer
 	if (W->IsRiding() && !bAtOnce && !bPhotos) { if (Goes) { if (Goes->IsRiding()) PutBeside(*Goes); AddWalker(Goes); } Goes = W; return; } // steigt beim naechsten Halt aus
 	if (W->IsRiding()) PutBeside(*W);
@@ -185,7 +187,7 @@ void ACallowayMode::StepBrolly(float DeltaSeconds)
 	// Der Wind schiebt immer weiter, dazwischen sackt er ab und wird wieder hochgerissen
 	BrollyWay += (Flat * 260.f + FVector(0, 0, 230.f * FMath::Sin(BrollyFor * 2.3f) - 45.f)) * DeltaSeconds; FVector At = FlyingBrolly->GetActorLocation() + BrollyWay * DeltaSeconds; if (At.Z < 55.f) { At.Z = 55.f; BrollyWay.Z = FMath::Abs(BrollyWay.Z) * .55f + 60.f; }
 	const float Slow = FMath::Min(1.f, BrollyFor * 1.6f); FlyingBrolly->SetActorLocation(At); FlyingBrolly->AddActorWorldRotation(FQuat(FVector::CrossProduct(FVector::UpVector, Flat).GetSafeNormal(), 2.1f * Slow * DeltaSeconds)); FlyingBrolly->AddActorLocalRotation(FRotator(0, 95.f * Slow * DeltaSeconds, 0));
-	if (BrollyFor > 14.f || (BrollyFor > 5.f && !InSight(At))) { FlyingBrolly->Destroy(); FlyingBrolly = nullptr; }
+	if (BrollyFor > 60.f || (BrollyFor > 5.f && !InSight(At))) { FlyingBrolly->Destroy(); FlyingBrolly = nullptr; }
 }
 void ACallowayMode::UpdateRide()
 {
@@ -196,7 +198,8 @@ void ACallowayMode::UpdateRide()
 	{
 		// Ein- und Aussteigen: UpdateRiders
 		const FVector B = Boss->GetActorLocation(); const double D = FVector::Dist2D(Rider->GetActorLocation(), B); Rider->bWalks = !Rider->IsRiding() && !Rider->IsBoarding() && D > 210.0; Rider->WalkPace = D > 600.0 ? 640.f : 330.f; Rider->FollowTarget = ShopWay(Rider->GetActorLocation(), B);
-		if (!Rider->IsRiding() && !bDriving && D > 4000.0) Rider->TeleportTo(ACallowayCity::Stand(GetWorld(), B - Boss->GetActorForwardVector() * 260.f), Boss->GetActorRotation());
+		if (!Rider->IsRiding() && !bDriving && D > 4000.0) Rider->TeleportTo(ACallowayCity::BehindView(GetWorld(), B), Boss->GetActorRotation());
+		const bool bHides = InCombat() && !Rider->IsRiding() && !Rider->IsBoarding() && !bDriving && D < 2500.0; Rider->DuckWish = bHides ? .8f : 0.f; if (bHides) Rider->bWalks = false; // geht in Deckung, bis es vorbei ist
 	}
 	// Unterwegs reden: erst wenn der Wagen rollt, mit Pausen. Wer frueher ankommt, hoert den Rest noch zu Ende.
 	if ((bStay && !(bAside && Game().Step().Kind == calloway::EStep::Sit)) || Ui == ECallowayUi::Talk) RideLines.clear();
@@ -271,7 +274,7 @@ void ACallowayMode::UpdateStreetStory()
 	NextStreet = Now + 1.f; calloway::FGame& G = Game(); const FVector B = View()->GetActorLocation();
 	if (Teller)
 	{
-		const double D = FVector::Dist2D(Teller->GetActorLocation(), B); if (D > 17000.0 || !G.StreetOpen(TellerStory) || Teller->bPanic || (!G.CanStreet() && D > 2500.0)) { Teller->Destroy(); Teller = nullptr; NextStreet = Now + 20.f; }
+		const double D = FVector::Dist2D(Teller->GetActorLocation(), B); if (D > 17000.0 || !G.StreetOpen(TellerStory) || Teller->bPanic || (!G.CanStreet() && D > 2500.0)) { if (D < 17000.0 && InSight(Teller->GetActorLocation())) WalkOff(*Teller, Teller->bPanic); else Teller->Destroy(); Teller = nullptr; NextStreet = Now + 20.f; }
 		else if (D < 1200.0 && !bDriving && G.CanStreet()) Teller->Greet(B, 1.4f, D > 500.0);
 		return;
 	}
@@ -280,10 +283,10 @@ void ACallowayMode::UpdateStreetStory()
 	const std::vector<calloway::FStreet>& All = calloway::Streets(); for (int32 I = 0; I < static_cast<int32>(All.size()); ++I) { const int32 D = All[static_cast<size_t>(I)].District; if (G.StreetOpen(I) && (D < 0 || D == Here) && (G.KnownInTown() || !calloway::passant::KenntIhn(All[static_cast<size_t>(I)]))) Open.Add(I); }
 	if (Open.Num() == 0) { NextStreet = Now + 8.f; return; }
 	// Auf dem naechsten Gehweg vorn, nah genug zum Entdecken, weit genug, um nicht aus dem Nichts zu erscheinen
-	const FVector F = View()->GetActorForwardVector(); const float Side0 = FMath::FRandRange(-.8f, .8f), Far = FMath::FRandRange(6500.f, 9500.f); const FVector P = B + (F + View()->GetActorRightVector() * Side0).GetSafeNormal2D() * Far;
+	const FVector F = View()->GetActorForwardVector(); const float Side0 = FMath::FRandRange(-1.4f, 1.4f), Far = FMath::FRandRange(6500.f, 9500.f); const FVector P = B + (F + View()->GetActorRightVector() * Side0).GetSafeNormal2D() * Far;
 	float Ab = 0.f; const calloway::fluss::FGang G0 = calloway::fluss::NaheZuFuss({static_cast<float>(P.X) / 100.f, static_cast<float>(P.Y) / 100.f}, FMath::RandBool(), Ab, 60.f); if (G0.Strasse < 0) return;
 	const std::vector<calloway::FPoint> Walk = calloway::fluss::Gehweg(G0, Ab); if (Walk.size() < 2) return;
-	const FVector Dir = FVector(Walk[1].X - Walk[0].X, Walk[1].Y - Walk[0].Y, 0).GetSafeNormal2D(), Side = FVector(-Dir.Y, Dir.X, 0) * (G0.bRechts ? 1. : -1.), At(Walk[0].X * 100., Walk[0].Y * 100., 0); if (FVector::Dist2D(At, B) < 4500.0) return; // Side zeigt zur Hauswand
+	const FVector Dir = FVector(Walk[1].X - Walk[0].X, Walk[1].Y - Walk[0].Y, 0).GetSafeNormal2D(), Side = FVector(-Dir.Y, Dir.X, 0) * (G0.bRechts ? 1. : -1.), At(Walk[0].X * 100., Walk[0].Y * 100., 0); if (FVector::Dist2D(At, B) < 4500.0 || InSight(At)) return; // Side zeigt zur Hauswand
 	TellerStory = Open[FMath::RandRange(0, Open.Num() - 1)]; const calloway::FStreet& S = All[static_cast<size_t>(TellerStory)];
 	Teller = SpawnFighter(At); Teller->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.05f, .05f, .055f), false, S.bWoman, UStr(S.Look)); Teller->DisplayName = UStr(S.Who); Teller->SetActorRotation((-Side).Rotation());
 }
@@ -292,6 +295,6 @@ bool ACallowayMode::MeetTeller()
 	if (!Teller || bDriving || Ui != ECallowayUi::Play || FVector::Dist2D(Teller->GetActorLocation(), Boss->GetActorLocation()) > 420.0 || !Game().StartStreet(TellerStory)) return false;
 	ACallowayFighter* Who = Teller; Teller = nullptr; TellerFrom = GetWorld()->GetTimeSeconds() + 150.f; LastKey.Reset(); SyncStep();
 	// Wer da steht, bleibt da stehen
-	if (Partner && Partner != Who && !bPartnerIsGuard) Partner->Destroy();
+	if (Partner && Partner != Who && !bPartnerIsGuard) { if (InSight(Partner->GetActorLocation())) WalkOff(*Partner, false); else Partner->Destroy(); }
 	Partner = Who; bPartnerIsGuard = false; if (Game().Step().Kind == calloway::EStep::Talk) BeginTalk(false); return true;
 }

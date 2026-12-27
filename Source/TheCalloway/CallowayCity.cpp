@@ -148,6 +148,17 @@ TMap<int32, FVector> ACallowayCity::OwnDoors;
 FVector ACallowayCity::ShopPoint(int32 I) { if (const FVector* D = OwnDoors.Find(I)) return *D; return ToWorld(FromCore(calloway::ShopDoor(I))); }
 FVector ACallowayCity::EstatePoint(int32 I) { if (const FVector* D = OwnDoors.Find(1000 + I)) return *D; return ToWorld(FromCore(calloway::EstateDoor(I))); }
 FVector ACallowayCity::HideoutPoint(int32 I) { if (const FVector* D = OwnDoors.Find(2000 + I)) return *D; return ToWorld(FromCore(calloway::HideoutDoor(I))); }
+FVector ACallowayCity::BehindView(const UWorld* In, const FVector& Near)
+{
+	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(In, 0); if (!Cam) return Stand(In, Near);
+	const FVector Eye = Cam->GetCameraLocation(); FCollisionQueryParams Q;
+	for (const float Far : {520.f, 800.f, 340.f}) for (const float Turn : {0.f, 38.f, -38.f, 62.f, -62.f})
+	{
+		FVector P = Eye - FRotator(0, Cam->GetCameraRotation().Yaw + Turn, 0).Vector() * Far; P.Z = Near.Z; if (FVector::Dist2D(P, Near) > 2000.) continue;
+		FHitResult Hit; if (!In->LineTraceSingleByObjectType(Hit, Near + FVector(0, 0, 60), P + FVector(0, 0, 60), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) return Stand(In, P);
+	}
+	return Stand(In, Near);
+}
 FTransform ACallowayCity::Parking(const FVector& Near)
 {
 	// Auf der Bruecke: rechts am Bordstein, auf der Seite, auf der man gerade ist

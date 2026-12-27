@@ -864,9 +864,11 @@ void ACallowayMode::UpdateBoarding()
 }
 void ACallowayMode::SpawnRunner()
 {
-	// Der Fluchtwagen startet an der naechsten Kreuzung in Blickrichtung, damit man ihn sofort sieht.
+	// Der Fluchtwagen startet nah, aber ausser Sicht, am liebsten vor ihm.
 	const bool bOwn = !Runner && EventCar; if (bOwn) { Runner = EventCar; EventCar = nullptr; } // derselbe Wagen, in den sie eben eingestiegen sind
-	const FVector F = bOwn ? Runner->GetActorForwardVector() : View()->GetActorForwardVector(), Ahead = bOwn ? Runner->GetActorLocation() : Boss->GetActorLocation() + F * 2500.f; float Along = 0.f; const calloway::fluss::FFahrt Where = calloway::fluss::Nahe({static_cast<float>(Ahead.X * .01), static_cast<float>(Ahead.Y * .01)}, {static_cast<float>(F.X), static_cast<float>(F.Y)}, Along, 600.f); if (!Where.Da()) return;
+	const FVector F = bOwn ? Runner->GetActorForwardVector() : View()->GetActorForwardVector(), Ahead = bOwn ? Runner->GetActorLocation() : Boss->GetActorLocation() + F * 2500.f; float Along = 0.f; calloway::fluss::FFahrt Where = calloway::fluss::Nahe({static_cast<float>(Ahead.X * .01), static_cast<float>(Ahead.Y * .01)}, {static_cast<float>(F.X), static_cast<float>(F.Y)}, Along, 600.f);
+	if (!bOwn && !bPhotos) UnseenRoad(Where, Along); // kommt um die Ecke gerast, statt aus der Luft zu erscheinen
+	if (!Where.Da()) return;
 	if (!Runner)
 	{
 		Runner = ACallowayCar::Make(GetWorld()); if (!Runner) return;
@@ -878,6 +880,21 @@ void ACallowayMode::SpawnRunner()
 	Runner->WakeUp(); Runner->bSpared = true; Runner->Seat(TEXT("Mann3")); Runner->StartRoaming(Where, Along, 1350.f);
 }
 
+/** Eine Strasse in der Naehe, die er gerade nicht sieht, Fahrtrichtung zu ihm hin. Findet sich keine, bleibt alles, wie es war. */
+void ACallowayMode::UnseenRoad(calloway::fluss::FFahrt& Where, float& Along) const
+{
+	namespace N = calloway::fluss; const FVector B = View()->GetActorLocation(), F = View()->GetActorForwardVector(); double Best = 1e9;
+	for (int32 I = 0; I < 26; ++I)
+	{
+		const float A = FMath::FRandRange(0.f, 2.f * UE_PI), R = FMath::FRandRange(4200.f, 11000.f); const FVector P = B + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 0.), Hin = (B - P).GetSafeNormal2D();
+		float Ab = 0.f; const N::FFahrt X = N::Nahe({static_cast<float>(P.X * .01), static_cast<float>(P.Y * .01)}, {static_cast<float>(Hin.X), static_cast<float>(Hin.Y)}, Ab, 60.f); if (!X.Da() || N::Sackgasse(X)) continue;
+		const std::vector<calloway::FPoint> Lane = N::Spurweg(X, Ab); if (Lane.empty()) continue;
+		const FVector At(Lane[0].X * 100., Lane[0].Y * 100., 100.); const double Far = FVector::Dist2D(At, B); if (Far < 3500. || Far > 13000. || InSight(At)) continue;
+		const double Score = FMath::Abs(Far - 5500.) + (FVector::DotProduct(At - B, F) < 0. ? 2500. : 0.); if (Score >= Best) continue;
+		bool bClear = true; EachCar([&](const ACallowayCar& O) { if (&O != Runner && FVector::Dist2D(O.GetActorLocation(), At) < 900.) bClear = false; }); if (!bClear) continue;
+		Best = Score; Where = X; Along = Ab;
+	}
+}
 void ACallowayMode::ClearStep()
 {
 	LeaveScene();
@@ -949,7 +966,7 @@ void ACallowayMode::SyncStep()
 	PrepareWatch(); NewStep();
 	if (S.Kind == calloway::EStep::Chase)
 	{
-		if (!bDriving && FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) > 2500.f) CallCar();
+		if (!bDriving && FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) > 2500.f) { if (InSight(ACallowayCity::Parking(Boss->GetActorLocation()).GetLocation()) && FadeAlpha < .85f) SendForCar(); else CallCar(); }
 		SpawnRunner();
 	}
 	StartAside(); if (S.Kind == calloway::EStep::Film) { StartReel(); return; }
@@ -973,7 +990,8 @@ void ACallowayMode::SyncGuards()
 {
 	const calloway::FGame& G = Game(); TArray<FString> Want;
 	for (const calloway::FGuard& X : G.Guards) if (X.Active) Want.Add(UStr(X.Name));
-	for (int32 I = Guards.Num() - 1; I >= 0; --I) if (!Guards[I] || !Want.Contains(Guards[I]->DisplayName)) { if (Guards[I] && Guards[I] == Partner) continue; if (Guards[I] && !IsGuest(Guards[I])) Guards[I]->Destroy(); Guards.RemoveAt(I); }
+	for (int32 I = Guards.Num() - 1; I >= 0; --I) if (!Guards[I] || !Want.Contains(Guards[I]->DisplayName)) { if (Guards[I] && Guards[I] == Partner) continue; ACallowayFighter* Gone = Guards[I]; Guards.RemoveAt(I); if (!Gone || IsGuest(Gone)) continue;
+		if (Ui == ECallowayUi::Menu || bStay || Gone->IsRiding() || Gone->bDown || FadeAlpha > .85f) Gone->Destroy(); else WalkOff(*Gone, false); } // geht, statt sich in Luft aufzuloesen
 	for (const calloway::FGuard& X : G.Guards)
 	{
 		if (!X.Active) continue;
@@ -987,7 +1005,7 @@ void ACallowayMode::SyncGuards()
 		if (!Same) for (const FRoomGuest& Y : RoomGuests) if (Y.Who.IsValid() && Y.Who->DisplayName == Name) Same = Y.Who.Get(); // sitzt schon mit im Zimmer
 		if (Same) { if (Same == Rider) Rider = nullptr; } else for (int32 I = Walkers.Num() - 1; I >= 0 && !Same; --I) if (Walkers[I] && !Walkers[I]->bDown && Walkers[I]->DisplayName == Name) { Same = Walkers[I]; DropWalker(I); }
 		if (Same) { Same->Enlist(G.GuardStats(X)); Guards.Add(Same); if (bDriving && !Same->IsRiding()) WaitForTeam(8.f); continue; }
-		ACallowayFighter* A = SpawnFighter((bStay ? BossBack.GetLocation() : Boss->GetActorLocation() - Boss->GetActorForwardVector() * 260.f) - FVector(0, 0, 90));
+		ACallowayFighter* A = SpawnFighter((bStay ? BossBack.GetLocation() : bPhotos || FadeAlpha > .85f || Ui == ECallowayUi::Menu ? Boss->GetActorLocation() - Boss->GetActorForwardVector() * 260.f : ACallowayCity::BehindView(GetWorld(), Boss->GetActorLocation())) - FVector(0, 0, 90)); // kommt von hinten dazu
 		A->Setup(ECallowayRole::Guard, G.GuardStats(X), Look.Suit, false, Look.bWoman, Name); Guards.Add(A); if (bDriving) SeatNext(*A);
 	}
 	Boss->SetStats(G.ShotStats()); Boss->SetGun(G.Gun().Form);
@@ -1262,7 +1280,7 @@ void ACallowayMode::UpdateWalkers()
 			// Wer in einer Gruppe steht, bleibt da: reden, rauchen, aufs Telefon schauen. Erschrocken oder weggeschoben geht er danach normal weiter
 			if (W->bPanic || W->IsKnockedDown() || FVector::Dist2D(Me0, G.Mitte) > 220.f)
 			{
-				float Ab = 0.f; FGehen Go; Go.Gang = F::NaheZuFuss({static_cast<float>(Me0.X * .01), static_cast<float>(Me0.Y * .01)}, FMath::RandBool(), Ab, 1500.f); if (Go.Gang.Strasse < 0) { W->Destroy(); DropWalker(I); continue; }
+				float Ab = 0.f; FGehen Go; Go.Gang = F::NaheZuFuss({static_cast<float>(Me0.X * .01), static_cast<float>(Me0.Y * .01)}, FMath::RandBool(), Ab, 1500.f); if (Go.Gang.Strasse < 0) { if (InSight(Me0)) continue; W->Destroy(); DropWalker(I); continue; }
 				Go.Weg = F::Gehweg(Go.Gang, Ab); G = Go; W->EndWait();
 			}
 			else if (!W->IsWaiting() && Now > W->FearUntil)
