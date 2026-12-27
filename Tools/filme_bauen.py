@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RAEUME = ["Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero", "Kontor", "Bahnsteig", "Deck", "Kai", "Friedhof", "Leer"]
 WETTER = ["klar", "wolkig", "regen", "gewitter", "nebel"]  # wie EWetter
+ART = {"laeuft": 1, "durch": 2, "raus": 6, "schiebt": 8}  # wie FWeg::Art: laeuft schon, bleibt nicht stehen, geht hinaus und nach dem Schnitt weiter
 HALTUNG = ["steht", "sitzt", "hockt", "schirm"]
 
 def woerter():
@@ -43,6 +44,16 @@ def pruefe(f):
             if z["wer"] in [r["name"] for r in f["rollen"] if vor[r["kurz"]][0][2] > -3]: continue
             if stumm := mund(f, b, vor, wo): sys.exit(f"filme.txt {f['id']}, Bild {nr}: {z['wer']} spricht, aber man sieht den stillen Mund von {stumm[0]}")
 
+def tempo(f):
+    """Wer geht, geht wie ein Mensch: nicht schleichen, nicht rasen. Und niemand springt ins Bild, das macht nur ein Schnitt."""
+    wo = {r["kurz"]: (r["ort"], r["grad"]) for r in f["rollen"]}
+    for nr, b in enumerate(f["bilder"], 1):
+        for w in sorted(b["wege"], key=lambda w: w["ab"]):
+            if w["wer"] not in wo: continue
+            weg = math.dist(wo[w["wer"]][0][:2], w["ziel"][:2]); wo[w["wer"]] = (w["ziel"], w["grad"]); sag = f"filme.txt {f['id']}, Bild {nr}, {w['wer']}"
+            if w["dauer"] < .06:
+                if w["ab"] > 0: sys.exit(f"{sag}: springt mitten im Bild")
+            elif weg > .32 and not .42 < weg / w["dauer"] < 1.75: sys.exit(f"{sag}: geht {weg / w['dauer']:.2f} m je Sekunde")
 def vo_id(wer, text): return "VO_" + hashlib.sha1(f"{wer}|{text}".encode(), usedforsecurity=False).hexdigest()[:10]
 def c(s): return '"' + "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "".join(f"\\{b:03o}" for b in ch.encode()) for ch in s) + '"'
 
@@ -77,7 +88,7 @@ def lies(text):
             elif w == "ab": b["ab"] = float(rest)
             elif w == "schrift": b["schrift"] = t[0]; b["unter"] = t[1] if len(t) > 1 else ""
             elif w == "geht":  # geht KURZ | x y z Grad [Neigung] | ab | Dauer
-                x = [float(v) for v in t[1].split()]; b["wege"].append(dict(wer=t[0], ziel=x[:3], grad=x[3], kipp=x[4] if len(x) > 4 else 0., ab=float(t[2]), dauer=float(t[3])))
+                x = [float(v) for v in t[1].split()]; b["wege"].append(dict(wer=t[0], ziel=x[:3], grad=x[3], kipp=x[4] if len(x) > 4 else 0., ab=float(t[2]), dauer=float(t[3]), art=sum(ART[v] for v in (t[4].split() if len(t) > 4 else []))))
             elif w == "tut": b["tun"].append(dict(wer=t[0], was=t[1], ab=float(t[2]) if len(t) > 2 else 0.))
             elif w == "ton": b["tun"].append(dict(wer="", was=t[0], ab=float(t[1]) if len(t) > 1 else 0.))
             else:
@@ -90,11 +101,12 @@ def lies(text):
         da = {r["kurz"] for r in f["rollen"]} | {d["kurz"] for d in f["dinge"]} | {l["kurz"] for l in f["lichter"] if l["kurz"]}
         for b in f["bilder"]:
             if fremd := ({x["wer"] for x in b["wege"]} | {x["wer"] for x in b["tun"] if x["wer"]}) - da: sys.exit(f"filme.txt {f['id']}: {fremd} gibt es dort nicht")
-            if fremd := {x["was"] for x in b["tun"] if x["wer"]} - worte: sys.exit(f"filme.txt {f['id']}: Regiewort {fremd} gibt es nicht")
+            if fremd := {x["was"][6:] for x in b["tun"] if x["wer"] and x["was"].startswith("blick ")} - da: sys.exit(f"filme.txt {f['id']}: Blick zu {fremd}, das gibt es dort nicht")
+            if fremd := {x["was"] for x in b["tun"] if x["wer"] and not x["was"].startswith("blick")} - worte: sys.exit(f"filme.txt {f['id']}: Regiewort {fremd} gibt es nicht")
         for d in f["dinge"]:
             if not (ROOT / "Rohdaten/Modelle" / f"{d['modell']}.fbx").exists(): sys.exit(f"filme.txt {f['id']}: Modell {d['modell']} fehlt")
         if not f["bilder"] or not (f["raum"] or f["ort"]): sys.exit(f"filme.txt {f['id']}: ohne Bild oder Ort")
-        pruefe(f)
+        pruefe(f); tempo(f)
     if len({f["id"] for f in filme}) != len(filme): sys.exit("filme.txt: Kennung doppelt")
     return filme
 
@@ -105,7 +117,7 @@ def bauen(filme, orte):
     def rolle(r): a.extend([r["kurz"], r["name"], r["look"]]); p(r["ort"]); k(r["grad"]); a.extend([r["haltung"], int(r["hut"]), int(r["jung"]), int(r["trauer"]), int(r["rund"])])
     def ding(d): a.extend([d["kurz"], d["modell"]]); p(d["ort"]); k(d["grad"]); k(d["gross"])
     def licht(l): a.append(l["kurz"]); p(l["ort"]); a.append(l["farbe"]); k(l["cd"]); k(l["radius"])
-    def weg(w): a.append(w["wer"]); p(w["ziel"]); k(w["grad"]); k(w["kipp"]); k(w["ab"]); k(w["dauer"])
+    def weg(w): a.append(w["wer"]); p(w["ziel"]); k(w["grad"]); k(w["kipp"]); k(w["ab"]); k(w["dauer"]); a.append(w["art"])
     def tun(t): a.extend([t["wer"], t["was"]]); k(t["ab"])
     def bild(b): k(b["dauer"]); k(b["w"]); k(b["wbis"]); p(b["von"]); p(b["nach"]); p(b["auf"]); p(b["bis"]); a.extend([int(b["rein"]), int(b["raus"]), int(b["schwarz"])]); k(b["ab"]); a.extend([b["satz"], b["n"], b["schrift"], b["unter"]]); liste(b["wege"], weg); liste(b["tun"], tun)
     def film(f):

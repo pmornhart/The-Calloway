@@ -11,6 +11,7 @@ using namespace calloway::griff;
 using calloway::figur::FUmzug;
 inline double Weich(double X) { X = std::clamp(X, 0., 1.); return X * X * (3 - 2 * X); }
 inline double Lauf(double Ist, double Soll, double Schritt) { return Ist < Soll ? std::min(Soll, Ist + Schritt) : std::max(Soll, Ist - Schritt); }
+inline double Huegel(double X, double A, double G, double E) { return Weich((X - A) / (G - A)) * (1 - Weich((X - G) / (E - G))); }
 
 // ---------------------------------------------------------------- Mund
 struct FMund { double Offen = 0, Breit = .5; };
@@ -97,8 +98,8 @@ inline V Augenspiel(double Zeit, double Samen)
 }
 
 // ---------------------------------------------------------------- Gesten
-enum EGeste { Keine, OffeneHand, BeideHaende, Zeigen, Kinn, Manschette, HaendeHoch, Hutgruss, Gefaltet, Achseln, GesteAnzahl };
-inline const char* const GestenNamen[GesteAnzahl] = {"arme_runter", "hand", "beide", "zeig", "kinn", "manschette", "haende_hoch", "hutgruss", "gefaltet", "achseln"};
+enum EGeste { Keine, OffeneHand, BeideHaende, Zeigen, Kinn, Manschette, HaendeHoch, Hutgruss, Gefaltet, Achseln, Herz, GesteAnzahl };
+inline const char* const GestenNamen[GesteAnzahl] = {"arme_runter", "hand", "beide", "zeig", "kinn", "manschette", "haende_hoch", "hutgruss", "gefaltet", "achseln", "herz"};
 
 /** Der Tisch vor einer sitzenden Figur in Zentimetern: Abstand seiner Mitte, Radius, Hoehe der Platte. Vorgabe ist der Tisch der Szenenzimmer, in den Haeusern stehen andere. */
 struct FTafel { double Mitte = 60, Radius = 42, Hoch = 74; };
@@ -127,6 +128,9 @@ struct FSpiel
 	double Neben = 0, ZielHin = 0, Hin = 0; bool bDroht = false; double Droh = 0;
 	// Muede werden, einnicken, aufwachen. Schlaf 0 wach, .45 kaempft mit dem Schlaf, 1 schlaeft.
 	double ZielSchlaf = 0, Schlaf = 0, Traum = 0;
+	// Wohin der Kopf schaut, im Bogenmass: Seit nach rechts positiv, Hoch nach oben. Die Augen und der Hals gehen voraus, der Koerper folgt ein wenig. Senk: gesenkter Kopf.
+	double ZielSeit = 0, ZielHoch = 0, Seit = 0, SeitV = 0, Hoch = 0, HochV = 0, ZielSenk = 0, Senk = 0;
+	double NickSeit = 9, NeinSeit = 9, UmSeit = 9; // so lange laeuft das Nicken, das Kopfschuetteln, das Umsehen schon
 	// Redet er gerade? Bleibt ueber kurze Pausen hinweg an, damit Koerper und Haende nicht bei jeder Silbe zucken.
 	double Rede = 0, Leer[2]{}; // Leer: links, rechts, wie weit die Hand gerade nichts anderes zu tun hat
 	/** Wie sehr eine Hand im Sitzen von selbst mitredet, 0 liegt auf dem Schenkel. Satz fuer Satz wechselt sie sich mit der anderen ab. */
@@ -148,7 +152,7 @@ struct FSpiel
 		if (bNimmt) { if (GriffL >= 1) Heb = Lauf(Heb, 1, Sekunden / 1.7); if (GriffR >= 1) Wend = Lauf(Wend, 1, Sekunden / 3.4); if (Ab <= 0) { bNimmt = bSchoss = false; Fern = Heb = Wend = 0; } }
 		if (Zug <= 0) Griff = 1; else Griff = Lauf(Griff, Zug < 1 || bZugLos ? 1 : 0, Sekunden / .45);
 		if (Griff >= 1 && Deck <= 0) Zug = Lauf(Zug, ZugSoll, Sekunden / 2.5);
-		if (Geste == OffeneHand || Geste == BeideHaende || Geste == Zeigen) { GesteSeit += Sekunden; if (GesteSeit > (Geste == BeideHaende ? 1.9 : 2.6)) Geste = Keine; }
+		if (Geste == OffeneHand || Geste == BeideHaende || Geste == Zeigen || Geste == Herz) { GesteSeit += Sekunden; if (GesteSeit > (Geste == BeideHaende ? 1.9 : Geste == Herz ? 3.4 : 2.6)) Geste = Keine; }
 		for (int I = 1; I < GesteAnzahl; ++I) Mengen[I] = Lauf(Mengen[I], I == Geste ? 1 : 0, Sekunden / (I == HaendeHoch ? .35 : .55));
 		Buck = Lauf(Buck, ZielBuck, Sekunden / 1.3); Droh = Lauf(Droh, bDroht && Neben > 0 && Sitz >= 1 ? 1 : 0, Sekunden / 2.4); Hin = Lauf(Hin, Neben != 0 ? ZielHin : 0, Sekunden / 1.1);
 		Schub = Lauf(Schub, bSchiebt && Sitz <= 0 ? 1 : 0, Sekunden / (bSchiebt ? 1.1 : .9)); Schlaf = Lauf(Schlaf, ZielSchlaf, Sekunden / (ZielSchlaf > Schlaf ? 4.2 : 1.5)); Traum += Sekunden;
@@ -158,17 +162,21 @@ struct FSpiel
 			bool bFrei1 = Sitz >= 1 && Schlaf <= 0 && Geste == Keine && !(bSchoss && (bHut || Ab > 0)); if (I == 0) bFrei1 = bFrei1 && GriffL <= 0 && !bHutLos; else bFrei1 = bFrei1 && Droh <= 0 && !bDroht && Zug == ZugSoll && Griff * Zug <= 0 && GriffR <= 0 && !bRechteVoll;
 			Leer[I] = Lauf(Leer[I], bFrei1 ? 1 : 0, Sekunden / .7);
 		}
+		Senk = Lauf(Senk, ZielSenk, Sekunden / 1.2); NickSeit += Sekunden; NeinSeit += Sekunden; UmSeit += Sekunden;
+		const double Um1 = UmSeit < 3.6 ? .70 * (Huegel(UmSeit, 0., .9, 2.) - Huegel(UmSeit, 1.5, 2.5, 3.6)) : 0.;
+		const auto Folge = [Sekunden](double& Ist, double& V1, double Soll) { const double Dt = std::min(Sekunden, .1) / 4; for (int I = 0; I < 4; ++I) { V1 += ((Soll - Ist) * 22. - V1 * 9.4) * Dt; Ist += V1 * Dt; } if (std::abs(Ist) < 1e-4 && std::abs(V1) < 1e-4 && Soll == 0) Ist = V1 = 0; }; // wie ein Kopf mit Gewicht: faehrt an, bremst, schwingt nicht nach
+		Folge(Seit, SeitV, std::clamp(ZielSeit + Um1, -1.25, 1.25)); Folge(Hoch, HochV, std::clamp(ZielHoch, -.45, .40));
 		const auto Zu = [Sekunden](double& Ist, double Soll) { Ist = Lauf(Ist, Soll, Sekunden * 2.6); }; Zu(Laune.Laecheln, ZielLaune.Laecheln); Zu(Laune.Braue, ZielLaune.Braue); Zu(Laune.Zorn, ZielLaune.Zorn); Zu(Laune.Lid, ZielLaune.Lid);
 	}
 	/** Sitzt sofort, ohne den Weg dorthin. Fuer Szenen, die am Tisch beginnen. */
 	void Platz() { bSitz = true; Sitz = 1; }
-	void Ende() { bHut = bWaffe = bZeigt = bSitz = bSchiebt = bDroht = false; ZielHin = ZielBuck = 0; Geste = Keine; ZielLaune = {}; ZielNeig = ZielVor = ZielSchlaf = 0; }
-	bool Ruhig() const { if (Hut > 0 || Sitz > 0 || Schub > 0 || Schlaf > 0 || Neig != 0 || Vor != 0 || Droh > 0 || Hin != 0 || Buck > 0) return false; for (const double M : Mengen) if (M > 0) return false; return true; }
+	void Ende() { bHut = bWaffe = bZeigt = bSitz = bSchiebt = bDroht = false; ZielHin = ZielBuck = ZielSeit = ZielHoch = ZielSenk = 0; NickSeit = NeinSeit = UmSeit = 9; Geste = Keine; ZielLaune = {}; ZielNeig = ZielVor = ZielSchlaf = 0; }
+	bool Ruhig() const { if (Hut > 0 || Sitz > 0 || Schub > 0 || Schlaf > 0 || Neig != 0 || Vor != 0 || Droh > 0 || Hin != 0 || Buck > 0 || Seit != 0 || Hoch != 0 || Senk > 0 || NickSeit < 1.5 || NeinSeit < 1.6 || UmSeit < 3.6) return false; for (const double M : Mengen) if (M > 0) return false; return true; }
 	/** Wie frei die Hand gerade ist: 0 am Hut, an der Waffe, auf dem Schenkel oder in der anderen Hand, 1 leer und beweglich. */
 	double Handfrei(bool bRechts) const
 	{
 		double Geste1 = bRechts ? std::max({Mengen[OffeneHand], Mengen[BeideHaende], Mengen[Zeigen]}) : Mengen[BeideHaende]; Geste1 = std::max({Geste1, Mengen[HaendeHoch], Mengen[Achseln]});
-		const double Fasst = std::max({bRechts ? std::max(Zug > 0 || Droh > 0 ? 1. : 0., GriffR) : std::max(GriffL, Hut > 0 ? 1. : 0.), Mengen[Gefaltet], Mengen[Manschette], bRechts ? std::max(Mengen[Kinn], Mengen[Hutgruss]) : 0.});
+		const double Fasst = std::max({bRechts ? std::max(Zug > 0 || Droh > 0 ? 1. : 0., GriffR) : std::max(GriffL, Hut > 0 ? 1. : 0.), Mengen[Gefaltet], Mengen[Manschette], bRechts ? std::max({Mengen[Kinn], Mengen[Hutgruss], Mengen[Herz]}) : 0.});
 		return std::clamp((1 - std::min(1., Schub * 1.5)) * (1 - std::min(1., Sitz * 1.5) * (1 - Geste1)) * (1 - std::min(1., Fasst * 1.5)), 0., 1.);
 	}
 	/** Ist der Hut vom Kopf? Dann sieht man das Haar. */
@@ -185,6 +193,7 @@ struct FSpiel
 		else if (Was == "waffe_weg") bWaffe = bZeigt = bDroht = false; else if (Was == "hut_auf") bHut = bWaffe = bZeigt = false;
 		else if (Was == "ruhig") { ZielLaune = {0, 0, 0, .3}; ZielNeig = 0; ZielVor = 0; } else if (Was == "laecheln") ZielLaune = {.7, .15, 0, .35}; else if (Was == "schmunzeln") ZielLaune = {.80, .05, .05, .30};
 		else if (Was == "gefasst") ZielLaune = {-.12, .30, .05, .62}; else if (Was == "ernst") ZielLaune = {-.25, -.2, .45, .5}; else if (Was == "zorn") ZielLaune = {-.5, -.3, 1, .3}; else if (Was == "angst") ZielLaune = {-.45, 1, 0, -.9}; else if (Was == "traurig") ZielLaune = {-.6, .45, 0, .9}; else if (Was == "staunen") ZielLaune = {0, 1, 0, -.7};
+		else if (Was == "nickt") NickSeit = 0; else if (Was == "schuettelt") NeinSeit = 0; else if (Was == "umsehen") UmSeit = 0; else if (Was == "senkt") ZielSenk = 1; else if (Was == "hebt") ZielSenk = 0;
 		else if (Was == "schraeg") ZielNeig = .13; else if (Was == "gerade") ZielNeig = 0; else if (Was == "vor") ZielVor = 1; else if (Was == "zurueck") ZielVor = -.8; else if (Was == "mitte") ZielVor = 0;
 		else { for (int I = 0; I < GesteAnzahl; ++I) if (Was == GestenNamen[I]) { Geste = static_cast<EGeste>(I); GesteSeit = 0; return true; } return false; }
 		return true;
@@ -248,7 +257,6 @@ inline FKrempgriff Krempgriff(const FHutlage& H, double Ballen, double Kipp, dou
 /** Kippt eine Hand im Gelenk, ohne den Arm zu bewegen: Beug in Bogenmass, plus zur Handflaeche hin, minus nach hinten. T bleibt gleich, denn darum dreht das Gelenk. */
 inline V Geknickt(V F, V T, double Beug) { return Eins(F * std::cos(Beug) + Kreuz(T, F) * std::sin(Beug)); }
 /** Huegel von A ueber den Gipfel G bis E, ueberall weich. */
-inline double Huegel(double X, double A, double G, double E) { return Weich((X - A) / (G - A)) * (1 - Weich((X - G) / (E - G))); }
 /** Schaedel und Nase als Punkte im Raum des Kopfknochens. Misst, wie tief der Filz im Kopf steckt: 0, wenn der Kopf ganz in der Krone sitzt oder der Hut frei ist. */
 inline double Hutimkopf(const FHutlage& H, V KopfOrt, Q KopfLage)
 {
@@ -370,6 +378,12 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 	const double Beug = .20 * std::max(Weich(A.GriffL) * Weich(A.Ab / .6), A.Zug > 0 ? Weich(A.Griff) * Weich((A.Zug - .35) / .4) : 0.); S.Drehe(Bauch, Um(Oben, .035 * Redet * Satz1) * Um(R, .075 * A.Vor + .008 * Atem + Beug + Redet * (.075 + .045 * Satz1 + .022 * A.Betont))); S.Drehe(Brust, Um(R, .06 * A.Vor - .012 * Atem) * Um(Oben, .025 * std::sin(Zeit * .39 + Samen)));
 	const double Entgegen = std::max(Greif * (1 - Trag), Weich(A.GriffL / .5) * (1 - Weich(A.Ab / .35))); // der Kopf neigt sich der Hand am Hut entgegen
 	const Q KopfHin = Um(Oben, Wend) * Um(Vorn, .08 * Entgegen - A.Neig) * Um(R, Nick - .10 * A.Vor + .17 * Entgegen + .035 * A.Laune.Zorn); S.Drehe(Hals, Anteil(KopfHin, .4)); S.Drehe(Kopf, Anteil(KopfHin, .6));
+	// Blick zu jemandem: Schultern ein wenig, Hals und Kopf das meiste. Dazu nicken, verneinen, den Kopf senken.
+	{
+		const double Ja = A.NickSeit < 1.5 ? .15 * std::pow(std::sin(3.14159 * std::min(1., A.NickSeit / 1.5)), .8) * std::sin(A.NickSeit * 8.4) : 0., Nein = A.NeinSeit < 1.6 ? .20 * std::sin(3.14159 * std::min(1., A.NeinSeit / 1.6)) * std::sin(A.NeinSeit * 7.8) : 0.;
+		if (A.Seit != 0) { S.Drehe(Bauch, Um(Oben, .06 * A.Seit)); S.Drehe(Brust, Um(Oben, .14 * A.Seit)); } const double Tief1 = .34 * Weich(A.Senk) - A.Hoch + Ja, Dreh1 = .80 * A.Seit + Nein;
+		if (Tief1 != 0 || Dreh1 != 0) { const Q K = Um(Oben, Dreh1) * Um(R, Tief1); S.Drehe(Hals, Anteil(K, .45)); S.Drehe(Kopf, Anteil(K, .55)); }
+	}
 	if (A.Buck > 0) { const double B = Weich(A.Buck); S.Drehe(Bauch, Um({-1, 0, 0}, .46 * B)); S.Drehe(Brust, Um({-1, 0, 0}, .24 * B)); S.Drehe(Hals, Um({-1, 0, 0}, .16 * B)); }
 	if (A.Hin > 0 && A.Neben != 0) { const double W = -A.Neben * Weich(A.Hin); S.Drehe(Bauch, Um(Oben, .10 * W)); S.Drehe(Brust, Um(Oben, .20 * W)); S.Drehe(Hals, Um(Oben, .34 * W)); S.Drehe(Kopf, Um(Oben, .46 * W)); } // zum Nachbarn: ein wenig aus den Schultern, das meiste aus dem Hals
 	const double Zuck = Weich(A.Mengen[Achseln]); if (Zuck > 0) { S.Drehe(Schluessel, Um(Vorn, .20 * Zuck)); S.Drehe(SchluesselL, Um(Vorn, -.20 * Zuck)); }
@@ -404,6 +418,7 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 	}
 	if (const double M = G(Zeigen) * FreiR; M > 0) { Arm1(Re, Am(12., 41. + 2. * A.Betont, -13. + 3. * A.Betont), R * .6 - Oben, Vorn + Oben * .10 - R * .10, Oben * .9 - R * .3, M); Finger(S, Re, .85, .02, M); }
 	if (const double M = G(Kinn) * std::min(FreiR, 1.); M > 0) { /* Kinn auf Daumen und Zeigefinger: die Hand bleibt unter der Unterlippe */ Arm1(Re, Kopfraum({-6.4, 14.7, -17.}), R * .35 - Oben + Vorn * .3, Oben * .66 - R * .62 - Vorn * .30, Oben * .55 + R * .35 + Vorn * -.55, M); Finger(S, Re, .72, .30, M); }
+	if (const double M = G(Herz) * FreiR; M > 0) { /* Die Hand liegt flach auf der Brust, links von der Mitte */ Arm1(Re, Am(3.5, 19.5, -15.5 + .4 * Atem), R * .75 - Oben * .85 + Vorn * .15, R * -.90 + Oben * .34 - Vorn * .06, Oben * .85 + R * .45 + Vorn * .10, M); Finger(S, Re, .14, .10, M); }
 	if (const double M = G(Hutgruss) * FreiR * Frei; M > 0) { Arm1(Re, Kopfraum({-13.5, 19.5, 7.5}), R * .9 - Oben * .7, R * -.75 - Vorn * .42 + Oben * .30, Oben * -.6 - Vorn * .7 - R * .1, M); Finger(S, Re, .36, .20, M); }
 	if (const double M = G(Manschette) * FreiR * Frei; M > 0)
 	{

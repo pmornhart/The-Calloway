@@ -89,13 +89,13 @@ void ACallowayMode::StartReel()
 		AStaticMeshActor* A = What ? GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), ReelAt, FRotator::ZeroRotator) : nullptr; if (!A) return nullptr;
 		UStaticMeshComponent* C = A->GetStaticMeshComponent(); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(What); C->SetCollisionProfileName(TEXT("NoCollision")); if (What->GetName().StartsWith(TEXT("SM_Fahrt")) || What->GetName() == TEXT("SM_Bahnhofsnacht") || What->GetName() == TEXT("SM_Nachthimmel")) C->SetCastShadow(false); A->SetActorScale3D(FVector(Big)); return A;
 	};
-	ReelPoses.Reset(); if (Walls) ReelWalls = Thing(Walls, 1.f); ReelBeyond = F->Raum == "Bahnsteig" ? Thing(UCallowayInstance::Model(TEXT("SM_Bahnhofsnacht")), 1.f) : nullptr; // Gleisfeld, Stadt und Himmel rund um die Buehne
+	ReelPoses.Reset(); ReelLook.Reset(); ReelHears.Reset(); ReelTalker = -1; if (Walls) ReelWalls = Thing(Walls, 1.f); ReelBeyond = F->Raum == "Bahnsteig" ? Thing(UCallowayInstance::Model(TEXT("SM_Bahnhofsnacht")), 1.f) : nullptr; // Gleisfeld, Stadt und Himmel rund um die Buehne
 	for (const Fi::FRolle& R : F->Rollen)
 	{
 		const FString Name = UStr(R.Name); const bool bLucian = Name == TEXT("Lucian"); ACallowayFighter* X = SpawnLike(R.Look.empty() ? Name : UStr(R.Look), ReelAt); X->DisplayName = Name; X->SetActorEnableCollision(false);
 		UCharacterMovementComponent* Move = X->GetCharacterMovement(); Move->SetMovementMode(MOVE_Flying); Move->bOrientRotationToMovement = false; // im Film gibt es keinen Boden unter den Fuessen, die Hoehe kommt aus der Szene
 		if (bLucian) { WearOutfit(*X); X->Shave(R.Jung); } if (Name == TEXT("Der Archivar")) X->WearHat(4, FLinearColor(.42f, .36f, .27f)); else X->Headwear(R.Hut); X->Stage(true); X->bBrolly = R.Haltung == 3; X->Mourn(R.Trauer); if (R.Haltung == 1) X->TakeSeat(true); else if (R.Haltung == 2) X->Perch(); if (R.Rund) X->AtTable(calloway::szene::kRundtisch);
-		ReelCast.Add(X); FCallowayPose P; P.Ort = R.Ort; P.Grad = P.Turn = R.Grad; P.Back = R.Haltung == 2 ? -22.f : 0.f; ReelPoses.Add(P); // wer hockt, sitzt genau auf dem angegebenen Punkt
+		ReelCast.Add(X); ReelLook.Add(-1); ReelHears.Add(-1); FCallowayPose P; P.Ort = R.Ort; P.Grad = P.Turn = R.Grad; P.Back = R.Haltung == 2 ? -22.f : 0.f; ReelPoses.Add(P); // wer hockt, sitzt genau auf dem angegebenen Punkt
 	}
 	for (const Fi::FDing& D : F->Dinge)
 	{
@@ -175,11 +175,18 @@ void ACallowayMode::NextPicture()
 {
 	namespace Fi = calloway::film; if (!Reel) return;
 	// Uebersprungen oder fertig: Alle sind dort, wo sie am Ende des Bildes hingehoeren
-	for (const FCallowayWay& W : ReelWays) { FCallowayPose& P = ReelPoses[W.Who]; P.Ort = W.To.Ort; P.Turn = W.To.Grad; if (W.bSnap || W.Who >= ReelCast.Num()) P.Grad = W.To.Grad; P.Kipp = W.To.Kipp; P.bWalks = false; ReelPlace(W.Who, 0.f); }
+	const Fi::FBild* Then = ReelPic + 1 < static_cast<int32>(Reel->Bilder.size()) ? &Reel->Bilder[static_cast<size_t>(ReelPic) + 1] : nullptr; TArray<FCallowayWay> Kept;
+	for (const FCallowayWay& W : ReelWays)
+	{
+		FCallowayPose& P = ReelPoses[W.Who];
+		// Wer hinausgeht, geht nach dem Schnitt einfach weiter, bis er dort ist
+		if (W.Art & 4 && W.bRuns && ReelSec < W.Begin + W.Long) { bool bNew = false; if (Then) for (const Fi::FWeg& N : Then->Wege) bNew |= ReelIndex(N.Wer) == W.Who; if (Then && !bNew) { FCallowayWay X = W; X.Begin -= ReelSec; Kept.Add(X); } continue; }
+		P.Ort = W.To.Ort; P.Turn = W.To.Grad; if (W.bSnap || W.Who >= ReelCast.Num()) P.Grad = W.To.Grad; P.Kipp = W.To.Kipp; P.bWalks = false; ReelPlace(W.Who, 0.f);
+	}
 	if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; } for (ACallowayFighter* X : ReelCast) if (X) X->Hush();
-	ReelWays.Reset(); Lines.clear(); ReelTalk.clear(); if (++ReelPic >= static_cast<int32>(Reel->Bilder.size())) { EndReel(true); return; }
+	ReelWays = MoveTemp(Kept); Lines.clear(); ReelTalk.clear(); if (++ReelPic >= static_cast<int32>(Reel->Bilder.size())) { EndReel(true); return; }
 	const Fi::FBild& B = Reel->Bilder[static_cast<size_t>(ReelPic)]; ReelSec = 0.f; ReelDone = 0; ReelLine = -1;
-	for (const Fi::FWeg& W : B.Wege) { FCallowayWay X; X.Who = ReelIndex(W.Wer); if (X.Who < 0) continue; X.From = X.To = ReelPoses[X.Who]; X.To.Ort = W.Ziel; X.To.Grad = W.Grad; X.To.Kipp = W.Kipp; X.Begin = W.Ab; X.Long = FMath::Max(.01f, W.Dauer); X.bSnap = W.Dauer < .06f; ReelWays.Add(X); }
+	for (const Fi::FWeg& W : B.Wege) { FCallowayWay X; X.Who = ReelIndex(W.Wer); if (X.Who < 0) continue; X.From = X.To = ReelPoses[X.Who]; X.To.Ort = W.Ziel; X.To.Grad = W.Grad; X.To.Kipp = W.Kipp; X.Begin = W.Ab; X.Long = FMath::Max(.01f, W.Dauer); X.bSnap = W.Dauer < .06f; X.Art = W.Art; ReelWays.Add(X); }
 	std::vector<calloway::FLine> Own(Reel->Zeilen.begin() + B.Satz, Reel->Zeilen.begin() + B.Satz + B.Saetze); float At = B.SatzAb;
 	for (const calloway::FLine& L : Game().VisibleLines(Own))
 	{
@@ -192,7 +199,7 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 {
 	namespace Fi = calloway::film; if (!Reel) return;
 	const Fi::FBild& B = Reel->Bilder[static_cast<size_t>(ReelPic)]; const float Now = GetWorld()->GetTimeSeconds();
-	const bool bLoads = !OnStage(*Reel) && ReelPic == 0 && Now - ReelFrom < 4.f && (Now - ReelFrom < .5f || !City->IsBuilt()); // draussen bleibt es schwarz, bis die Strasse dort steht
+	const bool bLoads = ReelPic == 0 && Now - ReelFrom < 4.f && (Now - ReelFrom < Fi::kVorlauf || (!OnStage(*Reel) && !City->IsBuilt())); // schwarz, bis alle ruhig dastehen und draussen die Strasse da ist
 	if (bLoads) DeltaSeconds = 0.f; ReelSec += DeltaSeconds;
 	for (size_t I = 0; I < B.Tun.size() && I < 64; ++I)
 	{
@@ -200,6 +207,7 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 		ReelDone |= 1ull << I;
 		if (T.Wer.empty()) { const bool bBed = T.Was.rfind("Amb_", 0) == 0 || T.Was.rfind("Radio_", 0) == 0; TObjectPtr<UAudioComponent> S; Loop(S, *UStr(T.Was), bBed ? .55f : .85f); if (S) { ReelSounds.Add(S); if (T.Was == "Klingeln") ReelBell = S; } continue; }
 		const int32 Who = ReelIndex(T.Wer); ACallowayFighter* X = ReelCast.IsValidIndex(Who) ? ReelCast[Who].Get() : nullptr; if (!X) continue;
+		if (T.Was.rfind("blick", 0) == 0) { ReelLook[Who] = T.Was.size() > 6 ? ReelIndex(T.Was.substr(6)) : -1; continue; }
 		if (T.Was == "handy" || T.Was == "ohr") X->Phone = T.Was == "ohr" ? ECallowayPhone::Ear : ECallowayPhone::Look; else
 		{	// Ein Hut wechselt den Besitzer: beim einen verschwindet er im selben Augenblick, in dem er beim anderen genau dort liegt
 			if (T.Was == "hut_nimmt") X->Headwear(true);
@@ -210,15 +218,29 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 	for (FCallowayWay& W : ReelWays)
 	{
 		if (ReelSec < W.Begin) continue;
-		FCallowayPose& P = ReelPoses[W.Who]; if (!W.bRuns) { W.bRuns = true; W.From = P; }
-		const float T = (ReelSec - W.Begin) / W.Long, E = Fi::Weich(T); P.Ort = Fi::Misch(W.From.Ort, W.To.Ort, E); P.Kipp = FMath::Lerp(W.From.Kipp, W.To.Kipp, E);
-		const float DX = W.To.Ort.X - W.From.Ort.X, DY = W.To.Ort.Y - W.From.Ort.Y; const bool bFar = DX * DX + DY * DY > .1f, bCast = W.Who < ReelCast.Num(); P.bWalks = bCast && bFar && !W.bSnap && T < 1.f;
+		FCallowayPose& P = ReelPoses[W.Who]; const bool bCast = W.Who < ReelCast.Num();
+		if (!W.bRuns)
+		{	// Wer erst kehrtmachen muss, dreht sich, bevor er losgeht. Sonst gleitet er rueckwaerts.
+			W.bRuns = true; W.From = P; const float WX = W.To.Ort.X - P.Ort.X, WY = W.To.Ort.Y - P.Ort.Y, Way0 = FMath::RadiansToDegrees(FMath::Atan2(WY, WX));
+			if (bCast && !W.bSnap && WX * WX + WY * WY > .1f) { if (W.Art & 9) P.Grad = P.Turn = Way0; else W.Wait = FMath::Min(W.Long * .25f, FMath::Max(0.f, FMath::Abs(FMath::FindDeltaAngleDegrees(P.Grad, Way0)) - 40.f) / 260.f); }
+			if (bCast && W.bSnap) ReelCast[W.Who]->Settle();
+		}
+		const float T = (ReelSec - W.Begin) / W.Long, E = W.bSnap ? 1.f : (bCast || W.Art) && !(W.Art & 8) ? Fi::Gang(ReelSec - W.Begin - W.Wait, W.Long - W.Wait, W.Art) : Fi::Weich(T); P.Ort = Fi::Misch(W.From.Ort, W.To.Ort, E); P.Kipp = FMath::Lerp(W.From.Kipp, W.To.Kipp, E);
+		const float DX = W.To.Ort.X - W.From.Ort.X, DY = W.To.Ort.Y - W.From.Ort.Y; const bool bFar = DX * DX + DY * DY > .1f; P.bWalks = bCast && bFar && !W.bSnap && T < 1.f;
 		if (W.bSnap) P.Grad = P.Turn = W.To.Grad;
 		else if (!bCast) P.Grad = P.Turn = W.From.Grad + FMath::FindDeltaAngleDegrees(W.From.Grad, W.To.Grad) * E;
-		else { P.Turn = bFar && T < .86f ? FMath::RadiansToDegrees(FMath::Atan2(DY, DX)) : W.To.Grad; P.Pace = bFar ? 260.f : FMath::Max(30.f, 1.4f * FMath::Abs(FMath::FindDeltaAngleDegrees(W.From.Grad, W.To.Grad)) / W.Long); }
+		else { P.Turn = bFar && (W.Art & 2 || (W.Long * (1.f - T) > .55f)) ? FMath::RadiansToDegrees(FMath::Atan2(DY, DX)) : W.To.Grad; P.Pace = bFar ? 260.f : FMath::Max(30.f, 1.4f * FMath::Abs(FMath::FindDeltaAngleDegrees(W.From.Grad, W.To.Grad)) / W.Long); }
 	}
 	for (int32 I = 0; I < ReelThings.Num(); ++I) if (const Fi::FDing& D = Reel->Dinge[static_cast<size_t>(I)]; D.Modell == "SM_Fahrt") ReelPoses[ReelCast.Num() + I].Ort.X = D.Ort.X - FMath::Fmod((Now - ReelFrom) * 24.f, 800.f); // Landschaft vor dem Zugfenster, nach 800 m von vorn
 	for (int32 I = 0; I < ReelPoses.Num(); ++I) { FCallowayPose& P = ReelPoses[I]; if (I < ReelCast.Num()) P.Grad += FMath::Clamp(FMath::FindDeltaAngleDegrees(P.Grad, P.Turn), -P.Pace * DeltaSeconds, P.Pace * DeltaSeconds); ReelPlace(I, DeltaSeconds); }
+	// Blicke: Regie zuerst. Sonst wenden sich die Zuhoerer dem zu, der spricht, jeder in seinem eigenen Moment, und einer nickt vielleicht.
+	for (int32 I = 0; I < ReelCast.Num(); ++I)
+	{
+		ACallowayFighter* X = ReelCast[I]; if (!X) continue; int32 At = ReelLook[I];
+		if (At < 0 && ReelTalker >= 0 && ReelTalker != I && !ReelPoses[I].bWalks) { const float Late = .35f + .37f * static_cast<float>((I * 5 + ReelLine * 3) % 4), Since = Now - ReelTalkAt; if (Since > Late && Now < ReelTalkEnd + 1.2f + Late && FVector::Dist2D(ReelCast[ReelTalker]->GetActorLocation(), X->GetActorLocation()) < 750.) At = ReelTalker; if (At >= 0 && ReelHears[I] != ReelLine && Since > 1.6f + Late) { ReelHears[I] = ReelLine; if ((I * 3 + ReelLine * 2 + ReelPic) % 5 == 0) X->Act("nickt"); } }
+		if (At < 0 || At == I) { X->LookTo(nullptr); continue; }
+		const FVector To = At < ReelCast.Num() && ReelCast[At] ? ReelCast[At]->HeadPoint() : ReelPoint(ReelPoses[At].Ort); X->LookTo(&To);
+	}
 	// Saetze
 	if (ReelLine >= 0 && ReelLine < static_cast<int32>(ReelTalk.size()) && ReelSec > ReelTalk[static_cast<size_t>(ReelLine)].At + ReelTalk[static_cast<size_t>(ReelLine)].Long) Lines.clear();
 	if (ReelLine + 1 < static_cast<int32>(ReelTalk.size()) && ReelSec >= ReelTalk[static_cast<size_t>(ReelLine + 1)].At)
@@ -226,6 +248,7 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 		const FCallowaySay& X = ReelTalk[static_cast<size_t>(++ReelLine)]; Lines.assign(1, X.Line); LineIndex = 0; if (IsValid(ReelBell)) ReelBell->Stop(); ReelBell = nullptr; if (VoicePlayer) VoicePlayer->Stop(); VoicePlayer = nullptr;
 		if (USoundBase* V = UCallowayInstance::Voice(X.Line.Voice)) VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, UCallowayInstance::Options().VoiceLevel());
 		const FString Name = UStr(X.Line.Who); ACallowayFighter* Who = nullptr; for (int32 I = 0; I < ReelCast.Num(); ++I) if (!Who && ReelCast[I] && ReelCast[I]->DisplayName == Name && ReelPoses[I].Ort.Z > -3.f) Who = ReelCast[I];
+		ReelTalker = -1; for (int32 I = 0; I < ReelCast.Num(); ++I) { ReelHears[I] = -1; if (Who && ReelCast[I] == Who) ReelTalker = I; } ReelTalkAt = Now; ReelTalkEnd = Now + X.Long;
 		if (Who) { Who->Talk(X.Line.Voice, X.Line.Text, X.Long); for (ACallowayFighter* O : ReelCast) if (O && O != Who) O->Listen(X.Long + 1.f); }
 	}
 	// Kamera, atmet ein wenig wie von Hand gefuehrt

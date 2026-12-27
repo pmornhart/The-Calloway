@@ -97,6 +97,10 @@ public:
 	void Act(const std::string& Word);
 	/** Sitzt an einem Tisch, der anders steht oder hoeher ist als der in den Zimmern der Geschichte. */
 	void AtTable(const calloway::szene::FTafel& Table) { Play.Tafel = Table; }
+	/** Dreht den Kopf zu diesem Punkt, soweit ein Hals das kann. Ohne Punkt schaut er wieder geradeaus. */
+	void LookTo(const FVector* At);
+	/** Harter Schnitt: Die naechste Haltung gilt sofort, ohne weichen Uebergang. */
+	void Settle() { Calm.Neu(); CalmArm[0].Neu(); CalmArm[1].Neu(); }
 	/** Bewegt den Mund zur Aufnahme. Gibt es noch keine, liest der Mund den Text mit. */
 	void Talk(const std::string& VoiceId, const std::string& Text, float Seconds);
 	void Hush() { TalkUntil = 0.f; }
@@ -262,6 +266,7 @@ private:
 	struct FPass { bool bOn = false, bGiver = false, bShade = false; FVector At = FVector::ZeroVector, Way = FVector::ZeroVector; float Grip = 11.f, Since = 0.f; } Pass;
 	float LeapAt = -1.f, LeapHold = 0.f, LeapDeep = 1.f, AirRun = 0.f; bool bLeadLeft = true;
 	calloway::griff::FHandleben HandLife;
+	calloway::figur::FRuhe Calm, CalmArm[2]; FVector CalmAt = FVector::ZeroVector; std::vector<bool> ArmBones[2]; // faengt Spruenge in der Haltung ab
 	calloway::szene::FMimik Mimic;
 	const char* TalkLips = nullptr; std::string TalkText; float TalkFrom = 0.f, TalkUntil = 0.f, ListenFrom = 0.f, ListenUntil = 0.f, TalkHold = 0.f, TurnHold = 0.f; double Seed = 0.;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> HairBefore;

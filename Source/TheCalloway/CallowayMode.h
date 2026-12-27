@@ -42,7 +42,7 @@ enum class ECallowayMark : uint8 { Goal, Person, Enemy, Thing, MyCar };
 struct FCallowayMark { FVector At; ECallowayMark Kind; FString Text = FString(); };
 /** Filmszenen (CallowayFilm.cpp): wo etwas gerade steht. Turn: wohin es sich dreht, Pace: wie schnell, in Grad je Sekunde. Back: so weit rueckt die Figur vom Punkt ab. */
 struct FCallowayPose { calloway::film::FPunkt Ort; float Grad = 0.f, Kipp = 0.f, Turn = 0.f, Pace = 260.f, Back = 0.f; bool bWalks = false; FVector Last = FVector::ZeroVector; };
-struct FCallowayWay { int32 Who = -1; FCallowayPose From, To; float Begin = 0.f, Long = 1.f; bool bSnap = false, bRuns = false; };
+struct FCallowayWay { int32 Who = -1; FCallowayPose From, To; float Begin = 0.f, Long = 1.f; bool bSnap = false, bRuns = false; int32 Art = 0; float Wait = 0.f; };
 struct FCallowaySay { calloway::FLine Line; float At = 0.f, Long = 0.f; };
 /** Zimmer: wohin die naechste Blende fuehrt und was die Taste E gerade taete. */
 enum class ECallowayHouse : uint8 { Raus, Hoch, Runter, Besuch, Schlaf, Buero };
@@ -699,6 +699,8 @@ private:
 	/** Erst alle Figuren, dann die Dinge, dann die Lichter. */
 	TArray<FCallowayPose> ReelPoses;
 	TArray<FCallowayWay> ReelWays;
+	/** Wohin jede Figur schaut: -1 geradeaus, sonst Nummer wie in ReelPoses. ReelHears: solange jemand spricht, schaut sie zu ihm. */
+	TArray<int32> ReelLook, ReelHears; int32 ReelTalker = -1; float ReelTalkAt = 0.f, ReelTalkEnd = 0.f;
 	std::vector<FCallowaySay> ReelTalk;
 	FVector ReelAt = FVector::ZeroVector;
 	int32 ReelPic = -1, ReelLine = -1, ReelSky = -1; uint64 ReelDone = 0; double ReelHours = 0.; float ReelSec = 0.f, ReelLift = 0.f, ReelLong = 0.f, ReelFrom = 0.f, DialUntil = 0.f;

@@ -1,5 +1,17 @@
 [
  {
+  "id": "VO_dbd5f38581",
+  "sprecher": "Erzähler",
+  "text": "Es gibt Städte, in die man nicht zurückkommt. Und es gibt Port Halden.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_fa06fafa42",
+  "sprecher": "Erzähler",
+  "text": "Zwölf Jahre. Und es regnet immer noch denselben Regen.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_301f30df9f",
   "sprecher": "Erzähler",
   "text": "Zwölf Jahre lang habe ich diese Nummer nicht gewählt. Tote telefonieren nicht.",
@@ -432,6 +444,24 @@
   "mission": "lehrling"
  },
  {
+  "id": "VO_d0f3fc13cb",
+  "sprecher": "Elias Thorn",
+  "text": "Weißt du noch, was du gesagt hast, als ich dich damals erwischt habe?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_ac11e1f740",
+  "sprecher": "Lucian",
+  "text": "Dass deine Schuhe hässlich sind.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_1bad059580",
+  "sprecher": "Elias Thorn",
+  "text": "Und du hattest gar keine an.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_2cda8b3c7f",
   "sprecher": "Elias Thorn",
   "text": "Ein Boss trägt Hut.",
@@ -447,6 +477,24 @@
   "id": "VO_a8499cc9d3",
   "sprecher": "Elias Thorn",
   "text": "Jetzt nicht mehr. Nicht so tief, Junge. Man muss deine Augen sehen.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_2f5f1ffb09",
+  "sprecher": "Elias Thorn",
+  "text": "Jetzt siehst du aus wie einer, dem man die Tür aufhält.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_b94cbd9b75",
+  "sprecher": "Lucian",
+  "text": "Und du siehst aus wie einer, der friert.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_3c631fde1b",
+  "sprecher": "Elias Thorn",
+  "text": "Irgendeiner friert immer, Junge. Das ist der Preis.",
   "mission": "lehrling"
  },
  {
@@ -516,6 +564,12 @@
   "mission": "lehrling"
  },
  {
+  "id": "VO_c318a86416",
+  "sprecher": "Erzähler",
+  "text": "Den Hut habe ich an dem Abend dreimal abgesetzt und viermal wieder auf.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_6cf3dc2589",
   "sprecher": "Erzähler",
   "text": "Er sagte, bald gehört das alles mir. Und er hatte recht.",
@@ -525,6 +579,12 @@
   "id": "VO_3aed00d356",
   "sprecher": "Erzähler",
   "text": "Er hat die Nacht nicht überlebt.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_0948b2e2a9",
+  "sprecher": "Erzähler",
+  "text": "Drei Stunden vorher hatte er mir noch einen Kuchen bezahlt.",
   "mission": "lehrling"
  },
  {
@@ -546,6 +606,24 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_ec2d1f9ab8",
+  "sprecher": "Erzähler",
+  "text": "An dem Vormittag hatte in Port Halden kein einziger Laden offen. Er schuldete ja keinem etwas. Sie schuldeten alle ihm.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_fcc0279654",
+  "sprecher": "Pfarrer Lorenz",
+  "text": "Elias Thorn hat in meiner Kirche nie gebetet. Er hat gesagt, er will niemandem etwas schulden.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_56f31b2661",
+  "sprecher": "Pfarrer Lorenz",
+  "text": "Lucian. Er hätte gewollt, dass du etwas sagst.",
+  "mission": "abschied"
+ },
+ {
   "id": "VO_c3de099506",
   "sprecher": "Lucian",
   "text": "Er hätte gewollt, dass ich etwas Kluges sage. Er hat immer gesagt: Rede kurz, Junge, die Leute wollen zum Kuchen.",
@@ -555,6 +633,36 @@
   "id": "VO_5e5299c5ba",
   "sprecher": "Lucian",
   "text": "Er hat mir Schuhe gekauft, als ich keine hatte. Alles andere habe ich mir nur ausgeliehen. Von ihm.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_ecec75acd3",
+  "sprecher": "Pfarrer Lorenz",
+  "text": "Dann sind wir jetzt quitt, Elias.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_278a16cb00",
+  "sprecher": "Erzähler",
+  "text": "Zehn Minuten später war das Grab leer von Leuten. Beim Kuchen waren sie alle wieder da.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_bfa8cd0bc0",
+  "sprecher": "Kriminalrat Dorn",
+  "text": "Schöne Rede, Herr Calloway. Ich habe alles mitgeschrieben.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_9ab076f6bf",
+  "sprecher": "Lucian",
+  "text": "Dann haben Sie ja endlich mal etwas gegen mich in der Hand.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_58cc88b510",
+  "sprecher": "Kriminalrat Dorn",
+  "text": "Mein Beileid. Das meine ich ernst. Bis morgen früh um acht.",
   "mission": "abschied"
  },
  {
@@ -918,9 +1026,51 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_fd60735631",
+  "sprecher": "Isaak Brandt",
+  "text": "Und wenn einer danach taucht?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_b2ed1c9136",
+  "sprecher": "Lucian",
+  "text": "Dann findet er zwölf Mark und Pfefferminz.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_0e531660ce",
+  "sprecher": "Isaak Brandt",
+  "text": "Jetzt bist du tot.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_01f3422e58",
+  "sprecher": "Lucian",
+  "text": "Wie sehe ich aus?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_5e9f911036",
+  "sprecher": "Isaak Brandt",
+  "text": "Nass.",
+  "mission": "abschied"
+ },
+ {
   "id": "VO_962ee84f4e",
   "sprecher": "Erzähler",
   "text": "Es gibt nicht viele Menschen, die auf ihrer eigenen Beerdigung waren.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_050a573e82",
+  "sprecher": "Lucian",
+  "text": "Rutsch ein Stück, Elias. Ich habe den Platz neben dir gekauft.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_bfce5c63ee",
+  "sprecher": "Erzähler",
+  "text": "Ich habe mitgezählt. Drei haben geweint. Bei zweien habe ich es geglaubt.",
   "mission": "abschied"
  },
  {
@@ -945,6 +1095,18 @@
   "id": "VO_0ff68ccd39",
   "sprecher": "Mara Voss",
   "text": "Er hat jedem hier einmal geholfen, und keiner durfte es weitersagen. Jetzt sage ich es.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_30a17e5753",
+  "sprecher": "Bürgermeister Wendt",
+  "text": "Ein großer Verlust. Für die ganze Stadt.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_4b59b9649d",
+  "sprecher": "Kriminalrat Dorn",
+  "text": "Vor allem für mich. Zwölf Aktenordner. Die kann ich jetzt alle wegwerfen.",
   "mission": "abschied"
  },
  {
@@ -990,6 +1152,24 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_ff98b06a74",
+  "sprecher": "Erzähler",
+  "text": "Von hier draußen passt Port Halden unter meinen Daumen. Letzte Woche hat es kaum unter meinen Hut gepasst.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_50654fb139",
+  "sprecher": "Lucian",
+  "text": "Mach's gut, Lucian.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_d999bb678d",
+  "sprecher": "Erzähler",
+  "text": "Ein toter Freund, ein falscher Name und zwölf Mark. Andere fangen mit weniger an.",
+  "mission": "abschied"
+ },
+ {
   "id": "VO_de72dea6d2",
   "sprecher": "Erzähler",
   "text": "Lissabon. Marseille. Dann wieder Lissabon. Ich habe Kaffee ausgeschenkt und nie meinen Namen gesagt.",
@@ -999,6 +1179,18 @@
   "id": "VO_a296bf83b7",
   "sprecher": "Erzähler",
   "text": "Und dann kam das hier. Jemand wusste, dass ich lebe. Und jemand wollte, dass ich nach Hause komme.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_dbd2fe42b7",
+  "sprecher": "Lucian",
+  "text": "Und wer bist du?",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_db8eb26be1",
+  "sprecher": "Erzähler",
+  "text": "Keiner hat auf mich gewartet. Das ist bei Toten wohl so.",
   "mission": "heimkehr"
  },
  {
@@ -3942,6 +4134,24 @@
   "mission": "ball"
  },
  {
+  "id": "VO_124e881db9",
+  "sprecher": "Vivienne Morel",
+  "text": "Du bist spät dran. Zwölf Jahre und zehn Minuten.",
+  "mission": "ball"
+ },
+ {
+  "id": "VO_7ce84b9aae",
+  "sprecher": "Lucian",
+  "text": "Der Verkehr war mörderisch.",
+  "mission": "ball"
+ },
+ {
+  "id": "VO_cb07fea9e0",
+  "sprecher": "Vivienne Morel",
+  "text": "Lach weiter. Und dreh dich nicht um. Jemand sieht dich an.",
+  "mission": "ball"
+ },
+ {
   "id": "VO_0e18cbfec6",
   "sprecher": "Vivienne Morel",
   "text": "Der Mann mit der Eulenmaske. Er hat dich den ganzen Abend angesehen. Nicht böse. Traurig.",
@@ -4005,6 +4215,24 @@
   "id": "VO_bfe2537d80",
   "sprecher": "Der Archivar",
   "text": "Besser, als Ihnen lieb ist. Genießen Sie die Musik. Gleich wird es laut.",
+  "mission": "ball"
+ },
+ {
+  "id": "VO_fef9eb39e7",
+  "sprecher": "Isaak Brandt",
+  "text": "Der Stuhl ist noch warm.",
+  "mission": "ball"
+ },
+ {
+  "id": "VO_898c6cf14b",
+  "sprecher": "Lucian",
+  "text": "Fass nichts an.",
+  "mission": "ball"
+ },
+ {
+  "id": "VO_cdf2272782",
+  "sprecher": "Isaak Brandt",
+  "text": "Ich habe schon.",
   "mission": "ball"
  },
  {
@@ -4389,6 +4617,30 @@
   "id": "VO_82c1e45bdd",
   "sprecher": "Isaak Brandt",
   "text": "Seit ich dich kenne.",
+  "mission": "grab"
+ },
+ {
+  "id": "VO_9f1956300f",
+  "sprecher": "Isaak Brandt",
+  "text": "Soll ich klopfen?",
+  "mission": "grab"
+ },
+ {
+  "id": "VO_2c901248bc",
+  "sprecher": "Lucian",
+  "text": "Mach auf.",
+  "mission": "grab"
+ },
+ {
+  "id": "VO_8725278cbd",
+  "sprecher": "Lucian",
+  "text": "Er liegt nicht drin.",
+  "mission": "grab"
+ },
+ {
+  "id": "VO_994fee2a3e",
+  "sprecher": "Lucian",
+  "text": "Zwölf Jahre habe ich um einen Haufen Kies getrauert.",
   "mission": "grab"
  },
  {
@@ -5040,6 +5292,36 @@
   "mission": "turm"
  },
  {
+  "id": "VO_3033b2f2fc",
+  "sprecher": "Helene Falk",
+  "text": "Herr Thorn. Der Wagen wartet.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_f818870186",
+  "sprecher": "Elias Thorn",
+  "text": "Auf mich hat zwölf Jahre lang keiner gewartet. Wie höflich.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_11ec7a12c1",
+  "sprecher": "Lucian",
+  "text": "Kommissarin. Ist die Suppe gut, da, wo er hinkommt?",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_c3aa6569e7",
+  "sprecher": "Helene Falk",
+  "text": "Nein.",
+  "mission": "turm"
+ },
+ {
+  "id": "VO_caae173290",
+  "sprecher": "Erzähler",
+  "text": "Er hat sich nicht umgedreht. Ich auch nicht.",
+  "mission": "turm"
+ },
+ {
   "id": "VO_62ba706b4a",
   "sprecher": "Anselm",
   "text": "Steht alles schon in der Zeitung von morgen. Willst du wissen, wie es ausgeht?",
@@ -5130,6 +5412,30 @@
   "mission": "espresso"
  },
  {
+  "id": "VO_38f9e9e1ba",
+  "sprecher": "Mara Voss",
+  "text": "Neun Teller. Und diesmal sitzt auch vor jedem einer.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_e781e7e64f",
+  "sprecher": "Käthe Onken",
+  "text": "Wenn jetzt einer eine Rede hält, fahre ich wieder.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_ff3d346942",
+  "sprecher": "Isaak Brandt",
+  "text": "Die Suppe wird kalt.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_d2c822dd92",
+  "sprecher": "Lucian",
+  "text": "Danke, Isaak. Das war die Rede.",
+  "mission": "espresso"
+ },
+ {
   "id": "VO_fd8ae2d3d3",
   "sprecher": "Mara Voss",
   "text": "Der König von Port Halden. Und er sitzt immer noch auf dem wackeligen Hocker.",
@@ -5199,6 +5505,12 @@
   "id": "VO_6d123b0293",
   "sprecher": "Elias Thorn",
   "text": "Die Suppe hier ist versalzen, Junge.",
+  "mission": "espresso"
+ },
+ {
+  "id": "VO_13caaab7d9",
+  "sprecher": "Lucian",
+  "text": "Ich weiß. Ich habe extra gefragt.",
   "mission": "espresso"
  },
  {

@@ -3,6 +3,13 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.4.8: Kein Zucken mehr, Filmszenen fast doppelt so lang (27.12.2026, noch nie in Unreal gebaut):**
+  - Zucken der Figuren: Jede Haltung läuft am Ende durch `FRuhe`/`Beruhige` (`Core/CallowayFigur.h`). Kein Gelenk springt mehr von einem Bild zum nächsten, Unterarm und Knie drehen auf dem kurzen Weg.
+  - Filmanfang: Der Film bleibt schwarz, bis alle Figuren stehen (1,6 s, draußen bis die Stadt steht). Umsetzen gilt sofort im ersten Bild, vorher war eine Figur kurz am alten Platz zu sehen.
+  - Gehen: gleichmäßiges Tempo mit Anlaufen und Abbremsen. Neu in `filme.txt`: `laeuft`, `durch`, `raus`, `schiebt`. Wer geht, geht wirklich hinaus, auch durch die Abblende. `filme_bauen.py` lehnt zu langsames und zu schnelles Gehen ab.
+  - Neue Gesten `nickt`, `schuettelt`, `umsehen`, `senkt`, `hebt`, `herz` und `blick WEN`. Zuhörer sehen von selbst zum Sprecher.
+  - Alle 15 Filme neu geschnitten: 116 statt 71 Bilder, 78 statt 26 Sätze, rund 14 statt 8 Minuten. 52 neue Sätze aufgenommen und abgehört, damit 2732 von 2732.
+  - Jede Einstellung wurde mit Platzhalterfiguren in den echten Kulissen geprüft. **Beim ersten Bau ansehen:** Gesichter in den Nahaufnahmen, ob das Schwarz am Anfang reicht, Hand auf dem Herzen.
 - **Spiel 0.4.7: Alle Sätze gesprochen, Hafen und Friedhof im Film (27.12.2026, noch nie in Unreal gebaut):**
   - Die 42 fehlenden Sätze sind aufgenommen und per Spracherkennung abgehört, damit 2680 von 2680. Alle Nummern stehen in `stimmen_fest.json`.
   - Filmkulissen `Raum_Kai` und `Raum_Deck`: Wasser bis zum Horizont, Hügel, Vororte, Lichter spiegeln sich, am Kai Lagerhallen, Container und zwei Kutter (`ufer`, `hafenrand`, `kutter` in `Tools/requisiten_bauen.py`). Vorher hörte die Stadt im Nichts auf.

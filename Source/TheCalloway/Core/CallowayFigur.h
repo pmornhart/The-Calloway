@@ -11,6 +11,13 @@ using namespace calloway::griff;
 /** Knochen in der Grundhaltung, im Raum der ganzen Figur (cm). Eltern stehen immer vor ihren Kindern. */
 struct FKnochen { std::string Name; int Eltern = -1; V Ort; Q Dreh; };
 
+/** Merkt sich die Haltung vom letzten Bild und wie weit ein Sprung noch ausklingt (siehe FUmzug::Beruhige). */
+struct FRuhe
+{
+	struct FTeil { Q Alt, Raus, Rest; V Tempo; }; std::vector<FTeil> Teile; V Hueft, HueftTempo, HueftRest; bool bDa = false, bErst = false; int Spruenge = 0;
+	void Neu() { bDa = false; }
+};
+
 class FUmzug
 {
 public:
@@ -98,6 +105,43 @@ public:
 	int Suche(const char* Name) const { for (size_t I = 0; I < Z.size(); ++I) if (Z[I].Name == Name) return static_cast<int>(I); return -1; }
 	/** Drehung eines Knochens gegenueber der Grundhaltung. */
 	Q Seit(EKnochen K) const { const size_t N = static_cast<size_t>(Nr[K]); return Drehs[N] * Zurueck(Z[N].Dreh); }
+	/** Dieser Knochen und alles, was daran haengt. */
+	void Ast(EKnochen K, std::vector<bool>& Drin1) const { Drin1.resize(Z.size(), false); const size_t N = static_cast<size_t>(Nr[K]); Drin1[N] = true; for (size_t I = N + 1; I < Z.size(); ++I) if (Z[I].Eltern >= 0 && Drin1[static_cast<size_t>(Z[I].Eltern)]) Drin1[I] = true; }
+	/**
+	 * Ein Koerper hat Gewicht: Kein Gelenk springt in einem Bild an eine andere Stelle. Bewegt sich eins weiter, als sein bisheriges Tempo hergibt, bleibt es, wo es war, und der Unterschied klingt in rund einer Fuenftelsekunde aus.
+	 * Normale Bewegung bleibt unveraendert. Nur: welche Knochen, leer = alle. Menge 0: nur mitschreiben, nichts aendern.
+	 */
+	void Beruhige(FRuhe& R, double Sekunden, double Menge = 1., const std::vector<bool>& Nur = {})
+	{
+		if (R.Teile.size() != Z.size()) { R.Teile.assign(Z.size(), {}); R.bDa = false; }
+		const bool bNeu = !R.bDa || Sekunden <= 0 || Sekunden > .15; const double Nachsicht = R.bErst && !bNeu ? 1. : 0.; R.bErst = bNeu; R.bDa = true; const double Aus = std::exp(-Sekunden / .075), Frei = .055 + 7. * Sekunden + .35 * Nachsicht; // rund 3 Grad, dazu 400 Grad je Sekunde. Beim zweiten Bild ist noch kein Tempo bekannt, da zaehlt nur ein grober Sprung.
+		const std::vector<V> O0 = Orte; const std::vector<Q> D0 = Drehs;
+		for (size_t I = 0; I < Z.size(); ++I)
+		{
+			if (Z[I].Eltern < 0) continue;
+			const size_t E = static_cast<size_t>(Z[I].Eltern); const Q Heim = Zurueck(D0[E]), Lokal = Eben(Heim * D0[I]); V Weg = Dreh(Heim, O0[I] - O0[E]); Q Neu = Lokal; FRuhe::FTeil& T = R.Teile[I];
+			if (static_cast<int>(I) == Huefte && (Nur.empty() || Nur[I]))
+			{	// Das Becken darf sich als Einziges auch verschieben
+				if (bNeu) { R.HueftRest = {}; R.HueftTempo = {}; }
+				else
+				{
+					const V Schritt = O0[I] - R.Hueft; R.HueftRest = R.HueftRest * Aus; if (Lang(Schritt - R.HueftTempo * Sekunden) > 1. + 110. * Sekunden + 8. * Nachsicht) { R.HueftRest = R.HueftRest - Schritt; ++R.Spruenge; } else R.HueftTempo = Schritt * (1 / Sekunden);
+				}
+				R.Hueft = O0[I]; Weg = Dreh(Heim, O0[I] + R.HueftRest * Menge - O0[E]);
+			}
+			if (Nur.empty() || Nur[I])
+			{
+				if (bNeu) { T.Rest = {}; T.Tempo = {}; }
+				else
+				{
+					const V Schritt = Drehweg(Lokal * Zurueck(T.Alt)); T.Rest = Anteil(T.Rest, Aus);
+					if (Lang(Schritt - T.Tempo * Sekunden) > Frei) { T.Rest = Eben(T.Raus * Zurueck(Lokal)); ++R.Spruenge; } else T.Tempo = Schritt * (1 / Sekunden);
+				}
+				T.Alt = Lokal; T.Raus = Eben(T.Rest * Lokal); Neu = Eben(Anteil(T.Rest, Menge) * Lokal);
+			}
+			Drehs[I] = Eben(Drehs[E] * Neu); Orte[I] = Orte[E] + Dreh(Drehs[E], Weg);
+		}
+	}
 	/** Verschiebt die ganze Figur ohne die Wurzel. */
 	void Schiebe(V Weg) { for (size_t I = 0; I < Z.size(); ++I) if (Z[I].Eltern >= 0) Orte[I] = Orte[I] + Weg; }
 	const std::vector<FKnochen>& Grund() const { return Z; }
@@ -105,6 +149,7 @@ public:
 private:
 	std::vector<FKnochen> Z; std::vector<int> Quelle; std::vector<Q> Fest; std::vector<bool> Drin;
 	int Nr[Anzahl]{}, Flaeche[4]{-1, -1, -1, -1}, Huefte = -1, HuefteP = -1, Sohle[2]{-1, -1}, SohleP[2]{-1, -1}; double SohleHoch[2]{}, Mass = 1.;
+	static V Drehweg(Q A) { if (A.W < 0) A = {-A.X, -A.Y, -A.Z, -A.W}; const V B{A.X, A.Y, A.Z}; const double L = Lang(B); return L < 1e-9 ? V{} : B * (2 * std::atan2(L, A.W) / L); }
 	static Q Eben(Q A) { const double L = std::sqrt(A.X * A.X + A.Y * A.Y + A.Z * A.Z + A.W * A.W); return L > 1e-9 ? Q{A.X / L, A.Y / L, A.Z / L, A.W / L} : Q{}; }
 	static std::string Klein(std::string S) { for (char& C : S) if (C >= 'A' && C <= 'Z') C = static_cast<char>(C + 32); return S; }
 };

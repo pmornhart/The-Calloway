@@ -38,6 +38,9 @@ inline Q Paar(V A1, V A2, V B1, V B2)
 }
 inline Q Anteil(Q R, double Teil) { if (R.W < 0) R = {-R.X, -R.Y, -R.Z, -R.W}; const V A{R.X, R.Y, R.Z}; const double S = Lang(A); return S < 1e-9 ? Q{} : Um(A, 2 * std::atan2(S, R.W) * Teil); }
 
+/** Halbe Drehung um die eigene Achse, fuer den Unterarm. Nahe 180 Grad laeuft sie weich auf null, sonst spraenge der Arm dort in einem Bild von einer Seite auf die andere. */
+inline double Halb(double W) { constexpr double Pi = 3.14159265358979; W = std::remainder(W, 2 * Pi); const double A = std::abs(W); return std::copysign(std::min(A * .5, (Pi - A) * 2.4), W); }
+
 enum EKnochen { Hals, Kopf, Oberarm, Unterarm, Hand, Daumen1, Daumen2, Daumen3, Zeige1, Zeige2, Zeige3, Mittel1, Mittel2, Mittel3, Ring1, Ring2, Ring3, Klein1, Klein2, Klein3,
 	OberarmL, UnterarmL, HandL, DaumenL1, DaumenL2, DaumenL3, ZeigeL1, ZeigeL2, ZeigeL3, MittelL1, MittelL2, MittelL3, RingL1, RingL2, RingL3, KleinL1, KleinL2, KleinL3, Brust,
 	Becken, Bauch, Schluessel, SchluesselL, Schenkel, Wade, Fuss, Zehen, SchenkelL, WadeL, FussL, ZehenL, Anzahl };
@@ -178,7 +181,7 @@ template <class TSkelett> Telefon Greife(TSkelett& S, double Menge, double Ohr)
 	const auto Laengs = [&] { return Eins(S.Ort(Mittel1) - S.Ort(Hand)); }; const auto Quere = [&] { return Quer(S.Ort(Zeige1) - S.Ort(Klein1), Laengs()); };
 	{
 		const V Achse = Eins(S.Ort(Hand) - S.Ort(Unterarm)); const Q Ganz = Paar(Laengs(), Quere(), F, T); const double Roll = 2 * std::atan2(Ganz.X * Achse.X + Ganz.Y * Achse.Y + Ganz.Z * Achse.Z, Ganz.W);
-		S.Drehe(Unterarm, Um(Achse, std::remainder(Roll, 2 * Pi) * .5 * Menge));
+		S.Drehe(Unterarm, Um(Achse, Halb(Roll) * Menge));
 	}
 	S.Drehe(Hand, Anteil(Paar(Laengs(), Quere(), F, T), Menge));
 	const V F1 = Laengs(), T1 = Quere(), N1 = Kreuz(F1, T1), N0 = Kreuz(F, T); // N1: aus der Handflaeche heraus
@@ -227,8 +230,8 @@ template <class TSkelett> void BeinZu(TSkelett& S, bool bRechts, V Ziel, Q Vorhe
 {
 	const auto K = [bRechts](EKnochen X) { return bRechts ? X : static_cast<EKnochen>(X - Schenkel + SchenkelL); }; const V Hoch1{0, 0, 1};
 	const Q Heim = Zurueck(Vorher), Sohle = Heim * S.Seit(K(Fuss)), Spitz = Heim * S.Seit(K(Zehen)); const V Z0 = Dreh(Heim, S.Ort(K(Zehen)) - S.Ort(K(Fuss))); const double Ist = std::atan2(bRechts ? -Z0.X : Z0.X, Z0.Y), Soll = Zwischen(Ist, Aussen, Menge), Sinn = bRechts ? 1. : -1.;
-	const V H = S.Ort(K(Schenkel)), Knie0 = S.Ort(K(Wade)), F0 = S.Ort(K(Fuss)), Zeh = Dreh(Um(Hoch1, Soll * Sinn), {0, 1, 0}), Weg = Eins(F0 - H), Beug0 = Knie0 - H - Weg * Punkt(Knie0 - H, Weg);
-	const V Vor1 = Knierichtung(Eins(Ziel - H), Zeh), Pol = Misch(Lang(Beug0) > .5 ? Eins(Beug0) : Vor1, Vor1, Menge); const V Knie = Knick(H, Ziel, Pol, Lang(Knie0 - H), Lang(F0 - Knie0), .9992);
+	double Beugt = 0; const V H = S.Ort(K(Schenkel)), Knie0 = S.Ort(K(Wade)), F0 = S.Ort(K(Fuss)), Zeh = Dreh(Um(Hoch1, Soll * Sinn), {0, 1, 0}), Weg = Eins(F0 - H), Beug0 = Knie0 - H - Weg * Punkt(Knie0 - H, Weg);
+	Beugt = std::clamp((Lang(Beug0) - .5) / 2.5, 0., 1.); const V Vor1 = Knierichtung(Eins(Ziel - H), Zeh), Pol = Misch(Beugt > 0 ? Misch(Vor1, Eins(Beug0), Beugt) : Vor1, Vor1, Menge); const V Knie = Knick(H, Ziel, Pol, Lang(Knie0 - H), Lang(F0 - Knie0), .9992);
 	S.Drehe(K(Schenkel), Von(Knie0 - H, Knie - H));
 	{ const V A = Eins(Knie - H), Vorn1 = Quer(Dreh(S.Seit(K(Schenkel)), {0, 1, 0}), A), Hin = Quer(Vor1, A); S.Drehe(K(Schenkel), Um(A, std::clamp(std::atan2(Punkt(Kreuz(Vorn1, Hin), A), Punkt(Vorn1, Hin)), -1.5, 1.5) * Menge)); }
 	S.Drehe(K(Wade), Von(S.Ort(K(Fuss)) - S.Ort(K(Wade)), Ziel - S.Ort(K(Wade))));
@@ -301,7 +304,7 @@ template <class TSkelett> void ArmZu(TSkelett& S, Arm A, V Ziel, V Pol, V F, V T
 	ArmStelle(S, A, Ziel, Pol, Menge, 3.4, Streck); F = Gelenkig(F, S.Ort(Gelenk) - S.Ort(Unter), Menge, Knickt);
 	T = Drehbar(T, F, S.Ort(A.Knochen(Oberarm)) - S.Ort(Unter), S.Ort(Gelenk) - S.Ort(Unter), Menge); const auto Laengs = [&] { return Eins(S.Ort(M1) - S.Ort(Gelenk)); }; const auto Quere = [&] { return Quer(S.Ort(Z1) - S.Ort(K1), Laengs()); };
 	const V Achse = Eins(S.Ort(Gelenk) - S.Ort(Unter)); const Q Ganz = Paar(Laengs(), Quere(), F, T);
-	S.Drehe(Unter, Um(Achse, std::remainder(2 * std::atan2(Ganz.X * Achse.X + Ganz.Y * Achse.Y + Ganz.Z * Achse.Z, Ganz.W), 6.28318530717958) * .5 * Menge));
+	S.Drehe(Unter, Um(Achse, Halb(2 * std::atan2(Ganz.X * Achse.X + Ganz.Y * Achse.Y + Ganz.Z * Achse.Z, Ganz.W)) * Menge));
 	S.Drehe(Gelenk, Anteil(Paar(Laengs(), Quere(), F, T), Menge));
 }
 /** Kruemmt die Finger. Fest 1 = Faust, .8 = um einen Griff, 0 = gestreckt. Zeige: eigener Wert fuer den Zeigefinger. */

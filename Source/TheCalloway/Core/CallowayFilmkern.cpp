@@ -24,7 +24,7 @@ struct FFilmLeser
 			Liste([&] { FLicht L; L.Kurz = S(); L.Ort = P(); L.Farbe = N(); L.Candela = F(); L.Radius = F(); X.Lichter.push_back(L); });
 			Liste([&] {
 				FBild B; B.Dauer = F(); B.Winkel = F(); B.WinkelBis = F(); B.Von = P(); B.Nach = P(); B.Auf = P(); B.AufBis = P(); B.Auf_ = N() != 0; B.Ab_ = N() != 0; B.Schwarz = N() != 0; B.SatzAb = F(); B.Satz = N(); B.Saetze = N(); B.Schrift = S(); B.Unterzeile = S();
-				Liste([&] { FWeg W; W.Wer = S(); W.Ziel = P(); W.Grad = F(); W.Kipp = F(); W.Ab = F(); W.Dauer = F(); B.Wege.push_back(W); });
+				Liste([&] { FWeg W; W.Wer = S(); W.Ziel = P(); W.Grad = F(); W.Kipp = F(); W.Ab = F(); W.Dauer = F(); W.Art = N(); B.Wege.push_back(W); });
 				Liste([&] { FTun T; T.Wer = S(); T.Was = S(); T.Ab = F(); B.Tun.push_back(T); });
 				X.Bilder.push_back(B); });
 			Liste([&] { FLine L; L.Cond = S(); L.Who = S(); L.Text = S(); L.Voice = S(); X.Zeilen.push_back(L); });

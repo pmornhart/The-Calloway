@@ -220,7 +220,10 @@ bool ACallowayFighter::WearFigure(int32 Index)
 	Body->SetSkinnedAssetAndUpdate(Dressed); if (Body->BoneSpaceTransforms.Num() != static_cast<int32>(Old->second.Own)) Body->BoneSpaceTransforms = Dressed->GetRefSkeleton().GetRefBonePose();
 	if (UStaticMesh* M = UCallowayInstance::Model(TEXT("SM_Telefon"))) Handset->SetStaticMesh(M);
 	// Die Figur setzt ihre Pose, nachdem dieser Akteur gerechnet hat, sonst hinkt sie ein Bild hinterher.
-	Body->AddTickPrerequisiteActor(this); Body->SetVisibility(true); GetMesh()->SetVisibility(false, false);
+	// Auch die Puppe rechnet immer erst danach. Ohne feste Reihenfolge war sie mal schon beim neuen Bild, mal noch beim alten, und der ganze Koerper zuckte.
+	Body->AddTickPrerequisiteActor(this); GetMesh()->AddTickPrerequisiteActor(this); Calm.Neu(); CalmArm[0].Neu(); CalmArm[1].Neu();
+	for (const bool bR : {true, false}) { ArmBones[bR ? 0 : 1].clear(); Rig.Ast(bR ? calloway::griff::Schluessel : calloway::griff::SchluesselL, ArmBones[bR ? 0 : 1]); }
+	Body->SetVisibility(true); GetMesh()->SetVisibility(false, false);
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones; GetMesh()->SetForcedLOD(1); // sonst fehlen in der Ferne die Finger
 	return true;
 }
@@ -304,8 +307,14 @@ void ACallowayFighter::Act(const std::string& Word)
 	if (Word == "leer") { LetGo(); return; }
 	if (Word.rfind("traegt_", 0) == 0) { Carry(calloway::vorgang::Heisst(Word)); return; }
 	const bool bProp = Word.rfind("hut", 0) == 0 || Word.rfind("waffe", 0) == 0; if (bProp && (!bFigure || (Word != "waffe_droht" && !Play.bDroht && (!Headgear->IsVisible() || HatShape == 4)))) return; // zum Drohen braucht er keinen Hut
-	if ((Word == "waffe_droht" || "hut_waffe" || Word == "hut_zeigt") && Play.bSitz && GunForm > 0) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
+	if ((Word == "waffe_droht" || Word == "hut_waffe" || Word == "hut_zeigt") && Play.bSitz && GunForm > 0) { const int32 Was = GunForm; SetGun(0); GunBefore = Was; } // unter einen Hut passt nur eine Pistole
 	Play.Tue(Word);
+}
+void ACallowayFighter::LookTo(const FVector* At)
+{
+	if (!At) { Play.ZielSeit = Play.ZielHoch = 0.; return; }
+	const FVector To = GetActorTransform().InverseTransformVectorNoScale(*At - HeadPoint()); const double Side = FMath::Atan2(To.Y, To.X), Up = FMath::Atan2(To.Z, FMath::Max(1., To.Size2D()));
+	Play.ZielSeit = FMath::Abs(Side) > 2.2 ? 0. : FMath::Clamp(Side, -1.05, 1.05); Play.ZielHoch = FMath::Abs(Side) > 2.2 ? 0. : FMath::Clamp(Up, -.42, .35); // wer hinter ihm steht, den sieht er nicht an
 }
 void ACallowayFighter::Talk(const std::string& VoiceId, const std::string& Text, float Seconds) { TalkLips = calloway::szene::Lippen(VoiceId); TalkText = Text; TalkFrom = GetWorld()->GetTimeSeconds(); TalkUntil = TalkFrom + Seconds; }
 void ACallowayFighter::Listen(float Seconds) { ListenFrom = GetWorld()->GetTimeSeconds(); ListenUntil = ListenFrom + Seconds; }
@@ -373,6 +382,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	if (!bRiding && !bLies && !bDown && Now - LandAt < calloway::griff::LandeZeit) calloway::griff::Landung(Rig, Now - LandAt, LandForce);
 	const float Sore = Ease(HurtHold, bFree && !bActing && Now < HurtUntil ? 1.f : 0.f, .7f) * (1.f - Raise) * (1.f - Guard) * (1.f - Hold) * (1.f - Wave);
 	if (Sore > .001f) calloway::griff::Verletzt(Rig, Sore, Now); // schont den Arm, bis er sich erholt hat
+	// Rumpf und Beine duerfen nie springen. Danach erst greifen die Haende, damit alles in der Hand liegen bleibt.
+	const bool bCalm = Level == 0 && !bRiding && !bLies && !bDown && FVector::Dist(CalmAt, GetActorLocation()) < 100.; CalmAt = GetActorLocation(); if (bCalm) Rig.Beruhige(Calm, DeltaSeconds); else Calm.Neu();
 	if (Raise > .001f)
 	{
 		const FPoint3 Way = calloway::griff::Eins(In(Space.InverseTransformVectorNoScale(AimPoint - Body->GetComponentLocation() - FVector(0, 0, 140))));
@@ -447,9 +458,11 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	if (Level < 2 && !bLies && !bDown && !bRiding)
 	{
 		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, FMath::Max3(Hold, Shoves[0], Holds), bShade || Pass.bOn ? 1.f : 0.f), LeftBusy = FMath::Max3(Busy, Sore, FMath::Max(Shoves[1], LoadIs == calloway::vorgang::EDing::Kiste || bLoadWrites ? Holds : 0.f));
+		// Leere Arme ebenso, etwa wenn eine Geste mittendrin abbricht. Wer etwas haelt, bleibt genau dort, wo er zufasst.
+		for (const bool bR : {true, false}) { calloway::figur::FRuhe& C = CalmArm[bR ? 0 : 1]; if (bCalm) Rig.Beruhige(C, DeltaSeconds, (1. - FMath::Min(1.f, (bR ? RightBusy : LeftBusy) * 1.5f)) * Play.Handfrei(bR), ArmBones[bR ? 0 : 1]); else C.Neu(); }
 		calloway::griff::Lebe(Rig, HandLife, DeltaSeconds, Now, Seed, (1. - FMath::Min(1.f, RightBusy * 1.5f)) * Play.Handfrei(true), (1. - FMath::Min(1.f, LeftBusy * 1.5f)) * Play.Handfrei(false));
 	}
-	else HandLife.bDa = false;
+	else { HandLife.bDa = false; CalmArm[0].Neu(); CalmArm[1].Neu(); }
 	// Gesicht: nur in der Naehe, von weitem sieht es niemand
 	if (Level < 2 && !bLies && Mimic.Da() && Cam && FVector::Dist(Cam->GetCameraLocation(), GetActorLocation()) < 1600.0)
 	{

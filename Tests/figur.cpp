@@ -101,6 +101,44 @@ static int Beine(const FUmzug& U, double AussenMin, double AussenMax, double Beu
 template <class T> static double Streckung(const T& U, bool bR) { const Arm A{bR}; const V S = U.Ort(A.Knochen(Oberarm)), E = U.Ort(A.Knochen(Unterarm)), H = U.Ort(A.Knochen(Hand)); return Lang(H - S) / (Lang(E - S) + Lang(H - E)); }
 /** Regieworte, die nicht die Haltung aendern, sondern etwas in die Hand geben oder das Gespraech unterwegs steuern (CallowayFighter::Act, CallowayMode::PlayCues) */
 static bool Anders(const std::string& W) { return W == "liest" || W == "leer" || W == "erst_dort" || W == "wind" || ((W.rfind("gibt_", 0) == 0 || W.rfind("traegt_", 0) == 0) && calloway::vorgang::Heisst(W) != calloway::vorgang::EDing::Nichts); }
+/** Nichts springt: Gehen und Rennen bleiben unveraendert, ein Aussetzer fuer ein Bild ist kaum zu sehen, ein Haltungswechsel klingt weich ein. */
+static int Ruhig(const std::vector<FKnochen>& P, const std::vector<FKnochen>& F)
+{
+	std::vector<V> O; std::vector<Q> D; const auto Lauf = [&](FUmzug& U, double Gang, double Zeit) { Warte(P, .2, Gang, Zeit, O, D); U.Rechne([&](int I) { return O[static_cast<size_t>(I)]; }, [&](int I) { return D[static_cast<size_t>(I)]; }); };
+	const auto Weit = [](const FUmzug& A, const FUmzug& B) { double M = 0; for (size_t I = 0; I < A.Orte.size(); ++I) M = std::max(M, Lang(A.Orte[I] - B.Orte[I])); return M; };
+	for (const double Bilder : {30., 60., 144.})
+	{
+		const double Dt = 1 / Bilder; FUmzug U, W, Vor1; PRUEFE(U.Baue(P, F) && W.Baue(P, F)); FRuhe R; double Zeit = 0;
+		for (int I = 0; I < 3 * static_cast<int>(Bilder); ++I) { Zeit += Dt; Lauf(U, 1., Zeit * 9.); W = U; U.Beruhige(R, Dt); PRUEFE(Weit(U, W) < .01); } // Rennen: kein einziger Eingriff
+		PRUEFE(R.Spruenge == 0); PRUEFE(Laengen(U));
+		// Ein einzelnes Bild mit falscher Haltung
+		Vor1 = U; Lauf(U, -1., 0.); W = U; const double Roh = Weit(W, Vor1); U.Beruhige(R, Dt); PRUEFE(Roh > 15.); PRUEFE(Weit(U, Vor1) < Roh * .12 + 100. * Dt); PRUEFE(Laengen(U));
+		for (int I = 0; I < 3; ++I) { Zeit += Dt; Lauf(U, 1., Zeit * 9.); W = U; U.Beruhige(R, Dt); } PRUEFE(Weit(U, W) < Roh * .75);
+		// Bleibt es bei der neuen Haltung, kommt er nach und nach dort an
+		Vor1 = U; for (int I = 0; I < static_cast<int>(Bilder); ++I) { Lauf(U, -1., 0.); W = U; U.Beruhige(R, Dt); PRUEFE(Weit(U, Vor1) < Roh * .55 + 130. * Dt); Vor1 = U; } PRUEFE(Weit(U, W) < .05);
+		// Nur ein Arm: Der Rest bleibt genau, wo er war
+		std::vector<bool> Arm1; U.Ast(Schluessel, Arm1); FRuhe A; Lauf(U, -1., 0.); U.Beruhige(A, Dt, 1., Arm1); Lauf(U, 1., 1.); W = U; U.Beruhige(A, Dt, 1., Arm1); PRUEFE(Lang(U.Ort(Kopf) - W.Ort(Kopf)) < 1e-6); PRUEFE(Lang(U.Ort(Fuss) - W.Ort(Fuss)) < 1e-6); PRUEFE(Laengen(U));
+	}
+	for (double X = -7; X < 7; X += .01) PRUEFE(std::abs(Halb(X + .01) - Halb(X)) < .03); // der Unterarm springt nirgends
+	return 0;
+}
+/** Blicke und Nicken: Der Kopf dreht sich in die richtige Richtung, ohne Ruck, und die Hand liegt auf der Brust, nicht darin. */
+static int Blicke(const std::vector<FKnochen>& F)
+{ using namespace calloway::szene;
+	for (const double Seit : {-1.05, -.5, .5, 1.05}) for (const char* Wort : {"", "nickt", "schuettelt", "umsehen", "senkt", "herz"})
+	{
+		FSpiel A; const std::string W = Wort; if (!W.empty()) PRUEFE(A.Tue(W)); A.ZielSeit = W == "umsehen" ? 0. : Seit; A.ZielHoch = .2; FUmzug U, V0; PRUEFE(U.Baue(F, F) && V0.Baue(F, F)); V Vor1; double Weit = 0;
+		for (int I = 0; I < 300; ++I)
+		{
+			A.Weiter(1 / 60., 0.); Stehe(U, F); Spiele(U, A, {}, I / 60., .3); const V Nase = Dreh(U.Seit(Kopf), {0, 1, 0}); if (I) Weit = std::max(Weit, Lang(Nase - Vor1)); Vor1 = Nase;
+		}
+		Stehe(V0, F); PRUEFE(Weit < .075); PRUEFE(Laengen(U)); PRUEFE(std::abs(A.Seit - A.ZielSeit) < .02);
+		if (W != "umsehen") PRUEFE(Seit < 0 ? Vor1.X > .3 * -Seit : Vor1.X < -.3 * Seit); // X zeigt nach links
+		if (W != "senkt") PRUEFE(Vor1.Z > .02);
+	}
+	{ FSpiel A; A.Tue("herz"); FUmzug U; U.Baue(F, F); for (int I = 0; I < 90; ++I) A.Weiter(1 / 60., 0.); Stehe(U, F); Spiele(U, A, {}, 1., .3); const V H = U.Ort(Hand), B = (U.Ort(Oberarm) + U.Ort(OberarmL)) * .5; std::cout << "Hand am Herzen: rechts " << -(H - B).X << ", vor " << (H - B).Y << ", hoch " << (H - B).Z << " Streckung " << Streckung(U, true) << '\n'; PRUEFE((H - B).Y > 14 && (H - B).Y < 24 && std::abs((H - B).X) < 10 && Laengen(U)); }
+	return 0;
+}
 int main(int Zahl, char** Arg)
 {
 	const std::string Ort = "Tests/figur/"; const auto Lucian = Lies(Ort + "Lucian.knochen"), Mann = Lies(Ort + "Mann1.knochen");
@@ -678,5 +716,7 @@ int main(int Zahl, char** Arg)
 	}
 	PRUEFE(Sz::Raum("kraehennest", "Rocco Krahl") && Sz::Raum("kraehennest", "Rocco Krahl")->Art == 3 && !Sz::Raum("schatten", "Isaak Brandt"));
 	FUmzug Leer; PRUEFE(!Leer.Baue({}, Lucian));
+	PRUEFE(Ruhig(Puppe(Lucian, .2), Lucian) == 0);
+	PRUEFE(Blicke(Lucian) == 0); PRUEFE(Blicke(Mann) == 0);
 	std::cout << "OK (figur): Laufen, Telefon, Waffen, Schlag, Winken, Szenen am Tisch mit Hut und Waffe, Mund und Regie an zwei Skeletten geprueft\n"; return 0;
 }

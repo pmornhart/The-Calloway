@@ -7,6 +7,10 @@
 #   ding KURZ | Modell | x y z Grad [Groesse]      licht x y z | RRGGBB | Candela | Radius [| KURZ]
 #   bild SEKUNDEN | von x y z [> x y z] | auf x y z [> x y z] | Winkel [> Winkel] | auf ab schwarz
 #     ab SEKUNDEN (erster Satz)   schrift Text | Unterzeile   geht KURZ | x y z Grad [Neigung] | ab | Dauer   tut KURZ | Regiewort | ab   ton Name | ab
+#       geht ... | laeuft (schon in Bewegung, wenn das Bild anfaengt), durch (bleibt am Ziel nicht stehen, der naechste Weg schliesst an), raus (geht hinaus und nach dem Schnitt weiter), schiebt (im Tempo dessen, was geschoben wird). Verbindbar.
+#         Gehtempo 0,42 bis 1,75 m/s, sonst Baufehler. Umsetzen (Dauer unter 0,06) nur am Bildanfang. Wer das Bild verlaesst, geht mit raus weit genug, dass man ihn nie anhalten sieht.
+#       tut KURZ | blick WEN | ab dreht den Kopf zu Figur, Ding oder Licht, tut KURZ | blick wieder geradeaus. Ohne Angabe sehen Zuhoerer von selbst zum Sprecher und nicken ab und zu.
+#       Gesten: nickt, schuettelt, umsehen, senkt (Kopf), hebt (wieder), herz (Hand auf die Brust), hand, beide, zeig, kinn, manschette, achseln, hutgruss, verbeugt/aufrecht.
 #     Name: Satz (die Bilder dauern mindestens so lange, wie darin gesprochen wird)
 # Meter. Im Zimmer ab der Zimmermitte, im Haus ab der Mitte seiner Haustuer, draussen ab der Blockmitte. X nach rechts, Y von der Strasse weg, Grad 0 = Blick nach +X, 90 = nach +Y.
 
@@ -27,13 +31,19 @@ licht -2.2 -5.55 2.76 | FFC488 | 12 | 9
 licht 2.2 -5.55 2.76 | FFC488 | 12 | 9
 licht -6.4 -5.55 2.76 | FFC488 | 10 | 9
 licht 6.4 -5.55 2.76 | FFC488 | 10 | 9
-bild 7 | von 7.5 -3.4 1.15 > 6.6 -3.6 1.25 | auf -3 -.3 1.5 > -2 -.6 1.4 | 46 | auf
+bild 9 | von 7.5 -3.4 1.15 > 6.6 -3.6 1.25 | auf -3 -.3 1.5 > -2 -.6 1.4 | 46 | auf
 tut L | traegt_koffer
-geht Z | 0 0 0 0 | 0 | 6.2
+geht Z | 0 0 0 0 | 0 | 6.8
 ton Amb_Bahnhof
+ab 1.8
+Erzähler: Es gibt Städte, in die man nicht zurückkommt. Und es gibt Port Halden.
 bild 6 | von -.12 2.25 1.55 > -.15 2.0 1.58 | auf -.62 -4 1.35 | 52
 geht L | -.6 .5 0 -90 | 0 | .01
 geht L | -.6 -2.7 0 -90 | .8 | 3.4
+bild 8 | von 3.1 -6.75 1.5 > 2.9 -6.55 1.52 | auf -.4 -2.4 1.3 | 46
+tut L | umsehen | .7
+ab 1.6
+Erzähler: Zwölf Jahre. Und es regnet immer noch denselben Regen.
 bild 9 | von 5.6 -3.4 1.3 > 5.3 -3.45 1.3 | auf -.75 -2.55 .95 | 43
 tut L | leer
 geht K | -.12 -2.42 .375 90 | 0 | .01
@@ -41,10 +51,14 @@ geht Z | 40 0 0 0 | 1.6 | 7.4
 ab 1.2
 Erzähler: Zwölf Jahre lang habe ich diese Nummer nicht gewählt. Tote telefonieren nicht.
 tut L | handy | 1.5
-bild 9 | von -1.95 -3.55 1.66 > -1.89 -3.56 1.66 | auf -.55 -2.72 1.62 | 32 | ab
+bild 11 | von -1.95 -3.55 1.66 > -1.85 -3.56 1.66 | auf -.55 -2.72 1.62 | 32 | ab
 tut L | ohr | .2
+tut L | ernst | 1.4
+tut L | senkt | 2.2
+tut L | hebt | 4.6
+tut L | schmunzeln | 7.6
 ton Klingeln | 1
-ab 5
+ab 5.4
 Lucian: Mara. Ich bin's.
 bild 5 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
 schrift THE CALLOWAY
@@ -58,8 +72,25 @@ wer E | Elias Thorn | 2.94 3.2 0 | hockt hut rund
 ding 1 | SM_Laden_Tasse | 3.45 3.42 .76 20
 ding 2 | SM_Laden_Tasse | 3.65 3.46 .76 200
 licht 3.6 2.2 2.3 | FFD0A0 | 7 | 5
-bild 8.5 | von 2.75 1.15 1.5 > 3.05 1.2 1.45 | auf 3.6 3.2 1.02 | 46 | auf
+bild 7.5 | von 1.2 1.6 1.72 > 1.75 1.8 1.6 | auf 3.6 3.2 1.05 | 44 | auf
+tut E | schmunzeln
+tut E | vor | .6
+ab 1.8
+Elias Thorn: Weißt du noch, was du gesagt hast, als ich dich damals erwischt habe?
+bild 5 | von 2.95 2.35 1.42 > 3.05 2.4 1.41 | auf 4.2 3.2 1.24 | 37
+tut L | ernst
+tut L | achseln | .7
+tut L | schmunzeln | 1.6
+ab .8
+Lucian: Dass deine Schuhe hässlich sind.
+bild 5.5 | von 4.12 2.42 1.42 > 4.08 2.45 1.41 | auf 2.98 3.2 1.24 | 37
+tut E | laecheln | .3
+tut E | nickt | 2.8
+ab .7
+Elias Thorn: Und du hattest gar keine an.
+bild 8.5 | von 2.75 1.15 1.5 > 3.05 1.2 1.45 | auf 3.6 3.2 1.02 | 46
 tut E | laecheln
+tut E | mitte
 tut E | hut_gibt | .8
 ab 4.6
 Elias Thorn: Ein Boss trägt Hut.
@@ -72,10 +103,31 @@ Lucian: Das ist deiner.
 bild 5 | von 3.35 1.1 1.45 > 3.6 1.05 1.42 | auf 3.6 3.2 1.08 | 44
 tut L | hut_auf
 tut E | schmunzeln
-bild 7 | von 4.1 2.45 1.4 > 4.06 2.48 1.4 | auf 2.98 3.2 1.25 | 37
+bild 7.8 | von 4.1 2.45 1.4 > 4.06 2.48 1.4 | auf 2.98 3.2 1.25 | 37
+tut E | schuettelt | .4
 Elias Thorn: Jetzt nicht mehr. Nicht so tief, Junge. Man muss deine Augen sehen.
-bild 5 | von 3.1 2.42 1.42 > 3.12 2.44 1.42 | auf 4.22 3.2 1.27 | 36 | ab
+bild 5 | von 3.1 2.42 1.42 > 3.12 2.44 1.42 | auf 4.22 3.2 1.27 | 36
+tut L | hebt
 tut L | laecheln | .8
+bild 6 | von 4.02 2.4 1.4 > 4.0 2.44 1.4 | auf 2.98 3.2 1.25 | 34
+tut E | ruhig
+tut E | hand | .8
+tut E | laecheln | 2
+Elias Thorn: Jetzt siehst du aus wie einer, dem man die Tür aufhält.
+bild 5 | von 3.14 2.44 1.42 > 3.16 2.46 1.42 | auf 4.22 3.2 1.27 | 34
+tut L | schmunzeln
+tut L | schraeg | .5
+Lucian: Und du siehst aus wie einer, der friert.
+bild 7 | von 4.0 2.44 1.4 > 3.92 2.52 1.39 | auf 2.98 3.2 1.25 | 33
+tut E | schmunzeln
+tut E | ernst | 2.6
+tut E | senkt | 4.4
+Elias Thorn: Irgendeiner friert immer, Junge. Das ist der Preis.
+bild 7.5 | von 3.35 1.12 1.45 > 2.5 1.3 1.6 | auf 3.6 3.2 1.08 | 44 | ab
+tut L | gerade
+tut E | hebt
+tut E | schmunzeln | .6
+tut L | nickt | 1.6
 
 @film nacht | Diese Nacht
 raum Zimmer
@@ -94,8 +146,11 @@ geht P | 1.60 2.81 .5785 -35 90 | 0 | .01
 schrift Kurz vor Mitternacht
 tut L | schlief
 ton Amb_Traufe
-bild 8 | von -2.6 -1.9 1.55 > -1.7 -1.2 1.45 | auf 1.6 1.9 1.0 | 50 | auf
+bild 8 | von -2.3 -.05 1.32 > -2.5 -.2 1.24 | auf -3.42 -.72 .86 | 36 | auf
 ab 2
+Erzähler: Den Hut habe ich an dem Abend dreimal abgesetzt und viermal wieder auf.
+bild 8 | von -2.6 -1.9 1.55 > -1.7 -1.2 1.45 | auf 1.6 1.9 1.0 | 50
+ab 1.4
 Erzähler: Er sagte, bald gehört das alles mir. Und er hatte recht.
 bild 7 | von .45 .5 1.55 > .68 1.95 1.5 | auf .78 5.6 1.18 | 46
 ab 1.6
@@ -105,9 +160,22 @@ geht P | 1.60 2.81 .5785 -35 90 | 0 | .01
 geht S | 1.60 2.77 .72 0 | 1.2 | .05
 ton Plopp | 1.2
 ton Plopp | 3
-bild 6.5 | von 1.1 .85 1.25 > 1.3 1.0 1.22 | auf 2.36 2.12 1.25 | 36 | ab
+bild 6.5 | von 1.1 .85 1.25 > 1.3 1.0 1.22 | auf 2.36 2.12 1.25 | 36
 tut L | wacht | .5
+tut L | umsehen | 2.2
 tut L | staunen | 2.6
+bild 9.5 | von 1.2 .92 1.24 > 1.42 1.12 1.24 | auf 2.36 2.12 1.27 | 33 | ab
+geht P | 1.62 2.72 -9 0 | 0 | .01
+geht S | 1.62 2.62 -9 0 | 0 | .01
+tut L | handy
+tut L | ernst | 1.2
+tut L | staunen | 3
+tut L | schuettelt | 4.2
+tut L | traurig | 5.4
+tut L | senkt | 6.4
+bild 7 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
+ab 1.2
+Erzähler: Drei Stunden vorher hatte er mir noch einen Kuchen bezahlt.
 
 @film beerdigung | Der Mann, der niemanden vergaß
 raum Friedhof
@@ -137,20 +205,101 @@ ding B7 | SM_Baum | 6.5 -19 -.05 20 1.35
 ding B8 | SM_Baum | -6.5 3.5 -.05 95 1.3
 ding B9 | SM_Baum | -38 -6 -.05 10 1.45
 ding B0 | SM_Baum | -12 -33 -.05 250 1.35
-bild 8 | von -3.2 -19.2 2.5 > -4.4 -18.4 2.1 | auf -8.9 -14.4 1.1 | 48 | auf
+bild 11 | von -3.2 -19.2 2.5 > -4.4 -18.4 2.1 | auf -8.9 -14.4 1.1 | 48 | auf
+geht O | -2.4 -10.4 0 180 | 0 | .01
+geht O | -10.6 -10.3 0 200 | 0 | 6.8 | laeuft durch
+geht O | -11.0 -12.9 0 0 | 6.8 | 2.4 | laeuft
 tut L | ernst
-bild 11 | von -7.05 -13.35 1.62 > -7.35 -13.60 1.64 | auf -9.75 -14.35 1.47 | 42 > 38
+tut L | senkt | 1
+tut W | umsehen | 2
+tut B | senkt | 3
+ab 2
+Erzähler: An dem Vormittag hatte in Port Halden kein einziger Laden offen. Er schuldete ja keinem etwas. Sie schuldeten alle ihm.
+bild 9 | von -8.95 -15.2 1.76 > -8.8 -14.75 1.73 | auf -8.4 -12.55 1.60 | 36
+tut P | gefasst
+tut P | hand | 1
+Pfarrer Lorenz: Elias Thorn hat in meiner Kirche nie gebetet. Er hat gesagt, er will niemandem etwas schulden.
+bild 5 | von -8.0 -13.65 1.66 > -8.15 -13.6 1.66 | auf -9.75 -13.4 1.60 | 32
+tut V | traurig
+tut V | senkt | .8
+tut V | hebt | 3
+tut V | blick L | 3.2
+bild 5.5 | von -8.85 -14.95 1.74 > -8.78 -14.72 1.73 | auf -8.4 -12.55 1.60 | 33
+tut P | blick L | .3
+tut P | nickt | 2.8
+Pfarrer Lorenz: Lucian. Er hätte gewollt, dass du etwas sagst.
+bild 12 | von -7.05 -13.35 1.62 > -7.35 -13.60 1.64 | auf -9.75 -14.35 1.60 | 42 > 40
+tut L | hebt
 tut L | gefasst
+tut L | blick P
+tut L | blick | 2.4
 tut L | hand | .8
 Lucian: Er hätte gewollt, dass ich etwas Kluges sage. Er hat immer gesagt: Rede kurz, Junge, die Leute wollen zum Kuchen.
-bild 9 | von -7.55 -14.02 1.70 > -7.8 -14.08 1.71 | auf -9.75 -14.3 1.58 | 30
+bild 5 | von -7.75 -15.38 1.86 > -7.95 -15.33 1.86 | auf -9.85 -15.2 1.90 | 34
+tut I | gefasst
+tut I | schmunzeln | .5
+tut I | traurig | 2.4
+tut I | senkt | 2.8
+tut M | senkt | 1
+bild 10 | von -7.55 -14.02 1.70 > -7.8 -14.08 1.71 | auf -9.75 -14.3 1.58 | 30
 tut L | gefasst
 tut L | beide | 1.2
+tut L | herz | 5.2
+tut L | traurig | 6.5
 Lucian: Er hat mir Schuhe gekauft, als ich keine hatte. Alles andere habe ich mir nur ausgeliehen. Von ihm.
-bild 11 | von -6.1 -17.5 2.35 > -6.6 -17.0 2.55 | auf -8.6 -14.8 .30 > -8.45 -14.85 -.35 | 44 > 40
-geht S | -8.4 -14.9 -1.78 90 | 1 | 9.4
-bild 6 | von -13.2 -17.6 1.9 > -13.8 -18.4 2.3 | auf -8.6 -13.6 1.2 | 46 | ab
-tut L | ernst
+bild 12 | von -6.1 -17.5 2.35 > -6.6 -17.0 2.55 | auf -8.6 -14.8 .30 > -8.45 -14.85 -.35 | 44 > 40
+geht S | -8.4 -14.9 -1.78 90 | 1 | 10
+tut L | senkt | 1.4
+tut I | hebt | 2
+tut D | senkt | 3
+tut W | senkt | 2.4
+ab 2.2
+Pfarrer Lorenz: Dann sind wir jetzt quitt, Elias.
+bild 11 | von -13.2 -17.6 1.9 > -13.8 -18.4 2.3 | auf -8.6 -13.6 1.2 | 46
+tut L | hebt
+tut V | blick L
+geht O | -10.8 -10.5 0 90 | .2 | 2.4 | durch
+geht O | -2.3 -9.0 0 10 | 2.6 | 7.4 | laeuft raus
+geht P | -8.2 -10.9 0 90 | 1.0 | 1.9 | durch
+geht P | -2.6 -10.2 0 10 | 2.9 | 4.9 | laeuft raus
+geht W | -10.6 -10.9 0 90 | 2.4 | 2.8 | durch
+geht W | -2.4 -10.0 0 10 | 5.2 | 7.2 | laeuft raus
+geht B | -9.7 -17.2 0 -50 | .8 | 2.0 | durch
+geht B | -2.6 -17.6 0 0 | 2.8 | 6.2 | laeuft raus
+geht V | -10.1 -12.2 0 100 | 4.2 | 1.6 | durch
+geht V | -10.3 -10.9 0 90 | 5.8 | 1.1 | laeuft durch
+geht V | -2.5 -9.4 0 10 | 6.9 | 6.8 | laeuft raus
+geht D | -7.1 -12.35 0 200 | 4.6 | 2.2 | durch
+geht D | -8.9 -12.9 0 -123 | 6.8 | 1.8 | laeuft
+geht L | -9.75 -14.3 0 57 | 7.4 | 1.3
+ab 1.8
+Erzähler: Zehn Minuten später war das Grab leer von Leuten. Beim Kuchen waren sie alle wieder da.
+bild 6.5 | von -9.0 -15.0 1.70 > -8.98 -14.8 1.70 | auf -8.9 -12.9 1.64 | 34
+tut D | ernst
+tut D | hutgruss | .3
+tut D | arme_runter | 2.4
+ab 1
+Kriminalrat Dorn: Schöne Rede, Herr Calloway. Ich habe alles mitgeschrieben.
+bild 6 | von -7.9 -13.3 1.70 > -8.02 -13.36 1.70 | auf -9.75 -14.12 1.60 | 31
+tut L | gefasst
+tut L | schmunzeln | 1
+ab .8
+Lucian: Dann haben Sie ja endlich mal etwas gegen mich in der Hand.
+bild 6.5 | von -8.98 -14.85 1.70 > -8.96 -14.7 1.70 | auf -8.9 -12.9 1.64 | 32
+tut D | schmunzeln
+tut D | ernst | 1.4
+tut D | nickt | 4
+ab .8
+Kriminalrat Dorn: Mein Beileid. Das meine ich ernst. Bis morgen früh um acht.
+bild 11 | von -5.4 -17.9 2.0 > -4.5 -18.7 2.6 | auf -9.2 -14.4 1.2 | 44 | ab
+geht D | -7.1 -12.3 0 10 | .4 | 2.0 | durch
+geht D | -2.4 -11.0 0 10 | 2.4 | 3.9 | laeuft raus
+geht L | -9.75 -14.3 0 0 | 1.6 | 1.4
+geht M | -10.15 -13.55 0 0 | 2.6 | 1.9
+tut M | blick L | 5
+tut L | senkt | 4
+tut L | blick M | 7.4
+tut L | hebt | 7.2
 
 @film kaimauer | Der Wagen
 raum Kai
@@ -164,30 +313,65 @@ licht 12 -9.25 5.9 | FFC488 | 60 | 16
 licht -12 -9.25 5.9 | FFC488 | 60 | 16
 licht 0 14 9 | 5A7CB8 | 260 | 40
 licht -16 -11 -6 | FFFFFF | 90 | 26 | V
-bild 6 | von 5.0 -9.4 1.55 > 4.4 -8.9 1.55 | auf .5 -4.8 1.1 | 46 | auf
+bild 7 | von 5.2 -9.5 1.55 > 4.9 -9.2 1.55 | auf .2 -5.5 1.15 | 48 | auf
 ton Amb_Hafen
+tut I | blick W
+tut I | senkt | 2.6
 ab 1.2
 Isaak Brandt: Schade um den Wagen.
 bild 5 | von .55 -3.75 1.75 > .7 -3.85 1.75 | auf 1.7 -5.2 1.66 | 33
+tut L | blick I
+tut L | schmunzeln | .8
 ab .8
 Lucian: Es ist deiner.
-bild 8.6 | von -5.6 -6.9 1.25 > -5.4 -5.0 1.05 | auf 0 -5.0 .85 > .2 -2.4 .7 | 46
+bild 5.5 | von 1.35 -5.45 1.78 > 1.28 -5.5 1.78 | auf 0 -7.0 1.9 | 34
+tut I | hebt
+tut I | blick L
+tut I | staunen | .3
+tut I | ernst | 1.6
+ab 1.6
+Isaak Brandt: Und wenn einer danach taucht?
+bild 6 | von .62 -3.85 1.75 > .75 -3.95 1.75 | auf 1.7 -5.2 1.66 | 31
+tut L | ruhig
+tut L | achseln | .7
+tut L | schmunzeln | 2
+ab .8
+Lucian: Dann findet er zwölf Mark und Pfefferminz.
+bild 8.6 | von -5.6 -6.9 1.25 > -5.4 -5.0 1.05 | auf 0 -5.0 1.2 > .1 -3.0 1.1 | 50
 geht I | 0 -6.61 0 90 | 0 | .9
+tut I | blick
 tut I | schieben | .6
-geht I | 0 -4.11 0 90 | 2.3 | 3.8
+geht I | 0 -4.11 0 90 | 2.3 | 3.8 | schiebt
 geht W | 0 -.75 0 90 | 2.3 | 3.8
 tut I | loslassen | 6.0
 geht W | 0 .35 -.25 90 -14 | 6.1 | 1.6
-bild 6 | von 8.4 6.4 -1.3 > 7.6 6.6 -1.5 | auf 0 2.4 -1.9 > 0 3.4 -2.7 | 52
+bild 6.5 | von 8.4 6.4 -1.3 > 7.6 6.6 -1.5 | auf 0 2.4 -1.9 > 0 3.4 -2.7 | 52
 geht W | 0 3.4 -3.3 90 -52 | 0 | 1.2
 geht W | 0 4.2 -5.6 90 -38 | 1.4 | 4.6
 ton Wasser | 1
 ton Crash | 1
-bild 6 | von 2.6 -8.2 1.8 > 2.2 -7.4 1.75 | auf .4 2 .9 | 44 | ab
+bild 9 | von .95 1.6 1.45 > .9 1.2 1.5 | auf .85 -1.65 1.72 | 44
 geht I | .4 -1.6 0 90 | 0 | .01
 geht L | 1.3 -1.7 0 90 | 0 | .01
-geht V | -9 -6 1 0 | 2 | 3
-ton Vorbei1 | 2.4
+tut I | senkt
+tut L | senkt | .4
+tut L | gefasst
+tut I | hebt | 2
+tut I | blick L | 2
+tut L | hebt | 3.4
+tut L | blick I | 4.2
+tut I | schmunzeln | 7
+ab 1.8
+Isaak Brandt: Jetzt bist du tot.
+Lucian: Wie sehe ich aus?
+Isaak Brandt: Nass.
+bild 9 | von -4.4 -2.9 1.45 > -5.2 -3.3 1.6 | auf 1.4 -3.6 1.25 > 3.6 -7.9 1.2 | 48 | ab
+tut L | blick
+tut I | blick
+geht L | 4.4 -10.0 0 -70 | .8 | 7.4 | raus
+geht I | 3.0 -10.4 0 -70 | 1.5 | 7.6 | raus
+geht V | -9 -6 1 0 | 3 | 3
+ton Vorbei1 | 3.4
 
 @film zweites_grab | Die eigene Beerdigung
 raum Friedhof
@@ -218,44 +402,83 @@ ding B7 | SM_Baum | 6.5 -19 -.05 20 1.35
 ding B8 | SM_Baum | -6.5 3.5 -.05 95 1.3
 ding B9 | SM_Baum | -38 -6 -.05 10 1.45
 ding B0 | SM_Baum | -12 -33 -.05 250 1.35
-bild 7 | von -13.1 -18.2 1.45 > -12.7 -17.5 1.40 | auf -10.7 -13.9 1.05 | 40 | auf
+bild 8 | von -13.1 -18.2 1.45 > -12.7 -17.5 1.40 | auf -10.7 -13.9 1.05 | 40 | auf
 tut L | traurig
+tut L | blick N
 ab 1.6
 Erzähler: Es gibt nicht viele Menschen, die auf ihrer eigenen Beerdigung waren.
-bild 5 | von -11.55 -13.15 1.60 > -11.35 -13.35 1.62 | auf -9.95 -14.75 1.62 | 34
-tut L | gefasst | 2.5
-bild 6 | von -19.3 -21.9 1.72 > -18.9 -21.55 1.70 | auf -9 -15.0 1.15 | 38
+bild 7.5 | von -11.55 -13.15 1.60 > -11.35 -13.35 1.62 | auf -9.95 -14.75 1.62 | 34
+tut L | gefasst
+tut L | nickt | 3.6
+tut L | schmunzeln | 4
+tut L | traurig | 6
+ab 1
+Lucian: Rutsch ein Stück, Elias. Ich habe den Platz neben dir gekauft.
+bild 10 | von -19.3 -21.9 1.72 > -18.9 -21.55 1.70 | auf -9 -15.0 1.15 | 38
 tut L | ernst
+tut L | blick
 geht L | -17.6 -20.1 0 32 | 0 | .01
-geht M | -9.3 -12.5 0 -75 | 0 | .01
-geht I | -7.2 -12.55 0 -117 | 0 | .01
-geht V | -6.2 -12.7 0 -134 | 0 | .01
-geht D | -5.6 -17.5 0 138 | 0 | .01
-geht W | -9.0 -17.5 0 77 | 0 | .01
-geht B | -7.9 -17.6 0 100 | 0 | .01
-geht P | -8.3 -12.15 0 -92 | 0 | .01
+geht M | -4.6 -12.95 0 180 | 0 | .01
+geht I | -3.4 -12.6 0 180 | 0 | .01
+geht V | -2.2 -12.5 0 180 | 0 | .01
+geht D | -9.95 -17.2 0 70 | 0 | .01
+geht W | -3.6 -18.1 0 180 | 0 | .01
+geht B | -2.6 -18.4 0 180 | 0 | .01
+geht P | -10.4 -11.5 0 -70 | 0 | .01
 geht E | -.7 -4.3 0 -140 | 0 | .01
-bild 13 | von -16.5 -18.9 1.62 > -16.3 -18.7 1.62 | auf -9.2 -12.8 1.40 | 15 > 12
+geht M | -9.3 -12.6 0 -75 | 0 | 4.4 | laeuft
+geht I | -7.2 -12.55 0 -117 | .2 | 3.6 | laeuft
+geht V | -6.2 -12.7 0 -134 | .3 | 3.8 | laeuft
+geht W | -9.0 -17.5 0 77 | 0 | 4.8 | laeuft
+geht B | -7.9 -17.6 0 100 | .4 | 4.8 | laeuft
+ab 2
+Erzähler: Ich habe mitgezählt. Drei haben geweint. Bei zweien habe ich es geglaubt.
+bild 14.5 | von -16.5 -18.9 1.62 > -16.3 -18.7 1.62 | auf -9.2 -12.8 1.40 | 15 > 12
 tut M | traurig
+tut M | hand | .6
+tut M | gefasst | 4
+tut M | herz | 7
+tut I | senkt | 2
 ab .8
 Mara Voss: Lucian Calloway hat nie etwas genommen, das er nicht auch hätte bezahlen können.
 Mara Voss: Er war pünktlich. Er war höflich. Und er war …
 Mara Voss: … ein bescheidener Mann …
 bild 5 | von -15.95 -20.05 1.70 > -16.0 -20.05 1.70 | auf -17.6 -20.1 1.66 | 34
-tut L | schmunzeln | 1.2
+tut L | schmunzeln | .8
+tut L | schuettelt | 1.6
 bild 12 | von -11.0 -17.7 2.3 > -10.6 -17.3 2.5 | auf -8.0 -14.6 .5 > -8.2 -14.8 -.1 | 46 > 42
 geht S | -8.4 -14.9 -1.78 90 | 1 | 10
+tut I | hebt
+tut W | senkt | 2
+tut B | senkt | 3
 ab 1
 Mara Voss: Er hat jedem hier einmal geholfen, und keiner durfte es weitersagen. Jetzt sage ich es.
-bild 7 | von -8.15 -14.05 1.66 > -8.0 -13.85 1.66 | auf -7.2 -12.55 1.68 | 32
+bild 10 | von -9.15 -15.05 1.68 > -9.2 -15.3 1.68 | auf -9.45 -17.35 1.60 | 42
+tut W | hebt
+tut W | gefasst
+tut W | blick D | .4
+tut W | hand | .6
+tut D | ernst
+tut D | schuettelt | 7
+ab .6
+Bürgermeister Wendt: Ein großer Verlust. Für die ganze Stadt.
+Kriminalrat Dorn: Vor allem für mich. Zwölf Aktenordner. Die kann ich jetzt alle wegwerfen.
+bild 8 | von -8.15 -14.05 1.80 > -8.0 -13.85 1.80 | auf -7.2 -12.55 1.90 | 32
+tut I | blick M
+tut I | schmunzeln | 3.4
+tut I | senkt | 5
 ab .4
 Mara Voss: Der Espresso geht heute aufs Haus. Er hätte das nie erlaubt. Er hätte bezahlt.
-tut I | schmunzeln | 3.4
-bild 5 | von -7.6 -11.8 1.9 > -7.1 -11.2 1.9 | auf -.7 -4.3 1.5 | 26
-bild 7 | von -7.1 -11.2 1.9 > -6.9 -11.0 1.9 | auf -.7 -4.3 1.5 > -.5 .2 1.5 | 26 | ab
-geht E | -.3 1.8 0 90 | .5 | 5.8
+bild 6 | von -7.6 -11.8 1.9 > -7.1 -11.2 1.9 | auf -.7 -4.3 1.5 | 26
+bild 5 | von -15.95 -20.05 1.70 > -16.05 -20.05 1.70 | auf -17.6 -20.1 1.66 | 30
+tut L | ernst
+tut L | schraeg | 1
+tut L | staunen | 2.2
+bild 10 | von -7.1 -11.2 1.9 > -6.9 -11.0 1.9 | auf -.7 -4.3 1.5 > -.5 .2 1.5 | 26 | ab
+geht E | -.3 13.5 0 90 | .5 | 15 | raus
 geht L | -9.8 -14.5 0 45 | 0 | .01
-ab .4
+tut L | gerade
+ab 1.2
 Erzähler: Alle waren da. Auch der, der es war. Ich wusste nur nicht, wer.
 
 @film frachter | Der Frachter
@@ -268,13 +491,26 @@ ding P | SM_Telefon | -.6 5.3 -9 0
 licht 1.25 -1.09 3.85 | FFC488 | 34 | 11
 licht 0 30 9 | 6A86C0 | 420 | 60
 licht -4 3 5 | 5A7CB8 | 24 | 14
-bild 8 | von 2.7 2.9 1.5 > 2.3 2.7 1.45 | auf 0 -.1 1.0 | 40 | auf
+bild 8.5 | von 2.7 2.9 1.5 > 2.3 2.7 1.45 | auf 0 -.1 1.0 | 40 | auf
 tut L | traurig
+tut L | senkt | 1
+tut L | hebt | 4
 ton Amb_Hafen
 ton Schiffshorn | 2
-bild 7 | von -1.0 -2.7 1.55 > -1.2 -3.2 1.65 | auf .2 20 -.4 | 48
+bild 9 | von -.6 -2.1 1.55 > -.95 -2.6 1.62 | auf .2 20 -.4 | 48
 ton Moewen | 1
-bild 9 | von 1.9 -2.3 2.0 > 2.7 -2.6 3.6 | auf .1 1.6 .7 | 50 | ab
+ab 1.6
+Erzähler: Von hier draußen passt Port Halden unter meinen Daumen. Letzte Woche hat es kaum unter meinen Hut gepasst.
+bild 8 | von 1.4 1.55 1.28 > 1.2 1.38 1.27 | auf 0 -.15 1.22 | 34
+tut L | gefasst
+tut L | blick | .2
+tut L | traurig | 3.2
+tut L | herz | 3.6
+ab 1.8
+Lucian: Mach's gut, Lucian.
+bild 11 | von 1.0 -2.3 2.0 > 1.2 -2.6 3.5 | auf .1 1.6 .7 | 50 | ab
+ab 1.4
+Erzähler: Ein toter Freund, ein falscher Name und zwölf Mark. Andere fangen mit weniger an.
 bild 5 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
 schrift Zwölf Jahre später | Herbst 2015
 
@@ -291,7 +527,7 @@ licht -3.2 1.6 2.0 | FFE2B8 | 1.6 | 5
 licht 7 4.0 2.6 | FFB060 | 46 | 7 | S
 licht 16 4.0 2.6 | FFB060 | 46 | 7 | R
 licht 25 4.0 2.6 | FFB060 | 46 | 7 | Q
-bild 9 | von -4.95 1.55 1.44 > -4.85 1.7 1.41 | auf -3.95 2.75 1.36 | 46 | auf
+bild 10 | von -4.95 1.55 1.44 > -4.85 1.7 1.41 | auf -3.95 2.75 1.36 | 46 | auf
 tut L | ernst
 geht S | -20 4.0 2.6 0 | 0 | 5
 geht R | -20 4.0 2.6 0 | 2 | 6.6
@@ -303,12 +539,23 @@ geht S | 12 4.0 2.6 0 | 0 | .01
 geht S | -20 4.0 2.6 0 | 3 | 6
 ab 1
 Erzähler: Und dann kam das hier. Jemand wusste, dass ich lebe. Und jemand wollte, dass ich nach Hause komme.
-bild 8 | von -3.18 1.98 1.43 > -3.21 2 1.42 | auf -4.22 2.54 1.24 | 40 | ab
+bild 7 | von -3.18 1.98 1.43 > -3.24 2.03 1.41 | auf -4.22 2.54 1.24 | 38
+geht Q | 14 4.0 2.6 0 | 0 | .01
+geht Q | -20 4.0 2.6 0 | 1 | 6
+tut L | blick K
+tut L | ernst
+tut L | schraeg | 1.6
+tut L | schmunzeln | 4.4
+ab 1.6
+Lucian: Und wer bist du?
+bild 9 | von -3.18 1.98 1.43 > -3.21 2 1.42 | auf -4.22 2.54 1.24 | 40 | ab
 geht R | 6 4.0 2.6 0 | 0 | .01
 geht R | -16 4.0 2.6 0 | .4 | 4.4
+tut L | blick
+tut L | gerade
 tut L | ruhig
-tut L | muede | .6
-tut L | schlaeft | 3.4
+tut L | muede | 1
+tut L | schlaeft | 3.8
 
 @film ankunft | Zu Hause
 raum Bahnsteig
@@ -325,13 +572,25 @@ licht 8.2 -2.55 2.76 | FFC488 | 12 | 9
 licht -2.2 -5.55 2.76 | FFC488 | 12 | 9
 licht 2.2 -5.55 2.76 | FFC488 | 12 | 9
 licht -.6 1.1 2.1 | FFE8C8 | 5 | 5
-bild 6 | von .9 -4.3 1.55 > .6 -4.6 1.55 | auf -.6 -.6 1.35 > -.6 -2.2 1.45 | 40 | auf
+bild 7 | von .9 -4.3 1.55 > .6 -4.6 1.55 | auf -.6 -.6 1.35 > -.6 -2.2 1.45 | 40 | auf
 tut L | traegt_koffer
 geht L | -.6 -2.7 0 -90 | .6 | 3.4
+tut L | umsehen | 4
 ton Amb_Bahnhof
-bild 6 | von -0.1 -4.15 1.62 > -0.12 -4.11 1.62 | auf -.6 -2.7 1.68 | 33 | ab
+bild 9 | von 5.6 -3.4 1.3 > 5.3 -3.45 1.35 | auf -.75 -2.55 1.1 | 43
+geht Z | 40 0 0 0 | 1.2 | 7.4
+geht L | -.6 -2.7 0 60 | 2.6 | 1.6
+tut L | blick Z | 2
+ab 1.4
+Erzähler: Keiner hat auf mich gewartet. Das ist bei Toten wohl so.
+bild 6 | von -0.1 -4.15 1.62 > -0.12 -4.11 1.62 | auf -.6 -2.7 1.68 | 33
+geht L | -.6 -2.7 0 -90 | 0 | .01
+tut L | blick
 tut L | ernst
 geht L | -.6 -2.7 0 -65 | 1.5 | 1.4
+tut L | schmunzeln | 3.6
+bild 8 | von -3.6 -2.5 1.5 > -3.0 -2.55 1.55 | auf 1.0 -3.0 1.35 | 44 | ab
+geht L | 11.5 -3.4 0 0 | .3 | 9.6 | raus
 
 @film ball | Die Eule
 raum haus:oper
@@ -351,11 +610,47 @@ licht 0 7.6 2.7 | FFC07A | 16 | 7
 licht 0 8 2.3 | FFE0B0 | 7 | 5
 licht -2.6 9.4 2.1 | FF9040 | 7 | 6
 licht 2.6 9.4 2.1 | FF9040 | 7 | 6
-bild 6 | von 1.9 5 1.8 > 1.2 4.9 1.7 | auf -0.3 8 1.3 | 52 | auf
+bild 8 | von -2.5 4.7 1.8 > -2.1 5.0 1.7 | auf -0.3 8 1.3 | 52 | auf
+geht L | -.2 2.3 0 90 | 0 | .01
+geht L | -.55 6.7 0 90 | 0 | 4.2 | laeuft
+geht I | 3.7 8.9 0 170 | 1 | 2
+tut B | blick L | 2.6
+tut F | blick L | 3
+tut C | nickt | 2
+tut L | umsehen | 4.6
 ton Radio_Tango
 ton Amb_Menge
-bild 5 | von 0.1 5.45 1.74 > 0.12 5.75 1.72 | auf -0.02 9.1 1.52 | 32
-bild 5 | von 0.3 8.05 1.62 > 0.27 8.12 1.63 | auf 0 9.2 1.66 | 40 | ab
+bild 6 | von .2 7.6 1.65 > .1 7.55 1.65 | auf -1.2 7.3 1.60 | 34
+geht A | -1.2 7.3 0 -43 | 0 | 1
+tut A | laecheln | .4
+tut A | hand | 1
+ab .9
+Vivienne Morel: Du bist spät dran. Zwölf Jahre und zehn Minuten.
+bild 5.5 | von -.35 8.0 1.66 > -.4 7.9 1.66 | auf -.55 6.7 1.66 | 34
+geht L | -.55 6.7 0 130 | 0 | .8
+tut L | schmunzeln | .2
+tut L | achseln | .8
+ab .8
+Lucian: Der Verkehr war mörderisch.
+bild 6 | von .2 7.6 1.65 > .12 7.56 1.65 | auf -1.2 7.3 1.60 | 32
+tut A | schmunzeln
+tut A | ernst | 1.6
+tut A | blick E | 3.4
+ab .6
+Vivienne Morel: Lach weiter. Und dreh dich nicht um. Jemand sieht dich an.
+bild 6 | von 0.1 5.45 1.74 > 0.12 5.75 1.72 | auf -0.02 9.1 1.52 | 32
+geht L | -.55 6.7 0 90 | .6 | 1.6
+tut E | blick L
+tut A | blick
+bild 7 | von 0.3 8.05 1.62 > 0.27 8.12 1.63 | auf 0 9.2 1.66 | 40
+tut E | blick
+tut E | schraeg | 1
+tut E | gerade | 2.8
+tut E | verbeugt | 3
+tut E | aufrecht | 5
+bild 5 | von -.1 8.1 1.66 > -.2 7.85 1.67 | auf -.55 6.7 1.67 | 30 | ab
+tut L | ernst
+tut L | staunen | 1.4
 
 @film sternwarte | Der leere Stuhl
 raum haus:sternwarte
@@ -367,10 +662,37 @@ ding M | SM_Maske_Eule | -0.38 7.57 .58 -50
 ding B | SM_Beute_Einladungen | -0.36 7.4 .47 -50 .5
 licht 0 7.5 2.9 | 9CB8FF | 22 | 7
 licht 2.6 5.1 2.2 | FFC07A | 5 | 6
-bild 6 | von 0.5 4.4 1.85 > 0.2 4.9 1.7 | auf -0.1 7.4 .95 | 50 | auf
-bild 5 | von 0.35 6.35 1.05 > 0.15 6.6 .95 | auf -0.38 7.55 .58 | 38
-bild 5 | von -0.35 7.15 1.62 > -0.31 7.12 1.62 | auf 1 6.4 1.68 | 32 | ab
+bild 7 | von 2.9 7.6 1.75 > 2.6 7.3 1.72 | auf .2 4.4 1.35 > -.5 6.2 1.4 | 54 | auf
+geht L | .6 3.3 0 90 | 0 | .01
+geht I | -.3 2.0 0 90 | 0 | .01
+geht L | 1 6.4 0 140 | 0 | 3.2 | laeuft
+geht I | -1.35 5.5 0 90 | 0 | 3.2 | laeuft durch
+geht I | -1.25 7.1 0 30 | 3.2 | 1.7 | laeuft
+tut L | ernst
+tut L | umsehen | 3.4
+bild 7 | von 0.3 3.5 1.8 > 0.1 3.9 1.75 | auf -0.15 7.4 1.2 | 57
+tut L | blick S
+tut I | blick S
+tut I | vor | .4
+ab 2
+Isaak Brandt: Der Stuhl ist noch warm.
+bild 5 | von -0.35 7.15 1.62 > -0.33 7.13 1.62 | auf 1 6.4 1.66 | 33
+tut L | blick I
+tut L | hand | .3
+Lucian: Fass nichts an.
+bild 5.5 | von -.1 6.3 1.78 > -.15 6.35 1.78 | auf -1.25 7.1 1.9 | 34
+geht I | -1.25 7.1 0 -17 | 0 | .8
+tut I | mitte
+tut I | blick L
+tut I | senkt | 2.6
+ab .9
+Isaak Brandt: Ich habe schon.
+bild 6 | von 0.35 6.35 1.05 > 0.15 6.6 .95 | auf -0.38 7.55 .58 | 38
+bild 6.5 | von -0.35 7.15 1.62 > -0.31 7.12 1.62 | auf 1 6.4 1.68 | 32 | ab
+tut L | blick B
 tut L | staunen | .8
+tut L | hebt | 3
+tut L | ernst | 4
 
 @film leeres_grab | Steine
 ort friedhof
@@ -383,12 +705,34 @@ ding A | SM_GrabOffen | -8.4 -14.9 .22 90 .85
 ding S | SM_SargOffen | -8.4 -14.9 .23 90 .85
 ding Z | SM_Beute_Spaten | -7.4 -16.6 .22 40
 licht -8.0 -15.5 1.9 | FFD9A0 | 14 | 6
-bild 6 | von -5.0 -18.2 2.2 > -5.6 -17.6 2.0 | auf -9 -14.6 1.12 | 46 | auf
-bild 6 | von -10.0 -14.2 2.0 > -9.7 -14.4 1.75 | auf -8.4 -14.95 .3 | 50
-ton Kiste | .6
-bild 6 | von -8.0 -14.9 1.45 > -8.1 -14.85 1.5 | auf -9.7 -14.6 1.64 | 32 | ab
+bild 6.5 | von -8.3 -14.2 1.62 > -8.25 -14.1 1.62 | auf -7.0 -12.4 1.92 | 36 | auf
+tut I | ernst
+tut I | blick S
+tut I | blick L | 1.6
+ab 1.9
+Isaak Brandt: Soll ich klopfen?
+bild 5 | von -8.0 -14.9 1.45 > -8.05 -14.88 1.47 | auf -9.7 -14.6 1.64 | 32
+tut L | ernst
+tut L | schuettelt | .3
+ab 1
+Lucian: Mach auf.
+bild 7 | von -9.3 -13.75 2.1 > -9.15 -14.0 1.85 | auf -8.4 -14.95 .3 | 50
+ton Kiste | .2
+tut N | senkt
+tut L | senkt
+bild 7.5 | von -8.0 -14.9 1.45 > -8.1 -14.85 1.5 | auf -9.7 -14.6 1.64 | 32
+tut L | hebt | .6
 tut L | staunen
+tut L | schuettelt | 2
 tut L | zorn | 3
+ab 3
+Lucian: Er liegt nicht drin.
+bild 9 | von -5.0 -18.2 2.2 > -5.6 -17.6 2.0 | auf -9 -14.6 1.12 | 46 | ab
+tut N | hebt
+tut N | blick L | .6
+tut I | senkt | 2
+ab 1.2
+Lucian: Zwölf Jahre habe ich um einen Haufen Kies getrauert.
 
 @film abschied_oben | Sonnenaufgang
 raum haus:penthouse
@@ -400,24 +744,56 @@ wer F | Helene Falk | 1.5 4.4 -160 | steht
 licht 0 3.2 2.7 | FFD2A0 | 9 | 6
 licht 0 0.3 1.4 | FF9A50 | 26 | 9
 licht 2.4 5.3 2.1 | FFC890 | 4 | 6
-bild 6 | von -1.9 5.7 1.65 > -1.5 5.8 1.65 | auf -0.1 3.8 1.35 | 46 | auf
+bild 7 | von -1.9 5.7 1.65 > -1.5 5.8 1.65 | auf -0.1 3.8 1.35 | 46 | auf
+tut E | blick L
+tut L | blick E | 1
 bild 5 | von -0.52 3.1 1.7 > -0.49 3.12 1.7 | auf 0.35 4.05 1.62 | 38
 tut E | traurig
 Elias Thorn: Du weinst.
-bild 4 | von 0.32 4.65 1.68 > 0.3 4.63 1.68 | auf -0.75 3.7 1.68 | 34
+bild 5 | von 0.32 4.65 1.68 > 0.3 4.63 1.68 | auf -0.75 3.7 1.68 | 34
 tut L | traurig
+tut L | schuettelt | .3
 Lucian: Das ist Regen.
 bild 4 | von -0.5 3.14 1.7 > -0.47 3.16 1.7 | auf 0.35 4.05 1.62 | 39
 tut E | schmunzeln
 Elias Thorn: Hier oben?
 bild 7 | von 0.3 4.62 1.66 > 0.22 4.54 1.67 | auf -0.75 3.7 1.69 | 37
 tut L | traurig
+tut L | schmunzeln | 4
 ab 1.4
 Elias Thorn: So. Jetzt sieht man deine Augen.
-bild 7 | von -2.9 5.5 1.7 > -3.1 5.8 1.8 | auf -0.4 2.8 1.3 | 50 | ab
-geht E | 3.3 5 0 20 | .4 | 4.2
-geht F | 3.5 5.6 0 20 | .2 | 4.2
-geht L | -0.75 3.7 0 -90 | 2.6 | 1.6
+bild 5 | von .9 3.3 1.66 > .86 3.26 1.66 | auf 1.5 4.4 1.60 | 34
+tut F | blick E
+tut F | ernst
+tut F | nickt | 2.8
+Helene Falk: Herr Thorn. Der Wagen wartet.
+bild 7 | von -0.5 3.14 1.7 > -0.47 3.16 1.7 | auf 0.35 4.05 1.62 | 37
+tut E | blick F
+tut E | schmunzeln
+tut E | blick L | 4.6
+Elias Thorn: Auf mich hat zwölf Jahre lang keiner gewartet. Wie höflich.
+bild 6 | von 0.28 4.6 1.66 > 0.24 4.56 1.67 | auf -0.75 3.7 1.68 | 35
+tut L | ruhig
+tut L | blick F
+tut L | hand | .5
+Lucian: Kommissarin. Ist die Suppe gut, da, wo er hinkommt?
+bild 4.5 | von .9 3.3 1.66 > .88 3.28 1.66 | auf 1.5 4.4 1.60 | 32
+tut F | blick L
+tut F | schuettelt | .2
+ab .9
+Helene Falk: Nein.
+bild 12 | von -2.9 5.5 1.7 > -3.2 5.9 1.85 | auf .2 3.2 1.4 > 2.6 3.2 1.35 | 58 | ab
+geht E | .35 4.05 0 5 | 0 | .01
+geht F | 1.5 4.4 0 0 | 0 | .01
+tut E | blick
+tut F | blick
+tut L | blick E
+geht F | 10 4.3 0 0 | .2 | 7.6 | raus
+geht E | 9.5 3.6 0 0 | 1.2 | 8.4 | raus
+tut L | blick | 4.2
+geht L | -0.75 3.7 0 -90 | 4 | 1.8
+ab 5.4
+Erzähler: Er hat sich nicht umgedreht. Ich auch nicht.
 
 @film tafel | Neun Teller
 raum haus:reiher
@@ -454,11 +830,47 @@ tut M | laecheln
 tut V | laecheln
 tut N | laecheln
 tut E | laecheln
-bild 6 | von 1.4 4.1 1.42 > 1.42 4.1 1.42 | auf 2.6 4.2 1.24 | 40
+tut J | umsehen | 1
+tut E | blick O | .6
+tut O | nickt | 2.2
+tut N | blick I | 2
+tut V | blick L | 3
+bild 8 | von -.35 4.6 1.4 > -.33 4.5 1.39 | auf -.15 3.22 1.24 | 36
+tut M | blick I
+tut M | hand | .6
+tut M | laecheln
+tut M | blick L | 4
+Mara Voss: Neun Teller. Und diesmal sitzt auch vor jedem einer.
+bild 5.5 | von 1.4 4.1 1.42 > 1.42 4.1 1.42 | auf 2.6 4.2 1.24 | 40
+tut E | blick
 tut A | laecheln
-bild 6 | von 0.77 4.65 1.38 > 0.77 4.5 1.36 | auf 0.75 3.22 1.26 | 36
-tut L | laecheln | 1.5
-bild 8 | von 3.55 1.7 2.0 > 3.75 1.5 2.2 | auf 0.45 4.2 .9 | 54 | ab
+tut A | blick M
+tut A | nickt | 1.4
+bild 6.5 | von 1.6 3.85 1.4 > 1.6 3.92 1.4 | auf 1.65 5.18 1.24 | 36
+tut O | ernst
+tut O | zeig | .5
+tut O | blick L
+tut O | laecheln | 3.4
+Käthe Onken: Wenn jetzt einer eine Rede hält, fahre ich wieder.
+bild 6 | von -.7 3.8 1.5 > -.7 3.86 1.5 | auf -.75 5.18 1.44 | 36
+tut N | blick
+tut I | ernst
+tut I | senkt | .5
+tut I | hebt | 2.6
+ab 1.4
+Isaak Brandt: Die Suppe wird kalt.
+bild 7 | von 0.77 4.65 1.38 > 0.77 4.5 1.36 | auf 0.75 3.22 1.26 | 36
+tut L | blick I
+tut L | schmunzeln | .3
+tut L | blick | 3
+tut L | laecheln | 3
+ab 1
+Lucian: Danke, Isaak. Das war die Rede.
+bild 10 | von 3.55 1.7 2.0 > 3.75 1.5 2.2 | auf 0.45 4.2 .9 | 54 | ab
+tut M | laecheln
+tut V | umsehen | 1
+tut J | blick M | 1
+tut I | schmunzeln
 
 @film abspann | Ein letzter Anruf
 raum Zimmer
@@ -492,10 +904,16 @@ tut L | handy
 tut L | ohr | .8
 ab 2.4
 Lucian: Ja?
-bild 9 | von 1.35 1.05 1.2 > 1.4 1.1 1.2 | auf 2.36 2.12 1.31 | 35 | ab
+bild 9 | von 1.35 1.05 1.2 > 1.4 1.1 1.2 | auf 2.36 2.12 1.31 | 35
 tut L | ohr
 tut L | schmunzeln | 3.4
 ab .8
 Elias Thorn: Die Suppe hier ist versalzen, Junge.
+bild 8 | von 1.12 .86 1.25 > 1.0 .74 1.28 | auf 2.36 2.12 1.28 | 35 | ab
+tut L | ohr
+tut L | laecheln | 1.6
+tut L | senkt | 4.6
+ab .9
+Lucian: Ich weiß. Ich habe extra gefragt.
 bild 6 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
 schrift Ende | Ab hier gehört dir die Stadt
