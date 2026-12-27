@@ -49,6 +49,8 @@ bool Friedhof(int CellX, int CellY);
 /** Grabstein in Metern ab Blockmitte. Art: 0 rund, 1 Kreuz, 2 Stele. Dreh ist die leichte Schieflage in Grad. Nummer 0 ist das neue Grab, davor steht die Bank. */
 struct FGrab { float X, Y, Dreh, Gross; int Art; };
 const std::vector<FGrab>& Graeber();
+/** Lucians eigener Stein, rechts neben dem seines Lehrers. Steht erst nach der Vorgeschichte da. */
+FGrab EigenesGrab();
 /** Feste Sitzbank: Mitte in Metern auf dem geraden Plan und Blickrichtung in Grad. */
 struct FSitzbank { FPoint Ort; float Blick; };
 /** Die Bank, die an jedem Ort immer schon dasteht: auf dem Gehweg neben der Tuer, am Friedhof innen direkt vor dem neuen Grab. */

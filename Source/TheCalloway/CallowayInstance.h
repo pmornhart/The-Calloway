@@ -74,6 +74,9 @@ public:
 	static UMaterialInterface* Material(const TCHAR* Name);
 	/** Eigenes Zeichen und eigener Name fuer das Fenster, keine Hinweise von Unreal im Bild. true: erledigt. */
 	static bool OwnWindow(class UWorld* World);
+	/** Eigener Platz in der Taskleiste, getrennt vom Unreal-Editor. Muss vor dem ersten Fenster passieren. */
+	static void OwnTask();
+	virtual void Init() override;
 	static UStaticMesh* Shape(const TCHAR* Name);
 	/** Eigene Modelle aus /Game/Modelle. nullptr, solange Einrichten.bat sie nicht geholt hat, dann nimmt das Spiel die einfachen Formen. */
 	static UStaticMesh* Model(const FString& Name);

@@ -166,9 +166,9 @@ void ACallowayHaeuser::Furnish(FRoom& R)
 void ACallowayHaeuser::Raise(const calloway::hausraum::FPlan& Plan, const FVector& At, AStaticMeshActor& Host)
 {
 	const Oh::FHaus& H = *Plan.Haus; const FString Id = UTF8_TO_TCHAR(H.Id); const Oh::FOrt O = Plan.Rein(Oh::FOrt{0.f, 0.f}); const FTransform T(FRotator(0, 90.f * Plan.Dreh, 0), At + FVector(O.X, O.Y, 0));
-	const auto Piece = [&](UStaticMesh* What, const FTransform& Where) { if (!What) return; UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(&Host); C->SetMobility(EComponentMobility::Movable); C->SetupAttachment(Host.GetRootComponent()); C->SetStaticMesh(What); C->SetCollisionProfileName(TEXT("NoCollision")); C->RegisterComponent(); C->SetWorldTransform(Where); };
+	const auto Piece = [&](UStaticMesh* What, const FTransform& Where) -> UStaticMeshComponent* { if (!What) return nullptr; UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(&Host); C->SetMobility(EComponentMobility::Movable); C->SetupAttachment(Host.GetRootComponent()); C->SetStaticMesh(What); C->SetCollisionProfileName(TEXT("NoCollision")); C->RegisterComponent(); C->SetWorldTransform(Where); return C; };
 	Piece(UCallowayInstance::Model(TEXT("SM_Haus_") + Id), T); Piece(UCallowayInstance::Model(TEXT("SM_Innen_") + Id), T);
-	UStaticMesh* Door = H.Tueren.N > 0 ? UCallowayInstance::Model(TEXT("SM_Tuer_") + Id) : nullptr; for (const Oh::FTuer& D : H.Tueren) Piece(Door, FTransform(FRotator(0, D.Dreh, 0), FVector(D.X, D.Y, 0)) * T);
+	UStaticMesh* Door = H.Tueren.N > 0 ? UCallowayInstance::Model(TEXT("SM_Tuer_") + Id) : nullptr; CopyOf = &H; CopyAt = T; CopyLeaves.Reset(); CopySwing.Init({}, H.Tueren.N); for (const Oh::FTuer& D : H.Tueren) CopyLeaves.Add(Piece(Door, FTransform(FRotator(0, D.Dreh, 0), FVector(D.X, D.Y, 0)) * T));
 	TMap<int32, UInstancedStaticMeshComponent*> Kinds; for (const Oh::FMoebel& M : H.Moebel) if (!M.bAussen && !Plan.Weicht({M.X, M.Y}, M.Z))
 	{
 		UInstancedStaticMeshComponent*& C = Kinds.FindOrAdd(M.Modell); if (!C) { UStaticMesh* What = UCallowayInstance::Model(UTF8_TO_TCHAR(Oh::Modell(M.Modell))); if (!What) continue; C = Many(&Host, What, 0.f); }
@@ -257,6 +257,17 @@ void ACallowayHaeuser::Swing(FRoom& R, float DeltaSeconds, const TArray<ACallowa
 		if (R.Bolts.IsValidIndex(I) && R.Bolts[I].IsValid()) { const bool bLock = bShut && !bWant && Now == 0.; if (R.Locked[I] != bLock) { R.Locked[I] = bLock; R.Bolts[I]->SetCollisionProfileName(bLock ? TEXT("BlockAll") : TEXT("NoCollision")); } }
 	}
 }
+void ACallowayHaeuser::StepCopy(float DeltaSeconds, const TArray<ACallowayFighter*>& People)
+{
+	if (!CopyOf) return;
+	for (int32 I = 0; I < CopyLeaves.Num(); ++I) if (UStaticMeshComponent* C = CopyLeaves[I].Get())
+	{
+		const Oh::FTuer& T = CopyOf->Tueren[I]; if (T.bSchiebt || T.Y < 60.f) continue; // nur zwischen den Zimmern
+		calloway::tuer::FBlatt& B = CopySwing[I]; const double Was = B.Winkel; ACallowayFighter::SwingLeaf(B, CopyAt, FVector(T.X, T.Y, 0), T.Spiegel ? 1. : -1., T.Breit, People, DeltaSeconds, false);
+		const FVector Ear = CopyAt.TransformPosition(FVector(T.X, T.Y, 110)); if (B.bGing) UCallowayInstance::SoundAt(this, TEXT("Ladentuer"), Ear, .6f, 1600.f); if (B.bFiel) UCallowayInstance::SoundAt(this, TEXT("Tuer_zu"), Ear, .45f, 1200.f);
+		if (B.Winkel != Was) C->SetWorldTransform(FTransform(FRotator(0, T.Dreh + (T.Spiegel ? 1. : -1.) * FMath::RadiansToDegrees(B.Winkel), 0), FVector(T.X, T.Y, 0)) * CopyAt);
+	}
+}
 void ACallowayHaeuser::Step(float DeltaSeconds, const FVector& Eye, const TArray<ACallowayFighter*>& People, bool bShut, bool bGuests, bool bFear)
 {
 	const float Now = GetWorld()->GetTimeSeconds();
@@ -308,6 +319,7 @@ bool ACallowayMode::HouseAct()
 	else { Boss->SetActorRotation(FRotator(0, Yaw, 0)); Boss->Greet(Boss->GetActorLocation() + FRotator(0, Yaw, 0).Vector() * 200., 2.4f, false); }
 	if (static_cast<Oh::EArt>(T.Art) == Oh::EArt::Trinken) Blip(TEXT("Tippen"));
 	if (*T.Sagt) Say(FString(UTF8_TO_TCHAR(T.Sagt)), 4.5f);
+	if (ShopNow >= 0 && City->OwnHouse(ShopNow) == &City->Homes->House(I)) PlanDone(ShopNow);
 	return true;
 }
 bool ACallowayMode::HomeDoor(bool bBed, FTransform& Out) const
@@ -333,7 +345,7 @@ void ACallowayMode::UpdateHouse(float DeltaSeconds)
 	TArray<ACallowayFighter*> People; if (!bDriving) People.Add(Boss); for (const TArray<TObjectPtr<ACallowayFighter>>* List : {&Officers, &Guards, &Enemies, &Suspects}) for (ACallowayFighter* X : *List) if (X && !X->IsRiding() && !X->bDown) People.Add(X);
 	if (Rider && !Rider->IsRiding()) People.Add(Rider);
 	if (Subject) People.Add(Subject);
-	const bool bPast = Game().InPast(), bIn = InHouse(); City->Homes->Step(DeltaSeconds, View()->GetActorLocation(), People, !bIn && (bPast || Game().Wanted() >= 2), !bPast, InCombat() || GetWorld()->GetTimeSeconds() < PanicUntil);
+	const bool bPast = Game().InPast(), bIn = InHouse(); City->Homes->Step(DeltaSeconds, View()->GetActorLocation(), People, !bIn && (bPast || (Game().Wanted() >= 2 && !MaraTalks())), !bPast, InCombat() || GetWorld()->GetTimeSeconds() < PanicUntil);
 	bHouseIn = bIn;
 }
 

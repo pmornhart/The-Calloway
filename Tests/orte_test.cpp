@@ -57,6 +57,7 @@ int main()
 		{
 			const laden::FPlatz& Q = P[I]; const std::string Name = S.Name + ", " + Goods()[static_cast<size_t>(Q.Gut)].Name; ++Waren; Pruefe(W.Kommt({0.f, -140.f}, Q.Steh, 26.f), Name + ": der Platz davor ist nicht zu erreichen");
 			const float Weit = std::hypot(Q.X - Q.Steh.X, Q.Y - Q.Steh.Y); Pruefe(laden::Naechste(P, Q.Steh, {(Q.X - Q.Steh.X) / Weit, (Q.Y - Q.Steh.Y) / Weit}) == static_cast<int>(I), Name + ": davor wird eine andere Ware gewaehlt");
+			for (const laden::FKasten& K : H->Hind) if (K.Z1 > 80.f && K.Z1 < 140.f && Q.X > K.X0 && Q.X < K.X1 && Q.Y > K.Y0 && Q.Y < K.Y1 && std::fabs(K.Z1 - Q.Z) < 16.f) Pruefe(Q.SchildZ - 4.3f > Q.Z - .5f, Name + ": das Preisschild steckt in der Theke");
 			Pruefe(Q.Z > 30.f && Q.Z < 215.f, Name + ": liegt zu hoch oder zu tief");
 			for (size_t V = I + 1; V < P.size(); ++V) Pruefe(std::hypot(P[V].X - Q.X, P[V].Y - Q.Y) > 24.f, Name + ": Waren stehen ineinander");
 		}

@@ -202,6 +202,7 @@ bool ACallowayMode::EatsHere() const { const float D = TargetMeters(); return Ga
 bool ACallowayMode::BuyGood(int32 Shop, int32 Good)
 {
 	calloway::FGame& G = Game(); if (!G.Buy(Shop, Good)) return false;
+	PlanDone(Shop);
 	if (GoodAt(Good).Kind == calloway::EGood::Essen)
 	{
 		Boss->Health = Boss->Stats.Health;

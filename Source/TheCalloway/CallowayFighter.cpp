@@ -196,7 +196,8 @@ int32 ACallowayFighter::PickFigure(ECallowayRole InPart, const FString& InName, 
 	default: break;
 	}
 	const bool bAny = InName.StartsWith(TEXT("Passant")); const int32 First = bWoman ? FirstWoman : FirstMan, Many = bWoman ? FigureCount - FirstWoman : FirstWoman - FirstMan;
-	return First + (bAny ? FMath::RandRange(0, Many - 1) : static_cast<int32>(Sum % static_cast<uint32>(Many)));
+	const int32 Pick = First + (bAny ? FMath::RandRange(0, Many - 1) : static_cast<int32>(Sum % static_cast<uint32>(Many)));
+	return FString(Figures[Pick].Name) == TEXT("Frau4") ? First + (bAny ? FMath::RandRange(0, 2) : 0) : Pick; // so sieht nur Mara aus, sonst liefe sie scheinbar ueberall herum
 }
 bool ACallowayFighter::WearFigure(int32 Index)
 {

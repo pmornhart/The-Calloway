@@ -205,6 +205,24 @@ inline FPunkt Halte(const std::vector<FKasten>& Hoch, const std::string& Name, F
 	float Best = 1e9f; FPunkt N = P; for (const float X : XX) for (const float Y : YY) { const FPunkt T{X, Y, std::min(P.Z, Decke(Name, X) - R)}; const float D = std::hypot(X - P.X, Y - P.Y); if (D < Best && Sichtbar(Hoch, Name, T)) { Best = D; N = T; } }
 	return N;
 }
+/** Hebt die Kamera ueber Tresen und Theken, bis sie frei steht und das Gesicht dahinter sieht. In einem Tresen waere das Bild schwarz. */
+inline float Blickhoehe(const std::vector<FKasten>& Alle, FPunkt P, FPunkt Ziel)
+{
+	const float R = kLinse + 2.f; const auto Frei = [&]
+	{
+		for (const FKasten& K : Alle)
+		{
+			if (K.Z1 < 98.f || K.Z1 > 150.f) continue;
+			if (P.X > K.X0 - R && P.X < K.X1 + R && P.Y > K.Y0 - R && P.Y < K.Y1 + R && P.Z > K.Z0 - R && P.Z < K.Z1 + R) return false;
+			float A = 0.f, B = .86f; const float O[] = {P.X, P.Y, P.Z}, D[] = {Ziel.X - P.X, Ziel.Y - P.Y, Ziel.Z - P.Z}, Von[] = {K.X0, K.Y0, K.Z0}, Bis[] = {K.X1, K.Y1, K.Z1 + 4.f};
+			for (int I = 0; I < 3; ++I) { if (std::fabs(D[I]) < 1e-3f) { if (O[I] < Von[I] || O[I] > Bis[I]) B = -1.f; continue; } const float S = (Von[I] - O[I]) / D[I], T = (Bis[I] - O[I]) / D[I]; A = std::max(A, std::min(S, T)); B = std::min(B, std::max(S, T)); }
+			if (A < B) return false;
+		}
+		return true;
+	};
+	while (P.Z < 176.f && !Frei()) P.Z += 6.f;
+	return P.Z;
+}
 /** Ort der Verfolgerkamera wie in Unreal: Arm nach hinten, dazu der Versatz ueber die Schulter. */
 inline FPunkt Verfolger(FPunkt Ich, float Blick, float Neig, float Lang, float Seite, float Hoch)
 {

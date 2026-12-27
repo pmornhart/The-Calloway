@@ -71,6 +71,8 @@ public:
 	void SetWorld(const calloway::FWelt& In, float Blitz, bool bNow);
 	/** Drinnen gibt es weder Himmel noch Regen noch Mond. */
 	void Indoors(bool bOn, bool bView = false);
+	/** Welche der beiden Steine schon stehen: der von Elias Thorn ab seiner Beerdigung, Lucians eigener nach der Vorgeschichte. */
+	void ShowGraves(bool bThorn, bool bMine);
 	/** Stellt die echte Umgebung dieses Hauses noch einmal um seine zweite Ausgabe herum, damit man durch die Scheiben die eigene Strasse sieht. There: Haustuer der zweiten Ausgabe. Alles haengt an Host. */
 	bool Backdrop(const calloway::orte::FHaus& House, const FTransform& There, AActor& Host);
 	/** Sieht man gerade von drinnen die Strasse? */
@@ -260,6 +262,8 @@ private:
 	void PlaceDebris(int32 Index);
 	void UpdateDebris(float DeltaSeconds);
 	/** Viele gleiche Modelle auf einmal. nullptr, wenn das Modell fehlt. */
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ThornStone;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> OwnStone;
 	UInstancedStaticMeshComponent* Swarm(const TCHAR* Model, const TArray<FTransform>& Where, float Cull, bool bShadow);
 	void Limousine(const FVector& At, UInstancedStaticMeshComponent* Paint, UInstancedStaticMeshComponent* Glass, UInstancedStaticMeshComponent* Glow);
 };

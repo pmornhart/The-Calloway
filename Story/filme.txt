@@ -34,14 +34,14 @@ ton Amb_Bahnhof
 bild 6 | von -.12 2.25 1.55 > -.15 2.0 1.58 | auf -.62 -4 1.35 | 52
 geht L | -.6 .5 0 -90 | 0 | .01
 geht L | -.6 -2.7 0 -90 | .8 | 3.4
-bild 9 | von 5.2 -3.3 1.5 > 3.9 -3.5 1.5 | auf -.8 -2.5 1.2 | 38
+bild 9 | von 5.6 -3.4 1.3 > 5.3 -3.45 1.3 | auf -.75 -2.55 .95 | 43
 tut L | leer
-geht K | -.20 -2.62 .375 90 | 0 | .01
+geht K | -.12 -2.42 .375 90 | 0 | .01
 geht Z | 40 0 0 0 | 1.6 | 7.4
 ab 1.2
 Erzähler: Zwölf Jahre lang habe ich diese Nummer nicht gewählt. Tote telefonieren nicht.
 tut L | handy | 1.5
-bild 9 | von -1.95 -3.55 1.66 > -1.70 -3.60 1.66 | auf -.55 -2.72 1.62 | 32 > 28 | ab
+bild 9 | von -1.95 -3.55 1.66 > -1.89 -3.56 1.66 | auf -.55 -2.72 1.62 | 32 | ab
 tut L | ohr | .2
 ton Klingeln | 1
 ab 5
@@ -72,9 +72,9 @@ Lucian: Das ist deiner.
 bild 5 | von 3.35 1.1 1.45 > 3.6 1.05 1.42 | auf 3.6 3.2 1.08 | 44
 tut L | hut_auf
 tut E | schmunzeln
-bild 7 | von 4.1 2.45 1.40 > 3.95 2.55 1.38 | auf 2.98 3.2 1.25 | 32 > 28
+bild 7 | von 4.1 2.45 1.4 > 4.06 2.48 1.4 | auf 2.98 3.2 1.25 | 37
 Elias Thorn: Jetzt nicht mehr. Nicht so tief, Junge. Man muss deine Augen sehen.
-bild 5 | von 3.1 2.42 1.42 > 3.2 2.5 1.4 | auf 4.22 3.2 1.27 | 32 | ab
+bild 5 | von 3.1 2.42 1.42 > 3.12 2.44 1.42 | auf 4.22 3.2 1.27 | 36 | ab
 tut L | laecheln | .8
 
 @film nacht | Diese Nacht
@@ -87,7 +87,7 @@ ding P | SM_Telefon | 1.60 2.81 .5785 -35
 licht -3.60 1.58 .95 | FFB068 | 7 | 6
 licht 3.32 2.88 1.5 | FFB068 | 10 | 6
 licht .4 -1.6 2.3 | 8FA8D8 | 5 | 7
-licht .15 4.1 1.2 | FF4A60 | 11 | 9
+licht -.45 4.4 1.6 | FF4A60 | 11 | 9
 licht 1.62 2.62 -6 | B8CCEE | .16 | 1.2 | S
 bild 4 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
 geht P | 1.60 2.81 .5785 -35 90 | 0 | .01
@@ -97,7 +97,7 @@ ton Amb_Traufe
 bild 8 | von -2.6 -1.9 1.55 > -1.7 -1.2 1.45 | auf 1.6 1.9 1.0 | 50 | auf
 ab 2
 Erzähler: Er sagte, bald gehört das alles mir. Und er hatte recht.
-bild 7 | von 1.0 1.3 1.45 > .85 1.6 1.45 | auf .3 4.1 1.45 | 40
+bild 7 | von .45 .5 1.55 > .68 1.95 1.5 | auf .78 5.6 1.18 | 46
 ab 1.6
 Erzähler: Er hat die Nacht nicht überlebt.
 bild 6 | von .62 1.75 .92 > .85 1.95 .86 | auf 1.75 2.62 .66 | 38
@@ -303,7 +303,7 @@ geht S | 12 4.0 2.6 0 | 0 | .01
 geht S | -20 4.0 2.6 0 | 3 | 6
 ab 1
 Erzähler: Und dann kam das hier. Jemand wusste, dass ich lebe. Und jemand wollte, dass ich nach Hause komme.
-bild 8 | von -3.55 2.18 1.36 > -3.66 2.24 1.33 | auf -4.22 2.54 1.24 | 34 | ab
+bild 8 | von -3.18 1.98 1.43 > -3.21 2 1.42 | auf -4.22 2.54 1.24 | 40 | ab
 geht R | 6 4.0 2.6 0 | 0 | .01
 geht R | -16 4.0 2.6 0 | .4 | 4.4
 tut L | ruhig
@@ -329,7 +329,7 @@ bild 6 | von .9 -4.3 1.55 > .6 -4.6 1.55 | auf -.6 -.6 1.35 > -.6 -2.2 1.45 | 40
 tut L | traegt_koffer
 geht L | -.6 -2.7 0 -90 | .6 | 3.4
 ton Amb_Bahnhof
-bild 6 | von -.1 -4.15 1.62 > -.2 -4.0 1.64 | auf -.6 -2.7 1.68 | 30 | ab
+bild 6 | von -0.1 -4.15 1.62 > -0.12 -4.11 1.62 | auf -.6 -2.7 1.68 | 33 | ab
 tut L | ernst
 geht L | -.6 -2.7 0 -65 | 1.5 | 1.4
 
@@ -341,11 +341,11 @@ wer A | Vivienne Morel | -1.2 7.3 60 | steht
 wer B | Passant A | -2.3 7.9 20 | steht | Mann3
 wer C | Passantin A | -1.7 8.7 -20 | steht | Frau2
 wer D | Passant B | 2.2 7.98 165 | steht | Mann4
-wer F | Passantin B | 1.7 8.5 200 | steht | Frau4
+wer F | Passantin B | 1.7 8.5 200 | steht | Frau1
 wer G | Passant A | -5.5 8.5 40 | steht | Mann3
 wer H | Passantin A | -4.9 9.1 220 | steht | Frau2
 wer I | Passant B | 5.3 9.3 -60 | steht | Mann4
-wer J | Passantin B | 5.8 8.6 120 | steht | Frau4
+wer J | Passantin B | 5.8 8.6 120 | steht | Frau1
 wer L | Lucian | -0.55 6.7 90 | steht
 licht 0 7.6 2.7 | FFC07A | 16 | 7
 licht 0 8 2.3 | FFE0B0 | 7 | 5
@@ -355,7 +355,7 @@ bild 6 | von 1.9 5 1.8 > 1.2 4.9 1.7 | auf -0.3 8 1.3 | 52 | auf
 ton Radio_Tango
 ton Amb_Menge
 bild 5 | von 0.1 5.45 1.74 > 0.12 5.75 1.72 | auf -0.02 9.1 1.52 | 32
-bild 5 | von 0.3 8.05 1.62 > 0.16 8.32 1.66 | auf 0 9.2 1.66 | 34 > 28 | ab
+bild 5 | von 0.3 8.05 1.62 > 0.27 8.12 1.63 | auf 0 9.2 1.66 | 40 | ab
 
 @film sternwarte | Der leere Stuhl
 raum haus:sternwarte
@@ -369,7 +369,7 @@ licht 0 7.5 2.9 | 9CB8FF | 22 | 7
 licht 2.6 5.1 2.2 | FFC07A | 5 | 6
 bild 6 | von 0.5 4.4 1.85 > 0.2 4.9 1.7 | auf -0.1 7.4 .95 | 50 | auf
 bild 5 | von 0.35 6.35 1.05 > 0.15 6.6 .95 | auf -0.38 7.55 .58 | 38
-bild 5 | von -0.35 7.15 1.62 > -0.2 7.05 1.64 | auf 1 6.4 1.68 | 32 | ab
+bild 5 | von -0.35 7.15 1.62 > -0.31 7.12 1.62 | auf 1 6.4 1.68 | 32 | ab
 tut L | staunen | .8
 
 @film leeres_grab | Steine
@@ -401,16 +401,16 @@ licht 0 3.2 2.7 | FFD2A0 | 9 | 6
 licht 0 0.3 1.4 | FF9A50 | 26 | 9
 licht 2.4 5.3 2.1 | FFC890 | 4 | 6
 bild 6 | von -1.9 5.7 1.65 > -1.5 5.8 1.65 | auf -0.1 3.8 1.35 | 46 | auf
-bild 5 | von -0.52 3.1 1.70 > -0.42 3.18 1.70 | auf 0.35 4.05 1.62 | 32
+bild 5 | von -0.52 3.1 1.7 > -0.49 3.12 1.7 | auf 0.35 4.05 1.62 | 38
 tut E | traurig
 Elias Thorn: Du weinst.
-bild 4 | von 0.32 4.65 1.68 > 0.26 4.58 1.68 | auf -0.75 3.7 1.68 | 32
+bild 4 | von 0.32 4.65 1.68 > 0.3 4.63 1.68 | auf -0.75 3.7 1.68 | 34
 tut L | traurig
 Lucian: Das ist Regen.
-bild 4 | von -0.5 3.14 1.70 > -0.4 3.2 1.70 | auf 0.35 4.05 1.62 | 30
+bild 4 | von -0.5 3.14 1.7 > -0.47 3.16 1.7 | auf 0.35 4.05 1.62 | 39
 tut E | schmunzeln
 Elias Thorn: Hier oben?
-bild 7 | von 0.3 4.62 1.66 > -0.02 4.32 1.68 | auf -0.75 3.7 1.69 | 30 > 26
+bild 7 | von 0.3 4.62 1.66 > 0.22 4.54 1.67 | auf -0.75 3.7 1.69 | 37
 tut L | traurig
 ab 1.4
 Elias Thorn: So. Jetzt sieht man deine Augen.
@@ -454,7 +454,7 @@ tut M | laecheln
 tut V | laecheln
 tut N | laecheln
 tut E | laecheln
-bild 6 | von 1.4 4.1 1.42 > 1.5 4.12 1.40 | auf 2.6 4.2 1.24 | 40
+bild 6 | von 1.4 4.1 1.42 > 1.42 4.1 1.42 | auf 2.6 4.2 1.24 | 40
 tut A | laecheln
 bild 6 | von 0.77 4.65 1.38 > 0.77 4.5 1.36 | auf 0.75 3.22 1.26 | 36
 tut L | laecheln | 1.5
@@ -470,7 +470,7 @@ ding P | SM_Telefon | 1.60 2.81 .5785 -35
 licht -3.60 1.58 .95 | FFB068 | 7 | 6
 licht 3.32 2.88 1.5 | FFB068 | 10 | 6
 licht .4 -1.6 2.3 | 8FA8D8 | 5 | 7
-licht .15 4.1 1.2 | FF4A60 | 11 | 9
+licht -.45 4.4 1.6 | FF4A60 | 11 | 9
 licht 1.62 2.62 -6 | B8CCEE | .16 | 1.2 | S
 bild 9 | von -2.6 -1.9 1.55 > -1.7 -1.2 1.45 | auf 1.6 1.9 1.0 | 50 | auf ab
 geht P | 1.60 2.81 .5785 -35 90 | 0 | .01
@@ -492,7 +492,7 @@ tut L | handy
 tut L | ohr | .8
 ab 2.4
 Lucian: Ja?
-bild 9 | von 1.35 1.05 1.2 > 1.55 1.25 1.2 | auf 2.36 2.12 1.31 | 30 | ab
+bild 9 | von 1.35 1.05 1.2 > 1.4 1.1 1.2 | auf 2.36 2.12 1.31 | 35 | ab
 tut L | ohr
 tut L | schmunzeln | 3.4
 ab .8

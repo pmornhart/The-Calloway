@@ -164,6 +164,20 @@ int main(int Zahl, char** Arg)
 		return 0;
 	}
 	PRUEFE(Lucian.size() > 50 && Mann.size() == Lucian.size());
+	// Jeder passt in jeden Wagen: Auch der groesste Mitfahrer stoesst weder beim Einsteigen noch im Sitzen durch das Dach
+	for (const double Mal : {1., 1.10, 1.17}) for (const calloway::glas::FWagenmass& M : calloway::glas::Wagen()) for (const bool bLinks : {false, true})
+	{
+		if (bLinks && Mal > 1.) continue; // am Steuer sitzt nur Lucian
+		auto F = Lucian; for (auto& B : F) B.Ort = B.Ort * Mal; FUmzug U; PRUEFE(U.Baue(F, F)); const FSitz P = AusWagen(M, bLinks); V Alt;
+		for (int I = 0; I <= 100; ++I)
+		{
+			Stehe(U, F); Ruhestand(U, 1.); Einsteigen(U, I * .01, P); PRUEFE(Laengen(U)); const V K = U.Ort(Kopf); if (I) PRUEFE(Lang(K - Alt) < 16. * Mal * Dauer(P)); Alt = K;
+			const double Innen = std::abs(P.Griff.X) - std::abs(K.X); if (Innen < 18.) continue; // noch neben dem Wagen
+			double Oben1 = -99; for (int J = -6; J <= 6; ++J) Oben1 = std::max(Oben1, (K + Dreh(U.Seit(Kopf), V{0, 3. + 10. * std::sin(J * .15), 6.5 + 11.5 * std::cos(J * .15)} * Mal)).Z);
+			if (Oben1 > P.Dach + (P.Himmel - P.Dach) * std::min(1., (Innen - 18.) / 18.) + 2.2) // das Dach steigt von der Fensterkante zur Mitte an
+			 { std::cerr << "Kopf durchs Dach: " << M.Name << ", Groesse " << Mal << ", T " << I * .01 << ", " << Oben1 - P.Himmel << " cm\n"; return 1; }
+		}
+	}
 	std::vector<V> O; std::vector<Q> D; const auto OV = [&](int I) { return O[static_cast<size_t>(I)]; }; const auto DV = [&](int I) { return D[static_cast<size_t>(I)]; };
 	{	// Gleiche Figur auf sich selbst: muss genau dieselbe Haltung ergeben
 		FUmzug U; PRUEFE(U.Baue(Lucian, Lucian) && U.Haltbar());

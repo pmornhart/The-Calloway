@@ -342,6 +342,8 @@ template <class TSkelett> void AmTisch(TSkelett& S, const FSpiel& A, const FHutl
 	}
 }
 
+/** So weit sinkt ein Schlafender im Sessel nach hinten (Bogenmass), bis der Ruecken an der Lehne liegt. Passt zum Ohrensessel (Tools/requisiten_bauen.py). */
+constexpr double kLehnt = .37;
 /** Spielt die Haltung auf das stehende Skelett. Im Stehen nimmt die linke Hand den Hut vor den Bauch. Am Tisch legt sie ihn ab, die rechte legt die Waffe daneben, und der Hut kommt darueber. */
 template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const FHutsitz& Sitz, double Zeit, double Samen)
 {
@@ -352,10 +354,11 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 	const double Nick = (.055 + .035 * Redet) * A.Betont + .012 * std::sin(Zeit * .83 + Samen * 9), Wend = .035 * std::sin(Zeit * .47 + Samen * 4) + .03 * A.Betont * std::sin(Zeit * 2.1 + Samen) + .05 * Redet * std::sin(Zeit * .9 + Samen * 2);
 	if (A.Schub > 0) Anschieben(S, Weich(A.Schub / .7), (A.Schub - .25) / .75, A.Stand, Zeit);
 	if (A.Schlaf > 0)
-	{	// Einnicken: Der Atem wird tief und langsam, der Kopf sinkt nach vorn und zur Seite. Beim Kampf mit dem Schlaf sackt er kurz weg und kommt wieder hoch.
+	{	// Einnicken: Er sinkt gegen die Lehne, der Atem wird tief und langsam. Beim Kampf mit dem Schlaf sackt der Kopf kurz nach vorn weg, dann faellt er zurueck an die Lehne und zur Seite.
 		const double M = Weich(A.Schlaf), Nickt = .13 * std::pow(.5 + .5 * std::sin(A.Traum * 1.15), 6.) * Weich(A.Schlaf / .4) * (1 - Weich((A.Schlaf - .55) / .3)), Tief1 = std::sin(A.Traum * 1.15) * M;
-		S.Drehe(Bauch, Um(R, .05 * M)); S.Drehe(Brust, Um(R, .07 * M - .024 * Tief1)); S.Drehe(Schluessel, Um(Vorn, -.05 * M + .02 * Tief1)); S.Drehe(SchluesselL, Um(Vorn, .05 * M - .02 * Tief1));
-		S.Drehe(Hals, Um(Vorn, -.10 * M) * Um(R, .20 * M + .5 * Nickt + .012 * Tief1)); S.Drehe(Kopf, Um(Vorn, -.12 * M) * Um(R, .22 * M + Nickt));
+		const double Lehnt = Weich(A.Schlaf / .75) * Tisch1, Weg = Weich((A.Schlaf - .5) / .5) * Tisch1, Vor1 = (1 - Weg) * Weich(A.Schlaf / .45); // Lehnt: der Ruecken, Weg: auch der Kopf
+		S.Drehe(Bauch, Um(R, -kLehnt * .62 * Lehnt + .05 * M * (1 - Tisch1))); S.Drehe(Brust, Um(R, -kLehnt * .38 * Lehnt + .07 * M * (1 - Tisch1) - .024 * Tief1)); S.Drehe(Schluessel, Um(Vorn, -.05 * M + .02 * Tief1)); S.Drehe(SchluesselL, Um(Vorn, .05 * M - .02 * Tief1));
+		S.Drehe(Hals, Um(Vorn, -.11 * M) * Um(R, .24 * Vor1 - .04 * Weg + .5 * Nickt + .012 * Tief1)); S.Drehe(Kopf, Um(Vorn, -.15 * M) * Um(R, .22 * Vor1 - .03 * Weg + Nickt));
 	}
 	// Zum Hut oder zur Waffe beugt man sich vor
 	const double Beug = .20 * std::max(Weich(A.GriffL) * Weich(A.Ab / .6), A.Zug > 0 ? Weich(A.Griff) * Weich((A.Zug - .35) / .4) : 0.); S.Drehe(Bauch, Um(Oben, .035 * Redet * Satz1) * Um(R, .075 * A.Vor + .008 * Atem + Beug + Redet * (.075 + .045 * Satz1 + .022 * A.Betont))); S.Drehe(Brust, Um(R, .06 * A.Vor - .012 * Atem) * Um(Oben, .025 * std::sin(Zeit * .39 + Samen)));
@@ -369,7 +372,7 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 	const double Takt = std::sin(Zeit * 2.6 + Samen * 3), Frei = (1 - Greif) * (1 - LinksAm), FreiR = 1 - RechtsAm;
 	if (Tisch1 > 0) for (const Arm& B : {Re, Li})
 	{	// Ruhe im Sitzen: Haende auf den Oberschenkeln
-		const EKnochen Bein = B.bRechts ? Schenkel : SchenkelL, Knie = B.bRechts ? Wade : WadeL; const V Auf = Misch(S.Ort(Bein), S.Ort(Knie), B.bRechts ? .60 : .54) + Oben * 11.5; ArmZu(S, B, Auf + B.Aussen() * .5, B.Aussen() * .75 - Vorn * .7 - Oben * .5, Vorn * .90 - B.Aussen() * .36 - Oben * .20, B.Aussen() * -.9 - Vorn * .3 + Oben * .25, Tisch1); Finger(S, B, .26, .20, Tisch1);
+		const EKnochen Bein = B.bRechts ? Schenkel : SchenkelL, Knie = B.bRechts ? Wade : WadeL; const V Auf = Misch(S.Ort(Bein), S.Ort(Knie), (B.bRechts ? .60 : .54) - .16 * Weich(A.Schlaf)) + Oben * 11.5; ArmZu(S, B, Auf + B.Aussen() * .5, B.Aussen() * .75 - Vorn * .7 - Oben * .5, Vorn * .90 - B.Aussen() * .36 - Oben * .20, B.Aussen() * -.9 - Vorn * .3 + Oben * .25, Tisch1); Finger(S, B, .26, .20, Tisch1);
 		if (const double M = A.Mitreden(B.bRechts, Zeit, Samen); M > 0)
 		{	// Eine Hand loest sich vom Schenkel und redet mit: halb offen, locker aus dem Gelenk, jede Betonung geht vom Ellbogen bis in die Finger
 			const double S1 = B.bRechts ? 1. : -1., Kreist = std::sin(Zeit * 1.9 + S1 + Samen * 3); const V Aus = B.Aussen();

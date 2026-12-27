@@ -316,6 +316,7 @@ void ACallowayMode::UpdateVisit()
 void ACallowayMode::StartAside()
 {
 	const calloway::FStep& S = Game().Step(); const calloway::EStep K = S.Kind; bAside = false;
+	if (Sneaks()) { bHushed = true; return; } // solange sie nichts ahnen, ruft auch keiner
 	if (S.Lines.empty() || K == calloway::EStep::Talk || K == calloway::EStep::Call || K == calloway::EStep::Film || K == calloway::EStep::Ride) return;
 	const std::vector<calloway::FLine> Own = Game().VisibleLines(S.Lines); if (Own.empty()) return;
 	if (RideAt < static_cast<int32>(RideLines.size()) && RideNext >= 0.f) RideLines.insert(RideLines.end(), Own.begin(), Own.end());

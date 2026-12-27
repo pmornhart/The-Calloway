@@ -38,7 +38,7 @@ def startbild():
 
 def symbol():
     ziel = os.path.join(WURZEL, "Build/Windows/Application.ico"); os.makedirs(os.path.dirname(ziel), exist_ok=True)
-    Image.open(os.path.join(WURZEL, "Launcher/winres/icon.png")).convert("RGBA").save(ziel, sizes=[(g, g) for g in (16, 24, 32, 48, 64, 128, 256)])
+    Image.open(os.path.join(WURZEL, "Launcher/winres/icon.png")).convert("RGBA").save(ziel, sizes=[(g, g) for g in (16, 24, 32, 48, 64, 128, 256)], bitmap_format="bmp")  # als Bitmap, das liest jedes Windows in jeder Groesse
 
 
 if __name__ == "__main__":

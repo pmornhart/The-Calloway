@@ -119,6 +119,9 @@ int main()
 		FMotor M; FWagen W; int Hoch = 0, Alt = 1; double Vor = 0, Sprung = 0; for (int I = 0; I < 60 * 14; ++I) { Fahre(W, Voll, DT); M.Weiter(DT, W.Fahrt() / 2200., 1); Hoch += M.Gang > Alt; PRUEFE(M.Gang >= Alt && M.Dreh <= 1.001 && M.Hoehe() < 1.65); if (I) Sprung = std::max(Sprung, std::abs(M.Dreh - Vor)); Vor = M.Dreh; Alt = M.Gang; }
 		PRUEFE(Hoch == 4 && M.Gang == 5 && Sprung < .12); for (int I = 0; I < 60 * 6; ++I) M.Weiter(DT, std::max(0., 1. - I / 200.), 0); PRUEFE(M.Gang == 1 && M.Dreh < .02 && M.Laut(0) < .35);
 		int Wechsel = 0; Alt = M.Gang; for (int I = 0; I < 60 * 20; ++I) { M.Weiter(DT, .45 + .02 * std::sin(I * .05), .4); Wechsel += M.Gang != Alt; Alt = M.Gang; } PRUEFE(Wechsel <= 4); // kein Hin und Her bei gleichem Tempo
+		// Klang des eigenen Wagens: nie ein Loch zwischen den Schleifen, keine weit verstimmt, unter Gas deutlich lauter, Knall beim Hochschalten und beim Lupfen
+		FMotor K; int Knall = 0; for (int I = 0; I < 60 * 12; ++I) { K.Weiter(DT, std::min(1., I / 400.), I < 60 * 10 ? 1. : 0.); Knall += K.bKnallt; } PRUEFE(Knall >= 3 && Knall <= 7);
+		for (double Gas : {0., 1.}) { double War = 0; for (int I = 0; I <= 200; ++I) { FMotor Q; Q.Dreh = I / 200.; Q.Last = Gas; double Kraft = 0; for (int J = 0; J < FMotor::Spuren; ++J) { const auto S = Q.Spur(J); Kraft += S.Laut * S.Laut; if (S.Laut > .1 && J != FMotor::Schub) PRUEFE(S.Hoehe > .6 && S.Hoehe < 1.5); } Kraft = std::sqrt(Kraft); PRUEFE(Kraft > (Gas > 0 ? .55 : .3) && Kraft < 1.05 && (I == 0 || std::abs(Kraft - War) < .03)); War = Kraft; } }
 	}
 	{	// Reifen: Der Schuss trifft das vordere Rad der Reihe, geht ueber und zwischen den Raedern vorbei, und ein Reifen platzt nur einmal
 		using F = FReifen; const auto T = [](V3 A, V3 B) { return F::Getroffen(A, B, 155, -148, 74); };

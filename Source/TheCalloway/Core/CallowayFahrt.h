@@ -251,22 +251,39 @@ struct FKoerper
 /** Was man vom Motor hoert: fuenf Gaenge, Drehzahl 0 (Leerlauf) bis 1 (rot) und beim Schalten kurz weniger Gas. */
 struct FMotor
 {
-	int Gang = 1; double Dreh = 0, Schalt = 0;
+	int Gang = 1; double Dreh = 0, Schalt = 0, Last = 0; bool bKnallt = false; // Last: Gas mit etwas Traegheit. bKnallt: genau in diesem Schritt knallt der Auspuff
 	static constexpr double Ende[6] = {0, .17, .33, .53, .77, 1.04}; // bis zu diesem Anteil des Hoechsttempos reicht der Gang
 	/** Tempo: Anteil vom Hoechsttempo, Gas: 0 bis 1. */
 	void Weiter(double DT, double Tempo, double Gas)
 	{
-		Tempo = std::clamp(std::abs(Tempo), 0., 1.05); Gas = std::clamp(std::abs(Gas), 0., 1.); Schalt = std::max(0., Schalt - DT); const int Vorher = Gang;
+		Tempo = std::clamp(std::abs(Tempo), 0., 1.05); Gas = std::clamp(std::abs(Gas), 0., 1.); Schalt = std::max(0., Schalt - DT); const int Vorher = Gang; const double LastAlt = Last;
 		if (Schalt <= 0)
 		{
 			if (Gang < 5 && Tempo > Ende[Gang] * (Gas > .5 ? .94 : .66)) ++Gang; // wer cruist, schaltet frueh
 			else if (Gang > 1 && Tempo < Ende[Gang - 1] * (Gas > .5 ? .74 : .50)) --Gang;
 		}
 		if (Gang != Vorher) Schalt = .22;
+		Last += ((Schalt > .06 ? .15 : Gas) - Last) * (1 - std::exp(-DT * (Schalt > .06 ? 30. : Gas > Last ? 11. : 8.)));
+		bKnallt = Dreh > .55 && ((Gang > Vorher && Gas > .7) || (LastAlt >= .5 && Last < .5 && Gas < .2)); // hochgeschaltet unter Vollgas oder bei hoher Drehzahl vom Gas gegangen
 		const double Soll = std::max(Tempo / Ende[Gang], Gas * .26) * (Schalt > 0 && Gang > Vorher ? .9 : 1.); Dreh += (std::min(1., Soll) - Dreh) * (1 - std::exp(-DT * (Schalt > 0 ? 14. : 7.)));
 	}
 	/** Tonhoehe der Motorschleife und Lautstaerke 0 bis 1. */
 	double Hoehe() const { return .58 + 1.05 * Dreh; }
 	double Laut(double Gas) const { return (.30 + .34 * std::clamp(std::abs(Gas), 0., 1.) + .22 * Dreh) * (Schalt > .06 ? .62 : 1.); }
+
+	// Der eigene Wagen: fuenf echte V8-Schleifen, jede bei ihrer Drehzahl aufgenommen (Tools/motor_bauen.py), nach Drehzahl und Gas gemischt
+	enum ESpur { Leer, Tief, Mitte, Hoch, Schub, Spuren };
+	static constexpr double SpurUpm[Spuren] = {930, 1455, 2775, 3750, 1545};
+	double Upm() const { return 760 + 4240 * Dreh; }
+	struct FSpur { double Laut = 0, Hoehe = 1; };
+	FSpur Spur(int Welche) const
+	{
+		const double U = Upm(), W = 1.5707963267948966; const auto Auf = [U](double A, double B) { return std::clamp(std::log(U / A) / std::log(B / A), 0., 1.); };
+		const double A = Auf(950, 1250), B = Auf(1700, 2150), C = Auf(3000, 3600); double M = 0;
+		if (Welche == Leer) M = std::cos(W * A); else if (Welche == Tief) M = std::sin(W * A) * std::cos(W * B); else if (Welche == Mitte) M = std::sin(W * B) * std::cos(W * C); else if (Welche == Hoch) M = std::sin(W * C);
+		const double Zieht = Welche == Leer ? .75 + .25 * Last : .34 + .66 * Last, Kraft = .62 + .38 * Dreh; // ohne Gas bleibt nur ein Grollen
+		if (Welche == Schub) M = std::sin(W * A) * (1 - Last) * .75; else M *= Zieht;
+		return {M * Kraft, U / SpurUpm[Welche]};
+	}
 };
 }

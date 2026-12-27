@@ -396,13 +396,13 @@ def denkmal():
 
 
 GRABNAMEN = {"Rund": ("HEINRICH", "SOMMER", "1921 – 1994"), "Rund2": ("ANNA", "WESSEL", "1908 – 1987"), "Rund3": ("KARL", "PETERSEN", "1933 – 2009"), "Kreuz": ("MARIA", "LINDT", "1899 – 1971"), "Kreuz2": ("JOHANN", "BRUNS", "1915 – 1982"),
-             "Stele": ("FAMILIE", "VON REHM", "1872 – 1998"), "Stele2": ("DR. OTTO", "HAGEDORN", "1926 – 2011"), "Thorn": ("ELIAS", "THORN", "1938 – 2003")}
+             "Stele": ("FAMILIE", "VON REHM", "1872 – 1998"), "Stele2": ("DR. OTTO", "HAGEDORN", "1926 – 2011"), "Thorn": ("ELIAS", "THORN", "1938 – 2003"), "Calloway": ("LUCIAN", "CALLOWAY", "1970 – 2003")}
 
 
 def grab(art):
     """Grabstein, die Schrift zeigt nach +X. Rund und Kreuz sind alter Sandstein, die Stele ist polierter Marmor mit Messingtafel und frischen Blumen"""
     platte = lambda e, d, stoff, x=0.0: netz("Stein", [(x + s * d / 2, y, z) for s in (1, -1) for y, z in e], [tuple(range(len(e))), tuple(range(2 * len(e) - 1, len(e) - 1, -1))] + [(i, len(e) + i, len(e) + (i + 1) % len(e), (i + 1) % len(e)) for i in range(len(e))], [stoff], glatt=False, mods=[("BEVEL", dict(width=.012, segments=2, limit_method="ANGLE", angle_limit=.6))])
-    vor, nach, jahre = GRABNAMEN[art]; art = "Stele" if art == "Thorn" else art.rstrip("23"); zeile = lambda t, x, z, h, s, breit: schrift(t, (x, 0, z), min(h, breit / max(len(t) * .80, 1)), s, math.pi / 2, .006, 1.05)
+    vor, nach, jahre = GRABNAMEN[art]; tomaten = art == "Calloway"; art = "Stele" if art in ("Thorn", "Calloway") else art.rstrip("23"); zeile = lambda t, x, z, h, s, breit: schrift(t, (x, 0, z), min(h, breit / max(len(t) * .80, 1)), s, math.pi / 2, .006, 1.05)
     if art == "Rund":
         kasten("Sockel", (0, 0, .09), (.34, .86, .20), "Stein", .02); schulter = [(-.33, .16), (.33, .16), (.33, .72), (.27, .75)] + [(.27 * math.cos(math.pi * i / 14), .75 + .25 * math.sin(math.pi * i / 14)) for i in range(1, 14)] + [(-.27, .75), (-.33, .72)]
         platte(schulter, .15, "Stein"); platte([(y * .74, .20 + (z - .16) * .86) for y, z in schulter], .012, "Dunkel", .079)
@@ -418,7 +418,15 @@ def grab(art):
         for t, z, h in ((vor, .840, .046), (nach, .755, .066), (jahre, .645, .038)): zeile(t, .092, z, h, "Dunkel", .46)
         kasten("Strich", (.091, 0, .698), (.004, .20, .006), "Dunkel", 0)
         kasten("Einfassung", (.86, 0, .05), (1.20, .92, .12), "Marmor", .02); kasten("Erde", (.86, 0, .105), (1.04, .76, .03), "Laubkern", .01); w = random.Random(5)
-        for i in range(26):
+        if tomaten:  # Isaak giesst es seit zwoelf Jahren, und umsonst giesst er nicht
+            for i in range(6):
+                x, y, h = .52 + .34 * (i % 3), -.19 + .38 * (i // 3), w.uniform(.52, .70); rohr("Stab", [(x, y, .10), (x, y, h + .08)], .006, "Holz", weich=False); rohr("Stiel", [(x + .012, y, .11), (x - .010, y + .012, h * .5), (x + .008, y - .008, h)], .006, "Gruen")
+                for j in range(9):
+                    a, z, l = j * 2.4 + i, .20 + (h - .16) * j / 9, .11 + .05 * w.random(); d = Vector((math.cos(a), math.sin(a), 0)); q = Vector((-d.y, d.x, 0)); m = Vector((x, y, z)); netz("Blatt", [m, m + d * l * .5 + q * .036 + Vector((0, 0, .030)), m + d * l - Vector((0, 0, .018)), m + d * l * .5 - q * .036 + Vector((0, 0, .030))], [(0, 1, 2, 3), (3, 2, 1, 0)], ["Gruen"], glatt=False)
+                for j in range(4):
+                    a, z, r = j * 1.7 + i * .9, .24 + (h - .30) * j / 4, w.uniform(.020, .031); drehteil("Tomate", [(r * math.sin(math.pi * k / 8), -r * .88 * math.cos(math.pi * k / 8)) for k in range(9)], (x + .058 * math.cos(a), y + .058 * math.sin(a), z), (0, 0, 1), "Rot" if (i + j) % 5 else "Gruen", 12)
+            kx, ky = 1.30, .66; drehteil("Kanne", [(0, 0), (.095, 0), (.10, .01), (.092, .22), (.075, .235), (.07, .235), (.086, .215), (.09, .02), (0, .02)], (kx, ky, 0), (0, 0, 1), "Stahl", 20); rohr("Tuelle", [(kx + .08, ky, .05), (kx + .20, ky, .16), (kx + .28, ky, .27)], .014, "Stahl"); drehteil("Brause", [(.012, 0), (.036, .035), (0, .04)], (kx + .28, ky, .27), (.6, 0, .8), "Stahl", 14); rohr("Buegel", [(kx + .07, ky, .23), (kx, ky, .35), (kx - .10, ky, .28), (kx - .095, ky, .08)], .009, "Stahl")
+        for i in range(0 if tomaten else 26):
             x, y = .52 + .62 * w.random(), -.30 + .60 * w.random(); rohr("Stiel", [(x, y, .10), (x + .02, y + .01, .17)], .004, "Gruen"); drehteil("Bluete", [(0, .165), (.028, .175), (.036, .200), (.022, .220), (0, .214)], (x + .02, y + .01, 0), (0, 0, 1), "Rot" if i % 3 else "Papier", 9)
 
 
@@ -520,7 +528,7 @@ def raum(art):
     def wandlampe(x, y, w):
         q = Matrix.Rotation(w, 3, "Z"); p = Vector((x, y, 1.95)); rohr("Arm", [p, p + q @ Vector((0, .10, -.02)), p + q @ Vector((0, .14, .06))], .010, "Messing"); drehteil("Teller", [(0, .01), (.05, .008), (.055, 0)], p, q @ Vector((0, 1, 0)), "Messing", 18, sicht=1); drehteil("Schirm", [(.045, .16), (.085, .04), (.083, .04), (.043, .16)], p + q @ Vector((0, .14, .03)), (0, 0, 1), "Lampenschirm", 20)
     def tuer(x, y, w):
-        q = Matrix.Rotation(w, 3, "Z"); o = Vector((x, y, 0)); kasten("Tuer", o + q @ Vector((0, .04, 1.05)), (.92, .06, 2.1), "Taefelholz", .01, (0, 0, w))
+        q = Matrix.Rotation(w, 3, "Z"); o = Vector((x, y, 0)); kasten("Tuer", o + q @ Vector((0, .04, 1.09)), (.92, .06, 2.18), "Taefelholz", .01, (0, 0, w))
         for z, g in ((.55, .72), (1.52, .88)):
             for t in (-.21, .21): kasten("Fuellung", o + q @ Vector((t, .075, z)), (.32, .02, g), "Taefelholz", .012, (0, 0, w))
         for t in (-.53, .53): kasten("Zarge", o + q @ Vector((t, .05, 1.08)), (.12, .11, 2.16), "Taefelholz", .012, (0, 0, w))
@@ -1715,7 +1723,7 @@ def zimmer():
         for t in (-.21, .21): kasten("Fuellung", (a - .075, y + t, z), (.02, .32, g), "Taefelholz", .012)
     for t in (-.53, .53): kasten("Zarge", (a - .05, y + t, 1.08), (.11, .12, 2.16), "Taefelholz", .012)
     # Sprossenfenster, Vorhaenge, Heizkoerper, draussen die Stadt und das Neonschild der Bar
-    skyline(-c - .3, 2.2); fw = fx1 - fx0; yy = -c - .10; mx = (fx0 + fx1) / 2
+    skyline(-c - .3, 2.2, (fx0 + fx1) / 2 + .15); fw = fx1 - fx0; yy = -c - .10; mx = (fx0 + fx1) / 2
     for x in (fx0 + .035, mx, fx1 - .035): kasten("Rahmen", (x, yy, (fz0 + fz1) / 2), (.07, .07, fz1 - fz0), "Weisswand", .008)
     for z in (fz0 + .035, fz1 - .035, 2.02): kasten("Rahmen", (mx, yy, z), (fw, .07, .07), "Weisswand", .008)
     for i in range(1, 6):
@@ -1728,9 +1736,12 @@ def zimmer():
     for x0, x1 in ((fx0 - .40, fx0 + .02), (fx1 - .02, fx1 + .40)): stelle(lambda: vorhang(x0, x1, 0, 2.70), (0, -c + .13, .05))
     for i in range(12): kissen("Rippe", (mx - .50 + i * .092, -c + .115, .31), (.078, .13, .50), "Weisswand", eck=3, dicke=5, n=12, m=8)
     rohr("Ventil", [(mx + .56, -c + .11, .12), (mx + .66, -c + .11, .12), (mx + .66, -c + .11, 0)], .013, "Messing"); kasten("Traeger", (mx, -c + .115, .06), (1.05, .05, .03), "Weisswand", .006)
-    # Neonschild der Bar von hinten: Blechkasten am Haus, die Roehren scheinen herum
-    kasten("Schildkasten", (.15, -c - .95, 1.02), (.16, .95, 1.10), "Dunkel", .02)
-    for s in (-1, 1): rohr("Neon", [(.15 + s * .10, -c - 1.36, .54), (.15 + s * .10, -c - 1.36, 1.50), (.15 + s * .10, -c - .54, 1.50), (.15 + s * .10, -c - .54, .54), (.15 + s * .10, -c - 1.36, .54)], .016, "NeonRot", weich=False); rohr("Neon", [(.15 + s * .10, -c - 1.18, .80), (.15 + s * .10, -c - .95, 1.28), (.15 + s * .10, -c - .72, .80)], .014, "NeonRot", weich=False)
+    # Neonschild der Bar: haengt links am Haus, vom Zimmer aus sieht man es ganz. Ein Cocktailglas im Rahmen.
+    sx0, sy, sz0 = -.78, -c - 1.25, 1.62; kasten("Schildkasten", (sx0, sy, sz0), (.10, .74, .94), "Dunkel", .02); kasten("Ausleger", (sx0, sy + .60, sz0 + .30), (.03, .60, .03), "Dunkel", .004)
+    for s in (-1, 1):
+        r = lambda u, v: (sx0 + s * .07, sy + u, sz0 + v); rohr("Neon", [r(-.33, -.43), r(-.33, .43), r(.33, .43), r(.33, -.43), r(-.33, -.43)], .013, "NeonRot", weich=False)
+        rohr("Neon", [r(-.20, .26), r(0, .02), r(.20, .26), r(-.20, .26)], .012, "NeonBlau", weich=False); rohr("Neon", [r(0, .02), r(0, -.26)], .012, "NeonBlau", weich=False); rohr("Neon", [r(-.12, -.27), r(.12, -.27)], .012, "NeonBlau", weich=False); rohr("Neon", [r(-.02, .10), r(.15, .36)], .009, "NeonRot", weich=False)
+    allee(mx + .15, -c - .3)
     # Moebel
     stelle(bett, (-2.72, -2.52, 0)); stelle(ohrensessel, (2.42, -2.20, 0), math.radians(150)); stelle(stehlampe, (3.32, -2.88, 0))
     kasten("Nachttisch", (-3.52, -1.52, .30), (.42, .40, .52), "Holz", .012); kasten("Platte", (-3.52, -1.52, .575), (.46, .44, .028), "Holz", .010); kasten("Schub", (-3.304, -1.52, .44), (.016, .33, .16), "Holz", .006); drehteil("Knopf", [(0, .022), (.012, .016), (.006, 0)], (-3.298, -1.52, .44), (1, 0, 0), "Messing", 12)
@@ -1773,14 +1784,16 @@ def zimmer():
     tuerschild(a - .078, y, 1.62, math.pi / 2); foto(2.05, c - .012, 1.62, math.pi, .30, .38); foto(2.48, c - .012, 1.55, math.pi, .23, .29); kasten("Kalender", (2.80, c - .008, 1.60), (.20, .012, .30), "Papier", .002); kasten("Kalenderkopf", (2.80, c - .016, 1.71), (.18, .004, .07), "Buchrot", 0)
 
 
-def skyline(y, hoch):
+def skyline(y, hoch, gasse=None):
     """Port Halden bei Nacht vor dem Fenster: Haeuser in drei Reihen, einzelne Fenster brennen"""
     import random; z1 = random.Random(31); e, f = [], []
     kasten("Nacht", (0, y - 26, 2), (90, .1, 50), "Stadtnacht", 0); kasten("Dunst", (0, y - 14, -hoch - 5), (90, 24, .1), "Stadtnacht", 0)
     for weit, breite, oben in ((5, 2.2, 1.2), (10, 3.2, 4.2), (18, 4.6, 8.5)):
         x = -weit * 1.5 - 5
         while x < weit * 1.5 + 5:
-            b1, h1 = breite * z1.uniform(.7, 1.3), oben * z1.uniform(.35, 1.2) - hoch * .35; v = y - weit; kasten("Haus", (x, v - 1, h1 / 2 - 12), (b1, 2, h1 + 24), "Haeuserzeile", 0); q = b1 * z1.uniform(.55, .75); g = b1 * z1.uniform(.25, .6); kasten("Stufe", (x, v - 1.2, h1 + g / 2), (q, 1.5, g), "Haeuserzeile", 0); spitz = z1.random()
+            b1, h1 = breite * z1.uniform(.7, 1.3), oben * z1.uniform(.35, 1.2) - hoch * .35; v = y - weit
+            if gasse is not None and weit < 18 and abs(x - gasse) < b1 / 2 + 2.9: x += b1 + .2; continue  # hier laeuft die Strasse durch
+            kasten("Haus", (x, v - 1, h1 / 2 - 12), (b1, 2, h1 + 24), "Haeuserzeile", 0); q = b1 * z1.uniform(.55, .75); g = b1 * z1.uniform(.25, .6); kasten("Stufe", (x, v - 1.2, h1 + g / 2), (q, 1.5, g), "Haeuserzeile", 0); spitz = z1.random()
             if spitz < .45: kasten("Turm", (x, v - 1.2, h1 + g * 1.5), (q * .5, 1.0, g), "Haeuserzeile", 0); rohr("Mast", [(x, v - 1.2, h1 + g * 2), (x, v - 1.2, h1 + g * 2 + b1 * .5)], .02 + weit * .002, "Haeuserzeile", weich=False)
             s = .24 + weit * .010
             for i in range(int(b1 / s) - 1):
@@ -1789,6 +1802,32 @@ def skyline(y, hoch):
                         a, c = x - b1 / 2 + s * (i + .75), h1 - s * 1.35 * (j + .8); k = len(e); w, g = s * .26, s * .40; e += [(a - w, v + .02, c - g), (a + w, v + .02, c - g), (a + w, v + .02, c + g), (a - w, v + .02, c + g)]; f.append((k + 3, k + 2, k + 1, k))
             x += b1 + z1.uniform(.05, .5)
     roh("Fensterlicht", e, f, ["Fensterlicht"], glatt=False)
+
+
+def allee(x, y):
+    """Blick die Strasse hinunter, im halben Massstab: Haeuser links und rechts, Laternen, Autos, Leuchtschriften, nasser Asphalt. x: Mitte der Strasse, y: Hauswand."""
+    import random; z1 = random.Random(12); boden, weit = -2.7, 25; licht = {n: ([], []) for n in ("Fensterlicht", "Laternenlicht", "Nachtschein", "NeonRot", "NeonBlau")}
+    def fleck(stoff, *e): f, g = licht[stoff]; k = len(f); f += e; g += [(k, k + 1, k + 2, k + 3), (k + 3, k + 2, k + 1, k)]
+    kasten("Asphalt", (x, y - weit / 2 - 1, boden - .05), (5.2, weit, .1), "Haeuserzeile", 0)
+    for s in (-1, 1):
+        v = y - 2.0
+        while v > y - weit:
+            tief, h = z1.uniform(2.0, 3.4), z1.uniform(3.2, 7.4); wand = x + s * 2.6; kasten("Haus", (wand + s * 1.5, v - tief / 2, boden + h / 2), (3, tief - .04, h), "Haeuserzeile", 0); kasten("Gesims", (wand + s * 1.45, v - tief / 2, boden + h), (3.1, tief + .04, .10), "Haeuserzeile", 0)
+            voll = z1.choice((.22, .35, .6)); q = lambda d, z, w, g: ((wand - s * .02, v - d - w, z - g), (wand - s * .02, v - d + w, z - g), (wand - s * .02, v - d + w, z + g), (wand - s * .02, v - d - w, z + g))
+            for i in range(int(tief / .42)):
+                for j in range(int((h - 1.2) / .62)):
+                    if z1.random() < voll: fleck("Fensterlicht", *q(.24 + i * .42, boden + 1.35 + j * .62, .10, .19))
+            if z1.random() < .75: fleck("Fensterlicht", *q(tief / 2, boden + .48, tief * .36, .26))  # Ladenfenster
+            if z1.random() < .55:  # Leuchtschrift steht in die Strasse hinein, zu uns gedreht
+                n = z1.choice(("NeonRot", "NeonBlau")); m, z, g = v - .3, boden + z1.uniform(1.6, 2.6), z1.uniform(.25, .55); fleck(n, *((wand - s * o, m, z + u) for o, u in ((.08, -g), (.20, -g), (.20, g), (.08, g))))
+            v -= tief
+        for i in range(9):  # Laternen
+            v = y - 2.4 - i * 2.7; k = x + s * 2.05; rohr("Mast", [(k, v, boden), (k, v, boden + 2.25), (k - s * .30, v, boden + 2.38)], .018, "Haeuserzeile", weich=False)
+            fleck("Laternenlicht", *((k - s * .30 + o, v, boden + 2.33 + u) for o, u in ((-.07, -.035), (.07, -.035), (.07, .035), (-.07, .035))))
+        for i in range(6):  # Autos: Rechtsverkehr, vom Fenster aus fahren sie rechts weg (rot) und kommen links entgegen (weiss)
+            v = y - 3.2 - i * 3.6 - z1.uniform(0, 1.2); k = x + s * .85; kasten("Auto", (k, v - 1.0, boden + .28), (.82, 1.9, .32), "Dunkel", .10); kasten("Dach", (k, v - 1.05, boden + .52), (.66, .95, .24), "Dunkel", .10)
+            for o in (-.28, .28): n = "NeonRot" if s < 0 else "Laternenlicht"; fleck(n, *((k + o + d, v - .03, boden + .30 + u) for d, u in ((-.07, -.035), (.07, -.035), (.07, .035), (-.07, .035)))); (s > 0) and fleck("Nachtschein", *((k + o + d, v + u, boden + .008) for d, u in ((-.05, .1), (.05, .1), (.09, 1.2), (-.09, 1.2))))
+    for n, (e, f) in licht.items(): roh("Stadtlicht_" + n, e, f, [n], glatt=False)
 
 
 def flaschenregal(x, y, breit, hoehen, n):

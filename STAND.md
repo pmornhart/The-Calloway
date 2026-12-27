@@ -3,6 +3,26 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.4.2: Zeichen in der Taskleiste, Koffer am Bahnsteig (Philips Bilder vom 27.12.2026, noch nie in Unreal gebaut):**
+  - Taskleiste: Windows legte das Spiel mit dem Unreal-Editor zusammen. `UCallowayInstance::OwnTask` gibt dem Programm beim Laden des Moduls einen eigenen Namen, `NameWindow` dem Fenster noch einmal. Das Zeichen kommt jetzt schon vor dem Laden der Stadt (`PreLoadMap`). `Application.ico` enthält Bitmaps statt PNG.
+  - Film `anruf`: Der Koffer steht neben Lucian auf dem Boden, war aber unten aus dem Bild geschnitten. Bild 3 zeigt ihn jetzt ganz.
+  - Zimmertüren: Türblatt reicht 13 cm hinter den Sturz statt 5. Alle acht Räume mit Tür neu gebaut.
+  - Mann im Regen (`lehrling`): Er behielt seinen Schirm, wenn man vor dem Satz über den Wind ankam. Jetzt verliert er ihn spätestens beim Ansprechen (`SyncStep`), und `Gift` nimmt ihn vor der Übergabe sicher weg.
+  - **Beim ersten Bau ansehen:** Zeichen in der Taskleiste, wenn auch der Unreal-Editor angeheftet ist.
+- **Weiter in 0.4.2 (Philips Bilder vom 27.12.2026, nichts davon in Unreal gebaut):**
+  - Auto: `ImSitz` und `Einsteigen` (`CallowayGriff.h`) messen den Scheitel (`Scheitel`) gegen Dachkante und Himmel. Große Mitfahrer liegen flacher, sitzen tiefer und ducken sich beim Einsteigen. `Tests/figur.cpp` prüft das in jedem Wagen bis 2,14 m Größe. Am Steuer ist nichts anders.
+  - Wer unterwegs mitredet und nicht da ist, ruft an (`CallsAside`, `AsideWho`): es klingelt, Lucian hält das Telefon ans Ohr, der Name steht im Telefon.
+  - Hält man bei „Geh hinein“ mit dem Wagen vor der Tür, steigt Lucian von selbst aus, einmal je Schritt (`StoodFor`, `SteppedOut`).
+  - Polizei: Je Streifenwagen steigen höchstens zwei aus, durch die eigene Tür, und gehen zu ihrem Wagen zurück. Ein leerer Wagen fährt nicht.
+  - Anschleichen (`Sneaks`, `TakeDown`, `Unhush` in `CallowaySpaeh.cpp`): In `schatten` und `buergermeister` ahnen die Gegner erst nichts. Schlag von hinten schaltet sofort aus. Erst wenn sie Lucian bemerken, kommen ihre Sätze und der Kampf. Ein Schuss verrät ihn immer.
+  - Räume: Dünner Faden quer durch Türen und Fenster in Höhe der Holzleiste ist weg (`stuecke`, `schneid` in `orte_teile.py`), alle Innenräume neu gebaut. Küchentür im Reiher schwingt. Kamera steckt im Gespräch nicht mehr in der Wand (`RoomLow`). Mara bleibt im Reiher und geht nach Aufträgen draußen heim. Neue Torten und Preisschilder in der Konditorei.
+  - Friedhof: Lucians Grab an der gewünschten Stelle, Zaun rundherum. Aussicht aus dem Fenster mit richtiger Kulisse.
+  - Figuren: Schreibhand mit Buch, Einschlafen gegen die Lehne, Zoom zieht nicht mehr nach, Haut wackelt nicht mehr (beides kann nur der PC beweisen).
+  - Neue Autogeräusche (Quellen in `Rohdaten/Sounds/QUELLEN.txt`). Nur gemessen, nie gehört.
+  - Der Freizeit-Tipp verschwindet, sobald man ihn erledigt hat (`PlanDone`).
+  - **Beim ersten Bau ansehen:** Isaak im Auto von außen, Anruf auf der Fahrt zum Theater, Aussteigen vor dem Reiher, Zoom, Haut, Motorgeräusch.
+- **Als Nächstes (Philips Wünsche, offen):** Theater mit Rocco umbauen (erst Gespräch im Saal ohne Tisch, auf der Bühne läuft ein Stück, Lucian bedroht ihn mit der Waffe, dann der Kampf), Flügeltüren zwischen Foyer und Saal, Autos innen einrichten, längere Gespräche am Tisch, Vorgeschichte ausbauen. Für neue Sätze erst fragen.
+- **Ebenfalls in 0.4.2:** Verkehr. `verkehr::Streift` und `verkehr::Dahinter` liegen jetzt im Spielkern. Wagen sehen über die nächste Ecke hinaus (`Beyond`), ziehen nicht in jemanden neben ihnen hinein und brechen das Zurücksetzen ab, wenn hinter ihnen einer steht. Neu: `Tests/stau_test.cpp` lässt je 44 Wagen an vier Orten fünf Minuten durch das echte Straßennetz fahren. Der Test bildet `Roam` und `UpdateTraffic` nach: Wer dort etwas ändert, ändert es auch im Test.
 - **Spiel 0.4.1: Baufehler aus 0.4.0 behoben (27.12.2026, Philips Build brach mit C2027 ab):** `CallowayInside.cpp` benutzte `AStaticMeshActor` ohne die Kopfdatei. Die Attrappe kennt alle Klassen auf einmal und merkt das nicht. Neu: `Tests/kopfdateien_pruefen.py` (läuft in `Tests/ue_pruefen.sh`) prüft je Datei, ob die Kopfdateien aller benutzten Unreal-Klassen eingebunden sind, `ergaenzen` trägt fehlende ein. Weitere zwölf Dateien vorsorglich ergänzt.
   - Kopfdateien dürfen nicht in nur vorwärts genannte Klassen greifen (`BrollyAt` liegt jetzt in der .cpp), auch das prüft das neue Skript.
   - Zu Hause sitzen erledigt keinen Bank-Schritt der Geschichte mehr, und im Büro schläft Lucian nicht ein, wenn der Schritt oben im Zimmer spielt.

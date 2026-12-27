@@ -138,6 +138,8 @@ public:
 	void SitInCar(USceneComponent* On, const FCarPlace& Place);
 	/** Wie weit die Tuer dieses Platzes gerade offen ist, 0 zu bis 1 ganz offen. */
 	float DoorOpen() const;
+	/** Polizist: seine Streife und sein Platz darin. */
+	TWeakObjectPtr<class ACallowayCar> OwnCar; bool bDrivesOwn = false;
 	ECallowayRide RideStage() const { return RideNow; }
 	/** Ist gerade auf dem Weg hinein oder hinaus. */
 	bool IsBoarding() const { return RideNow != ECallowayRide::None && RideNow != ECallowayRide::Sits; }

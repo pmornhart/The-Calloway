@@ -108,6 +108,7 @@ static void Lagepruefung()
 		for (size_t N = 1; N < Graeber().size(); ++N) PRUEFE(std::hypot(CX + Graeber()[N].X - B.Ort.X, CY + Graeber()[N].Y - B.Ort.Y) > 2.4f && std::hypot(CX + Graeber()[N].X - T.X, CY + Graeber()[N].Y - T.Y) > 1.3f);
 		for (const FBaum& X : Baeume(L.CellX, L.CellY)) PRUEFE(std::hypot(CX + X.X - B.Ort.X, CY + X.Y - B.Ort.Y) > 2.5f);
 	}
+	for (const FGrab& G : Graeber()) PRUEFE(std::hypot(G.X - EigenesGrab().X, G.Y - EigenesGrab().Y) > 2.6f); // auch vor Lucians eigenem Stein ist Platz
 	for (const FGrab& G : Graeber()) { PRUEFE(std::fabs(G.X) > 3.3f && std::fabs(G.X) < 26.5f && G.Y > -28.f && G.Y < 27.f && G.Art >= 0 && G.Art < 3); PRUEFE(!(std::fabs(G.X) < 8.6f && G.Y > 1.4f) && !(G.X > 15.f && G.Y < -11.f)); for (const FGrab& H : Graeber()) PRUEFE(&G == &H || std::hypot(G.X - H.X, G.Y - H.Y) > 2.4f); }
 	for (int I = 0; I < kPages; ++I) { const FPage P = Page(I); const FPoint Q{P.X, P.Y}; PRUEFE(P.District == I / kPagesPerDistrict && AnLand(Q) && !netz::ImKanal(Q)); for (const netz::FBaumstelle& T : netz::Baeume()) PRUEFE(std::hypot(T.P.X - P.X, T.P.Y - P.Y) > 1.f); }
 	PRUEFE(land::Baeume().size() > 3000 && land::Baeume().size() < 40000); for (const FBaum& T : land::Baeume()) PRUEFE(AnLand({T.X, T.Y}) && Stadtweit({T.X, T.Y}) > 0.f); // nie auf der Strasse

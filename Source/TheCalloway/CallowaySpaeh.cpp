@@ -282,7 +282,7 @@ void ACallowayMode::Notice(float DeltaSeconds)
 	if (Distrust.Weiter(DeltaSeconds, Stimulus))
 	{
 		AlarmAt = Now; Blip(TEXT("Tippen")); for (int32 I = 0; I < Suspects.Num(); ++I) if (ACallowayFighter* X = Suspects[I]) { X->Stage(false, false); X->Phone = ECallowayPhone::Away; X->Act("ernst"); if (Posts.IsValidIndex(I) && Posts[I].Art == 2) Posts[I].Spot = X->GetActorLocation(); }
-		if (Suspects.IsValidIndex(NearPost) && Suspects[NearPost]) Callout(*Suspects[NearPost], TEXT("Wer ist da?"));
+		if (!Sneaks() && Suspects.IsValidIndex(NearPost) && Suspects[NearPost]) Callout(*Suspects[NearPost], TEXT("Wer ist da?"));
 	}
 	else if (bWas && !Distrust.bEntdeckt)
 	{
@@ -344,7 +344,7 @@ void ACallowayMode::UpdateWatch(float DeltaSeconds)
 	}
 	if (bWatch && Suspects.Num() == 0) WatchShown = static_cast<float>(Spaeh::Balken(WatchShown, WatchShare(), false, DeltaSeconds));
 	if (Suspects.Num() == 0) { Distrust = Spaeh::FVerdacht(); return; }
-	if (bWatch && !Boss->bDown) Notice(DeltaSeconds); else Distrust = Spaeh::FVerdacht();
+	if ((bWatch || Sneaks()) && !Boss->bDown) Notice(DeltaSeconds); else Distrust = Spaeh::FVerdacht();
 	WatchTalk();
 	for (int32 I = 0; I < Suspects.Num() && I < Posts.Num(); ++I) if (ACallowayFighter* X = Suspects[I])
 	{
@@ -452,6 +452,28 @@ bool ACallowayMode::PlayEvent(ACallowayFighter& X, FPosten& J, float DeltaSecond
 	else if (A->Tat == ET::Steht && FMath::FRand() < .35f) X.Act(FMath::RandBool() ? "manschette" : "gefaltet");
 	return true;
 }
+/** Nach dem Belauschen ahnen sie noch nichts. Er kann sich von hinten anschleichen und einen nach dem anderen ausschalten. */
+bool ACallowayMode::Sneaks() const
+{
+	const calloway::FGame& G = Game(); if (bPhotos || bStay || Suspects.Num() == 0 || G.Step().Kind != calloway::EStep::Fight) return false;
+	const std::string& Id = G.Mission().Id; return Id == "schatten" || Id == "buergermeister"; // sonst passt der Auftrag nicht dazu: Dort hat ihn schon jemand verraten
+}
+void ACallowayMode::Unhush()
+{
+	if (!bHushed) return;
+	bHushed = false; StartAside(); if (RideAt == 0) RideNext = static_cast<float>(GetWorld()->GetTimeSeconds()) + .35f;
+}
+bool ACallowayMode::TakeDown(ACallowayFighter& X)
+{
+	const FVector At = X.GetActorLocation(), To = (Boss->GetActorLocation() - At).GetSafeNormal2D(); const bool bSaw = FVector::DotProduct(To, X.GetActorForwardVector()) > .35;
+	if (bSaw || Distrust.bEntdeckt) { TurnOnHim(); return false; }
+	int32 I = Suspects.Num() - 1; while (I >= 0 && Suspects[I] != &X) --I; if (I < 0) return false;
+	Suspects.RemoveAt(I); if (Posts.IsValidIndex(I)) Posts.RemoveAt(I); NearPost = -1; Plausch.Stoere(GetWorld()->GetTimeSeconds());
+	X.Hush(); X.Stage(false, false); X.Carry(calloway::vorgang::EDing::Nichts); X.Phone = ECallowayPhone::Away; X.Kind = ECallowayRole::Enemy; X.Hurt(X.Health + 1.f);
+	// Wer in der Naehe steht und hinschaut, sieht ihn fallen
+	for (const ACallowayFighter* O : Suspects) if (O) { const FVector Off = At - O->GetActorLocation(); if (Off.Size2D() < 1300. && FVector::DotProduct(Off.GetSafeNormal2D(), O->GetActorForwardVector()) > .55) Distrust.Wert = FMath::Min(1., Distrust.Wert + .6); }
+	Game().OnKill(); SyncStep(); return true;
+}
 void ACallowayMode::TurnOnHim()
 {
 	const calloway::FGame& G = Game(); const calloway::FStep& S = G.Step(); const float Now = GetWorld()->GetTimeSeconds(); const bool bFight = S.Kind == calloway::EStep::Fight;
@@ -490,12 +512,15 @@ FString ACallowayMode::SuspicionText() const
 }
 FString ACallowayMode::GoalLine() const
 {
+	if (Sneaks()) return TEXT("Sie ahnen nichts. Schleich dich von hinten an und schalte sie aus");
 	const calloway::FStep& S = Game().Step(); return S.Kind == calloway::EStep::Watch && !S.Goal.empty() ? UStr(S.Goal) : UStr(Game().Objective());
 }
 FString ACallowayMode::HowTo() const
 {
 	const calloway::FGame& G = Game(); const calloway::FStep& S = G.Step(); if (!PlanText().IsEmpty() || Beside()) return FString();
-	const FCallowayOptions& O = UCallowayInstance::Options(); using EK = ECallowayKey; FString Out = UStr(calloway::anleitung::Text(S, G.MissionLocation(), G.EnemyCount(S.Amount), G.Inside() || bStay, bDriving));
+	const FCallowayOptions& O = UCallowayInstance::Options(); using EK = ECallowayKey;
+	if (Sneaks()) return TEXT("[") + O.KeyName(EK::Duck) + TEXT("] duckt dich, dann hören sie dich nicht. Ein Schlag von hinten mit [") + O.KeyName(EK::Strike) + TEXT("] genügt. Sehen sie dich oder fällt ein Schuss, greifen alle an.");
+	FString Out = UStr(calloway::anleitung::Text(S, G.MissionLocation(), G.EnemyCount(S.Amount), G.Inside() || bStay, bDriving));
 	static const TPair<const TCHAR*, ECallowayKey> Keys[] = {{TEXT("{tun}"), EK::Interact}, {TEXT("{wagen}"), EK::Car}, {TEXT("{zielen}"), EK::Aim}, {TEXT("{schuss}"), EK::Fire}, {TEXT("{deckung}"), EK::Cover}, {TEXT("{ducken}"), EK::Duck}};
 	for (const TPair<const TCHAR*, ECallowayKey>& K : Keys) Out.ReplaceInline(K.Key, *(TEXT("[") + O.KeyName(K.Value) + TEXT("]")));
 	return Out;

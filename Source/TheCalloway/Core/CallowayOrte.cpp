@@ -42,7 +42,10 @@ std::vector<laden::FPlatz> Plaetze(const FHaus& H, const FShop& S)
 	{
 		const FWare& W = H.Waren[static_cast<int>(I)]; const float A = W.Blick * 3.14159265f / 180.f, DX = std::cos(A), DY = std::sin(A); laden::FPlatz P; P.Gut = S.Goods[I]; P.X = W.X; P.Y = W.Y; P.Z = W.Z; P.Blick = W.Blick;
 		float Weit = 55.f; while (Weit < 175.f && !Frei(H, {W.X + DX * Weit, W.Y + DY * Weit})) Weit += 5.f; // so nah heran, wie das Moebel es zulaesst
-		P.Steh = {W.X + DX * Weit, W.Y + DY * Weit}; const bool bTheke = static_cast<int>(I) >= H.Regal; P.SchildX = W.X + DX * (bTheke ? 15.f : 17.f); P.SchildY = W.Y + DY * (bTheke ? 15.f : 17.f); P.SchildZ = W.Z + (bTheke ? 4.6f : -5.f); Aus.push_back(P);
+		P.Steh = {W.X + DX * Weit, W.Y + DY * Weit}; bool bTheke = static_cast<int>(I) >= H.Regal;
+		// Liegt die Ware auf einer Theke statt im Regal, steht das Schild davor auf der Platte. Sonst steckte es im Marmor.
+		for (const FKasten& K : H.Hind) bTheke = bTheke || (K.Z1 > 80.f && K.Z1 < 140.f && std::fabs(K.Z1 - W.Z) < 16.f && W.X > K.X0 && W.X < K.X1 && W.Y > K.Y0 && W.Y < K.Y1);
+		P.SchildX = W.X + DX * (bTheke ? 15.f : 17.f); P.SchildY = W.Y + DY * (bTheke ? 15.f : 17.f); P.SchildZ = W.Z + (bTheke ? 4.6f : -5.f); Aus.push_back(P);
 	}
 	return Aus;
 }

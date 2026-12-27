@@ -628,19 +628,36 @@ template <class TSkelett> FLast Halte(TSkelett& S, double Menge, double Reich, b
 	ArmZu(S, A, Misch(Unten1, Hin, W) - Oben * (std::sin(W * 3.14159) * 3.), R * .5 - Vorn * .9 - Oben * (.2 + .6 * W), F, Daumen(A, F, N), Menge); Finger(S, A, bGriff ? .86 : .30, bGriff ? .84 : .24, Menge);
 	V F1, N1; const V M = Handmitte(S, A, F1, N1); FLast L; L.Ort = M; if (bGriff) return L; L.Ort = M + F1 * 4.; L.Vorn = F1; L.Oben = N1; return L;
 }
-/** Schreibt etwas auf: links das Notizbuch, rechts schreibt er, der Blick geht hinunter. Ohne bSchreibt liest er nur: Die Rechte haelt den Rand und blaettert ab und zu. */
+/** Halbe Laenge, halbe Breite und Dicke des aufgeschlagenen Buchs, wie handbuch() in Tools/beute_bauen.py. */
+constexpr double kBuchLang = 7.5, kBuchBreit = 10.3, kBuchDick = 1.25;
+/** Tiefster (oben = false) oder hoechster Punkt einer Hand ueber dem Buchdeckel, nur dort, wo das Buch ist. Mit der Dicke der Finger. */
+template <class TSkelett> double BuchHoehe(const TSkelett& S, Arm A, const FLast& L, bool bHoechster)
+{
+	const V Quer1 = Kreuz(L.Oben, L.Vorn); double M = bHoechster ? -99. : 99.; const auto Nimm = [&](V P, double Dick) { const V D = P - L.Ort; if (std::abs(Punkt(D, L.Vorn)) > kBuchLang + Dick || std::abs(Punkt(D, Quer1)) > kBuchBreit + Dick) return; const double H = Punkt(D, L.Oben); M = bHoechster ? std::max(M, H + Dick) : std::min(M, H - Dick); };
+	const auto Strecke = [&](V P, V E, double Dick) { for (int I = 0; I <= 5; ++I) Nimm(Misch(P, E, I / 5.), Dick); };
+	for (int I = 0; I < 5; ++I)
+	{
+		const EKnochen B1 = A.Knochen(I < 4 ? static_cast<EKnochen>(Zeige1 + I * 3) : Daumen1), B2 = A.Knochen(I < 4 ? static_cast<EKnochen>(Zeige2 + I * 3) : Daumen2), B3 = A.Knochen(I < 4 ? static_cast<EKnochen>(Zeige3 + I * 3) : Daumen3); const double Dick = I == 4 ? .95 : .80;
+		Strecke(S.Ort(A.Knochen(Hand)), S.Ort(B1), 1.3); Strecke(S.Ort(B1), S.Ort(B2), Dick); Strecke(S.Ort(B2), S.Ort(B3), Dick); Strecke(S.Ort(B3), S.Spitze(B2, B3), Dick);
+	}
+	return M;
+}
+/** Schreibt etwas auf: links das Notizbuch, rechts schreibt er, der Blick geht hinunter. Ohne bSchreibt liest er nur: Die Rechte liegt auf der Seite und streicht ab und zu darueber. Das Buch liegt auf der linken Hand, nie darin. */
 template <class TSkelett> FLast Notiere(TSkelett& S, double Menge, double Zeit, bool bSchreibt = true, double Hoeher = 0.)
 {
 	const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Mass = Miss(S).Mass, Schaut = .5 + .5 * std::tanh(3. * std::sin(Zeit * .9)); // zwischendurch schaut er hoch
 	S.Drehe(Hals, Um(R, .16 * Schaut * Menge)); S.Drehe(Kopf, Um(R, .24 * Schaut * Menge));
 	const V Buch = (S.Ort(Oberarm) + S.Ort(OberarmL)) * .5 + (Vorn * 33. - Oben * (27. - Hoeher) - R * 3.) * Mass, Nach = Eins(Oben - Vorn * .35); FLast L;
-	{ const Arm A{false}; const V F = Quer(R * .75 + Vorn * .65, Nach), N = Nach; ArmZu(S, A, Buch - F * 9. - N * 3., A.Aussen() * .6 - Oben - Vorn * .2, F, Daumen(A, F, N), Menge); Finger(S, A, .24, .20, Menge); V F1, N1; L.Ort = Handmitte(S, A, F1, N1); L.Oben = N1; L.Vorn = Quer(Vorn, N1); }
-	if (!bSchreibt)
-	{	// Rechte Hand am rechten Rand, alle paar Sekunden streicht sie einmal ueber die Seite
-		const Arm A{true}; const double B = std::pow(.5 + .5 * std::sin(Zeit * .8), 12.); const V F = Quer(R * -.70 + Vorn * .70, Nach), N = Nach;
-		ArmZu(S, A, Buch + R * (11. - 9. * B) - F * 10. + N * (-2.5 + 7. * std::sin(3.14159 * std::min(1., B * 1.4)) * B), A.Aussen() * .6 - Oben - Vorn * .2, F, Daumen(A, F, N), Menge); Finger(S, A, .26, .20, Menge); return L;
+	{	// Linke Hand flach darunter. Erst liegt die Hand, dann kommt das Buch obendrauf.
+		const Arm A{false}; const V F = Quer(R * .75 + Vorn * .65, Nach), N = Nach; ArmZu(S, A, Buch - F * 9. - N * 3., A.Aussen() * .6 - Oben - Vorn * .2, F, Daumen(A, F, N), Menge); Finger(S, A, .07, .05, Menge);
+		V F1, N1; L.Ort = Handmitte(S, A, F1, N1); L.Oben = N1; L.Vorn = Quer(Vorn, N1); L.Ort = L.Ort + L.Oben * std::clamp(BuchHoehe(S, A, L, true), -3., 6.);
 	}
-	{ const Arm A{true}; const double Z = Zeit * 7.; const V F = Eins(Vorn * .72 - R * .55 - Oben * .30), N = Quer(Oben * -.75 - R * .65, F), Spitze = Buch + R * (4. + 3. * std::sin(Zeit * 1.3)) + Vorn * (.6 * std::sin(Z)) + Oben * (4. + .5 * std::sin(Z * 1.7)); ArmZu(S, A, Spitze - F * 13. - N * 1., R * .7 - Oben - Vorn * .2, F, Daumen(A, F, N), Menge); Finger(S, A, .62, .42, Menge); }
+	const Arm A{true}; const V Rechts = Kreuz(L.Vorn, L.Oben) * (Punkt(Kreuz(L.Vorn, L.Oben), R) < 0 ? -1. : 1.);
+	// Rechte Hand immer ueber der Seite, Handflaeche nach unten
+	const double B = std::pow(.5 + .5 * std::sin(Zeit * .8), 12.), Z = Zeit * 7.; const V F = bSchreibt ? Quer(L.Vorn * .72 - Rechts * .55, L.Oben) : Quer(L.Vorn * .80 - Rechts * .50, L.Oben), N = Eins(L.Oben * -1. + Rechts * (bSchreibt ? -.35 : -.05));
+	const V Spitze = L.Ort + L.Oben * kBuchDick + (bSchreibt ? Rechts * (4. + 3. * std::sin(Zeit * 1.3)) + L.Vorn * (.6 * std::sin(Z)) + L.Oben * (.4 + .4 * std::sin(Z * 1.7)) : Rechts * (7. - 8. * B) - L.Vorn * 1.5 + L.Oben * (.2 + 1.2 * B));
+	const V F1 = Eins(F - L.Oben * (bSchreibt ? .30 : .16)); const double Fest = bSchreibt ? .50 : .16;
+	ArmZu(S, A, Spitze - F1 * (bSchreibt ? 13. : 16.) + L.Oben * (bSchreibt ? 6.4 : 3.6), R * .7 - Oben - Vorn * .2, F1, Daumen(A, F1, Quer(N, F1)), Menge); Finger(S, A, Fest, bSchreibt ? .36 : .12, Menge);
 	return L;
 }
 /** Drueckt eine Tuer auf: flache Hand an der Stange. Punkt: wo sie aufliegt, Rein: wohin es geht, beides im Raum der Figur. */
@@ -761,15 +778,28 @@ inline double Innenwand(const FSitz& P, double Teil, double Hoch, double Sonst)
 	return A <= 0. || B <= 0. ? Sonst : std::abs(W.X) - (A + (B - A) * (H - I));
 }
 /** Stellt den ganzen Koerper: Huefte, Drehung nach rechts, Beugung nach vorn, Neigung nach links, beide Fuesse mit der Richtung der Zehen (nach rechts gedreht). */
-struct FHaltung { V Huefte; double Dreh1 = 0, Beug = 0, Seit = 0; V FL, FR; double ZL = -.12, ZR = .12; };
+struct FHaltung { V Huefte; double Dreh1 = 0, Beug = 0, Seit = 0, Nick = 0; /* Kopf einziehen */ V FL, FR; double ZL = -.12, ZR = .12; };
 template <class TSkelett> void KoerperZu(TSkelett& S, const FHaltung& H)
 {
 	const V R{-1, 0, 0}, Oben{0, 0, 1}; const V Mitte = (S.Ort(Schenkel) + S.Ort(SchenkelL)) * .5; S.Schiebe(H.Huefte - Mitte); const Q B = Um(Oben, H.Dreh1) * Um(R, H.Beug * .25); S.Drehe(Becken, B); S.Schiebe(H.Huefte - (S.Ort(Schenkel) + S.Ort(SchenkelL)) * .5);
-	const V R1 = Dreh(Um(Oben, H.Dreh1), R), V1 = Dreh(Um(Oben, H.Dreh1), {0, 1, 0}); S.Drehe(Bauch, Um(R1, H.Beug * .45) * Um(V1, H.Seit * .5)); S.Drehe(Brust, Um(R1, H.Beug * .30) * Um(V1, H.Seit * .5)); S.Drehe(Hals, Um(R1, H.Beug * -.10)); S.Drehe(Kopf, Um(R1, H.Beug * -.45) * Um(V1, H.Seit * -.7));
+	const V R1 = Dreh(Um(Oben, H.Dreh1), R), V1 = Dreh(Um(Oben, H.Dreh1), {0, 1, 0}); S.Drehe(Bauch, Um(R1, H.Beug * .45) * Um(V1, H.Seit * .5)); S.Drehe(Brust, Um(R1, H.Beug * .30) * Um(V1, H.Seit * .5)); S.Drehe(Hals, Um(R1, H.Beug * -.10 + H.Nick)); S.Drehe(Kopf, Um(R1, H.Beug * -.45 - H.Nick * .25) * Um(V1, H.Seit * -.7));
 	BeinZu(S, false, H.FL, B, -H.ZL, 0.); BeinZu(S, true, H.FR, B, H.ZR, 0.);
 }
-/** So sitzt man im Wagen: Beine nach vorn, der rechte Fuss am Gas, der Ruecken an der Lehne. Unter einem niedrigen Dach liegt man flacher, damit der Kopf Platz hat (Huefte bis Scheitel 93 cm). */
-inline FHaltung ImSitz(const FSitz& P) { FHaltung H; H.Huefte = P.Huefte; H.Beug = -std::min(.68, std::max(P.Lehne, std::acos(std::clamp((P.Himmel - 2. - P.Huefte.Z) / 93., .5, 1.)))); const double Weit = std::clamp((27.5 - (P.Huefte.Z - P.Boden - 8.5)) * .75, -8., 16.); H.FL = P.Huefte + V{12.5, 60. + Weit, 0}; H.FR = P.Huefte + V{P.bLenkt ? -7.5 : -12.5, (P.bLenkt ? 64. : 60.) + Weit, 0}; H.FL.Z = H.FR.Z = P.Boden + 8.5; H.ZL = -.14; H.ZR = .10; return H; }
+/** Scheitelhoehe ueber der Huefte im Sitzen, wenn sich KoerperZu so weit zuruecklehnt und den Kopf so weit einzieht. */
+template <class TSkelett> double Scheitel(const TSkelett& S, double Beug, double Nick)
+{
+	const double A = Lang(S.Ort(Bauch) - (S.Ort(Schenkel) + S.Ort(SchenkelL)) * .5), B = Lang(S.Ort(Brust) - S.Ort(Bauch)), C = Lang(S.Ort(Hals) - S.Ort(Brust)), D = Lang(S.Ort(Kopf) - S.Ort(Hals)); const double Kopf1 = 18.5 * (A + B + C + D) / 69.6, Vor = .9 * Beug + Nick;
+	return A * std::cos(.25 * Beug) + B * std::cos(.70 * Beug) + C * std::cos(Beug) + D * std::cos(Vor) + Kopf1 * std::max(std::cos(.45 * Beug + .75 * Nick), .5);
+}
+/** So sitzt man im Wagen: Beine nach vorn, der rechte Fuss am Gas, der Ruecken an der Lehne. Unter einem niedrigen Dach liegt man flacher, damit der Kopf Platz hat. Wer dafuer zu gross ist, rutscht tiefer in den Sitz und zieht den Kopf ein. */
+template <class TSkelett> FHaltung ImSitz(const TSkelett& S, const FSitz& P)
+{
+	FHaltung H; H.Huefte = P.Huefte; const double Rest = P.Himmel - 2. - P.Huefte.Z, Platz = Rest - 3.5, Hoch = std::clamp((Scheitel(S, 0., 0.) / 88. - 1.02) / .10, 0., 1.), Meist = P.bLenkt || Hoch <= 0. ? 0. : .66 + .26 * Hoch; double Beug = std::min(.68, std::max(P.Lehne, std::acos(std::clamp(Rest / 93., .5, 1.))));
+	while (Beug < Meist && Scheitel(S, -Beug, 0.) > Platz) Beug += .01;
+	const double Tiefer = std::clamp(Scheitel(S, -Beug, 0.) - Platz, 0., P.bLenkt ? 0. : 5. * Hoch); while (Hoch > 0. && !P.bLenkt && H.Nick < .9 && Scheitel(S, -Beug, H.Nick) - Tiefer > Platz) H.Nick += .01;
+	H.Beug = -Beug; H.Huefte = H.Huefte + V{0, P.bLenkt ? 0. : Tiefer * 1.4 * Hoch, -Tiefer};
+	const double Weit = std::clamp((27.5 - (P.Huefte.Z - P.Boden - 8.5)) * .75, -8., 16.); H.FL = P.Huefte + V{12.5, 60. + Weit, 0}; H.FR = P.Huefte + V{P.bLenkt ? -7.5 : -12.5, (P.bLenkt ? 64. : 60.) + Weit, 0}; H.FL.Z = H.FR.Z = P.Boden + 8.5; H.ZL = -.14; H.ZR = .10; return H;
+}
 /** Haende im Sitzen: am Lenkrad auf Viertel vor drei, sie gehen beim Lenken mit. Ohne Lenkrad auf den Oberschenkeln. Lenk -1 links bis 1 rechts. */
 template <class TSkelett> void SitzHand(TSkelett& S, const FSitz& P, bool bRechts, double Lenk, double Menge)
 {
@@ -787,7 +817,7 @@ template <class TSkelett> void SitzHand(TSkelett& S, const FSitz& P, bool bRecht
 /** Sitzt am Steuer oder daneben. Lenk -1 bis 1. Telefon 0 bis 1 hebt das Handy mit der rechten Hand, Ohr 0 vor dem Gesicht, 1 am Ohr. Die linke lenkt dann allein. */
 template <class TSkelett> Telefon AmSteuer(TSkelett& S, const FSitz& P, double Lenk, double Telefon1 = 0, double Ohr = 1, double Zeit = 0)
 {
-	FHaltung H = ImSitz(P); H.Beug += .008 * std::sin(Zeit * 1.5); H.Seit = -.05 * Lenk; KoerperZu(S, H); S.Drehe(Kopf, Um({0, 0, 1}, 0.16 * Lenk + .02 * std::sin(Zeit * .4)));
+	FHaltung H = ImSitz(S, P); H.Beug += .008 * std::sin(Zeit * 1.5); H.Seit = -.05 * Lenk; KoerperZu(S, H); S.Drehe(Kopf, Um({0, 0, 1}, 0.16 * Lenk + .02 * std::sin(Zeit * .4)));
 	SitzHand(S, P, false, Lenk, 1.); SitzHand(S, P, true, Lenk, 1.); return Telefon1 > 0 ? Greife(S, std::min(1., Telefon1 / .6), Ohr * Glatt((Telefon1 - .5) / .5)) : Telefon{};
 }
 /** Unterhaltung im Sitzen, nach AmSteuer. Hin 0 bis 1: schaut zum anderen hinueber. Rede 0 bis 1: spricht selbst, nickt mit und redet mit der inneren Hand. Wer lenkt, laesst beide Haende am Lenkrad und schaut nur kurz hinueber. */
@@ -804,7 +834,7 @@ template <class TSkelett> void RedeImWagen(TSkelett& S, const FSitz& P, double H
 /** Bewusstlos am Steuer: Der Oberkoerper sinkt nach vorn, bis Stirn oder Brust am Lenkrad liegen, der Kopf kippt zur Seite, die Haende rutschen vom Kranz in den Schoss. An 0 sitzt noch, 1 liegt. Seite -1 oder 1: wohin der Kopf rollt. Atem 0 bis 1. Ohne Lenkrad sinkt er nur in sich zusammen. */
 template <class TSkelett> void Schlaff(TSkelett& S, const FSitz& P, double An, double Seite = 1, double Atem = 0, double Zeit = 0, double Lenk = 0)
 {
-	An = std::clamp(An, 0., 1.); FHaltung H = ImSitz(P); const V R{-1, 0, 0}, Oben{0, 0, 1}; const V Mitte = (S.Ort(Schenkel) + S.Ort(SchenkelL)) * .5; const double Von1 = H.Beug;
+	An = std::clamp(An, 0., 1.); FHaltung H = ImSitz(S, P); const V R{-1, 0, 0}, Oben{0, 0, 1}; const V Mitte = (S.Ort(Schenkel) + S.Ort(SchenkelL)) * .5; const double Von1 = H.Beug;
 	// Wie weit kann er nach vorn? Kopf und Brust als Kugeln gegen die Scheibe des Lenkrads, in der Ebene durch die Mitte
 	const V Teile[5] = {S.Ort(Becken) - Mitte, S.Ort(Bauch) - Mitte, S.Ort(Brust) - Mitte, S.Ort(Hals) - Mitte, S.Ort(Kopf) - Mitte}; const V Rad = P.Lenkrad - P.Huefte, Auf = Quer(Oben, Eins(P.Neig)) * P.Kranz;
 	const auto Weit = [](V X, V A, V B) { X.X = A.X = B.X = 0; const V D = B - A; return Lang(X - A - D * std::clamp(Punkt(X - A, D) / Punkt(D, D), 0., 1.)); };
@@ -842,7 +872,7 @@ template <class TSkelett> Waffe AmSteuerZiele(TSkelett& S, const FSitz& P, doubl
 	An = std::clamp(An, 0., 1.); const double s = P.bLinks ? 1. : -1.; const Arm A{Seite < 0}, B{Seite >= 0}; const bool bAussen = (Seite > 0) == P.bLinks; const V Oben{0, 0, 1}; Richtung = Eins(Richtung);
 	double W = Schusswinkel(P, Richtung); if (bAussen && W < -2.35) W += 6.28318530717958; W = bAussen ? std::clamp(W, P.bLenkt ? .20 : -1.60, Form == 4 ? 1.70 : 1.95) : std::clamp(W, -1.55, .75); const double Neig = std::clamp(std::asin(std::clamp(Richtung.Z, -1., 1.)), -.32, .40);
 	const V Flach{std::sin(W) * s, std::cos(W), 0}, D = Flach * std::cos(Neig) + Oben * std::sin(Neig), Up = Quer(Oben, D); const double Raus = bAussen ? Glatt((W - .30) / .45) : 0., Heb = Glatt(An / .75), Zwei = P.bLenkt ? 0. : 1.;
-	FHaltung H = ImSitz(P); H.Beug += .008 * std::sin(Zeit * 1.5) + .10 * Heb * (1 - Raus); H.Seit = -.05 * Lenk + s * .07 * Raus * Heb; H.Dreh1 = -s * .22 * Zwei * (bAussen ? std::max(0., W) : std::min(0., W)) * Heb; KoerperZu(S, H);
+	FHaltung H = ImSitz(S, P); H.Beug += .008 * std::sin(Zeit * 1.5) + .10 * Heb * (1 - Raus); H.Seit = -.05 * Lenk + s * .07 * Raus * Heb; H.Dreh1 = -s * .22 * Zwei * (bAussen ? std::max(0., W) : std::min(0., W)) * Heb; KoerperZu(S, H);
 	const Q Zu = Um(Oben, -s * std::clamp(W * (Zwei > 0 ? .55 : .32) + (Form == 4 ? .40 * Glatt((bAussen ? W + .5 : -W - .1) / .8) * (bAussen ? 1. : -1.) : 0.), bAussen || Zwei <= 0 ? -.62 : -1., 1.) * Heb); S.Drehe(Bauch, Anteil(Zu, .5)); S.Drehe(Brust, Anteil(Zu, .5)); const Q Kopf1 = Von({0, 1, 0}, D, .5 * Heb); S.Drehe(Hals, Anteil(Kopf1, .4)); S.Drehe(Kopf, Anteil(Kopf1, .6)); if (Heb < 1) S.Drehe(Kopf, Um(Oben, (-.16 * Lenk + .02 * std::sin(Zeit * .4)) * (1 - Heb)));
 	SitzHand(S, P, A.bRechts, Lenk, 1.); SitzHand(S, P, B.bRechts, Lenk, 1.);
 	const V Schulter = S.Ort(A.Knochen(Oberarm)); const double Mass = (Lang(S.Ort(A.Knochen(Unterarm)) - Schulter) + Lang(S.Ort(A.Knochen(Hand)) - S.Ort(A.Knochen(Unterarm)))) / 51.5, Ballen = Lang(S.Ort(A.Knochen(Mittel1)) - S.Ort(A.Knochen(Hand)));
@@ -880,14 +910,19 @@ inline double Einstiegsdrehung(const FSitz& P) { return P.bLinks ? 1.15 : -1.15;
  */
 template <class TSkelett> void Einsteigen(TSkelett& S, double T, const FSitz& P)
 {
-	T = std::clamp(T, 0., 1.); const double s = P.bLinks ? 1. : -1., Hoch = (S.Ort(Schenkel).Z + S.Ort(SchenkelL).Z) * .5 - .6, Knoechel = std::min(S.Ort(Fuss).Z, S.Ort(FussL).Z); const FHaltung Sitz = ImSitz(P); const V St = Einstieg(P);
+	T = std::clamp(T, 0., 1.); const double s = P.bLinks ? 1. : -1., Hoch = (S.Ort(Schenkel).Z + S.Ort(SchenkelL).Z) * .5 - .6, Knoechel = std::min(S.Ort(Fuss).Z, S.Ort(FussL).Z); const FHaltung Sitz = ImSitz(S, P); const V St = Einstieg(P);
 	const double Tief = Tiefe(P), Flach = Flachheit(P); // tiefer Griff und flaches Dach: weiter buecken
 	const double Ober = std::clamp((P.Griff.Z - 86.) / 10., 0., 1.); // hoher Griff: aufrechter bleiben
 	const V H0{St.X, St.Y - 8. * Tief, Hoch - 11. * Tief}, H1{St.X + s * 3., St.Y - 9., Hoch - 1. - 9. * Tief}, H2{P.Huefte.X + s * 50., P.Huefte.Y - 2., P.Huefte.Z + 25.}, H3{P.Huefte.X + s * 13., P.Huefte.Y - 1., P.Huefte.Z + 4.};
 	FHaltung H; { const Marke<V> K[] = {{.12, H0}, {.30, H1}, {.38, H1}, {.54, H2}, {.68, H3}, {.80, Sitz.Huefte}}; H.Huefte = Bahn(K, T); }
 	const double Dr = Einstiegsdrehung(P); { const Marke<double> K[] = {{.14, Dr}, {.32, Dr * .72}, {.40, Dr * .55}, {.56, Dr * .30}, {.78, 0.}}; H.Dreh1 = Bahn(K, T); }
-	{ const Marke<double> K[] = {{.0, .04}, {.10, .34 + .46 * Tief - .20 * Ober}, {.235, .26 + .66 * Tief - .12 * Ober}, {.31, .10 + .15 * Tief}, {.38, .12}, {.54, .80 + .20 * Flach}, {.64, .62 + .25 * Flach}, {.82, Sitz.Beug}}; H.Beug = Bahn(K, T); }
-	{ const Marke<double> K[] = {{.60, 0.}, {.80, s * .20}, {.89, s * .15}, {.96, 0.}}; H.Seit = Bahn(K, T); }
+	{ const Marke<double> K[] = {{.0, .04}, {.10, .34 + .46 * Tief - .20 * Ober}, {.235, .26 + .66 * Tief - .12 * Ober}, {.31, .10 + .15 * Tief}, {.38, .12}, {.54, .80 + .20 * Flach}, {.62, .62 + .15 * Flach}, {.82, Sitz.Beug}}; H.Beug = Bahn(K, T); } H.Nick = Sitz.Nick * Glatt((T - .50) / .28);
+	// Unter der Dachkante durch: Erst setzt er sich, der Oberkoerper neigt sich dabei nach draussen, dann kommt der Kopf tief nach. Grosse Leute und flache Daecher brauchen mehr davon.
+	const double Eng = std::clamp((P.Huefte.Z + Scheitel(S, 0., 0.) - P.Dach) / 30., .1, 1.6);
+	{ const Marke<double> K[] = {{.42, 0.}, {.53, s * (.30 + .20 * Eng)}, {.64, s * (.30 + .20 * Eng)}, {.73, s * (.20 + .25 * Eng)}, {.88, s * .13}, {.96, 0.}}; H.Seit = Bahn(K, T); }
+	{ const double Weg = Glatt((T - .40) / .10) * (1. - Glatt((T - .66) / .14)); H.Beug += .10 * Eng * Weg; H.Nick += .40 * Eng * Glatt((T - .42) / .28) * (1. - Glatt((T - .77) / .13));
+		// Wo es immer noch nicht reicht, neigt er sich so weit zur Tuer, bis der Scheitel unter dem Himmel bleibt
+		const double Lot = Scheitel(S, H.Beug, H.Nick), Frei = P.Himmel - 3. - H.Huefte.Z, Not = Glatt((T - .44) / .24) * std::min(.80, 1.6 * std::acos(std::clamp(Frei / std::max(Lot, 1.), .3, 1.))); H.Seit = s * std::max(s * H.Seit, Not); }
 	// Fuesse: innen ist das Bein auf der Seite des Wagens
 	const V Quer0 = Dreh(Um({0, 0, 1}, Dr), {1, 0, 0}), Quer1 = Dreh(Um({0, 0, 1}, Dr * .55), {1, 0, 0}); const V Aus0 = V{H0.X, H0.Y, Knoechel} + Quer0 * (s * 9.), Inn0 = V{H0.X, H0.Y, Knoechel} - Quer0 * (s * 9.), Aus1 = V{H1.X, H1.Y, Knoechel} + Quer1 * (s * 9.) + V{s * -4., 0, 0}, Inn1 = V{H1.X, H1.Y, Knoechel} - Quer1 * (s * 9.);
 	const V InnZ = P.bLinks ? Sitz.FR : Sitz.FL, AusZ = P.bLinks ? Sitz.FL : Sitz.FR, InnM{P.Huefte.X + s * 24., P.Huefte.Y + 40., P.Boden + 12.}, InnK{P.Huefte.X + s * 48., P.Huefte.Y + 14., P.Boden + 24.}, AusK{P.Huefte.X + s * 46., P.Huefte.Y + 44., P.Boden + 14.};

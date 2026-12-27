@@ -86,6 +86,7 @@ bool Friedhof(int X, int Y)
 	return Nr >= 0 && Locations()[static_cast<size_t>(Nr)].CellX == X && Locations()[static_cast<size_t>(Nr)].CellY == Y;
 }
 constexpr float kGrabX = -8.4f, kGrabY = -13.2f; // links vom Weg, gleich hinter dem Tor
+FGrab EigenesGrab() { return {-11.3f, kGrabY, 0.f, 1.15f, 2}; }
 const std::vector<FGrab>& Graeber()
 {
 	static const std::vector<FGrab> Alle = []

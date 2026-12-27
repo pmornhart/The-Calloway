@@ -80,6 +80,8 @@ class ACallowayMode : public AGameModeBase
 {
 	GENERATED_BODY()
 public:
+	/** Alle Wagen, die gerade irgendwo stehen oder fahren. */
+	void EachCar(TFunctionRef<void(const ACallowayCar&)> Do) const;
 	ACallowayMode();
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -155,6 +157,9 @@ public:
 	void LeaveCover();
 	bool InCover() const { return bCover; }
 	bool Ducks() const { return bDuck || bCover; }
+	bool Sneaks() const;
+	/** Die Belauschten haben ihn bemerkt und greifen an. */
+	void TurnOnHim();
 	FVector CoverWalk(const FVector& Wish, bool bRun, bool bAim, float DeltaSeconds);
 	FString PlanText() const;
 	FString GoalTitle() const;
@@ -229,6 +234,8 @@ public:
 	/** Lucian soll selbst jemanden anrufen. Dialing: Es klingelt gerade beim anderen. */
 	bool Dials() const;
 	bool Dialing() const;
+	bool AsideCall() const { return !AsideWho.IsEmpty() && Ui == ECallowayUi::Play; }
+	bool AsideRings() const;
 	bool OnPhoneCall() const { return bCall && Ui == ECallowayUi::Talk; }
 	/** Wer gerade anruft oder am Telefon ist. */
 	FString Caller() const;
@@ -315,7 +322,7 @@ private:
 	void UpdatePlan();
 	void StartBeside();
 	void UpdateBeside();
-	int32 PlanNow = -1, PlanShop = -1; uint32 PlansDone = 0; float PlanFrom = 0.f, PlanStay = 0.f; double PlanWay = 0.; bool bPlanWaits = false; FString PlanMark;
+	int32 PlanNow = -1, PlanShop = -1; uint32 PlansDone = 0; float PlanFrom = 0.f, PlanStay = 0.f; double PlanWay = 0.; bool bPlanWaits = false, bPlanLeave = false; float PlanOver = 0.f; FVector PlanAt = FVector::ZeroVector; FString PlanMark; void PlanDone(int32 Shop);
 	bool bPlanThere = false, bTalksBeside = false;
 	/** Legt hin, was in diesem Schritt eingesammelt wird: das passende Modell mit etwas warmem Licht. */
 	void LayLoot(const FVector& At, int32 Kind, int32 Count);
@@ -451,6 +458,7 @@ private:
 	void UpdateFighters();
 	void UpdateMission();
 	void UpdateTraffic();
+	FVector StandAt(const ACallowayFighter& Who, const FVector& At, const FVector& Stood) const;
 	/** Haelt die Stadt so voll, wie der Rechner es fluessig schafft: 1 = voll, darunter weniger Leute und Wagen. */
 	float Crowd = 1.f, FrameTime = .0125f, NextWalker = 0.f, NextRuf = 0.f, NextHello = 0.f; int32 LastRuf = -1;
 	/** Darf er am Ende seiner Strasse jetzt hinueber? */
@@ -512,6 +520,11 @@ private:
 	calloway::plausch::FPlausch Plausch; float NextHand = 0.f; bool bPlausch = false;
 	void Notice(float DeltaSeconds);
 	void Patrol(ACallowayFighter& X, FPosten& J, bool bAlarm, float DeltaSeconds);
+	/** Ausgeschaltet, ohne dass es einer merkt. false: Er hat ihn kommen sehen, jetzt kaempfen alle. */
+	bool TakeDown(ACallowayFighter& X);
+	/** Jetzt wissen sie es: Der Satz zum Kampf wird gerufen. */
+	void Unhush();
+	bool bHushed = false;
 	bool GoTo(ACallowayFighter& X, FPosten& J, const FVector& To, float Pace, float DeltaSeconds) const;
 	bool NeedsSubject() const;
 	bool TakeSubject(const FString& Name);
@@ -520,7 +533,6 @@ private:
 	void LeaveScene();
 	void NewStep();
 	/** Die Beobachteten erkennen ihn und werden die ersten Gegner. */
-	void TurnOnHim();
 	bool InSight(const FVector& At) const;
 	/** Ein Platz ausser Sicht, von dem jemand zu diesem Ort kommen kann. Via: die Ecke, um die er zuerst muss. */
 	FVector HiddenEntry(const FVector& Around, FVector& Via, bool& bVia) const;
@@ -569,6 +581,7 @@ private:
 	calloway::raum::FPlatz HostAt, RoomSeat;
 	std::vector<calloway::raum::FOrt> RoomPath;
 	std::vector<calloway::raum::FKasten> RoomTall;
+	std::vector<calloway::raum::FKasten> RoomLow; // Tresen und alles andere Halbhohe
 	std::string RoomCode; calloway::szene::FRaum RoomReal{"", "", "", 0};
 	FString HeldKey;
 	ECallowayHouse RoomTo = ECallowayHouse::Raus;
@@ -629,6 +642,12 @@ private:
 	void HostStays();
 	void StageRoom(bool bOn);
 	bool MaraFree() const;
+	/** Maras Platz hinter dem Tresen im begehbaren Reiher. false: Das Haus steht nicht da. */
+	bool MaraBar(FVector& At, bool bGuest = false) const;
+	/** Der Schritt der Geschichte ist ein Gespraech mit Mara zu Hause: Es findet immer am Tresen statt, nie auf der Strasse. */
+	bool MaraTalks() const;
+	void SendMaraHome(ACallowayFighter& Who);
+	void UpdateMara();
 	bool CanVisit() const;
 	void VisitHouse(bool bSay, ECallowayHouse Where = ECallowayHouse::Besuch);
 	void GoHouse(ECallowayHouse Where);
@@ -646,6 +665,7 @@ private:
 	void TurnTo(ACallowayFighter& Who, float Yaw, float DeltaSeconds) const;
 	void RoomCamera(float DeltaSeconds);
 	FVector KeepInside(const FVector& Eye) const;
+	FVector OverCounter(const FVector& Eye, const FVector& Target) const;
 	void FrameSeat(float DeltaSeconds);
 	bool FrameGuest();
 	/** Laesst die Filmkamera aus dem letzten Bild an ihren Platz fahren, statt zu springen. */
@@ -669,6 +689,11 @@ private:
 	FVector ReelAt = FVector::ZeroVector;
 	int32 ReelPic = -1, ReelLine = -1, ReelSky = -1; uint64 ReelDone = 0; double ReelHours = 0.; float ReelSec = 0.f, ReelLift = 0.f, ReelLong = 0.f, ReelFrom = 0.f, DialUntil = 0.f;
 	bool bCardLater = false, bAside = false;
+	/** Wer unterwegs mitredet, ohne da zu sein, ruft an. Leer: kein Anruf. AsideRing: So lange klingelt es noch. */
+	FString AsideWho; float AsideRing = 0.f;
+	/** Steht der Wagen vor dem Ziel, steigt er von selbst aus: wie lange er schon steht und wofuer er es schon getan hat. */
+	FString SteppedOut; float StoodFor = 0.f;
+	bool CallsAside(); bool IsNear(const FString& Name) const;
 	FVector ReelPoint(const calloway::film::FPunkt& P) const;
 	float ReelYaw(const calloway::film::FPunkt& P, float Grad) const;
 	int32 ReelIndex(const std::string& Short) const;
@@ -819,6 +844,7 @@ private:
 	TWeakObjectPtr<ACallowayCar> FrontCar;
 	/** Wird nicht mehr gebraucht und steigt beim naechsten Halt aus. */
 	UPROPERTY() TObjectPtr<ACallowayFighter> Goes;
+	UPROPERTY() TObjectPtr<ACallowayFighter> MaraWalk; // auf dem Weg zurueck in den Reiher
 	UPROPERTY() TObjectPtr<ACallowayFighter> Waiting;
 	UPROPERTY() TObjectPtr<AStaticMeshActor> FlyingBrolly;
 	float WaitUntil = -9.f, Door2Was = 0.f, NextOut = 0.f, PartnerUntil = 0.f;

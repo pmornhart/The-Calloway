@@ -95,6 +95,8 @@ public:
 	void Abandon();
 	/** Den festen Fahrer ausblenden, solange eine bewegliche Figur dort sitzt. */
 	void HideDriver();
+	/** Wer noch in der Streife sitzt. Zwei sind es, mehr steigen auch nicht aus. */
+	bool bCopDrives = true, bCopRides = true;
 	/** Fluchtwagen: Schuesse machen ihn nur bewusstlos, Unfaelle gar nicht. Er wird in der Geschichte noch gebraucht. */
 	bool bSpared = false;
 	/** Frisch getroffen, Richtung der Kugel. Der Spielmodus liest und leert das. */
@@ -152,7 +154,13 @@ public:
 	double Meets(const ACallowayCar& Other, double Reach, float Later = 0.f) const;
 	/** Zurueckstossen, wenn sich zwei gegenueberstehen, danach kurz stehen bleiben und den anderen vorbeilassen. */
 	void BackUp(float Way0) { BackLeft = Way0; StuckTime = 0.f; }
+	void StopBacking() { BackLeft = 0.f; }
 	bool BacksUp() const { return BackLeft > 0.f; }
+	/** Platz zwischen der eigenen hinteren Stossstange und dem anderen, riesig: Er steht nicht im Weg. */
+	double Behind(const ACallowayCar& Other) const;
+	/** Umriss von oben */
+	calloway::verkehr::FKasten Box() const;
+	bool bShut = false; // der naechste Schritt ginge in einen anderen Wagen hinein
 	bool Roams() const { return bRoams; }
 	bool IsDazed() const;
 	/** Faehrt um ein stehendes Hindernis herum: Versatz zur eigenen Spur in cm, negativ ist links. */
@@ -171,7 +179,7 @@ public:
 	bool bYields = false;
 	/** Steht oder bremst, weil etwas im Weg ist. */
 	bool bBlocked = false;
-	float StuckTime = 0.f, PatienceUntil = 0.f, BackLeft = 0.f, HoldUntil = 0.f;
+	float StuckTime = 0.f, BackLeft = 0.f, HoldUntil = 0.f;
 	/** Steht an der roten Ampel oder in der Schlange davor: ruhig bleiben, nicht draengeln. */
 	bool bAtLight = false, bQueued = false;
 	UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
@@ -182,6 +190,9 @@ private:
 	UPROPERTY() TObjectPtr<USpotLightComponent> Beams;
 	UPROPERTY() TObjectPtr<UAudioComponent> Engine;
 	UPROPERTY() TObjectPtr<UAudioComponent> Tyres;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Voices; // Motor des eigenen Wagens, eine Schleife je Drehzahl
+	UPROPERTY() TObjectPtr<UAudioComponent> Squeal;
+	UPROPERTY() TObjectPtr<UAudioComponent> Wind;
 	UPROPERTY() TObjectPtr<UAudioComponent> Horn;
 	calloway::fahrt::FMotor Motor;
 	bool bHonking = false, bNear = false; float HornUntil = -1.f, NextEar = 0.f, NextHonk = 0.f;
@@ -206,12 +217,12 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BlueLights;
 	TWeakObjectPtr<const AActor> Prey;
 	bool bPolice = false, bEngineOn = false;
-	float NextSkid = 0.f;
+	float NextBang = 0.f, SkidNow = 0.f;
 	float Top = MaxSpeed, Accel = 1050.f, Steering = 92.f;
 	float Throttle = 0.f, Steer = 0.f, Lean = 0.f;
 	bool bBrake = false, bRoams = false;
 	calloway::fluss::FFahrt Road, Next; int32 Turn = 0, Bend = 0; double ToGo = 0.; bool bRamp = false; // Bend: so viele Punkte seines Wegs gehoeren noch zum Bogen
-	TArray<FVector> Way;
+	TArray<FVector> Way, Beyond; // Beyond: der Weg hinter der naechsten Ecke
 	FVector LaneRight = FVector(0, 1, 0); float SideNow = 0.f, YieldTime = 0.f, ClearTime = 0.f, Foot = 0.f;
 	/** Blinker: -1 links, 1 rechts, 2 beide, 0 aus. */
 	int32 Blink = 0; float BlinkUntil = 0.f, BlinkSeed = 0.f;
@@ -223,6 +234,7 @@ private:
 
 	/** Motor oder Sirene an- und ausblenden, nur beim Wechsel. */
 	void SwitchEngine(bool bOn, float FadeSeconds);
+	void Follow(TObjectPtr<UAudioComponent>& Loop, const TCHAR* Name, float Volume, float Pitch, float Reach);
 	void Roll(float DeltaSeconds);
 	// --- Fahrphysik
 	calloway::fahrt::FWagen Body;

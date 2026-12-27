@@ -11,6 +11,7 @@
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 #include "Components/StaticMeshComponent.h"
@@ -118,7 +119,7 @@ void ACallowayMode::FrameBench(float DeltaSeconds)
 void ACallowayMode::ResetCalm()
 {
 	LeaveBench(); CloseRoom();
-	if (Rider) { Rider->Destroy(); Rider = nullptr; } if (Goes) { Goes->Destroy(); Goes = nullptr; } if (Waiting) { Waiting->Destroy(); Waiting = nullptr; } if (Teller) { Teller->Destroy(); Teller = nullptr; } RideLines.clear(); RideAt = 0; ChatUntil = CardUntil = 0.f; LastDoor = -1;
+	if (Rider) { Rider->Destroy(); Rider = nullptr; } if (Goes) { Goes->Destroy(); Goes = nullptr; } if (MaraWalk) { MaraWalk->Destroy(); MaraWalk = nullptr; } if (Waiting) { Waiting->Destroy(); Waiting = nullptr; } if (Teller) { Teller->Destroy(); Teller = nullptr; } RideLines.clear(); RideAt = 0; ChatUntil = CardUntil = 0.f; LastDoor = -1;
 	Mund.Vergiss(); QuipAt = -9.f; bChased = bSeenByLaw = false;
 }
 
@@ -168,7 +169,7 @@ void ACallowayMode::MeetAhead()
 /** Eine Boe reisst ihm den Schirm aus der Hand. Er fliegt taumelnd die Strasse hinunter. */
 void ACallowayMode::LoseBrolly(ACallowayFighter& Who)
 {
-	if (!Who.bBrolly || FlyingBrolly) return; const FTransform At = Who.BrollyAt(); Who.bBrolly = false; Who.Act("staunen"); UStaticMesh* M = UCallowayInstance::Model(TEXT("SM_Schirm")); if (!M) return;
+	if (!Who.bBrolly) return; const FTransform At = Who.BrollyAt(); Who.bBrolly = false; if (FlyingBrolly) return; Who.Act("staunen"); UStaticMesh* M = UCallowayInstance::Model(TEXT("SM_Schirm")); if (!M) return;
 	FlyingBrolly = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), At.GetLocation(), At.Rotator()); if (!FlyingBrolly) return; FlyingBrolly->SetMobility(EComponentMobility::Movable); FlyingBrolly->GetStaticMeshComponent()->SetStaticMesh(M); FlyingBrolly->SetActorEnableCollision(false);
 	const FVector Side = Who.GetActorRightVector(); BrollyWay = Side * 330.f + Who.GetActorForwardVector() * 120.f + FVector(0, 0, 300.f); BrollyFor = 0.f; UCallowayInstance::SoundAt(this, TEXT("Tuer_zu"), At.GetLocation(), .3f, 3500.f, 1.7f);
 }
@@ -195,14 +196,36 @@ void ACallowayMode::UpdateRide()
 	if ((bStay && !(bAside && Game().Step().Kind == calloway::EStep::Sit)) || Ui == ECallowayUi::Talk) RideLines.clear();
 	if (Event && RideAt == 0 && Game().Step().Kind == calloway::EStep::Watch && WatchShare() < Event->RedeAb) { RideNext = Now + .3f; return; } // erst muss etwas passiert sein
 	if (LinesWait()) { RideNext = Now + .9f; return; } // erst sitzen, dann reden
+	if (!AsideWho.IsEmpty() && ((RideAt >= static_cast<int32>(RideLines.size()) && Now > ChatUntil + .4f) || Ui == ECallowayUi::Talk || InCombat() || Boss->bDown)) { AsideWho.Reset(); AsideRing = 0.f; }
 	if (RideAt >= static_cast<int32>(RideLines.size()) || Ui == ECallowayUi::Talk || InCombat()) return;
 	if (RideNext < 0.f) { if (!bStep && !bTalksBeside && !bAside) { RideLines.clear(); return; } if ((bDriving && FMath::Abs(Car->Speed) > 350.f && (!Rider || Rider->IsRiding())) || (!bDriving && Boss->GetVelocity().Size2D() > 200.0 && TargetMeters() < 220.f)) RideNext = Now + 2.f; return; }
 	if (Now < RideNext) return;
 	if (HoldsLine(RideLines[static_cast<size_t>(RideAt)])) { RideNext = Now + .25f; return; } // erst wenn man es auch sieht
+	if (CallsAside()) return;
 	const calloway::FLine& L = RideLines[static_cast<size_t>(RideAt++)]; float Long = 1.6f + .06f * UStr(L.Text).Len(); if (VoicePlayer) VoicePlayer->Stop();
 	if (USoundBase* V = UCallowayInstance::Voice(L.Voice)) { VoicePlayer = UGameplayStatics::SpawnSound2D(this, V, UCallowayInstance::Options().VoiceLevel()); Long = V->GetDuration() + .4f; }
 	if (const calloway::szene::FRegie* R = Waiting ? calloway::szene::Regie(L.Voice) : nullptr; R && std::string(R->Worte).find("wind") != std::string::npos) LoseBrolly(*Waiting);
 	Voiced(L, Long - .3f); ChatWho = L.Who == "Erz\303\244hler" ? FString(TEXT("Lucian")) : UStr(L.Who); ChatText = UStr(L.Text); ChatUntil = Now + Long; RideNext = Now + Long + .55f;
+}
+
+// ---------------------------------------------------------------- Anruf unterwegs
+bool ACallowayMode::IsNear(const FString& Name) const
+{
+	const FVector B = View()->GetActorLocation(); for (TActorIterator<ACallowayFighter> It(GetWorld()); It; ++It) if (!It->bDown && It->DisplayName == Name && (It->IsRiding() || FVector::Dist2D(It->GetActorLocation(), B) < 1600.0)) return true;
+	return false;
+}
+bool ACallowayMode::AsideRings() const { return AsideCall() && GetWorld()->GetTimeSeconds() < AsideRing; }
+/** Ist jemand, der unterwegs mitreden soll, gar nicht da, klingelt erst das Telefon. true: noch warten. */
+bool ACallowayMode::CallsAside()
+{
+	const float Now = GetWorld()->GetTimeSeconds(); const calloway::EStep K = Game().Step().Kind; if (!AsideWho.IsEmpty() || !bAside || bInRoom || bStay || (K != calloway::EStep::Goto && K != calloway::EStep::Race)) return false;
+	for (size_t I = static_cast<size_t>(RideAt); I < RideLines.size(); ++I)
+	{
+		const std::string& Who = RideLines[I].Who; if (Who == "Lucian" || Who == "Erz\303\244hler" || IsNear(UStr(Who))) continue;
+		if (Boss->IsBoarding()) { RideNext = Now + .5f; return true; } // erst ganz einsteigen
+		AsideWho = UStr(Who); AsideRing = Now + 2.6f; RideNext = AsideRing + .5f; Blip(TEXT("Klingeln")); return true;
+	}
+	return false;
 }
 
 // ---------------------------------------------------------------- Zeitsprung

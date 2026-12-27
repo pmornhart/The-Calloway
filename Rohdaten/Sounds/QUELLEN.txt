@@ -39,3 +39,10 @@ Motor.ogg                   nachbearbeitet: mehr Auspuff und Ansaugen, damit man
 Schlag.ogg                  gemischt aus Wagentuer.ogg und Schritt3.ogg (siehe oben)
 
 Alles andere: selbst erzeugt mit Tools/sounds_bauen.py
+
+Motor des eigenen Wagens, alle CC0 (gemeinfrei). Auf gleiche Drehzahl gezogen und als nahtlose Schleifen geschnitten mit Tools/motor_bauen.py:
+
+Motor_Leer, Motor_Tief, Motor_Schub.wav   von romanholtwick      https://freesound.org/s/391671/
+Motor_Mitte, Motor_Hoch.wav               von Superhollyward     https://freesound.org/s/332636/
+Quietschen.wav                            von audible-edge       https://freesound.org/s/71740/
+Motor_Knall, Fahrtwind, Crash_Wucht.wav   errechnet, eigene Arbeit

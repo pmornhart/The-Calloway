@@ -1,7 +1,9 @@
 """Die uebrigen Laeden, jeder in seinem eigenen Haus"""
 from gemeinsam import *  # noqa: F401,F403
 from gemeinsam import PI, k, kx, z, kugel, drehen, rohr, platte, lage, teil
+import random
 import orte_teile as T
+from orte_teile import flaechen
 
 
 @ort("reiher", 11, 12, 2, reihe=True, kamera=((-5.0, -11, 1.8), (.3, 0, 4.3), 22), innen=((-4.2, 1.0, 1.75), (2, 8, 1.4), 18, (1.0, 3.6, 130)))
@@ -245,20 +247,85 @@ def konditorei():
     aussenlicht(0, -1.8, 4.6, "pink", .7); aussenlicht(0, -1.0, 2.8, "warm", .6); huelle(-b / 2, b / 2, 0, t, tueren=((0, 1.35),))
     raum(-5.2, 5.2, .3, 10.0, 3.6, "Schach_Rosa", "Tapete_Mint", "Lack_Creme", (.95, "Lack_Creme"), W, fuss="Lack_Weiss", sims="Gold")
     with teil("innen"):
-        for i in range(5): kuchen(-2.2 + i * 1.1, 6.8)
+        for i in range(5): kuchen(-2.2 + i * 1.1, 6.8, i)
         stoss(-2.8, 2.8, 6.45, 7.2, 0, 1.3); k(-4.6, 4.6, 9.7, 9.98, 1.3, 1.34, "Lack_Weiss"); k(-4.6, 4.6, 9.7, 9.98, 1.85, 1.89, "Lack_Weiss"); [bonbonglas(-4.3 + i * .36, 9.84, 1.34 + (i % 2) * .55, ("Lack_Rot", "Lack_Gelb", "Lack_Tuerkis", "Lack_Rosa", "Lack_Orange")[i % 5]) for i in range(25)]; k(-4.8, 4.8, 9.5, 9.98, 0, .95, "Lack_Creme", .02); stoss(-4.8, 4.8, 9.5, 10, 0, 1.2); moebel("Kasse", 2.45, 6.85, 0, 1.24); moebel("Kaffeemaschine", -3.6, 9.72, 0, .95)
         for v in (-1, 1): schaukasten(W, v * 1.2, v * 5.0, .7, .55, "Lack_Creme"); [torte_gross(v * (1.8 + i * 1.0), .68, .55, i) for i in range(4)]
-    tisch(-3.6, 3.2, stuhl="Stuhl_Gold", wer="gg"); tisch(3.6, 3.2, stuhl="Stuhl_Gold", wer="fg", dreh=20); tisch(-3.8, 5.6, stuhl="Stuhl_Gold", wer="f-", dreh=70); tisch(4.0, 5.6, stuhl="Stuhl_Gold", n=2); lampen("Kronleuchter", ((0, 3.4),), 3.6, "warm", 1.4); lampen("Lampe_Kugel", ((-3.4, 5.4), (3.4, 5.4), (0, 7.6)), 3.6, "warm", .7); theke_platz(0, 5.8, tief=2.2); waren(-2.6, 2.6, 6.7, 1.25, 6); klang("Cafe")
+    tisch(-3.6, 3.2, stuhl="Stuhl_Gold", wer="gg"); tisch(3.6, 3.2, stuhl="Stuhl_Gold", wer="fg", dreh=20); tisch(-3.8, 5.6, stuhl="Stuhl_Gold", wer="f-", dreh=70); tisch(4.0, 5.6, stuhl="Stuhl_Gold", n=2); lampen("Kronleuchter", ((0, 3.4),), 3.6, "warm", 1.4); lampen("Lampe_Kugel", ((-3.4, 5.4), (3.4, 5.4), (0, 7.6)), 3.6, "warm", .7); theke_platz(0, 5.8, tief=2.2); waren(-2.6, 2.6, 6.72, 1.222, 6); klang("Cafe")
     tun(-1.6, 5.8, 90, "trinken", "Ein Stück Kirschtorte probieren", "Zwei Bissen lang hast du keine Feinde.")
 
 
-def kuchen(x, y):
-    """Ein Meter Kuchentheke"""
-    k(x - .54, x + .54, y - .3, y + .35, 0, .55, "Lack_Rosa", .02); k(x - .54, x + .54, y - .30, y + .35, 1.18, 1.22, "Marmor_Weiss", .01); k(x - .54, x + .54, y + .32, y + .35, .55, 1.18, "Lack_Creme"); scheibe([(x - .54, .55), (x - .54, 1.18), (x + .54, 1.18), (x + .54, .55)], y - .29); k(x - .5, x + .5, y - .26, y + .3, .86, .875, "Glas"); k(x - .5, x + .5, y - .27, y - .25, 1.15, 1.175, "Lampenschirm"); [torte_gross(x + q, y + .02, hh, i, .16) for i, (q, hh) in enumerate(((-.27, .57), (.25, .57), (-.25, .88), (.27, .88)))]
+def kuchen(x, y, nr=0):
+    """Ein Meter Kuchentheke: Kassetten mit Goldleiste, Glas mit Messingkante, warmes Licht ueber jedem Boden"""
+    k(x - .55, x + .55, y - .27, y + .35, 0, .10, "Lack_Braun"); k(x - .55, x + .55, y - .3, y + .35, .10, .53, "Lack_Creme", .012)
+    for v in (-1, 1): k(x + v * .265 - .225, x + v * .265 + .225, y - .312, y - .29, .15, .48, "Lack_Rosa", .010); k(x + v * .265 - .180, x + v * .265 + .180, y - .318, y - .30, .195, .435, "Lack_Creme", .008)
+    k(x - .55, x + .55, y - .31, y + .35, .53, .555, "Gold", .006); k(x - .55, x + .55, y - .28, y + .32, .555, .558, "Lack_Weiss"); k(x - .55, x + .55, y - .32, y + .35, 1.18, 1.22, "Marmor_Weiss", .012); k(x - .55, x + .55, y - .306, y - .294, 1.158, 1.18, "Gold"); k(x - .55, x + .55, y + .32, y + .35, .555, 1.18, "Lack_Creme")
+    scheibe([(x - .55, .555), (x - .55, 1.16), (x + .55, 1.16), (x + .55, .555)], y - .29); k(x - .55, x + .55, y - .26, y + .3, .862, .872, "Glas"); k(x - .55, x + .55, y - .266, y - .256, .858, .876, "Gold")
+    for h in (1.172, .853): k(x - .5, x + .5, y + .285, y + .305, h - .012, h, "Milchlicht")
+    [feine_torte(x + q, y + .02, hh, (nr * 5 + i * 2 + nr // 2) % 7, .155) for i, (q, hh) in enumerate(((-.265, .558), (.265, .558), (-.265, .873), (.265, .873)))]
 
 
-def torte_gross(x, y, z_, i, r=.24):
-    a, c = (("Lack_Creme", "Lack_Rosa"), ("Lack_Braun", "Lack_Creme"), ("Lack_Rosa", "Lack_Weiss"), ("Kornblond", "Lack_Rot"))[i % 4]; h = r * .62; drehen(x, y, z_, [(0, 0), (r * 1.15, 0), (r * 1.15, .012), (r, .014), (r, h), (r * .95, h * 1.08), (0, h * 1.08)], ["Porzellan"] * 3 + [a] + [c] * 2, 18); [kugel(x + math.cos(2 * PI * j / 8) * r * .75, y + math.sin(2 * PI * j / 8) * r * .75, z_ + h * 1.2, r * .13, "Lack_Rot" if j % 2 else c, n=6, m=4) for j in range(8)]
+def ringsum(n, r, dreh=0.): return [(2 * PI * i / n + dreh, r * math.cos(2 * PI * i / n + dreh), r * math.sin(2 * PI * i / n + dreh)) for i in range(n)]
+
+
+def tuff(x, y, z_, r, s="Gips"):
+    """Sahnetuff: gedrehte Haube mit Rippen"""
+    drehen(x, y, z_, [(r, 0), (r * 1.05, r * .35), (r * .72, r * .85), (r * .34, r * 1.25), (0, r * 1.55)], s, 12, riefen=True)
+
+
+def schichten(x, y, z_, r, lagen, oben, von=0., bis=360., n=36):
+    """Torte aus Schichten [(Dicke, Stoff, wie weit heraus)]. von, bis: angeschnitten, dann sieht man innen dieselben Schichten"""
+    h, p, s = 0., [(0, 0)], []
+    for d, stoff, w in lagen: p += [(r * (1 + w), h + d * .12), (r * (1 + w), h + d * .88)]; s += [stoff, stoff]; h += d
+    p += [(r * .965, h + .003), (0, h + .003)]; s += [oben, oben]; drehen(x, y, z_, p, s, n, von=von, bis=bis)
+    if bis - von < 359:
+        for w in (von, bis):
+            c, d_ = math.cos(math.radians(w)), math.sin(math.radians(w)); q = 0.; nach = (d_, -c, 0) if w == von else (-d_, c, 0)
+            for d, stoff, _ in lagen: flaechen([(x, y, z_ + q), (x + c * r, y + d_ * r, z_ + q), (x + c * r, y + d_ * r, z_ + q + d), (x, y, z_ + q + d)], [(0, 1, 2, 3)], stoff, 0, nach); q += d
+    return z_ + h + .003
+
+
+def feine_torte(x, y, z_, i, r=.155):
+    """Sieben Torten, jede anders: Schwarzwaelder, Erdbeer, Schokolade, Baiser, Himbeer, Heidelbeer, Pistazie"""
+    los = random.Random(i * 97 + int(x * 100)); drehen(x, y, z_, [(0, 0), (r * .5, 0), (r * 1.17, .010), (r * 1.18, .014), (0, .012)], "Porzellan", 32); z_ += .013
+    for w, a, b in ringsum(26, r * 1.05): kugel(x + a, y + b, z_, .011, "Gips", sz=.12, n=8, m=4)  # Papierspitze
+    drehen(x, y, z_, [(0, .0012), (r * 1.06, .0012), (r * 1.06, 0)], "Gips", 32); z_ += .0015
+    if i == 0:
+        o = schichten(x, y, z_, r, [(.020, "Kaffeebohne", 0), (.012, "Gips", 0), (.007, "Gewuerz_Rot", 0), (.020, "Kaffeebohne", 0), (.014, "Gips", 0), (.018, "Kaffeebohne", 0), (.007, "Gips", 0)], "Gips", -62, 262); drehen(x, y, z_, [(r * 1.004, 0), (r * 1.018, .004), (r * 1.018, .096), (r * .97, .101)], "Gips", 40, von=-61, bis=261)
+        for j in range(90): w = math.radians(los.uniform(-58, 258)); h = los.uniform(.002, .034) if j < 60 else 0; q = r * 1.022 if h else r * los.uniform(0, .42); kx_ = x + q * math.cos(w); ky_ = y + q * math.sin(w); kugel(kx_, ky_, z_ + h if h else o + .003, .006, "Kaffeebohne", sx=los.uniform(.4, 1.3), sy=los.uniform(.3, 1.2), sz=los.uniform(.25, .8), n=5, m=3)
+        for w, a, b in ringsum(12, r * .76):
+            if -1.02 < (w + PI / 2) % (2 * PI) - PI / 2 < 4.5: tuff(x + a, y + b, o, .017); kugel(x + a, y + b, o + .030, .0105, "Lack_Rot", n=10, m=7); rohr([(x + a, y + b, o + .038), (x + a + .004, y + b, o + .054), (x + a + .012, y + b, o + .064)], .0011, "Lack_Gruen", 4)
+    elif i == 1:
+        o = schichten(x, y, z_, r * .94, [(.022, "Heu", 0), (.022, "Gips", 0), (.018, "Heu", 0), (.012, "Gips", 0)], "Gips")
+        for w, a, b in ringsum(30, r * .965): kugel(x + a, y + b, z_ + .044, .0148, "Heu", sz=3.0, n=8, m=8)
+        for ring, m in ((.74, 13), (.47, 8), (.21, 4)):
+            for w, a, b in ringsum(m, r * ring, ring * 3): q = los.uniform(.0125, .0155); drehen(x + a, y + b, o, [(q * .75, 0), (q, q * .5), (q * .86, q * 1.1), (q * .45, q * 1.75), (0, q * 2.0)], "Lack_Rot", 10, (los.uniform(-.25, .25), los.uniform(-.25, .25), 1))
+        for w, a, b in ringsum(5, r * .60, .4): kugel(x + a, y + b, o + .012, .013, "Lack_Gruen", sx=.5, sz=.3, n=8, m=5)
+    elif i == 2:
+        drehen(x, y, z_, [(0, 0), (r, 0), (r * 1.005, .070), (r * .985, .081), (r * .94, .086), (0, .086)], "Lack_Braun", 40, glatt=60); o = z_ + .086
+        for w, a, b in ringsum(40, r * 1.005): kugel(x + a, y + b, z_ + .006, .0075, "Kaffeebohne", n=7, m=5)
+        for w, a, b in ringsum(10, r * .76): kugel(x + a, y + b, o + .010, .0150, "Kaffeebohne", n=10, m=7); kugel(x + a, y + b, o + .0255, .0036, "Gold", n=6, m=4)
+        for j in range(7): rohr([(x - r * .42 + j * r * .14, y - r * .40, o + .001), (x - r * .36 + j * r * .14, y + r * .40, o + .001)], .0016, "Lack_Creme", 4)
+        kugel(x, y, o + .006, .012, "Gold", sz=.5, n=10, m=6)
+    elif i == 3:
+        drehen(x, y, z_, [(0, 0), (r * .88, 0), (r * 1.03, .040), (r * 1.0, .044), (r * .95, .040), (0, .038)], "Heu", 44, riefen=True); drehen(x, y, z_ + .038, [(r * .95, 0), (r * .8, .005), (0, .006)], "Gewuerz_Gelb", 32); o = z_ + .042
+        for ring, m, q in ((.78, 15, .022), (.50, 10, .025), (.22, 5, .027), (0, 1, .030)):
+            for w, a, b in ringsum(m, r * ring, ring * 2): tuff(x + a, y + b, o, q); kugel(x + a, y + b, o + q * 1.42, q * .20, "Heu", sz=1.2, n=6, m=4)
+    elif i == 4:
+        o = schichten(x, y, z_, r * .95, [(.021, "Heu", 0), (.013, "Gips", .03), (.021, "Heu", 0), (.013, "Tuch_Rosa", .03), (.021, "Heu", 0), (.010, "Gips", .02)], "Gips")
+        for j in range(34): w = los.uniform(0, 2 * PI); q = r * .80 * math.sqrt(los.random()); a, b = q * math.cos(w), q * math.sin(w); h = .008 + (.012 if q < r * .4 else 0); kugel(x + a, y + b, o + h, .0125, "Gewuerz_Rot" if j % 4 else "Lack_Nacht", sz=.95, n=9, m=6)
+        for w, a, b in ringsum(6, r * .55): kugel(x + a, y + b, o + .024, .014, "Lack_Gruen", sx=.55, sz=.25, n=8, m=4)
+    elif i == 5:
+        drehen(x, y, z_, [(0, 0), (r * .98, 0), (r * 1.0, .030), (r * .985, .034), (0, .034)], "Heu", 40); drehen(x, y, z_, [(r * .975, .032), (r * .975, .072), (r * .955, .078), (0, .079)], "Lack_Creme", 40); o = z_ + .079; drehen(x, y, o, [(r * .74, 0), (r * .73, .004), (0, .005)], "Lack_Nacht", 32)
+        for j in range(46): w = j * 2.39996; q = r * .68 * math.sqrt((j + .5) / 46); kugel(x + q * math.cos(w), y + q * math.sin(w), o + .010, .0105, "Lack_Nacht", n=8, m=6)
+        for w, a, b in ringsum(18, r * .86): tuff(x + a, y + b, o - .001, .0115)
+    else:
+        o = schichten(x, y, z_, r * .97, [(.020, "Kaffeebohne", 0), (.012, "Gewuerz_Gruen", 0), (.020, "Kaffeebohne", 0), (.012, "Gewuerz_Gruen", 0), (.020, "Kaffeebohne", 0)], "Lack_Creme", -48, 270); drehen(x, y, z_, [(r * .974, 0), (r * .985, .004), (r * .985, .086), (r * .95, .0895)], "Lack_Creme", 40, von=-47, bis=269)
+        for w, a, b in ringsum(12, r * .74):
+            if -.80 < (w + PI / 2) % (2 * PI) - PI / 2 < 4.6: tuff(x + a, y + b, o, .0155, "Lack_Creme"); kugel(x + a, y + b, o + .026, .0075, "Gewuerz_Gruen", sx=1.4, n=7, m=5)
+        for j in range(26): w = math.radians(los.uniform(-40, 262)); q = r * los.uniform(.05, .45); kugel(x + q * math.cos(w), y + q * math.sin(w), o + .002, .004, "Gewuerz_Gruen", sx=los.uniform(.6, 1.6), n=5, m=3)
+
+
+def torte_gross(x, y, z_, i, r=.24): feine_torte(x, y, z_, i % 7, r * .82)
 
 
 def bonbonglas(x, y, z_, s): drehen(x, y, z_, [(0, 0), (.11, 0), (.13, .05), (.13, .24), (.08, .30), (.08, .33), (0, .37)], [s, s, s, "Glas", "Messing", "Messing"], 10)

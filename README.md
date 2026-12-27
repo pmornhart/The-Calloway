@@ -100,6 +100,7 @@ Alles echte Aufnahmen aus dem Spiel vom 26.12.2026. Ein Klick zeigt das Bild gro
 **Kampf und Schleichen**
 - 6 gleich starke Waffen und die Fäuste. Ducken, in Deckung gehen, unentdeckt beobachten.
 - Beim Beobachten passiert etwas: Leute schleppen Kisten, stecken sich Umschläge zu oder hauen ab, und Lucian zieht seine Schlüsse.
+- Anschleichen: Solange sie nichts ahnen, schaltest du sie von hinten leise aus. Fliegst du auf, wird geschossen.
 
 **Leben in Port Halden**
 - Schuhe, Anzüge, Hüte, Uhren, Schmuck, Waffen, Wagen und Essen kaufen. Essen und Trinken füllt das Leben auf.

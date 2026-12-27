@@ -644,7 +644,8 @@ def raum(x0, x1, y0, y1, h, boden, wand, decke="Decke", taefel=None, w=None, off
             for q in offen:
                 if q[0] == sd: W.loch_(q[1], q[2], 0, q[3], q[4] if len(q) > 4 else "eckig")
             if sd == "v" and w: W.loch += [q for q in w.loch if q["durch"] and q["x1"] > x0 and q["x0"] < x1]
-            for u0, u1, st in (((0, taefel[0], taefel[1]), (taefel[0], h, wand)) if taefel else ((0, h, wand),)): u, l = schneid(W, a0, a1, u0, u1); platte(u, t, t, st, ebene, l, hinten=n > 0, vorn=n < 0)
+            for u0, u1, st in (((0, taefel[0], taefel[1]), (taefel[0], h, wand)) if taefel else ((0, h, wand),)): 
+                for b0, b1 in stuecke(W, a0, a1, u0, u1): u, l = schneid(W, b0, b1, u0, u1); platte(u, t, t, st, ebene, l, hinten=n > 0, vorn=n < 0)
             def leiste(art, z_, st, treffer):
                 a = a0
                 for b, c in sorted((q["x0"], q["x1"]) for q in W.loch if treffer(q)) + [(a1, a1)]:
@@ -668,17 +669,29 @@ def innen_(p, sd):
     (a, b), (c, d) = p; soll = {"l": (1, 0), "r": (-1, 0), "h": (0, -1), "v": (0, 1)}[sd]; return p if (d - b) * soll[0] - (c - a) * soll[1] > 0 else p[::-1]
 
 
+def stuecke(W, a0, a1, z0, z1):
+    """Teilt einen Wandstreifen an Oeffnungen, die ganz hindurchgehen. Sonst bliebe oben ein haarfeiner Faden quer ueber der Tuer stehen"""
+    aus, a = [], a0
+    for q in sorted((q for q in W.loch if q["z0"] <= z0 + 1e-6 and q["z1"] > z1 - 1e-6), key=lambda q: q["x0"]):
+        if min(b for _, b in q["p"] if b > z0 + 1e-4) < z1 - 1e-4: continue  # Rundbogen, der erst im Streifen ansetzt
+        if q["x0"] - a > .001: aus.append((a, q["x0"]))
+        a = max(a, q["x1"])
+    return aus + ([(a, a1)] if a1 - a > .001 else [])
+
+
 def schneid(W, a0, a1, z0, z1):
-    """Streifen einer Wand zwischen zwei Hoehen mit den Oeffnungen darin. Was oben anstoesst, behaelt eine haarfeine Bruecke"""
-    fuss, l = [], []
+    """Streifen einer Wand zwischen zwei Hoehen mit den Oeffnungen darin. Fenster, die oben hinausragen, werden eine Kerbe. Nur Rundboegen, die mitten im Streifen ansetzen, behalten eine haarfeine Bruecke"""
+    fuss, l, kerbe = [], [], []
     for q in W.loch:
-        if q["z1"] <= z0 + 1e-6 or q["z0"] >= z1 - 1e-6: continue
+        if q["z1"] <= z0 + 1e-6 or q["z0"] >= z1 - 1e-6 or q["x1"] <= a0 + 1e-6 or q["x0"] >= a1 - 1e-6: continue
         p = [(min(max(a, a0 + .001), a1 - .001), min(b, z1 - .002)) for a, b in q["p"]]
         if q["z0"] <= z0 + 1e-6: x = spanne(q["p"], z_=z0 + 1e-4); fuss.append([(max(x[0], a0 + .001), z0)] + [(a, b) for a, b in p if b > z0 + 1e-4] + [(min(x[1], a1 - .001), z0)])
+        elif q["z1"] > z1 - 1e-6 and len(unten := [a for a, b in q["p"] if b < z1 - 1e-4]) == 2 and min(unten) > a0 + .001 and max(unten) < a1 - .001:
+            kerbe += [(max(unten), z1), (max(unten), q["z0"]), (min(unten), q["z0"]), (min(unten), z1)]
         else: l.append(p)
-    u = [(a0, z0)]
+    kerbe = [e for i in sorted(range(0, len(kerbe), 4), key=lambda i: -kerbe[i][0]) for e in kerbe[i:i + 4]]; u = [(a0, z0)]
     for c in sorted(fuss, key=lambda c: c[0][0]): u += c
-    return u + [(a1, z0), (a1, z1), (a0, z1)], l
+    return u + [(a1, z0), (a1, z1)] + kerbe + [(a0, z1)], l
 
 
 def gang(x0, x1, y0, y1): Z.G.gaenge.append(_kiste(x0, x1, y0, y1))

@@ -37,6 +37,8 @@ public:
 	void Step(float DeltaSeconds, const FVector& Eye, const TArray<ACallowayFighter*>& People, bool bShut, bool bGuests, bool bFear);
 	/** Eine zweite Ausgabe dieses Hauses samt Einrichtung und Licht, fuer eine Szene der Geschichte. Plan: wo die Szene darin spielt. At: Mitte der Szene. Alles haengt an Host. */
 	void Raise(const calloway::hausraum::FPlan& Plan, const FVector& At, AStaticMeshActor& Host);
+	/** Die Tueren dieser zweiten Ausgabe gehen genauso auf wie die in der Stadt. Die Haustuer bleibt zu, dort geht es mit einer Blende hinaus. */
+	void StepCopy(float DeltaSeconds, const TArray<ACallowayFighter*>& People);
 	/** Raeumt alle Zimmer aus. */
 	void Clear();
 	const calloway::orte::FHaus& House(int32 Index) const { return *Homes[Index].House; }
@@ -53,6 +55,7 @@ private:
 		int32 Home = -1, Stage = 0, Next = 0; bool bGuests = false; TArray<bool> Locked; TWeakObjectPtr<AStaticMeshActor> Host; TArray<int32> Kinds; TArray<calloway::tuer::FBlatt> Swing; TArray<TWeakObjectPtr<UStaticMeshComponent>> Bolts;
 		TArray<TWeakObjectPtr<UPointLightComponent>> Lights; TArray<TWeakObjectPtr<ACallowayFighter>> Guests; TArray<int32> GuestSpot; float NextTalk = 0.f; std::shared_ptr<calloway::orte::FWege> Ways;
 	};
+	const calloway::orte::FHaus* CopyOf = nullptr; FTransform CopyAt; TArray<TWeakObjectPtr<UStaticMeshComponent>> CopyLeaves; TArray<calloway::tuer::FBlatt> CopySwing;
 	static constexpr int32 RoomCount = 2;
 	TArray<FHome> Homes; FRoom Rooms[RoomCount]; float NextLook = 0.f;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Walls;

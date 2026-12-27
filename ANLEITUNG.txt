@@ -80,6 +80,9 @@ Hineingehen        In Häuser der Geschichte gehst du richtig hinein: Lauf bis a
 Reden              Geh zu der Person und drück E. Am Tisch setzt sich Lucian von selbst dazu. Mit E stehst du wieder auf
 Hinaus             Zur Straße geht es durch dieselbe Tür. Spielt die Geschichte draußen weiter, wartet sie. Nur wenn es eilt, geht es von selbst hinaus
 Anrufen            Manchmal ruft Lucian selbst an: E drücken, es klingelt, dann wird abgehoben
+Unterwegs          Wer nicht im Wagen sitzt, ruft an. Lucian geht von selbst ran, du fährst weiter
+Vorfahren          Halte vor der Tür an, wenn du hineingehen sollst: Lucian steigt von selbst aus
+Anschleichen       Ahnen sie nichts, geh geduckt von hinten heran und schlag zu. Ein Schuss oder ein Blick verrät dich
 Beobachten         Halte Abstand oder versteck dich: Ducken mit Strg, Deckung mit Q. Hinter Autos und Mauern sehen sie dich nicht
                    Der goldene Balken oben links zeigt, wie viel du herausgefunden hast. Oben in der Mitte siehst du, ob sie misstrauisch werden
                    Es passiert wirklich etwas: Sie schleppen, schreiben mit, geben sich etwas, gehen weg. Unter dem Balken steht,
