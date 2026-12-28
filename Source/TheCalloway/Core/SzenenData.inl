@@ -378,7 +378,7 @@
 {"VO_f741528c69", "P:zeig P:laecheln", 2},
 {"VO_f7c18eb3b5", "P:arme_runter P:staunen", 5},
 {"VO_f9178b87d3", "P:mitte P:arme_runter P:laecheln", 5},
-{"VO_fa2c05ed1e", "L:schmunzeln", 7},
+{"VO_fa2c05ed1e", "L:schmunzeln", 5},
 {"VO_fa6cc29b08", "L:schraeg L:staunen", 4},
 {"VO_fba108fc7f", "P:staunen P:laecheln@1", 4},
 {"VO_fbe8a0b394", "L:waffe_weg L:schmunzeln", 7},

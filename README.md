@@ -176,7 +176,7 @@ Updates baut dein PC von selbst im Hintergrund, solange der Launcher offen ist. 
 | | Stand 28.12.2026 |
 |:--|:--|
 | ✅ **Läuft in Unreal** | Version 0.5.5: gebaut über den Launcher und gespielt |
-| 🔧 **Fertig geschrieben, in Unreal noch nicht gebaut** | Version 0.5.6 bis 0.5.10: freie Kamera in Gesprächen, Begleiter kommen dazu, Hut aus der Schachtel, mehr Gespräche in der Vorgeschichte |
+| 🔧 **Fertig geschrieben, in Unreal noch nicht gebaut** | Version 0.5.6 bis 0.5.11: freie Kamera in Gesprächen, Begleiter kommen dazu, Hut aus der Schachtel, mehr Gespräche in der Vorgeschichte |
 | 🎙️ **Stimmen** | Alle 2760 Sätze sind gesprochen |
 | 🧪 **Geprüft** | Der Spielkern mit rund 6 Millionen automatischen Prüfungen. Die Spielzeit (52 Stunden für alles) ist simuliert, nicht gemessen |
 

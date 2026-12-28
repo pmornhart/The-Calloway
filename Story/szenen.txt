@@ -129,7 +129,7 @@ heimkehr | In Lissabon kannte ich | L:schmunzeln L:schraeg | nah
 heimkehr | Und was macht man mit einem Löffel? | P:arme_runter P:staunen P:schraeg | schulter
 heimkehr | Man rührt um. | L:gerade L:laecheln@0.6 | gross
 heimkehr | Die Krähen kassieren hier | P:gerade P:ernst P:hand L:ernst | nah
-heimkehr | Dann empfangen wir sie höflich. | L:schmunzeln | haende
+heimkehr | Dann empfangen wir sie höflich. | L:schmunzeln | gross
 heimkehr | Höflich. Du hast dich | P:schmunzeln P:schraeg | nah
 heimkehr | Nein. Ich empfange sie draußen. | L:ernst | tief
 heimkehr | Das hatte ich befürchtet. | P:ernst P:zeig@1.2 | schulter
