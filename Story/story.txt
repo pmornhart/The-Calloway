@@ -23,6 +23,7 @@ start reiher
 uhr 15:30
 film anruf
 enter reiher | Geh hinein in den Blauen Reiher | Isaak Brandt, Jonas Voss
+Erzähler: Der Blaue Reiher. Das Klavier war verstimmt und der Wein zu teuer. Voll war es trotzdem jeden Abend.
 talk Mara Voss | Sag Mara hallo
 Mara Voss: Er übt das seit drei Wochen.
 Lucian: Er wird besser.
@@ -41,6 +42,7 @@ Elias Thorn: Sonntags macht man die besten. Da sind alle höflich.
 goto uhrmacher | Zieh den Mantel an und hol Elias an der Uhrmacherei Zeisig ab
 Erzähler: Das war Elias Thorn. Die Stadt hatte einen Bürgermeister. Aber gehört hat sie Elias.
 Erzähler: Ich war vierzehn, als er mich beim Stehlen erwischt hat. Er hat nicht die Polizei gerufen. Er hat mir ein Paar Schuhe gekauft.
+Erzähler: Die Schuhe waren zwei Nummern zu groß. Er sagte, da wachse ich hinein. Ich glaube, er meinte nicht die Schuhe.
 talk Elias Thorn | Begrüß Elias
 Lucian: Was ist da drin?
 Elias Thorn: Ein Geschenk.
@@ -62,6 +64,11 @@ Lucian: Hier, guter Mann.
 Anselm: Und was willst du dafür?
 Lucian: Dass du trocken bleibst.
 ride Elias Thorn | werft | Fahr mit Elias zur Werft. Heute läuft ein Schiff vom Stapel
+Elias Thorn: Du bist nass.
+Lucian: Dafür ist er trocken.
+Elias Thorn: Hast du es aufgeschrieben?
+Lucian: Natürlich.
+Elias Thorn: Du lügst schlecht, Junge. Das gefällt mir an dir.
 Erzähler: Ich hätte es aufschreiben müssen. Einen Schirm, für den Zeitungsmann. Ich habe es gelassen.
 talk Käthe Onken | Begrüß Käthe
 Käthe Onken: Elias! Und der Kleine im guten Mantel. Heute läuft die dritte vom Stapel.
@@ -88,11 +95,15 @@ Lucian: Dann verkauf sie. Zwölfmal.
 Vivienne Morel: Genau deshalb liebt dich diese Stadt. Und genau deshalb wirst du nie reich sterben.
 ride Elias Thorn | konditorei | Fahr mit Elias weiter zur Konditorei Amsel
 Erzähler: Ein Haus am Hafen, eins am Boulevard, eine Loge, die keiner benutzt. Damals hielt ich das für einen ganz normalen Sonntag.
+Elias Thorn: Vivienne hat recht. Du verschenkst zu viel.
+Lucian: Das habe ich von dir.
+Elias Thorn: Ich verschenke nichts. Ich lege an.
 Lucian: Hast du je etwas ohne Hintergedanken getan?
 Elias Thorn: Einmal. Da habe ich einem Dieb ein Paar Schuhe gekauft.
 Lucian: Und?
 Elias Thorn: Das war mein bestes Geschäft.
 enter konditorei | Geh mit Elias hinein
+Erzähler: Elias kannte jeden Kuchen in dieser Stadt beim Vornamen.
 talk Elias Thorn | Setz dich zu Elias
 Elias Thorn: Lies mir vor.
 Lucian: Benning, der Richter. Seine Tochter war krank, wir haben den Arzt bezahlt. Käthe Onken, ein Schiff. Vivienne, das Haus. Wendt, die ersten Plakate.
@@ -108,6 +119,8 @@ Elias Thorn: Merk dir eins, Junge. Wer nie alles verloren hat, der weiß nicht, 
 > Elias Thorn: Iss deinen Kuchen.
 film hut
 goto reiher | Fahr nach Hause, zum Blauen Reiher
+Erzähler: Auf dem Heimweg habe ich in jedes Schaufenster gesehen. Wegen des Huts.
+Erzähler: An der Ampel stand ein Fischer. Ich habe ihn gegrüßt und nach seiner Mutter gefragt. Er hat das Fenster hochgekurbelt.
 enter reiher | Zeig den anderen den Hut | Isaak Brandt, Jonas Voss
 talk Mara Voss | Sprich mit Mara
 Mara Voss: Den gibt er dir? Einfach so?
@@ -122,6 +135,7 @@ Isaak Brandt: Vierhundertzwölf.
 Lucian: Du zählst mit?
 Isaak Brandt: Einer muss.
 sit 6 oben | Geh die Treppe hoch in dein Zimmer und setz dich in deinen Sessel
+Erzähler: Der Sessel war das Einzige im ganzen Haus, das ich selbst bezahlt hatte.
 film nacht
 sms Mara Voss: Lucian, geh ans Telefon. Es ist wegen Elias. Er ist heute Nacht gestorben.
 sms Isaak Brandt: Hole dich ab. Schwarzer Anzug.
@@ -134,6 +148,11 @@ ride Isaak Brandt | friedhof | Fahr mit Isaak zum Nordfriedhof
 Isaak Brandt: Du weinst.
 Lucian: Das ist Regen, Isaak.
 Isaak Brandt: Im Auto.
+Lucian: Er hat mich am Sonntag noch gefragt, ob ich genug esse.
+Isaak Brandt: Und?
+Lucian: Ich habe gesagt, er soll nicht nerven.
+Lucian: Ich habe seinen Hut auf.
+Isaak Brandt: Deinen.
 film beerdigung
 talk Friedhofsgärtner Moritz | Sprich mit dem Mann am Grab
 Friedhofsgärtner Moritz: Ein schwerer Sarg war das. Hat geklappert.
@@ -173,6 +192,8 @@ Lucian: Ich habe es gesehen.
 Erzähler: Drei Häuser, sechs Wagen, eine Loge. Ich habe im Kopf gezählt, was mir noch gehört. An jeder Ampel war es weniger.
 Lucian: Wie viel haben wir im Handschuhfach?
 Isaak Brandt: Zwölf Mark. Und Pfefferminz.
+Lucian: Das ist mehr, als ich mit vierzehn hatte.
+Isaak Brandt: Mit vierzehn hattest du Schuhe.
 talk Richter Benning | Der Richter wartet auf der Treppe
 Richter Benning: Gehen Sie nicht hinein, Herr Calloway. Es ist nichts mehr da. Ich habe um neun Uhr unterschrieben.
 Lucian: Was haben Sie unterschrieben?
@@ -183,6 +204,7 @@ Lucian: Wer hat Ihnen das diktiert?
 Richter Benning: Ein Brief ohne Namen. Darin steht, was mit meiner Tochter passiert, wenn ich nicht unterschreibe.
 Richter Benning: Die anderen sind schon auf dem Weg zu Ihrer Bar. Das haben Sie nicht von mir.
 race reiher | Fahr zum Reiher, bevor die anderen da sind
+Erzähler: Sonst hat in dieser Stadt jeder für mich gebremst. An dem Tag musste ich selbst bremsen.
 enter reiher | Geh ins Hinterzimmer, zum Tresor
 Erzähler: Am Sonntag war hier kein Platz frei. Heute hat nicht einmal jemand abgesagt.
 talk Mara Voss | Verabschiede dich von Mara
@@ -203,11 +225,19 @@ Lucian: Ich auch. Ab heute Nacht bin ich tot. Such mir einen schönen Stein aus.
 > Mara Voss: Geh, bevor ich dich festbinde.
 goto hafen | Nimm die Hintertreppe und fahr zum Hafenbecken. Isaak wartet dort
 Erzähler: Am Sonntag hat mir diese Stadt gehört. Am Mittwoch hat sie nicht einmal mehr gegrüßt. Und ich hatte keinen einzigen Feind gesehen.
+Erzähler: Ich bin langsam gefahren. Elias hätte gesagt, ich soll mir meine Stadt noch einmal ansehen.
 film kaimauer
 film zweites_grab
 ride Isaak Brandt | hafen | Fahr mit Isaak zum Frachter nach Lissabon
+Isaak Brandt: Lissabon.
+Lucian: Da scheint die Sonne.
+Isaak Brandt: Magst du Sonne?
+Lucian: Nein.
 Isaak Brandt: Ich komme mit.
 Lucian: Nein. Einer muss auf Mara aufpassen.
+Lucian: Und zahl meinen Deckel.
+Isaak Brandt: Vierhundertzwölf.
+Lucian: In Raten.
 Isaak Brandt: Schreibst du?
 Lucian: Jede Woche.
 Isaak Brandt: Lügner.

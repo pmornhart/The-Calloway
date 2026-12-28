@@ -934,7 +934,7 @@ void ACallowayMode::SyncStep()
 	if (City) City->ShowGraves(G.StoryDone() || G.MissionIndex >= 2, !G.InPast()); UpdateFuneral(0.f);
 	const calloway::FStep& S = G.Step(); const int32 L = G.MissionLocation();
 	const FVector P = L < 0 ? Boss->GetActorLocation() : GoalPoint(L);
-	if (Beam) { Beam->SetActorHiddenInGame(L < 0 || S.Kind == calloway::EStep::Call || S.Kind == calloway::EStep::Free || S.Kind == calloway::EStep::Chase || S.Kind == calloway::EStep::Watch || InStory()); const bool bWide = S.Kind == calloway::EStep::Goto || S.Kind == calloway::EStep::Race || S.Kind == calloway::EStep::Ride; Beam->SetActorScale3D(bWide ? FVector(7.f, 7.f, 1.3f) : FVector(2.6f, 2.6f, .9f)); Beam->SetActorLocation(P + FVector(0, 0, bWide ? 66 : 46)); }
+	if (Beam) { Beam->SetActorHiddenInGame(L < 0 || S.Kind == calloway::EStep::Call || S.Kind == calloway::EStep::Free || S.Kind == calloway::EStep::Chase || S.Kind == calloway::EStep::Watch || InStory()); const bool bWide = S.Kind == calloway::EStep::Goto || S.Kind == calloway::EStep::Race || S.Kind == calloway::EStep::Ride; Beam->SetActorScale3D(bWide ? FVector(4.6f, 4.6f, .7f) : FVector(1.5f, 1.5f, .6f)); Beam->SetActorLocation(P + FVector(0, 0, bWide ? 36 : 31)); }
 	StartBeside(); if (Rings()) Loop(RingPlayer, TEXT("Klingeln"), .8f);
 	if (Waiting && S.Kind == calloway::EStep::Talk && !Partner && !bStay && Waiting->DisplayName == UStr(S.Who)) { LoseBrolly(*Waiting); Partner = Waiting; Waiting = nullptr; } // wer schnell da ist, spricht ihn an, bevor der Satz ueber den Wind faellt: Der Schirm fliegt dann jetzt
 	else if (Waiting) { Waiting->WalkPace = 150.f; AddWalker(Waiting); Waiting = nullptr; }

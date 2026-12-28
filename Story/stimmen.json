@@ -24,6 +24,12 @@
   "mission": "lehrling"
  },
  {
+  "id": "VO_5550c9ef42",
+  "sprecher": "Erzähler",
+  "text": "Der Blaue Reiher. Das Klavier war verstimmt und der Wein zu teuer. Voll war es trotzdem jeden Abend.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_b591bf26ff",
   "sprecher": "Mara Voss",
   "text": "Er übt das seit drei Wochen.",
@@ -111,6 +117,12 @@
   "id": "VO_ea8788a0af",
   "sprecher": "Erzähler",
   "text": "Ich war vierzehn, als er mich beim Stehlen erwischt hat. Er hat nicht die Polizei gerufen. Er hat mir ein Paar Schuhe gekauft.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_207c8c92ee",
+  "sprecher": "Erzähler",
+  "text": "Die Schuhe waren zwei Nummern zu groß. Er sagte, da wachse ich hinein. Ich glaube, er meinte nicht die Schuhe.",
   "mission": "lehrling"
  },
  {
@@ -213,6 +225,36 @@
   "id": "VO_7ed274d8ad",
   "sprecher": "Lucian",
   "text": "Dass du trocken bleibst.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_fe763fd9b5",
+  "sprecher": "Elias Thorn",
+  "text": "Du bist nass.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_37c33d1160",
+  "sprecher": "Lucian",
+  "text": "Dafür ist er trocken.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_dc0885744e",
+  "sprecher": "Elias Thorn",
+  "text": "Hast du es aufgeschrieben?",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_c8095e71e5",
+  "sprecher": "Lucian",
+  "text": "Natürlich.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_93148cd7f2",
+  "sprecher": "Elias Thorn",
+  "text": "Du lügst schlecht, Junge. Das gefällt mir an dir.",
   "mission": "lehrling"
  },
  {
@@ -348,6 +390,24 @@
   "mission": "lehrling"
  },
  {
+  "id": "VO_77ad887b3b",
+  "sprecher": "Elias Thorn",
+  "text": "Vivienne hat recht. Du verschenkst zu viel.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_b9420bbb6f",
+  "sprecher": "Lucian",
+  "text": "Das habe ich von dir.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_9082f46bf4",
+  "sprecher": "Elias Thorn",
+  "text": "Ich verschenke nichts. Ich lege an.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_57a087c525",
   "sprecher": "Lucian",
   "text": "Hast du je etwas ohne Hintergedanken getan?",
@@ -369,6 +429,12 @@
   "id": "VO_8e07de6bdc",
   "sprecher": "Elias Thorn",
   "text": "Das war mein bestes Geschäft.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_eb20c566d8",
+  "sprecher": "Erzähler",
+  "text": "Elias kannte jeden Kuchen in dieser Stadt beim Vornamen.",
   "mission": "lehrling"
  },
  {
@@ -498,6 +564,18 @@
   "mission": "lehrling"
  },
  {
+  "id": "VO_32090b513c",
+  "sprecher": "Erzähler",
+  "text": "Auf dem Heimweg habe ich in jedes Schaufenster gesehen. Wegen des Huts.",
+  "mission": "lehrling"
+ },
+ {
+  "id": "VO_54e289f4d5",
+  "sprecher": "Erzähler",
+  "text": "An der Ampel stand ein Fischer. Ich habe ihn gegrüßt und nach seiner Mutter gefragt. Er hat das Fenster hochgekurbelt.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_5927e51c2f",
   "sprecher": "Mara Voss",
   "text": "Den gibt er dir? Einfach so?",
@@ -564,6 +642,12 @@
   "mission": "lehrling"
  },
  {
+  "id": "VO_cbb2dd2962",
+  "sprecher": "Erzähler",
+  "text": "Der Sessel war das Einzige im ganzen Haus, das ich selbst bezahlt hatte.",
+  "mission": "lehrling"
+ },
+ {
   "id": "VO_c318a86416",
   "sprecher": "Erzähler",
   "text": "Den Hut habe ich an dem Abend dreimal abgesetzt und viermal wieder auf.",
@@ -603,6 +687,36 @@
   "id": "VO_1151904619",
   "sprecher": "Isaak Brandt",
   "text": "Im Auto.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_1bf78ce47a",
+  "sprecher": "Lucian",
+  "text": "Er hat mich am Sonntag noch gefragt, ob ich genug esse.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_e135dfccc1",
+  "sprecher": "Isaak Brandt",
+  "text": "Und?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_cdff3a1ff3",
+  "sprecher": "Lucian",
+  "text": "Ich habe gesagt, er soll nicht nerven.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_0fb9ebe913",
+  "sprecher": "Lucian",
+  "text": "Ich habe seinen Hut auf.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_0abc6709e9",
+  "sprecher": "Isaak Brandt",
+  "text": "Deinen.",
   "mission": "abschied"
  },
  {
@@ -864,6 +978,18 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_69a75f6bc4",
+  "sprecher": "Lucian",
+  "text": "Das ist mehr, als ich mit vierzehn hatte.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_b22c4e4fe2",
+  "sprecher": "Isaak Brandt",
+  "text": "Mit vierzehn hattest du Schuhe.",
+  "mission": "abschied"
+ },
+ {
   "id": "VO_8fe23ea0a3",
   "sprecher": "Richter Benning",
   "text": "Gehen Sie nicht hinein, Herr Calloway. Es ist nichts mehr da. Ich habe um neun Uhr unterschrieben.",
@@ -909,6 +1035,12 @@
   "id": "VO_ef0b8f2ee6",
   "sprecher": "Richter Benning",
   "text": "Die anderen sind schon auf dem Weg zu Ihrer Bar. Das haben Sie nicht von mir.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_ad92547d43",
+  "sprecher": "Erzähler",
+  "text": "Sonst hat in dieser Stadt jeder für mich gebremst. An dem Tag musste ich selbst bremsen.",
   "mission": "abschied"
  },
  {
@@ -1011,6 +1143,12 @@
   "id": "VO_6f56d24b53",
   "sprecher": "Erzähler",
   "text": "Am Sonntag hat mir diese Stadt gehört. Am Mittwoch hat sie nicht einmal mehr gegrüßt. Und ich hatte keinen einzigen Feind gesehen.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_b20ed17680",
+  "sprecher": "Erzähler",
+  "text": "Ich bin langsam gefahren. Elias hätte gesagt, ich soll mir meine Stadt noch einmal ansehen.",
   "mission": "abschied"
  },
  {
@@ -1122,6 +1260,30 @@
   "mission": "abschied"
  },
  {
+  "id": "VO_c4ea3e8a0b",
+  "sprecher": "Isaak Brandt",
+  "text": "Lissabon.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_c1cd5cf765",
+  "sprecher": "Lucian",
+  "text": "Da scheint die Sonne.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_74da667e78",
+  "sprecher": "Isaak Brandt",
+  "text": "Magst du Sonne?",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_1c6fe22f8d",
+  "sprecher": "Lucian",
+  "text": "Nein.",
+  "mission": "abschied"
+ },
+ {
   "id": "VO_e372e3f9db",
   "sprecher": "Isaak Brandt",
   "text": "Ich komme mit.",
@@ -1131,6 +1293,18 @@
   "id": "VO_ce1e40e8b9",
   "sprecher": "Lucian",
   "text": "Nein. Einer muss auf Mara aufpassen.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_c1714fd078",
+  "sprecher": "Lucian",
+  "text": "Und zahl meinen Deckel.",
+  "mission": "abschied"
+ },
+ {
+  "id": "VO_58fea45b30",
+  "sprecher": "Lucian",
+  "text": "In Raten.",
   "mission": "abschied"
  },
  {
@@ -2727,12 +2901,6 @@
   "id": "VO_b00ba3ee56",
   "sprecher": "Mara Voss",
   "text": "Stehe ich drin?",
-  "mission": "lieferung"
- },
- {
-  "id": "VO_1c6fe22f8d",
-  "sprecher": "Lucian",
-  "text": "Nein.",
   "mission": "lieferung"
  },
  {

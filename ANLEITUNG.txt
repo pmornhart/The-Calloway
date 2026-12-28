@@ -231,7 +231,7 @@ Stimmen (ElevenLabs)
 --------------------
     Stimmen.bat        doppelklicken
 
-Alle 2732 Sätze sind aufgenommen und liegen dabei (Rohdaten\Stimmen).
+Alle 2760 Sätze sind aufgenommen und liegen dabei (Rohdaten\Stimmen).
 Einrichten.bat holt sie ins Spiel. Stimmen.bat brauchst du nur, wenn später neue Sätze dazukommen.
 Das Skript fragt nach deinem ElevenLabs-Schlüssel (wird nicht gespeichert) und bietet erst eine Hörprobe mit
 12 Zeilen an, es nimmt nur auf, was noch fehlt. Danach Einrichten.bat starten.

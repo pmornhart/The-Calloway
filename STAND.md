@@ -3,6 +3,10 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.5.7: Weniger Stille in der Vorgeschichte (28.12.2026, noch nicht in Unreal gelaufen):**
+  - 28 neue Sätze auf den Fahrten und Wegen von `lehrling` und `abschied`, aufgenommen und per Spracherkennung abgehört, damit 2760 von 2760. Alle Nummern stehen in `stimmen_fest.json`.
+  - Film `zweites_grab`: Der Stein von Elias steht jetzt auf derselben Seite wie in der Stadt. Kamera, Kranz und Gäste sind angepasst, geprüft mit Platzhaltern in der echten Kulisse.
+  - Der goldene Zielring am Boden ist kleiner und flacher (4,6 statt 7 m, zu Fuß 1,5 statt 2,6 m). Ab wann man angekommen ist, ändert sich nicht.
 - **Spiel 0.5.6: Philips Bilder vom ersten Spielen (28.12.2026). Ab 0.5.x baut und läuft das Spiel auf seinem PC, 0.5.6 selbst ist noch nicht in Unreal gelaufen:**
   - **Arme und Gang:** Fehlen die Bewegungen der Unreal-Puppe oder bewegt sich eine Figur ohne Laufmodus (Film, Weg im Raum), stand sie in der Grundhaltung mit abstehenden Armen oder mitten im Schritt. `Eigengang`, `Starr` und `Verrenkt` (`Core/CallowayFigur.h`, `CallowayGriff.h`) lassen sie dann aus eigener Kraft gehen und stehen. `Hole-Figuren` holt fehlende Animationen nach.
   - **Kein Beten:** `beide` und `achseln` heben nie mehr beide offenen Hände. **Neue Gesten nie mit zwei erhobenen offenen Händen bauen.**
@@ -11,7 +15,7 @@
   - **Hut aus der Schachtel:** Elias trägt sie vor dem Bauch und stellt sie auf den Tisch, im Film `hut` hebt er den Deckel ab (`deckel_ab`, `deckel_weg`, `hut_schachtel`, Modelle `SM_Beute_Schachtelboden` und `-deckel`).
   - **Weniger Stille in der Vorgeschichte:** Sieben Filme gestrafft (115 Bilder, rund 11,7 Minuten), Sitzpause 6 statt 20 Sekunden, Fahrtgespräche beginnen früher, im Wagen läuft leise Musik (`bCarTune`). Keine neuen Sätze.
   - **Nach der Beerdigung:** Grab zu (`SM_GrabZu`), Gäste weg, nur wer noch etwas zu sagen hat, bleibt. Getauscht wird, solange das Bild schwarz ist.
-  - **Lucians Grab:** Sein Stein steht gleich nach `zweites_grab` neben dem von Elias (`UpdateFuneral`), nicht erst ab Kapitel 2. Im Film liegt sein Grab noch rechts von Elias, in der Stadt links, das ist offen.
+  - **Lucians Grab:** Sein Stein steht gleich nach `zweites_grab` neben dem von Elias (`UpdateFuneral`), nicht erst ab Kapitel 2.
   - **Hand durch die Brust:** Der Rechenkörper kannte nur Lucians Maß. `Brustmass` (`Core/CallowayGriff.h`) nennt je Figur, wie weit die Brust vorragt, gemessen an den Modellen. Bei neuen Figuren dort nachtragen. `Tests/figur.cpp` prüft es an Mara (`Frau4.knochen`).
   - **Friedhofszaun** hält jetzt auf (`Barrier` in `Fence`, `CallowayCity.cpp`). Die Zaunteile selbst haben keine Kollision.
   - **Sonnenblenden** liegen flach unter dem Dach. Alle geschlossenen Wagen neu gebaut.
