@@ -217,6 +217,16 @@ FOrt Davor(const std::string& Name, const std::vector<FKasten>& K, const FPlatz&
 	for (const float Weit : {165.f, 145.f, 125.f, 105.f, 90.f, 78.f}) for (int I = 0; I < 35; ++I) { const FOrt S = Voran(X.Ort, X.Blick + 7.5f * static_cast<float>((I + 1) / 2) * (I % 2 ? 1.f : -1.f), Weit); if (Platz(*P, K, S, kMensch) && !Weg(Name, K, Von, S).empty()) return S; }
 	return Voran(X.Ort, X.Blick, 120.f);
 }
+bool Daneben(const std::string& Name, const std::vector<FKasten>& K, FOrt A, FOrt B, float Seite, FOrt Von, FOrt& Hin)
+{
+	const FPlan* P = Jetzt(Name); const FOrt M{(A.X + B.X) * .5f, (A.Y + B.Y) * .5f}; const float Quer = Richtung(A, B) + 90.f;
+	for (const float S : {Seite, -Seite}) for (const float Weit : {118.f, 135.f, 102.f, 155.f, 180.f}) for (const float Dreh : {0.f, 16.f, -16.f, 32.f, -32.f, 48.f, -48.f, 62.f, -62.f})
+	{
+		const FOrt Q = Voran(M, Quer + (S > 0.f ? 0.f : 180.f) + Dreh, Weit); if (Weite(Q, A) < 78.f || Weite(Q, B) < 78.f || !(P ? Platz(*P, K, Q, kMensch) : Passt(K, Q))) continue;
+		if (!Weg(Name, K, Von, Q).empty()) { Hin = Q; return true; }
+	}
+	return false;
+}
 bool Sichtbar(const std::vector<FKasten>& Hoch, const std::string& Name, FPunkt Q, float Rand)
 {
 	const FPlan* P = Jetzt(Name); if (!P) return raum::Sichtbar(Hoch, Name, Q, Rand);

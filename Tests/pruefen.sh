@@ -16,7 +16,7 @@ los einrichten python3 Tests/einrichten_test.py
 los bauteile python3 Tests/bauteile_pruefen.py
 los szenen python3 Tools/szenen_bauen.py --check
 los lippen python3 Tools/lippen_bauen.py pruefe
-for t in figur tuer_test fahrt_test verkehr_test glas_test deckung_test spaeh_test; do los "$t" einzeln "$t"; done
+for t in figur tuer_test blick_test fahrt_test verkehr_test glas_test deckung_test spaeh_test; do los "$t" einzeln "$t"; done
 TS=(); for t in Tests/{core,anleitung,stadtbild,laden,orte,film,ufer,raum,hausraum,fluss,netz,ring,weiser,stau}_test.cpp; do [[ -f $t ]] && TS+=("$(basename "$t" _test.cpp)"); done
 O=(); for n in Source/TheCalloway/Core/*.cpp; do g++ "${F[@]}" -c "$n" -o "$T/kern_$(basename "$n" .cpp).o" & O+=($!); done
 for n in "${TS[@]}"; do g++ "${F[@]}" -c "Tests/${n}_test.cpp" -o "$T/${n}_test.o" & O+=($!); done

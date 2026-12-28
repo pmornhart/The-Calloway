@@ -146,6 +146,7 @@ Kennzeichen        Jeder Wagen hat eine eigene Nummer: PH für Port Halden, Init
 Zuschlagen         V drücken. Getroffene zucken zusammen und halten sich danach eine Weile den Arm. Gegner gehen nach vier Schlägen zu Boden, Passanten stehen wieder auf und rennen weg
 Telefon            Klingelt es, schaut Lucian aufs Telefon. Im Gespräch hält er es ans Ohr
 Selbstgespräche    Lucian sagt auch zwischen den Missionen manchmal etwas: nach einem Unfall, im Regen, an alten Orten. Am Steuer flucht er
+Gespräche          Wer mitredet, dreht sich um, steht auf und kommt dazu. Die Kamera sucht sich von selbst freie Sicht
 Story-Szenen       Laufen von selbst im Spiel, in den echten Häusern der Stadt, mit Kinobalken und ohne Anzeige. Danach geht es sofort weiter
 
 Fremde Wagen fahren genau wie deiner. Streifenwagen kannst du nicht nehmen. Beides fällt der Polizei auf.

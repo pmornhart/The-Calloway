@@ -211,7 +211,7 @@ bool ACallowayFighter::WearFigure(int32 Index)
 	auto Old = Kept.find({Index, Doll}); if (Old == Kept.end())
 	{
 		FKept K; const std::vector<calloway::figur::FKnochen> Bones = BonesOf(Dressed->GetRefSkeleton(), &K.Scale), From = BonesOf(Doll->GetRefSkeleton(), nullptr);
-		K.Own = Bones.size(); K.Source = From.size(); K.bGood = K.Rig.Baue(From, Bones) && K.Rig.Haltbar(); Old = Kept.emplace(std::make_pair(Index, static_cast<const void*>(Doll)), std::move(K)).first;
+		K.Own = Bones.size(); K.Source = From.size(); K.bGood = K.Rig.Baue(From, Bones) && K.Rig.Haltbar(); K.Rig.Busen = calloway::griff::Brustmass(TCHAR_TO_UTF8(F.Name)); Old = Kept.emplace(std::make_pair(Index, static_cast<const void*>(Doll)), std::move(K)).first;
 	}
 	if (!Old->second.bGood) return false;
 	Rig = Old->second.Rig; BoneScale = Old->second.Scale;
@@ -317,6 +317,15 @@ void ACallowayFighter::LookTo(const FVector* At)
 	Play.ZielSeit = FMath::Abs(Side) > 2.2 ? 0. : FMath::Clamp(Side, -1.05, 1.05); Play.ZielHoch = FMath::Abs(Side) > 2.2 ? 0. : FMath::Clamp(Up, -.42, .35); // wer hinter ihm steht, den sieht er nicht an
 }
 void ACallowayFighter::Talk(const std::string& VoiceId, const std::string& Text, float Seconds) { TalkLips = calloway::szene::Lippen(VoiceId); TalkText = Text; TalkFrom = GetWorld()->GetTimeSeconds(); TalkUntil = TalkFrom + Seconds; }
+void ACallowayFighter::Sticks(std::vector<calloway::blick::FStab>& Out, bool bSelf) const
+{
+	if (!bFigure || !bLimbs || IsHidden()) return;
+	const FTransform T = Body->GetComponentTransform(); const auto W = [&T](const FVector& V) { const FVector X = T.TransformPosition(V); return calloway::blick::P3{X.X, X.Y, X.Z}; };
+	const auto Put = [&Out, &W](const FVector& A, const FVector& B, double Thick) { Out.push_back({W(A), W(B), Thick}); };
+	for (int32 I = 0; I < 2; ++I) { if (bSelf && !(bBrolly && I == 0)) continue; const FVector Elbow = Limbs[I * 3 + 1], Wrist = Limbs[I * 3 + 2]; if (!bSelf) Put(Limbs[I * 3], Elbow, 7.); Put(Elbow, Wrist + (Wrist - Elbow).GetSafeNormal() * 14., 6.); }
+	if (!bSelf) { Put(Limbs[6], Limbs[7] - FVector(0, 0, 12), 19.); Put(Limbs[7], Limbs[8] + FVector(0, 0, 14), 11.); }
+	if (bBrolly) { const FTransform B = Brolly->GetComponentTransform(); const FVector Foot = B.GetLocation(), Top = B.TransformPosition(FVector(0, 0, 62)); Out.push_back({{Foot.X, Foot.Y, Foot.Z}, {Top.X, Top.Y, Top.Z}, 2.}); } // nur der Stock, der Bezug ist ueber dem Kopf
+}
 void ACallowayFighter::Listen(float Seconds) { ListenFrom = GetWorld()->GetTimeSeconds(); ListenUntil = ListenFrom + Seconds; }
 FVector ACallowayFighter::HatPoint() const { return Headgear->IsVisible() ? Headgear->GetComponentLocation() : GetActorLocation() + FVector(0, 0, 80); }
 FVector ACallowayFighter::GunPoint() const { return Gun->IsVisible() ? Gun->GetComponentLocation() : GetActorLocation() + GetActorForwardVector() * 30.f; }
@@ -358,9 +367,19 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const TArray<FTransform>& P = GetMesh()->GetComponentSpaceTransforms(); if (P.Num() != SourceBones) return;
 	Rig.Rechne([&P](int I) { return In(P[I].GetLocation()); }, [&P](int I) { return In(P[I].GetRotation()); }, !bLies && !GetMesh()->IsSimulatingPhysics());
 	const FTransform Space = GetMesh()->GetComponentTransform();
+	// In Filmszenen und Zimmern steht die Puppe nicht auf einem Boden, dort bleibt sie mitten in einer Bewegung haengen oder steht starr mit abgespreizten Armen. Dann steht, geht und rennt die Figur aus eigener Kraft.
+	const EMovementMode Mode = GetCharacterMovement()->MovementMode; const bool bUpright = !bLies && !bDown && !bRiding && !bSwim, bOwnWay = bUpright && (Mode == MOVE_Flying || Mode == MOVE_None), bStiff = bUpright && (Rig.Starr([&P](int I) { return In(P[I].GetRotation()); }) || (Pace < 12.f && Planted >= 1.f && calloway::griff::Verrenkt(Rig))); const float Beat = FMath::Clamp(Now - GaitAt, 0.f, .2f); GaitAt = Now; StiffFor = bStiff ? StiffFor + Beat : 0.f;
+	if (bOwnWay || StiffFor > .25f)
+	{
+		Rig.Grundstellung();
+		const FVector Way = Space.InverseTransformVectorNoScale(GetVelocity()); const double Wide = calloway::griff::Schritt(Pace, calloway::griff::Beinlang(Rig)).Weite; GaitTurn = FMath::Fmod(GaitTurn + (Wide > 1. ? Pace * Beat / Wide : 0.), 1.); GaitGo = FMath::FInterpConstantTo(GaitGo, Pace > 12.f ? 1.f : 0.f, Beat, 4.f);
+		calloway::griff::Eigengang(Rig, In(FVector(Way.X, Way.Y, 0)), Pace, GaitTurn, Now + Seed * 9., GaitGo);
+		static bool bTold = false; if (!bTold && !bOwnWay) { bTold = true; UE_LOG(LogTemp, Warning, TEXT("Calloway: Die Bewegungen der Puppe fehlen, die Figuren gehen aus eigener Kraft. AnimInstance %s"), GetMesh()->GetAnimInstance() ? TEXT("da") : TEXT("fehlt")); }
+	}
 	if (!bLies && !bDown) calloway::griff::Ruhestand(Rig, bRiding ? 1.f : Planted);
 	// Gerade stehen und gehen. Beim Rennen und beim Zielen darf er sich nach vorn legen.
 	if (!bLies && !bDown) calloway::griff::Aufrecht(Rig, bRiding ? 1. : FMath::Clamp(1.f - (Pace - 200.f) / 500.f, .3f, .9f) * (1.f - .6f * Raise) * (1.f - .7f * Guard), bRiding ? 0. : 1.);
+	if (bUpright) calloway::griff::Anlegen(Rig, (1.f - Raise) * (1.f - Guard) * (1.f - Air), FMath::Clamp((Pace - 220.f) / 300.f, 0.f, 1.f)); // die Arme haengen am Koerper
 	const bool bLow = DuckWish > .01f && !bRiding && !bDown && !bLies && !bAirborne; if (bLow) DuckDeep = FMath::FInterpConstantTo(DuckDeep, FMath::Clamp((DuckWish - .35f) / .65f, 0.f, 1.f), DeltaSeconds, 3.5f);
 	// Vor einer Mauer bleiben die Schuhe davor, auch mitten im Schritt
 	if (IsPlayerControlled() && !bRiding && !bLies && !bDown && !bSwim && Level < 2 && !GetCharacterMovement()->IsFalling())
@@ -415,6 +434,8 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	}
 	// Was er traegt: Kiste, Koffer, Umschlag, Notizbuch. Kleines holt er aus dem Mantel und steckt es dort wieder ein.
 	using ED = calloway::vorgang::EDing; const bool bHands = bLoadOn && bFree && Raise <= .001f && Hold <= .001f, bCoat = FitsCoat(LoadIs), bBook = LoadIs == ED::Buch && bLoadWrites; const float CoatEnd = static_cast<float>(bBook ? calloway::griff::kBuchZeit : calloway::griff::kMantel);
+	// Die Hutschachtel traegt er vor dem Bauch. Setzt er sich, stellt er sie mitten auf den Tisch und hat die Haende frei.
+	const auto OnTable = [this](float Much) { namespace Gr = calloway::griff; const double Down = Gr::Glatt(Play.Sitz); Gr::FLast K = Gr::Trage(Rig, Much * (1. - Down), 18.); const calloway::szene::FTafel& Desk = Play.Tafel; K.Ort = K.Ort * (1. - Down) + Gr::V{0, Desk.Mitte, Desk.Hoch} * Down; return K; };
 	const float Whole = Ease(LoadHold, bHands && !bCoat ? 1.f : 0.f, .32f), Reach = Ease(ReachHold, bLoadReach ? 1.f : 0.f, .45f); CoatTime = bCoat ? FMath::Clamp(CoatTime + (bHands ? DeltaSeconds : -DeltaSeconds), 0.f, CoatEnd) : 0.f; if (bRiding || bLies || bDown) CoatTime = bLoadOn ? CoatTime : 0.f;
 	const bool bPocket = bCoat && CoatTime > 0.f && !bRiding && !bLies && !bDown && Raise <= .001f, bSeen = bCoat ? bPocket && CoatTime > calloway::griff::kMantelSicht : Whole > .35f && LoadIs != ED::Nichts; const float Holds = bPocket ? FMath::Clamp(CoatTime / .3f, 0.f, 1.f) : Whole;
 	Load->SetVisibility(bSeen); LoadHalf->SetVisibility(bSeen && bBook); calloway::griff::FLast Kept;
@@ -429,7 +450,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	{
 		const bool bGrip = LoadIs == ED::Koffer || LoadIs == ED::Geige || LoadIs == ED::Schluessel || LoadIs == ED::Schirm;
 		if (bPocket) { Kept = calloway::griff::Halte(Rig, calloway::griff::Glatt((CoatTime - .5) / .4), Reach, bGrip, 13. * Play.Sitz); calloway::griff::Mantel(Rig, CoatTime); if (!bGrip) Kept = calloway::griff::InHand(Rig, LoadGrip); else { calloway::griff::V F1, N1; Kept.Ort = calloway::griff::Handmitte(Rig, {true}, F1, N1); } }
-		else { Kept = LoadIs == ED::Kiste ? calloway::griff::Trage(Rig, Holds) : bLoadWrites ? calloway::griff::Notiere(Rig, Holds, Now + Seed * 9., !bLoadReads, 7. * Play.Sitz) : calloway::griff::Halte(Rig, Holds, Reach, bGrip, 13. * Play.Sitz); if (LoadGrip > 0.f && LoadIs == ED::Paket) Kept = calloway::griff::InHand(Rig, LoadGrip); }
+		else { Kept = LoadIs == ED::Kiste ? calloway::griff::Trage(Rig, Holds) : LoadIs == ED::Paket ? OnTable(Holds) : bLoadWrites ? calloway::griff::Notiere(Rig, Holds, Now + Seed * 9., !bLoadReads, 7. * Play.Sitz) : calloway::griff::Halte(Rig, Holds, Reach, bGrip, 13. * Play.Sitz);  }
 		Load->SetRelativeTransform(Placed(Kept.Ort, Kept.Vorn, Kept.Oben));
 	}
 	// Von Hand zu Hand: Beide greifen zu, erst dann laesst der eine los
@@ -457,7 +478,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	// Haende: Gelenk und Handflaeche leben mit. Wer etwas haelt, haelt es still.
 	if (Level < 2 && !bLies && !bDown && !bRiding)
 	{
-		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, FMath::Max3(Hold, Shoves[0], Holds), bShade || Pass.bOn ? 1.f : 0.f), LeftBusy = FMath::Max3(Busy, Sore, FMath::Max(Shoves[1], LoadIs == calloway::vorgang::EDing::Kiste || bLoadWrites ? Holds : 0.f));
+		const float Busy = FMath::Max3(Raise, Guard, FMath::Max3(Wave * .5f, Tied, Wet > .01f || Air > .5f ? 1.f : bStill ? Folded : 0.f)), RightBusy = FMath::Max3(Busy, FMath::Max3(Hold, Shoves[0], Holds), bShade || Pass.bOn ? 1.f : 0.f), LeftBusy = FMath::Max3(Busy, Sore, FMath::Max(Shoves[1], LoadIs == calloway::vorgang::EDing::Kiste || LoadIs == calloway::vorgang::EDing::Paket || bLoadWrites ? Holds : 0.f));
 		// Leere Arme ebenso, etwa wenn eine Geste mittendrin abbricht. Wer etwas haelt, bleibt genau dort, wo er zufasst.
 		for (const bool bR : {true, false}) { calloway::figur::FRuhe& C = CalmArm[bR ? 0 : 1]; if (bCalm) Rig.Beruhige(C, DeltaSeconds, (1. - FMath::Min(1.f, (bR ? RightBusy : LeftBusy) * 1.5f)) * Play.Handfrei(bR), ArmBones[bR ? 0 : 1]); else C.Neu(); }
 		calloway::griff::Lebe(Rig, HandLife, DeltaSeconds, Now, Seed, (1. - FMath::Min(1.f, RightBusy * 1.5f)) * Play.Handfrei(true), (1. - FMath::Min(1.f, LeftBusy * 1.5f)) * Play.Handfrei(false));
@@ -477,6 +498,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 		const int32 E = Rest[N].Eltern; const FTransform Local = E < 0 ? All[I] : All[I].GetRelativeTransform(All[E]);
 		if (bBlend) To[I].Blend(GetUpFrom[I], Local, Mix); else To[I] = Local;
 	}
+	{ using namespace calloway::griff; const calloway::griff::Arm R{true}, L{false}; const FPoint3 At[9] = {Rig.Ort(R.Knochen(Oberarm)), Rig.Ort(R.Knochen(Unterarm)), Rig.Ort(R.Knochen(Hand)), Rig.Ort(L.Knochen(Oberarm)), Rig.Ort(L.Knochen(Unterarm)), Rig.Ort(L.Knochen(Hand)), Rig.Ort(Becken), Rig.Ort(Hals), Rig.Ort(Kopf)}; for (int32 I = 0; I < 9; ++I) Limbs[I] = Out(At[I]); bLimbs = true; }
 	if (BoneHead >= 0) { const FVector Eyes = All[BoneHead].GetLocation() + FVector(0, 0, 4); HeadAt = HeadAt.IsZero() || FVector::Dist(HeadAt, Eyes) > 25.f ? Eyes : FMath::Lerp(HeadAt, Eyes, FMath::Clamp(DeltaSeconds * 3.f, 0.f, 1.f)); }
 	Body->SetBoneTransformByName(Body->GetBoneName(0), FTransform(To[0]), EBoneSpaces::ComponentSpace); // meldet die neue Pose an
 	if (Headgear->IsVisible() && bActing && (Play.Hut > 0. || Play.Sitz > 0.))

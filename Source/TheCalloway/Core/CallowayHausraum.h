@@ -53,6 +53,8 @@ std::vector<FPlatz> Hausleute(const std::string& Name, int Art, int Hoechstens);
 FOrt Hinaus(const std::string& Name);
 FOrt Tuer(const std::string& Name);
 std::vector<FOrt> Weg(const std::string& Name, const std::vector<FKasten>& K, FOrt Von, FOrt Nach);
+/** Platz fuer den Dritten im Gespraech zwischen A und B: neben beiden, moeglichst auf der gewuenschten Seite (Seite 1: links von A nach B gesehen, -1: rechts). false: kein Platz. K ohne ihn selbst. */
+bool Daneben(const std::string& Name, const std::vector<FKasten>& K, FOrt A, FOrt B, float Seite, FOrt Von, FOrt& Hin);
 FOrt Davor(const std::string& Name, const std::vector<FKasten>& K, const FPlatz& P, FOrt Von);
 bool Sichtbar(const std::vector<FKasten>& Hoch, const std::string& Name, FPunkt P, float Rand = kLinse);
 FPunkt Halte(const std::vector<FKasten>& Hoch, const std::string& Name, FPunkt P);

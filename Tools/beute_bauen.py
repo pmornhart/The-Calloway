@@ -345,13 +345,30 @@ def handschluessel():
     rohr("Ring", [(.017 * math.sin(w), 0, -.017 * math.cos(w) + .004) for w in (6.2832 * i / 16 for i in range(17))], .0016, "Chrom", weich=False)
     for i, w in enumerate((-.35, .05, .42)):
         x, z = math.sin(w), -math.cos(w); kasten("Schluessel", (x * .052, (i - 1) * .004, z * .052 - .008), (.009, .003, .060), "Chrom", .001, (0, -w, 0)); drehteil("Kopf", [(0, .002), (.014, .0015), (.015, 0)], (x * .024, (i - 1) * .004, z * .024 - .008), (0, 1, 0), "Dunkel" if i == 1 else "Messing", 16)
-def handpaket():
-    """Eingepacktes Geschenk mit Band und Schleife, liegt auf der Hand"""
-    l, b, h = .21, .155, .075; kasten("Papier", (.062, 0, h / 2), (l, b, h), "Packpapier", .004)
-    kasten("Band", (.062, 0, h / 2), (.022, b + .003, h + .003), "Band_Rot", .001); kasten("Band", (.062, 0, h / 2), (l + .003, .022, h + .003), "Band_Rot", .001)
+# Hutschachtel mit hohem Stuelpdeckel. Masse wie schachtel:: in Core/CallowaySzene.h. Ursprung mitten unter dem Boden.
+SCHACHTEL = dict(r=.180, unten=.050, oben=.190)
+def schachtelboden():
+    """Flacher Boden, darin ein Kragen aus Pappe, auf dem der Hut liegt, und Seidenpapier"""
+    r = SCHACHTEL["r"] - .006; drehteil("Boden", [(0, 0), (r, 0), (r, SCHACHTEL["unten"]), (r - .003, SCHACHTEL["unten"]), (r - .003, .004), (0, .004)], (0, 0, 0), OBEN, "Packpapier", 40)
+    drehteil("Kragen", [(.072, .004), (.066, .062), (.063, .062), (.069, .004)], (0, 0, 0), OBEN, "Papier", 32)
+    for i in range(26):
+        w = i * 2.399; q = .088 + .068 * ((i * 7) % 11) / 11; kissen("Seide", (q * math.cos(w), q * math.sin(w), .016 + .004 * (i % 4)), (.052, .034, .026), "Papier", n=8, m=5)
+def schachteldeckel():
+    """Hoher Deckel mit rotem Band ueber Kreuz und Schleife. Er liegt in derselben Lage wie der Boden, also genau darauf"""
+    r, u, o = SCHACHTEL["r"], .012, SCHACHTEL["oben"]; drehteil("Deckel", [(r - .003, u), (r, u), (r, o - .004), (r - .004, o), (0, o), (0, o - .004), (r - .004, o - .004), (r - .003, u)], (0, 0, 0), OBEN, "Packpapier", 40)
+    drehteil("Kante", [(r + .0005, o - .030), (r + .0025, o - .029), (r + .0025, o - .003), (r - .003, o + .0015)], (0, 0, 0), OBEN, "Packpapier", 40)
+    for quer in (0, 1):
+        ort = lambda x, z: (0, x, z) if quer else (x, 0, z)
+        for s in (-1, 1): kasten("Band", ort(s * (r + .0015), (u + o) / 2), (.030, .003, o - u) if quer else (.003, .030, o - u), "Band_Rot", .0008)
+        kasten("Band", (0, 0, o + .0015), (.030, 2 * r + .006, .003) if quer else (2 * r + .006, .030, .003), "Band_Rot", .0008)
+    z = o + .003
     for s in (-1, 1):
-        rohr("Schleife", [(.062, 0, h + .004), (.062 + .012, s * .022, h + .020), (.062 + .004, s * .046, h + .017), (.062 - .010, s * .030, h + .006), (.062, 0, h + .004)], .0045, "Band_Rot"); rohr("Ende", [(.062, 0, h + .004), (.062 + .030, s * .018, h + .005), (.062 + .052, s * .034, h + .003)], .0035, "Band_Rot")
-    drehteil("Knoten", [(0, .012), (.009, .008), (.010, 0)], (.062, 0, h + .001), OBEN, "Band_Rot", 12)
+        for d in (-.008, 0, .008): rohr("Schleife", [(d, 0, z + .004), (d + .014, s * .030, z + .030), (d + .004, s * .066, z + .026), (d - .008, s * .044, z + .008), (d, 0, z + .004)], .0055, "Band_Rot")
+        rohr("Ende", [(0, 0, z + .004), (.036, s * .024, z + .006), (.076, s * .046, z + .004)], .005, "Band_Rot")
+    kissen("Knoten", (0, 0, z + .008), (.026, .022, .018), "Band_Rot", n=12, m=8)
+def handpaket():
+    """Dasselbe Geschenk geschlossen, so traegt man es mit beiden Haenden"""
+    schachtelboden(); schachteldeckel()
 def handschirm():
     """Zusammengeklappter Regenschirm. Die Faust haelt den Griff bei null, der Stock zeigt nach unten"""
     r = .030; rohr("Griff", [(0, 0, -.085), (0, 0, -.03), (0, 0, .03)] + [(r - r * math.cos(w), 0, .03 + r * math.sin(w)) for w in (math.pi * i / 9 for i in range(1, 10))] + [(2 * r, 0, .012)], .0125, "Edelholz")
@@ -373,7 +390,7 @@ def handkiste():
         for q in (-1, 1): kasten("Leiste", (s * (l / 2 + .006), q * (b / 2 - .035), h / 2), (.012, .045, h), "Kistenholz", .003)
         kasten("Griffloch", (0, s * (b / 2 + .0005), h * .72), (.095, .003, .028), "Dunkel", 0)
 
-TEILE = {"HandKoffer": handkoffer, "HandGeige": handgeige, "HandUmschlag": handumschlag, "HandMappe": handmappe, "HandBuch": handbuch, "BuchLinks": lambda: handbuch((-1,)), "BuchRechts": lambda: handbuch((1,)), "HandSchluessel": handschluessel, "HandKiste": handkiste, "HandPaket": handpaket, "HandSchirm": handschirm, "Geldkoffer": geldkoffer, "Geldtasche": geldtasche, "Geldkassette": geldkassette, "Holzkiste": holzkiste, "Akten": akten, "Buecher": buecher, "Kleider": kleider, "Bauplan": rollen, "Druckplatten": platten, "Einladungen": umschlaege, "Spaten": spaten, "Sicherungen": sicherungen,
+TEILE = {"HandKoffer": handkoffer, "HandGeige": handgeige, "HandUmschlag": handumschlag, "HandMappe": handmappe, "HandBuch": handbuch, "BuchLinks": lambda: handbuch((-1,)), "BuchRechts": lambda: handbuch((1,)), "HandSchluessel": handschluessel, "HandKiste": handkiste, "HandPaket": handpaket, "Schachtelboden": schachtelboden, "Schachteldeckel": schachteldeckel, "HandSchirm": handschirm, "Geldkoffer": geldkoffer, "Geldtasche": geldtasche, "Geldkassette": geldkassette, "Holzkiste": holzkiste, "Akten": akten, "Buecher": buecher, "Kleider": kleider, "Bauplan": rollen, "Druckplatten": platten, "Einladungen": umschlaege, "Spaten": spaten, "Sicherungen": sicherungen,
          "Arznei": arznei, "Ladung": ladung, "Schluessel": schluessel, "Torte": torte, "Anker": anker, "Geigenkasten": geigenkasten, "Wurst": wurst, "Milchkannen": milchkannen, "Eulenmaske": eulenbrief}
 
 if __name__ == "__main__":

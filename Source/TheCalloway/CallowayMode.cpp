@@ -294,7 +294,7 @@ void ACallowayMode::BeginTalk(bool bOnPhone)
 	Boss->GetCharacterMovement()->StopMovementImmediately(); bCallFree = bOnPhone && bDriving; if (bDriving && !bOnPhone) Car->Drive(0, 0, true);
 	SetUi(ECallowayUi::Talk);
 	if (Lines.empty()) { EndTalk(); return; }
-	StageScene(true); BeginLine();
+	StageScene(true); CallThirds(); BeginLine();
 }
 void ACallowayMode::BeginLine()
 {
@@ -319,6 +319,7 @@ ACallowayFighter* ACallowayMode::SpeakerHere() const
 	if (Partner && Partner->DisplayName == Name) return Partner;
 	if (Keeper && Keeper->DisplayName == Name) return Keeper;
 	for (const FRoomGuest& X : RoomGuests) if (X.Who.IsValid() && X.Who->DisplayName == Name) return X.Who.Get();
+	if (Rider && Rider->DisplayName == Name && !Rider->bDown && (!Rider->IsRiding() || Rider->RideStage() == ECallowayRide::Sits)) return Rider;
 	for (ACallowayFighter* G : Guards) if (G && G->DisplayName == Name && (!G->IsRiding() || G->RideStage() == ECallowayRide::Sits)) return G;
 	return nullptr;
 }
@@ -347,7 +348,7 @@ void ACallowayMode::StageScene(bool bOn)
 		const FVector Stood = Boss->GetActorLocation(); FVector At = P + Way * (PrepareGifts() ? 116.f : 168.f); At.Z = Stood.Z;
 		Boss->SetActorLocation(StandAt(*Boss, At, Stood)); Boss->SetActorRotation((-Way).Rotation()); Partner->SetActorRotation(Way.Rotation());
 		// Ein paar Saetze im Vorbeigehen bleiben auf der Strasse. Ins Zimmer geht es nur, wenn er wirklich drinnen ist oder laenger geredet wird.
-		const calloway::szene::FRaum* R = Room; if (!R && (Game().Inside() || Game().Step().Lines.size() >= 7)) R = calloway::szene::Raum(Game().Mission().Id, Game().Step().Who);
+		const calloway::szene::FRaum* R = Room; if (!R && (Game().Inside() || (Game().Step().Lines.size() >= 7 && !ThirdOutside()))) R = calloway::szene::Raum(Game().Mission().Id, Game().Step().Who);
 		if (R) EnterRoom(*R);
 	}
 	else if (Partner && !bOn) Partner->Stage(false);
@@ -514,8 +515,8 @@ void ACallowayMode::FrameMenu()
 void ACallowayMode::Shot(const FVector& Eye, const FVector& Target, float Fov, const AActor* About, bool bFree)
 {
 	APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC || !Film) return;
-	FCollisionQueryParams Q; Q.AddIgnoredActor(About); if (Car) Q.AddIgnoredActor(Car); FHitResult Hit; FVector At = Eye;
-	if (bStay || !RoomTall.empty()) At = KeepInside(OverCounter(Eye, Target)); else if (!bFree && GetWorld()->LineTraceSingleByObjectType(Hit, Target, Eye, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) At = Hit.ImpactPoint + (Target - Eye).GetSafeNormal() * 25.f;
+	FCollisionQueryParams Q; Q.AddIgnoredActor(About); if (Car) Q.AddIgnoredActor(Car); FHitResult Hit; const ACallowayFighter* Shown = bFree ? nullptr : Cast<const ACallowayFighter>(About); const FVector See = Shown ? ClearSight(Eye, Target, *Shown) : Eye; FVector At = See;
+	if (bStay || !RoomTall.empty()) At = KeepInside(OverCounter(See, Target)); else if (!bFree && GetWorld()->LineTraceSingleByObjectType(Hit, Target, See, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) At = Hit.ImpactPoint + (Target - Eye).GetSafeNormal() * 25.f;
 	FVector To0 = Target; float Wide = Fov; EaseShot(At, To0, Wide);
 	Focus(At, To0, 0.f); Film->SetActorLocationAndRotation(At, (To0 - At).Rotation()); Film->GetCameraComponent()->SetFieldOfView(Wide); PC->SetViewTarget(Film);
 	const ACallowayFighter* Who = Cast<const ACallowayFighter>(About); FilmLight(Who && !bFree); if (!Who || !KeyLight || !RimLight) { Meter(nullptr); return; }
@@ -633,7 +634,7 @@ void ACallowayMode::Choose(int32 Index)
 void ACallowayMode::EndTalk()
 {
 	if (VoicePlayer) { VoicePlayer->Stop(); VoicePlayer = nullptr; }
-	PlayCues(true); StageScene(false); Cues.clear(); Boss->LetGo(); // was er bekommen hat, steckt er ein
+	PlayCues(true); DropThirds(); StageScene(false); Cues.clear(); Boss->LetGo(); // was er bekommen hat, steckt er ein
 	const bool bWasLoose = bLoose, bPlace = bThenPlace; bLoose = bThenPlace = bChoosing = false; Lines.clear();
 	SetUi(bPlace ? ECallowayUi::Place : ECallowayUi::Play); if (!bWasLoose) Game().OnTalkDone(Chosen);
 	if (bPlace && Widget.IsValid()) Widget->Refresh();
@@ -1532,9 +1533,12 @@ void ACallowayMode::Tune(const std::string& Station) { if (Game().SetRadio(Stati
 /** Startet den gewaehlten Sender. Im Gespraech wird er leiser, im Wagen lauter. */
 void ACallowayMode::SyncRadio()
 {
-	FString Name; for (const calloway::FStation& S : calloway::Stations()) if (S.Id == Game().Radio) Name = UStr(S.Sound);
+	// In der Vorgeschichte gibt es die Radio-App noch nicht. Im Wagen laeuft trotzdem leise Musik, damit es auf der Fahrt nicht still ist.
+	const float Now = GetWorld()->GetTimeSeconds(); const bool bCarRadio = Ui != ECallowayUi::Menu && Boss && Game().Radio.empty() && Game().InPast() && !Reel && (bDriving || bCarTune); if (bDriving) CarTuneAt = Now; bCarTune = bCarRadio && Now - CarTuneAt < 1.f;
+	FString Name; if (bCarRadio && bCarTune) Name = TEXT("Radio_Samt"); for (const calloway::FStation& S : calloway::Stations()) if (S.Id == Game().Radio) Name = UStr(S.Sound);
 	if (Name != RadioKey) { RadioKey = Name; if (MusicPlayer) { MusicPlayer->Stop(); MusicPlayer = nullptr; } if (!Name.IsEmpty()) Loop(MusicPlayer, *Name, 1.f); }
-	if (MusicPlayer) MusicPlayer->SetVolumeMultiplier((Ui == ECallowayUi::Talk ? .1f : bDriving ? .55f : Name == TEXT("Musik") ? .35f : .22f) * FMath::Max(.001f, UCallowayInstance::Options().MusicLevel()));
+	const float Loud = Ui == ECallowayUi::Talk ? .1f : bDriving ? (Now < ChatUntil + .3f ? .2f : .55f) : Name == TEXT("Musik") ? .35f : bCarTune ? .05f : .22f; MusicNow = FMath::FInterpTo(MusicNow, Loud, GetWorld()->GetDeltaSeconds(), 3.f); // redet jemand im Wagen, wird die Musik leiser
+	if (MusicPlayer) MusicPlayer->SetVolumeMultiplier(MusicNow * FMath::Max(.001f, UCallowayInstance::Options().MusicLevel()));
 }
 void ACallowayMode::RestoreSave() { if (Ui == ECallowayUi::Menu) Instance().SwapOldSave(); }
 void ACallowayMode::SoundCheck() { SyncRadio(); if (Boss) UpdateAmbience(0.f); }
@@ -1733,7 +1737,8 @@ void ACallowayMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	FCallowayTakt::Bild(DeltaSeconds, Boss && Ui != ECallowayUi::Menu && FadeAlpha < .05f && !bPhotos && !bWarm, Boss ? Boss->GetActorLocation() : FVector::ZeroVector, Traffic.Num(), Walkers.Num()); const FCallowayTakt::FMessung Takt(FCallowayTakt::Rest);
-	if (static bool bNamed = false; !bNamed) bNamed = UCallowayInstance::OwnWindow(GetWorld());
+	// Unreal setzt sein eigenes Zeichen beim Start und beim Wechsel des Fensters noch einmal, darum mehrmals
+	if (static int32 Named = 0; Named < 6) { static float NameAt = 0.f; static constexpr float Waits[] = {1.f, 2.f, 5.f, 12.f, 40.f, 0.f}; if (const float Real = GetWorld()->GetRealTimeSeconds(); Real >= NameAt || Real < NameAt - 60.f) { NameAt = Real + (UCallowayInstance::OwnWindow(GetWorld()) ? Waits[Named++] : .2f); } }
 	if (bPhotos) TakePhotos(DeltaSeconds); if (bWarm) WarmUp(DeltaSeconds);
 	UpdateWorld(DeltaSeconds);
 	// Unter 56 Bildern je Sekunde werden es langsam weniger Leute und Wagen, darueber wieder mehr
@@ -1745,10 +1750,11 @@ void ACallowayMode::Tick(float DeltaSeconds)
 	FilmBars = FMath::FInterpConstantTo(FilmBars, Ui == ECallowayUi::Talk && !bCall && !bLoose && Partner ? 1.f : 0.f, DeltaSeconds, 2.2f); if (Reel || Now < CardUntil) FilmBars = 1.f;
 	UpdateFade(DeltaSeconds); SyncRadio(); UpdateAmbience(DeltaSeconds); UpdatePhone(); UpdateFists(); UpdateBoarding(); UpdateFetch(); UpdateRiders(); UpdateHouse(DeltaSeconds); UpdateMara(); UpdateShop(DeltaSeconds); UpdateCover(); UpdateWitness(); UpdateArrest(DeltaSeconds); UpdateRoom(DeltaSeconds);
 	FilmLook(Reel || (Ui == ECallowayUi::Talk && !bCall && !bLoose));
+	if (!Reel && (Ui == ECallowayUi::Play || Ui == ECallowayUi::Phone) && Now > ShotAt + .15f) FilmLight(false); // das Filmlicht gehoert nur zur Filmkamera, sonst leuchtet das Gesicht beim Herumlaufen grell
 	if (Reel) TickReel(DeltaSeconds);
 	else if (Ui == ECallowayUi::Talk)
 	{
-		LineTime += DeltaSeconds; PlayCues(false); Frame();
+		LineTime += DeltaSeconds; PlayCues(false); StepThirds(DeltaSeconds); Frame();
 		if (bCall) { UpdateTraffic(); UpdateWalkers(); UpdateStruck(); UpdateWater(DeltaSeconds); UpdateStuck(DeltaSeconds); if (Now > NextNavi) { NextNavi = Now + .3f; UpdateNavi(); UpdateNaviText(); } } // am Telefon laeuft die Stadt weiter
 		if (!bChoosing && LineTime > LineLength) NextLine();
 	}
@@ -1756,6 +1762,7 @@ void ACallowayMode::Tick(float DeltaSeconds)
 	{
 		// Wo die Stadt gedehnt ist, sind die Strassen laenger. Dort laeuft die Rennuhr langsamer, damit nichts schwerer wird.
 		G.OnTick(G.Step().Kind == calloway::EStep::Race ? (Boss->IsBoarding() ? 0.f : DeltaSeconds) / FMath::Max(1.f, ACallowayCity::Stretch(Boss->GetActorLocation())) : DeltaSeconds, StepActive());
+		if (Thirds.Num()) StepThirds(DeltaSeconds); // wer im Raum noch auf dem Weg ist, kommt an
 		SyncStep(); SyncGuards(); UpdateFighters(); SyncStep(); UpdateMission(); SyncStep(); UpdateWatch(DeltaSeconds);
 		UpdateFuneral(DeltaSeconds); UpdateBrolly(); UpdateTraffic(); UpdateWalkers(); UpdateStruck(); UpdateWater(DeltaSeconds); UpdateStuck(DeltaSeconds); UpdatePolice(DeltaSeconds); UpdateTest(); FrameShow(DeltaSeconds); UpdateRide(); UpdateVisit(); UpdateBeside(); UpdateCompany(); UpdatePlan(); UpdateQuips(DeltaSeconds); if (!bStay) UpdateStreetStory(); if (bStay && bSeated && RoomGo == 0) FrameSeat(DeltaSeconds); else if (bBench) FrameBench(DeltaSeconds); SyncCar(); SyncOutfit();
 		if (G.OnRoam(DeltaSeconds, bDriving && FMath::Abs(Car->Speed) > 500.f, NearestLocation())) Loop(RingPlayer, TEXT("Klingeln"), .8f);

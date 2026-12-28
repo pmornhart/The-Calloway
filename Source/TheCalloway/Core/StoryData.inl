@@ -141,7 +141,7 @@ static const char* const GData[] = {
 "Lucian","Mir geh\303\266rt die Bar.","VO_f59b3ac8d1","","Mara Voss","Deshalb ist der Deckel ja so lang.","VO_6f7ce99e98","",
 "Isaak Brandt","Vierhundertzw\303\266lf.","VO_40bf5b5580","","Lucian","Du z\303\244hlst mit?","VO_0efc2e8b1a","",
 "Isaak Brandt","Einer muss.","VO_019995abda","0","10","","Geh die Treppe hoch in dein Zimmer und setz dich in deinen Sessel","-1",
-"20","1","","0","0","12","","Diese Nacht",
+"6","1","","0","0","12","","Diese Nacht",
 "-1","0","0","nacht","4","","Erz\303\244hler","Den Hut habe ich an dem Abend dreimal abgesetzt und viermal wieder auf.",
 "VO_c318a86416","","Erz\303\244hler","Er sagte, bald geh\303\266rt das alles mir. Und er hatte recht.","VO_6cf3dc2589","","Erz\303\244hler","Er hat die Nacht nicht \303\274berlebt.",
 "VO_3aed00d356","","Erz\303\244hler","Drei Stunden vorher hatte er mir noch einen Kuchen bezahlt.","VO_0948b2e2a9","0","2","",

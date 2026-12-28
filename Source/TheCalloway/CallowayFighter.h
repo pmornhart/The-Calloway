@@ -2,6 +2,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Core/CallowayBlick.h"
 #include "Core/CallowayTuer.h"
 #include "Core/CallowayVorgang.h"
 #include "Core/CallowayCore.h"
@@ -132,6 +133,8 @@ public:
 	float Seated() const;
 	/** Wo der Kopf in der Szene ist, auch im Sitzen. */
 	FVector HeadPoint() const;
+	/** Koerperteile in der Welt, an denen die Filmkamera vorbeisehen muss. bSelf: Die Figur ist selbst im Bild, dann zaehlt nur ihr Schirm samt Arm. */
+	void Sticks(std::vector<calloway::blick::FStab>& Out, bool bSelf) const;
 	/** Mitte des Hutes, fuer die Kamera. */
 	FVector HatPoint() const;
 	/** Kleidung in dieser Farbe. Stark 0 laesst den Stoff, wie er ist. */
@@ -280,10 +283,13 @@ private:
 	TArray<FVector> BoneScale;
 	TArray<FTransform> GetUpFrom;
 	int32 FigureIndex = -1, SourceBones = 0, BoneHead = -1, SkipPose = 0, FarLevel = 0;
+	FVector Limbs[9]; bool bLimbs = false; // Schulter, Ellbogen, Hand rechts und links, Becken, Hals, Kopf im Raum der Figur, fuer die freie Sicht der Kamera
 	FVector HeadAt = FVector::ZeroVector; // Augenhoehe im Raum der Figur, sanft nachgefuehrt fuer die Filmkamera
 	bool bFigure = false, bPunchRight = true, bPunchOpen = false, bLies = false, bGunReady = false;
 	float PhoneHold = 0.f, PhoneEar = 0.f, GunHold = 0.f, GuardHold = 0.f, StandHold = 0.f, WaveHold = 0.f, PunchAt = -9.f, PunchReach = 999.f, FlinchAt = -9.f, HurtHold = 0.f, HurtUntil = -9.f, FlinchForce = 0.f, FlinchSide = 1.f, HoldUntil = 0.f, WaveUntil = 0.f, UpAt = 0.f, UpSince = -9.f;
 	FVector GreetPoint = FVector::ZeroVector;
+	/** Eigener Gang, wenn die Puppe starr ist: so lange schon, Stelle im Schritt, wie sehr er geht. */
+	float StiffFor = 0.f, GaitAt = 0.f, GaitGo = 0.f; double GaitTurn = 0.;
 	bool WearFigure(int32 Index);
 	void Pose(float DeltaSeconds);
 	void StandUp();

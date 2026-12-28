@@ -433,7 +433,7 @@ static void TestCalm()
 	for (size_t I = 0; I < Missions().size(); ++I)
 	{
 		const FMission& M = Missions()[I]; std::set<EStep> Kinds; bool bRough = false;
-		for (const FStep& S : M.Steps) { ++Calm[S.Kind]; if (S.Kind == EStep::Film) { const film::FFilm* F = film::Film(S.Who); PRUEFE(F && !F->Bilder.empty() && F->Zeilen.size() == S.Lines.size()); } if (S.Kind == EStep::Call) PRUEFE(S.Gang >= 0 && S.Gang <= 2); if (S.Kind == EStep::Watch) PRUEFE(S.Gang >= 0 && S.Gang <= 2); bRough |= Rough(S.Kind); if (S.Kind != EStep::Goto && S.Kind != EStep::Fight) Kinds.insert(S.Kind); if (S.Kind == EStep::Enter || S.Kind == EStep::Ride) PRUEFE(S.Location >= 0); if (S.Kind == EStep::Sit) PRUEFE(S.Amount >= 10 && S.Amount <= 60); if (S.Kind == EStep::Ride) PRUEFE(!S.Who.empty() && !S.Lines.empty() && S.Choices.empty()); }
+		for (const FStep& S : M.Steps) { ++Calm[S.Kind]; if (S.Kind == EStep::Film) { const film::FFilm* F = film::Film(S.Who); PRUEFE(F && !F->Bilder.empty() && F->Zeilen.size() == S.Lines.size()); } if (S.Kind == EStep::Call) PRUEFE(S.Gang >= 0 && S.Gang <= 2); if (S.Kind == EStep::Watch) PRUEFE(S.Gang >= 0 && S.Gang <= 2); bRough |= Rough(S.Kind); if (S.Kind != EStep::Goto && S.Kind != EStep::Fight) Kinds.insert(S.Kind); if (S.Kind == EStep::Enter || S.Kind == EStep::Ride) PRUEFE(S.Location >= 0); if (S.Kind == EStep::Sit) PRUEFE(S.Amount >= 5 && S.Amount <= 60); if (S.Kind == EStep::Ride) PRUEFE(!S.Who.empty() && !S.Lines.empty() && S.Choices.empty()); }
 		PRUEFE((M.Clock >= 0) == (M.Start >= 0)); // Wer woanders beginnt, sagt auch, wie spaet es ist
 		if (I < 2) PRUEFE(!bRough && M.Rest == 0); else PRUEFE(M.Rest >= 60 && M.Rest <= 180);
 		PRUEFE(Kinds.size() >= 2); Peaceful += !bRough; Links += !M.Sms.empty() || M.Rest == 0;
@@ -451,7 +451,7 @@ static void TestCalm()
 	  PRUEFE(G.RoomPerson() == "Elias Thorn"); PlayStep(G, 0); PRUEFE(G.Inside() && G.RoomPerson() == "Elias Thorn"); while (G.Step().Kind != EStep::Film) PlayStep(G, 0);
 	  PRUEFE(G.Inside());
 	  while (G.Step().Kind != EStep::Sit) PlayStep(G, 0);
-	  const float T = G.TimeLeft; PRUEFE(T >= 10.f); G.OnTick(1.f, false); PRUEFE(G.TimeLeft == T); G.OnTick(1.f); PRUEFE(G.TimeLeft == T - 1.f && G.SkipSit() && !G.SkipSit()); }
+	  const float T = G.TimeLeft; PRUEFE(T >= 5.f); G.OnTick(1.f, false); PRUEFE(G.TimeLeft == T); G.OnTick(1.f); PRUEFE(G.TimeLeft == T - 1.f && G.SkipSit() && !G.SkipSit()); }
 	// Atempause: freies Spiel, laeuft ab oder endet auf Wunsch, Auftraege gehen, der Spielstand vergisst sie
 	FGame G; while (G.Mission().Id != "schatten") PlayStep(G, 0); while (G.StepIndex + 1 < static_cast<int>(G.Mission().Steps.size())) PlayStep(G, 0); PRUEFE(G.SkipSit()); PRUEFE(G.Resting() && G.Step().Kind == EStep::Free && !G.CanRestart() && !G.StoryLocked() && G.MissionLocation() < 0 && G.RestLeft() == 120.f && !G.Objective().empty() && G.CanStreet());
 	{ FGame A = G; int T = 0; while (A.Resting()) { A.OnTick(1.f); PRUEFE(++T <= 120); } PRUEFE(T == 120 && A.Step().Kind == EStep::Call && A.Mission().Id == "kraehennest" && !A.EndRest()); }

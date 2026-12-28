@@ -3,6 +3,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace calloway::griff
 {
@@ -64,7 +65,7 @@ inline V Knick(V Anfang, V Ende, V Pol, double L1, double L2, double Streck = .9
  */
 struct Leib
 {
-	V Unten, Hoch1; Q DrehU, DrehO, DrehK; V KopfM; double Halb = 18, Tief = 14.5, Mass = 1;
+	V Unten, Hoch1; Q DrehU, DrehO, DrehK; V KopfM; double Halb = 18, Tief = 14.5, Mass = 1, Busen = 0;
 	V Zum(V P, double& T, V& Lokal) const
 	{
 		const V A = Hoch1 - Unten; T = std::clamp(Punkt(P - Unten, A) / Punkt(A, A), -.10, 1.06); const Q R = Anteil(DrehO * Zurueck(DrehU), std::clamp(T, 0., 1.)) * DrehU;
@@ -72,7 +73,7 @@ struct Leib
 	}
 	double Rumpf(V P) const
 	{
-		double T; V L; Zum(P, T, L); const double Eng = T > .78 ? 1 - .62 * std::min(1., (T - .78) / .28) : 1, A = Halb * Eng, B = Tief * (T > .78 ? 1 - .45 * std::min(1., (T - .78) / .28) : 1);
+		double T; V L; Zum(P, T, L); const double Eng = T > .78 ? 1 - .62 * std::min(1., (T - .78) / .28) : 1, A = Halb * Eng, Vorn = L.Y > 0 && Busen > 0 ? Busen * std::exp(-(T - .62) * (T - .62) / .0225) : 0., B = Tief * (T > .78 ? 1 - .45 * std::min(1., (T - .78) / .28) : 1) + Vorn;
 		const double K = std::sqrt(L.X * L.X / (A * A) + L.Y * L.Y / (B * B)); if (K < 1e-6) return -B; return (K - 1) * K / std::sqrt(L.X * L.X / (A * A * A * A) + L.Y * L.Y / (B * B * B * B));
 	}
 	double KopfAb(V P) const { const V L = Dreh(Zurueck(DrehK), P - KopfM); const V H{8.6 * Mass, 11.5 * Mass, 11.5 * Mass}; const double K = Lang({L.X / H.X, L.Y / H.Y, L.Z / H.Z}); return (K - 1) * H.X; }
@@ -88,9 +89,17 @@ struct Leib
 		return P;
 	}
 };
+/** Gemessen an den Modellen: So viele cm ragt die Brust samt Jacke weiter vor als der Rumpf von Lucian. */
+inline double Brustmass(const std::string& Figur)
+{
+	struct FZeile { const char* Name; double Vor; }; static constexpr FZeile Alle[] = {{"LeibF", 4.5}, {"Frau1", 4.9}, {"Frau2", 6.2}, {"Frau3", 7.5}, {"Frau4", 7.6}, {"Frau5", 6.6}, {"Gang2", 1.6}, {"Mann1", 2.6}, {"Mann3", 2.3}, {"Mann4", 5.4}};
+	for (const FZeile& Z : Alle) if (Figur == Z.Name) return Z.Vor;
+	return 0;
+}
 template <class TSkelett> Leib Miss(const TSkelett& S)
 {
-	Leib L; L.Unten = S.Ort(Becken); L.Hoch1 = S.Ort(Hals); L.DrehU = S.Seit(Becken); L.DrehO = S.Seit(Brust); L.DrehK = S.Seit(Kopf);
+	Leib L; if constexpr (requires { S.Busen; }) L.Busen = S.Busen;
+	 L.Unten = S.Ort(Becken); L.Hoch1 = S.Ort(Hals); L.DrehU = S.Seit(Becken); L.DrehO = S.Seit(Brust); L.DrehK = S.Seit(Kopf);
 	const double Arme = Lang(S.Ort(Unterarm) - S.Ort(Oberarm)) + Lang(S.Ort(Hand) - S.Ort(Unterarm)); L.Mass = std::clamp(Arme / 51.5, .8, 1.3); L.Halb = 17.4 * L.Mass; L.Tief = 14.2 * L.Mass; L.KopfM = S.Ort(Kopf) + Dreh(L.DrehK, V{0, 4.6, 7.6} * L.Mass); return L;
 }
 /** Wie weit ein Knochen dieser Dicke im Leib steckt, 0 = gar nicht. Ab: erst ab diesem Anteil, weil der Oberarm an der Schulter immer anliegt. */
@@ -285,6 +294,72 @@ template <class TSkelett> void Aufrecht(TSkelett& S, double Menge, double Stolz 
 	for (const bool bR : {true, false})
 	{
 		S.Drehe(bR ? Schluessel : SchluesselL, Um(Oben, (bR ? .075 : -.075) * Stolz * Menge)); const EKnochen O = bR ? Oberarm : OberarmL; S.Drehe(O, Anteil(Arme[bR ? 0 : 1] * Zurueck(S.Seit(O)), Menge));
+	}
+}
+/**
+ * Arme an den Koerper: Die Puppe traegt sie weit abgespreizt, bei unseren schlanken Figuren sieht das aus wie eine Schaufensterpuppe. Vor und zurueck schwingen sie weiter, nur zur Seite ist nach rund 9 Grad Schluss.
+ * Geht dabei etwas in die Jacke, bleibt der Arm genau so weit draussen, wie er muss. Weit: im Laufen duerfen sie etwas mehr Platz haben.
+ */
+template <class TSkelett> void Anlegen(TSkelett& S, double Menge, double Weit = 0)
+{
+	if (Menge <= 0) return;
+	const Leib Fest = Miss(S);
+	for (const bool bR : {true, false})
+	{
+		const Arm A{bR}; const EKnochen Ober = A.Knochen(Oberarm), Unter = A.Knochen(Unterarm), Gelenk = A.Knochen(Hand); const V Aus = A.Aussen(), O = S.Ort(Ober), D0 = S.Ort(Unter) - O, U0 = S.Ort(Gelenk) - S.Ort(Unter); const double L1 = Lang(D0), L2 = Lang(U0), Haengt = Glatt((-D0.Z / L1 - .25) / .4) * Menge; if (Haengt <= 0) continue;
+		// Den Anteil zur Seite deckeln, der Rest behaelt seine Richtung
+		const auto Deckel = [&](V X, double Hoechst) { const V R = Eins(X); const double Seit = Punkt(R, Aus); if (Seit <= Hoechst) return R; return Aus * Hoechst + Eins(R - Aus * Seit) * std::sqrt(1 - Hoechst * Hoechst); };
+		V D = Eins(D0), U = Eins(U0); const double Ist = Punkt(D, Aus);
+		for (int I = 0; I <= 24; ++I)
+		{
+			const double H = .15 + Weit * .10 + I * .03; D = Deckel(D0, H); U = Deckel(U0, std::min(.10 + Weit * .06 + I * .03, H + .02)); const V E = O + D * L1, G = E + U * L2;
+			if (H >= Ist || std::max(Steckt(Fest, E, G + U * 8., 3.6 * Fest.Mass), Steckt(Fest, O, E, 3.4 * Fest.Mass, .6)) <= .05) break;
+		}
+		S.Drehe(Ober, Von(D0, D, Haengt)); S.Drehe(Unter, Von(S.Ort(Gelenk) - S.Ort(Unter), Misch(Eins(U0), U, Haengt)));
+	}
+}
+/** Steht jemand ruhig da, aber die Puppe streckt ein Bein weit weg? Dann haengt sie mitten in einer Bewegung fest. */
+template <class TSkelett> bool Verrenkt(const TSkelett& S) { const V A = S.Ort(Fuss), B = S.Ort(FussL), H = (S.Ort(Schenkel) + S.Ort(SchenkelL)) * .5; return std::hypot(A.X - B.X, A.Y - B.Y) > 46. || std::abs(A.Z - B.Z) > 12. || std::max(std::hypot(A.X - H.X, A.Y - H.Y), std::hypot(B.X - H.X, B.Y - H.Y)) > 38.; }
+/** So weit kommt ein Schritt voran (beide Beine einmal), in cm. Damit rutscht kein Schuh ueber den Boden. */
+struct FSchritt { double Weite = 0, Stand = .6, Lauf = 0; };
+inline FSchritt Schritt(double Tempo, double Bein) { FSchritt R; R.Lauf = Glatt((Tempo - 210) / 170); R.Stand = Zwischen(.60, .35 - .10 * Glatt((Tempo - 420) / 380), R.Lauf); R.Weite = Bein * std::min(.96, .42 + Tempo / 480) / R.Stand; return R; }
+template <class TSkelett> double Beinlang(const TSkelett& S) { return Lang(S.Ort(WadeL) - S.Ort(SchenkelL)) + Lang(S.Ort(FussL) - S.Ort(WadeL)); }
+/**
+ * Eigenes Stehen, Gehen und Rennen. Springt ein, wenn die Bewegungen der Puppe fehlen: Dann stand die Figur bisher mit abgespreizten Armen da und rutschte ueber den Boden.
+ * Weg: wohin sie geht (rechts = -X, vorn = +Y), Takt 0 bis 1: ein ganzer Schritt links und rechts, Geht 0 bis 1: 0 steht.
+ */
+template <class TSkelett> void Eigengang(TSkelett& S, V Weg, double Tempo, double Takt, double Zeit, double Geht)
+{
+	const V Oben{0, 0, 1}, R{-1, 0, 0}, Vorn{0, 1, 0}; constexpr double Pi = 3.14159265358979; Geht = std::clamp(Geht, 0., 1.); Weg.Z = 0; Weg = Lang(Weg) > .05 ? Eins(Weg) : Vorn;
+	const double Bein = Beinlang(S); const FSchritt P = Schritt(Tempo, Bein); const double Lauf = P.Lauf, Halb = P.Weite * P.Stand; Takt -= std::floor(Takt);
+	const V F0[2] = {S.Ort(Fuss), S.Ort(FussL)};
+	if (Geht > 0)
+	{	// Huefte: im Gehen am hoechsten ueber dem Standbein, im Rennen am tiefsten. Sie dreht mit dem vorderen Bein.
+		const double Zwei = std::cos(4 * Pi * (Takt - P.Stand * .5)); S.Schiebe((Oben * (Zwischen(-2.2 + 1.2 * Zwei, -6.5 - 2.4 * Zwei, Lauf)) + Vorn * (Lauf * 1.5)) * Geht);
+		const double Dreht = std::cos(2 * Pi * Takt) * Geht * Punkt(Weg, Vorn); S.Drehe(Becken, Um(Oben, .07 * Dreht)); S.Drehe(Bauch, Um(Oben, -.10 * Dreht) * Um(R, -(.02 + .10 * Lauf) * Geht)); S.Drehe(Brust, Um(Oben, -(.06 + .05 * Lauf) * Dreht) * Um(R, -.04 * Lauf * Geht)); S.Drehe(Kopf, Um(Oben, .09 * Dreht) * Um(R, .12 * Lauf * Geht));
+		for (const bool bR : {true, false})
+		{
+			double T = Takt + (bR ? 0 : .5); T -= std::floor(T); const V H = S.Ort(bR ? Schenkel : SchenkelL); double Vor, Hoch = 0, Ferse = 0; const double Zeh = Lang(S.Ort(bR ? Zehen : ZehenL) - F0[bR ? 0 : 1]);
+			if (T < P.Stand)
+			{	// steht: genau so schnell nach hinten, wie der Koerper nach vorn geht. Zum Schluss rollt er ueber den Ballen ab.
+				const double A = T / P.Stand; Vor = Halb * (.44 - A); Ferse = Zwischen(.75, .95, Lauf) * Glatt((A - .55) / .45) - .22 * (1 - Lauf) * (1 - Glatt(A / .16));
+			}
+			else
+			{
+				const double A = (T - P.Stand) / (1 - P.Stand); Vor = Halb * Zwischen(-.56, .44, Glatt(A) * .6 + A * .4); Hoch = Zwischen(9., 24., Lauf) * std::pow(std::sin(Pi * std::pow(A, .8)), 1.3); Ferse = Zwischen(.75, .95, Lauf) * (1 - Glatt(A / .75)) - .22 * (1 - Lauf) * Glatt((A - .7) / .3);
+			}
+			const double Roll = std::max(0., Ferse); const V Ziel = V{Zwischen(H.X, F0[bR ? 0 : 1].X, .45), H.Y, F0[bR ? 0 : 1].Z} + Weg * Vor + Oben * (Hoch + Zeh * std::sin(Roll)) + Vorn * (Zeh * (1 - std::cos(Roll)));
+			BeinZu(S, bR, Misch(F0[bR ? 0 : 1], Ziel, Geht), {}, .10, Ferse * Geht, 1.);
+		}
+	}
+	// Atem und Gewicht, damit er im Stehen nicht einfriert
+	const double Ruhig = 1 - Geht; S.Drehe(Brust, Um(R, .012 * std::sin(Zeit * 1.45) * Ruhig) * Um(Oben, .015 * std::sin(Zeit * .37) * Ruhig)); S.Drehe(Kopf, Um(Oben, .05 * std::sin(Zeit * .29 + 1) * Ruhig) * Um(R, .015 * std::sin(Zeit * .47) * Ruhig));
+	// Arme gegengleich zu den Beinen, im Laufen angewinkelt
+	for (const bool bR : {true, false})
+	{
+		const Arm A{bR}; const V Aus = A.Aussen(), O = S.Ort(A.Knochen(Oberarm)); const double Mass = Miss(S).Mass, Schwung = -std::cos(2 * Pi * (Takt + (bR ? 0 : .5))) * Geht * std::max(.35, std::abs(Punkt(Weg, Vorn))), L = Lauf * Geht, Atmet = .5 * std::sin(Zeit * 1.45 + (bR ? 0 : .4)) * Ruhig;
+		const V Hin = O + (Aus * (Zwischen(8.5, 5.5, L) + Atmet * .4) + Vorn * (Zwischen(6. + 15. * Schwung, 15. + 19. * Schwung, L) + Atmet) - Oben * Zwischen(48.5 - 3.5 * Schwung * Schwung - std::max(0., Schwung) * 2., 25. - 7. * Schwung, L)) * Mass;
+		ArmZu(S, A, Hin, Vorn * -1. + Aus * (.25 - .17 * L) - Oben * (.35 * L), Eins(Vorn * Zwischen(.10 + .25 * Schwung, .85, L) - Oben * Zwischen(1., .15 - .3 * Schwung, L) - Aus * (.12 * L)), Eins(Vorn * Zwischen(1., .25, L) + Oben * L), 1.); Finger(S, A, Zwischen(.30, .62, L), Zwischen(.22, .55, L), 1.);
 	}
 }
 /** Ein Treffer: Der Kopf fliegt herum, Schultern und Rumpf folgen, die Knie geben kurz nach. Seite 1 = von links nach rechts, Zeit in Sekunden seit dem Treffer. */

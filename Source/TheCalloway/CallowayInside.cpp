@@ -207,7 +207,7 @@ void ACallowayMode::UpdateRide()
 	if (LinesWait()) { RideNext = Now + .9f; return; } // erst sitzen, dann reden
 	if (!AsideWho.IsEmpty() && ((RideAt >= static_cast<int32>(RideLines.size()) && Now > ChatUntil + .4f) || Ui == ECallowayUi::Talk || InCombat() || Boss->bDown)) { AsideWho.Reset(); AsideRing = 0.f; }
 	if (RideAt >= static_cast<int32>(RideLines.size()) || Ui == ECallowayUi::Talk || InCombat()) return;
-	if (RideNext < 0.f) { if (!bStep && !bTalksBeside && !bAside) { RideLines.clear(); return; } if ((bDriving && FMath::Abs(Car->Speed) > 350.f && (!Rider || Rider->IsRiding())) || (!bDriving && Boss->GetVelocity().Size2D() > 200.0 && TargetMeters() < 220.f)) RideNext = Now + 2.f; return; }
+	if (RideNext < 0.f) { if (!bStep && !bTalksBeside && !bAside) { RideLines.clear(); return; } if ((bDriving && FMath::Abs(Car->Speed) > 350.f && (!Rider || Rider->IsRiding())) || (!bDriving && Boss->GetVelocity().Size2D() > 200.0 && TargetMeters() < 220.f)) RideNext = Now + .8f; return; }
 	if (Now < RideNext) return;
 	if (HoldsLine(RideLines[static_cast<size_t>(RideAt)])) { RideNext = Now + .25f; return; } // erst wenn man es auch sieht
 	if (CallsAside()) return;

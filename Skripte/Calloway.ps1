@@ -74,10 +74,12 @@ function Pruefe-VisualStudio {
     }
 }
 
-# Kopiert die Standard-Figur mit Animationen aus der Engine ins Projekt (nur beim ersten Mal).
+# Kopiert die Standard-Figur mit Animationen aus der Engine ins Projekt, solange etwas davon fehlt. Ohne die Animationen gehen alle Figuren steif mit abstehenden Armen.
 function Hole-Figuren($engine) {
     $ziel = Join-Path $Projekt 'Content\Characters\Mannequins'
-    if (Test-Path -LiteralPath (Join-Path $ziel 'Meshes')) { Write-Host 'Figuren sind schon da.'; return }
+    $noetig = @('Meshes', 'Rigs', 'Anims\Unarmed\ABP_Unarmed.uasset')
+    $fehlt = { @($noetig | Where-Object { -not (Test-Path -LiteralPath (Join-Path $ziel $_)) }) }
+    if ((& $fehlt).Count -eq 0) { Write-Host 'Figuren sind schon da.'; return }
     $quelle = Join-Path $engine.Pfad 'Templates\TemplateResources\High\Characters\Content\Mannequins'
     if (-not (Test-Path -LiteralPath $quelle)) {
         $treffer = Get-ChildItem -Path (Join-Path $engine.Pfad 'Templates') -Recurse -Filter 'SKM_Manny*.uasset' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -87,6 +89,8 @@ function Hole-Figuren($engine) {
     Write-Host "Kopiere Figuren aus $quelle"
     robocopy $quelle $ziel /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
     if ($LASTEXITCODE -ge 8) { Write-Host 'Kopieren der Figuren ist fehlgeschlagen.' -ForegroundColor Yellow }
+    $rest = & $fehlt
+    if ($rest.Count -gt 0) { Write-Host ('Von den Bewegungen der Figuren fehlt noch: ' + ($rest -join ', ')) -ForegroundColor Yellow }
 }
 
 # Der Compiler meldet Fehler in der Sprache von Visual Studio, also auch auf Deutsch. Schreibt die Fehlerzeilen zusätzlich in eine kleine Datei zum Schicken, ohne Benutzernamen.

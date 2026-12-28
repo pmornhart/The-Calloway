@@ -14,6 +14,7 @@
 #include "Core/CallowayLaden.h"
 #include "Core/CallowaySpaeh.h"
 #include "Core/CallowaySpruch.h"
+#include "Core/CallowayBlick.h"
 #include "Core/CallowayRaum.h"
 #include "Core/CallowaySzene.h"
 #include "Core/CallowayWetter.h"
@@ -368,7 +369,7 @@ private:
 	/** Wer am Ziel der Fahrt schon wartet, bevor man ihn anspricht. Der Wind nimmt ihm den Schirm. */
 	/** Beerdigung am Anfang (CallowayTrauer.cpp): Grab, Sarg und Trauergaeste stehen schon da, wenn man ankommt, und bleiben, bis man weit weg ist. */
 	struct FMourner { TWeakObjectPtr<ACallowayFighter> Who; FVector At = FVector::ZeroVector; float Yaw = 0.f; };
-	TArray<FMourner> Mourners; TArray<TWeakObjectPtr<AActor>> GraveThings; TWeakObjectPtr<AActor> CoffinThing;
+	TArray<FMourner> Mourners; TArray<TWeakObjectPtr<AActor>> GraveThings; TWeakObjectPtr<AActor> CoffinThing; bool bGraveShut = false;
 	void UpdateFuneral(float DeltaSeconds); ACallowayFighter* Mourner(const FString& Name) const;
 	void MeetAhead(); void LoseBrolly(ACallowayFighter& Who); void StepBrolly(float DeltaSeconds);
 	bool HoldsLine(const calloway::FLine& L) const;
@@ -564,6 +565,7 @@ private:
 	std::vector<calloway::FLine> RideLines;
 	FString CardTitle, CardText;
 	int32 LastDoor = -1, RideAt = 0, CutDone = -1, TellerStory = -1;
+	bool bCarTune = false; float CarTuneAt = -9.f, MusicNow = .2f;
 	float RoomYaw = 0.f, RoomLook = 0.f, RideNext = -1.f, CardUntil = 0.f, NextStreet = 0.f, TellerFrom = 45.f;
 	bool bStay = false, bBench = false, bOwnBench = false, bHatDown = false;
 	const calloway::szene::FRaum& RoomFor() const;
@@ -687,6 +689,20 @@ private:
 	FVector OverCounter(const FVector& Eye, const FVector& Target) const;
 	void FrameSeat(float DeltaSeconds);
 	bool FrameGuest();
+	// --- Wer zu zweit redet und einen Dritten dabeihat (CallowayDritte.cpp)
+	/** Er sitzt vielleicht noch mit dem Ruecken zu ihnen: Er dreht sich um, steht auf und kommt herueber. Stufe: 0 steht auf, 1 geht, 2 steht dabei. */
+	struct FThird { TWeakObjectPtr<ACallowayFighter> Who; std::vector<FVector> Way; FVector Goal = FVector::ZeroVector, Last = FVector::ZeroVector; bool bRoom = false; int32 Stage = 0; float Since = 0.f, Pace = 0.f; };
+	TArray<FThird> Thirds;
+	std::vector<std::string> ThirdNames() const;
+	/** Ist draussen jemand dabei, der mitredet? Dann bleibt das Gespraech auf der Strasse, statt ihn wegzuschneiden. */
+	bool ThirdOutside() const;
+	void CallThirds();
+	void StepThirds(float DeltaSeconds);
+	void DropThirds();
+	bool IsThird(const ACallowayFighter* Who) const;
+	// --- Freie Sicht der Filmkamera, Regeln in Core/CallowayBlick.h
+	calloway::blick::FWahl SightNow, SightWant; FVector SightEye = FVector::ZeroVector, SightOn = FVector::ZeroVector; float SightNext = 0.f, SightSeen = -9.f;
+	FVector ClearSight(const FVector& Eye, const FVector& Target, const ACallowayFighter& Who);
 	/** Laesst die Filmkamera aus dem letzten Bild an ihren Platz fahren, statt zu springen. */
 	void EaseShot(FVector& Eye, FVector& On, float& Fov);
 	bool MeetTeller();

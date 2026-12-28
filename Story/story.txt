@@ -121,7 +121,7 @@ Mara Voss: Deshalb ist der Deckel ja so lang.
 Isaak Brandt: Vierhundertzwölf.
 Lucian: Du zählst mit?
 Isaak Brandt: Einer muss.
-sit 20 oben | Geh die Treppe hoch in dein Zimmer und setz dich in deinen Sessel
+sit 6 oben | Geh die Treppe hoch in dein Zimmer und setz dich in deinen Sessel
 film nacht
 sms Mara Voss: Lucian, geh ans Telefon. Es ist wegen Elias. Er ist heute Nacht gestorben.
 sms Isaak Brandt: Hole dich ab. Schwarzer Anzug.

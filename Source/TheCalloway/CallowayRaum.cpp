@@ -488,7 +488,7 @@ void ACallowayMode::UpdateRoom(float DeltaSeconds)
 	static const char* const Gesten[] = {"arme_runter", "hand", "beide", "kinn", "arme_runter", "gefaltet", "achseln", "manschette"}; static const char* const Mienen[] = {"ruhig", "laecheln", "schmunzeln", "ernst", "schraeg", "gerade"};
 	for (int32 I = 0; I < RoomGuests.Num(); ++I)
 	{
-		FRoomGuest& X = RoomGuests[I]; ACallowayFighter* W = X.Who.Get(); if (!W) continue; Ground(*W, X.At);
+		FRoomGuest& X = RoomGuests[I]; ACallowayFighter* W = X.Who.Get(); if (!W || IsThird(W)) continue; Ground(*W, X.At);
 		if (Now > X.Next) { X.Next = Now + FMath::FRandRange(4.f, 11.f); W->Act(Gesten[FMath::RandRange(0, X.At.Halt == Rm::EHalt::Steht ? 7 : 5)]); W->Act(Mienen[FMath::RandRange(0, 5)]); }
 		if (X.At.Halt == Rm::EHalt::Stuhl) continue; // der Stuhl dreht sich nicht mit
 		float Look = X.At.Blick; if (!Away() && Ui == ECallowayUi::Play && Rm::Weite(Me, X.At.Ort) < 190.f) Look = Rm::Richtung(X.At.Ort, Me);
@@ -533,7 +533,7 @@ void ACallowayMode::FrameSeat(float DeltaSeconds)
 /** Spricht einer der anderen im Zimmer, schaut die Kamera zu ihm hinueber. */
 bool ACallowayMode::FrameGuest()
 {
-	const ACallowayFighter* Who = SpeakerHere(); if (!bStay || bChoosing || !Who || Who == Boss || Who == Partner) return false;
+	const ACallowayFighter* Who = SpeakerHere(); if (bChoosing || !Who || Who == Boss || Who == Partner) return false;
 	const FVector Head = Who->HeadPoint(), Way = (Boss->GetActorLocation() - Who->GetActorLocation()).GetSafeNormal2D(), Side(-Way.Y, Way.X, 0); Shot(Head + Way * 165.f + Side * 40.f + FVector(0, 0, 3), Head - FVector(0, 0, 9), 35.f, Who); return true;
 }
 /** Kein harter Schnitt: Die Filmkamera faehrt aus dem letzten Bild heraus an ihren Platz, drinnen auch von Satz zu Satz. */

@@ -160,6 +160,7 @@ void ACallowayMode::EndReel(bool bDone)
 	if (ReelWalls) ReelWalls->Destroy(); ReelWalls = nullptr; if (ReelBeyond) ReelBeyond->Destroy(); ReelBeyond = nullptr; ReelCast.Reset(); ReelThings.Reset(); ReelLamps.Reset(); ReelSounds.Reset(); ReelPoses.Reset(); ReelWays.Reset(); ReelTalk.clear();
 	if (bOutside) ReelHide(false); City->Indoors(bInRoom, bReelView); Hours = ReelHours; FixedSky = ReelSky; UpdateWorld(0.f, true); FilmLight(false); KeyLight->SetIntensity(9.f); RimLight->SetIntensity(11.f); Meter(nullptr); RimLight->SetLightColor(FLinearColor(.36f, .56f, 1.f));
 	FadeAlpha = 1.f; bFadeOut = false; SetUi(ECallowayUi::Play); if (!bDone) return;
+	for (ACallowayFighter* X : {Partner.Get(), Rider.Get()}) if (X && X->Carried() == calloway::vorgang::EDing::Paket) X->Carry(calloway::vorgang::EDing::Nichts); // die Schachtel ist ausgepackt
 	StayThere(Spots);
 	Game().OnFilm(); ReelCard(); LastKey.Reset(); if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTarget(View());
 }
@@ -210,7 +211,8 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 		if (T.Was.rfind("blick", 0) == 0) { ReelLook[Who] = T.Was.size() > 6 ? ReelIndex(T.Was.substr(6)) : -1; continue; }
 		if (T.Was == "handy" || T.Was == "ohr") X->Phone = T.Was == "ohr" ? ECallowayPhone::Ear : ECallowayPhone::Look; else
 		{	// Ein Hut wechselt den Besitzer: beim einen verschwindet er im selben Augenblick, in dem er beim anderen genau dort liegt
-			if (T.Was == "hut_nimmt") X->Headwear(true);
+			if (T.Was == "hut_nimmt" || T.Was == "hut_schachtel") X->Headwear(true);
+			if (T.Was == "hut_schachtel") X->Settle(); // der Schnitt springt vom Deckel zum Hut
 			X->Act(T.Was); if (T.Was == "hut_weg") X->Headwear(false);
 		}
 	}

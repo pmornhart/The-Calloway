@@ -790,6 +790,27 @@ def graboffen(tief=False):
     brocken("Klumpen", klumpen, ("Erde", "Erde", "Erdschatten")); spaten((-.32, 1.52, haufen(-.32, 1.52) - .17), 1.9, .20); spaten((.72, 1.60, haufen(.72, 1.60) - .15), 1.25, -.16)
 
 
+
+def grabzu():
+    """Dasselbe Grab nach der Feier: zugeschaufelt, flach gewoelbt, mit Blumen darauf und einem Spaten am Fussende. Laengs X, Ursprung Mitte, Bodenhoehe."""
+    z = random.Random(31)
+    def hoch(x, y):
+        a, b = abs(x) / 1.24, abs(y) / .60; r = (a ** 4 + b ** 4) ** .25; return -.04 if r > 1.22 else .235 * max(0, 1 - r ** 2.6) ** .75 + (.035 * max(0, 1.22 - r) / .22 if r > 1 else .035) * (1 + .5 * rauschen(x * 6, y * 6)) + .020 * rauschen(x * 9, y * 9, 2) + .012 * rauschen(x * 24, y * 24, 5) - .012
+    huegel("Huegel", -1.62, 1.62, -.84, .84, 84, 48, hoch, "Erde"); klumpen = []
+    for i in range(170): x, y, g = z.uniform(-1.42, 1.42), z.uniform(-.72, .72), z.choice((.012, .016, .022, .030, .040)); klumpen.append((x, y, max(0, hoch(x, y)) + g * .2, g))
+    brocken("Klumpen", klumpen, ("Erde", "Erde", "Erdschatten")); S = Sammler()
+    for m, (cx, cy, dreh) in enumerate(((-.62, .02, .3), (-.08, -.10, -.5), (.44, .12, .9))):  # drei Straeusse, die Stiele zeigen zum Fussende
+        v = Vector((math.cos(dreh), math.sin(dreh), 0)); q = Vector((-v.y, v.x, 0))
+        for i in range(26):
+            p = Vector((cx, cy, 0)) + v * z.uniform(-.20, .22) + q * z.uniform(-.14, .14); p.z = hoch(p.x, p.y) + z.uniform(.012, .045); S.dazu(*gelenkblatt(p, -v * z.uniform(.5, 1) + q * z.uniform(-.7, .7) + Vector((0, 0, z.uniform(.05, .35))), Vector((0, 0, 1)), z.uniform(.09, .15), z.uniform(.026, .040)), "Gruen")
+        for i in range(9):
+            p = Vector((cx, cy, 0)) - v * z.uniform(-.02, .20) + q * z.uniform(-.13, .13); p.z = hoch(p.x, p.y) + z.uniform(.050, .085); rose(S, p, (Vector((0, 0, 1)) - v * z.uniform(.1, .6) + q * z.uniform(-.4, .4)).normalized(), z.uniform(.034, .044), "Rot" if (i + m) % 3 == 0 else "Weisswand", z)
+    S.fertig("Straeusse")
+    for cx, cy, dreh in ((-.62, .02, .3), (-.08, -.10, -.5), (.44, .12, .9)):
+        for i in range(5): a = dreh + (i - 2) * .10; p = Vector((cx, cy, 0)); e = p + Vector((math.cos(a), math.sin(a), 0)) * .30; p.z, e.z = hoch(p.x, p.y) + .03, hoch(e.x, e.y) + .022; rohr("Stiel", [p, p.lerp(e, .5) + Vector((0, 0, .012)), e], .0035, "Gruen")
+    spaten((1.36, .34, .02 - .15), 1.2, .14)
+
+
 def sarggurt():
     """Der Sarg, wie er in den beiden Gurten des Gestells haengt"""
     sarg()
@@ -2092,7 +2113,7 @@ TEILE = {"Baum": baum, "Dach_Sattel": dach_sattel, "Dach_Walm": dach_walm, "Dach
          "Bank": bank, "Hydrant": hydrant, "Tonne": tonne, "Briefkasten": briefkasten, "Vitrine": vitrine, "Haltestelle": haltestelle, "Litfass": litfass, "Fahrrad": fahrrad, "Automat": automat, "Ampel": ampel, "Leuchte": leuchte, "Laterne": laterne, "Gully": gully, "Kisten": kisten, "Zeitung": zeitung,
          **{"Grab_" + a: (lambda a=a: grab(a)) for a in GRABNAMEN}, "Zaun": zaun, "Friedhofstor": friedhofstor,
          "Fenster": fenster, "Lisene": lisene, "Brunnen": brunnen, "Denkmal": denkmal, "Feuertreppe": feuertreppe, "Eingang": eingang, "Markise": markise, "Wasserturm": wasserturm, "Schornstein": schornstein,
-         "Sarg": sarg, "SargOffen": sargoffen, "Schirm": schirm, "GrabOffen": graboffen, "GrabTief": lambda: graboffen(True), "GrabBereit": lambda: graboffen("flach"), "SargGurt": sarggurt, "Raum_Friedhof": friedhofsfeld, "Kranz": kranz, "Zug": zug, "Fahrt": fahrt, "Nachthimmel": nachthimmel, "Raum_Bahnsteig": bahnsteig, "Bahnhofsnacht": bahnhofsnacht, "Raum_Deck": deck, "Raum_Kai": kai,
+         "Sarg": sarg, "SargOffen": sargoffen, "Schirm": schirm, "GrabOffen": graboffen, "GrabTief": lambda: graboffen(True), "GrabBereit": lambda: graboffen("flach"), "GrabZu": grabzu, "SargGurt": sarggurt, "Raum_Friedhof": friedhofsfeld, "Kranz": kranz, "Zug": zug, "Fahrt": fahrt, "Nachthimmel": nachthimmel, "Raum_Bahnsteig": bahnsteig, "Bahnhofsnacht": bahnhofsnacht, "Raum_Deck": deck, "Raum_Kai": kai,
          "Container_Rot": lambda: seecontainer("Rost_Container", "HALDEN"), "Container_Blau": lambda: seecontainer("Blauschild", "NORDLINE"), "Container_Gruen": lambda: seecontainer("Gruen", "KORMORAN"), "Poller": hafenpoller, "Kutter": kutter, "Spielplatz": spielplatz, "Bolzplatz": bolzplatz, "Kleingarten": kleingarten, "Teich": teich, "Parkplatz": parkplatz, "Marktstand": marktstand, "Pavillon": pavillon, "Beet": beet, "Pool": pool,
          "Maske_Eule": maske, "Hut_Krone": krone, "Hut_Narr": narrenkappe, "Tisch": tisch, "Stuhl": stuhl, "Glaeser": glaeser, **{"Raum_" + n: (lambda n=n: raum(n)) for n in ("Bar", "Salon", "Theater", "Halle", "Turm", "Zimmer", "Buero", "Kontor")}}
 

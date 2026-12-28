@@ -27,9 +27,10 @@ public:
 	/** false: Der Puppe fehlen wichtige Knochen, dann bleibt die Figur stehen. */
 	bool Baue(const std::vector<FKnochen>& Puppe, const std::vector<FKnochen>& Figur)
 	{
-		Z = Figur; Quelle.assign(Z.size(), -1); Fest.assign(Z.size(), Q{}); Orte.clear(); Drehs.clear(); for (int& N : Nr) N = -1; Huefte = -1; Sohle[0] = Sohle[1] = -1;
+		Z = Figur; Quelle.assign(Z.size(), -1); Fest.assign(Z.size(), Q{}); Orte.clear(); Drehs.clear(); Still.clear(); for (int& N : Nr) N = -1; Huefte = -1; Sohle[0] = Sohle[1] = -1;
 		std::map<std::string, int> P, F; for (size_t I = 0; I < Puppe.size(); ++I) P[Klein(Puppe[I].Name)] = static_cast<int>(I);
 		for (size_t I = 0; I < Z.size(); ++I) { Z[I].Name = Klein(Z[I].Name); F[Z[I].Name] = static_cast<int>(I); Orte.push_back(Z[I].Ort); Drehs.push_back(Z[I].Dreh); }
+		for (const char* N : {"upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r"}) if (const auto I = P.find(N); I != P.end()) Still.push_back({I->second, Puppe[static_cast<size_t>(I->second)].Dreh});
 		const auto Find = [](const std::map<std::string, int>& M, const std::string& N) { const auto I = M.find(N); return I == M.end() ? -1 : I->second; };
 		for (int K = 0; K < Anzahl; ++K) Nr[K] = Find(F, Namen[K]);
 		for (int K = 0; K < 4; ++K) Flaeche[K] = Find(F, TellerNamen[K]);
@@ -64,9 +65,15 @@ public:
 		for (int I = 0; I < 2; ++I) SohleHoch[I] = Puppe[static_cast<size_t>(SohleP[I])].Ort.Z;
 		const double H = Puppe[static_cast<size_t>(HuefteP)].Ort.Z; Mass = H > 1. ? Z[static_cast<size_t>(Huefte)].Ort.Z / H : 1.; return true;
 	}
+	/** So viel weiter vorn als bei Lucian ist die Brust dieser Figur, in cm (griff::Brustmass). Haende und Arme bleiben davor. */
+	double Busen = 0;
 	bool Haltbar() const { for (const int N : Nr) if (N < 0) return false; return true; }
 	int Knochen(EKnochen K) const { return Nr[K]; }
 
+	/** true: Die Puppe steht genau in ihrer Grundhaltung, ihre Bewegungen laufen also nicht. Beim Atmen und Gehen trifft sie die nie. */
+	template <class TDreh> bool Starr(TDreh DrehVon) const { for (const FStill& X : Still) { const Q A = DrehVon(X.Nr); if (std::abs(A.X * X.Dreh.X + A.Y * X.Dreh.Y + A.Z * X.Dreh.Z + A.W * X.Dreh.W) < .99999) return false; } return !Still.empty(); }
+	/** Die eigene Grundhaltung, ganz ohne Puppe. */
+	void Grundstellung() { for (size_t I = 0; I < Z.size(); ++I) { Orte[I] = Z[I].Ort; Drehs[I] = Z[I].Dreh; } }
 	/** Lage der Puppe je Bild: Ort(I) und Dreh(I) im Raum der Figur. bStand: Die Fuesse suchen den Boden, im Liegen nicht. */
 	template <class TOrt, class TDreh> void Rechne(TOrt OrtVon, TDreh DrehVon, bool bStand = true)
 	{
@@ -147,7 +154,7 @@ public:
 	const std::vector<FKnochen>& Grund() const { return Z; }
 
 private:
-	std::vector<FKnochen> Z; std::vector<int> Quelle; std::vector<Q> Fest; std::vector<bool> Drin;
+	struct FStill { int Nr; Q Dreh; }; std::vector<FStill> Still; std::vector<FKnochen> Z; std::vector<int> Quelle; std::vector<Q> Fest; std::vector<bool> Drin;
 	int Nr[Anzahl]{}, Flaeche[4]{-1, -1, -1, -1}, Huefte = -1, HuefteP = -1, Sohle[2]{-1, -1}, SohleP[2]{-1, -1}; double SohleHoch[2]{}, Mass = 1.;
 	static V Drehweg(Q A) { if (A.W < 0) A = {-A.X, -A.Y, -A.Z, -A.W}; const V B{A.X, A.Y, A.Z}; const double L = Lang(B); return L < 1e-9 ? V{} : B * (2 * std::atan2(L, A.W) / L); }
 	static Q Eben(Q A) { const double L = std::sqrt(A.X * A.X + A.Y * A.Y + A.Z * A.Z + A.W * A.W); return L > 1e-9 ? Q{A.X / L, A.Y / L, A.Z / L, A.W / L} : Q{}; }

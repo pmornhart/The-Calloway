@@ -3,6 +3,20 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.5.6: Philips Bilder vom ersten Spielen (28.12.2026). Ab 0.5.x baut und läuft das Spiel auf seinem PC, 0.5.6 selbst ist noch nicht in Unreal gelaufen:**
+  - **Arme und Gang:** Fehlen die Bewegungen der Unreal-Puppe oder bewegt sich eine Figur ohne Laufmodus (Film, Weg im Raum), stand sie in der Grundhaltung mit abstehenden Armen oder mitten im Schritt. `Eigengang`, `Starr` und `Verrenkt` (`Core/CallowayFigur.h`, `CallowayGriff.h`) lassen sie dann aus eigener Kraft gehen und stehen. `Hole-Figuren` holt fehlende Animationen nach.
+  - **Kein Beten:** `beide` und `achseln` heben nie mehr beide offenen Hände. **Neue Gesten nie mit zwei erhobenen offenen Händen bauen.**
+  - **Der Dritte im Gespräch** (`CallowayDritte.cpp`): Wer mitredet, kommt herüber. Im Raum dreht er sich um, steht auf und geht zu den beiden (`hausraum::Daneben`), draußen stellt er sich dazu. Dann bleibt das Gespräch auch auf der Straße, statt ins Zimmer zu schneiden.
+  - **Freie Sicht** (`Core/CallowayBlick.h`, `ClearSight`, Test `blick`): Die Filmkamera weicht Armen, Köpfen und Schirmen aus. Das Filmlicht geht nach dem Gespräch aus, es hat das Gesicht überstrahlt.
+  - **Hut aus der Schachtel:** Elias trägt sie vor dem Bauch und stellt sie auf den Tisch, im Film `hut` hebt er den Deckel ab (`deckel_ab`, `deckel_weg`, `hut_schachtel`, Modelle `SM_Beute_Schachtelboden` und `-deckel`).
+  - **Weniger Stille in der Vorgeschichte:** Sieben Filme gestrafft (115 Bilder, rund 11,7 Minuten), Sitzpause 6 statt 20 Sekunden, Fahrtgespräche beginnen früher, im Wagen läuft leise Musik (`bCarTune`). Keine neuen Sätze.
+  - **Nach der Beerdigung:** Grab zu (`SM_GrabZu`), Gäste weg, nur wer noch etwas zu sagen hat, bleibt. Getauscht wird, solange das Bild schwarz ist.
+  - **Lucians Grab:** Sein Stein steht gleich nach `zweites_grab` neben dem von Elias (`UpdateFuneral`), nicht erst ab Kapitel 2. Im Film liegt sein Grab noch rechts von Elias, in der Stadt links, das ist offen.
+  - **Hand durch die Brust:** Der Rechenkörper kannte nur Lucians Maß. `Brustmass` (`Core/CallowayGriff.h`) nennt je Figur, wie weit die Brust vorragt, gemessen an den Modellen. Bei neuen Figuren dort nachtragen. `Tests/figur.cpp` prüft es an Mara (`Frau4.knochen`).
+  - **Friedhofszaun** hält jetzt auf (`Barrier` in `Fence`, `CallowayCity.cpp`). Die Zaunteile selbst haben keine Kollision.
+  - **Sonnenblenden** liegen flach unter dem Dach. Alle geschlossenen Wagen neu gebaut.
+  - **Taskleiste:** Zeichen, Name und Befehl hängen jetzt am Fenster selbst und an seiner Klasse, dazu mehrmals gesetzt. Auf Windows Server ausprobiert, dort klappt es. Zeile „Zeichen in der Taskleiste“ im Protokoll.
+  - **Beim nächsten Spielen ansehen:** Weg des Dritten im Reiher, sitzt der Deckel in den Händen, Kamera beim Schirm, Lautstärke der Musik im Wagen.
 - **Spiel 0.5.5: Kein Hänger mehr beim Betreten von Häusern (28.12.2026, noch nie in Unreal gelaufen):**
   - Spielkern gemessen (in der Cloud, nicht auf Philips PC): Der Plan eines Raums (`hausraum::Plan`) brauchte beim ersten Betreten bis zu 345 ms, jetzt höchstens 9 ms. Wege im Haus höchstens 1,7 statt 7 ms. Für alle 73 Häuser und alle Raumarten kommt genau dasselbe heraus wie vorher.
   - Treffpunkte, Bezirke, Gleisfeld und Navi rechnen ihre Tabellen jetzt beim Laden (`ACallowayCity::Warm`) statt beim ersten Gebrauch, zusammen rund 125 ms.

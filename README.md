@@ -69,7 +69,7 @@ Alles echte Aufnahmen aus dem Spiel vom 26.12.2026. Ein Klick zeigt das Bild gro
 
 | | Was dich erwartet |
 |:--|:--|
-| 🎬 **Geschichte** | Spielbare Vorgeschichte, 15 Filmszenen mit den Spielfiguren, Mundbewegung und Mimik. Zwischen den Missionen ist Zeit für dich. |
+| 🎬 **Geschichte** | Spielbare Vorgeschichte, 15 Filmszenen mit den Spielfiguren, Mundbewegung und Mimik. Wer mitredet, steht auf und kommt dazu. Zwischen den Missionen ist Zeit für dich. |
 | 🌃 **Port Halden** | Altstadtgassen, Hafen, Villen und Hochhäuser, verbunden durch Autobahn, Landstraßen und Brücken. Mit Tag und Nacht, Regen, Gewitter und Nebel. |
 | 🚗 **Fahren** | Sieben eigene Wagenmodelle. Blech verbeult, Scheiben brechen, Reifen platzen. Jeder Wagen fährt sich anders. |
 | 🕶️ **Unterwelt** | 60 Geschäfte zum Übernehmen, 12 Coups, Rennen, Kampfabende, Kopfgelder. Du fängst ganz unten an. |
@@ -173,10 +173,10 @@ Updates baut dein PC von selbst im Hintergrund, solange der Launcher offen ist. 
 
 ## Stand
 
-| | Stand 27.12.2026 |
+| | Stand 28.12.2026 |
 |:--|:--|
-| ✅ **Läuft in Unreal** | Der Stand vom 26.12.2026 abends: gebaut und 78 Szenen fotografiert, ohne Absturz |
-| 🔧 **Fertig geschrieben, in Unreal noch nicht gebaut** | Alles ab Version 0.3.1, zum Beispiel neue Türen, Sprung, Beobachten und Büro |
+| ✅ **Läuft in Unreal** | Version 0.5.5: gebaut über den Launcher und gespielt |
+| 🔧 **Fertig geschrieben, in Unreal noch nicht gebaut** | Version 0.5.6: freie Kamera in Gesprächen, Begleiter kommen dazu, Hut aus der Schachtel |
 | 🎙️ **Stimmen** | Alle 2732 Sätze sind gesprochen |
 | 🧪 **Geprüft** | Der Spielkern mit rund 6 Millionen automatischen Prüfungen. Die Spielzeit (52 Stunden für alles) ist simuliert, nicht gemessen |
 

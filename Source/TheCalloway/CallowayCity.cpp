@@ -440,6 +440,7 @@ void ACallowayCity::BeginPlay()
 				{
 					const FVector Dir = To - From; const float Long = Dir.Size(), Yaw = Dir.Rotation().Yaw; const int32 N = FMath::Max(1, FMath::RoundToInt(Long / 200.f)); const bool bX = FMath::Abs(Dir.X) > FMath::Abs(Dir.Y);
 					Box(Trim, C + (From + To) * .5f + FVector(0, 0, 32), bX ? FVector(Long, 30, 64) : FVector(30, Long, 64));
+					Box(Barrier, C + (From + To) * .5f + FVector(0, 0, 130), bX ? FVector(Long + 34.f, 34, 260) : FVector(34, Long + 34.f, 260)); // Mauer und Gitter halten jeden auf, auch beim Springen
 					for (int32 I = 0; I < N; ++I) Fences.Add(Bent(FTransform(FRotator(0, Yaw, 0), C + From + Dir * ((I + .5f) / N) + FVector(0, 0, 64), FVector(Long / N / 200.f, 1, 1)), true));
 				};
 				Fence(FVector(-2970, -2960, 0), FVector(-255, -2960, 0)); Fence(FVector(255, -2960, 0), FVector(1700, -2960, 0));
