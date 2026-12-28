@@ -60,7 +60,7 @@ def dreiecke(flaeche, klein=.4):
     return punkte, ecken
 plp, ple = dreiecke(platte)
 print(round(time.time() - T0, 1), 's Platte', len(plp) // 2, 'Punkte', len(ple) // 3, 'Dreiecke', round(platte.area / 1e6, 2), 'km2')
-vorn_ = shapely.STRtree(VORN := [rechteck(np.array([a[2], a[3]]), a[4], a[5], -1, a[7] + a[6] + 1) for a in ADR.values()]) # Grundstuecke der Orte sind gepflastert
+vorn_ = shapely.STRtree(VORN := [rechteck(np.array([a[2], a[3]]), a[4], a[5], -4, a[7] + a[6] + 1) for a in ADR.values()]) # Grundstuecke der Orte sind gepflastert
 wege_ = shapely.STRtree(WEGF := [l.buffer(b, quad_segs=2) for l, b in WEGE]); fk, fp, fe = [], [], []
 for b, v, a in BLOECKE:
     b = b.simplify(RINGFEIN); gruen = None

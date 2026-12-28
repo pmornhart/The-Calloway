@@ -184,7 +184,7 @@ void ACallowayCity::BuildYard()
 			Put(Steel, FVector(0, 0, 700), FVector(.30, .30, 14.)); Put(Steel, FVector(0, 0, 1400), FVector(.20, 3.0, .16)); for (const double F : {-120., -40., 40., 120.}) { Put(Steel, FVector(0, F, 1385), FVector(.50, .62, .20)); Put(Lamp, FVector(0, F, 1373), FVector(.40, .52, .05)); }
 			Put(Block, FVector(0, 0, 150), FVector(.4, .4, 3.)); Spots.Add({At.TransformPosition(FVector(0, 0, 1330)), FLinearColor(1.f, .84f, .62f), 1900.f, 4200.f}); break;
 		case Ne::EBahngut::Signal:
-			Put(Steel, FVector(0, 0, 190), FVector(.12, .12, 3.8)); Put(Dark, FVector(0, 0, 400), FVector(.18, .46, 1.0)); for (const double X : {-10., 10.}) Put(Lights0[B.Farbe % 3], FVector(X, 0, B.Farbe == 0 ? 425. : 378.), FVector(.04, .20, .20)); break;
+			Put(Steel, FVector(0, 0, 190), FVector(.12, .12, 3.8)); Put(Dark, FVector(0, 0, 400), FVector(.18, .46, 1.0)); for (const double X : {-10., 10.}) Put(Lights0[B.Farbe % 3], FVector(X, 0, B.Farbe == 0 ? 425. : 378.), FVector(.04, .20, .20)); Put(Block, FVector(0, 0, 150), FVector(.3, .3, 3.)); break;
 		default:
 			Put(Red, FVector(0, 0, 105), FVector(.25, 2.4, .34)); for (const double F : {-72., 72.}) Put(Steel, FVector(0, F, 55), FVector(.20, .20, 1.0)); Put(Block, FVector(0, 0, 70), FVector(.4, 2.4, 1.4)); break;
 		}

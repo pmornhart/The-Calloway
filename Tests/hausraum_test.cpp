@@ -10,7 +10,7 @@ static int Fehler = 0;
 static void Pruefe(bool bGut, const std::string& Was) { if (!bGut) { ++Fehler; std::printf("FEHLER: %s\n", Was.c_str()); } }
 int main()
 {
-	std::set<std::string> Da; int Szenen = 0;
+	std::set<std::string> Da; int Szenen = 0, Dritte = 0;
 	for (const FMission& M : Missions()) for (const FStep& S : M.Steps) if (S.Kind == EStep::Enter && S.Location >= 0) for (const int Art : {0, 2}) for (const std::string& Wer : {std::string(), std::string("Mara Voss")})
 	{
 		const std::string Ort = Locations()[static_cast<size_t>(S.Location)].Id, N = R::Fuer(Ort, Wer, Art); if (!Da.insert(N + static_cast<char>('0' + Art)).second) continue;
@@ -29,6 +29,17 @@ int main()
 			for (const auto& X : K) for (int I = 0; I < 34; ++I) { const float U = static_cast<float>(I) / 40.f; const float QX = P.X + (Z0.X - P.X) * U, QY = P.Y + (Z0.Y - P.Y) * U, QZ = P.Z + (Z0.Z - P.Z) * U; bZu |= QX > X.X0 && QX < X.X1 && QY > X.Y0 && QY < X.Y1 && QZ > X.Z0 && QZ < X.Z1; }
 			Pruefe(!bZu, W + "Kamera sieht nur Tresen, Abstand " + std::to_string(T[0]) + (bEr ? " zum anderen" : " zu Lucian") + (Seite > 0.f ? " rechts" : " links"));
 		}
+		// Der Dritte kommt von seinem Platz herueber: neben beide, nicht in ein Moebel, und der Weg beruehrt niemanden
+		int Kommt = 0; const auto Plaetze = R::Gaeste(N, Art);
+		for (size_t I = 0; I < Plaetze.size() && I < 4; ++I)
+		{
+			auto Mit = K; for (size_t J = 0; J < Plaetze.size() && J < 4; ++J) if (J != I) Mit.push_back(R::Mensch(Plaetze[J].Ort));
+			Mit.push_back(R::Mensch(L.Ort)); Mit.push_back(R::Mensch(G.Ort)); R::FOrt Hin{}; if (!R::Daneben(N, Mit, L.Ort, G.Ort, I % 2 ? 1.f : -1.f, R::Fussstelle(Plaetze[I]), Hin)) continue;
+			++Kommt; Pruefe(R::Weite(Hin, L.Ort) >= 78.f && R::Weite(Hin, G.Ort) >= 78.f, W + "der Dritte steht in jemandem"); Pruefe(R::Weite(Hin, L.Ort) < 330.f && R::Weite(Hin, G.Ort) < 330.f, W + "der Dritte steht zu weit weg");
+			for (const auto& X : Mit) Pruefe(Hin.X <= X.X0 || Hin.X >= X.X1 || Hin.Y <= X.Y0 || Hin.Y >= X.Y1, W + "der Dritte steht in einem Moebel");
+			Pruefe(!R::InTuer(N, Hin), W + "der Dritte steht in der Tuer");
+		}
+		Dritte += Kommt > 0; if (!Kommt) std::printf("  %s kein Platz fuer einen Dritten\n", W.c_str());
 		// Die blaue Tuer im Reiher: dahinter geht es wirklich in die Kueche
 		if (Ort == "reiher") for (const orte::FTuer& T : orte::Finde(Ort)->Tueren) if (T.Y > 60.f) { const float A = T.Dreh * 3.14159265f / 180.f; const auto Hin = R::Zu(N, Art)->Rein(orte::FOrt{T.X - std::cos(A) * T.Breit * .5f, T.Y - std::sin(A) * T.Breit * .5f + 70.f}); Pruefe(!R::Weg(N, K, E.Ort, Hin).empty(), W + "kein Weg in die Kueche"); }
 		if (Ort == "reiher") for (const bool bBuero : {false, true}) { const R::FPlatz P = R::VorTreppe(N, bBuero); Pruefe(bBuero ? R::AnBuero(N, P.Ort) : R::AnTreppe(N, P.Ort), W + "Tuer nach hinten"); Pruefe(!R::Weg(N, K, E.Ort, P.Ort).empty(), W + "kein Weg nach hinten"); }
@@ -53,5 +64,5 @@ int main()
 		}
 		for (const B::FTat& X : B::Taten) { szene::FSpiel A; Pruefe(A.Tue(X.Was) && X.T < B::kDauer, std::string("Buehne: das Wort ") + X.Was + " gibt es nicht"); }
 	}
-	std::printf("hausraum: %d Szenenplaetze, %d Fehler\n", Szenen, Fehler); return Fehler ? 1 : 0;
+	std::printf("hausraum: %d Szenenplaetze, davon %d mit Platz fuer einen Dritten, %d Fehler\n", Szenen, Dritte, Fehler); return Fehler ? 1 : 0;
 }

@@ -3,6 +3,9 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.5.8: Vorplätze und Kleinigkeiten (28.12.2026, noch nicht in Unreal gelaufen):**
+  - Vor dem Friedhofstor und vor anderen Orten lag ein Grasdreieck zwischen Gehweg und Vorplatz. Das Pflaster reicht jetzt bis an den Gehweg (`VORN` in `Tools/stadt/boden.py`). Sonst ist die Stadt unverändert, nachgerechnet.
+  - Signalmasten am Gleisfeld halten auf. `Tests/hausraum_test.cpp` prüft, dass der Dritte im Gespräch in jedem Raum einen freien Platz findet.
 - **Spiel 0.5.7: Weniger Stille in der Vorgeschichte (28.12.2026, noch nicht in Unreal gelaufen):**
   - 28 neue Sätze auf den Fahrten und Wegen von `lehrling` und `abschied`, aufgenommen und per Spracherkennung abgehört, damit 2760 von 2760. Alle Nummern stehen in `stimmen_fest.json`.
   - Film `zweites_grab`: Der Stein von Elias steht jetzt auf derselben Seite wie in der Stadt. Kamera, Kranz und Gäste sind angepasst, geprüft mit Platzhaltern in der echten Kulisse.
