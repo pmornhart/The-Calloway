@@ -335,20 +335,22 @@ template <class TSkelett> void Eigengang(TSkelett& S, V Weg, double Tempo, doubl
 	const V F0[2] = {S.Ort(Fuss), S.Ort(FussL)};
 	if (Geht > 0)
 	{	// Huefte: im Gehen am hoechsten ueber dem Standbein, im Rennen am tiefsten. Sie dreht mit dem vorderen Bein.
-		const double Zwei = std::cos(4 * Pi * (Takt - P.Stand * .5)); S.Schiebe((Oben * (Zwischen(-2.2 + 1.2 * Zwei, -6.5 - 2.4 * Zwei, Lauf)) + Vorn * (Lauf * 1.5)) * Geht);
-		const double Dreht = std::cos(2 * Pi * Takt) * Geht * Punkt(Weg, Vorn); S.Drehe(Becken, Um(Oben, .07 * Dreht)); S.Drehe(Bauch, Um(Oben, -.10 * Dreht) * Um(R, -(.02 + .10 * Lauf) * Geht)); S.Drehe(Brust, Um(Oben, -(.06 + .05 * Lauf) * Dreht) * Um(R, -.04 * Lauf * Geht)); S.Drehe(Kopf, Um(Oben, .09 * Dreht) * Um(R, .12 * Lauf * Geht));
+		const double Zwei = std::cos(4 * Pi * (Takt - P.Stand * .5)), Ueber = std::cos(2 * Pi * (Takt - P.Stand * .5)); S.Schiebe((Oben * (Zwischen(-2.2 + 1.2 * Zwei, -4.2 - 2.4 * Zwei, Lauf)) + Vorn * (Lauf * 1.5) + R * (Zwischen(1.7, .9, Lauf) * Ueber)) * Geht);
+		const double Dreht = std::cos(2 * Pi * Takt) * Geht * Punkt(Weg, Vorn); S.Drehe(Becken, Um(Oben, .07 * Dreht)); S.Drehe(Bauch, Um(Oben, -.10 * Dreht) * Um(R, (.015 + .10 * Lauf) * Geht)); S.Drehe(Brust, Um(Oben, -(.06 + .07 * Lauf) * Dreht) * Um(R, .06 * Lauf * Geht)); S.Drehe(Kopf, Um(Oben, (.09 + .02 * Lauf) * Dreht) * Um(R, -.12 * Lauf * Geht));
+		// Im Rennen landet der Fuss fast unter der Huefte und stoesst weit hinten ab, die Spur wird schmal. Vorher sass er beim Laufen in der Hocke.
+		const double Spur = Zwischen(9., 7., Lauf), Gerade = std::abs(Punkt(Weg, Vorn)), Vorn1 = Zwischen(.44, Zwischen(.46, .36, Lauf), std::max(0., Punkt(Weg, Vorn))), Mitte = (S.Ort(Schenkel).Y + S.Ort(SchenkelL).Y) * .5;
 		for (const bool bR : {true, false})
 		{
 			double T = Takt + (bR ? 0 : .5); T -= std::floor(T); const V H = S.Ort(bR ? Schenkel : SchenkelL); double Vor, Hoch = 0, Ferse = 0; const double Zeh = Lang(S.Ort(bR ? Zehen : ZehenL) - F0[bR ? 0 : 1]);
 			if (T < P.Stand)
 			{	// steht: genau so schnell nach hinten, wie der Koerper nach vorn geht. Zum Schluss rollt er ueber den Ballen ab.
-				const double A = T / P.Stand; Vor = Halb * (.44 - A); Ferse = Zwischen(.75, .95, Lauf) * Glatt((A - .55) / .45) - .22 * (1 - Lauf) * (1 - Glatt(A / .16));
+				const double A = T / P.Stand; Vor = Halb * (Vorn1 - A); Ferse = Zwischen(.75, .95, Lauf) * Glatt((A - .55) / .45) - .22 * (1 - Lauf) * (1 - Glatt(A / .16));
 			}
 			else
 			{
-				const double A = (T - P.Stand) / (1 - P.Stand); Vor = Halb * Zwischen(-.56, .44, Glatt(A) * .6 + A * .4); Hoch = Zwischen(9., 24., Lauf) * std::pow(std::sin(Pi * std::pow(A, .8)), 1.3); Ferse = Zwischen(.75, .95, Lauf) * (1 - Glatt(A / .75)) - .22 * (1 - Lauf) * Glatt((A - .7) / .3);
+				const double A = (T - P.Stand) / (1 - P.Stand); Vor = Halb * Zwischen(Vorn1 - 1, Vorn1, Glatt(A) * .6 + A * .4); Hoch = Zwischen(9., 27. + 14. * Glatt((Tempo - 420) / 380), Lauf) * std::pow(std::sin(Pi * std::pow(A, .8)), 1.3); Ferse = Zwischen(.75, .95, Lauf) * (1 - Glatt(A / .75)) - .22 * (1 - Lauf) * Glatt((A - .7) / .3);
 			}
-			const double Roll = std::max(0., Ferse); const V Ziel = V{Zwischen(H.X, F0[bR ? 0 : 1].X, .45), H.Y, F0[bR ? 0 : 1].Z} + Weg * Vor + Oben * (Hoch + Zeh * std::sin(Roll)) + Vorn * (Zeh * (1 - std::cos(Roll)));
+			const double Roll = std::max(0., Ferse); const V Ziel = V{Zwischen(Zwischen(H.X, F0[bR ? 0 : 1].X, .45), bR ? -Spur : Spur, Gerade * Gerade), Mitte, F0[bR ? 0 : 1].Z} + Weg * Vor + Oben * (Hoch + Zeh * std::sin(Roll)) + Vorn * (Zeh * (1 - std::cos(Roll)));
 			BeinZu(S, bR, Misch(F0[bR ? 0 : 1], Ziel, Geht), {}, .10, Ferse * Geht, 1.);
 		}
 	}
@@ -358,8 +360,8 @@ template <class TSkelett> void Eigengang(TSkelett& S, V Weg, double Tempo, doubl
 	for (const bool bR : {true, false})
 	{
 		const Arm A{bR}; const V Aus = A.Aussen(), O = S.Ort(A.Knochen(Oberarm)); const double Mass = Miss(S).Mass, Schwung = -std::cos(2 * Pi * (Takt + (bR ? 0 : .5))) * Geht * std::max(.35, std::abs(Punkt(Weg, Vorn))), L = Lauf * Geht, Atmet = .5 * std::sin(Zeit * 1.45 + (bR ? 0 : .4)) * Ruhig;
-		const V Hin = O + (Aus * (Zwischen(8.5, 5.5, L) + Atmet * .4) + Vorn * (Zwischen(6. + 15. * Schwung, 15. + 19. * Schwung, L) + Atmet) - Oben * Zwischen(48.5 - 3.5 * Schwung * Schwung - std::max(0., Schwung) * 2., 25. - 7. * Schwung, L)) * Mass;
-		ArmZu(S, A, Hin, Vorn * -1. + Aus * (.25 - .17 * L) - Oben * (.35 * L), Eins(Vorn * Zwischen(.10 + .25 * Schwung, .85, L) - Oben * Zwischen(1., .15 - .3 * Schwung, L) - Aus * (.12 * L)), Eins(Vorn * Zwischen(1., .25, L) + Oben * L), 1.); Finger(S, A, Zwischen(.30, .62, L), Zwischen(.22, .55, L), 1.);
+		const V Hin = O + (Aus * (Zwischen(8.5, 5.5 - 3. * std::max(0., Schwung), L) + Atmet * .4) + Vorn * (Zwischen(5. + 15. * Schwung, 9. + 20. * Schwung, L) + Atmet) - Oben * Zwischen(48.5 - 3.5 * Schwung * Schwung - std::max(0., Schwung) * 2., 23. - 11. * Schwung, L)) * Mass;
+		ArmZu(S, A, Hin, Vorn * -1. + Aus * (.25 - .17 * L) - Oben * (.35 * L), Eins(Vorn * Zwischen(.10 + .25 * Schwung, .85, L) - Oben * Zwischen(1., .10 - .55 * Schwung, L) - Aus * (.12 * L)), Eins(Vorn * Zwischen(1., .25, L) + Oben * L), 1.); Finger(S, A, Zwischen(.30, .62, L), Zwischen(.22, .55, L), 1.);
 	}
 }
 /** Ein Treffer: Der Kopf fliegt herum, Schultern und Rumpf folgen, die Knie geben kurz nach. Seite 1 = von links nach rechts, Zeit in Sekunden seit dem Treffer. */

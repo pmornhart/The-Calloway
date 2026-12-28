@@ -378,7 +378,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	}
 	if (!bLies && !bDown) calloway::griff::Ruhestand(Rig, bRiding ? 1.f : Planted);
 	// Gerade stehen und gehen. Beim Rennen und beim Zielen darf er sich nach vorn legen.
-	if (!bLies && !bDown) calloway::griff::Aufrecht(Rig, bRiding ? 1. : FMath::Clamp(1.f - (Pace - 200.f) / 500.f, .3f, .9f) * (1.f - .6f * Raise) * (1.f - .7f * Guard), bRiding ? 0. : 1.);
+	if (!bLies && !bDown) calloway::griff::Aufrecht(Rig, bRiding ? 1. : FMath::Clamp(1.f - (Pace - 200.f) / 300.f, .15f, .9f) * (1.f - .6f * Raise) * (1.f - .7f * Guard), bRiding ? 0. : 1.);
 	if (bUpright) calloway::griff::Anlegen(Rig, (1.f - Raise) * (1.f - Guard) * (1.f - Air), FMath::Clamp((Pace - 220.f) / 300.f, 0.f, 1.f)); // die Arme haengen am Koerper
 	const bool bLow = DuckWish > .01f && !bRiding && !bDown && !bLies && !bAirborne; if (bLow) DuckDeep = FMath::FInterpConstantTo(DuckDeep, FMath::Clamp((DuckWish - .35f) / .65f, 0.f, 1.f), DeltaSeconds, 3.5f);
 	// Vor einer Mauer bleiben die Schuhe davor, auch mitten im Schritt
@@ -402,7 +402,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	const float Sore = Ease(HurtHold, bFree && !bActing && Now < HurtUntil ? 1.f : 0.f, .7f) * (1.f - Raise) * (1.f - Guard) * (1.f - Hold) * (1.f - Wave);
 	if (Sore > .001f) calloway::griff::Verletzt(Rig, Sore, Now); // schont den Arm, bis er sich erholt hat
 	// Rumpf und Beine duerfen nie springen. Danach erst greifen die Haende, damit alles in der Hand liegen bleibt.
-	const bool bCalm = Level == 0 && !bRiding && !bLies && !bDown && FVector::Dist(CalmAt, GetActorLocation()) < 100.; CalmAt = GetActorLocation(); if (bCalm) Rig.Beruhige(Calm, DeltaSeconds); else Calm.Neu();
+	const bool bCalm = Level == 0 && !bRiding && !bLies && !bDown && FVector::Dist(CalmAt, GetActorLocation()) < 100.; CalmAt = GetActorLocation(); const bool bOwnGait = bOwnWay || StiffFor > .25f; RunFor = Pace > 60.f && bOwnGait == bOwnBefore && Air <= .001f ? RunFor + Beat : 0.f; bOwnBefore = bOwnGait; if (bCalm) Rig.Beruhige(Calm, DeltaSeconds, 1., {}, RunFor > .3f); else Calm.Neu(); // wer gleichmaessig laeuft, wird nicht gebremst
 	if (Raise > .001f)
 	{
 		const FPoint3 Way = calloway::griff::Eins(In(Space.InverseTransformVectorNoScale(AimPoint - Body->GetComponentLocation() - FVector(0, 0, 140))));

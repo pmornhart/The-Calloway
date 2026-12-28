@@ -157,6 +157,17 @@ static int Gang(const std::vector<FKnochen>& F)
 		if (Weg.Y > .9 || Rutscht >= .45 || Sprung >= 6.) std::cout << Weg.X << "/" << Weg.Y << " Gang " << Tempo << ": Schritt " << P.Weite << " cm, " << (P.Weite > 0 ? Tempo / P.Weite : 0) << " je Sekunde, Zehen tiefst " << Tief << ", Fuss hoechst " << Hoch << ", rutscht " << Rutscht << ", Sprung " << Sprung << '\n';
 		PRUEFE(Tief > F[static_cast<size_t>(U.Knochen(Zehen))].Ort.Z - 1.2); PRUEFE(Rutscht < .45); PRUEFE(Sprung < 6.);
 	}
+	// Der Ausgleich gegen Spruenge darf den Lauf nicht anfassen: Sonst haengt der Unterschenkel zur Seite weg. Links und rechts laufen gleich, die Spur bleibt schmal.
+	for (const double Bilder : {30., 48., 60., 90.}) for (const double Tempo : {130., 400., 800.})
+	{
+		Stehe(U, F); const double Weite = Schritt(Tempo, Beinlang(U)).Weite; FRuhe R; FUmzug W; PRUEFE(W.Baue(F, F)); double Daneben = 0, Breit = 0;
+		for (int I = 0; I < 3 * static_cast<int>(Bilder); ++I)
+		{
+			const double T = I / Bilder; Stehe(U, F); Eigengang(U, V{0, 1, 0}, Tempo, T * Tempo / Weite, T, 1.); W = U; U.Beruhige(R, 1 / Bilder, 1., {}, I > Bilder * .25); if (I < Bilder) continue;
+			for (const EKnochen K : {Fuss, FussL, Wade, WadeL}) Daneben = std::max(Daneben, Lang(U.Ort(K) - W.Ort(K))); for (const EKnochen K : {Fuss, FussL}) Breit = std::max(Breit, std::abs(U.Ort(K).X));
+		}
+		if (Daneben > 1.) std::cout << "Lauf " << Tempo << " bei " << Bilder << " Bildern: daneben " << Daneben << " cm, breit " << Breit << " cm\n"; PRUEFE(Daneben < 1. && Breit < 13.);
+	}
 	return 0;
 }
 /** Blicke und Nicken: Der Kopf dreht sich in die richtige Richtung, ohne Ruck, und die Hand liegt auf der Brust, nicht darin. */

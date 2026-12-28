@@ -3,6 +3,10 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.5.12: natürlich rennen (28.12.2026, noch nicht in Unreal gelaufen):**
+  - **Ursache:** Der Ausgleich gegen Sprünge (`Beruhige` in `Core/CallowayFigur.h`) hielt beim Rennen jedes weitere Bild für einen Sprung. Der Unterschenkel blieb hängen, und der Fuß schwang zur Seite weg. Jetzt merkt er sich auch nach einem Sprung das Tempo, und wer gleichmäßig läuft, wird nicht gebremst (`RunFor` in `CallowayFighter.cpp`).
+  - **Eigener Gang** (`Eigengang` in `Core/CallowayGriff.h`): schmale Spur, Landung fast unter der Hüfte, Abstoß weit hinten, Oberkörper leicht nach vorn statt nach hinten, Arme schwingen angewinkelt mit.
+  - Test `figur`: Gehen, Laufen und Sprinten bei 30, 48, 60 und 90 Bildern, kein Bein mehr als 1 cm daneben.
 - **Spiel 0.5.10 und 0.5.11: ruhige Kamera beim Fahren und an der Bar (28.12.2026, noch nicht in Unreal gelaufen):**
   - Ein Satz in der Bar zeigte im Stehen nur den Bauch, weil die Kamera leere Hände suchte. Jetzt sieht man das Gesicht (`Story/szenen.txt`, heimkehr).
   - Stand eine Hausecke oder ein Mast zwischen Kamera und Wagen, sprang die Kamera für ein paar Bilder in den Innenraum. Jetzt rückt sie weich heran und etwas höher, höchstens bis 62 % der Armlänge (`CarRoom` in `ACallowayPlayer::Drive`).

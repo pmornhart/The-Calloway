@@ -116,9 +116,9 @@ public:
 	void Ast(EKnochen K, std::vector<bool>& Drin1) const { Drin1.resize(Z.size(), false); const size_t N = static_cast<size_t>(Nr[K]); Drin1[N] = true; for (size_t I = N + 1; I < Z.size(); ++I) if (Z[I].Eltern >= 0 && Drin1[static_cast<size_t>(Z[I].Eltern)]) Drin1[I] = true; }
 	/**
 	 * Ein Koerper hat Gewicht: Kein Gelenk springt in einem Bild an eine andere Stelle. Bewegt sich eins weiter, als sein bisheriges Tempo hergibt, bleibt es, wo es war, und der Unterschied klingt in rund einer Fuenftelsekunde aus.
-	 * Normale Bewegung bleibt unveraendert. Nur: welche Knochen, leer = alle. Menge 0: nur mitschreiben, nichts aendern.
+	 * Normale Bewegung bleibt unveraendert. Nur: welche Knochen, leer = alle. Menge 0: nur mitschreiben, nichts aendern. bLaeuft: Wer schon gleichmaessig laeuft, dessen Beine duerfen so schnell schwingen, wie sie wollen, nur ein alter Unterschied klingt noch aus.
 	 */
-	void Beruhige(FRuhe& R, double Sekunden, double Menge = 1., const std::vector<bool>& Nur = {})
+	void Beruhige(FRuhe& R, double Sekunden, double Menge = 1., const std::vector<bool>& Nur = {}, bool bLaeuft = false)
 	{
 		if (R.Teile.size() != Z.size()) { R.Teile.assign(Z.size(), {}); R.bDa = false; }
 		const bool bNeu = !R.bDa || Sekunden <= 0 || Sekunden > .15; const double Nachsicht = R.bErst && !bNeu ? 1. : 0.; R.bErst = bNeu; R.bDa = true; const double Aus = std::exp(-Sekunden / .075), Frei = .055 + 7. * Sekunden + .35 * Nachsicht; // rund 3 Grad, dazu 400 Grad je Sekunde. Beim zweiten Bild ist noch kein Tempo bekannt, da zaehlt nur ein grober Sprung.
@@ -132,7 +132,7 @@ public:
 				if (bNeu) { R.HueftRest = {}; R.HueftTempo = {}; }
 				else
 				{
-					const V Schritt = O0[I] - R.Hueft; R.HueftRest = R.HueftRest * Aus; if (Lang(Schritt - R.HueftTempo * Sekunden) > 1. + 110. * Sekunden + 8. * Nachsicht) { R.HueftRest = R.HueftRest - Schritt; ++R.Spruenge; } else R.HueftTempo = Schritt * (1 / Sekunden);
+					const V Schritt = O0[I] - R.Hueft; R.HueftRest = R.HueftRest * Aus; if (!bLaeuft && Lang(Schritt - R.HueftTempo * Sekunden) > 1. + 110. * Sekunden + 8. * Nachsicht) { R.HueftRest = R.HueftRest - Schritt; ++R.Spruenge; } R.HueftTempo = Schritt * (1 / Sekunden);
 				}
 				R.Hueft = O0[I]; Weg = Dreh(Heim, O0[I] + R.HueftRest * Menge - O0[E]);
 			}
@@ -142,7 +142,7 @@ public:
 				else
 				{
 					const V Schritt = Drehweg(Lokal * Zurueck(T.Alt)); T.Rest = Anteil(T.Rest, Aus);
-					if (Lang(Schritt - T.Tempo * Sekunden) > Frei) { T.Rest = Eben(T.Raus * Zurueck(Lokal)); ++R.Spruenge; } else T.Tempo = Schritt * (1 / Sekunden);
+					if (!bLaeuft && Lang(Schritt - T.Tempo * Sekunden) > Frei) { T.Rest = Eben(T.Raus * Zurueck(Lokal)); ++R.Spruenge; } T.Tempo = Schritt * (1 / Sekunden); // auch nach einem Sprung: Sonst gilt beim Rennen jedes weitere Bild als Sprung, und der Unterschenkel bleibt haengen
 				}
 				T.Alt = Lokal; T.Raus = Eben(T.Rest * Lokal); Neu = Eben(Anteil(T.Rest, Menge) * Lokal);
 			}

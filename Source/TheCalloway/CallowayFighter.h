@@ -291,7 +291,7 @@ private:
 	float PhoneHold = 0.f, PhoneEar = 0.f, GunHold = 0.f, GuardHold = 0.f, StandHold = 0.f, WaveHold = 0.f, PunchAt = -9.f, PunchReach = 999.f, FlinchAt = -9.f, HurtHold = 0.f, HurtUntil = -9.f, FlinchForce = 0.f, FlinchSide = 1.f, HoldUntil = 0.f, WaveUntil = 0.f, UpAt = 0.f, UpSince = -9.f;
 	FVector GreetPoint = FVector::ZeroVector;
 	/** Eigener Gang, wenn die Puppe starr ist: so lange schon, Stelle im Schritt, wie sehr er geht. */
-	float StiffFor = 0.f, GaitAt = 0.f, GaitGo = 0.f; double GaitTurn = 0.;
+	float StiffFor = 0.f, GaitAt = 0.f, GaitGo = 0.f, RunFor = 0.f; bool bOwnBefore = false; double GaitTurn = 0.;
 	bool WearFigure(int32 Index);
 	void Pose(float DeltaSeconds);
 	void StandUp();
