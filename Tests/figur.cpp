@@ -164,9 +164,11 @@ static int Gang(const std::vector<FKnochen>& F)
 		for (int I = 0; I < 3 * static_cast<int>(Bilder); ++I)
 		{
 			const double T = I / Bilder; Stehe(U, F); Eigengang(U, V{0, 1, 0}, Tempo, T * Tempo / Weite, T, 1.); W = U; U.Beruhige(R, 1 / Bilder, 1., {}, I > Bilder * .25); if (I < Bilder) continue;
-			for (const EKnochen K : {Fuss, FussL, Wade, WadeL}) Daneben = std::max(Daneben, Lang(U.Ort(K) - W.Ort(K))); for (const EKnochen K : {Fuss, FussL}) Breit = std::max(Breit, std::abs(U.Ort(K).X));
+			for (const EKnochen K : {Fuss, FussL, Wade, WadeL}) Daneben = std::max(Daneben, Lang(U.Ort(K) - W.Ort(K)));
+			for (const EKnochen K : {Fuss, FussL}) Breit = std::max(Breit, std::abs(U.Ort(K).X));
 		}
-		if (Daneben > 1.) std::cout << "Lauf " << Tempo << " bei " << Bilder << " Bildern: daneben " << Daneben << " cm, breit " << Breit << " cm\n"; PRUEFE(Daneben < 1. && Breit < 13.);
+		if (Daneben > 1.) std::cout << "Lauf " << Tempo << " bei " << Bilder << " Bildern: daneben " << Daneben << " cm, breit " << Breit << " cm\n";
+		PRUEFE(Daneben < 1. && Breit < 13.);
 	}
 	return 0;
 }
