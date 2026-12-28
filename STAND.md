@@ -3,6 +3,8 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.5.10: ruhige Kamera beim Fahren (28.12.2026, noch nicht in Unreal gelaufen):**
+  - Stand eine Hausecke oder ein Mast zwischen Kamera und Wagen, sprang die Kamera für ein paar Bilder in den Innenraum. Jetzt rückt sie weich heran und etwas höher, höchstens bis 62 % der Armlänge (`CarRoom` in `ACallowayPlayer::Drive`).
 - **Spiel 0.5.9: beim Drehen des Story-Videos gefunden (28.12.2026, noch nicht in Unreal gelaufen):**
   - In der Vorgeschichte standen oben rechts „Der Totgeglaubte“ und 400 Mark. Jetzt steht dort „Der Boss von Port Halden“ mit 4,2 Millionen, nach dem Gespräch mit dem Richter „Der Gestürzte“ mit 12 Mark (`ShownMoney()`, `RankTitle()`). Das echte Geld im Spielstand ist unverändert.
   - In Gesprächen im Regen konnte ein Schirm schwarz vor dem Gesicht stehen. Er bleibt für diese Einstellung aus dem Bild (`ClearBrolly`).

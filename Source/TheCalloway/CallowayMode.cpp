@@ -1889,6 +1889,12 @@ void ACallowayPlayer::Drive(ACallowayCar& Car, float DeltaTime)
 	if (bAim || bFire) LookIdle = 0.f;
 	Zoom = FMath::FInterpTo(Zoom, bAim ? 1.f : 0.f, DeltaTime, 8.f); const float Calm = 1.f - Zoom; // Die Kamera faellt beim Gasgeben etwas zurueck, schiebt sich beim Bremsen heran und wandert in Kurven leicht nach aussen
 	Car.Arm->TargetArmLength = FMath::Lerp(720.f, 430.f, Zoom) + Calm * FMath::Clamp(Car.PullAhead() * .035f, -58.f, 38.f); Car.Arm->SocketOffset = FVector(0, 70.f * Zoom - Calm * FMath::Clamp(Car.PullSide() * .016f, -26.f, 26.f), FMath::Lerp(130.f, 95.f, Zoom));
+	{	// Steht eine Wand oder ein Mast zwischen Kamera und Wagen, rueckt die Kamera weich heran und hoeher, aber nie bis in den Wagen
+		const FVector Roof = Car.GetActorLocation() + FVector(0, 0, 150), Back = Car.GetActorLocation() - Look.Vector() * Car.Arm->TargetArmLength + Look.RotateVector(Car.Arm->SocketOffset);
+		FCollisionQueryParams Skip; Skip.AddIgnoredActor(&Car); if (Boss) Skip.AddIgnoredActor(Boss); FHitResult Hit; const bool bHit = GetWorld()->SweepSingleByChannel(Hit, Roof, Back, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(16.f), Skip);
+		const float Room = FMath::Max(bHit && !Hit.bStartPenetrating ? Hit.Time : 1.f, .62f); CarRoom = FMath::FInterpTo(CarRoom, Room, DeltaTime, Room < CarRoom ? 12.f : 2.5f);
+		Car.Arm->bDoCollisionTest = false; Car.Arm->TargetArmLength *= CarRoom; Car.Arm->SocketOffset.Z += (1.f - CarRoom) * 190.f;
+	}
 	if (LookIdle > .9f && FMath::Abs(Car.Speed) > 150.f) Look = FMath::RInterpTo(Look, FRotator(-8, Car.GetActorRotation().Yaw + (Car.Speed < -150.f ? 180.f : FMath::Clamp(Car.SlideAngle() * .4f, -16.f, 16.f)), 0), DeltaTime, 3.2f);
 	SetControlRotation(Look); Car.Arm->SetWorldRotation(FRotator(Look.Pitch, Look.Yaw, Calm * FMath::Clamp(Car.PullSide() * .0008f, -1.3f, 1.3f))); Car.Camera->SetFieldOfView(FMath::Lerp(80.f + 14.f * FMath::Abs(Car.Speed) / ACallowayCar::MaxSpeed, 62.f, Zoom));
 	if (Boss) Boss->Steer(FMath::Clamp(Turn, -1.f, 1.f));

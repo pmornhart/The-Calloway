@@ -67,7 +67,7 @@ private:
 	/** Im Zimmer herumlaufen (CallowayRaum.cpp): ruhiger, ohne Waffe. */
 	void Roam(class ACallowayMode& Mode, ACallowayFighter& Boss, float DeltaTime);
 	void Drive(ACallowayCar& Car, float DeltaTime);
-	float LookIdle = 0.f;
+	float LookIdle = 0.f; float CarRoom = 1.f;
 	/** Zielen und schiessen, zu Fuss wie im Wagen. Cone in Grad: Zielhilfe. */
 	bool Fire(ACallowayMode& Mode, ACallowayFighter& Boss, float Cone);
 	/** Beim Oeffnen des Telefons schwenkt die Kamera nach schraeg vorn, danach zurueck. */
