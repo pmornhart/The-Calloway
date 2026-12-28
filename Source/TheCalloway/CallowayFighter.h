@@ -125,6 +125,8 @@ public:
 	FVector GunPoint() const;
 	/** 0 Fedora, 1 Melone, 2 Zylinder, 3 Stroh, 4 Eulenmaske, 5 Krone, 6 Narrenkappe. */
 	void WearHat(int32 Shape, const FLinearColor& Color);
+	/** Der Schirm steht sonst schwarz vor dem Gesicht, das gerade im Bild ist. Bis zum naechsten Schnitt bleibt er aus dem Bild. */
+	void ClearBrolly(const FVector& Eye, const FVector& Face); float BrollyAway = -1.f;
 	/** Traegt einen aufgespannten Regenschirm. */
 	bool bBrolly = false, bMourns = false; float FoldHold = 1.f;
 	/** Schwarz am Grab: dunkelt den Stoff, das Hemd bleibt hell. */

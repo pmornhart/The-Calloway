@@ -494,7 +494,7 @@ void ACallowayMode::LightFace(const ACallowayFighter& Who, const FVector& On, co
 		if (!Clear(Key(LitSide)) && Clear(Key(-LitSide))) LitSide = -LitSide;
 		KeyLight->SetCastShadows(Clear(Key(LitSide)));
 	}
-	LitWho = &Who; LitEye = Eye;
+	LitWho = &Who; LitEye = Eye; for (TActorIterator<ACallowayFighter> It(GetWorld()); It; ++It) It->ClearBrolly(Eye, On);
 	KeyLight->SetWorldLocation(Key(LitSide)); RimLight->SetWorldLocation(On - To * 135.f - Across * (95.f * LitSide) + FVector(0, 0, 70));
 	FillLight->SetWorldLocation(On + To * 150.f - Across * (60.f * LitSide) + FVector(0, 0, 22)); // tief und schwach: hellt die Schattenseite auf und gibt den Augen einen Lichtpunkt
 }

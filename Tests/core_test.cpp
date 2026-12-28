@@ -523,6 +523,7 @@ static void TestApps()
 		for (const FApp& A : All) if (A.Id != EApp::Map && A.Id != EApp::City && Said.find(A.Name) != std::string::npos) PRUEFE(G.HasApp(A.Id));
 	};
 	FGame G; PRUEFE(G.InPast() && Has(G) == (std::set<EApp>{EApp::Messages, EApp::Map, EApp::Settings}) && Marks(G) == 0 && G.Social.empty());
+	{ FGame P; int Low = 0; PRUEFE(P.ShownMoney() == 4200000 && P.RankTitle() != "Der Totgeglaubte" && !P.Ruined()); while (P.InPast()) { if (P.Ruined()) { ++Low; PRUEFE(P.ShownMoney() == 12); } else PRUEFE(Low == 0); PlayStep(P, 0); } PRUEFE(Low > 3 && P.ShownMoney() == P.Money && P.RankTitle() == "Der Totgeglaubte"); }
 	size_t Seen = 3; int Told = 0;
 	while (!G.StoryDone())
 	{

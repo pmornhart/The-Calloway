@@ -464,7 +464,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(48, 40)
 	[SNew(SBorder).Visibility_Lambda(NoScene).BorderImage(Round(FLinearColor(.003f, .004f, .007f, .58f), 8.f)).Padding(FMargin(18, 13))[
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { return Mark(M.Game().Money); }, 24, Bone, true)]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { return Mark(M.Game().ShownMoney()); }, 24, Bone, true)]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { return UStr(M.Game().RankTitle()); }, 14, Gold, false)]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Live([](ACallowayMode& M) { const int32 C = M.BossDistrict(); return C < 0 ? FString(TEXT("Umland")) : UStr(calloway::Districts()[static_cast<size_t>(C)].Name); }, 13, Bone, false)]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 5, 0, 0)[SNew(SBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Driving() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[Live([](ACallowayMode& M) { return M.Driving() ? FString::Printf(TEXT("%d km/h"), Tacho(M.GetCar()->Speed * .036f)) : FString(); }, 20, Bone, true)]]
@@ -631,7 +631,7 @@ TSharedRef<SWidget> SCallowayUi::HomeScreen()
 	return SNew(SVerticalBox)
 	+ SVerticalBox::Slot().AutoHeight().Padding(8, 8, 0, 0)[Label(UStr(Mode->Game().RankTitle()), 22, Bone, true)]
 	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 0)[SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Gold).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->Clock() + TEXT(" Uhr, ") + Mode->Sky()) : FText::GetEmpty(); })]
-	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 14)[Label(Mode->Game().InPast() ? Mark(Mode->Game().Money) : FString::Printf(TEXT("%s, in den Kassen liegen %s\n%d von %d Bezirken, %d von %d Buchseiten\n%.0f %% geschafft, Sammlung %.0f %%"), *Mark(Mode->Game().Money), *Mark(Mode->Game().TillTotal()), Mode->Game().DistrictsOwned(), calloway::kDistricts, static_cast<int32>(Mode->Game().Pages.size()), calloway::kPages, Mode->Game().Completion(), Mode->Game().Collection()), 12, Gold)]
+	+ SVerticalBox::Slot().AutoHeight().Padding(8, 4, 0, 14)[Label(Mode->Game().InPast() ? Mark(Mode->Game().ShownMoney()) : FString::Printf(TEXT("%s, in den Kassen liegen %s\n%d von %d Bezirken, %d von %d Buchseiten\n%.0f %% geschafft, Sammlung %.0f %%"), *Mark(Mode->Game().Money), *Mark(Mode->Game().TillTotal()), Mode->Game().DistrictsOwned(), calloway::kDistricts, static_cast<int32>(Mode->Game().Pages.size()), calloway::kPages, Mode->Game().Completion(), Mode->Game().Collection()), 12, Gold)]
 	+ SVerticalBox::Slot().AutoHeight()[Grid];
 }
 

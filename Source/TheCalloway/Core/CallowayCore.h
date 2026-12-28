@@ -248,6 +248,10 @@ public:
 	// --- Imperium ---
 	int Rank() const;
 	std::string RankTitle() const;
+	/** Vorgeschichte: hat der Richter ihm schon alles genommen? */
+	bool Ruined() const;
+	/** Was die Anzeige zeigt: Am Anfang gehoert ihm die Stadt, nach dem Richter bleiben zwoelf Mark. Gerechnet wird immer mit Money. */
+	int64_t ShownMoney() const;
 	int MaxActiveGuards() const;
 	int ActiveGuards() const;
 	/** Was alle Geschaefte je Minute Betrieb einspielen. Es landet in den Kassen, nie direkt beim Boss. */

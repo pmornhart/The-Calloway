@@ -424,7 +424,7 @@ void ACallowayFighter::Pose(float DeltaSeconds)
 	}
 	const bool bStill = bMourns && !bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f && Hold <= .001f; const float Folded = Ease(FoldHold, bStill && Play.Geste == calloway::szene::Keine && Play.Hut <= 0. ? 1.f : 0.f, .8f); // wer redet, nimmt die Haende auseinander
 	if (bStill && Folded > .001f) calloway::griff::Andacht(Rig, Folded);
-	const bool bShade = bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f; if (bShade && !Brolly->GetStaticMesh()) Brolly->SetStaticMesh(UCallowayInstance::Model(TEXT("SM_Schirm"))); Brolly->SetVisibility(bShade); BrollyOpen = bShade ? FMath::Min(1.f, BrollyOpen + DeltaSeconds / .5f) : 0.f;
+	const bool bShade = bBrolly && !bRiding && !bLies && !bDown && Raise <= .001f; if (bShade && !Brolly->GetStaticMesh()) Brolly->SetStaticMesh(UCallowayInstance::Model(TEXT("SM_Schirm"))); Brolly->SetVisibility(bShade && Now > BrollyAway); BrollyOpen = bShade ? FMath::Min(1.f, BrollyOpen + DeltaSeconds / .5f) : 0.f;
 	if (bShade) { const calloway::griff::FStock K = calloway::griff::Beschirmt(Rig, 1., Now + Seed * 9.); Brolly->SetRelativeTransform(Placed(K.Ort, calloway::griff::Quer({0, 1, 0}, K.Oben), K.Oben)); const double Wide = .12 + .88 * calloway::griff::Glatt(BrollyOpen); Brolly->SetRelativeScale3D(FVector(Wide, Wide, 1)); } // er spannt ihn auf
 	// Tuer: eine Hand, bei einer Fluegeltuer genau in der Mitte beide
 	float Shoves[2] = {0.f, 0.f}; for (int32 I = 0; I < 2; ++I)
@@ -978,3 +978,10 @@ void ACallowayFighter::Again(const FVector& Ground)
 }
 bool ACallowayFighter::IsWaiting() const { return GetWorld()->GetTimeSeconds() < HoldUntil; }
 void ACallowayFighter::EndWaveIn(float Seconds) { WaveUntil = FMath::Min(WaveUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + Seconds); }
+void ACallowayFighter::ClearBrolly(const FVector& Eye, const FVector& Face)
+{
+	if (!bBrolly || !Brolly->GetStaticMesh()) return;
+	const FVector Top = Brolly->GetComponentTransform().TransformPosition(FVector(0, 0, 75)), D = Face - Eye; const double T = FMath::Clamp(FVector::DotProduct(Top - Eye, D) / FMath::Max(1., D.SizeSquared()), 0., 1.);
+	if (FVector::DistSquared(Top, Eye) > 95. * 95. && (T > .92 || FVector::DistSquared(Top, Eye + D * T) > 62. * 62.)) return;
+	BrollyAway = GetWorld()->GetTimeSeconds() + .15f; Brolly->SetVisibility(false);
+}

@@ -373,8 +373,17 @@ int FGame::Rank() const { static const int T[] = {0, 60, 200, 450, 800, 1300, 19
 std::string FGame::RankTitle() const
 {
 	static const char* T[] = {"Der Totgeglaubte", "Der Wirt", "Der Nachbar", "Der Strippenzieher", "Der Makler", "Der Schatten", "Der Pate vom Hafen", "Der Diplomat", "Der Unantastbare", "Die Graue Eminenz", "Der Herr der Bezirke", "K\303\266nig von Port Halden"};
+	if (InPast()) return Ruined() ? "Der Gest\303\274rzte" : "Der Boss von Port Halden";
 	return T[Rank() - 1];
 }
+bool FGame::Ruined() const
+{
+	if (!InPast()) return false;
+	const auto& All = Missions(); int At = -1, Judge = 0;
+	for (int M = 0; M < static_cast<int>(All.size()) && At < 0; ++M) for (int S = 0; S < static_cast<int>(All[static_cast<size_t>(M)].Steps.size()); ++S) if (All[static_cast<size_t>(M)].Steps[static_cast<size_t>(S)].Goal == "Der Richter wartet auf der Treppe") { At = M; Judge = S; break; }
+	return At >= 0 && (MissionIndex > At || (MissionIndex == At && StepIndex > Judge));
+}
+int64_t FGame::ShownMoney() const { return !InPast() ? Money : Ruined() ? 12 : 4200000 + Money - 400; }
 int FGame::MaxActiveGuards() const { return std::min(4, 1 + Rank() / 2); }
 int FGame::ActiveGuards() const { return static_cast<int>(std::count_if(Guards.begin(), Guards.end(), [](const FGuard& G) { return G.Active; })); }
 int FGame::IncomePerMinute() const { int S = 0; for (const auto& B : Businesses) S += Locations()[static_cast<size_t>(B.first)].Income * B.second; return S; }
