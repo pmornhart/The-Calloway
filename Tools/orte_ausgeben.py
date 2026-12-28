@@ -60,6 +60,43 @@ def auf_der_theke(netze, moebel, q, kx, ky, schon=(), viele=10):
     return aus
 
 
+def nachtrag(g):
+    """Jede sichtbare Wand in Koerperhoehe braucht einen festen Koerper, sonst laeuft man hinein. Wo stoss() fehlt, wird hier einer gesetzt.
+    Tueren, Durchgaenge und alle Plaetze, an denen jemand steht oder sitzt, bleiben frei."""
+    zelle, neu = .25, 0
+    fest = [q for q in g.huelle + g.hind if q[5] > .4 and q[4] < 1.85]
+    platz = [(p["x"], p["y"]) for p in g.leute + g.sitze + g.tun] + ([g.theke[:2]] if g.theke else [])
+    wege = [(q[0] - .1, q[1] + .1, q[2] - .5, q[3] + .5) for q in g.gaenge]
+    for t in g.tueren:
+        w = math.radians(t["dreh"]); x, y = t["x"] + math.cos(w) * t["breit"], t["y"] + math.sin(w) * t["breit"]
+        wege.append((min(x, t["x"]) - .1, max(x, t["x"]) + .1, min(y, t["y"]) - .9, max(y, t["y"]) + .9))
+    for art, ziel in (("haus", g.huelle), ("innen", g.hind)):
+        if not g.netze[art]: continue
+        P = np.concatenate([p for p, _, _ in g.netze[art]]).reshape(-1, 3, 3); n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); lang = np.linalg.norm(n, axis=1); P = P[(lang > 1e-6) & (np.abs(n[:, 2]) < .5 * np.maximum(lang, 1e-9))]
+        offen = {}
+        for h in (.55, 1.1):
+            for d in P[(P[:, :, 2].min(1) <= h) & (P[:, :, 2].max(1) > h)]:
+                s = [d[i] + (d[(i + 1) % 3] - d[i]) * (h - d[i][2]) / (d[(i + 1) % 3][2] - d[i][2]) for i in range(3) if (d[i][2] > h) != (d[(i + 1) % 3][2] > h)]
+                if len(s) < 2: continue
+                m = max(1, math.ceil(float(np.linalg.norm(s[1] - s[0])) / .1))
+                for i in range(m):
+                    x, y = (s[0] + (s[1] - s[0]) * (i + .5) / m)[:2]
+                    if any(q[0] - .42 < x < q[1] + .42 and q[2] - .42 < y < q[3] + .42 and q[5] > h - .3 for q in fest): continue
+                    if any(q[0] < x < q[1] and q[2] < y < q[3] for q in wege) or any(math.hypot(x - a, y - b) < .62 for a, b in platz): continue
+                    k = (math.floor(x / zelle), math.floor(y / zelle)); u = offen.setdefault(k, [x, x, y, y, 0.]); u[0], u[1], u[2], u[3], u[4] = min(u[0], x), max(u[1], x), min(u[2], y), max(u[3], y), max(u[4], min(3., float(d[:, 2].max())))
+        while offen:  # Nachbarfelder zu moeglichst langen Kaesten verbinden
+            k = min(offen); a, b = k; best = []
+            for dx, dy in ((1, 0), (0, 1)):
+                r = [k]
+                while (r[-1][0] + dx, r[-1][1] + dy) in offen: r.append((r[-1][0] + dx, r[-1][1] + dy))
+                if len(r) > len(best): best = r
+            u = [offen.pop(q) for q in best]; x0, x1, y0, y1 = min(q[0] for q in u), max(q[1] for q in u), min(q[2] for q in u), max(q[3] for q in u)
+            if len(best) == 1 and max(x1 - x0, y1 - y0) < .06: continue
+            x0, x1 = min(x0, (x0 + x1) / 2 - .06), max(x1, (x0 + x1) / 2 + .06); y0, y1 = min(y0, (y0 + y1) / 2 - .06), max(y1, (y0 + y1) / 2 + .06)
+            ziel.append((x0, x1, y0, y1, 0., max(q[4] for q in u))); neu += 1
+    return neu
+
+
 def netz(name, liste, umdrehen=True):
     for _, _, m in liste:
         for q in ({m} if isinstance(m, str) else set(m)): A.STOFFE.setdefault(q, ((.2, .2, .2), 0., .5))
@@ -69,7 +106,7 @@ def netz(name, liste, umdrehen=True):
 def schreibe(B, W, nur, fbx):
     ziel = os.path.join(W, "Rohdaten", "Modelle"); modelle, felder, haus = [], {k: [] for k in ("Kiste", "Flur", "Tuer", "Moebel", "Lampe", "Mensch", "Sitz", "Tun", "Ware")}, []; alle = set(); gross = 0
     for id_ in B.ORTE:
-        o = B.ORTE[id_]; g = B.baue(id_); von = {k: len(v) for k, v in felder.items()}; netze = [(np.concatenate([p for p, _, _ in g.netze[q]]).reshape(-1, 3, 3), np.concatenate([n for _, n, _ in g.netze[q]]).reshape(-1, 3, 3)) for q in ("haus", "innen") if g.netze[q]]
+        o = B.ORTE[id_]; g = B.baue(id_); neu = nachtrag(g); von = {k: len(v) for k, v in felder.items()}; netze = [(np.concatenate([p for p, _, _ in g.netze[q]]).reshape(-1, 3, 3), np.concatenate([n for _, n, _ in g.netze[q]]).reshape(-1, 3, 3)) for q in ("haus", "innen") if g.netze[q]]
         begehbar = o["begehbar"]
         if fbx and id_ in nur:
             for art, name in (("haus", "Haus"), ("innen", "Innen"), ("tuer", "Tuer")):
@@ -107,7 +144,7 @@ def schreibe(B, W, nur, fbx):
         R = lambda k, a=None, n=None: "{" + f"k{k}+{von[k] if a is None else a},{len(felder[k]) - von[k] if n is None else n}" + "}" if (len(felder[k]) - von[k] if n is None else n) else "{nullptr,0}"
         haus.append("{" + ",".join([text(id_), f_(o["b"] * 100), f_(o["t"] * 100), f_(o["vor"] * 100), f_(g.hoch * 100), str(int(begehbar)), text(o["grund"]), text(g.klang), str(int(g.dunkel)), str(int(bool(g.theke))), "{" + ",".join(f_(w) for w in kunde) + "}", "{" + ",".join(f_(w) for w in wirt) + "}", "{" + ",".join(f_(w) for w in ((*kiste(theke), theke[4] * 100, theke[5] * 100) if theke else (0,) * 6)) + "}",
                              R("Kiste", von["Kiste"], len(huelle)), R("Kiste", von["Kiste"] + len(huelle), len(hind)), R("Flur"), R("Tuer"), R("Moebel"), R("Lampe"), R("Mensch"), R("Sitz"), R("Tun"), R("Ware"), str(len(g.regale))]) + "},")
-        print("##", id_, f"{gross / 1e6:.0f} MB", flush=True)
+        print("##", id_, f"{gross / 1e6:.0f} MB", f"{neu} feste Koerper nachgetragen" if neu else "", flush=True)
     if fbx:
         for n in sorted(alle):
             if n in T.BAUER and n not in T.FERTIG and (len(nur) == len(B.ORTE) or not os.path.exists(f"{ziel}/SM_M_{n}.fbx")):

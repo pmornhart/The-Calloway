@@ -849,6 +849,7 @@ void ACallowayCity::BuildPieces(int32 OnPlan)
 	// Fenster, Ziegel und Quader malen die Materialien nach dem Plan des Hauses: vier Zahlen je Stueck fuehren vom echten Ort dorthin (HER in calloway_shader.py)
 	TArray<FHome> WallHome[calloway::kWandarten], StoneHome, RoofHome[6]; const auto Home = [this, OnPlan](int32 I) { if (I >= OnPlan) return FHome{{1.f, 0.f, 0.f, 0.f}}; const calloway::FTeil& T = Pieces[I]; const calloway::FLage L = calloway::Lage({T.X * .01f, T.Y * .01f}); const double A = FMath::DegreesToRadians(static_cast<double>(L.Dreh)), Co = FMath::Cos(A), Si = FMath::Sin(A), WX = L.Ort.X * 100.0, WY = L.Ort.Y * 100.0; return FHome{{static_cast<float>(Co), static_cast<float>(Si), static_cast<float>(T.X - (Co * WX + Si * WY)), static_cast<float>(T.Y - (Co * WY - Si * WX))}}; };
 	const auto Dress = [](UInstancedStaticMeshComponent* To, const TArray<FHome>& Of) { if (!To || Of.Num() == 0) return; To->SetNumCustomDataFloats(4); for (int32 I = 0; I < Of.Num(); ++I) for (int32 K = 0; K < 4; ++K) To->SetCustomDataValue(I, K, Of[I].V[K], false); To->MarkRenderStateDirty(); };
+	UInstancedStaticMeshComponent* Firm = Batch(TEXT("Cube"), TEXT("M_Stein"), true, false); Firm->SetVisibility(false); // haelt auf, was nur gemalt ist: Steinbloecke, Masten und Sockel in Koerperhoehe
 	TArray<FTransform> Sights[calloway::kOrtmodelle], Smoke; constexpr int32 FirstSight = static_cast<int32>(calloway::ETeil::Hochofen);
 	TArray<FTransform> Roofs[6]; constexpr int32 FirstRoof = static_cast<int32>(calloway::ETeil::Sattel);
 	for (int32 I = 0; I < Pieces.Num(); ++I)
@@ -873,7 +874,8 @@ void ACallowayCity::BuildPieces(int32 OnPlan)
 		default: break;
 		}
 		if (To == Stone) StoneHome.Add(Home(I));
-		To->AddInstance(Place(FTransform(FRotator(T.Neigung, T.Dreh, 0), FVector(T.X, T.Y, T.Z + T.H * .5f), FVector(T.W, T.D, T.H) / 100.f)));
+		const FTransform Where = Place(FTransform(FRotator(T.Neigung, T.Dreh, 0), FVector(T.X, T.Y, T.Z + T.H * .5f), FVector(T.W, T.D, T.H) / 100.f)); To->AddInstance(Where);
+		if ((To == Stone || To == Iron) && I >= OnPlan && FMath::Min(T.W, T.D) > 30.f) { float Tall = 0.f; if (!calloway::land::Boden({T.X * .01f, T.Y * .01f}, Tall)) Tall = 0.f; Tall *= 100.f; if (T.Z < Tall + 180.f && T.Z + T.H > Tall - 150.f) Firm->AddInstance(Where); } // am Hang ragt der Sockel weiter heraus, als der Boden in seiner Mitte zeigt
 	}
 	const TCHAR* const RoofModels[] = {TEXT("SM_Dach_Sattel"), TEXT("SM_Dach_Walm"), TEXT("SM_Dach_Mansarde"), TEXT("SM_Dach_Krone"), TEXT("SM_Dach_Spitze"), TEXT("SM_Dach_Kuppel")};
 	for (int32 I = 0; I < 6; ++I) if (UInstancedStaticMeshComponent* Roof = Swarm(RoofModels[I], Roofs[I], 420000.f, true)) { Dress(Roof, RoofHome[I]); for (const TCHAR* Slot : {TEXT("Kronenlicht"), TEXT("Fensterlicht")}) Mood(Roof, Roof->GetMaterialIndex(Slot)); }

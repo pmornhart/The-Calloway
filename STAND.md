@@ -3,6 +3,10 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.5.13: Niemand läuft mehr durch Wände (28.12.2026, noch nicht in Unreal gelaufen):**
+  - Die ganze Stadt ist durchgemessen: jede sichtbare Wand in Körperhöhe gegen die festen Körper. Die 2892 Stadthäuser waren dicht. Lücken hatten 22 eigene Häuser (Mauern, Säulen, Zirkuszelt, Schrott) sowie Steinblöcke, Masten und Haussockel am Hang.
+  - **Eigene Häuser:** `nachtrag` in `Tools/orte_ausgeben.py` setzt beim Schreiben der Tabelle von selbst einen Körper, wo `stoss()` fehlt. Türen, Durchgänge und Plätze von Leuten bleiben frei. 306 neue Körper in `OrteData.inl`, keine neuen Modelle.
+  - **Steine, Masten und Sockel** außerhalb des Stadtplans bekommen in `BuildPieces` einen unsichtbaren Körper (`Firm`).
 - **Spiel 0.5.12: natürlich rennen (28.12.2026, noch nicht in Unreal gelaufen):**
   - **Ursache:** Der Ausgleich gegen Sprünge (`Beruhige` in `Core/CallowayFigur.h`) hielt beim Rennen jedes weitere Bild für einen Sprung. Der Unterschenkel blieb hängen, und der Fuß schwang zur Seite weg. Jetzt merkt er sich auch nach einem Sprung das Tempo, und wer gleichmäßig läuft, wird nicht gebremst (`RunFor` in `CallowayFighter.cpp`).
   - **Eigener Gang** (`Eigengang` in `Core/CallowayGriff.h`): schmale Spur, Landung fast unter der Hüfte, Abstoß weit hinten, Oberkörper leicht nach vorn statt nach hinten, Arme schwingen angewinkelt mit.
