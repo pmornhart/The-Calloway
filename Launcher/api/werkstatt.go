@@ -6,13 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
-	"calloway-launcher/github"
 	"calloway-launcher/prozess"
 	"calloway-launcher/spiel"
 )
@@ -24,6 +22,7 @@ type werkstatt struct {
 	schritt string
 	uhr     *bauuhr
 	weicht  bool // angehalten, weil gespielt wird
+	hoch    bool // lädt nur noch hoch, spielen stört dabei nicht
 }
 
 const spielExe = "TheCalloway.exe"
@@ -68,7 +67,10 @@ func (x *Api) baut() bool {
 // Skripte je Schritt, der Reihe nach. „veroeffentlichen“ läuft im Launcher selbst.
 // „bauen“ ist der Weg zum Spielen: Geändertes holen und den Bauordner spielbar machen. Ein Paket braucht nur, wer das Spiel weitergibt.
 var skripte = map[string][]string{"einrichten": {"Einrichten.ps1"}, "update": {"Update.ps1"}, "starten": {"Starten.ps1"}, "paket": {"Paket.ps1"},
-	"bauen": {"Update.ps1", "Direkt.ps1"}}
+	"bauen": {"Update.ps1", "Direkt.ps1"}, "freunde": {"Update.ps1", "Paket.ps1"}}
+
+// danach: was noch zu tun ist, wenn der neueste Stand schon geholt wurde.
+var danach = map[string][]string{"update": {"Einrichten.ps1"}, "bauen": {"Direkt.ps1"}, "freunde": {"Paket.ps1"}}
 
 // WerkstattStand sagt der Oberfläche, was in der Werkstatt schon da ist.
 type WerkstattStand struct {
@@ -158,7 +160,7 @@ func (x *Api) werkstattStart(schritt string, a Ausgabe, vonSelbst bool) error {
 		return errors.New("Es läuft schon ein Schritt.")
 	}
 	ctx, stop := context.WithCancel(context.Background())
-	x.werk.stop, x.werk.zeilen, x.werk.schritt, x.werk.weicht = stop, nil, schritt, false
+	x.werk.stop, x.werk.zeilen, x.werk.schritt, x.werk.weicht, x.werk.hoch = stop, nil, schritt, false, false
 	if x.werk.uhr = nil; schritt == "bauen" {
 		x.werk.uhr = neueBauuhr(x.datei("bauzeiten.json"))
 	}
@@ -191,39 +193,48 @@ func (x *Api) werkstattStart(schritt string, a Ausgabe, vonSelbst bool) error {
 		var err error
 		code, stand := 0, ""
 		umgebung := []string{"CALLOWAY_LAUNCHER=1"}
-		if schritt == "bauen" { // Direkt.ps1 baut danach ohnehin
+		holt, gepackt := schritt == "bauen" || schritt == "freunde", false
+		if schritt == "freunde" {
+			if gepackt, err = x.pruefeFreunde(ctx, vonSelbst); gepackt {
+				x.sage("Das Spiel ist schon gepackt.")
+				istSkript, liste = false, nil
+			}
+		}
+		if err == nil && holt && !gepackt { // danach wird ohnehin gebaut
 			umgebung = append(umgebung, "CALLOWAY_NUR_HOLEN=1", "CALLOWAY_PAKET="+neuesPaket(p))
 			err = os.RemoveAll(neuesPaket(p)) // Rest eines abgebrochenen Baus
 			x.mu.Lock()
 			stand = x.quellstand
 			x.mu.Unlock()
 		}
-		if err == nil && istSkript && !IstProjekt(p) {
+		if err != nil || !istSkript {
+			// unten geht es weiter
+		} else if !IstProjekt(p) {
 			if x.eigenerBau() {
 				err = x.holeQuellcode(ctx, p)
 			} else {
 				err = errors.New("Der Quellcode-Ordner ist nicht mehr da.")
 			}
-			if schritt == "update" || schritt == "bauen" { // frisch geholt ist schon der neueste Stand
-				liste = map[string][]string{"update": {"Einrichten.ps1"}, "bauen": {"Direkt.ps1"}}[schritt]
+			if n := danach[schritt]; n != nil { // frisch geholt ist schon der neueste Stand
+				liste = n
 			}
-			if err == nil && schritt == "bauen" {
+			if err == nil && holt {
 				x.aendere(func(e *Einstellungen) { e.BauGeholt = stand })
 			}
-		} else if err == nil && schritt == "bauen" && vonSelbst && stand != "" && x.Einstellung().BauGeholt == stand {
+		} else if schritt == "bauen" && vonSelbst && stand != "" && x.Einstellung().BauGeholt == stand {
 			x.sage("Das Spiel ist schon geladen, der Bau geht weiter.")
 			liste = []string{"Direkt.ps1"}
-		} else if err == nil && (schritt == "update" || schritt == "bauen") && x.eigenerBau() && !hatGit(p) {
+		} else if (schritt == "update" || holt) && x.eigenerBau() && !hatGit(p) {
 			// Der Launcher lädt selbst: nur Geändertes, oder alles, wenn das nicht geht. Dabei zeigt er Tempo und Restzeit.
 			var zip string
-			if schritt == "bauen" {
+			if holt {
 				err = x.holeAenderungen(ctx, p)
 			} else {
 				err = errGanz
 				x.sage("=== Spiel holen ===")
 			}
 			if err == nil {
-				liste = []string{"Direkt.ps1"}
+				liste = danach[schritt]
 				x.aendere(func(e *Einstellungen) { e.BauGeholt = stand })
 			} else if !errors.Is(err, errGanz) {
 				// nichts weiter, der Fehler steht unten
@@ -238,18 +249,22 @@ func (x *Api) werkstattStart(schritt string, a Ausgabe, vonSelbst bool) error {
 				code, err = prozess.Laufe(ctx, prozess.Befehl{Programm: "powershell.exe",
 					Args:   []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(p, "Skripte", skript)},
 					Ordner: p, Umgebung: umgebung}, x.zeile)
-				if err == nil && code == 0 && skript == "Update.ps1" && schritt == "bauen" {
+				if err == nil && code == 0 && skript == "Update.ps1" && holt {
 					x.aendere(func(e *Einstellungen) { e.BauGeholt = stand })
 				}
 				if err != nil || code != 0 {
 					break
 				}
 			}
-		} else if err == nil {
-			err = x.veroeffentliche(ctx, a)
+		} else if err == nil && !gepackt {
+			err = x.veroeffentliche(ctx, a, vonSelbst)
 		}
-		if err == nil && code == 0 && schritt == "bauen" {
+		if err == nil && code == 0 && holt && !gepackt {
 			err = x.tauschePaket(ctx, p)
+		}
+		if err == nil && code == 0 && schritt == "freunde" {
+			_, a.Version = x.paketSpiel()
+			err = x.fuerFreunde(ctx, vonSelbst)
 		}
 		e := WerkstattEnde{Schritt: schritt, Ok: err == nil && code == 0, Abgebrochen: ctx.Err() != nil}
 		if err != nil && !e.Abgebrochen {
@@ -277,7 +292,14 @@ func (x *Api) werkstattStart(schritt string, a Ausgabe, vonSelbst bool) error {
 			x.mu.Unlock()
 			x.aendere(func(e *Einstellungen) { e.BauVersuch = neu })
 		}
-		if schritt == "bauen" || schritt == "paket" {
+		if schritt == "freunde" && !e.Ok && !e.Abgebrochen && !errors.Is(err, spiel.ErrKeinNetz) {
+			x.mu.Lock()
+			neu := x.quellstand
+			x.mu.Unlock()
+			x.aendere(func(e *Einstellungen) { e.HochVersuch = neu })
+			x.hinweis("hochladenFehler", nil)
+		}
+		if schritt == "bauen" || schritt == "paket" || schritt == "freunde" && !e.Ok {
 			if schritt == "bauen" && !e.Ok && !e.Abgebrochen {
 				x.setze(func(z *Zustand) { z.Lage, z.Fehler = "fehler", &Fehler{Art: "bau"} })
 			} else {
@@ -285,8 +307,9 @@ func (x *Api) werkstattStart(schritt string, a Ausgabe, vonSelbst bool) error {
 				x.Suche()
 			}
 		}
-		if e.Ok && schritt == "veroeffentlichen" {
+		if e.Ok && (schritt == "veroeffentlichen" || schritt == "freunde") {
 			x.hinweis("veroeffentlicht", map[string]string{"version": a.Version})
+			x.warteAufEnde()
 			x.Suche()
 		}
 	}()
@@ -332,7 +355,7 @@ func (x *Api) sage(f string, a ...any) {
 	x.zeile(prozess.Zeile{Quelle: "aus", Text: fmt.Sprintf(f, a...)})
 }
 
-func (x *Api) veroeffentliche(ctx context.Context, a Ausgabe) error {
+func (x *Api) veroeffentliche(ctx context.Context, a Ausgabe, still bool) error {
 	a.Titel, a.Text = strings.TrimSpace(a.Titel), strings.TrimSpace(a.Text)
 	if !spiel.VersionOk(a.Version) {
 		return errors.New("Die Versionsnummer braucht drei Zahlen, zum Beispiel 0.1.0.")
@@ -340,7 +363,10 @@ func (x *Api) veroeffentliche(ctx context.Context, a Ausgabe) error {
 	if a.Titel == "" {
 		return errors.New("Die Überschrift fehlt.")
 	}
-	repo, err := github.RepoAus(x.a.Quelle)
+	x.werk.mu.Lock()
+	x.werk.hoch = true
+	x.werk.mu.Unlock()
+	h, err := x.haus(ctx, still) // vor dem Zerlegen: ohne Anmeldung wäre die Arbeit umsonst
 	if err != nil {
 		return err
 	}
@@ -357,6 +383,11 @@ func (x *Api) veroeffentliche(ctx context.Context, a Ausgabe) error {
 			return fmt.Errorf("Version %s ist nicht neuer als %s.", a.Version, st.Spiel.Version)
 		}
 		if alt, err = x.q.Manifest(ctx, st.Spiel.Manifest); err != nil {
+			return err
+		}
+	}
+	if d, err := os.UserHomeDir(); err == nil {
+		if err := ohneNamen(x.paketOrdner(), filepath.Base(d)); err != nil {
 			return err
 		}
 	}
@@ -389,22 +420,39 @@ func (x *Api) veroeffentliche(ctx context.Context, a Ausgabe) error {
 	if len(st.Neuigkeiten) > 30 {
 		st.Neuigkeiten = st.Neuigkeiten[:30]
 	}
-	b, err := json.MarshalIndent(st, "", " ")
-	if err != nil {
+	standDatei := filepath.Join(ablage, "stand.json")
+	schreibeStand := func() error {
+		b, err := json.MarshalIndent(st, "", " ")
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(standDatei, b, 0o644)
+	}
+	if err := schreibeStand(); err != nil {
 		return err
 	}
-	standDatei := filepath.Join(ablage, "stand.json")
-	if err := os.WriteFile(standDatei, b, 0o644); err != nil {
-		return err
+	// Der feste Link zum Setup zeigt immer auf das neueste Release. Ohne das Setup darin liefe er ins Leere.
+	setup, err := x.q.Setup(ctx)
+	if err == nil {
+		s := filepath.Join(ablage, spiel.SetupName)
+		if err = os.WriteFile(s, setup, 0o644); err != nil {
+			return err
+		}
+		g.Dateien = append(g.Dateien, s)
+	} else if !errors.Is(err, spiel.ErrNichtDa) {
+		return fmt.Errorf("Das Setup ließ sich nicht holen: %w", err)
 	}
 	x.sage("=== Hochladen ===")
-	token, err := github.SucheToken(ctx, func(c *exec.Cmd) { prozess.Verstecke(c) })
-	if err != nil {
-		return err
-	}
-	h := &github.Haus{Repo: repo, Token: token}
 	link, err := h.Veroeffentliche(ctx, tag, "The Calloway "+a.Version, a.Titel+"\n\n"+a.Text+"\n\nVerfasst mit Claude 🤖", append(g.Dateien, standDatei), func(n string, i, von int) {
 		x.sage("Datei %d von %d: %s", i, von, n)
+		if n == "stand.json" { // Kam während des langen Hochladens ein neuer Launcher heraus, darf er nicht verschwinden
+			if s, err := x.q.Stand(ctx); err == nil && s.Launcher != nil && (st.Launcher == nil || spiel.Neuer(s.Launcher.Version, st.Launcher.Version)) {
+				st.Launcher = s.Launcher
+				if err := schreibeStand(); err != nil {
+					x.protokoll("stand.json: %v", err)
+				}
+			}
+		}
 	})
 	if err != nil {
 		return err

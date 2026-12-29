@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"calloway-launcher/github"
 	"calloway-launcher/prozess"
 	"calloway-launcher/spiel"
 	"calloway-launcher/tempo"
@@ -35,14 +36,14 @@ type Umgebung interface {
 // Aufbau sind die Vorgaben beim Start.
 type Aufbau struct {
 	Version      string
-	Programm     string // Pfad der eigenen .exe, leer = kein Selbst-Update
-	Daten        string // Ordner für Einstellungen, Sicherungen und Protokolle
-	Spielstaende string // Ordner, in den das Spiel speichert
-	SpielOrdner  string // Vorschlag für die Installation
-	Projekt      string // Ordner mit dem Quellcode, leer = nur Spielen
-	Bauordner    string // eigener Ordner zum Selbstbauen, der Launcher füllt ihn selbst
-	Unreal       bool   // eine Unreal Engine ist da, also lässt sich das Spiel hier bauen
-	Quelle       string // Adresse des GitHub-Repos
+	Programm     string       // Pfad der eigenen .exe, leer = kein Selbst-Update
+	Daten        string       // Ordner für Einstellungen, Sicherungen und Protokolle
+	Spielstaende string       // Ordner, in den das Spiel speichert
+	SpielOrdner  string       // Vorschlag für die Installation
+	Projekt      string       // Ordner mit dem Quellcode, leer = nur Spielen
+	Bauordner    string       // eigener Ordner zum Selbstbauen, der Launcher füllt ihn selbst
+	Quelle       string       // Adresse des GitHub-Repos
+	Haus         *github.Haus // nur für Tests: dorthin lädt „Für Freunde hochladen“, nil = GitHub
 	Umgebung     Umgebung
 	Uhr          func() time.Time
 	NetzPause    time.Duration // Abstand der Versuche ohne Internet, 0 = 15 s
@@ -60,9 +61,11 @@ type Einstellungen struct {
 	ProjektGewaehlt bool   `json:"projektGewaehlt"` // von Hand gewählt, sonst gilt der eigene Bauordner
 	LauncherVersuch string `json:"launcherVersuch"`
 	LauncherZuletzt string `json:"launcherZuletzt"`
-	BauWeiter       bool   `json:"bauWeiter"`  // beim Schließen lief ein Bau: nach dem Start weitermachen
-	BauGeholt       string `json:"bauGeholt"`  // diese Version liegt schon vollständig im Bauordner: beim Weiterbauen nicht noch einmal laden
-	BauVersuch      string `json:"bauVersuch"` // diese Version ließ sich nicht bauen: nicht von selbst wiederholen
+	BauWeiter       bool   `json:"bauWeiter"`   // beim Schließen lief ein Bau: nach dem Start weitermachen
+	BauGeholt       string `json:"bauGeholt"`   // diese Version liegt schon vollständig im Bauordner: beim Weiterbauen nicht noch einmal laden
+	BauVersuch      string `json:"bauVersuch"`  // diese Version ließ sich nicht bauen: nicht von selbst wiederholen
+	Hochladen       bool   `json:"hochladen"`   // neue Versionen von selbst für alle hochladen, wenn dieser PC das darf
+	HochVersuch     string `json:"hochVersuch"` // diese Version ließ sich nicht hochladen: nicht von selbst wiederholen
 }
 
 // Fehler ist ein Fehler, zu dem die Oberfläche den passenden Text kennt.
@@ -134,7 +137,7 @@ func Neu(a Aufbau) (*Api, error) {
 		return nil, err
 	}
 	x := &Api{a: a, q: q}
-	x.e = Einstellungen{AutoUpdate: true, BeimStart: "verkleinern", Bewegung: true, Ordner: a.SpielOrdner}
+	x.e = Einstellungen{AutoUpdate: true, Hochladen: true, BeimStart: "verkleinern", Bewegung: true, Ordner: a.SpielOrdner}
 	if b, err := os.ReadFile(x.datei("einstellungen.json")); err == nil {
 		_ = json.Unmarshal(b, &x.e)
 	}
@@ -145,10 +148,14 @@ func Neu(a Aufbau) (*Api, error) {
 		x.e.Projekt = a.Projekt
 	}
 	// Bis 0.2.0 baute der Launcher in einem Ordner, den jemand von Hand angelegt hatte. Jetzt nimmt er seinen eigenen, der alte darf weg.
+	// Gebaut wird nur, wo schon gebaut wurde. Alle anderen laden das fertige Spiel, auch wenn eine Unreal Engine da ist.
 	if a.Projekt == "" && a.Bauordner != "" && !(x.e.ProjektGewaehlt && IstProjekt(x.e.Projekt)) {
-		if x.e.Projekt != "" || a.Unreal || IstProjekt(a.Bauordner) {
-			x.e.Projekt, x.e.ProjektGewaehlt = a.Bauordner, false
+		if IstProjekt(a.Bauordner) || x.e.Projekt != "" && x.e.Projekt != a.Bauordner {
+			x.e.Projekt = a.Bauordner
+		} else {
+			x.e.Projekt = ""
 		}
+		x.e.ProjektGewaehlt = false
 	}
 	if x.e.Projekt != "" && x.e.Projekt != a.Bauordner && !IstProjekt(x.e.Projekt) {
 		x.e.Projekt = ""
@@ -362,7 +369,12 @@ func (x *Api) beurteileNur(netzFehler error, darfLaden bool) {
 	// Wer den Quellcode hat, spielt sein selbst gebautes Spiel, solange kein neueres veröffentlicht ist.
 	selbst := alt == nil && x.Einstellung().Projekt != "" && (m == nil || exe != "" && !spiel.Neuer(m.Version, eigen))
 	bauNeu := selbst && !baut && netzFehler == nil && exe != "" && quellstand != "" && spiel.Neuer(quellstand, eigen)
-	geplant := x.planeBau(quellstand, bauNeu)
+	oben := "0.0.0"
+	if m != nil {
+		oben = m.Version
+	}
+	fehltOben := selbst && !x.werkLaeuft() && netzFehler == nil && exe != "" && quellstand != "" && !bauNeu && spiel.Neuer(quellstand, oben)
+	geplant := x.planeBau(quellstand, bauNeu, fehltOben) && bauNeu
 	x.setze(func(z *Zustand) {
 		z.VonSelbst = geplant
 		z.Fehler, z.Installiert, z.Rest, z.Rate, z.Fertig, z.Gesamt = nil, "", -1, -1, 0, 0
@@ -616,7 +628,7 @@ func (x *Api) Einstellung() Einstellungen { x.mu.Lock(); defer x.mu.Unlock(); re
 // Stelle speichert Einstellungen aus der Oberfläche. Ordner und Projekt gehen eigene Wege.
 func (x *Api) Stelle(n Einstellungen) {
 	x.aendere(func(e *Einstellungen) {
-		e.AutoUpdate, e.Bewegung = n.AutoUpdate, n.Bewegung
+		e.AutoUpdate, e.Bewegung, e.Hochladen = n.AutoUpdate, n.Bewegung, n.Hochladen
 		if n.Tempo >= 0 && n.Tempo <= 1000 {
 			e.Tempo = n.Tempo
 		}

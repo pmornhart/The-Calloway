@@ -12,7 +12,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"sync/atomic"
 	"time"
 
@@ -119,7 +118,7 @@ func main() {
 	f := &fenster{}
 	steuerung, err := api.Neu(api.Aufbau{Version: Version, Programm: exe, Daten: lokal("TheCallowayLauncher"),
 		Spielstaende: lokal("TheCalloway", "Saved", "SaveGames"), SpielOrdner: lokal("Programs", "TheCalloway", "Spiel"),
-		Projekt: projekt, Bauordner: bauordner(), Unreal: unrealDa(), Quelle: quelle, Umgebung: f})
+		Projekt: projekt, Bauordner: bauordner(), Quelle: quelle, Umgebung: f})
 	if err != nil {
 		stirb(err)
 	}
@@ -161,28 +160,6 @@ func bauordner() string {
 		return l + `\CallowayBau`
 	}
 	return o
-}
-
-// unrealDa sucht eine Unreal Engine an denselben Stellen wie Skripte/Calloway.ps1.
-func unrealDa() bool {
-	if b, err := os.ReadFile(filepath.Join(os.Getenv("ProgramData"), "Epic", "UnrealEngineLauncher", "LauncherInstalled.dat")); err == nil && strings.Contains(string(b), `"UE_5.`) {
-		return true
-	}
-	var orte []string
-	if h, err := os.UserHomeDir(); err == nil {
-		orte = append(orte, filepath.Join(h, "Epic Games"))
-	}
-	for l := 'C'; l <= 'Z'; l++ {
-		for _, o := range []string{`Epic Games`, `Program Files\Epic Games`, `Unreal Engine`} {
-			orte = append(orte, string(l)+`:\`+o)
-		}
-	}
-	for _, o := range orte {
-		if t, _ := filepath.Glob(filepath.Join(o, "UE_5*", "Engine", "Build", "Build.version")); len(t) > 0 {
-			return true
-		}
-	}
-	return false
 }
 
 // zieheEin kopiert den Launcher aus dem Download-Ordner an seinen festen Platz und legt Verknüpfungen an.

@@ -5,6 +5,8 @@ package github
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -43,11 +45,24 @@ func RepoAus(adresse string) (string, error) {
 }
 
 // SucheToken nimmt die Anmeldung, die auf dem PC schon da ist: Umgebung, gh oder Git.
-// Der Wert wird nie ausgegeben oder gespeichert.
-func SucheToken(ctx context.Context, versteckt func(*exec.Cmd)) (string, error) {
+// Der Wert wird nie ausgegeben oder gespeichert. Auf einem PC können mehrere Konten angemeldet sein,
+// deshalb zählt nur eine Anmeldung, die passt annimmt. konto ist das Konto, dem das Repo gehört.
+// still: nur nehmen, was schon da ist, und nie ein Fenster zum Anmelden öffnen.
+func SucheToken(ctx context.Context, konto string, still bool, versteckt func(*exec.Cmd), passt func(token string) error) (string, error) {
+	fehler := ErrAnmeldung
+	gut := func(t string) bool {
+		if t = strings.TrimSpace(t); t == "" {
+			return false
+		}
+		err := passt(t)
+		if err != nil && !errors.Is(err, ErrAnmeldung) {
+			fehler = err
+		}
+		return err == nil
+	}
 	for _, n := range []string{"GH_TOKEN", "GITHUB_TOKEN"} {
-		if t := strings.TrimSpace(os.Getenv(n)); t != "" {
-			return t, nil
+		if t := os.Getenv(n); gut(t) {
+			return strings.TrimSpace(t), nil
 		}
 	}
 	lauf := func(ein, name string, args ...string) string {
@@ -55,6 +70,9 @@ func SucheToken(ctx context.Context, versteckt func(*exec.Cmd)) (string, error) 
 		defer stopp()
 		cmd := exec.CommandContext(c, name, args...)
 		cmd.Stdin = strings.NewReader(ein)
+		if still {
+			cmd.Env = append(os.Environ(), "GCM_INTERACTIVE=never", "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=", "SSH_ASKPASS=")
+		}
 		if versteckt != nil {
 			versteckt(cmd)
 		}
@@ -64,15 +82,39 @@ func SucheToken(ctx context.Context, versteckt func(*exec.Cmd)) (string, error) 
 		}
 		return string(b)
 	}
-	if t := strings.TrimSpace(lauf("", "gh", "auth", "token")); t != "" {
-		return t, nil
-	}
-	for _, z := range strings.Split(lauf("protocol=https\nhost=github.com\n\n", "git", "credential", "fill"), "\n") {
-		if t, ok := strings.CutPrefix(strings.TrimSpace(z), "password="); ok && t != "" {
-			return t, nil
+	for _, args := range [][]string{{"auth", "token", "--user", konto}, {"auth", "token"}} {
+		if t := lauf("", "gh", args...); gut(t) {
+			return strings.TrimSpace(t), nil
 		}
 	}
-	return "", ErrAnmeldung
+	for _, name := range []string{"", "username=" + konto + "\n"} { // erst was da ist, sonst fragt Git nach dem richtigen Konto
+		aus := lauf("protocol=https\nhost=github.com\n"+name+"\n", "git", "credential", "fill")
+		for _, z := range strings.Split(aus, "\n") {
+			if t, ok := strings.CutPrefix(strings.TrimSpace(z), "password="); ok && gut(t) {
+				if !still {
+					lauf(strings.TrimSpace(aus)+"\n\n", "git", "credential", "approve") // Git merkt sich die Anmeldung, ab dann geht es ohne Fenster
+				}
+				return t, nil
+			}
+		}
+	}
+	return "", fehler
+}
+
+// Schreibrecht prüft, ob diese Anmeldung in das Repo hochladen darf.
+func (h *Haus) Schreibrecht(ctx context.Context) error {
+	var r struct {
+		Permissions struct {
+			Push bool `json:"push"`
+		} `json:"permissions"`
+	}
+	if _, err := h.ruf(ctx, "GET", h.api(""), nil, 0, "", &r); err != nil {
+		return err
+	}
+	if !r.Permissions.Push {
+		return ErrAnmeldung
+	}
+	return nil
 }
 
 func (h *Haus) ruf(ctx context.Context, art, adresse string, rumpf io.Reader, laenge int64, typ string, ziel any) (int, error) {
@@ -126,6 +168,7 @@ type anhang struct {
 	Name  string `json:"name"`
 	Size  int64  `json:"size"`
 	State string `json:"state"`
+	Summe string `json:"digest"` // "sha256:…", bei alten Dateien leer
 }
 
 type release struct {
@@ -176,6 +219,19 @@ func (h *Haus) Veroeffentliche(ctx context.Context, tag, titel, text string, dat
 	return fertig.HTMLURL, nil
 }
 
+func pruefsumme(pfad string) (string, error) {
+	f, err := os.Open(pfad)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
+}
+
 func (h *Haus) ladeHoch(ctx context.Context, rel *release, pfad string) error {
 	s, err := os.Stat(pfad)
 	if err != nil {
@@ -206,7 +262,7 @@ func (h *Haus) ladeHoch(ctx context.Context, rel *release, pfad string) error {
 			}
 			continue
 		}
-		vorhanden := false
+		vorhanden, summe := false, ""
 		for _, a := range da {
 			if a.Name != name {
 				continue
@@ -214,6 +270,17 @@ func (h *Haus) ladeHoch(ctx context.Context, rel *release, pfad string) error {
 			if a.State == "uploaded" && a.Size == s.Size() && (versuch > 0 && letzter != nil) {
 				vorhanden = true // der letzte Versuch kam an, nur die Antwort ging verloren
 				break
+			}
+			if a.State == "uploaded" && a.Size == s.Size() && a.Summe != "" { // schon beim letzten Mal hochgeladen
+				if summe == "" {
+					if summe, err = pruefsumme(pfad); err != nil {
+						return err
+					}
+				}
+				if a.Summe == summe {
+					vorhanden = true
+					break
+				}
 			}
 			if _, err := h.ruf(ctx, "DELETE", h.api(fmt.Sprintf("/releases/assets/%d", a.ID)), nil, 0, "", nil); err != nil {
 				letzter = err

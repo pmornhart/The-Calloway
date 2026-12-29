@@ -186,7 +186,6 @@
     if (lage === 'neu_bauen') verweise.push(z.vonSelbst ? h('button.textknopf', { onclick: () => schritt('bauen') }, T.verweis.jetztBauen) : h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
     if (lage === 'update_da') verweise.push(h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
     if (lage === 'update_da' && z.neuigkeiten && z.neuigkeiten.length) verweise.push(h('button.textknopf', { onclick: () => neuigkeit(0) }, T.verweis.wasIstNeu));
-    if (lage === 'nichts_da' && !z.werkstatt) verweise.push(h('button.textknopf', { onclick: tue(() => go().SelbstBauen()) }, T.verweis.selbstBauen));
     if (lage === 'nichts_da') verweise.push(h('button.textknopf', { onclick: tue(() => go().Suche()) }, T.verweis.nochmalSuchen));
     return h('div.stand', { 'data-ton': lage === 'bereit' ? 'gut' : null },
       h('p.stand-titel', null, lage === 'bereit' ? bild('haken') : null, titel),
@@ -217,6 +216,7 @@
     const m = T.mehr, da = !!z.installiert && !z.eigen;
     return h('div.menue', { role: 'menu' },
       z.eigen ? p('kiste', m.neuBauen, () => schritt('bauen')) : null,
+      z.werkstatt ? p('hoch', m.freunde, fuerFreunde) : null,
       da ? p('werkzeug', m.reparieren, tue(() => go().Repariere())) : null,
       p('ordner', m.spielordner, tue(() => go().Oeffne(z.eigen ? 'paket' : 'spiel'))), p('diskette', m.spielstaende, tue(() => go().Oeffne('staende'))),
       z.angefangen > 0 || da ? h('div.trenner') : null,
@@ -263,7 +263,7 @@
 
   /* ---------------------------------------------------------------- Seite Werkstatt */
 
-  const SCHRITTE = [['bauen', 'haken'], ['einrichten', 'werkzeug'], ['update', 'neu'], ['starten', 'start'], ['paket', 'kiste'], ['veroeffentlichen', 'hoch']];
+  const SCHRITTE = [['bauen', 'haken'], ['einrichten', 'werkzeug'], ['update', 'neu'], ['starten', 'start'], ['paket', 'kiste'], ['freunde', 'hoch']];
   const zeit = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; };
 
   function werkstandText() {
@@ -289,8 +289,8 @@
         h('div.werk-bereit', null, plakette(info.gebaut, info.gebaut ? 'Spiel gebaut' : 'Noch nicht gebaut'), plakette(info.paket > 0, info.paket > 0 ? w.bereit.paket + ' ' + menge(info.paket) : w.bereit.paketFehlt))),
       h('div.werk-liste', null, SCHRITTE.map(([id, icon]) => {
         const s = w.schritt[id], lauf = laeuft && werk.schritt === id;
-        return h('button.schritt', { 'data-lauf': lauf ? 1 : null, 'data-stand': werk.stand[id], 'data-besonders': id === 'veroeffentlichen' ? 1 : null, 'aria-disabled': laeuft && !lauf ? 'true' : null,
-          onclick: () => { if (laeuft) { if (!lauf) hinweis(T.hinweis.schrittLaeuft, 'warn'); return; } if (id === 'veroeffentlichen') veroeffentlichen(); else schritt(id); } },
+        return h('button.schritt', { 'data-lauf': lauf ? 1 : null, 'data-stand': werk.stand[id], 'data-besonders': id === 'freunde' ? 1 : null, 'aria-disabled': laeuft && !lauf ? 'true' : null,
+          onclick: () => { if (laeuft) { if (!lauf) hinweis(T.hinweis.schrittLaeuft, 'warn'); return; } if (id === 'freunde') fuerFreunde(); else schritt(id); } },
           h('span.schritt-zeichen', null, bild(lauf ? 'rad' : icon)), h('span', null, h('span.schritt-name', null, s.name), h('span.schritt-text', null, s.text)),
           h('span.schritt-rechts', null, h('span.schritt-los', null, lauf ? w.laeuft : w.starten), h('span.schritt-dauer', null, s.dauer)));
       })),
@@ -321,29 +321,16 @@
     }
   }
 
+  // Packen und Hochladen in einem: Danach laden Freunde das Spiel fertig herunter, ohne Unreal.
+  function fuerFreunde() {
+    if (werk.art === 'laeuft') return hinweis(T.hinweis.schrittLaeuft, 'warn');
+    frage(T.frage.freundeTitel, T.frage.freundeText, T.frage.freundeJa, T.frage.freundeNein, () => { zeige('werkstatt'); schritt('freunde'); });
+  }
+
   async function ladeWerkstatt() {
     if (!z.werkstatt) return;
     werk.info = await go().Werkstatt();
     if (seite === 'werkstatt') zeichneSeite();
-  }
-
-  function veroeffentlichen() {
-    const w = T.werkstatt, info = werk.info || {}, m = /^(\d+)\.(\d+)\.(\d+)$/.exec(info.neueste || '');
-    const nr = h('input.feld', { value: m ? m[1] + '.' + (Number(m[2]) + 1) + '.0' : '0.1.0', maxlength: 20, id: 'v-nr' });
-    const titel = h('input.feld', { maxlength: 80, id: 'v-titel', placeholder: 'Zum Beispiel: Neue Autos in der Garage' });
-    const text = h('textarea.feld', { maxlength: 2000, id: 'v-text' });
-    const da = info.paket > 0;
-    const los = h('button.knopf.voll', { disabled: !da, onclick: () => {
-      if (!/^\d+\.\d+\.\d+$/.test(nr.value.trim())) { nr.focus(); return; }
-      if (!titel.value.trim()) { titel.focus(); return; }
-      zu(); schritt('veroeffentlichen', { version: nr.value.trim(), titel: titel.value.trim(), text: text.value.trim() });
-    } }, w.vLos);
-    blatt('mittel', w.vTitel, [
-      h('div.kasten', { 'data-ton': da ? 'gut' : 'warn' }, bild(da ? 'haken' : 'warnung'), h('span', null, da ? t(w.vPaketDa, { groesse: menge(info.paket), datum: datum(info.paketVom) }) + ' ' + w.vKnapp : w.vPaketFehlt)),
-      h('label.feld-name', { for: 'v-nr' }, w.vNummer), h('div.feld-zeile', null, nr), info.neueste ? h('span.feld-hinweis', null, t(w.vNummerHinweis, { version: info.neueste })) : null,
-      h('label.feld-name', { for: 'v-titel' }, w.vUeberschrift), h('div.feld-zeile', null, titel),
-      h('label.feld-name', { for: 'v-text' }, w.vText), h('div.feld-zeile', null, text)
-    ], [h('button.knopf.rand', { onclick: zu }, w.vAbbrechen), los]);
   }
 
   /* ---------------------------------------------------------------- Zeichnen */
@@ -464,6 +451,7 @@
     let inhalt;
     if (reiter === 'allgemein') inhalt = [h('h3', null, x.reiter.allgemein),
       wahl(x.autoUpdate, x.autoUpdateText, schalter({ feld: 'autoUpdate', titel: x.autoUpdate }, e.autoUpdate)),
+      z.werkstatt ? wahl(x.hochladen, x.hochladenText, schalter({ feld: 'hochladen', titel: x.hochladen }, e.hochladen)) : null,
       wahl(x.tempo, x.tempoText, auswahl('tempo', x.tempoWahl, e.tempo, true, x.tempo)),
       wahl(x.beimStart, x.beimStartText, auswahl('beimStart', x.beimStartWahl, e.beimStart, false, x.beimStart)),
       wahl(x.bewegung, x.bewegungText, schalter({ feld: 'bewegung', titel: x.bewegung }, e.bewegung))];
@@ -482,6 +470,7 @@
       h('div.ueber-kopf', null, siegel(), h('div', null, h('b', null, t(x.ueberLauncher, { version: z.launcher })), h('span', null, z.installiert ? t(x.ueberSpiel, { version: z.installiert }) : x.ueberKeinSpiel))),
       h('div.ueber-text', null, h('p.hell', null, x.daten), h('p', null, x.bilder), h('p', null, x.schriften), h('p.hell', null, x.verfasst)),
       h('div.ueber-knoepfe', null, klein(x.suchen, () => { zu(); kleinGemeldet = true; tue(() => go().Aktualisiere())(); }), klein(x.protokolle, tue(() => go().Oeffne('daten'))),
+        z.werkstatt ? null : klein(T.verweis.selbstBauen, async () => { zu(); await go().SelbstBauen(); }),
         z.werkstatt ? null : klein(x.werkstatt, async () => { try { if (await go().WaehleProjekt()) { zu(); zeige('werkstatt'); ladeWerkstatt(); } } catch (f) { hinweis(String(f), 'warn'); } }))];
     // Ist das Fenster schon offen, bleibt es stehen und nur die rechte Seite wechselt.
     const da = $('ueber').querySelector('.blatt.einstellungen');
@@ -525,7 +514,7 @@
   });
 
   window.runtime.EventsOn('zustand', neuerZustand);
-  window.runtime.EventsOn('hinweis', (d) => hinweis(t(T.hinweis[d.name] || '', d.werte || {}), d.name === 'launcherAlt' ? 'warn' : null));
+  window.runtime.EventsOn('hinweis', (d) => hinweis(t(T.hinweis[d.name] || '', d.werte || {}), d.name === 'launcherAlt' || d.name === 'hochladenFehler' ? 'warn' : null));
   window.runtime.EventsOn('selbstupdate', (an) => {
     $('ueber').replaceChildren(...(an ? [h('div.selbst', { role: 'alert' }, h('div', null, siegel(), h('h2', null, T.selbstupdate.titel), h('p', null, T.selbstupdate.text), an.fertig ? h('div.balken', null, h('i', { style: 'width:' + an.fertig * 100 / an.gesamt + '%' })) : h('div.balken', { 'data-unbestimmt': 1 }, h('i')),
       an.fertig ? h('p', null, menge(an.fertig) + ' von ' + menge(an.gesamt) + ' · ' + rest(an.rest)) : null))] : []));

@@ -14,14 +14,22 @@ import (
 // mit voller Kraft. Wer spielt, hält den Bau an. Danach geht es weiter, Unreal behält das schon Gerechnete.
 
 // planeBau stellt den Wecker für den nächsten Bau, wenn eine neue Version da ist und nichts dagegen spricht.
-func (x *Api) planeBau(neu string, darf bool) (geplant bool) {
+// Ist sie hier schon spielbar, aber noch nicht für alle da, packt und lädt er sie hoch.
+func (x *Api) planeBau(neu string, bauen, hochladen bool) (geplant bool) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	if x.bauWecker != nil {
 		x.bauWecker.Stop()
 		x.bauWecker = nil
 	}
-	if !darf || neu == "" || !x.e.AutoUpdate || x.e.BauVersuch == neu || x.bauLass == neu || x.zu {
+	schritt, lage := "bauen", "neu_bauen"
+	switch {
+	case neu == "" || x.bauLass == neu || x.zu:
+		return false
+	case bauen && x.e.AutoUpdate && x.e.BauVersuch != neu:
+	case hochladen && x.e.Hochladen && x.e.HochVersuch != neu:
+		schritt, lage = "freunde", "bereit"
+	default:
 		return false
 	}
 	pause := x.a.BauPause
@@ -30,11 +38,17 @@ func (x *Api) planeBau(neu string, darf bool) (geplant bool) {
 	}
 	x.bauWecker = time.AfterFunc(pause, func() {
 		x.mu.Lock()
-		passt := x.z.Lage == "neu_bauen" && x.quellstand == neu && x.e.AutoUpdate && !x.zu
+		passt := x.z.Lage == lage && x.quellstand == neu && !x.zu && (schritt == "bauen" && x.e.AutoUpdate || schritt == "freunde" && x.e.Hochladen)
 		x.mu.Unlock()
+		if passt && schritt == "freunde" { // still: Ein PC ohne Anmeldung soll nicht plötzlich danach fragen
+			if _, err := x.haus(context.Background(), true); err != nil {
+				x.protokoll("Hochladen von selbst: %v", err)
+				return
+			}
+		}
 		if passt {
-			x.protokoll("Baut %s im Hintergrund", neu)
-			if err := x.werkstattStart("bauen", Ausgabe{}, true); err != nil {
+			x.protokoll("%s %s im Hintergrund", schritt, neu)
+			if err := x.werkstattStart(schritt, Ausgabe{}, true); err != nil {
 				x.protokoll("Hintergrundbau: %v", err)
 			}
 		}
@@ -75,7 +89,11 @@ func (x *Api) halteBauAn() bool {
 		x.werk.mu.Unlock()
 		return true
 	}
-	if x.werk.schritt != "bauen" {
+	if x.werk.hoch {
+		x.werk.mu.Unlock()
+		return true
+	}
+	if x.werk.schritt != "bauen" && x.werk.schritt != "freunde" {
 		x.werk.mu.Unlock()
 		return false
 	}

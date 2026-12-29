@@ -19,7 +19,7 @@ Ruhig, höflich, immer einen Schritt voraus: So baust du dir dein Imperium zurü
 </div>
 
 > [!NOTE]
-> Das Spiel ist noch in Arbeit. Es gibt noch keine fertige Version zum Herunterladen: Der Launcher baut das Spiel auf deinem PC, dafür brauchst du Unreal Engine 5.8.
+> Das Spiel ist noch in Arbeit. Zum Spielen brauchst du **keine Unreal Engine**: Der Launcher lädt das fertige Spiel herunter. Steht dort „Noch nicht da“, wird die Version gerade noch gepackt und hochgeladen.
 
 ## Die Geschichte
 
@@ -133,15 +133,15 @@ Die nächsten Bilder sind in Blender gerendert oder nachgebaut, keine Spielaufna
 ## Installation
 
 1. **[Setup herunterladen](https://github.com/pmornhart/The-Calloway/releases/latest/download/The-Calloway-Setup.exe)** und doppelt anklicken. Es holt den Launcher und startet ihn.
-2. Im Launcher auf **„Spiel bauen“** klicken. Der Download ist gut 300 MB groß, danach baut dein PC das Spiel. Das dauert beim ersten Mal lange, der Launcher zeigt die Restzeit. Spätere Updates laden und bauen nur, was sich geändert hat.
+2. Im Launcher auf **„Installieren“** klicken. Er lädt das fertige Spiel herunter und zeigt Tempo und Restzeit. Bauen musst du nichts.
 3. Auf **„Spielen“** klicken.
 
-Updates baut dein PC von selbst im Hintergrund, solange der Launcher offen ist. Der Spielstand bleibt erhalten.
+Updates lädt der Launcher von selbst, und nur das, was sich geändert hat. Der Spielstand bleibt erhalten.
 
 ![Der Launcher](Doku/Bilder/launcher.jpg)
 
 > [!IMPORTANT]
-> Zum Bauen brauchst du **Unreal Engine 5.8** aus dem Epic Games Launcher und **Visual Studio 2022** mit „Spieleentwicklung mit C++“ (oder die Build Tools 2022 mit C++ und dem .NET Framework 4.8 SDK). Setup und Launcher sind nicht signiert, Windows fragt deshalb beim ersten Start nach. Details stehen in [ANLEITUNG.txt](ANLEITUNG.txt).
+> Setup und Launcher sind nicht signiert, Windows fragt deshalb beim ersten Start nach. Details stehen in [ANLEITUNG.txt](ANLEITUNG.txt). Wer das Spiel aus dem Quellcode bauen will, braucht **Unreal Engine 5.8** und **Visual Studio 2022** mit „Spieleentwicklung mit C++“ (Launcher: Einstellungen > Über > „Selbst bauen“).
 
 <div align="center"><br><img src="Doku/Bilder/Git/linie.png" width="70%" alt=""></div>
 

@@ -2,6 +2,7 @@ package github
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,6 +23,8 @@ type nachbau struct {
 	stoere  int // so viele Uploads schlagen fehl
 	frei    bool
 	recht   bool
+	summen  bool
+	hoch    int
 }
 
 func neu(t *testing.T) *nachbau {
@@ -34,6 +37,8 @@ func neu(t *testing.T) *nachbau {
 		}
 		p := strings.TrimPrefix(r.URL.Path, "/repos/a/b")
 		switch {
+		case r.Method == "GET" && p == "":
+			fmt.Fprint(w, `{"permissions":{"push":true}}`)
 		case r.Method == "GET" && p == "/releases":
 			if n.rel == nil {
 				fmt.Fprint(w, "[]")
@@ -47,7 +52,11 @@ func neu(t *testing.T) *nachbau {
 		case r.Method == "GET" && p == "/releases/7/assets":
 			l := []anhang{}
 			for k, v := range n.dateien {
-				l = append(l, anhang{ID: ids[k], Name: k, Size: int64(len(v)), State: "uploaded"})
+				a := anhang{ID: ids[k], Name: k, Size: int64(len(v)), State: "uploaded"}
+				if n.summen {
+					a.Summe = fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(v)))
+				}
+				l = append(l, a)
 			}
 			json.NewEncoder(w).Encode(l)
 		case r.Method == "DELETE":
@@ -59,6 +68,7 @@ func neu(t *testing.T) *nachbau {
 			w.WriteHeader(204)
 		case r.Method == "POST" && r.URL.Path == "/hoch":
 			b, _ := io.ReadAll(r.Body)
+			n.hoch++
 			k := r.URL.Query().Get("name")
 			if _, da := n.dateien[k]; da {
 				w.WriteHeader(422)
@@ -133,5 +143,38 @@ func TestRepoAus(t *testing.T) {
 		if r, err := RepoAus(a); r != soll || (err != nil) != (soll == "") {
 			t.Errorf("%q: %q %v", a, r, err)
 		}
+	}
+}
+
+func TestSchonHochgeladenBleibt(t *testing.T) {
+	n := neu(t)
+	n.summen = true
+	d := t.TempDir()
+	a, b := filepath.Join(d, "a.paket"), filepath.Join(d, "b.paket")
+	os.WriteFile(a, []byte("eins"), 0o644)
+	os.WriteFile(b, []byte("zwei"), 0o644)
+	h := &Haus{Api: n.URL, Repo: "a/b", Token: "geheim", Warten: time.Microsecond}
+	os.WriteFile(b, []byte("alt!"), 0o644)
+	if _, err := h.Veroeffentliche(context.Background(), "v", "T", "x", []string{a, b}, nil); err != nil {
+		t.Fatal(err)
+	}
+	n.rel["draft"], n.hoch = true, 0 // als wäre es kurz vor dem Freigeben abgebrochen
+	os.WriteFile(b, []byte("zwei"), 0o644)
+	if _, err := h.Veroeffentliche(context.Background(), "v", "T", "x", []string{a, b}, nil); err != nil || n.hoch != 1 || n.dateien["b.paket"] != "zwei" {
+		t.Fatal(err, n.hoch, n.dateien)
+	}
+}
+
+func TestSucheToken(t *testing.T) {
+	t.Setenv("GH_TOKEN", "falsches Konto")
+	t.Setenv("GITHUB_TOKEN", "richtig")
+	passt := func(s string) error {
+		if s != "richtig" {
+			return ErrAnmeldung
+		}
+		return nil
+	}
+	if s, err := SucheToken(context.Background(), "a", true, nil, passt); s != "richtig" || err != nil {
+		t.Fatal(err)
 	}
 }

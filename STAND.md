@@ -3,6 +3,12 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Launcher 0.4.0: Spielen ohne Unreal Engine (Vorgabe von Philip, 29.12.2026, auf Windows noch nicht mit dem echten Spiel gelaufen):**
+  - Auf GitHub soll jede Version fertig zum Herunterladen liegen. Der Launcher lädt das fertige Spiel, gebaut wird nur noch dort, wo schon Quellcode im Bauordner liegt. Eine installierte Unreal Engine allein macht niemanden mehr zum Bauer.
+  - **„Für alle hochladen“** (`Launcher/api/freunde.go`, Schritt `freunde`): Anmeldung prüfen, neuesten Stand holen, `Paket.ps1`, zerlegen, hochladen. Bricht es ab, bleibt das Gepackte und schon Hochgeladenes (Vergleich über die Prüfsumme bei GitHub).
+  - **Von selbst:** Ist eine Version hier spielbar, aber nicht oben, startet `planeBau` das Hochladen nach zwei Minuten. Nur wenn der PC ohne Nachfrage Schreibrecht hat. Schalter in den Einstellungen (`Hochladen`).
+  - Jedes Spiel-Release bekommt das Setup mit, sonst liefe der feste Link `latest/download/The-Calloway-Setup.exe` ins Leere. Der Benutzername wird aus den Programmen genommen (`ohneNamen`), der Abschnitt mit dem Android-SecurityToken kommt nicht ins Paket (`IniSectionDenylist`).
+  - Packen geht nur auf einem PC mit Unreal, nicht in GitHub Actions und nicht in der Cloud. Test `TestFuerFreunde` spielt den ganzen Weg nach.
 - **Spiel 0.6.0: Vorladen, Autos knacken, neue Polizei (29.12.2026, noch nicht in Unreal gelaufen):**
   - **Vorladen** (`CallowayVorladen.cpp`): Modelle, Bilder, Stoffe und Klänge laden schon im Hauptmenü. Das Bild geht erst auf, wenn alles da ist und Straße und Gehwege gefüllt sind (`Prepared`, `FillTown`), beim ersten Mal höchstens 40 Sekunden, später 6. Unten rechts steht „Lädt … %“.
   - **Mara** wird am Anfang nur noch einmal angerufen: Das Ende der Szene `anruf` ist kürzer, danach wählt Lucian von selbst.
@@ -451,7 +457,7 @@
 4. City Sample (kostenlos auf Fab) für Häuser in Kinoqualität einbauen. Bisher eigene prozedurale Stadt.
 5. Nebenmissionen: Abläufe sind seit 0.5.3 deutlich verschiedener. Weitere Bausteine in `PHASEN`, `AUFBAU`, `JAGD`, `COUP` (`Tools/story_bauen.py`), Spielzeit muss über 40 h bleiben.
 6. **Offene Stadt im echten Spiel ausprobieren** (nach dem ersten Build): Lage der Ladentüren, Verhalten der Streifen, Sitz von Hut und Schuhen, Lesbarkeit der Menüs.
-7. **Launcher:** „Spiel bauen“ einmal auf dem PC laufen lassen. Danach erste Spielversion hochladen, dann Installieren und Update einmal mit dem richtigen Spiel ausprobieren. Der Launcher ist nicht signiert.
+7. **Launcher:** Erste Spielversion hochladen (Launcher 0.4.0, „Für alle hochladen“), dann Installieren und Update einmal auf einem PC ohne Unreal ausprobieren. Der Launcher ist nicht signiert.
 
 ## Wichtige Infos
 - Story ändern: Textdateien in `Story/`, dann `python3 Tools/story_bauen.py` (`--check` prüft nur).

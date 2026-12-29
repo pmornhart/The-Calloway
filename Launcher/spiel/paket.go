@@ -18,8 +18,9 @@ import (
 	"calloway-launcher/stueck"
 )
 
-// maxPaket begrenzt eine Paketdatei. GitHub erlaubt knapp 2 GiB je Datei.
-var maxPaket int64 = 1 << 30
+// maxPaket begrenzt eine Paketdatei. GitHub erlaubt knapp 2 GiB je Datei, kleiner ist besser:
+// Reißt beim Hochladen die Verbindung ab, beginnt nur diese eine Datei neu.
+var maxPaket int64 = 256 << 20
 
 const mittlereStueckgroesse = 256 << 10
 

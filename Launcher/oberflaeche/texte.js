@@ -41,8 +41,8 @@
       laeuft:           { knopf: 'Spiel läuft',        titel: 'Viel Spaß in Port Halden.',                text: 'Der Launcher wartet hier, bis du fertig bist.' },
       kein_netz_spiel:  { knopf: 'Spielen',            titel: 'Kein Internet. Spielen geht trotzdem.',    text: 'Version {installiert}. Nach Updates wird gesucht, sobald du wieder verbunden bist.' },
       kein_netz:        { knopf: 'Nochmal versuchen',  titel: 'Kein Internet.',                           text: 'Es geht von selbst weiter, sobald die Verbindung wieder da ist. Nächster Versuch in {sekunden} Sekunden.' },
-      nichts_da:        { knopf: 'Noch nicht da',      titel: 'Das Spiel ist noch nicht erschienen.',     text: 'Sobald die erste Version fertig ist, kannst du sie hier laden.' },
-      nichts_da_werkstatt: { text: 'Die erste Version veröffentlichst du in der Werkstatt.' },
+      nichts_da:        { knopf: 'Noch nicht da',      titel: 'Das Spiel ist noch nicht hochgeladen.',    text: 'Sobald es da ist, lädst du es hier fertig herunter. Unreal Engine brauchst du nicht.' },
+      nichts_da_werkstatt: { text: 'Hochladen kannst du es in der Werkstatt.' },
       bauen:            { knopf: 'Spiel bauen',        titel: 'Ein Klick, dann baut dein PC das Spiel.',  text: 'Der Launcher holt alles selbst. Beim ersten Mal dauert das eine Weile, danach geht es viel schneller.' },
       neu_bauen:        { knopf: 'Update bauen',       titel: 'Version {neueste} ist da.',                text: 'Der PC holt sie und baut sie. Dein Spielstand bleibt erhalten.' },
       baut:             { knopf: 'Baut …',             titel: 'Dein PC baut das Spiel', titelLaden: 'Spiel wird heruntergeladen · Schritt {nr} von {von}', titelSchritt: 'Dein PC baut das Spiel · Schritt {nr} von {von}', titelUpdate: 'Update wird gebaut · Schritt {nr} von {von}' },
@@ -74,6 +74,7 @@
     mehr: {
       reparieren: 'Dateien reparieren',
       neuBauen: 'Neu bauen',
+      freunde: 'Für alle hochladen …',
       spielordner: 'Spielordner öffnen',
       spielstaende: 'Spielstände öffnen',
       entfernen: 'Spiel entfernen …',
@@ -131,6 +132,8 @@
 
       autoUpdate: 'Updates von selbst holen',
       autoUpdateText: 'Neue Versionen lädt oder baut dein PC im Hintergrund, solange der Launcher offen ist. Beim Spielen macht er Pause.',
+      hochladen: 'Neue Versionen für alle hochladen',
+      hochladenText: 'Ist eine Version fertig, packt dein PC sie und lädt sie hoch. So brauchen andere kein Unreal.',
       tempo: 'Tempo beim Laden',
       tempoText: 'Begrenze das Tempo, wenn nebenbei jemand streamt oder telefoniert.',
       tempoWahl: { 0: 'Volles Tempo', 10: 'Höchstens 10 MB/s', 5: 'Höchstens 5 MB/s', 2: 'Höchstens 2 MB/s', 1: 'Höchstens 1 MB/s' },
@@ -198,6 +201,11 @@
       launcherJa: 'Jetzt aktualisieren',
       launcherNein: 'Später',
 
+      freundeTitel: 'Spiel für alle hochladen?',
+      freundeText: 'Dein PC holt die neueste Version, packt sie und lädt sie hoch. Danach kann sie jeder über den Launcher laden, ganz ohne Unreal Engine. Lass den Launcher so lange offen.',
+      freundeJa: 'Hochladen',
+      freundeNein: 'Abbrechen',
+
       schrittTitel: 'Schritt beenden?',
       schrittText: '„{name}“ wird abgebrochen. Du kannst den Schritt später neu starten.',
       schrittJa: 'Schritt beenden',
@@ -219,7 +227,8 @@
       zurueck: 'Spielstand vom {datum} ist zurück.',
       verknuepfung: 'Verknüpfung auf dem Desktop angelegt.',
       wiederNetz: 'Wieder verbunden.',
-      veroeffentlicht: 'Version {version} ist veröffentlicht.',
+      veroeffentlicht: 'Version {version} ist hochgeladen. Jetzt kann sie jeder laden.',
+      hochladenFehler: 'Das Hochladen hat nicht geklappt. Der Grund steht in der Werkstatt.',
       schrittLaeuft: 'Es läuft schon ein Schritt. Warte, bis er fertig ist.'
     },
 
@@ -270,12 +279,12 @@
       laeuft: 'Läuft …',
       beginnt: 'Es geht los',
       schritt: {
-        bauen:           { name: 'Alles bauen',     text: 'Holt, was sich geändert hat, und macht das Spiel spielbar. Danach spielst du auf der ersten Seite.', dauer: 'beim ersten Mal lange, danach wenige Minuten' },
+        bauen:           { name: 'Alles bauen',     text: 'Holt, was sich geändert hat, und macht das Spiel spielbar. Danach spielst du auf der ersten Seite.', dauer: 'danach wenige Minuten' },
         einrichten:      { name: 'Einrichten',      text: 'Sucht Unreal, baut das Spiel und legt Materialien und Sounds an.', dauer: '5 bis 15 Minuten' },
         update:          { name: 'Update',          text: 'Holt den neuesten Stand von GitHub und baut neu. Spielstände bleiben.', dauer: '5 bis 15 Minuten' },
         starten:         { name: 'Starten',         text: 'Startet das Spiel direkt aus dem Quellcode.', dauer: 'sofort' },
         paket:           { name: 'Paket',           text: 'Baut das fertige Spiel zum Weitergeben in den Ordner Paket.', dauer: '30 Minuten oder länger' },
-        veroeffentlichen:{ name: 'Veröffentlichen', text: 'Lädt das fertige Paket als Update hoch. Danach bekommt es jeder über den Launcher.', dauer: 'je nach Internet' }
+        freunde:         { name: 'Für alle hochladen', text: 'Packt die neueste Version und lädt sie hoch. Danach lädt sie jeder ohne Unreal.', dauer: 'gut 30 Minuten' }
       },
       protokoll: 'Protokoll',
       protokollVon: 'Protokoll: {name}',
@@ -287,19 +296,7 @@
       mitlaufen: 'Mitlaufen',
       fehlerTitel: 'Der Schritt ist fehlgeschlagen.',
       fehlerText: 'Schick die Datei {datei} an Claude. Dann wird der Fehler behoben.',
-      dateiZeigen: 'Datei zeigen',
-
-      vTitel: 'Neue Version veröffentlichen',
-      vNummer: 'Versionsnummer',
-      vNummerHinweis: 'Zuletzt veröffentlicht: {version}',
-      vUeberschrift: 'Überschrift für die Neuigkeiten',
-      vText: 'Was ist neu?',
-      vPaketDa: 'Paket gefunden: {groesse}, gebaut am {datum}.',
-      vPaketFehlt: 'Kein Paket gefunden. Bau zuerst eins mit „Paket“.',
-      vKnapp: 'Hochgeladen wird nur, was sich geändert hat.',
-      vLos: 'Veröffentlichen',
-      vAbbrechen: 'Abbrechen',
-      vSchritte: ['Paket prüfen', 'Stücke bilden', 'Hochladen', 'Freigeben']
+      dateiZeigen: 'Datei zeigen'
     },
 
     /* Meldungen von Windows-Fenstern, bevor die Oberfläche da ist (Wails: windows.Messages) */

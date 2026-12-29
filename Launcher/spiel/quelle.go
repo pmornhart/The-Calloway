@@ -199,6 +199,14 @@ func (q *Quelle) Archiv(ctx context.Context, datei string, grenze int64, fortsch
 	return errors.Join(err, d.Close())
 }
 
+// SetupName ist die Datei hinter dem festen Link in README und Anleitung.
+const SetupName = "The-Calloway-Setup.exe"
+
+// Setup holt das Setup aus dem neuesten Release.
+func (q *Quelle) Setup(ctx context.Context) ([]byte, error) {
+	return q.klein(ctx, q.Basis+"/releases/latest/download/"+SetupName, 64<<20)
+}
+
 // mitVersuchen wiederholt bei Aussetzern. hoechstens 0 heißt: so oft wie eingestellt.
 func (q *Quelle) mitVersuchen(ctx context.Context, hoechstens int, f func() ([]byte, error)) ([]byte, error) {
 	versuche, warten := q.Versuche, q.Warten
