@@ -166,6 +166,10 @@ public:
 	void Slump(bool bOut, float Side = 1.f, float Most = 1.f) { bSlumps = bOut; if (bOut) { SlumpSide = Side; SlumpMost = Most; } }
 	/** Atmet er noch? Liegt er bewusstlos da? Dann ruft er auch nichts. */
 	bool bBreathes = true, bLimp = false;
+	/** Beim Einsteigen nicht weiter als bis hier, 1 = ganz hinein. Bei .12 hat er die Hand am Griff und die Tuer ist noch zu. */
+	void HoldRide(float Most) { RideMost = Most; }
+	/** Schliesst den Wagen kurz: beugt sich vor, beide Haende arbeiten unter dem Lenkrad. */
+	bool bHotwires = false;
 	/** 0 sitzt aufrecht, 1 liegt. */
 	float Slumped() const { return SlumpNow; }
 	/** Aus dem Wagen gezogen: nach KnockDown so viele Sekunden liegen bleiben. */
@@ -303,6 +307,7 @@ private:
 	ECallowayRide RideNow = ECallowayRide::None; FCarPlace RidePlace; calloway::griff::FSitz RideSeat;
 	TWeakObjectPtr<USceneComponent> RideOn; bool bSlipsIn = false;
 	float RideAt = 0.f, RideTime = 2.2f, WalkEnd = 0.f, SteerWish = 0.f, SteerNow = 0.f, CarAim = 0.f, CarAimUntil = -9.f;
+	float RideMost = 1.f, WireNow = 0.f;
 	float SlumpNow = 0.f, SlumpSide = 1.f, SlumpMost = 1.f; bool bSlumps = false;
 	int32 CarSide = 0; bool bRoundCar = false; FVector CarPoint = FVector::ZeroVector, CarWay = FVector::ZeroVector;
 	void TakePlace(USceneComponent* On);

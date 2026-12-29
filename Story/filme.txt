@@ -52,15 +52,10 @@ geht Z | 40 0 0 0 | 1.6 | 7.4
 ab 0.5
 Erzähler: Zwölf Jahre lang habe ich diese Nummer nicht gewählt. Tote telefonieren nicht.
 tut L | handy | 1.5
-bild 7.6 | von -1.95 -3.55 1.66 > -1.85 -3.56 1.66 | auf -.55 -2.72 1.62 | 32 | ab
-tut L | ohr | .2
-tut L | ernst | .8
-tut L | senkt | 1.2
-tut L | hebt | 2.4
-tut L | schmunzeln | 5.4
-ton Klingeln | .3
-ab 3.2
-Lucian: Mara. Ich bin's.
+bild 4.8 | von -1.95 -3.55 1.66 > -1.85 -3.56 1.66 | auf -.55 -2.72 1.62 | 32 | ab
+tut L | ernst | .3
+tut L | senkt | .8
+tut L | schmunzeln | 2.9
 bild 3.2 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz
 schrift THE CALLOWAY
 bild 3.2 | von 0 0 1.5 | auf 1 0 1.5 | 40 | schwarz

@@ -200,8 +200,8 @@ void ACallowayMode::TickReel(float DeltaSeconds)
 {
 	namespace Fi = calloway::film; if (!Reel) return;
 	const Fi::FBild& B = Reel->Bilder[static_cast<size_t>(ReelPic)]; const float Now = GetWorld()->GetTimeSeconds();
-	const bool bLoads = ReelPic == 0 && Now - ReelFrom < 4.f && (Now - ReelFrom < Fi::kVorlauf || (!OnStage(*Reel) && !City->IsBuilt())); // schwarz, bis alle ruhig dastehen und draussen die Strasse da ist
-	if (bLoads) DeltaSeconds = 0.f; ReelSec += DeltaSeconds;
+	const bool bLoads = ReelPic == 0 && Now - ReelFrom < Patience() && (Now - ReelFrom < Fi::kVorlauf || !Prepared(false) || (!OnStage(*Reel) && !City->IsBuilt())); // schwarz, bis alle ruhig dastehen und draussen die Strasse da ist
+	if (bLoads) DeltaSeconds = 0.f; else bOpened = true; ReelSec += DeltaSeconds;
 	for (size_t I = 0; I < B.Tun.size() && I < 64; ++I)
 	{
 		const Fi::FTun& T = B.Tun[I]; if (T.Ab > ReelSec || ReelDone & 1ull << I) continue;
@@ -321,6 +321,7 @@ void ACallowayMode::UpdateVisit()
 		else if (Now > DialUntil) { DialUntil = 0.f; BeginTalk(true); }
 		return;
 	}
+	if (Dials() && FadeAlpha <= 0.f && !bFadeOut && !Boss->bDown && G.StepIndex > 0 && G.Mission().Steps[static_cast<size_t>(G.StepIndex) - 1].Kind == calloway::EStep::Film) { Dial(); return; } // eben noch im Film das Telefon gezogen: Er waehlt von selbst, niemand muss ihn noch einmal bitten
 	if (G.Offered() || bTalksBeside || G.Step().Kind != calloway::EStep::Call || G.Step().Gang != static_cast<int>(calloway::ECall::Kommt) || (Ui != ECallowayUi::Play && Ui != ECallowayUi::Phone)) return;
 	if (Rings()) { if (!RingPlayer) Loop(RingPlayer, TEXT("Klingeln"), .8f); return; }
 	if (RingPlayer) { RingPlayer->Stop(); RingPlayer = nullptr; }

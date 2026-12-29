@@ -227,11 +227,13 @@ bool Wartet(FFahrt Ich, int IchWende, FFahrt Er, int ErWende)
 FFahrt Jagd(FFahrt F, FPoint Wohin)
 {
 	struct FSuche { FFahrt F, Erst; float Weg, Rest; bool bZu; }; std::vector<FSuche> V; const auto Rest = [&](FFahrt X) { return Weite(Kno(Ziel(X)).P, Wohin); };
+	// Ziel ist die Strasse, an der er wirklich ist: Auf langen Strassen liegt sonst keine Kreuzung nah genug, und die Streife kreist nur drumherum
+	const int Dort = netz::Nah(Wohin, 40.f, true).Strasse;
 	for (const FFahrt& N : Weiter(F)) V.push_back({N, N, Auf(N).Lang(), Rest(N), false});
 	for (int Runde = 0; Runde < 160; ++Runde)
 	{
 		int Best = -1; float D = 1e18f; for (size_t I = 0; I < V.size(); ++I) if (!V[I].bZu && V[I].Weg + V[I].Rest < D) { D = V[I].Weg + V[I].Rest; Best = static_cast<int>(I); } if (Best < 0) break;
-		FSuche X = V[static_cast<size_t>(Best)]; if (X.Rest < 45.f) return X.Erst; V[static_cast<size_t>(Best)].bZu = true;
+		FSuche X = V[static_cast<size_t>(Best)]; if (Dort >= 0 ? X.F.Strasse == Dort : X.Rest < 45.f) return X.Erst; V[static_cast<size_t>(Best)].bZu = true;
 		for (const FFahrt& N : Weiter(X.F)) { bool bDa = false; for (const FSuche& Y : V) bDa = bDa || Y.F == N; if (!bDa) V.push_back({N, X.Erst, X.Weg + Auf(N).Lang(), Rest(N), false}); }
 	}
 	float D = 1e18f; FFahrt Best = V[0].F; for (const FSuche& X : V) if (X.Rest < D) { D = X.Rest; Best = X.Erst; } return Best;

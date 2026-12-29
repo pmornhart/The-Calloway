@@ -48,7 +48,7 @@ void ACallowayMode::UpdateDrivers()
 	{
 		if (C->bShot)
 		{	// Zeugen rennen weg. Im Feuergefecht zaehlt ein Querschlaeger nicht extra fuer die Fahndung.
-			PanicUntil = FMath::Max(PanicUntil, Now + 6.f); if (C != Runner && !InCombat()) Game().OnCrime(calloway::ECrime::Angefahren);
+			PanicUntil = FMath::Max(PanicUntil, Now + 6.f); if (C != Runner && !InCombat()) Crime(calloway::ECrime::Angefahren, C->GetActorLocation(), true);
 		}
 		FInsasse* Has = Insassen.FindByPredicate([C](const FInsasse& X) { return X.In.Get() == C; });
 		if (!C->IsOut() && !Has) { C->bShot = false; continue; }

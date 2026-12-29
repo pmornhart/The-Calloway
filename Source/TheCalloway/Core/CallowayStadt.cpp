@@ -133,14 +133,14 @@ void FGame::FillMags()
 	}
 	ReloadTime = 0.f;
 }
-void FGame::OnShot(bool bPoliceNear)
+bool FGame::OnShot(bool bPoliceNear, bool bKnown)
 {
-	if (!CanShoot()) return;
+	if (!CanShoot()) return false;
 	--Mag[Hand]; if (Hand > 0) --Ammo[Carry[Hand]];
-	if (Gun().Noise > 0 && ShotQuiet <= 0.f) { ShotQuiet = 1.5f; OnCrime(bPoliceNear ? ECrime::SchussNaheStreife : ECrime::Schuss); }
-	if (Mag[Hand] > 0) return;
-	if (AmmoLeft() == 0) { Hand = 0; if (Mag[0] > 0) return; }   // leer: zurueck zur Pistole, nie wehrlos
-	ReloadTime = static_cast<float>(Gun().ReloadMs) / 1000.f;
+	const bool bLoud = Gun().Noise > 0 && ShotQuiet <= 0.f; if (bLoud) { ShotQuiet = 1.5f; if (bKnown) OnCrime(bPoliceNear ? ECrime::SchussNaheStreife : ECrime::Schuss); }
+	if (Mag[Hand] > 0) return bLoud;
+	if (AmmoLeft() == 0) { Hand = 0; if (Mag[0] > 0) return bLoud; }   // leer: zurueck zur Pistole, nie wehrlos
+	ReloadTime = static_cast<float>(Gun().ReloadMs) / 1000.f; return bLoud;
 }
 bool FGame::Reload()
 {

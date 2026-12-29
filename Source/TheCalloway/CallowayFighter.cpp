@@ -579,7 +579,7 @@ void ACallowayFighter::TakePlace(USceneComponent* On)
 {
 	if (bDown || bLies) Revive();
 	const FTransform World = Freeze(); bRiding = true; RideOn = On; SetActorHiddenInGame(false); GetCharacterMovement()->StopMovementImmediately(); GetCharacterMovement()->DisableMovement(); SetActorEnableCollision(false);
-	Play.Ende(); CarAim = SteerNow = SlumpNow = 0.f; bSlumps = false; CarSide = 0; ReloadAt = -1.f; ShowMags({});
+	Play.Ende(); CarAim = SteerNow = SlumpNow = WireNow = 0.f; bHotwires = false; RideMost = 1.f; bSlumps = false; CarSide = 0; ReloadAt = -1.f; ShowMags({});
 	AttachToComponent(On, FAttachmentTransformRules::SnapToTargetNotIncludingScale); RootComponent->SetRelativeLocationAndRotation(FVector(RidePlace.Hip.X, RidePlace.Hip.Y, RidePlace.Ground + 92.f), FRotator::ZeroRotator);
 	Loosen(World, .40f);
 }
@@ -638,7 +638,7 @@ void ACallowayFighter::StepRide(float DeltaSeconds)
 		}
 		GetCharacterMovement()->bOrientRotationToMovement = true; GetCharacterMovement()->MaxWalkSpeed = To.Size2D() > 260.0 ? 430.f : 230.f; AddMovementInput((Space.TransformPosition(Goal) - Space.TransformPosition(FVector(Me.X, Me.Y, 0))).GetSafeNormal2D(), 1.f, true); return;
 	}
-	if (RideNow == ECallowayRide::In) { RideAt = FMath::Min(1.f, RideAt + DeltaSeconds / RideTime); if (RideAt >= 1.f) RideNow = ECallowayRide::Sits; }
+	if (RideNow == ECallowayRide::In) { RideAt = FMath::Min(RideMost, RideAt + DeltaSeconds / RideTime); if (RideAt >= 1.f) RideNow = ECallowayRide::Sits; }
 	else if (RideNow == ECallowayRide::Out) RideAt = FMath::Max(0.f, RideAt - DeltaSeconds / RideTime);
 	if (RideNow == ECallowayRide::Out && RideAt <= 0.f) StepOut();
 }
@@ -668,8 +668,10 @@ void ACallowayFighter::PoseInCar(float DeltaSeconds, float Hold, float Ear)
 		const calloway::griff::Waffe W = calloway::griff::AmSteuerZiele(Rig, RideSeat, SteerNow, In(CarWay), CarSide, CarAim, GunForm, Now); Gun->SetRelativeTransform(Placed(W.Ort, W.Vorn, W.Oben)); return;
 	}
 	// Bewusstlos: Er sackt schnell zusammen und kommt nur langsam wieder hoch
+	WireNow = FMath::FInterpConstantTo(WireNow, bHotwires && !bSlumps ? 1.f : 0.f, DeltaSeconds, 1.25f);
 	SlumpNow = FMath::FInterpConstantTo(SlumpNow, bSlumps ? 1.f : 0.f, DeltaSeconds, bSlumps ? 1.f / .75f : 1.f / 2.1f);
 	if (SlumpNow > .001f) { const float X = SlumpNow; calloway::griff::Schlaff(Rig, RideSeat, SlumpMost * (bSlumps ? X * X * (1.6f - .6f * X) : X * X * (3.f - 2.f * X)), SlumpSide, bBreathes ? 1. : 0., Now, SteerNow); return; }
+	if (WireNow > .001f && RideSeat.bLenkt) { calloway::griff::Kurzschluss(Rig, RideSeat, WireNow, Now); return; }
 	const calloway::griff::Telefon T = calloway::griff::AmSteuer(Rig, RideSeat, SteerNow, Hold, Ear, Now);
 	if (Hold > .001f) { Handset->SetRelativeTransform(Placed(T.Mitte, T.Schirm, T.Oben)); ScreenGlow->SetRelativeLocation(Out(T.Mitte + T.Schirm * 7.)); }
 	// Unterhaltung: Wer spricht, redet mit Kopf und Hand, der andere schaut hinueber. Am Steuer geht der Blick nach einem Moment wieder auf die Strasse.

@@ -29,6 +29,7 @@ void ACallowayMode::Marks(TArray<FCallowayMark>& Out) const
 	const bool bThere = L < 0 || TargetMeters() < 75.f;
 	if ((K == calloway::EStep::Watch || Sneaks()) && bThere) { for (const ACallowayFighter* X : Suspects) if (X) Out.Add({Head(*X), ECallowayMark::Person}); if (Subject) Out.Add({Head(*Subject), ECallowayMark::Thing, Subject->DisplayName}); }
 	if (bThere) for (const AStaticMeshActor* C : Crates) if (C) Out.Add({C->GetActorLocation() + FVector(0, 0, 90), ECallowayMark::Thing});
+	if (const ACallowayFighter* W = Witness.Get()) Out.Add({Head(*W), ECallowayMark::Thing, TEXT("Ruft die Polizei")});
 	if (Runner) Out.Add({Runner->GetActorLocation() + FVector(0, 0, 190), ECallowayMark::Enemy});
 	if (Teller && FVector::Dist2D(Teller->GetActorLocation(), Me) < 9000.0) Out.Add({Head(*Teller), ECallowayMark::Person});
 	if (Partner && bThere && !Ringing()) Out.Add({Head(*Partner), ECallowayMark::Person});
@@ -113,7 +114,7 @@ void ACallowayMode::UpdateStruck()
 			if (S.Pace < 170.f || F->bDown || Guards.Contains(F) || F == Partner || F == Keeper || F == Subject || Suspects.Contains(F)) continue;
 			F->KnockDown(S.Way, FMath::Clamp(S.Pace / 550.f, 1.f, 3.f)); UCallowayInstance::SoundAt(this, TEXT("Schlag"), F->GetActorLocation(), FMath::Clamp(S.Pace / 900.f, .4f, 1.f), 5000.f, .82f); if (Walkers.Contains(F)) Shout(*F, calloway::ERuf::Schlag);
 			if (!bMine) continue;
-			PanicUntil = FMath::Max(PanicUntil, Now + 5.f); Game().OnCrime(calloway::ECrime::Angefahren);
+			PanicUntil = FMath::Max(PanicUntil, Now + 5.f); Crime(calloway::ECrime::Angefahren, F->GetActorLocation(), S.Pace > 700.f, F);
 		}
 		By.Struck.Reset();
 	};
@@ -130,7 +131,7 @@ bool ACallowayMode::UpdateOfficers(const TArray<ACallowayCar*>& Patrols, int32 H
 	for (int32 I = Officers.Num() - 1; I >= 0; --I)
 	{
 		ACallowayFighter* O = Officers[I]; if (!O || O->bDown) { Officers.RemoveAt(I); continue; }
-		const FVector P = O->GetActorLocation(); const double D = FVector::Dist2D(P, B); const bool bChase = Hunters > 0 && D < 7000.0;
+		const FVector P = O->GetActorLocation(); const double D = FVector::Dist2D(P, B); const bool bChase = Hunters > 0 && (ArrestStep > 0 || Law.Phase == calloway::polizei::EPhase::Jagd) && D < 7000.0, bSearch = Hunters > 0 && !bChase && Law.Phase == calloway::polizei::EPhase::Suche && FVector::Dist2D(P, LawPlace()) < 6000.0;
 		ACallowayCar* Own = O->OwnCar.Get();
 		if (O->IsRiding())
 		{	// steigt gerade aus: Tuer auf, hinaus, Tuer zu
@@ -145,6 +146,10 @@ bool ACallowayMode::UpdateOfficers(const TArray<ACallowayCar*>& Patrols, int32 H
 			if (D < (bDriving ? 330.0 : 185.0) && Pace < 260.0) { bHeld = true; O->Greet(B, .4f, false); }
 			continue;
 		}
+		if (bSearch)
+		{	// Er ist weg: Sie laufen die Gegend ab, jeder in seine Richtung
+			const calloway::polizei::V2 To = Law.Fussziel(I); O->bPanic = false; O->FollowTarget = FVector(To.X * 100.0, To.Y * 100.0, P.Z); continue;
+		}
 		// Vorbei: zurueck zum Wagen. Verschwindet erst, wenn niemand hinsieht oder er eingestiegen ist.
 		O->bPanic = false; ACallowayCar* Near = Own; double Far = Own ? FVector::Dist2D(Own->GetActorLocation(), P) : 1e12; if (!Own) for (ACallowayCar* C : Patrols) { const double X = FVector::Dist2D(C->GetActorLocation(), P); if (X < Far) { Far = X; Near = C; } }
 		O->FollowTarget = Near ? Near->GetActorLocation() - Near->GetActorRightVector() * 150.f : P + (P - B);
@@ -155,15 +160,16 @@ bool ACallowayMode::UpdateOfficers(const TArray<ACallowayCar*>& Patrols, int32 H
 			O->Destroy(); Officers.RemoveAt(I);
 		}
 	}
-	if (Hunters <= 0 || Now < NextOfficer || Officers.Num() >= FMath::Min(6, Hunters * 2) || Pace > 900.0) return bHeld;
+	const FVector Scene = Law.Phase == calloway::polizei::EPhase::Jagd ? B : LawPlace(); const bool bOnFoot = Law.Phase == calloway::polizei::EPhase::Jagd ? Pace <= 900.0 : Law.Phase == calloway::polizei::EPhase::Suche;
+	if (Hunters <= 0 || Now < NextOfficer || Officers.Num() >= FMath::Min(6, Hunters * 2) || !bOnFoot) return bHeld;
 	for (ACallowayCar* C : Patrols)
 	{
 		// In jeder Streife sitzen zwei: erst der Beifahrer, dann der Fahrer. Danach ist sie leer, Verstaerkung kommt mit dem naechsten Wagen
-		const bool bDriver = !C->bCopRides; if ((bDriver && !C->bCopDrives) || C->IsOut() || FVector::Dist2D(C->GetActorLocation(), B) > 2200.0 || FMath::Abs(C->Speed) > 25.f) continue;
+		const bool bDriver = !C->bCopRides; if ((bDriver && !C->bCopDrives) || C->IsOut() || FVector::Dist2D(C->GetActorLocation(), Scene) > 2600.0 || FMath::Abs(C->Speed) > 25.f) continue;
 		if (Officers.ContainsByPredicate([C](const TObjectPtr<ACallowayFighter>& X) { return X && X->OwnCar.Get() == C && X->IsRiding(); })) continue; // einer nach dem anderen
 		const FVector Side = C->GetActorRightVector() * (bDriver ? -175.f : 175.f), At = C->GetActorLocation() + Side;
 		ACallowayFighter* O = SpawnFighter(At); O->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.008f, .012f, .03f), false, Officers.Num() % 3 == 2, FString::Printf(TEXT("Polizist %d"), Officers.Num() + 1));
-		O->Dye(FLinearColor(.006f, .011f, .032f), .94f); O->bWalks = true; O->bGreeted = true; O->Frail = .34f; O->SetActorRotation((B - At).GetSafeNormal2D().Rotation()); Officers.Add(O); NextOfficer = Now + .9f;
+		O->Dye(FLinearColor(.006f, .011f, .032f), .94f); O->bWalks = true; O->bGreeted = true; O->Frail = .34f; O->SetActorRotation((Scene - At).GetSafeNormal2D().Rotation()); Officers.Add(O); NextOfficer = Now + .9f;
 		O->OwnCar = C; O->bDrivesOwn = bDriver; (bDriver ? C->bCopDrives : C->bCopRides) = false; if (bDriver) { if (ACallowayFighter* Old = PullOut(*C)) Old->Destroy(); C->HideDriver(); }
 		if (O->HasFigure() && C->Cabin() && C->DoorFree(bDriver)) { O->SitInCar(C->Cabin(), C->Place(bDriver)); O->LeaveCar(1.5f); }
 		UCallowayInstance::SoundAt(this, TEXT("Wagentuer"), At, .8f, 4000.f); break;
@@ -173,7 +179,7 @@ bool ACallowayMode::UpdateOfficers(const TArray<ACallowayCar*>& Patrols, int32 H
 /** Ab Stufe 3 stellt die Polizei weiter vorn zwei Wagen quer. Man kann drumherum fahren oder hindurch. */
 void ACallowayMode::Roadblock()
 {
-	const float Now = GetWorld()->GetTimeSeconds(); if (!bDriving || Game().Wanted() < 3 || Car->Speed < 900.f || Now < NextBlock) return;
+	const float Now = GetWorld()->GetTimeSeconds(); if (!bDriving || Game().Wanted() < 3 || Law.Phase != calloway::polizei::EPhase::Jagd || Car->Speed < 900.f || Now < NextBlock) return;
 	NextBlock = Now + 32.f; const FTransform T = ACallowayCity::Parking(Car->GetActorLocation() + Car->GetActorForwardVector() * 13000.f); const FVector Dir = T.GetRotation().RotateVector(FVector(1, 0, 0)), Side(-Dir.Y, Dir.X, 0), Mid = T.GetLocation() - Side * 560.f;
 	if (FVector::Dist2D(Mid, Car->GetActorLocation()) < 8000.0) return;
 	if (InSight(Mid + FVector(0, 0, 90))) { NextBlock = Now + 1.5f; return; } // erst hinter der naechsten Kurve

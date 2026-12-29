@@ -1,8 +1,14 @@
-# Stand: The Calloway (Übergabe 2026-12-27)
+# Stand: The Calloway (Übergabe 2026-12-29)
 
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Spiel 0.6.0: Vorladen, Autos knacken, neue Polizei (29.12.2026, noch nicht in Unreal gelaufen):**
+  - **Vorladen** (`CallowayVorladen.cpp`): Modelle, Bilder, Stoffe und Klänge laden schon im Hauptmenü. Das Bild geht erst auf, wenn alles da ist und Straße und Gehwege gefüllt sind (`Prepared`, `FillTown`), beim ersten Mal höchstens 40 Sekunden, später 6. Unten rechts steht „Lädt … %“.
+  - **Mara** wird am Anfang nur noch einmal angerufen: Das Ende der Szene `anruf` ist kürzer, danach wählt Lucian von selbst.
+  - **Autos knacken** (`Core/CallowayPolizei.h` `FKnacken`, `CallowayPolizei.cpp` `UpdateTheft`): Schloss 3,6 s, Kurzschließen 5,2 s mit eigener Haltung (`griff::Kurzschluss`), etwa jeder vierte Wagen mit Alarm.
+  - **Zeugen und Polizei** (`FLage`: Ruhe, Anfahrt, Suche, Jagd): ohne Zeugen kommt niemand. Die Streife fährt zum gemeldeten Ort, Beamte suchen zu Fuß, gejagt wird nur mit Sicht. `fluss::Jagd` führt jetzt bis in die Straße des Ziels, vorher kreiste die Streife auf langen Straßen. Test `Tests/polizei_test.cpp`.
+  - Klauen, Zeuge, Anfahrt, Festnahme, Entkommen und „niemand da“ sind mit dem echten Spielcode ohne Unreal durchgespielt.
 - **Spiel 0.5.13: Niemand läuft mehr durch Wände (28.12.2026, noch nicht in Unreal gelaufen):**
   - Die ganze Stadt ist durchgemessen: jede sichtbare Wand in Körperhöhe gegen die festen Körper. Die 2892 Stadthäuser waren dicht. Lücken hatten 22 eigene Häuser (Mauern, Säulen, Zirkuszelt, Schrott) sowie Steinblöcke, Masten und Haussockel am Hang.
   - **Eigene Häuser:** `nachtrag` in `Tools/orte_ausgeben.py` setzt beim Schreiben der Tabelle von selbst einen Körper, wo `stoss()` fehlt. Türen, Durchgänge und Plätze von Leuten bleiben frei. 306 neue Körper in `OrteData.inl`, keine neuen Modelle.

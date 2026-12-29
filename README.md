@@ -75,7 +75,7 @@ Alles echte Aufnahmen aus dem Spiel vom 26.12.2026. Ein Klick zeigt das Bild gro
 | 🕶️ **Unterwelt** | 60 Geschäfte zum Übernehmen, 12 Coups, Rennen, Kampfabende, Kopfgelder. Du fängst ganz unten an. |
 | 🛡️ **Leibwächter** | Zehn Leute mit eigener Geschichte und eigenen Missionen. |
 | 📱 **Telefon** | Nachrichten, das Netzwerk „Hafenblick“, Radio, Karte, Aufträge. Neue Apps kommen mit der Geschichte dazu. |
-| 🚓 **Polizei** | Zeugen rufen an, Beamte laufen hinterher und nehmen fest. Drei Fahndungsstufen. |
+| 🚓 **Polizei** | Sie kommt nur, wenn dich jemand sieht und anruft. Dann sucht sie am Tatort und jagt dich, solange sie dich sieht. Drei Fahndungsstufen. |
 | 🛍️ **Stadtleben** | 32 Läden, Wohnungen, Clubs, volle Straßen und Leute, die etwas zu erzählen haben. |
 | 🎯 **Immer gleich leicht** | Es wird nie schwerer. Stirbst du, geht es am selben Punkt weiter. |
 
@@ -94,7 +94,7 @@ Alles echte Aufnahmen aus dem Spiel vom 26.12.2026. Ein Klick zeigt das Bild gro
 **Wagen**
 - Limousine, Coupé, Kompaktwagen, Sportwagen, Supersportwagen, Streife, Taxi und Geldtransporter, alle von erfundenen Marken.
 - Einsteigen wie echt: Hand an den Griff, Tür auf, setzen, Tür zu. Mitfahrer gehen selbst zu ihrer Tür.
-- Am Steuer telefonieren, aus dem Wagen schießen, fremde Wagen nehmen.
+- Am Steuer telefonieren, aus dem Wagen schießen, fremde Wagen knacken und kurzschließen.
 - Autohaus: herumgehen, Farbe aussuchen, Probe fahren, kaufen.
 
 **Kampf und Schleichen**

@@ -160,7 +160,7 @@ void ACallowayCar::Seat(const FString& Figure)
 }
 void ACallowayCar::TakeOver()
 {
-	bMine = true; bRoams = bBlocked = bFetched = false; OutState = Blink = 0; HornFrom = -1.f; Prey = nullptr; Way.Reset(); Halt(); Beams->SetVisibility(true); Arm->Activate(true); Camera->Activate(true);
+	bMine = true; bRoams = bBlocked = bFetched = false; OutState = Blink = 0; HornFrom = -1.f; Prey = nullptr; bToPlace = false; Way.Reset(); Halt(); Beams->SetVisibility(!Lock.Braucht()); Arm->Activate(true); Camera->Activate(true);
 }
 /** Raeder rollen und lenken, der Aufbau neigt sich in Kurven, nickt beim Bremsen und federt. */
 void ACallowayCar::Animate(float DT, bool bStopping)
@@ -252,10 +252,10 @@ void ACallowayCar::Tick(float DeltaSeconds)
 	if (bPolice)
 	{
 		// Blaulicht wechselt links und rechts, die Sirene laeuft nur bei der Jagd
-		const bool bHunts = Prey.IsValid(), bLeft = FMath::Fmod(GetWorld()->GetTimeSeconds(), .5) < .25;
+		const bool bHunts = OnDuty(), bLeft = FMath::Fmod(GetWorld()->GetTimeSeconds(), .5) < .25;
 		for (int32 I = 0; I < BlueLights.Num(); ++I) BlueLights[I]->SetRelativeScale3D(bHunts && (I == 0) == bLeft ? FVector(.3f, .46f, .26f) : FVector(.16f, .26f, .1f));
 		if (BlueGlow) BlueGlow->SetScalarParameterValue(TEXT("Hell"), bHunts ? (bLeft ? 3.2f : .1f) : .35f);
-		SwitchEngine(bHunts, .8f);
+		SwitchEngine(Prey.IsValid() || (bToPlace && bRushes), .8f);
 		return;
 	}
 	Hear(DeltaSeconds);
@@ -276,7 +276,7 @@ void ACallowayCar::Listen()
 void ACallowayCar::Hear(float DeltaSeconds)
 {
 	const float Now = GetWorld()->GetTimeSeconds(), Level = UCallowayInstance::Options().WorldLevel(), Pace = FMath::Abs(Speed); const bool bInside = bMine && Now - DrivenAt < .5f;
-	const bool bOn = bInside || (bMine && Pace > 5.f) || (bNear && bRoams);
+	const bool bOn = !Lock.bAus && (bInside || (bMine && Pace > 5.f) || (bNear && bRoams));
 	if (bOn && !bEngineOn && bInside) UCallowayInstance::SoundAt(this, TEXT("Anlassen"), GetActorLocation(), .55f, 2500.f, FMath::FRandRange(.96f, 1.04f));
 	const bool bRich = bMine && !bPolice && UCallowayInstance::Sound(TEXT("Motor_Leer")) != nullptr;
 	if (bRich && Engine) { Engine->Stop(); Engine->DestroyComponent(); Engine = nullptr; bEngineOn = false; } // gerade uebernommen: ab jetzt der eigene, volle Motorklang
@@ -318,6 +318,7 @@ void ACallowayCar::Follow(TObjectPtr<UAudioComponent>& Loop, const TCHAR* Name, 
 void ACallowayCar::PressHorn() { HornUntil = GetWorld()->GetTimeSeconds() + .12f; }
 void ACallowayCar::Plate(int32 Number)
 {
+	PlateNo = Number;
 	if (!Shell) return; const int32 I = Shell->GetMaterialIndex(TEXT("Kennzeichen")); if (I < 0) return;
 	UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(Shell->GetMaterial(I)); if (!M) M = Own(Shell, TEXT("Kennzeichen")); if (M) M->SetScalarParameterValue(TEXT("Nummer"), static_cast<float>(FMath::Clamp(Number, 0, PlateCount - 1)));
 }
@@ -591,7 +592,7 @@ bool ACallowayCar::Free()
 void ACallowayCar::PickNext()
 {
 	namespace F = calloway::fluss;
-	if (const AActor* To = Prey.Get()) { const FVector P = To->GetActorLocation(); Next = F::Jagd(Road, {static_cast<float>(P.X * .01), static_cast<float>(P.Y * .01)}); }
+	if (OnDuty()) { const AActor* To = Prey.Get(); const FVector P = To ? To->GetActorLocation() : DutyAt; Next = F::Jagd(Road, {static_cast<float>(P.X * .01), static_cast<float>(P.Y * .01)}); }
 	else
 	{
 		const std::vector<F::FFahrt> Ways = F::Weiter(Road); Next = Ways[0]; double Best = -1.;
@@ -605,7 +606,7 @@ void ACallowayCar::PickNext()
 }
 bool ACallowayCar::AsNew() const
 {
-	if (!bRoams || bPolice || bMine || bAfloat || bStranded || bPullsOver || bSpared || IsDazed() || DriverName.IsEmpty() || Wear > 0.f || Dents.Num() > 0 || NextHole > 0 || Flats() > 0 || AngryAt > 0.f || Prey.IsValid()) return false;
+	if (!bRoams || bPolice || bMine || bAfloat || bStranded || bPullsOver || bSpared || IsDazed() || DriverName.IsEmpty() || Wear > 0.f || Dents.Num() > 0 || NextHole > 0 || Flats() > 0 || AngryAt > 0.f || OnDuty()) return false;
 	for (const calloway::glas::FZustand& Z : PaneState) if (Z.bWeg || !Z.Loecher.empty()) return false;
 	return true;
 }
@@ -727,11 +728,13 @@ void ACallowayCar::WakeUp()
 void ACallowayCar::Abandon() { OutState = 0; HornFrom = -1.f; Seat(TEXT("")); StopRoaming(); Blink = 2; }
 void ACallowayCar::HideDriver() { if (Driver) Driver->SetVisibility(false); }
 
-void ACallowayCar::Hunt(const AActor* InPrey) { Prey = InPrey; Cruise = InPrey ? 1250.f : 850.f; }
+void ACallowayCar::Hunt(const AActor* InPrey) { Prey = InPrey; bToPlace = false; Cruise = InPrey ? 1250.f : 850.f; }
+void ACallowayCar::SendTo(const FVector& At, bool bLoud) { Prey = nullptr; DutyAt = At; bToPlace = true; bRushes = bLoud; Cruise = bLoud ? 1180.f : 620.f; }
+void ACallowayCar::Started() { Beams->SetVisibility(true); AlarmUntil = -1.f; }
 
 double ACallowayCar::RedAhead() const
 {
-	namespace F = calloway::fluss; if (!Road.Da() || Prey.IsValid() || Hurry > 1.3f) return -1.;
+	namespace F = calloway::fluss; if (!Road.Da() || Prey.IsValid() || (bToPlace && bRushes) || Hurry > 1.3f) return -1.;
 	const int32 K = F::Ziel(Road); if (!F::Ampel(K)) return -1.; const double Line = ToGo - F::kLinie * 100. - 280.; // die Linie liegt vor dem Uebergang, gemessen bis zur Wagenmitte
 	return calloway::ampel::Haelt(calloway::ampel::Bild(GetWorld()->GetTimeSeconds(), F::Gruppe(K, F::Zielarm(Road))), Line, Speed) ? FMath::Max(0., Line) : -1.;
 }
@@ -752,7 +755,7 @@ void ACallowayCar::Roam(float DT)
 	}
 	namespace V = calloway::verkehr;
 	namespace N = calloway::fluss; MeasureWay(); const bool bFree = N::Schnell(Road);
-	const bool bHunts = Prey.IsValid() || Hurry > 1.3f || Cruise > 1200.f, bCurve = Bend > 0; const double Red = RedAhead(); bAtLight = Red >= 0. && Red < 60.;
+	const bool bHunts = Prey.IsValid() || (bToPlace && bRushes) || Hurry > 1.3f || Cruise > 1200.f, bCurve = Bend > 0; const double Red = RedAhead(); bAtLight = Red >= 0. && Red < 60.;
 	// Mit plattem Reifen eiert er in der Spur und wird langsamer. Wer nicht flieht und nicht jagt, haelt bald mit Warnblinker am Rand.
 	const float Limp = Rubber.Heil() ? 0.f : FMath::Clamp(static_cast<float>(Rubber.Zug()) * 80.f + 11.f * FMath::Sin(Now * 2.6f + BlinkSeed * 6.f) + static_cast<float>(Rubber.Zug()) * 170.f * FMath::Exp(-(Now - FlatAt) * 1.4f), -34.f, 34.f) * FMath::Min(1.f, Speed / 500.f);
 	if (!bStranded && !bPolice && !bHunts && (bPullsOver || (!Rubber.Heil() && Now - FlatAt > 5.f + 5.f * BlinkSeed)) && ToGo > 900. && !bCurve) bStranded = true;
@@ -804,7 +807,7 @@ void ACallowayCar::Roam(float DT)
 	{
 		if (Way.Num() == 0)
 		{
-			if (Prey.IsValid() || !Next.Da()) PickNext();
+			if (OnDuty() || !Next.Da()) PickNext();
 			const std::vector<calloway::FPoint> Arc = N::Bogen(Road, Next); bRamp = N::Bahn(Road) || N::Bahn(Next); Lay(Arc); Bend = Way.Num(); Road = Next; Lay(N::Spurweg(Road)); PickNext(); YieldTime = 0.f;
 		}
 		const FVector To = Way[0] - P; const float D = To.Size2D();

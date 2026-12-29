@@ -92,6 +92,12 @@ public:
 	static USoundBase* Voice(const std::string& Id);
 	/** Holt eine Aufnahme schon im Hintergrund, damit das Bild beim naechsten Satz nicht stockt. */
 	static void Fetch(const std::string& Id);
+	/** Laedt alles, was das Spiel spaeter zeigt, schon waehrend des Menues im Hintergrund: Modelle, Materialien, Bilder, Geraeusche. Nur die Stimmen kommen einzeln, siehe Fetch. */
+	void Preload();
+	/** Anteil, der schon da ist. 1: alles. */
+	float Loaded() const { return LoadMany > 0 ? static_cast<float>(LoadDone) / static_cast<float>(LoadMany) : 1.f; }
+	UPROPERTY() TArray<TObjectPtr<UObject>> Preloaded;
+	int32 LoadMany = 0, LoadDone = 0; bool bPreloads = false;
 	/** Jemand sagt etwas: die Stimme kommt aus seinem Mund und geht mit ihm mit. Liefert die Laenge in Sekunden, 0 = keine Aufnahme da. */
 	static float VoiceAt(AActor* Owner, const std::string& Id, float Reach = 1800.f, float Pitch = 1.f);
 	static FCallowayOptions& Options();

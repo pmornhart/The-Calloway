@@ -122,6 +122,7 @@ void SCallowayUi::Construct(const FArguments& InArgs)
 			[SNew(SBorder).BorderImage(Round(FLinearColor(.01f, .008f, .01f, .95f), 22.f)).Padding(FMargin(24, 20))[SAssignNew(PlaceBox, SBox)]]
 		]
 		+ SOverlay::Slot()[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).Visibility(EVisibility::HitTestInvisible).ColorAndOpacity_Lambda([this]() { return FSlateColor(FLinearColor(0, 0, 0, Mode.IsValid() ? Mode->Fade() : 0.f)); })]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 60, 48)[SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(16)).ColorAndOpacity(Bone).Text_Lambda([this]() { return Mode.IsValid() ? FText::FromString(Mode->LoadText()) : FText::GetEmpty(); })]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
 			// Titel auf Schwarz nach einem Zeitsprung
@@ -437,7 +438,7 @@ TSharedRef<SWidget> SCallowayUi::Hud()
 	[
 		SNew(SVerticalBox).Visibility_Lambda([this]() { return Mode.IsValid() && Mode->Game().Wanted() > 0 && (Mode->Ui == ECallowayUi::Play || Mode->Ui == ECallowayUi::Phone) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Lamps]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)[Live([](ACallowayMode& M) { return FString(M.Game().Seen() ? TEXT("GESUCHT. Sie sehen dich.") : TEXT("GESUCHT. Außer Sicht.")); }, 14, Bone, true)]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 6)[Live([](ACallowayMode& M) { return M.LawText(); }, 14, Bone, true)]
 	]
 	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(48, 40)
 	[
@@ -906,7 +907,7 @@ void SCallowayUi::CityScreen(SScrollBox& List)
 	const auto Head = [&Add](const FString& T, int32 Size) { Add(SNew(SBox).Padding(FMargin(6, 8, 0, 12))[Label(T, Size, Bone, true)]); };
 	const auto Go = [this](const FVector& At, const FString& Name) { return [this, At, Name]() { Mode->SetWaypoint(At, Name); Mode->SetUi(ECallowayUi::Play); }; };
 	Head(TEXT("Stadt"), 24);
-	if (G.Wanted() > 0) Add(Row(FString::Printf(TEXT("Gesucht, Stufe %d von %d"), G.Wanted(), calloway::kMaxWanted), G.CanBribe() ? TEXT("Helene Falk kann die Akte verschwinden lassen.") : TEXT("Fahr außer Sicht oder geh ungesehen in ein Versteck."), G.CanBribe() ? TEXT("Anrufen: ") + Mark(G.BribeCost()) : TEXT(""), G.Money >= G.BribeCost(), [this]() { Mode->BribePolice(); }));
+	if (G.Wanted() > 0) Add(Row(FString::Printf(TEXT("Gesucht, Stufe %d von %d"), G.Wanted(), calloway::kMaxWanted), G.CanBribe() ? TEXT("Helene Falk kann die Akte verschwinden lassen.") : TEXT("Sie suchen dort, wo sie dich zuletzt gesehen haben. Bleib außer Sicht oder wechsle ungesehen den Wagen."), G.CanBribe() ? TEXT("Anrufen: ") + Mark(G.BribeCost()) : TEXT(""), G.Money >= G.BribeCost(), [this]() { Mode->BribePolice(); }));
 	Add(Row(TEXT("Überraschende Anrufe"), G.Quiet ? TEXT("Aus. Niemand stört dich.") : TEXT("An. Ab und zu klingelt es unterwegs."), G.Quiet ? TEXT("Einschalten") : TEXT("Nicht stören"), true, [this]() { Mode->Game().Quiet = !Mode->Game().Quiet; Mode->Save(); }, false));
 	Add(Row(TEXT("Sammlung"), FString::Printf(TEXT("%.0f %% gesammelt. Auftreten: %d"), G.Collection(), G.Style()), TEXT(""), false, []() {}));
 	if (Mode->HasWaypoint()) Add(Row(TEXT("Navi"), TEXT("Führt gerade zu deinem eigenen Ziel."), TEXT("Navi zurücksetzen"), true, [this]() { Mode->ClearWaypoint(); }, false));

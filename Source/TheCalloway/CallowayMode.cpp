@@ -96,7 +96,7 @@ AStaticMeshActor* ACallowayMode::SpawnProp(const TCHAR* Shape, const TCHAR* Mate
 void ACallowayMode::BeginPlay()
 {
 	Super::BeginPlay();
-	City = GetWorld()->SpawnActor<ACallowayCity>();
+	City = GetWorld()->SpawnActor<ACallowayCity>(); if (UCallowayInstance* I = Cast<UCallowayInstance>(GetGameInstance())) I->Preload();
 	const FVector Start = ACallowayCity::LocationPoint(0);
 	Boss = SpawnFighter(Start);
 	Boss->Setup(ECallowayRole::Boss, Game().BossStats(), FLinearColor(.012f, .015f, .03f), true, false, TEXT("Lucian"));
@@ -678,6 +678,7 @@ FString ACallowayMode::Hint() const
 	if (const FString Scene = SceneHint(); !Scene.IsEmpty()) return Scene;
 	if (bStay) return RoomHint();
 	if (bCover) return Tag(EK::Cover, TEXT("Deckung verlassen.  ")) + Tag(EK::Aim, TEXT("Hochkommen und zielen"));
+	if (const FString Theft = TheftHint(); !Theft.IsEmpty()) return Theft;
 	if (Dialing()) return TEXT("Es klingelt bei ") + Caller() + TEXT(".");
 	if (Dials()) return Tag(EK::Interact, TEXT("")) + Caller() + TEXT(" anrufen");
 	if (bSwims) return WaterHint();
@@ -704,13 +705,13 @@ FString ACallowayMode::Hint() const
 	switch (K)
 	{
 	case calloway::EStep::Enter: if (D < 24.f) return bDriving ? Tag(EK::Car, TEXT("Aussteigen")) : TEXT("Geh durch die Tür."); break;
-	case calloway::EStep::Free: if (CanStealCar()) return Tag(EK::Car, TEXT("Wagen nehmen")); return Tag(EK::Phone, Game().Resting() ? TEXT("Gerade ist Ruhe. Mach, wozu du Lust hast. Am Telefon geht die Geschichte sofort weiter.") : TEXT("Telefon: Such dir einen Auftrag aus oder fahr einfach herum."));
+	case calloway::EStep::Free: if (CanStealCar()) return Tag(EK::Car, CarToSteal() ? TEXT("Wagen nehmen") : TEXT("Wagen knacken")); return Tag(EK::Phone, Game().Resting() ? TEXT("Gerade ist Ruhe. Mach, wozu du Lust hast. Am Telefon geht die Geschichte sofort weiter.") : TEXT("Telefon: Such dir einen Auftrag aus oder fahr einfach herum."));
 	case calloway::EStep::Chase: return bDriving ? FString(StepActive() ? TEXT("Du bist dran. Bleib so nah!") : TEXT("Näher ran!")) : Tag(EK::Car, TEXT("Steig ein und fahr hinterher!"));
 	default: break;
 	}
 	if (bDriving && D >= 0.f && D < 12.f && K != calloway::EStep::Goto && K != calloway::EStep::Race && K != calloway::EStep::Ride) return Tag(EK::Car, TEXT("Aussteigen"));
-	if (D > 60.f) return Way + (bDriving ? FString() : TEXT("  ") + (CanStealCar() ? Tag(EK::Car, TEXT("Wagen nehmen")) : CanEnterCar() ? Tag(EK::Car, TEXT("Einsteigen")) : D > 150.f ? Tag(EK::CallCar, TEXT("Wagen rufen")) : Tag(EK::Run, TEXT("Sprinten"))));
-	return CanStealCar() ? Tag(EK::Car, TEXT("Wagen nehmen")) : CanEnterCar() ? Tag(EK::Car, TEXT("Einsteigen")) : FString();
+	if (D > 60.f) return Way + (bDriving ? FString() : TEXT("  ") + (CanStealCar() ? Tag(EK::Car, CarToSteal() ? TEXT("Wagen nehmen") : TEXT("Wagen knacken")) : CanEnterCar() ? Tag(EK::Car, TEXT("Einsteigen")) : D > 150.f ? Tag(EK::CallCar, TEXT("Wagen rufen")) : Tag(EK::Run, TEXT("Sprinten"))));
+	return CanStealCar() ? Tag(EK::Car, CarToSteal() ? TEXT("Wagen nehmen") : TEXT("Wagen knacken")) : CanEnterCar() ? Tag(EK::Car, TEXT("Einsteigen")) : FString();
 }
 
 // ---------------------------------------------------------------- Wagen
@@ -718,7 +719,7 @@ ACallowayCar* ACallowayMode::CarToSteal() const
 {
 	if (bDriving || !Boss || Boss->bDown || bFadeOut) return nullptr;
 	ACallowayCar* Best = nullptr; double Far = 430.0;
-	for (const TArray<TObjectPtr<ACallowayCar>>* List : {&Traffic, &Parked}) for (ACallowayCar* C : *List) if (C && !C->IsPolice() && !C->bAfloat && FMath::Abs(C->Speed) < 480.f) { const double D = FVector::Dist2D(C->GetActorLocation(), Boss->GetActorLocation()); if (D < Far) { Far = D; Best = C; } }
+	for (const TArray<TObjectPtr<ACallowayCar>>* List : {&Traffic, &Parked}) for (ACallowayCar* C : *List) if (C && !C->IsPolice() && !C->bAfloat && FMath::Abs(C->Speed) < 160.f) { const double D = FVector::Dist2D(C->GetActorLocation(), Boss->GetActorLocation()); if (D < Far) { Far = D; Best = C; } }
 	return Best;
 }
 bool ACallowayMode::CanStealCar() const
@@ -729,19 +730,20 @@ bool ACallowayMode::CanStealCar() const
 /** Fahrer raus, Lucian rein. Der fremde Wagen faehrt genau wie der eigene, damit Verfolgungen gleich leicht bleiben. */
 void ACallowayMode::StealCar(ACallowayCar& C)
 {
-	Traffic.Remove(&C); Parked.Remove(&C); if (OwnCar) DropStolen();
+	Traffic.Remove(&C); Parked.Remove(&C); if (OwnCar) DropStolen(); ACallowayFighter* Robbed = nullptr;
 	const FVector At = C.GetActorLocation(), R = C.GetActorRightVector();
-	if (ACallowayFighter* X = C.Seated().IsEmpty() ? PullOut(C) : nullptr) { X->KnockDown(-R); SendOff(*X); } // steigt gerade selbst aus
+	if (ACallowayFighter* X = C.Seated().IsEmpty() ? PullOut(C) : nullptr) { X->KnockDown(-R); SendOff(*X); Robbed = X; } // steigt gerade selbst aus
 	if (!C.Seated().IsEmpty())
 	{
 		// Die Fahrerin oder der Fahrer landet auf der Strasse, rappelt sich auf und rennt weg
 		ACallowayFighter* W = PullOut(C); const bool bLimp = C.IsOut(); if (!W) W = SpawnFighter(At - R * 185.f - C.GetActorForwardVector() * 20.f);
 		if (W->DisplayName.IsEmpty()) W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor(.03f, .03f, .035f), false, C.Seated().StartsWith(TEXT("Frau")), C.Seated()); W->bWalks = true; W->SetActorRotation((-R).Rotation()); W->KnockDown(-R); if (bLimp) W->LieFor(FMath::Max(4.f, C.OutFor())); else Shout(*W, calloway::ERuf::Klau, true); 
-		AddWalker(W);
+		AddWalker(W); Robbed = W;
 		PanicUntil = FMath::Max(PanicUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + 3.f);
 	}
 	C.Seat(TEXT("")); C.TakeOver(); const calloway::FCarType& Mine = Game().CarType(); C.Tune(Mine.TopKmh / .036f, Mine.Accel, Mine.Turn);
-	OwnCar = Car; Car = &C; Game().OnCrime(calloway::ECrime::Diebstahl); Mund.Melde(calloway::EAnlass::Geklaut, GetWorld()->GetTimeSeconds(), 3., 9.);
+	OwnCar = Car; Car = &C; if (C.Lock.Braucht()) return; // abgeschlossen: Es faellt erst auf, wenn er am Schloss arbeitet, siehe UpdateTheft
+	if (!C.bReported) { C.bReported = true; Crime(calloway::ECrime::Diebstahl, At, false, Robbed); } Mund.Melde(calloway::EAnlass::Geklaut, GetWorld()->GetTimeSeconds(), 3., 9.);
 }
 void ACallowayMode::DropStolen()
 {
@@ -794,7 +796,7 @@ void ACallowayMode::SeatNext(ACallowayFighter& Who)
 }
 void ACallowayMode::GetIn(bool bAtOnce)
 {
-	bBoards = false; bDriving = true; SeatDriver();
+	bBoards = false; bDriving = true; Car->Lock.bZu = false; if (bAtOnce || bPhotos) { Car->Lock.bAus = false; Car->Started(); } SeatDriver();
 	if (Boss->RideStage() != ECallowayRide::Sits) { if (Car->Cabin()) Boss->SitInCar(Car->Cabin(), Car->Place(true)); else Boss->Ride(Car); Blip(TEXT("Wagentuer")); }
 	Car->SwingDoor(0.f); DoorWas = 0.f;
 	if (bAtOnce || bPhotos)
@@ -824,7 +826,7 @@ void ACallowayMode::EnterOrLeaveCar(bool bAtOnce)
 	if (!Car || !Boss || Boss->bDown || bSwims) return;
 	if (bDriving && Car->bAfloat) { BailOut(); return; }
 	if (bBlacked && !bAtOnce) return;
-	if (Boss->IsBoarding()) { if (Boss->RideStage() == ECallowayRide::Walk) { Boss->LeaveCar(); bBoards = false; } return; } // noch auf dem Weg zur Tuer: doch nicht
+	if (Boss->IsBoarding()) { if (Boss->RideStage() == ECallowayRide::Walk) { Boss->LeaveCar(); bBoards = false; } else if (Car->Lock.bZu && Boss->RideStage() == ECallowayRide::In) { Boss->LeaveCar(); bBoards = false; Car->Lock.Abbruch(); } return; } // noch auf dem Weg zur Tuer: doch nicht
 	const float Pace = InCombat() || Game().Heat > 0.f ? 1.2f : 2.1f; // unter Druck geht es schneller
 	if (bDriving)
 	{
@@ -837,7 +839,7 @@ void ACallowayMode::EnterOrLeaveCar(bool bAtOnce)
 		if (CanStealCar())
 		{
 			ACallowayCar* Prey = CarToSteal(); FTransform T; int32 Look = 0, Plate = 0; FLinearColor Color;
-			if (!Prey && City->TakeParked(Boss->GetActorLocation(), T, Look, Color, Plate)) { Prey = ACallowayCar::Make(GetWorld()); if (Prey) { Prey->Paint(Color, false, Look); Prey->Plate(Plate); Prey->SetActorTransform(T); } }
+			if (!Prey && City->TakeParked(Boss->GetActorLocation(), T, Look, Color, Plate)) { Prey = ACallowayCar::Make(GetWorld()); if (Prey) { Prey->Paint(Color, false, Look); Prey->Plate(Plate); Prey->SetActorTransform(T); Prey->Lock.bZu = Prey->Lock.bAus = true; } }
 			if (Prey) StealCar(*Prey);
 		}
 		if (!CanEnterCar()) { if (FVector::Dist2D(Car->GetActorLocation(), Boss->GetActorLocation()) > 480.f || CarComes()) SendForCar(); return; }
@@ -850,7 +852,7 @@ void ACallowayMode::EnterOrLeaveCar(bool bAtOnce)
 /** Tuer, Geraeusche und der Moment, in dem er sitzt. */
 void ACallowayMode::UpdateBoarding()
 {
-	if (!Car) return;
+	if (!Car) return; UpdateTheft();
 	const ECallowayRide Stage = Boss->RideStage(); const float Open = Boss->DoorOpen();
 	if (Open > 0.f || DoorWas > 0.f) Car->SwingDoor(Open);
 	if ((Open > .04f) != (DoorWas > .04f)) UCallowayInstance::SoundAt(this, TEXT("Wagentuer"), Boss->GetActorLocation(), Open > .04f ? .5f : .9f, 3000.f, Open > .04f ? 1.25f : 1.f);
@@ -1123,30 +1125,17 @@ void ACallowayMode::EachCar(TFunctionRef<void(const ACallowayCar&)> Do) const
 	for (const ACallowayCar* C : Parked) if (C) Do(*C);
 	for (const ACallowayCar* C : {Car.Get(), OwnCar.Get(), Runner.Get(), EventCar.Get()}) if (C && !C->IsHidden()) Do(*C);
 }
-void ACallowayMode::UpdateTraffic()
+/** Ein neuer Wagen rollt in die Gegend. Im laufenden Spiel nur ausser Sicht, hinter dem schwarzen Bild auch nah. */
+void ACallowayMode::NewTraffic()
 {
-	const FCallowayTakt::FMessung Takt(FCallowayTakt::Verkehr);
-	UpdateInsassen(GetWorld()->GetDeltaSeconds());
 	const FVector B = Boss->GetActorLocation(); const float Now = GetWorld()->GetTimeSeconds();
-	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const auto Seen = [Cam](const FVector& At) { return Cam && FVector::DotProduct((At - Cam->GetCameraLocation()).GetSafeNormal(), Cam->GetCameraRotation().Vector()) > .45; };
-	for (int32 I = Traffic.Num() - 1; I >= 0; --I)
-	{
-		ACallowayCar* C = Traffic[I]; const double Far = C ? FVector::Dist2D(C->GetActorLocation(), B) : 0.;
-		if (!C || Far > 30000. || (Far > (bDriving ? 14000. : 21000.) && !Seen(C->GetActorLocation())) || (!Seen(C->GetActorLocation()) && ((C->Damage() > .5f && Far > 12000.) || (C->StuckTime > 10.f && Far > (C->StuckTime > 16.f ? 2500. : 5000.))))) { LetGo(C); Traffic.RemoveAt(I); }
-	}
-	int32 Last = -1; double Farthest = 0.; // stehengelassene Wagen verschwinden nur ausser Sicht, bei zu vielen der entfernteste zuerst
-	for (int32 I = Parked.Num() - 1; I >= 0; --I)
-	{
-		const double Far = Parked[I] ? FVector::Dist2D(Parked[I]->GetActorLocation(), B) : 1e9; const bool bSeen = Parked[I] && Seen(Parked[I]->GetActorLocation());
-		if (Far > 26000. || (Far > 14000. && !bSeen)) { if (Parked[I]) Parked[I]->Destroy(); Parked.RemoveAt(I); if (Last > I) --Last; } else if (Far > Farthest && !bSeen) { Farthest = Far; Last = I; }
-	}
-	if (Parked.Num() > 10 && Last >= 0 && Farthest > 2500.) { Parked[Last]->Destroy(); Parked.RemoveAt(Last); }
+	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const auto Seen = [this, Cam](const FVector& At) { return !bFills && Cam && FVector::DotProduct((At - Cam->GetCameraLocation()).GetSafeNormal(), Cam->GetCameraRotation().Vector()) > .45; }; // hinter dem schwarzen Bild sieht niemand etwas
 	int32 Patrols = 0; for (ACallowayCar* C : Traffic) Patrols += C->IsPolice() && C->bCopDrives ? 1 : 0;
 	const bool bPatrol = Patrols < FMath::Max(2, static_cast<int32>(Game().Wanted()));
-	if (Traffic.Num() < FMath::RoundToInt32(44.f * Crowd) + (bPatrol ? 4 : 0) && Now > NextLife && (Traffic.Num() < 16 || GetWorld()->GetDeltaSeconds() < FrameTime * 1.4f))
+	if (Traffic.Num() < FMath::RoundToInt32(44.f * Crowd) + (bPatrol ? 4 : 0) && (bFills || (Now > NextLife && (Traffic.Num() < 16 || GetWorld()->GetDeltaSeconds() < FrameTime * 1.4f))))
 	{
 		// Neue Autos nur ausser Sichtweite: hinter der Kamera ab 80 m, vor ihr erst weit hinten
-		namespace N = calloway::fluss; NextLife = Now + (Traffic.Num() < 24 ? .12f : .24f); const float A = FMath::FRandRange(0.f, 2.f * UE_PI), D = FMath::FRandRange(8000.f, 23000.f), Turn = FMath::FRandRange(0.f, 2.f * UE_PI), Up = static_cast<float>(B.Z);
+		namespace N = calloway::fluss; NextLife = Now + (Traffic.Num() < 24 ? .12f : .24f); const float A = FMath::FRandRange(0.f, 2.f * UE_PI), D = FMath::FRandRange(bFills ? 2500.f : 8000.f, 23000.f), Turn = FMath::FRandRange(0.f, 2.f * UE_PI), Up = static_cast<float>(B.Z);
 		const calloway::FPoint Near{static_cast<float>(B.X + FMath::Cos(A) * D) * .01f, static_cast<float>(B.Y + FMath::Sin(A) * D) * .01f}; float Along = 0.f; N::FFahrt Where; const bool bMoves = bDriving && Car && FMath::Abs(Car->Speed) > 250.f;
 		// Wer faehrt, dem kommt auf der eigenen Strasse staendig jemand entgegen, ein paar fahren vor ihm her
 		if (const float Luck = FMath::FRand(); bMoves && Luck < .65f) { const FVector Nose = Car->GetActorForwardVector() * (Car->Speed < 0.f ? -1. : 1.); Where = N::Voraus({static_cast<float>(B.X) * .01f, static_cast<float>(B.Y) * .01f}, {static_cast<float>(Nose.X), static_cast<float>(Nose.Y)}, FMath::FRandRange(172.f, 280.f), Luck < .5f, Along, Up > 450.f); }
@@ -1154,12 +1143,18 @@ void ACallowayMode::UpdateTraffic()
 		if (!Where.Da() && bMoves && Traffic.Num() > FMath::RoundToInt32(31.f * Crowd)) return;
 		if (!Where.Da() && (Up > 450.f || FMath::FRand() < .22f)) Where = N::NaheBahn(Near, Along, 90.f); // oben auf der Autobahn faehrt der Verkehr vor allem dort
 		if (!Where.Da()) Where = N::Nahe(Near, {FMath::Cos(Turn), FMath::Sin(Turn)}, Along);
+		if (bPatrol && !bFills && Where.Da() && !N::Bahn(Where) && Game().Wanted() > 0 && Law.Phase != calloway::polizei::EPhase::Ruhe)
+		{	// Eine gerufene Streife ist schon in Richtung Tatort unterwegs, nicht davon weg
+			const FVector To = LawPlace() - FVector(Near.X * 100., Near.Y * 100., 0.); const calloway::FPoint Look{static_cast<float>(To.X), static_cast<float>(To.Y)}; float Along2 = 0.f; Where = N::Nahe(Near, Look, Along); const N::FFahrt Back = N::Nahe(Near, {-Look.X, -Look.Y}, Along2);
+			const auto Rest = [this](const N::FFahrt& X) { const calloway::FPoint& P = calloway::netz::Knoten()[static_cast<size_t>(N::Ziel(X))].P; return FVector::Dist2D(FVector(P.X * 100., P.Y * 100., 0.), LawPlace()); };
+			if (Where.Da() && Back.Da() && Rest(Back) < Rest(Where)) { Where = Back; Along = Along2; }
+		}
 		if (Where.Da() && !N::Sackgasse(Where))
 		{
 			// Wie auf echten Strassen: meist Schwarz, Weiss, Silber und Grau, selten ein Supersportwagen
 			static const FLinearColor Colors[] = {FLinearColor(.01f, .01f, .012f), FLinearColor(.52f, .52f, .50f), FLinearColor(.26f, .27f, .28f), FLinearColor(.05f, .053f, .058f), FLinearColor(.012f, .03f, .08f), FLinearColor(.19f, .012f, .014f), FLinearColor(.015f, .05f, .03f), FLinearColor(.14f, .12f, .09f)};
 			static const int32 Forms[] = {0, 1, 1, 1, 3, 3, 3, 3, 4, 4, 0, 1, 3, 2};
-			const std::vector<calloway::FPoint> Lane0 = N::Spurweg(Where, Along); const FVector Born(Lane0[0].X * 100., Lane0[0].Y * 100., 0.); const double Gone = FVector::Dist2D(Born, B); if (Gone < 6500. || Gone > 29000. || (Gone < 17000. && Seen(Born)) || (bDriving && Gone > 13500. && !Seen(Born))) return; // auf der Bruecke ist die Stadt weit weg
+			const std::vector<calloway::FPoint> Lane0 = N::Spurweg(Where, Along); const FVector Born(Lane0[0].X * 100., Lane0[0].Y * 100., 0.); const double Gone = FVector::Dist2D(Born, B); if (Gone < (bFills ? 2500. : 6500.) || Gone > 29000. || (Gone < 17000. && Seen(Born)) || (bDriving && Gone > 13500. && !Seen(Born))) return; // auf der Bruecke ist die Stadt weit weg
 			for (const ACallowayCar* O : Traffic) if (FVector::Dist2D(O->GetActorLocation(), Born) < 1100.) return;
 			if (!bPatrol && SpareCars.Num() > (Traffic.Num() < 24 ? 0 : 3)) // ein paar bleiben stehen, damit sich die Mischung aendert
 			{
@@ -1174,6 +1169,26 @@ void ACallowayMode::UpdateTraffic()
 			C->StartRoaming(Where, Along, FMath::FRandRange(750.f, 1050.f)); Traffic.Add(C);
 		}
 	}
+}
+void ACallowayMode::UpdateTraffic()
+{
+	const FCallowayTakt::FMessung Takt(FCallowayTakt::Verkehr);
+	UpdateInsassen(GetWorld()->GetDeltaSeconds());
+	const FVector B = Boss->GetActorLocation(); const float Now = GetWorld()->GetTimeSeconds();
+	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const auto Seen = [Cam](const FVector& At) { return Cam && FVector::DotProduct((At - Cam->GetCameraLocation()).GetSafeNormal(), Cam->GetCameraRotation().Vector()) > .45; };
+	for (int32 I = Traffic.Num() - 1; I >= 0; --I)
+	{
+		ACallowayCar* C = Traffic[I]; const double Far = C ? FVector::Dist2D(C->GetActorLocation(), B) : 0.;
+		if (!C || Far > 30000. || (Far > (bDriving && !(C->IsPolice() && C->OnDuty()) ? 14000. : 21000.) && !Seen(C->GetActorLocation())) || (!Seen(C->GetActorLocation()) && ((C->Damage() > .5f && Far > 12000.) || (C->StuckTime > 10.f && Far > (C->StuckTime > 16.f ? 2500. : 5000.))))) { LetGo(C); Traffic.RemoveAt(I); }
+	}
+	int32 Last = -1; double Farthest = 0.; // stehengelassene Wagen verschwinden nur ausser Sicht, bei zu vielen der entfernteste zuerst
+	for (int32 I = Parked.Num() - 1; I >= 0; --I)
+	{
+		const double Far = Parked[I] ? FVector::Dist2D(Parked[I]->GetActorLocation(), B) : 1e9; const bool bSeen = Parked[I] && Seen(Parked[I]->GetActorLocation());
+		if (Far > 26000. || (Far > 14000. && !bSeen)) { if (Parked[I]) Parked[I]->Destroy(); Parked.RemoveAt(I); if (Last > I) --Last; } else if (Far > Farthest && !bSeen) { Farthest = Far; Last = I; }
+	}
+	if (Parked.Num() > 10 && Last >= 0 && Farthest > 2500.) { Parked[Last]->Destroy(); Parked.RemoveAt(Last); }
+	NewTraffic();
 	// Fallen Schuesse, geben die Fahrer Gas
 	const bool bFlee = Now < FleeUntil; for (ACallowayCar* C : Traffic) if (!C->IsPolice()) C->Hurry = bFlee && FVector::Dist2D(C->GetActorLocation(), B) < 7000.f ? 1.7f : 1.f;
 	// Jeder Fahrer schaut nach vorn: Abstand halten, um stehende Hindernisse herum, Vorfahrt achten. Gerechnet in Core/CallowayVerkehr.h.
@@ -1263,6 +1278,60 @@ void ACallowayMode::AddWalker(ACallowayFighter* W)
 	if (Go.Gang.Strasse >= 0) Go.Weg = calloway::fluss::Gehweg(Go.Gang, Along); W->bWalks = true; Walkers.Add(W); WalkerWays.push_back(Go);
 }
 void ACallowayMode::DropWalker(int32 Index) { Walkers.RemoveAt(Index); WalkerWays.erase(WalkerWays.begin() + Index); }
+void ACallowayMode::NewWalkers()
+{
+	const FVector B = Boss->GetActorLocation(); const float Now = GetWorld()->GetTimeSeconds(), DT = GetWorld()->GetDeltaSeconds();
+	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0); const auto Seen = [this, Cam](const FVector& At) { return !bFills && Cam && FVector::DotProduct((At - Cam->GetCameraLocation()).GetSafeNormal(), Cam->GetCameraRotation().Vector()) > .4; }; // hinter dem schwarzen Bild sieht niemand etwas
+	namespace F = calloway::fluss; const auto Point = [](const calloway::FPoint& P) { return FVector(P.X * 100., P.Y * 100., 0); };
+	// So voll wie moeglich: rundherum bis 80 m, im Wagen vor allem voraus
+	const bool bFast = bDriving && FMath::Abs(Car->Speed) > 600.f; if (Walkers.Num() >= FMath::RoundToInt32(84.f * Crowd) || (Now < NextWalker && !bFills) || (bDriving && FMath::Abs(Car->Speed) > 1700.f) || Now < PanicUntil) return;
+	if (Walkers.Num() >= 20 && FadeAlpha < .9f && DT > FrameTime * 1.4f) return; // laeuft es gerade zaeh, wartet der Naechste
+	NextWalker = Now + (FadeAlpha > .9f || Walkers.Num() < 20 ? .03f : .13f); const float Head = FMath::DegreesToRadians(View()->GetActorRotation().Yaw);
+	const float A = bFast ? Head + FMath::FRandRange(-.9f, .9f) : FMath::FRandRange(0.f, 2.f * UE_PI), D = bFast ? FMath::FRandRange(7500.f, 12000.f) : FMath::FRandRange(bFills ? 1500.f : 2600.f, 8800.f);
+	// Irgendwo entlang der Haeuserzeile, nah nur hinter der Kamera, damit niemand vor den Augen auftaucht. Vor Laeden und Orten der Geschichte ist am meisten los
+	calloway::FPoint Around{static_cast<float>(B.X + FMath::Cos(A) * D) * .01f, static_cast<float>(B.Y + FMath::Sin(A) * D) * .01f}; int32 Meet = -1;
+	if (const std::vector<F::FTreff>& Spots0 = F::Treffs(); !bFast && !Spots0.empty() && FMath::FRand() < .6f)
+	{
+		// Reihum irgendwo anfangen und den ersten nehmen, der passt
+		const int32 From = FMath::RandRange(0, static_cast<int32>(Spots0.size()) - 1); for (int32 K = 0; K < static_cast<int32>(Spots0.size()); ++K) { const int32 S = (From + K) % static_cast<int32>(Spots0.size()); if (const double Far = FVector::Dist2D(Point(Spots0[static_cast<size_t>(S)].P), B); Far > 2600. && Far < 9000.) { Meet = S; break; } }
+		if (Meet >= 0) { Around = Spots0[static_cast<size_t>(Meet)].P; Around.X += FMath::FRandRange(-22.f, 22.f); Around.Y += FMath::FRandRange(-22.f, 22.f); }
+	}
+	const int32 Room0 = FMath::RoundToInt32(84.f * Crowd) - Walkers.Num(); int32 Stand0 = 0; bool bGather = Meet >= 0 && Room0 >= 2 && FMath::FRand() < .5f;
+	if (bGather) { const FVector Mid = Point(F::Treffs()[static_cast<size_t>(Meet)].P); for (const FGehen& G : WalkerWays) if (G.bSteht) { ++Stand0; bGather &= FVector::Dist2D(G.Mitte, Mid) > 100.; } bGather &= Stand0 < FMath::RoundToInt32(36.f * Crowd) && (FadeAlpha > .9f || SpareWalkers.Num() >= 9); /* vier neue Leute in einem Bild gaeben einen Ruck */ }
+	float Along = 0.f; F::FGang Gang = F::NaheZuFuss(Around, FMath::RandBool(), Along, 90.f); if (Gang.Strasse < 0) return;
+	Gang.Breite = FMath::FRandRange(.1f, .9f); const std::vector<calloway::FPoint> Line0 = F::Gehweg(Gang, Along); const FVector At = bGather ? Point(F::Treffs()[static_cast<size_t>(Meet)].P) : Point(Line0[0]);
+	if (FVector::Dist2D(At, B) < (bFills ? 1500.f : 2400.f) || FVector::Dist2D(At, B) > 15000.f || (FVector::Dist2D(At, B) < 7200.f && Seen(At))) return;
+	static const FLinearColor Cloth[] = {FLinearColor(.035f, .033f, .032f), FLinearColor(.05f, .032f, .018f), FLinearColor(.022f, .03f, .055f), FLinearColor(.075f, .068f, .055f), FLinearColor(.03f, .042f, .03f), FLinearColor(.055f, .014f, .018f), FLinearColor(.095f, .08f, .055f), FLinearColor(.045f, .045f, .052f)};
+	const auto Dress = [&](const FVector& Where, float Pace, bool bWoman)
+	{
+		const int32 Rested = SpareWalkers.Num() > (Walkers.Num() < 40 ? 0 : 5) ? SpareWalkers.IndexOfByPredicate([bWoman](const TObjectPtr<ACallowayFighter>& X) { return X && X->IsWoman() == bWoman; }) : INDEX_NONE;
+		if (Rested != INDEX_NONE) { ACallowayFighter* Old = SpareWalkers[Rested]; SpareWalkers.RemoveAt(Rested); Old->Again(FVector(Where.X, Where.Y, ACallowayCity::GroundAt(GetWorld(), Where))); Old->WalkPace = Pace; return Old; }
+		ACallowayFighter* W = SpawnFighter(Where);
+		W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor::MakeFromHSV8(static_cast<uint8>(FMath::RandRange(0, 255)), 90, static_cast<uint8>(FMath::RandRange(25, 95))), FMath::FRand() < .08f, bWoman, FString::Printf(TEXT("Passant %d"), FMath::RandRange(1, 8)));
+		W->Dye(Cloth[FMath::RandRange(0, 7)], FMath::FRandRange(.55f, .95f)); W->WalkPace = Pace; W->Frail = .51f; const float Tall = FMath::FRandRange(.96f, 1.035f); W->SetActorScale3D(FVector(Tall, Tall, Tall)); W->bWalks = true; return W;
+	};
+	if (bGather)
+	{
+		// Zwei bis vier stehen im Kreis und reden
+		const FVector Mid = Point(F::Treffs()[static_cast<size_t>(Meet)].P); const int32 N = FMath::Min(FMath::RandRange(2, 4), Room0); const float First = FMath::FRandRange(0.f, 360.f); static const float Apart[] = {0.f, 0.f, 180.f, 120.f, 90.f};
+		for (int32 I = 0; I < N; ++I)
+		{
+			const FVector Out = FRotator(0, First + Apart[N] * I + FMath::FRandRange(-9.f, 9.f), 0).Vector(); ACallowayFighter* W = Dress(Mid + Out * (F::kTreffRund * 100.f), FMath::FRandRange(118.f, 170.f), FMath::RandBool());
+			FGehen Go; Go.bSteht = true; Go.Mitte = Mid; W->bGroup = true; W->SetActorRotation((-Out).Rotation()); W->FollowTarget = W->GetActorLocation(); Walkers.Add(W); WalkerWays.push_back(Go);
+		}
+		return;
+	}
+	const auto Person = [&](const F::FGang& Where, float Pace, bool bWoman)
+	{
+		const std::vector<calloway::FPoint> Line = F::Gehweg(Where, Along); ACallowayFighter* W = Dress(Point(Line[0]), Pace, bWoman); FGehen Go; Go.Gang = Where; Go.Weg = Line; Go.An = Line.size() > 1 ? 1 : 0; W->FollowTarget = Point(Line[Go.An]); Walkers.Add(W); WalkerWays.push_back(Go); return W;
+	};
+	// Einzelne, Paare und Gruppen nebeneinander, Eilige und Jogger
+	const float Luck = FMath::FRand(), Pace = Luck > .94f ? 330.f : FMath::FRandRange(118.f, 190.f); const bool bWoman = FMath::RandBool(); ACallowayFighter* One = Person(Gang, Pace, bWoman);
+	const int32 More = Luck < .22f ? 1 : Luck < .29f ? 2 : 0;
+	const float Wide0 = FMath::Max(60.f, (F::Gehquer(calloway::netz::Strassen()[Gang.Strasse], 1.f) - F::Gehquer(calloway::netz::Strassen()[Gang.Strasse], 0.f)) * 100.f), Step0 = (Gang.Breite > .5f ? -78.f : 78.f) / Wide0;
+	for (int32 I = 1; I <= More; ++I) { F::FGang Beside = Gang; Beside.Breite = Gang.Breite + Step0 * I; if (Beside.Breite < -.1f || Beside.Breite > 1.1f) break; Person(Beside, Pace, I == 1 ? !bWoman : FMath::RandBool())->bGroup = true; One->bGroup = true; }
+	if (More == 0 && Luck < .42f) { One->bTalksWalking = true; One->Phone = ECallowayPhone::Ear; }
+}
 void ACallowayMode::UpdateWalkers()
 {
 	const FCallowayTakt::FMessung Takt(FCallowayTakt::Fussgaenger);
@@ -1345,54 +1414,7 @@ void ACallowayMode::UpdateWalkers()
 		}
 		G.bFlieht = W->bPanic; W->FollowTarget = W->bPanic ? G.Flucht : G.bRunter ? G.Rand : G.An < G.Weg.size() ? Point(G.Weg[G.An]) : Me0;
 	}
-	// So voll wie moeglich: rundherum bis 80 m, im Wagen vor allem voraus
-	const bool bFast = bDriving && FMath::Abs(Car->Speed) > 600.f; if (Walkers.Num() >= FMath::RoundToInt32(84.f * Crowd) || Now < NextWalker || (bDriving && FMath::Abs(Car->Speed) > 1700.f) || Now < PanicUntil) return;
-	if (Walkers.Num() >= 20 && FadeAlpha < .9f && DT > FrameTime * 1.4f) return; // laeuft es gerade zaeh, wartet der Naechste
-	NextWalker = Now + (FadeAlpha > .9f || Walkers.Num() < 20 ? .03f : .13f); const float Head = FMath::DegreesToRadians(View()->GetActorRotation().Yaw);
-	const float A = bFast ? Head + FMath::FRandRange(-.9f, .9f) : FMath::FRandRange(0.f, 2.f * UE_PI), D = bFast ? FMath::FRandRange(7500.f, 12000.f) : FMath::FRandRange(2600.f, 8800.f);
-	// Irgendwo entlang der Haeuserzeile, nah nur hinter der Kamera, damit niemand vor den Augen auftaucht. Vor Laeden und Orten der Geschichte ist am meisten los
-	calloway::FPoint Around{static_cast<float>(B.X + FMath::Cos(A) * D) * .01f, static_cast<float>(B.Y + FMath::Sin(A) * D) * .01f}; int32 Meet = -1;
-	if (const std::vector<F::FTreff>& Spots0 = F::Treffs(); !bFast && !Spots0.empty() && FMath::FRand() < .6f)
-	{
-		// Reihum irgendwo anfangen und den ersten nehmen, der passt
-		const int32 From = FMath::RandRange(0, static_cast<int32>(Spots0.size()) - 1); for (int32 K = 0; K < static_cast<int32>(Spots0.size()); ++K) { const int32 S = (From + K) % static_cast<int32>(Spots0.size()); if (const double Far = FVector::Dist2D(Point(Spots0[static_cast<size_t>(S)].P), B); Far > 2600. && Far < 9000.) { Meet = S; break; } }
-		if (Meet >= 0) { Around = Spots0[static_cast<size_t>(Meet)].P; Around.X += FMath::FRandRange(-22.f, 22.f); Around.Y += FMath::FRandRange(-22.f, 22.f); }
-	}
-	const int32 Room0 = FMath::RoundToInt32(84.f * Crowd) - Walkers.Num(); int32 Stand0 = 0; bool bGather = Meet >= 0 && Room0 >= 2 && FMath::FRand() < .5f;
-	if (bGather) { const FVector Mid = Point(F::Treffs()[static_cast<size_t>(Meet)].P); for (const FGehen& G : WalkerWays) if (G.bSteht) { ++Stand0; bGather &= FVector::Dist2D(G.Mitte, Mid) > 100.; } bGather &= Stand0 < FMath::RoundToInt32(36.f * Crowd) && (FadeAlpha > .9f || SpareWalkers.Num() >= 9); /* vier neue Leute in einem Bild gaeben einen Ruck */ }
-	float Along = 0.f; F::FGang Gang = F::NaheZuFuss(Around, FMath::RandBool(), Along, 90.f); if (Gang.Strasse < 0) return;
-	Gang.Breite = FMath::FRandRange(.1f, .9f); const std::vector<calloway::FPoint> Line0 = F::Gehweg(Gang, Along); const FVector At = bGather ? Point(F::Treffs()[static_cast<size_t>(Meet)].P) : Point(Line0[0]);
-	if (FVector::Dist2D(At, B) < 2400.f || FVector::Dist2D(At, B) > 15000.f || (FVector::Dist2D(At, B) < 7200.f && Seen(At))) return;
-	static const FLinearColor Cloth[] = {FLinearColor(.035f, .033f, .032f), FLinearColor(.05f, .032f, .018f), FLinearColor(.022f, .03f, .055f), FLinearColor(.075f, .068f, .055f), FLinearColor(.03f, .042f, .03f), FLinearColor(.055f, .014f, .018f), FLinearColor(.095f, .08f, .055f), FLinearColor(.045f, .045f, .052f)};
-	const auto Dress = [&](const FVector& Where, float Pace, bool bWoman)
-	{
-		const int32 Rested = SpareWalkers.Num() > (Walkers.Num() < 40 ? 0 : 5) ? SpareWalkers.IndexOfByPredicate([bWoman](const TObjectPtr<ACallowayFighter>& X) { return X && X->IsWoman() == bWoman; }) : INDEX_NONE;
-		if (Rested != INDEX_NONE) { ACallowayFighter* Old = SpareWalkers[Rested]; SpareWalkers.RemoveAt(Rested); Old->Again(FVector(Where.X, Where.Y, ACallowayCity::GroundAt(GetWorld(), Where))); Old->WalkPace = Pace; return Old; }
-		ACallowayFighter* W = SpawnFighter(Where);
-		W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor::MakeFromHSV8(static_cast<uint8>(FMath::RandRange(0, 255)), 90, static_cast<uint8>(FMath::RandRange(25, 95))), FMath::FRand() < .08f, bWoman, FString::Printf(TEXT("Passant %d"), FMath::RandRange(1, 8)));
-		W->Dye(Cloth[FMath::RandRange(0, 7)], FMath::FRandRange(.55f, .95f)); W->WalkPace = Pace; W->Frail = .51f; const float Tall = FMath::FRandRange(.96f, 1.035f); W->SetActorScale3D(FVector(Tall, Tall, Tall)); W->bWalks = true; return W;
-	};
-	if (bGather)
-	{
-		// Zwei bis vier stehen im Kreis und reden
-		const FVector Mid = Point(F::Treffs()[static_cast<size_t>(Meet)].P); const int32 N = FMath::Min(FMath::RandRange(2, 4), Room0); const float First = FMath::FRandRange(0.f, 360.f); static const float Apart[] = {0.f, 0.f, 180.f, 120.f, 90.f};
-		for (int32 I = 0; I < N; ++I)
-		{
-			const FVector Out = FRotator(0, First + Apart[N] * I + FMath::FRandRange(-9.f, 9.f), 0).Vector(); ACallowayFighter* W = Dress(Mid + Out * (F::kTreffRund * 100.f), FMath::FRandRange(118.f, 170.f), FMath::RandBool());
-			FGehen Go; Go.bSteht = true; Go.Mitte = Mid; W->bGroup = true; W->SetActorRotation((-Out).Rotation()); W->FollowTarget = W->GetActorLocation(); Walkers.Add(W); WalkerWays.push_back(Go);
-		}
-		return;
-	}
-	const auto Person = [&](const F::FGang& Where, float Pace, bool bWoman)
-	{
-		const std::vector<calloway::FPoint> Line = F::Gehweg(Where, Along); ACallowayFighter* W = Dress(Point(Line[0]), Pace, bWoman); FGehen Go; Go.Gang = Where; Go.Weg = Line; Go.An = Line.size() > 1 ? 1 : 0; W->FollowTarget = Point(Line[Go.An]); Walkers.Add(W); WalkerWays.push_back(Go); return W;
-	};
-	// Einzelne, Paare und Gruppen nebeneinander, Eilige und Jogger
-	const float Luck = FMath::FRand(), Pace = Luck > .94f ? 330.f : FMath::FRandRange(118.f, 190.f); const bool bWoman = FMath::RandBool(); ACallowayFighter* One = Person(Gang, Pace, bWoman);
-	const int32 More = Luck < .22f ? 1 : Luck < .29f ? 2 : 0;
-	const float Wide0 = FMath::Max(60.f, (F::Gehquer(calloway::netz::Strassen()[Gang.Strasse], 1.f) - F::Gehquer(calloway::netz::Strassen()[Gang.Strasse], 0.f)) * 100.f), Step0 = (Gang.Breite > .5f ? -78.f : 78.f) / Wide0;
-	for (int32 I = 1; I <= More; ++I) { F::FGang Beside = Gang; Beside.Breite = Gang.Breite + Step0 * I; if (Beside.Breite < -.1f || Beside.Breite > 1.1f) break; Person(Beside, Pace, I == 1 ? !bWoman : FMath::RandBool())->bGroup = true; One->bGroup = true; }
-	if (More == 0 && Luck < .42f) { One->bTalksWalking = true; One->Phone = ECallowayPhone::Ear; }
+	NewWalkers();
 }
 /** An der Ecke angekommen: weitergehen oder kurz stehen bleiben, aufs Telefon schauen, telefonieren, mit jemandem reden. */
 void ACallowayMode::Stroll(int32 Index)
@@ -1451,9 +1473,9 @@ void ACallowayMode::UpdateFade(float DeltaSeconds)
 {
 	if (Reel) return; // die Filmszene blendet selbst
 	if (GetWorld()->GetTimeSeconds() < CardUntil) { FadeAlpha = 1.f; return; }
-	// Erst aufblenden, wenn rundum alles steht und die Bilder scharf sind. Laenger als vier Sekunden wartet niemand.
-	if (bFadeOut || FadeAlpha < 1.f) BlackTime = 0.f;
-	else if ((BlackTime += DeltaSeconds) < (City && City->IsBuilt() ? .45f : 4.f)) return;
+	// Erst aufblenden, wenn rundum alles steht: Haeuser, Bilder, Autos und Leute, siehe CallowayVorladen.cpp
+	if (bFadeOut || FadeAlpha < 1.f) { BlackTime = 0.f; FillTries = 0; }
+	else { BlackTime += DeltaSeconds; FillTown(); if (BlackTime < .45f || (!Prepared(true) && BlackTime < Patience())) return; bOpened = true; }
 	FadeAlpha = FMath::Clamp(FadeAlpha + (bFadeOut ? 1.8f : -1.1f) * DeltaSeconds, 0.f, 1.f);
 	if (!bFadeOut || FadeAlpha < 1.f) return;
 	bFadeOut = false; FCallowayTakt::Schwarz();
@@ -1659,31 +1681,44 @@ void ACallowayMode::BribePolice()
 	const auto& Calls = calloway::PoliceTalk().Bribe;
 	if (Game().Bribe() && !Calls.empty()) Speak(Calls[static_cast<size_t>(Shouts++) % Calls.size()], true);
 }
-void ACallowayMode::PlayerShot() { Game().OnShot(bPoliceNear); PanicUntil = GetWorld()->GetTimeSeconds() + 6.f; FleeUntil = PanicUntil + 2.f; }
+void ACallowayMode::PlayerShot() { if (Game().OnShot(bPoliceNear, bPoliceNear)) { if (bPoliceNear) Law.Meldung({View()->GetActorLocation().X * .01, View()->GetActorLocation().Y * .01}); else Crime(calloway::ECrime::Schuss, View()->GetActorLocation(), true); } PanicUntil = GetWorld()->GetTimeSeconds() + 6.f; FleeUntil = PanicUntil + 2.f; }
 void ACallowayMode::Reload() { Game().Reload(); }
 void ACallowayMode::NextGun() { if (Game().NextGun()) { Blip(TEXT("Tippen")); Say(UStr(Game().Gun().Name), 1.2f); } }
 void ACallowayMode::UpdatePolice(float DeltaSeconds)
 {
 	calloway::FGame& G = Game(); if (Boss->bDown || bFadeOut) return;
-	if (bStay) { for (ACallowayCar* C : Traffic) if (C && C->IsPolice()) C->Hunt(nullptr); bPoliceNear = false; G.OnPolice(DeltaSeconds, false, false); return; } // hier sucht ihn keiner
+	if (bStay) { for (ACallowayCar* C : Traffic) if (C && C->IsPolice()) C->Hunt(nullptr); bPoliceNear = bPoliceSees = false; Law.Weiter(DeltaSeconds, G.Wanted() > 0, false, Law.Ort, false); G.OnPolice(DeltaSeconds, false, false); return; } // hier sucht ihn keiner
 	const float Now = GetWorld()->GetTimeSeconds(); const FVector B = View()->GetActorLocation();
 	const double Pace = bDriving ? FMath::Abs(Car->Speed) : Boss->GetVelocity().Size2D();
-	if (ACallowayCar* Hit = Car->Rammed.Get()) { Car->Rammed = nullptr; if (Hit->IsPolice() && Now > NextRam) { NextRam = Now + 3.f; G.OnCrime(calloway::ECrime::StreifeGerammt); } }
-	// Die naechsten Streifen jagen, so viele wie die Stufe sagt. Sie schiessen nie, sie nehmen nur fest.
+	if (ACallowayCar* Hit = Car->Rammed.Get()) { Car->Rammed = nullptr; if (Hit->IsPolice() && Now > NextRam) { NextRam = Now + 3.f; KnownCar = Car; Report(calloway::ECrime::StreifeGerammt, B); } }
+	// Die naechsten Streifen fahren hin, so viele wie die Stufe sagt. Sie schiessen nie, sie nehmen nur fest. Wo er ist, wissen sie nur, solange ihn einer sieht.
+	namespace Po = calloway::polizei; const bool bJagd = Law.Phase == Po::EPhase::Jagd; const FVector Scene = bJagd ? B : LawPlace();
 	TArray<ACallowayCar*> Patrols; for (ACallowayCar* C : Traffic) if (C && C->IsPolice()) Patrols.Add(C);
-	Patrols.Sort([&B](const ACallowayCar& X, const ACallowayCar& Y) { if (X.bCopDrives != Y.bCopDrives) return X.bCopDrives; return FVector::Dist2D(X.GetActorLocation(), B) < FVector::Dist2D(Y.GetActorLocation(), B); });
-	const double Nearest = Patrols.Num() > 0 ? FVector::Dist2D(Patrols[0]->GetActorLocation(), B) : 1e12; bPoliceNear = Nearest < 8000.0;
+	const FVector Aim = G.Wanted() > 0 ? Scene : B;
+	// Wer am schnellsten da ist, faehrt hin: gerechnet ab der naechsten Kreuzung, nicht Luftlinie. Wer schon unterwegs ist, bleibt dran.
+	const auto Cost = [&Aim, bJagd](const ACallowayCar& X)
+	{
+		double D = FVector::Dist2D(X.GetActorLocation(), Aim); if (!bJagd && X.On().Da()) { const calloway::FPoint& P = calloway::netz::Knoten()[static_cast<size_t>(calloway::fluss::Ziel(X.On()))].P; D = FMath::Min(D * 3., X.ToCorner() + FVector::Dist2D(FVector(P.X * 100., P.Y * 100., 0.), Aim)); }
+		return D - (X.OnDuty() ? bJagd ? 5000. : 20000. : 0.);
+	};
+	Patrols.Sort([&Cost](const ACallowayCar& X, const ACallowayCar& Y) { if (X.bCopDrives != Y.bCopDrives) return X.bCopDrives; return Cost(X) < Cost(Y); });
+	bPoliceNear = false; bool bThere = false; for (const ACallowayCar* C : Patrols) { bPoliceNear |= FVector::Dist2D(C->GetActorLocation(), B) < 8000.0; bThere |= FVector::Dist2D(C->GetActorLocation(), LawPlace()) < Po::kAngekommen * 100.0; }
 	const int32 Hunters = ArrestStep > 0 ? 2 : G.PoliceOn() ? static_cast<int32>(G.Wanted()) : 0;
 	for (int32 I = 0; I < Patrols.Num(); ++I)
 	{
-		if (!Patrols[I]->bCopDrives || !Patrols[I]->bCopRides) { Patrols[I]->Gap = 1.f; Patrols[I]->GapPace = 0.f; Patrols[I]->Aside = 0.f; } // sie warten auf ihre Leute
-		Patrols[I]->Hunt(I < Hunters ? View() : nullptr);
-		if (I < Hunters && Pace < 500.0 && FVector::Dist2D(Patrols[I]->GetActorLocation(), B) < 1300.0) { Patrols[I]->Gap = 1.f; Patrols[I]->GapPace = 0.f; Patrols[I]->Aside = 0.f; }
+		ACallowayCar& C = *Patrols[I]; const auto Stop = [&C]() { C.Gap = 1.f; C.GapPace = 0.f; C.Aside = 0.f; };
+		if (!C.bCopDrives || !C.bCopRides) Stop(); // sie warten auf ihre Leute
+		if (I >= Hunters || (Law.Phase == Po::EPhase::Ruhe && ArrestStep == 0)) { C.Hunt(nullptr); continue; }
+		if (bJagd || ArrestStep > 0) { C.Hunt(View()); if (Pace < 500.0 && FVector::Dist2D(C.GetActorLocation(), B) < 1300.0) Stop(); continue; }
+		const Po::V2 To = Law.Ziel(I, Law.Ort); C.SendTo(FVector(To.X * 100.0, To.Y * 100.0, 0.0), Law.Unterwegs());
+		if (I == 0 && FVector::Dist2D(C.GetActorLocation(), Scene) < 2400.0) Stop(); // die erste haelt am Tatort, ihre Leute steigen aus
 	}
 	if (ArrestStep > 0) return;
 	const bool bHeld = UpdateOfficers(Patrols, Hunters) && Now >= AngryUntil; ArmOfficers(); Roadblock(); for (const ACallowayFighter* O : Officers) bPoliceNear |= O && !O->IsKnockedDown() && FVector::Dist2D(O->GetActorLocation(), B) < 4500.0;
 	const bool bWasSeen = G.Seen();
-	if (G.OnPolice(DeltaSeconds, bPoliceNear, bHeld)) { BeginArrest(); return; }
+	if (Now > NextCopLook) { NextCopLook = Now + .15f; bPoliceSees = Hunters > 0 && CopSees(); if (bPoliceSees && bDriving) KnownCar = Car; }
+	bPoliceSees &= Hunters > 0; Law.Weiter(DeltaSeconds, Hunters > 0, bPoliceSees, {B.X * .01, B.Y * .01}, bThere); if (Law.Haelt()) G.StillLooking();
+	if (G.OnPolice(DeltaSeconds, bPoliceSees, bHeld)) { BeginArrest(); return; }
 	const auto& Cries = calloway::PoliceTalk().Shouts;
 	if (G.Seen() && !bWasSeen && Now > NextShout && !Cries.empty()) { NextShout = Now + 14.f; Blip(TEXT("Tippen")); PoliceSay(Cries); }
 }
@@ -1731,7 +1766,7 @@ void ACallowayMode::UpdateFists()
 	X->Flinch(1.f, Boss->PunchedRight() ? 1.f : -1.f);
 	if (Enemies.Contains(X)) { X->Hurt(X->Stats.Health * .26f); return; }
 	if (Officers.Contains(X)) Resist();
-	X->KnockDown(Way); if (Walkers.Contains(X)) Shout(*X, calloway::ERuf::Schlag, true); PanicUntil = FMath::Max(PanicUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + 4.f); Game().OnCrime(calloway::ECrime::Schlag);
+	X->KnockDown(Way); if (Walkers.Contains(X)) Shout(*X, calloway::ERuf::Schlag, true); PanicUntil = FMath::Max(PanicUntil, static_cast<float>(GetWorld()->GetTimeSeconds()) + 4.f); Crime(calloway::ECrime::Schlag, X->GetActorLocation(), false, X);
 }
 void ACallowayMode::Tick(float DeltaSeconds)
 {

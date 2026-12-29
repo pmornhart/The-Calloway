@@ -129,30 +129,9 @@ void ACallowayMode::PersonShot(ACallowayFighter& Who)
 {
 	const float Now = GetWorld()->GetTimeSeconds(); PanicUntil = FMath::Max(PanicUntil, Now + 9.f); FleeUntil = PanicUntil + 2.f; Who.FearUntil = Now + 30.f; Who.EndWait();
 	if (!Who.bDown && !Officers.Contains(&Who)) Shout(Who, calloway::ERuf::Schlag, true);
-	if (Officers.Contains(&Who)) { Resist(); Game().OnCrime(calloway::ECrime::Angeschossen); return; }
-	if (bPoliceNear) { Game().OnCrime(calloway::ECrime::Angeschossen); return; }
-	CallWitness(Who);
+	if (Officers.Contains(&Who)) { Resist(); Report(calloway::ECrime::Angeschossen, Who.GetActorLocation()); return; }
+	Crime(calloway::ECrime::Angeschossen, Who.GetActorLocation(), true, &Who);
 }
-/** Wer es aus sicherer Entfernung gesehen hat, bleibt stehen und ruft an. Erst danach kommt die Polizei. */
-void ACallowayMode::CallWitness(const ACallowayFighter& Who)
-{
-	if (Witness.IsValid() || Game().InPast() || !Game().PoliceOn()) return;
-	const FVector At = Who.GetActorLocation(); double Best = 3800.; ACallowayFighter* W = nullptr;
-	for (ACallowayFighter* X : Walkers) { if (!X || X == &Who || X->bDown || X->IsKnockedDown() || X->IsRiding()) continue; const double Far = FVector::Dist2D(X->GetActorLocation(), At); if (Far > 650. && Far < Best) { Best = Far; W = X; } }
-	if (!W) return;
-	const float Now = GetWorld()->GetTimeSeconds(); Witness = W; WitnessUntil = Now + 5.5f; WitnessSaid = false; W->bPanic = false; W->bTalksWalking = false; W->FearUntil = 0.f; W->Greet(At, 5.5f, false); W->Phone = ECallowayPhone::Ear;
-	Say(TEXT("Jemand ruft die Polizei!"), 3.f);
-}
-void ACallowayMode::UpdateWitness()
-{
-	ACallowayFighter* W = Witness.Get(); if (!W) return;
-	const float Now = GetWorld()->GetTimeSeconds();
-	if (W->bDown || W->IsKnockedDown() || W->IsRiding()) { Witness = nullptr; W->Phone = ECallowayPhone::Away; Say(TEXT("Der Anruf kam nicht durch."), 2.5f); return; }
-	W->Phone = ECallowayPhone::Ear; if (!WitnessSaid && Now > WitnessUntil - 4.4f) WitnessSaid = Shout(*W, calloway::ERuf::Zeuge, true);
-	if (Now < WitnessUntil) return;
-	Witness = nullptr; W->Phone = ECallowayPhone::Away; W->FearUntil = Now + 20.f; Game().OnCrime(calloway::ECrime::Angeschossen); Say(TEXT("Die Polizei ist unterwegs."), 3.f);
-}
-
 // ---------------------------------------------------------------- Festnahme
 /** Kennt sie seinen Namen noch nicht, ruft ihn auch keiner. */
 void ACallowayMode::PoliceSay(const std::vector<calloway::FLine>& Pool)

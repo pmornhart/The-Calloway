@@ -947,6 +947,19 @@ template <class TSkelett> void Schlaff(TSkelett& S, const FSitz& P, double An, d
 		ArmZu(S, A, Ziel, Aus * .7 - Vorn * .7 - Oben * .3, bInnen ? Vorn * .9 - Oben * .38 : Vorn * .92 - Aus * .38 - Oben * .10, bInnen ? Aus * -.25 + Oben * .6 - Vorn * .1 : Aus * -.9 - Vorn * .3 + Oben * .25, Los); Finger(S, A, .34, .24, Los);
 	}
 }
+/** Kurzschliessen: Er beugt sich etwas vor, beide Haende arbeiten unter der Lenksaeule an den Kabeln, der Blick geht hinunter. An 0 sitzt noch normal, 1 ist mitten dabei. */
+template <class TSkelett> void Kurzschluss(TSkelett& S, const FSitz& P, double An, double Zeit = 0)
+{
+	An = std::clamp(An, 0., 1.); Schlaff(S, P, 0., 1., 0., Zeit); if (!P.bLenkt || An <= 0) return;
+	const V R{-1, 0, 0}, Vorn{0, 1, 0}, Oben{0, 0, 1}; const double Tief = Glatt(An), Ruck = std::sin(Zeit * 5.3) * std::sin(Zeit * 1.9);
+	S.Drehe(Brust, Um(R, .07 * Tief)); S.Drehe(Hals, Um(R, .16 * Tief)); S.Drehe(Kopf, Um(R, (.24 + .02 * std::sin(Zeit * 1.1)) * Tief) * Um(Oben, .06 * std::sin(Zeit * .7) * Tief));
+	const V N = Eins(P.Neig), Unten = P.Lenkrad - Quer(Oben, N) * P.Kranz; // unterster Punkt am Kranz
+	for (const bool bRechts : {false, true})
+	{	// erst zu sich heran, dann unter dem Kranz hindurch nach vorn
+		const Arm A{bRechts}; const V Aus = A.Aussen(), Vor = Unten - Vorn * 13. - Oben * 2. + Aus * 13., Kabel = Unten + Vorn * (bRechts ? -4. : -5.) - Oben * 6.5 + Aus * (4.6 + 1.0 * (bRechts ? Ruck : 0.)) + Oben * (bRechts ? .6 * Ruck : 0.);
+		const double G = Glatt((An - .35) / .65), M = Glatt(An / .5); ArmZu(S, A, Misch(Vor, Kabel - Vorn * 6., G), Aus * .8 - Vorn * .6 - Oben * .5, Vorn * .88 - Aus * .34 + Oben * .30, Aus * -.72 + Oben * .5 - Vorn * .3, M, 1.01, .992); Finger(S, A, .52 + .08 * (bRechts ? Ruck : -Ruck), .46, M);
+	}
+}
 /** Zum eigenen Fenster hin positiv, 0 ist geradeaus. */
 inline double Schusswinkel(const FSitz& P, V Richtung) { return std::atan2(Richtung.X * (P.bLinks ? 1. : -1.), Richtung.Y); }
 /** Welche Hand schiesst: 1 die linke, -1 die rechte. Aus dem eigenen Fenster die aeussere, sonst am Steuer die innere, daneben die rechte. Vorher: die Hand von eben, damit sie an der Grenze nicht hin und her wechselt. */

@@ -319,7 +319,8 @@ public:
 	/** Wie BossStats(), aber mit Schaden und Takt der Waffe in der Hand. */
 	FFighterStats ShotStats() const;
 	bool CanShoot() const { return Mag[Hand] > 0 && ReloadTime <= 0.f; }
-	void OnShot(bool bPoliceNear = false);
+	/** bKnown: Die Polizei bekommt ihn selbst mit. true: Der Schuss war laut, ein Zeuge kann ihn melden. */
+	bool OnShot(bool bPoliceNear = false, bool bKnown = true);
 	bool Reload();
 	bool NextGun();
 	int MagLeft() const { return Mag[Hand]; }
@@ -335,6 +336,8 @@ public:
 	void OnCrime(ECrime Crime);
 	/** bSeen: Streife naeher als 80 m. bClose: naeher als 10 m und der Boss steht fast. true = festgenommen. */
 	bool OnPolice(float Seconds, bool bSeen, bool bClose);
+	/** Sie sind noch unterwegs oder suchen gerade erst: Die Fahndung kuehlt noch nicht ab. */
+	void StillLooking() { if (Heat > 0.f && Grace < 1.f) Grace = 1.f; }
 	bool Seen() const { return bSeenLast && Wanted() > 0; }
 	/** Wie weit die Festnahme schon ist, 0 bis 1. Nur solange ihn einer am Kragen hat. */
 	float Held() const { return std::min(1.f, Caught / kArrestSeconds); }

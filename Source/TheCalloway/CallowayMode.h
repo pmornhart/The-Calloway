@@ -19,6 +19,7 @@
 #include "Core/CallowaySzene.h"
 #include "Core/CallowayWetter.h"
 #include "Core/CallowayFluss.h"
+#include "Core/CallowayPolizei.h"
 #include "CallowayMode.generated.h"
 
 namespace calloway::orte { struct FHaus; }
@@ -289,6 +290,10 @@ public:
 	bool Blacked() const { return bBlacked; }
 	/** 0 bis 1: schwarze Balken wie im Kino, nur in Szenen. Dann verschwindet auch die Anzeige. */
 	float Bars() const { return FilmBars; }
+	/** Steht im schwarzen Bild, wenn das Laden laenger dauert. */
+	FString LoadText() const;
+	/** Was die Polizei gerade tut, fuer die Anzeige oben. */
+	FString LawText() const;
 	float TargetMeters() const;
 	FVector GoalPoint(int32 L) const;
 	int32 BossDistrict() const;
@@ -319,7 +324,9 @@ private:
 	FVector CoverSpot = FVector::ZeroVector, CoverOut = FVector::ZeroVector;
 	float CoverLeave = 0.f, CoverSide = 1.f, PeekUntil = 0.f, WitnessUntil = 0.f, AngryUntil = -9.f, ArrestAt = 0.f;
 	int32 ArrestStep = 0;
-	TWeakObjectPtr<ACallowayFighter> Witness;
+	TWeakObjectPtr<ACallowayFighter> Witness, Sufferer;
+	calloway::polizei::FLage Law; calloway::ECrime WitnessCrime = calloway::ECrime::Schlag, SuffererCrime = calloway::ECrime::Schlag; FVector WitnessAt = FVector::ZeroVector, SuffererAt = FVector::ZeroVector;
+	TWeakObjectPtr<ACallowayCar> KnownCar, CrimeCar; bool bPoliceSees = false; float NextCopLook = 0.f, SuffererUntil = 0.f, NextPick = 0.f, NextNotice = 0.f;
 	void CarsAround(const FVector& At, double Far, TArray<FTransform>& Out) const;
 	bool FindCover(const FVector& From, FVector& Spot, FVector& Outward, double Reach) const;
 	void UpdateCover();
@@ -332,7 +339,19 @@ private:
 	/** Legt hin, was in diesem Schritt eingesammelt wird: das passende Modell mit etwas warmem Licht. */
 	void LayLoot(const FVector& At, int32 Kind, int32 Count);
 	float BendUntil = 0.f;
-	void CallWitness(const ACallowayFighter& Who);
+	/** Lucian hat etwas angestellt. Sieht es ein Polizist, wissen sie es sofort. Sonst muss jemand anrufen, und ohne Zeugen kommt niemand. true: Es ist aufgefallen. */
+	bool Crime(calloway::ECrime What, const FVector& At, bool bLoud, ACallowayFighter* Victim = nullptr);
+	/** Schaut dieser Polizist oder Passant zu diesem Punkt, und ist nichts dazwischen? */
+	calloway::polizei::FAuge EyeOn(const AActor& Who, const FVector& To, double Reach) const;
+	bool CopNotices(const FVector& At, bool bLoud) const;
+	bool CopSees() const;
+	void Report(calloway::ECrime What, const FVector& At);
+	bool CallWitness(const FVector& At, calloway::ECrime What, bool bLoud, const ACallowayFighter* Not);
+	void StartCall(ACallowayFighter& Who, const FVector& At, calloway::ECrime What);
+	FVector LawPlace() const { return FVector(Law.Ort.X * 100.0, Law.Ort.Y * 100.0, 0.0); }
+	/** Schloss knacken und kurzschliessen. */
+	void UpdateTheft();
+	FString TheftHint() const;
 	void UpdateWitness();
 	void PoliceSay(const std::vector<calloway::FLine>& Pool);
 	void Resist();
@@ -475,6 +494,15 @@ private:
 	void UpdateFighters();
 	void UpdateMission();
 	void UpdateTraffic();
+	void NewTraffic();
+	void NewWalkers();
+	/** Hinter dem schwarzen Bild: Autos und Leute verteilen sich auf einen Schlag, danach taucht vor den Augen niemand mehr auf. */
+	void FillTown();
+	/** Ist alles geladen, was gleich zu sehen ist? bTown: samt Stadt, Autos und Leuten. */
+	bool Prepared(bool bTown) const;
+	/** So viele Sekunden wartet das Bild hoechstens. Beim ersten Mal laenger, da laedt alles. */
+	float Patience() const { return bOpened ? 6.f : 40.f; }
+	bool bFills = false, bOpened = false; int32 FillTries = 0;
 	FVector StandAt(const ACallowayFighter& Who, const FVector& At, const FVector& Stood) const;
 	/** Haelt die Stadt so voll, wie der Rechner es fluessig schafft: 1 = voll, darunter weniger Leute und Wagen. */
 	float Crowd = 1.f, FrameTime = .0125f, NextWalker = 0.f, NextRuf = 0.f, NextHello = 0.f; int32 LastRuf = -1;

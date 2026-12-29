@@ -8,6 +8,7 @@
 #include "Core/CallowayGlas.h"
 #include "Core/CallowayFluss.h"
 #include "Core/CallowayVerkehr.h"
+#include "Core/CallowayPolizei.h"
 #include "CallowayCar.generated.h"
 
 class UAudioComponent;
@@ -36,11 +37,18 @@ public:
 	/** Hoechsttempo in cm/s, Anzug und Lenkung in Prozent des Startwagens. */
 	void Tune(float InTop, int32 AccelPercent, int32 TurnPercent) { Top = InTop; Accel = 10.5f * AccelPercent; Steering = .92f * TurnPercent; }
 	/** Eingaben -1 bis 1. Wirkt bis zum naechsten Aufruf. */
-	void Drive(float InThrottle, float InSteer, bool bInBrake) { Throttle = InThrottle; Steer = InSteer; bBrake = bInBrake; }
+	void Drive(float InThrottle, float InSteer, bool bInBrake) { Throttle = Lock.bAus ? 0.f : InThrottle; Steer = Lock.bAus ? 0.f : InSteer; bBrake = bInBrake || Lock.bAus; }
 	/** Faehrt selbst durch das Strassennetz, Cruise in cm/s. Where und Along: Strasse und Meter seit ihrem Anfang, siehe Core/CallowayFluss.h. */
 	void StartRoaming(const calloway::fluss::FFahrt& Where, float Along, float InCruise);
 	/** Streife: faehrt an jeder Kreuzung auf dieses Ziel zu. nullptr = normale Runde. */
 	void Hunt(const AActor* InPrey);
+	/** Streife: faehrt zu diesem Ort. bLoud: mit Sirene und ueber Rot, sonst sucht sie langsam mit Blaulicht. */
+	void SendTo(const FVector& At, bool bLoud);
+	bool OnDuty() const { return Prey.IsValid() || bToPlace; }
+	/** Tuerschloss und Zuendung, siehe Core/CallowayPolizei.h. Eigene Wagen und solche mit Fahrer brauchen beides nicht. */
+	calloway::polizei::FKnacken Lock; bool bReported = false; float AlarmUntil = -1.f; int32 PlateNo = -1;
+	/** Der Motor laeuft: Licht an. */
+	void Started();
 	/** Aussehen: Form wie in calloway::FCarType, -1 bei einer Taxe. */
 	int32 Look = 0;
 	/** Wer am Steuer sitzt, Name einer Figur aus Rohdaten/Modelle. Leer: niemand. */
@@ -219,7 +227,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BrakeLights;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> BlueLights;
-	TWeakObjectPtr<const AActor> Prey;
+	TWeakObjectPtr<const AActor> Prey; FVector DutyAt = FVector::ZeroVector; bool bToPlace = false, bRushes = false;
 	bool bPolice = false, bEngineOn = false;
 	float NextBang = 0.f, SkidNow = 0.f;
 	float Top = MaxSpeed, Accel = 1050.f, Steering = 92.f;

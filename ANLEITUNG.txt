@@ -149,10 +149,14 @@ Selbstgespräche    Lucian sagt auch zwischen den Missionen manchmal etwas: nach
 Gespräche          Wer mitredet, dreht sich um, steht auf und kommt dazu. Die Kamera sucht sich von selbst freie Sicht
 Story-Szenen       Laufen von selbst im Spiel, in den echten Häusern der Stadt, mit Kinobalken und ohne Anzeige. Danach geht es sofort weiter
 
-Fremde Wagen fahren genau wie deiner. Streifenwagen kannst du nicht nehmen. Beides fällt der Polizei auf.
+Fremde Wagen: F am geparkten Wagen. Erst knackst du das Schloss, dann schließt du ihn kurz. Das dauert ein paar Sekunden.
+Noch einmal F hört auf. Etwa jeder vierte Wagen hat eine Alarmanlage. Aus stehenden Wagen steigt der Fahrer aus.
+Fremde Wagen fahren genau wie deiner. Streifenwagen kannst du nicht nehmen.
 
 Polizei: Wer auf der Straße schießt, eine Streife rammt oder einen Geldtransporter überfällt, wird gesucht.
-Zeugen rufen die Polizei erst an. Bis dahin kannst du verschwinden. Am Anfang kennt sie deinen Namen nicht.
+Die Polizei kommt nur, wenn es jemand sieht oder hört. Der Zeuge ruft erst an, über ihm steht dann ein Zeichen. Bis dahin
+kannst du verschwinden. Am Anfang kennt sie deinen Namen nicht. Die Streife fährt zum Tatort und sucht dich dort, auch zu Fuß.
+Sie jagt dich erst, wenn sie dich wirklich sieht, und verliert dich, wenn du außer Sicht bleibst. Oben steht, was sie gerade weiß.
 Es gibt drei Stufen. Holen sie dich ein, nehmen sie dich fest: Hände auf den Rücken, zum Wagen, das kostet etwas Geld.
 Lauf weg, solange der Balken läuft. Wer sich wehrt oder schießt, auf den schießen sie zurück.
 Loswerden: außer Sicht fahren, ungesehen ein Versteck betreten, umziehen, zum Barbier gehen, den Wagen wechseln

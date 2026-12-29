@@ -18,12 +18,6 @@
   "mission": "lehrling"
  },
  {
-  "id": "VO_b9e88825a3",
-  "sprecher": "Lucian",
-  "text": "Mara. Ich bin's.",
-  "mission": "lehrling"
- },
- {
   "id": "VO_5550c9ef42",
   "sprecher": "Erzähler",
   "text": "Der Blaue Reiher. Das Klavier war verstimmt und der Wein zu teuer. Voll war es trotzdem jeden Abend.",
@@ -1365,6 +1359,12 @@
   "id": "VO_db8eb26be1",
   "sprecher": "Erzähler",
   "text": "Keiner hat auf mich gewartet. Das ist bei Toten wohl so.",
+  "mission": "heimkehr"
+ },
+ {
+  "id": "VO_b9e88825a3",
+  "sprecher": "Lucian",
+  "text": "Mara. Ich bin's.",
   "mission": "heimkehr"
  },
  {

@@ -226,9 +226,9 @@ int main(int Zahl, char** Arg)
 		if (H == "schwimm") Schwimmen(U, 1., A, B); // zeige <knochen> schwimm <0 tritt Wasser, 1 krault> <takt>
 		if (H == "leiter") calloway::griff::Leiter(U, 1., A);
 		if (H == "lande") { Ruhestand(U, 1.); Landung(U, A, 1.); }
-		if (H == "steig" || H == "steuer" || H == "mitfahrt" || H == "schlaff")
+		if (H == "steig" || H == "steuer" || H == "mitfahrt" || H == "schlaff" || H == "kabel")
 		{	// steig <ablauf 0 bis 1> <1 = rechte Tuer>, steuer <lenk> <telefon 0, 1 vor dem gesicht, 2 am ohr>, mitfahrt <0>, schlaff <wie weit gesunken 0 bis 1> <-1 kopf nach rechts, 1 nach links>
-			FSitz P; if ((H == "steig" && B > 0) || H == "mitfahrt") { P.bLinks = P.bLenkt = false; P.Griff.X *= -1; P.Angel.X *= -1; } if (const char* W = std::getenv("WAGEN")) if (const auto* M = calloway::glas::Finde(W)) P = AusWagen(*M, P.bLinks); /* WAGEN=SM_Coupe: echter Wagen */ Ruhestand(U, 1.); const double Offen = H == "steig" ? Tuer(A) : 0; if (H == "steig") Einsteigen(U, A, P); else if (H == "schlaff") Schlaff(U, P, A, B < 0 ? -1. : 1.);
+			FSitz P; if ((H == "steig" && B > 0) || H == "mitfahrt") { P.bLinks = P.bLenkt = false; P.Griff.X *= -1; P.Angel.X *= -1; } if (const char* W = std::getenv("WAGEN")) if (const auto* M = calloway::glas::Finde(W)) P = AusWagen(*M, P.bLinks); /* WAGEN=SM_Coupe: echter Wagen */ Ruhestand(U, 1.); const double Offen = H == "steig" ? Tuer(A) : 0; if (H == "steig") Einsteigen(U, A, P); else if (H == "schlaff") Schlaff(U, P, A, B < 0 ? -1. : 1.); else if (H == "kabel") Kurzschluss(U, P, A, B);
 			else { const Telefon T = AmSteuer(U, P, A, B > 0 ? 1. : 0., B > 1 ? 1. : 0.); if (B > 0) Ding("handy", T.Mitte, T.Schirm, T.Oben); }
 			const V Mi = Tuerpunkt(P, Offen, .5, 0., -20.); Ding("tuer", Mi, Eins(P.Angel - P.Griff).Y > 0 ? Eins(Tuerpunkt(P, Offen, 0., 0., 0.) - Tuerpunkt(P, Offen, 1., 0., 0.)) : V{0, 1, 0}, {0, 0, 1}); if (P.bLenkt) Ding("lenkrad", P.Lenkrad, P.Neig, {0, .4, .9}); std::cout << "sitz " << P.Huefte.X << ' ' << P.Huefte.Y << ' ' << P.Huefte.Z - 10 << '\n';
 		}
@@ -665,6 +665,13 @@ int main(int Zahl, char** Arg)
 				if (std::getenv("SCHLAFF")) std::cerr << (Probe.M ? Probe.M->Name : "Probe") << ' ' << Seite << ": Kranz " << Nah << " cm frei, Kopf " << Kopf0.Z - U.Ort(Kopf).Z << " cm tiefer, " << U.Ort(Kopf).Y - Kopf0.Y << " vorn, Scheitel " << P.Himmel - Oben1 << " unter dem Himmel, Ellbogen " << Bogen1 << "\n";
 				if (Nah < .3 || (Nah > 6. && P.Himmel - P.Huefte.Z > 88.) || (P.Himmel - P.Huefte.Z > 88. ? U.Ort(Kopf).Y - Kopf0.Y < 22. : Dreh(U.Seit(Kopf), {0, 1, 0}).Z > -.30) || Kopf0.Z - U.Ort(Kopf).Z < 0. || Oben1 > std::max(P.Himmel + 1., Kopf1 + .5) || Bogen1 > 0.) { std::cerr << "bewusstlos: Scheitel " << Oben1 << " bei Himmel " << P.Himmel << ", Ellbogen " << Bogen1 << " cm in der Tuer, Kranz " << Nah << " cm frei, Kopf " << Kopf0.Z - U.Ort(Kopf).Z << " cm tiefer (" << (Probe.M ? Probe.M->Name : "Probe") << ")\n"; if (!std::getenv("SCHLAFF")) return 1; }
 			}
+			// Kurzschliessen: beide Haende unter dem Lenkrad, nichts springt, nichts greift durch
+			if (bLinks) { V Alt3[4]; const EKnochen Teil3[4] = {Kopf, Hand, HandL, Unterarm}; for (int I = 0; I <= 240; ++I)
+			{
+				Stehe(U, *F); Ruhestand(U, 1.); Kurzschluss(U, P, I / 50., I * .02); PRUEFE(Laengen(U)); if (Mensch(U, nullptr) || Beine(U, 3, 12, 100)) { std::cerr << "kurzschliessen: " << (Probe.M ? Probe.M->Name : "Probe") << ", Bild " << I << '\n'; return 1; }
+				for (int K = 0; K < 4; ++K) { const V X = U.Ort(Teil3[K]); if (I && Lang(X - Alt3[K]) > 3.) { std::cerr << "Sprung beim Kurzschliessen: " << Namen[Teil3[K]] << ' ' << Lang(X - Alt3[K]) << " cm\n"; return 1; } Alt3[K] = X; }
+				if (I > 60 && (U.Ort(Hand).Z > P.Lenkrad.Z - 8. || U.Ort(HandL).Z > P.Lenkrad.Z - 8.)) { std::cerr << "kurzschliessen: Hand nicht unter dem Lenkrad " << U.Ort(Hand).Z << '\n'; return 1; }
+			} }
 			// Unterhaltung im Wagen: Kopf geht zum anderen hinueber, die Hand redet mit, nichts greift durch, nichts springt
 			V AltH; for (int I = 0; I <= 600; ++I)
 			{
