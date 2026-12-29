@@ -29,7 +29,7 @@ func (x *Api) SelbstBauen() error {
 	if x.a.Bauordner == "" {
 		return errors.New("Das geht hier nicht.")
 	}
-	x.aendere(func(e *Einstellungen) { e.Projekt, e.ProjektGewaehlt = x.a.Bauordner, false })
+	x.aendere(func(e *Einstellungen) { e.Projekt, e.ProjektGewaehlt, e.Selbstbau = x.a.Bauordner, false, true })
 	x.Suche()
 	return nil
 }

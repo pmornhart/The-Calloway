@@ -245,7 +245,7 @@
       start:     { code: 'C-201', titel: 'Das Spiel startet nicht.',                   text: 'Vielleicht fehlt eine Datei. Lass die Dateien reparieren, das dauert ein paar Minuten.', knopf: 'Reparieren' },
       absturz:   { code: 'C-202', titel: 'Das Spiel hat sich gleich wieder beendet.',  text: 'Starte es nochmal. Passiert es wieder, lass die Dateien reparieren.', knopf: 'Nochmal starten' },
       absturz_eigen: { code: 'C-203', titel: 'Das Spiel hat sich gleich wieder beendet.', text: 'Starte es nochmal. Passiert es wieder, kopier unter „Was kann ich tun?“ den Bericht und schick ihn an Claude.', knopf: 'Nochmal starten' },
-      bau:       { code: 'C-204', titel: 'Das Bauen hat nicht geklappt.',              text: 'Sieh ins Protokoll, dort steht der Grund. Kommst du nicht weiter, kopier es und schick es an Claude.', knopf: 'Nochmal bauen' },
+      bau:       { code: 'C-204', titel: 'Das Bauen hat nicht geklappt.',              text: 'Sieh ins Protokoll, dort steht der Grund. Kommst du nicht weiter, kopier es und schick es an Claude.', knopf: 'Neu bauen' },
       uhr:       { code: 'C-301', titel: 'Die Uhr deines PCs geht falsch.',            text: 'Stell Datum und Uhrzeit in Windows richtig. Dann klappt die Verbindung wieder.' },
       ordner:    { code: 'C-302', titel: 'In diesen Ordner darf der Launcher nicht schreiben.', text: 'Wähle einen anderen Ordner, zum Beispiel C:\\Spiele\\The Calloway.' },
       unbekannt: { code: 'C-999', titel: 'Etwas ist schiefgegangen.',                  text: 'Versuch es nochmal. Passiert es wieder, kopier den Bericht und schick ihn an Claude.' },

@@ -3,6 +3,7 @@
 **Was es ist:** Gangsterboss-Story-Game mit eigener Geschichte. Unreal Engine 5 (C++), Third-Person, offene Stadt Port Halden, Held Lucian Calloway. Mindestens 40 Stunden Spielzeit, immer gleich leicht.
 
 ## Aktueller Stand
+- **Launcher 0.4.1 (29.12.2026):** Lag vom ersten Versuch schon Quellcode im Bauordner, wollte der Launcher weiter bauen (Fehler C-204 ohne Unreal). Jetzt zählt nur ein Ordner, in dem das Spiel schon einmal fertig wurde (`schonGebaut`), oder „Selbst bauen“ (`Selbstbau`).
 - **Launcher 0.4.0: Spielen ohne Unreal Engine (Vorgabe von Philip, 29.12.2026, auf Windows noch nicht mit dem echten Spiel gelaufen):**
   - Auf GitHub soll jede Version fertig zum Herunterladen liegen. Der Launcher lädt das fertige Spiel, gebaut wird nur noch dort, wo schon Quellcode im Bauordner liegt. Eine installierte Unreal Engine allein macht niemanden mehr zum Bauer.
   - **„Für alle hochladen“** (`Launcher/api/freunde.go`, Schritt `freunde`): Anmeldung prüfen, neuesten Stand holen, `Paket.ps1`, zerlegen, hochladen. Bricht es ab, bleibt das Gepackte und schon Hochgeladenes (Vergleich über die Prüfsumme bei GitHub).

@@ -61,6 +61,7 @@ type Einstellungen struct {
 	ProjektGewaehlt bool   `json:"projektGewaehlt"` // von Hand gewählt, sonst gilt der eigene Bauordner
 	LauncherVersuch string `json:"launcherVersuch"`
 	LauncherZuletzt string `json:"launcherZuletzt"`
+	Selbstbau       bool   `json:"selbstbau"`   // ausdrücklich „Selbst bauen“ gewählt
 	BauWeiter       bool   `json:"bauWeiter"`   // beim Schließen lief ein Bau: nach dem Start weitermachen
 	BauGeholt       string `json:"bauGeholt"`   // diese Version liegt schon vollständig im Bauordner: beim Weiterbauen nicht noch einmal laden
 	BauVersuch      string `json:"bauVersuch"`  // diese Version ließ sich nicht bauen: nicht von selbst wiederholen
@@ -148,9 +149,10 @@ func Neu(a Aufbau) (*Api, error) {
 		x.e.Projekt = a.Projekt
 	}
 	// Bis 0.2.0 baute der Launcher in einem Ordner, den jemand von Hand angelegt hatte. Jetzt nimmt er seinen eigenen, der alte darf weg.
-	// Gebaut wird nur, wo schon gebaut wurde. Alle anderen laden das fertige Spiel, auch wenn eine Unreal Engine da ist.
+	// Gebaut wird nur, wo es schon einmal geklappt hat oder jemand es ausdrücklich will. Alle anderen laden das fertige Spiel,
+	// auch wenn eine Unreal Engine oder der Quellcode von einem missglückten Versuch da ist.
 	if a.Projekt == "" && a.Bauordner != "" && !(x.e.ProjektGewaehlt && IstProjekt(x.e.Projekt)) {
-		if IstProjekt(a.Bauordner) || x.e.Projekt != "" && x.e.Projekt != a.Bauordner {
+		if IstProjekt(a.Bauordner) && (x.e.Selbstbau || schonGebaut(a.Bauordner)) || x.e.Projekt != "" && x.e.Projekt != a.Bauordner {
 			x.e.Projekt = a.Bauordner
 		} else {
 			x.e.Projekt = ""
@@ -176,6 +178,16 @@ func IstProjekt(o string) bool {
 	_, err := os.Stat(filepath.Join(o, "TheCalloway.uproject"))
 	_, err2 := os.Stat(filepath.Join(o, "Skripte", "Calloway.ps1"))
 	return err == nil && err2 == nil
+}
+
+// schonGebaut sagt, ob das Spiel in diesem Ordner schon einmal fertig wurde.
+func schonGebaut(o string) bool {
+	for _, t := range []string{"Binaries/Win64/UnrealEditor-TheCalloway.dll", "Saved/Spielbar.txt", "Paket/version.txt", "Paket.alt/version.txt"} {
+		if _, err := os.Stat(filepath.Join(o, filepath.FromSlash(t))); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func (x *Api) datei(n string) string { return filepath.Join(x.a.Daten, n) }

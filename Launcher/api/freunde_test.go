@@ -165,10 +165,27 @@ case "$5" in *Paket.ps1) Z="$CALLOWAY_PAKET"; mkdir -p "$Z/Windows"; printf '#!/
 	d := t.TempDir()
 	b, _ := json.Marshal(Einstellungen{Projekt: filepath.Join(d, "Bau")})
 	p.schreibe(filepath.Join(d, "daten", "einstellungen.json"), b)
-	n, err := Neu(Aufbau{Daten: filepath.Join(d, "daten"), Bauordner: filepath.Join(d, "Bau"), Quelle: p.a.Quelle, Umgebung: p.f})
-	if err != nil || n.e.Projekt != "" {
-		t.Fatal(err, n.e.Projekt)
+	neuStart := func(soll string) *Api {
+		t.Helper()
+		n, err := Neu(Aufbau{Version: "1.0.0", Daten: filepath.Join(d, "daten"), Bauordner: filepath.Join(d, "Bau"), SpielOrdner: filepath.Join(d, "Spiel"), Quelle: p.a.Quelle, Umgebung: p.f})
+		if err != nil || n.e.Projekt != soll {
+			t.Fatal(err, n.e.Projekt)
+		}
+		t.Cleanup(n.beenden)
+		return n
 	}
+	neuStart("")
+	// Auch nach einem missglückten Bau: Der Quellcode liegt da, fertig wurde nie etwas.
+	p.schreibe(filepath.Join(d, "Bau", "TheCalloway.uproject"), nil)
+	p.schreibe(filepath.Join(d, "Bau", "Skripte", "Calloway.ps1"), nil)
+	n := neuStart("")
+	n.Suche()
+	n.warteAufEnde()
+	if n.z.Lage != "nicht_installiert" {
+		t.Fatal(n.z.Lage)
+	}
+	p.schreibe(filepath.Join(d, "Bau", "Binaries", "Win64", "UnrealEditor-TheCalloway.dll"), nil)
+	neuStart(filepath.Join(d, "Bau"))
 }
 
 func TestOhneNamen(t *testing.T) {
