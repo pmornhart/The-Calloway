@@ -1622,10 +1622,10 @@ def treppe():
     drehteil("Lampe", [(0, .10), (.05, .10), (.055, .08), (.02, .06), (.02, 0)], (-3.15, y1 - .02, 2.72), (0, -1, 0), "Messing", 16); drehteil("Birne", [(0, .22), (.04, .19), (.055, .15), (.04, .11), (.015, .10)], (-3.15, y1 - .02, 2.72), (0, -1, 0), "Lampenschirm", 16)
 
 
-def tuerschild(x, y, z, w):
-    """Kleines Messingschild an einer Tuer, vorn zeigt nach +Y und dann um w gedreht"""
-    q = Matrix.Rotation(w, 3, "Z"); o = Vector((x, y, z)); kasten("Schild", o + q @ Vector((0, .012, 0)), (.26, .014, .09), "Messing", .005, (0, 0, w)); kasten("Schildfeld", o + q @ Vector((0, .021, 0)), (.22, .004, .055), "Dunkel", 0, (0, 0, w))
-    for i, b in enumerate((.030, .022, .028, .024, .030)): kasten("Schrift", o + q @ Vector((-.07 + i * .035, .025, 0)), (b * .8, .004, .026), "Messing", 0, (0, 0, w))
+def tuerschild(x, y, z, w, text):
+    """Messingschild an einer Tuer mit dem Namen des Raums dahinter, vorn zeigt nach +Y und dann um w gedreht"""
+    q = Matrix.Rotation(w, 3, "Z"); o = Vector((x, y, z)); kasten("Schild", o + q @ Vector((0, .012, 0)), (.26, .014, .09), "Messing", .005, (0, 0, w)); kasten("Schildfeld", o + q @ Vector((0, .021, 0)), (.236, .004, .066), "Dunkel", 0, (0, 0, w))
+    schrift(text, o + q @ Vector((0, .024, 0)), .036, "Messing", w + math.pi, .004, 1.08)
 
 
 def chefsessel():
@@ -1699,7 +1699,7 @@ def buero(tuer, bild, wandlampe, eigen=True):
         for i in range(n): kasten("Feld", Vector((x0, y0, .47)) + d * ((i + .5) / n) + innen * .035, (lang / n - .16, .02, .46), "Taefelholz", .012, (0, 0, w))
     taefel(a, c, -a, c, 9); taefel(-a, c, -a, -c, 8); taefel(a, -c, a, c, 8); taefel(-a, -c, a, -c, 9)
     for x in (-2.5, 0, 2.5): kasten("Balken", (x, 0, h - .07), (.16, b, .14), "Taefelholz", .014)
-    tuer(a, 1.75, math.pi / 2); eigen and tuerschild(a - .10, 1.75, 1.62, math.pi / 2); tuer(-2.75, c, math.pi); wandlampe(a - .02, .75, math.pi / 2); wandlampe(-1.62, c - .02, math.pi); wandlampe(1.98, c - .02, math.pi)
+    tuer(a, 1.75, math.pi / 2); eigen and tuerschild(a - .10, 1.75, 1.62, math.pi / 2, "BAR"); tuer(-2.75, c, math.pi); wandlampe(a - .02, .75, math.pi / 2); wandlampe(-1.62, c - .02, math.pi); wandlampe(1.98, c - .02, math.pi)
     # Der Stadtplan hinter dem Schreibtisch, mit Nadeln und Faeden
     mz, bx, hz = 1.86, 1.62, 1.08; kasten("Rahmen", (0, -c + .03, mz), (bx + .16, .06, hz + .16), "Edelholz", .016); kasten("Zierrand", (0, -c + .055, mz), (bx + .05, .02, hz + .05), "Messing", .006)
     if eigen:
@@ -1896,7 +1896,7 @@ def zimmer():
     y = -.45; kasten("Tuer", (a - .04, y, 1.05), (.06, .82, 2.1), "Taefelholz", .01); kasten("Sturz", (a - .05, y, 2.16), (.13, 1.166, .22), "Taefelholz", .016); drehteil("Knauf", [(0, .05), (.026, .042), (.03, .028), (.012, .012), (.02, 0)], (a - .07, y - .33, 1.02), (-1, 0, 0), "Messing", 16)  # Hintertreppe ins Buero
     for z, g in ((.55, .72), (1.52, .88)): kasten("Fuellung", (a - .075, y, z), (.02, .60, g), "Taefelholz", .012)
     for t in (-.48, .48): kasten("Zarge", (a - .05, y + t, 1.08), (.11, .12, 2.16), "Taefelholz", .012)
-    tuerschild(a - .078, y, 1.62, math.pi / 2); foto(2.05, c - .012, 1.62, math.pi, .30, .38); foto(2.48, c - .012, 1.55, math.pi, .23, .29); kasten("Kalender", (2.80, c - .008, 1.60), (.20, .012, .30), "Papier", .002); kasten("Kalenderkopf", (2.80, c - .016, 1.71), (.18, .004, .07), "Buchrot", 0)
+    tuerschild(a - .078, y, 1.62, math.pi / 2, "BÜRO"); foto(2.05, c - .012, 1.62, math.pi, .30, .38); foto(2.48, c - .012, 1.55, math.pi, .23, .29); kasten("Kalender", (2.80, c - .008, 1.60), (.20, .012, .30), "Papier", .002); kasten("Kalenderkopf", (2.80, c - .016, 1.71), (.18, .004, .07), "Buchrot", 0)
 
 
 def skyline(y, hoch, gasse=None):

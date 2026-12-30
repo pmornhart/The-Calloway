@@ -482,9 +482,9 @@ template <class TSkelett> FAuftritt Spiele(TSkelett& S, const FSpiel& A, const F
 	}
 	if (const double M = G(Hutgruss) * FreiR * Frei; M > 0) { Arm1(Re, Kopfraum({-13.5, 19.5, 7.5}), R * .9 - Oben * .7, R * -.75 - Vorn * .42 + Oben * .30, Oben * -.6 - Vorn * .7 - R * .1, M); Finger(S, Re, .36, .20, M); }
 	if (const double M = G(Manschette) * FreiR * Frei; M > 0)
-	{
-		Arm1(Li, Am(-6., 29., -23.), R * -.8 - Oben, R * .90 + Vorn * .35 + Oben * .10, Oben * .9 + Vorn * .3, M); Finger(S, Li, .42, .34, M);
-		const V L = S.Ort(HandL); Arm1(Re, L + R * 12. + Vorn * 9.5 + Oben * (2. + .6 * Takt), R * .8 - Oben, R * -.88 - Vorn * .30 - Oben * .1, Oben * .8 - Vorn * .5, M); Finger(S, Re, .55, .45, M);
+	{	// Die linke Hand haengt locker nach unten, die rechte zupft oben am Aermel. So liegen die Finger nie hinter dem anderen Handgelenk.
+		Arm1(Li, Am(2., 27., -31.), R * -.8 - Oben, R * .55 - Oben * .75 + Vorn * .30, R * .75 + Oben * .55, M); Finger(S, Li, .50, .62, M);
+		const V L = S.Ort(HandL); Arm1(Re, L + R * 11. + Vorn * 5. + Oben * (8. + .6 * Takt), R * .8 - Oben, R * -.80 - Oben * .52 - Vorn * .22, Oben * .55 - R * .5 - Vorn * .6, M); Finger(S, Re, .62, .52, M);
 	}
 	if (const double M = G(Gefaltet) * FreiR * Frei; M > 0)
 	{

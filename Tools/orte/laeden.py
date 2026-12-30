@@ -26,10 +26,10 @@ def reiher():
         for y_ in (1.75, 4.1): moebel("Sofa", -4.5, y_, 90); moebel("Tisch_Eck", -3.6, y_, 90)
         for i, (x, y_) in enumerate(((-1.5, 9.36), (1.7, 9.36))): moebel("Wandbild", x + .9, y_, 0, 2.5) if i else None
         kx(2.0, 10.6, 0, .9, 1.0, .9, "Edelstahl", .02); stoss(1.55, 2.45, 10.1, 11.1); moebel("Kisten_Stapel", 3.0, 10.9, gross=.7)
-        with lage(4.98, 6.6, 1.6, -90): ring_(umriss(-.55, .55, 0, 1.2), .06, -.05, 0, "Gold"); platte([(-.5, .05), (.5, .05), (.5, 1.15), (-.5, 1.15)], -.03, -.02, "Tuch_Petrol"); neon([(-.1, .2), (-.05, .6), (.2, .7), (-.15, .85), (-.1, 1.0), (-.3, .98)], "Lack_Creme", .012, -.04, True)
+        moebel("Wandbild", 4.985, 6.765, -90, 1.85)  # ein richtiges Gemaelde zwischen den beiden Tueren
         for y_, name in ((8.35, "BÜRO"), (5.18, "PRIVAT")):  # die beiden Tueren zu Lucians Zimmern
             with lage(4.93, y_, 0, -90):
-                k(-.46, .46, -.055, .06, 0, 2.10, "Nussholz", .008); [k(-.46 + .10 + i * .40, -.46 + .42 + i * .40, -.075, -.05, z0, z1, "Nussholz", .012) for i in (0, 1) for z0, z1 in ((.18, .92), (1.06, 1.94))]
+                k(-.47, .47, -.055, .06, 0, 2.20, "Nussholz", .008); [k(-.46 + .10 + i * .40, -.46 + .42 + i * .40, -.075, -.05, z0, z1, "Nussholz", .012) for i in (0, 1) for z0, z1 in ((.18, .92), (1.06, 2.02))]
                 for v in (-1, 1): k(v * .53 - .065, v * .53 + .065, -.105, .06, 0, 2.16, "Eiche", .012)
                 k(-.64, .64, -.125, .06, 2.16, 2.30, "Eiche", .016); k(-.27, .27, -.090, -.07, 1.62, 1.78, "Gold", .005); schrift(name, 0, -.100, 1.70, .10, "Lack_Schwarz", "Cinzel", .012, fett=.004)
                 kugel(.36, -.115, 1.02, .030, "Gold", n=12, m=8); k(.325, .395, -.082, -.05, .93, 1.13, "Gold", .004)
