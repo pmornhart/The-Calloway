@@ -48,7 +48,7 @@ fight 2 kraehen | Bring ihnen Manieren bei
 collect 1 | Nimm die Kasse des Bäckers mit
 sms Bäcker Yilmaz: Alles wieder da. Sie bekommen ab jetzt den Rand vom Blech. Das ist das Beste.
 
-@mission brief | Der Liebesbrief | 0 | 4 | Ein junger Mann hat einen Brief geschrieben. Abgeben traut er sich nicht. | Lehrling Finn | Mann1 | speicher
+@mission brief | Der Liebesbrief | 0 | 4 | Ein junger Mann hat einen Brief geschrieben. Abgeben traut er sich nicht. | Lehrling Finn | Gang1 | speicher
 talk Lehrling Finn | Sprich mit Finn
 Lehrling Finn: Können Sie den für mich abgeben? Sie sehen aus, als hätten Sie vor nichts Angst.
 Lucian: Vor Briefen schon. Ich habe da schlechte Erfahrungen.
@@ -69,7 +69,7 @@ goto friedhof | Such Bruno am Nordfriedhof
 collect 1 | Locke Bruno mit einer Wurst an
 sms Rentner Hoppe: Bruno schläft. Er knurrt im Schlaf Ihren Namen. Ich glaube, er mag Sie.
 
-@mission wette | Einmal um den Hafen | 30 | 6 | Ein Mann mit einem sehr lauten Wagen hält dich für einen Rentner. | Raser Kai | Mann1 | hafen
+@mission wette | Einmal um den Hafen | 30 | 6 | Ein Mann mit einem sehr lauten Wagen hält dich für einen Rentner. | Raser Kai | Mann4 | hafen
 talk Raser Kai | Sprich mit Kai
 Raser Kai: Schicker Hut, Opa. Fährt das Ding auch?
 Lucian: Nur geradeaus. In Kurven denkt es nach.

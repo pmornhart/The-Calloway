@@ -8,6 +8,8 @@
 #include "Core/CallowayCore.h"
 #include "Core/CallowaySzene.h"
 #include "Core/CallowayPassant.h"
+#include <string>
+#include <vector>
 #include "CallowayFighter.generated.h"
 
 class UCameraComponent;
@@ -222,6 +224,9 @@ public:
 	int32 VoiceKind = 0; float VoicePitch = 1.f, NextWord = 0.f; calloway::passant::FGeduld Patience; bool bWasPanic = false;
 	/** Unverletzt und mit niemandem beschaeftigt: So ein Passant darf anderswo noch einmal auftauchen, statt dass Unreal einen neuen baut. */
 	bool AsNew() const;
+	/** Figuren aller Leute mit Namen im Umkreis. So wie sie soll dort kein Fremder aussehen. */
+	static std::vector<std::string> FacesNear(const UWorld* World, const FVector& At);
+	bool LooksLike(const std::vector<std::string>& Faces) const;
 	bool IsWoman() const { return VoiceKind >= 2; }
 	/** Unsichtbar unter die Stadt, bis Again ihn wieder hinstellt. */
 	void Rest();
@@ -330,5 +335,5 @@ private:
 	TArray<FVector> DropAt, DropWay; float SprayAt = -9.f, StainHold = 0.f;
 	void Bleed(const FVector& Way, bool bFalls);
 	void StepBlood(float DeltaSeconds);
-	static int32 PickFigure(ECallowayRole InPart, const FString& InName, bool bWoman);
+	static int32 PickFigure(ECallowayRole InPart, const FString& InName, bool bWoman, const std::vector<std::string>& Taken);
 };

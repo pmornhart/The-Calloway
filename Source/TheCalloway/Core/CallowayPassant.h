@@ -3,6 +3,7 @@
 #include "CallowayCore.h"
 #include <algorithm>
 #include <string>
+#include <vector>
 
 namespace calloway::passant
 {
@@ -33,6 +34,15 @@ inline bool KenntIhn(const FStreet& S)
 		for (const FChoice& C : X.Choices) for (const FLine& L : C.Reply) if (L.Who != "Lucian" && KenntIhn(L.Text)) return true;
 	}
 	return false;
+}
+/** Elias und Mara sehen nur sie selbst so aus. Alle anderen Figuren duerfen auch Fremde tragen, solange niemand aus der Geschichte damit in der Naehe ist. */
+inline bool Einmalig(const std::string& Figur) { return Figur == "Mann1" || Figur == "Frau4"; }
+/** Figur fuer jemanden ohne Rolle. Besetzt: Figuren der Leute aus der Geschichte ringsum. Wurf: beliebige Zahl, gleiche Zahl gibt dieselbe Figur. */
+inline std::string Gesicht(bool bFrau, unsigned Wurf, const std::vector<std::string>& Besetzt)
+{
+	const std::vector<std::string> Alle = bFrau ? std::vector<std::string>{"Frau1", "Frau2", "Frau3", "Frau5"} : std::vector<std::string>{"Mann2", "Mann3", "Mann4", "Gang1", "Gang2"}; std::vector<std::string> Frei;
+	for (const std::string& X : Alle) if (std::find(Besetzt.begin(), Besetzt.end(), X) == Besetzt.end()) Frei.push_back(X);
+	const std::vector<std::string>& Aus = Frei.empty() ? Alle : Frei; return Aus[Wurf % Aus.size()];
 }
 /** Angerempelt? Auf: Tempo des Bosses in Richtung des Passanten. */
 inline bool Rempler(double Weit, double Auf) { return Weit < 104. && Auf > 110.; }

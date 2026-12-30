@@ -58,6 +58,11 @@ int main()
 	calloway::passant::FGeduld F; int Rufe = 0; double Letzte = 0.; for (int K = 0; K < 60 * 20; ++K) if (const int S = F.Schritt(1 / 60., true)) { Pruefe(S == ++Rufe, "Stufen der Reihe nach"); Letzte = K / 60.; } Pruefe(Rufe == 3 && Letzte > 11. && Letzte < 14., "drei Stufen");
 	for (int K = 0; K < 60 * 40; ++K) F.Schritt(1 / 60., false);
 	Pruefe(F.Stufe == 0 && F.Folgt == 0., "vergisst es wieder");
+	for (unsigned W = 0; W < 40; ++W) for (const bool bFrau : {false, true})
+	{
+		using namespace calloway::passant; Pruefe(!Einmalig(Gesicht(bFrau, W, {})), "Niemand sieht aus wie Elias oder Mara"); const std::string Wer = Gesicht(bFrau, W, {"Mann4", "Frau2"}); Pruefe(Wer != "Mann4" && Wer != "Frau2" && !Einmalig(Wer), "Kein Doppelgaenger neben jemandem aus der Geschichte");
+		Pruefe(!Einmalig(Gesicht(bFrau, W, {"Mann2", "Mann3", "Mann4", "Gang1", "Gang2", "Frau1", "Frau2", "Frau3", "Frau5"})), "Auch wenn alle da sind");
+	}
 	Pruefe(calloway::passant::Folgt(300, -.9, .9, 200, 150) && !calloway::passant::Folgt(300, .9, -.9, 200, 150) && !calloway::passant::Folgt(900, -.9, .9, 200, 150), "Folgen erkannt"); Pruefe(calloway::passant::Rempler(90, 200) && !calloway::passant::Rempler(90, 20) && !calloway::passant::Rempler(150, 300), "Rempler erkannt");
 	// Kreuzung frei halten: ohne Stau immer, mit Stau nur, wenn dahinter noch ein ganzer Wagen samt Ueberweg Platz hat
 	Pruefe(V::Ausfahrtfrei(1e9, 5) && !V::Ausfahrtfrei(500., 0) && !V::Ausfahrtfrei(1200., 0) && V::Ausfahrtfrei(1500., 0) && !V::Ausfahrtfrei(1500., 1) && V::Ausfahrtfrei(2700., 2), "Kreuzung frei halten");

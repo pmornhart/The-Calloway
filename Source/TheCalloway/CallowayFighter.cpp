@@ -1,6 +1,7 @@
 ﻿#include "CallowayFighter.h"
 #include "CallowayTakt.h"
 #include "Core/CallowayUebergabe.h"
+#include <algorithm>
 #include <map>
 #include <utility>
 #include "CallowayCity.h"
@@ -11,6 +12,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "ReferenceSkeleton.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PoseableMeshComponent.h"
@@ -148,7 +150,7 @@ void ACallowayFighter::Setup(ECallowayRole InRole, const calloway::FFighterStats
 		if (UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(UCallowayInstance::Material(TEXT("M_Stoff")), this)) { M->SetVectorParameterValue(TEXT("Color"), Suit); GetMesh()->SetMaterial(I, M); }
 	}
 	// Zuerst die eigenen, angezogenen Figuren. MetaHumans gibt es bisher nur in T-Shirt und kurzer Hose, sie springen ein, wenn die eigenen fehlen.
-	bFigure = WearFigure(PickFigure(Kind, InName, bWoman));
+	bFigure = WearFigure(PickFigure(Kind, InName, bWoman, InName.StartsWith(TEXT("Passant")) ? FacesNear(GetWorld(), GetActorLocation()) : std::vector<std::string>()));
 	if (bFigure)
 	{
 		Gun->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform); SetGun(0);
@@ -182,7 +184,19 @@ bool ACallowayFighter::WearMetaHuman(const FString& InName)
 	GetMesh()->SetVisibility(false, false);
 	return true;
 }
-int32 ACallowayFighter::PickFigure(ECallowayRole InPart, const FString& InName, bool bWoman)
+std::vector<std::string> ACallowayFighter::FacesNear(const UWorld* World, const FVector& At)
+{
+	std::vector<std::string> R; if (!World) return R;
+	for (TActorIterator<ACallowayFighter> It(World); It; ++It)
+	{
+		const ACallowayFighter* X = *It; if (!X || !X->bFigure || X->FigureIndex < 0 || X->Kind != ECallowayRole::Civilian || FVector::DistSquared2D(X->GetActorLocation(), At) > 16000. * 16000.) continue;
+		const FString& Name = X->DisplayName; if (Name.IsEmpty() || Name.StartsWith(TEXT("Passant")) || Name.StartsWith(TEXT("Polizist")) || Name == Figures[X->FigureIndex].Name) continue;
+		R.push_back(TCHAR_TO_UTF8(Figures[X->FigureIndex].Name));
+	}
+	return R;
+}
+bool ACallowayFighter::LooksLike(const std::vector<std::string>& Faces) const { return FigureIndex >= 0 && std::find(Faces.begin(), Faces.end(), std::string(TCHAR_TO_UTF8(Figures[FigureIndex].Name))) != Faces.end(); }
+int32 ACallowayFighter::PickFigure(ECallowayRole InPart, const FString& InName, bool bWoman, const std::vector<std::string>& Taken)
 {
 	struct FCast { const TCHAR* Name; const TCHAR* Figure; };
 	static const FCast Cast0[] = {{TEXT("Isaak Brandt"), TEXT("Leib1")}, {TEXT("Mara Voss"), TEXT("Frau4")}, {TEXT("Noor Adler"), TEXT("LeibF")}, {TEXT("Helene Falk"), TEXT("Frau2")}, {TEXT("Vivienne Morel"), TEXT("Frau3")}, {TEXT("Rocco Krahl"), TEXT("Gang3")}, {TEXT("Viktor Saal"), TEXT("Mann2")},
@@ -198,8 +212,10 @@ int32 ACallowayFighter::PickFigure(ECallowayRole InPart, const FString& InName, 
 	default: break;
 	}
 	const bool bAny = InName.StartsWith(TEXT("Passant")); const int32 First = bWoman ? FirstWoman : FirstMan, Many = bWoman ? FigureCount - FirstWoman : FirstWoman - FirstMan;
-	const int32 Pick = First + (bAny ? FMath::RandRange(0, Many - 1) : static_cast<int32>(Sum % static_cast<uint32>(Many)));
-	return FString(Figures[Pick].Name) == TEXT("Frau4") ? First + (bAny ? FMath::RandRange(0, 2) : 0) : Pick; // so sieht nur Mara aus, sonst liefe sie scheinbar ueberall herum
+	const int32 Pick = First + static_cast<int32>(Sum % static_cast<uint32>(Many)); if (!bAny && !calloway::passant::Einmalig(TCHAR_TO_UTF8(Figures[Pick].Name))) return Pick;
+	const std::string Face = calloway::passant::Gesicht(bWoman, bAny ? static_cast<unsigned>(FMath::RandRange(0, 9999)) : Sum / static_cast<uint32>(Many), Taken); // sonst liefen Elias und Mara scheinbar ueberall herum
+	for (int32 I = 0; I < FigureCount; ++I) if (Face == TCHAR_TO_UTF8(Figures[I].Name)) return I;
+	return First;
 }
 bool ACallowayFighter::WearFigure(int32 Index)
 {

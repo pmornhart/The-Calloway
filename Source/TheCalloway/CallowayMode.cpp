@@ -1165,7 +1165,7 @@ void ACallowayMode::NewTraffic()
 			else if (FMath::FRand() < .18f) C->Paint(FLinearColor(.42f, .24f, .02f), false, -1);
 			else if (FMath::FRand() < .05f) C->Paint(FLinearColor(.010f, .030f, .13f), false, 5); // Geldtransporter auf Tour
 			else C->Paint(Colors[FMath::Min(FMath::RandRange(0, 7), FMath::RandRange(0, 9))], false, Forms[FMath::RandRange(0, 13)]);
-			static const TCHAR* const Drivers[] = {TEXT("Mann1"), TEXT("Mann3"), TEXT("Frau3")}; C->Seat(Drivers[bPatrol ? 0 : FMath::RandRange(0, 2)]);
+			static const TCHAR* const Drivers[] = {TEXT("Mann3"), TEXT("Frau3")}; C->Seat(Drivers[bPatrol ? 0 : FMath::RandRange(0, 1)]); // nicht Mann1, so sieht nur Elias aus
 			C->StartRoaming(Where, Along, FMath::FRandRange(750.f, 1050.f)); Traffic.Add(C);
 		}
 	}
@@ -1304,7 +1304,7 @@ void ACallowayMode::NewWalkers()
 	static const FLinearColor Cloth[] = {FLinearColor(.035f, .033f, .032f), FLinearColor(.05f, .032f, .018f), FLinearColor(.022f, .03f, .055f), FLinearColor(.075f, .068f, .055f), FLinearColor(.03f, .042f, .03f), FLinearColor(.055f, .014f, .018f), FLinearColor(.095f, .08f, .055f), FLinearColor(.045f, .045f, .052f)};
 	const auto Dress = [&](const FVector& Where, float Pace, bool bWoman)
 	{
-		const int32 Rested = SpareWalkers.Num() > (Walkers.Num() < 40 ? 0 : 5) ? SpareWalkers.IndexOfByPredicate([bWoman](const TObjectPtr<ACallowayFighter>& X) { return X && X->IsWoman() == bWoman; }) : INDEX_NONE;
+		const std::vector<std::string> Faces = ACallowayFighter::FacesNear(GetWorld(), Where); const int32 Rested = SpareWalkers.Num() > (Walkers.Num() < 40 ? 0 : 5) ? SpareWalkers.IndexOfByPredicate([bWoman, &Faces](const TObjectPtr<ACallowayFighter>& X) { return X && X->IsWoman() == bWoman && !X->LooksLike(Faces); }) : INDEX_NONE;
 		if (Rested != INDEX_NONE) { ACallowayFighter* Old = SpareWalkers[Rested]; SpareWalkers.RemoveAt(Rested); Old->Again(FVector(Where.X, Where.Y, ACallowayCity::GroundAt(GetWorld(), Where))); Old->WalkPace = Pace; return Old; }
 		ACallowayFighter* W = SpawnFighter(Where);
 		W->Setup(ECallowayRole::Civilian, {100.f, 0.f, 1.f}, FLinearColor::MakeFromHSV8(static_cast<uint8>(FMath::RandRange(0, 255)), 90, static_cast<uint8>(FMath::RandRange(25, 95))), FMath::FRand() < .08f, bWoman, FString::Printf(TEXT("Passant %d"), FMath::RandRange(1, 8)));
@@ -1340,9 +1340,12 @@ void ACallowayMode::UpdateWalkers()
 	const FVector Run = Boss->GetVelocity(); const double RunPace = Run.Size2D(); const float DT = GetWorld()->GetDeltaSeconds(); const bool bOnFoot = !bDriving && !Boss->bDown && !Boss->IsRiding() && !Sits() && Ui == ECallowayUi::Play;
 	if (Enemies.Num() > 0) PanicUntil = Now + 6.f;
 	namespace F = calloway::fluss; const auto Point = [](const calloway::FPoint& P) { return FVector(P.X * 100., P.Y * 100., 0); };
+	// Kommt jemand aus der Geschichte dazu, gehen Fremde mit demselben Gesicht, sobald niemand hinsieht
+	const bool bFaces = GFrameCounter % 30 == 0; const std::vector<std::string> Faces = bFaces ? ACallowayFighter::FacesNear(GetWorld(), B) : std::vector<std::string>();
 	for (int32 I = Walkers.Num() - 1; I >= 0; --I)
 	{
 		ACallowayFighter* W = Walkers[I];
+		if (!Faces.empty() && W && !W->bDown && W != Partner && W != Witness.Get() && W->DisplayName.StartsWith(TEXT("Passant")) && W->LooksLike(Faces) && !Seen(W->GetActorLocation()) && FVector::Dist2D(W->GetActorLocation(), B) > 1500.) { LetGo(W); DropWalker(I); continue; }
 		if (W && W->bDown) { DropWalker(I); continue; } // liegt da, bis er von selbst verschwindet
 		if (!W || FVector::Dist2D(W->GetActorLocation(), B) > 13500.f || (FVector::Dist2D(W->GetActorLocation(), B) > 9500.f && !Seen(W->GetActorLocation()))) { LetGo(W); DropWalker(I); continue; }
 		FGehen& G = WalkerWays[I]; const FVector Me0 = W->GetActorLocation();

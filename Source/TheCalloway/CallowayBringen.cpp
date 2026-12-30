@@ -70,7 +70,7 @@ void ACallowayMode::SendForCar()
 	}
 	if (Way.empty()) { CallCar(); return; } // Autobahn, Bruecke, enge Gassen: Dort steht er wie bisher bereit
 	DropStolen(); EndFetch(); if (!Car) return;
-	Car->bAfloat = false; Car->Halt(); Car->Repair(); Car->Seat(TEXT("Mann1")); Car->Fetch(Way); FetchCar = Car;
+	Car->bAfloat = false; Car->Halt(); Car->Repair(); Car->Seat(TEXT("Mann3")); Car->Fetch(Way); FetchCar = Car;
 	if (Ui != ECallowayUi::Menu) Blip(TEXT("Wagen"));
 	Say(TEXT("Dein Wagen kommt."), 2.2f);
 }

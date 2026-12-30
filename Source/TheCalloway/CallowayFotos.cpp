@@ -152,7 +152,7 @@ void ACallowayMode::PreparePhoto()
 		for (int32 I = 0; I < 5; ++I)
 		{
 			static const FLinearColor Lacks[] = {FLinearColor(.09f, .012f, .012f), FLinearColor(.012f, .03f, .07f), FLinearColor(.42f, .24f, .02f), FLinearColor(.015f, .045f, .025f), FLinearColor(.01f, .01f, .012f)};
-			static const int32 Forms[] = {1, 2, -1, 3, 4}; ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return; C->Paint(Lacks[I], false, Forms[I]); C->Seat(TEXT("Mann1"));
+			static const int32 Forms[] = {1, 2, -1, 3, 4}; ACallowayCar* C = ACallowayCar::Make(GetWorld()); if (!C) return; C->Paint(Lacks[I], false, Forms[I]); C->Seat(TEXT("Mann3"));
 			C->SetActorLocationAndRotation(ACallowayCity::Off(ACallowayCity::ShopPoint(0), FVector(-760.f + I * 380.f, -1050, 75)), ACallowayCity::Facing(ACallowayCity::ShopPoint(0), -68.f)); Parked.Add(C);
 		}
 		break;
