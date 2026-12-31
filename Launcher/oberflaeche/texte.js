@@ -108,9 +108,10 @@
       neu: 'Neu',
       leer: 'Noch keine Neuigkeiten.',
       alt: 'Stand vom {datum}. Neues kommt, sobald du wieder Internet hast.',
-      zuVersion: 'Gehört zu Version {version}',
       schliessen: 'Schließen',
-      alleTitel: 'Alle Neuigkeiten'
+      alleTitel: 'Alle Neuigkeiten',
+      art: { alle: 'Alles', spiel: 'Spiel', launcher: 'Launcher' },
+      marke: { spiel: 'Spiel {version}', launcher: 'Launcher {version}' }
     },
 
     installieren: {

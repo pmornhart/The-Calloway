@@ -110,8 +110,9 @@ type Api struct {
 	z             Zustand
 	e             Einstellungen
 	st            *spiel.Stand
-	man           *spiel.Manifest // neueste Fassung
-	quellstand    string          // neueste Version des Quellcodes, leer = unbekannt
+	man           *spiel.Manifest   // neueste Fassung
+	neues         []spiel.Neuigkeit // Texte zu allen Versionen, leer = nur die aus stand.json
+	quellstand    string            // neueste Version des Quellcodes, leer = unbekannt
 	stop          context.CancelFunc
 	fertig        chan struct{}
 	netz          *time.Timer
@@ -170,6 +171,9 @@ func Neu(a Aufbau) (*Api, error) {
 			x.st = s
 		}
 	}
+	if b, err := os.ReadFile(x.datei("neuigkeiten.json")); err == nil {
+		x.neues, _ = spiel.LiesNeues(b)
+	}
 	return x, nil
 }
 
@@ -210,16 +214,39 @@ func (x *Api) protokoll(f string, a ...any) {
 	fmt.Fprintf(d, "%s %s\n", x.a.Uhr().Format("2006-01-02 15:04:05"), fmt.Sprintf(f, a...))
 }
 
+// neuigkeiten: Texte bis zu der Version, die es für diesen PC schon gibt. Wer ruft, hält das Schloss.
+func (x *Api) neuigkeiten() []spiel.Neuigkeit {
+	bis, launcher := x.z.Installiert, x.a.Version
+	hoch := func(a *string, b string) {
+		if spiel.VersionOk(b) && (!spiel.VersionOk(*a) || spiel.Neuer(b, *a)) {
+			*a = b
+		}
+	}
+	hoch(&bis, x.z.Neueste)
+	if x.st != nil {
+		if x.st.Spiel != nil {
+			hoch(&bis, x.st.Spiel.Version)
+		}
+		if x.st.Launcher != nil {
+			hoch(&launcher, x.st.Launcher.Version)
+		}
+	}
+	if l := spiel.Bis(x.neues, bis, launcher); len(l) > 0 {
+		return l
+	}
+	if x.st != nil {
+		return x.st.Neuigkeiten
+	}
+	return nil
+}
+
 // setze ändert den Zustand und schickt ihn an die Oberfläche.
 func (x *Api) setze(f func(*Zustand)) {
 	x.mu.Lock()
 	alt := x.z.Lage
 	f(&x.z)
 	x.z.Ordner, x.z.Werkstatt, x.z.Launcher = x.e.Ordner, x.e.Projekt != "", x.a.Version
-	x.z.Neuigkeiten = nil
-	if x.st != nil {
-		x.z.Neuigkeiten = x.st.Neuigkeiten
-	}
+	x.z.Neuigkeiten = x.neuigkeiten()
 	z := x.z
 	x.mu.Unlock()
 	if alt != z.Lage {
@@ -352,7 +379,21 @@ func (x *Api) suche(ctx context.Context) {
 			err = nil // ohne diese Auskunft geht alles andere trotzdem
 		}
 	}
+	var neues []spiel.Neuigkeit
+	if err == nil {
+		var e error
+		if neues, e = x.q.Neues(ctx); e != nil {
+			x.protokoll("Neuigkeiten: %v", e) // dann bleiben die zuletzt gesehenen
+		}
+	}
 	x.mu.Lock()
+	if len(neues) > 0 {
+		x.neues = neues
+		if b, e := json.Marshal(neues); e == nil {
+			_ = os.MkdirAll(x.a.Daten, 0o755)
+			_ = os.WriteFile(x.datei("neuigkeiten.json"), b, 0o644)
+		}
+	}
 	if err == nil {
 		x.st, x.man, x.quellstand = st, m, quellstand
 		if b, e := json.Marshal(st); e == nil {

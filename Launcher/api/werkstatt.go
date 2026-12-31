@@ -416,7 +416,14 @@ func (x *Api) veroeffentliche(ctx context.Context, a Ausgabe, still bool) error 
 			absaetze = append(absaetze, z)
 		}
 	}
-	st.Neuigkeiten = append([]spiel.Neuigkeit{{Datum: heute, Titel: a.Titel, Text: absaetze, Version: a.Version}}, st.Neuigkeiten...)
+	st.Neuigkeiten = append([]spiel.Neuigkeit{{Datum: heute, Titel: a.Titel, Text: absaetze, Version: a.Version, Art: "spiel"}}, st.Neuigkeiten...)
+	if alle, err := x.q.Neues(ctx); err == nil && spiel.Finde(alle, "spiel", a.Version) != nil {
+		launcher := x.a.Version
+		if st.Launcher != nil {
+			launcher = st.Launcher.Version
+		}
+		st.Neuigkeiten = spiel.Bis(alle, a.Version, launcher)
+	}
 	if len(st.Neuigkeiten) > 30 {
 		st.Neuigkeiten = st.Neuigkeiten[:30]
 	}

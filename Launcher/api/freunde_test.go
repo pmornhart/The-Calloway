@@ -36,6 +36,8 @@ func TestFuerFreunde(t *testing.T) {
 		p.schreibe(filepath.Join(p.lager, "raw", "main", "Config", "DefaultGame.ini"), []byte("[x]\nProjectVersion="+v+"\n"))
 	}
 	quelle("0.6.0")
+	p.schreibe(filepath.Join(p.lager, "raw", "main", "Doku", "neuigkeiten.json"), []byte(`[{"art":"spiel","version":"0.7.0","datum":"2027-01-01","titel":"Noch nicht da"},
+		{"art":"spiel","version":"0.6.0","datum":"2026-12-29","titel":"Autos knacken","text":["Eins","Zwei"]}, {"art":"launcher","version":"9.0.0","datum":"2027-01-01","titel":"Auch nicht"}]`))
 	p.st.Launcher = nil
 	p.legeStand()
 	p.schreibe(filepath.Join(p.lager, "latest", spiel.SetupName), []byte("setup"))
@@ -136,7 +138,18 @@ case "$5" in *Paket.ps1) Z="$CALLOWAY_PAKET"; mkdir -p "$Z/Windows"; printf '#!/
 			t.Fatalf("%q", b)
 		}
 	}
+	if s := fmt.Sprint(rel["body"]); !strings.Contains(s, "Autos knacken") || !strings.Contains(s, "Zwei") {
+		t.Fatalf("auf GitHub steht nicht, was neu ist: %q", s)
+	}
 	hole("0.6.0")
+	if n := freund.z.Neuigkeiten; len(n) != 1 || n[0].Titel != "Autos knacken" || len(n[0].Text) != 2 {
+		t.Fatalf("Neuigkeiten: %+v", n)
+	}
+	// Ältere Launcher lesen nur die stand.json
+	if b, _ := os.ReadFile(filepath.Join(p.lager, "latest", "stand.json")); !strings.Contains(string(b), "Autos knacken") || strings.Contains(string(b), "Noch nicht da") || strings.Contains(string(b), "Auch nicht") {
+		t.Fatalf("stand.json: %s", b)
+	}
+
 	// Die nächste Version geht von selbst hoch, sobald sie hier spielbar ist. Ohne Schreibrecht passiert nichts.
 	quelle("0.6.1")
 	ps("0.6.1")

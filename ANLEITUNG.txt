@@ -220,6 +220,8 @@ Werkstatt: dieselben Schritte wie die .bat-Dateien, mit Knöpfen und Protokoll. 
 Version und lädt sie hoch, danach lädt sie jeder ohne Unreal. Dafür brauchst du Git oder GitHub CLI mit Anmeldung.
 Ist dein PC angemeldet, macht der Launcher das nach jedem Update von selbst. Das Packen dauert gut 30 Minuten, wer spielt,
 hält es an, danach geht es weiter. Abschalten: Einstellungen > Allgemein > "Neue Versionen für alle hochladen".
+Neuigkeiten: Bei jeder Spielversion und jeder Launcher-Version steht, was neu ist. "Alle anzeigen" öffnet die
+ganze Liste, oben wählst du Spiel, Launcher oder alles.
 Windows warnt beim ersten Start vor einem unbekannten Herausgeber, weil Setup und Launcher
 nicht signiert sind: "Weitere Informationen", dann "Trotzdem ausführen".
 

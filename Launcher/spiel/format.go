@@ -33,6 +33,7 @@ type Neuigkeit struct {
 	Titel   string   `json:"titel"`
 	Text    []string `json:"text"`
 	Version string   `json:"version,omitempty"`
+	Art     string   `json:"art,omitempty"`  // "spiel" oder "launcher", leer = spiel
 	Bild    string   `json:"bild,omitempty"` // Name eines mitgelieferten Bildes
 }
 

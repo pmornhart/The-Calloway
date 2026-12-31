@@ -14,6 +14,7 @@ los stimmen python3 Tests/stimmen_test.py
 los faecher python3 Tests/faecher_pruefen.py
 los einrichten python3 Tests/einrichten_test.py
 los bauteile python3 Tests/bauteile_pruefen.py
+los neuigkeiten python3 Tests/neuigkeiten_pruefen.py
 los szenen python3 Tools/szenen_bauen.py --check
 los lippen python3 Tools/lippen_bauen.py pruefe
 for t in figur tuer_test blick_test fahrt_test verkehr_test glas_test deckung_test spaeh_test polizei_test; do los "$t" einzeln "$t"; done

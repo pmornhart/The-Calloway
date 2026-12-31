@@ -66,8 +66,13 @@ func (x *Api) fuerFreunde(ctx context.Context, still bool) error {
 	if v == "" {
 		return errors.New("Es wurde kein fertiges Spiel gefunden.")
 	}
-	return x.veroeffentliche(ctx, Ausgabe{Version: v, Titel: "Version " + v + " zum Herunterladen",
-		Text: "Das Spiel kommt fertig auf deinen PC. Unreal Engine brauchst du nicht."}, still)
+	a := Ausgabe{Version: v, Titel: "Version " + v + " zum Herunterladen", Text: "Das Spiel kommt fertig auf deinen PC. Unreal Engine brauchst du nicht."}
+	if alle, err := x.q.Neues(ctx); err != nil {
+		x.protokoll("Neuigkeiten: %v", err)
+	} else if n := spiel.Finde(alle, "spiel", v); n != nil {
+		a.Titel, a.Text = n.Titel, strings.Join(n.Text, "\n")
+	}
+	return x.veroeffentliche(ctx, a, still)
 }
 
 // ohneNamen nimmt den Windows-Benutzernamen aus den Programmen. Der Compiler schreibt Pfade wie C:\Users\Name hinein,

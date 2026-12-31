@@ -12,3 +12,4 @@ Gangsterboss-Story-Game in Unreal Engine 5 (C++), offene Stadt Port Halden, Thir
 - `.h`/`.cpp` mit Umlauten und alle `.ps1` als UTF-8 mit BOM. Zu jeder `.ps1` eine `.bat`.
 - Bei jeder Programmänderung Doku mitziehen: `README.md`, `ANLEITUNG.txt`, `Doku/The-Calloway-Handbuch.docx` (`python3 Tools/doku_bauen.py`), `STAND.md`.
 - Keine Schlüssel oder Passwörter ins Repo. ElevenLabs-Schlüssel nur über `Stimmen.bat` bzw. Umgebungsvariable.
+- **Neuigkeiten (Vorgabe von Philip):** Zu jeder neuen Spielversion und jeder neuen Launcher-Version kommt oben in `Doku/neuigkeiten.json` ein Eintrag, was neu ist: kurz, einfaches Deutsch, nichts aus der Geschichte verraten. Der Launcher und die Seite auf GitHub zeigen genau diesen Text. `Tests/neuigkeiten_pruefen.py` schlägt an, wenn er fehlt.

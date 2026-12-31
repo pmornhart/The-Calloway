@@ -71,6 +71,8 @@ func main() {
 	hafen := flag.Int("hafen", 8090, "Port")
 	tempo := flag.Int("tempo", 0, "MB/s beim Laden, 0 = volles Tempo")
 	projekt := flag.String("projekt", "", "Quellcode-Ordner für die Werkstatt")
+	fassung := flag.String("spiel", "0.1.0", "Version des Spiels im Testserver")
+	launcher := flag.String("launcher", "0.1.0", "Version des Launchers")
 	leer := flag.Bool("leer", false, "noch kein Spiel veröffentlicht")
 	flag.Parse()
 	d, err := os.MkdirTemp("", "launcher")
@@ -81,6 +83,10 @@ func main() {
 		if aus.Load() {
 			c, _, _ := w.(http.Hijacker).Hijack()
 			c.Close()
+			return
+		}
+		if r.URL.Path == "/raw/main/"+spiel.NeuesPfad {
+			http.ServeFile(w, r, filepath.Join("..", filepath.FromSlash(spiel.NeuesPfad)))
 			return
 		}
 		n := strings.Replace(strings.TrimPrefix(r.URL.Path, "/releases/"), "latest/download/", "download/latest/", 1)
@@ -107,13 +113,13 @@ func main() {
 		muss(os.WriteFile(filepath.Join(lager, "latest", "stand.json"), b, 0o644))
 	}
 	if !*leer {
-		gibHeraus("0.1.0", "Die erste Fassung ist da")
+		gibHeraus(*fassung, "Die erste Fassung ist da")
 	}
 	lege()
 	f := &fenster{hoerer: map[chan []byte]bool{}, ordner: filepath.Join(d, "Anderer Ordner"),
 		spiel: filepath.Join(d, "The Calloway", "TheCalloway.exe")}
 	muss(os.MkdirAll(f.ordner, 0o755))
-	a, err := api.Neu(api.Aufbau{Version: "0.1.0", Daten: filepath.Join(d, "daten"), Spielstaende: filepath.Join(d, "staende"),
+	a, err := api.Neu(api.Aufbau{Version: *launcher, Daten: filepath.Join(d, "daten"), Spielstaende: filepath.Join(d, "staende"),
 		SpielOrdner: filepath.Join(d, "The Calloway"), Projekt: *projekt, Quelle: haus.URL, Umgebung: f, NetzPause: 15 * time.Second})
 	muss(err)
 	muss(os.MkdirAll(filepath.Join(d, "staende"), 0o755))

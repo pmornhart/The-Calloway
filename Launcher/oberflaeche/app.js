@@ -185,7 +185,7 @@
     const verweise = [];
     if (lage === 'neu_bauen') verweise.push(z.vonSelbst ? h('button.textknopf', { onclick: () => schritt('bauen') }, T.verweis.jetztBauen) : h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
     if (lage === 'update_da') verweise.push(h('button.textknopf', { onclick: tue(() => go().Spiele()) }, T.verweis.ohneUpdate));
-    if (lage === 'update_da' && z.neuigkeiten && z.neuigkeiten.length) verweise.push(h('button.textknopf', { onclick: () => neuigkeit(0) }, T.verweis.wasIstNeu));
+    if ((lage === 'update_da' || lage === 'neu_bauen') && z.neuigkeiten && z.neuigkeiten.length) verweise.push(h('button.textknopf', { onclick: () => neuigkeit(Math.max(0, z.neuigkeiten.findIndex((n) => art(n) === 'spiel' && n.version === z.neueste))) }, T.verweis.wasIstNeu));
     if (lage === 'nichts_da') verweise.push(h('button.textknopf', { onclick: tue(() => go().Suche()) }, T.verweis.nochmalSuchen));
     return h('div.stand', { 'data-ton': lage === 'bereit' ? 'gut' : null },
       h('p.stand-titel', null, lage === 'bereit' ? bild('haken') : null, titel),
@@ -230,13 +230,18 @@
     return 'bilder/' + (erlaubt.includes(n.bild) ? n.bild : erlaubt[i % 3]) + '.jpg';
   }
 
+  const art = (n) => n.art === 'launcher' ? 'launcher' : 'spiel';
+  // Zeile über dem Titel: wozu es gehört, wann, und ob es auf diesem PC noch fehlt
+  const kopfZu = (n, kurz) => [n.version ? h('span.marke-art', { 'data-art': art(n) }, t(T.neuigkeiten.marke[art(n)], { version: n.version })) : null, kurz && n.version ? null : datum(n.datum)];
+  const nochNeu = (n) => n.version && n.version === (art(n) === 'launcher' ? z.launcherNeu : z.neueste !== z.installiert ? z.neueste : '');
+
   function neuigkeiten() {
     const l = z.neuigkeiten || [], x = T.neuigkeiten;
     return h('section.neuigkeiten', null,
-      h('div.neu-kopf', null, h('h2', null, x.titel), l.length > 2 ? h('button.textknopf', { onclick: alleNeuigkeiten }, x.alle) : null),
+      h('div.neu-kopf', null, h('h2', null, x.titel), l.length > 2 ? h('button.textknopf', { onclick: () => alleNeuigkeiten() }, x.alle) : null),
       l.length ? h('div.neu-kacheln', null, l.slice(0, 2).map((n, i) => h('button.kachel', { onclick: () => neuigkeit(i) },
         h('img.kachel-bild', { src: bildZu(n, i), alt: '' }),
-        h('span.kachel-text', null, h('span.kachel-datum', null, datum(n.datum), i === 0 && n.version && n.version !== z.installiert ? h('span.marke-neu', null, x.neu) : null), h('span.kachel-titel', null, n.titel)))))
+        h('span.kachel-text', null, h('span.kachel-datum', null, kopfZu(n, true), nochNeu(n) ? h('span.marke-neu', null, x.neu) : null), h('span.kachel-titel', null, n.titel)))))
         : h('p.neu-leer', null, x.leer));
   }
 
@@ -419,13 +424,15 @@
     const n = z.neuigkeiten[i];
     lege(h('div.blatt.neuigkeit', { role: 'dialog', 'aria-modal': 'true', 'aria-label': n.titel },
       h('img.neuigkeit-bild', { src: bildZu(n, i), alt: '' }), zuKnopf(T.neuigkeiten.schliessen),
-      h('div.neuigkeit-inhalt', null, h('div.kachel-datum', null, datum(n.datum)), h('h2', null, n.titel), (n.text || []).map((a) => h('p', null, a)), n.version ? h('p.leise', null, t(T.neuigkeiten.zuVersion, { version: n.version })) : null),
+      h('div.neuigkeit-inhalt', null, h('div.kachel-datum', null, kopfZu(n)), h('h2', null, n.titel), h('ul', null, (n.text || []).map((a) => h('li', null, a)))),
       h('div.blatt-fuss', null, h('button.knopf.rand', { 'data-zuerst': 1, onclick: zu }, T.neuigkeiten.schliessen))));
   }
-  function alleNeuigkeiten() {
-    lege(h('div.blatt.alle', { role: 'dialog', 'aria-modal': 'true', 'aria-label': T.neuigkeiten.alleTitel },
-      h('div.blatt-kopf', null, h('h2', null, T.neuigkeiten.alleTitel), zuKnopf()),
-      h('div.blatt-inhalt', null, h('div.alle-liste', null, z.neuigkeiten.map((n, i) => h('button', { onclick: () => neuigkeit(i) }, h('img', { src: bildZu(n, i), alt: '' }), h('span', null, h('span.kachel-datum', null, datum(n.datum)), h('b', null, n.titel))))))));
+  function alleNeuigkeiten(nur) {
+    const x = T.neuigkeiten, wahl = ['alle', 'spiel', 'launcher'].includes(nur) ? nur : 'alle';
+    lege(h('div.blatt.alle', { role: 'dialog', 'aria-modal': 'true', 'aria-label': x.alleTitel },
+      h('div.blatt-kopf', null, h('h2', null, x.alleTitel), zuKnopf()),
+      h('div.neu-wahl', null, ['alle', 'spiel', 'launcher'].map((a) => h('button', { 'aria-pressed': String(a === wahl), onclick: () => alleNeuigkeiten(a) }, x.art[a]))),
+      h('div.blatt-inhalt', null, h('div.alle-liste', null, z.neuigkeiten.map((n, i) => wahl !== 'alle' && art(n) !== wahl ? null : h('button', { onclick: () => neuigkeit(i) }, h('img', { src: bildZu(n, i), alt: '' }), h('span', null, h('span.kachel-datum', null, kopfZu(n), nochNeu(n) ? h('span.marke-neu', null, x.neu) : null), h('b', null, n.titel))))))));
   }
 
   function hilfe() {
