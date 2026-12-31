@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/klauspost/compress/zstd"
 )
@@ -568,7 +569,7 @@ func (e *Einbau) Vollende() error {
 		if err := os.MkdirAll(filepath.Dir(ziel), 0o755); err != nil {
 			return fmt.Errorf("%w: %v", ErrOrdner, err)
 		}
-		if err := os.Rename(neu, ziel); err != nil {
+		if err := tausche(neu, ziel); err != nil {
 			return fmt.Errorf("%w: %s", ErrGesperrt, d.Pfad)
 		}
 	}
@@ -586,7 +587,12 @@ func (e *Einbau) Vollende() error {
 	if err := schreibeJSON(e.intern("installiert.json"), m); err != nil {
 		return fmt.Errorf("%w: %v", ErrOrdner, err)
 	}
-	if err := os.Remove(e.intern("tausch.json")); err != nil {
+	err = os.Remove(e.intern("tausch.json"))
+	for i := 0; i < 40 && err != nil && !errors.Is(err, os.ErrNotExist); i++ {
+		time.Sleep(50 * time.Millisecond)
+		err = os.Remove(e.intern("tausch.json"))
+	}
+	if err != nil {
 		return fmt.Errorf("%w: %v", ErrGesperrt, err)
 	}
 	return os.RemoveAll(e.intern("neu"))
@@ -659,5 +665,16 @@ func schreibeJSON(pfad string, v any) error {
 	if err != nil {
 		return err
 	}
-	return os.Rename(pfad+".teil", pfad)
+	return tausche(pfad+".teil", pfad)
+}
+
+// tausche benennt um. Windows lehnt das ab, solange jemand die alte Datei liest, etwa der Virenscanner.
+// Das dauert meist nur einen Augenblick, deshalb gibt es bis zu zwei Sekunden lang neue Versuche.
+func tausche(von, nach string) error {
+	err := os.Rename(von, nach)
+	for i := 0; i < 40 && err != nil && !errors.Is(err, os.ErrNotExist); i++ {
+		time.Sleep(50 * time.Millisecond)
+		err = os.Rename(von, nach)
+	}
+	return err
 }
