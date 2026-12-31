@@ -1,0 +1,30 @@
+
+    Directory: C:\Users\runneradmin\AppData\Local\TheCallowayLauncher
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+d----          12/31/2026  5:23 PM                WebView2
+-a---          12/31/2026  5:23 PM            382 einstellungen.json
+-a---          12/31/2026  5:23 PM             44 launcher.log
+-a---          12/31/2026  5:23 PM          11494 neuigkeiten.json
+-a---          12/31/2026  5:23 PM            610 stand.json
+
+    Directory: C:\Users\runneradmin\AppData\Local\Programs\TheCalloway
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a---          12/31/2026  5:23 PM       12937216 The Calloway Launcher.exe
+
+
+Setup beendet: True (0)  Laeuft: True  Eingezogen: True  Startmenue: True
+?   	calloway-launcher	[no test files]
+ok  	calloway-launcher/api	2.064s
+?   	calloway-launcher/cmd/browser	[no test files]
+?   	calloway-launcher/cmd/launcherstand	[no test files]
+?   	calloway-launcher/cmd/probehaus	[no test files]
+ok  	calloway-launcher/cmd/setup	3.557s
+ok  	calloway-launcher/github	0.067s
+?   	calloway-launcher/prozess	[no test files]
+ok  	calloway-launcher/spiel	6.186s
+ok  	calloway-launcher/stueck	0.671s
+ok  	calloway-launcher/tempo	0.032s
